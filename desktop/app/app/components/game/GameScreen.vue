@@ -111,7 +111,7 @@ const sideLabel = (team: GameTeam, ours: boolean) => {
 
     <GameNextItem v-if="game.myTeam" :game="game" />
 
-    <section class="surface overflow-hidden rounded-xl">
+    <section class="surface shrink-0 overflow-hidden rounded-xl">
       <div class="grid grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-center gap-3 border-b border-default px-4 py-2">
         <div class="flex items-center gap-2">
           <span class="h-3 w-0.5 rounded-full bg-ally/70" />
