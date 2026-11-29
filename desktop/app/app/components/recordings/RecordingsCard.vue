@@ -11,9 +11,11 @@ import { getQueueLabel } from '#shared/utils/queues'
  * then the champion, the kind and the title, then the game's line — K / D / A,
  * KDA ratio, queue. A full game opens its recap, a clip its player. The menu
  * pins (a favourite clip, a kept game), publishes a clip on YouTube, shows the
- * file and deletes.
+ * file and deletes. In the page's selection mode (#2698) the card is a toggle
+ * instead: it neither opens nor shows its menu, and Shift picks a range.
  */
-const props = defineProps<{ item: LibraryItem }>()
+const props = defineProps<{ item: LibraryItem, selectable?: boolean, selected?: boolean }>()
+const emit = defineEmits<{ toggle: [range: boolean] }>()
 
 const { nameOf } = useChampionStatics()
 const { library, setKept, updateClip, deleteClip, deleteRecording, reveal } = useRecordings()
@@ -76,7 +78,7 @@ async function remove() {
 
 <template>
   <article class="group surface surface-hover relative overflow-hidden rounded-lg">
-    <NuxtLink :to="to" class="block focus-visible:outline-2 focus-visible:outline-primary" :aria-label="title">
+    <NuxtLink :to="to" class="block focus-visible:outline-2 focus-visible:outline-primary" :aria-label="title" :inert="selectable || undefined">
       <RecordingsThumb :item="item" />
       <div class="flex flex-col gap-1 px-2.5 py-2">
         <div class="flex min-w-0 items-center gap-2">
@@ -101,7 +103,24 @@ async function remove() {
       </div>
     </NuxtLink>
 
-    <UDropdownMenu :items="menu" :content="{ align: 'end' }">
+    <button
+      v-if="selectable"
+      type="button"
+      class="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+      :class="selected ? 'ring-2 ring-inset ring-primary' : ''"
+      :aria-pressed="selected"
+      :aria-label="`Select ${title}`"
+      @click="emit('toggle', $event.shiftKey)"
+    >
+      <span
+        class="absolute left-1.5 top-1.5 flex size-5 items-center justify-center rounded-md border"
+        :class="selected ? 'border-primary bg-primary text-inverted' : 'border-white/70 bg-black/50'"
+      >
+        <UIcon v-if="selected" name="i-lucide-check" class="size-3.5" />
+      </span>
+    </button>
+
+    <UDropdownMenu v-else :items="menu" :content="{ align: 'end' }">
       <UButton
         icon="i-lucide-ellipsis-vertical"
         color="neutral"

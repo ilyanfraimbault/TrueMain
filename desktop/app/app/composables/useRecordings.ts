@@ -165,6 +165,32 @@ export function useRecordings() {
   const deleteClip = async (id: string) =>
     (await mutate(() => recordingCall('clipDelete', id), 'The clip could not be deleted')) !== undefined
 
+  /**
+   * Delete several full games and clips (#2698), one after the other, then read
+   * the library once. Failures — a game still being recorded — are told in one
+   * toast and come back, so the page can keep them selected.
+   */
+  async function deleteItems<T extends { kind: 'game' | 'clip', id: string }>(items: T[]): Promise<T[]> {
+    const failed: T[] = []
+    let reason = ''
+    for (const item of items) {
+      try {
+        if (item.kind === 'clip') await recordingCall('clipDelete', item.id)
+        else await recordingCall('recordingDelete', item.id)
+      }
+      catch (error) {
+        failed.push(item)
+        reason ||= String(error)
+      }
+    }
+    await refreshLibrary()
+    if (failed.length) {
+      const title = failed.length === items.length ? 'Nothing could be deleted' : `${failed.length} of ${items.length} could not be deleted`
+      toast.add({ title, description: reason, color: 'error', icon: 'i-lucide-circle-alert' })
+    }
+    return failed
+  }
+
   async function reveal(path: string) {
     try {
       await recordingCall('revealRecordingFile', path)
@@ -232,6 +258,7 @@ export function useRecordings() {
     checkMarkKey,
     updateClip,
     deleteClip,
+    deleteItems,
     reveal,
     saveSettings,
     requestPermission,
