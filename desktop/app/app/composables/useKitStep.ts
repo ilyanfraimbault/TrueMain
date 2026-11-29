@@ -1,6 +1,7 @@
 import type { Ref } from 'vue'
 import type { BuildItemSetReadModel } from '#shared/contract/api'
 import type { GameState } from '~/types/game'
+import { isFinishedBoots } from '~/utils/kit-items'
 import { kitOrder, nextKitStep } from '~/utils/kit-tree'
 import { starterBought } from '~/utils/next-item'
 
@@ -31,8 +32,9 @@ export function useKitStep(game: Ref<GameState>, completed: Ref<number[]>) {
     return championId.value && position ? activeKit(championId.value, position) : null
   })
 
-  const step = computed(() => (kit.value ? nextKitStep(kit.value.tree, kit.value.boots, completed.value, held.value) : null))
-  const row = computed(() => (kit.value ? kitOrder(kit.value.tree, kit.value.boots, completed.value, held.value) : []))
+  const finishedBoots = (itemId: number) => isFinishedBoots(itemId, items.value)
+  const step = computed(() => (kit.value ? nextKitStep(kit.value.tree, kit.value.boots, completed.value, held.value, finishedBoots) : null))
+  const row = computed(() => (kit.value ? kitOrder(kit.value.tree, kit.value.boots, completed.value, held.value, finishedBoots) : []))
 
   const starter = computed<BuildItemSetReadModel | null>(() => {
     const basket = kit.value?.starter ?? []

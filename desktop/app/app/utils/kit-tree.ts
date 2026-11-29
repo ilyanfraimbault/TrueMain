@@ -166,31 +166,42 @@ export interface KitStep {
   isBoots: boolean
 }
 
+/** Whether an item is finished boots (`isFinishedBoots`): what settles the kit's boots when it is not one of them. */
+export type FinishedBoots = (itemId: number) => boolean
+
+/**
+ * The boots held, as the kit sees them: one of its own, else any finished
+ * boots — another pair, or an upgrade, which replaces the pair it was built
+ * from and which a kit never lists. A player holds one pair at most.
+ */
+function heldBoots(boots: number[], held: number[], finishedBoots: FinishedBoots): number | undefined {
+  return boots.find(id => held.includes(id)) ?? held.find(finishedBoots)
+}
+
 /**
  * What the kit says to complete next from what is held: the next node on the
  * branch the held items follow — its first child when it has several, the
  * kit's own order — then, once the branch is complete, the kit's first boots
- * if none of its boots are
- * not held yet. `null` when nothing is left: the caller falls back to
- * TrueMain's answer.
+ * if no boots are held yet. `null` when nothing is left: the caller falls
+ * back to TrueMain's answer.
  */
-export function nextKitStep(tree: KitNode[], boots: number[], order: number[], held: number[]): KitStep | null {
+export function nextKitStep(tree: KitNode[], boots: number[], order: number[], held: number[], finishedBoots: FinishedBoots = () => false): KitStep | null {
   const path = heldPath(tree, order, held)
   const level = path.at(-1)?.children ?? tree
   const next = level[0]
   if (next) return { itemId: next.itemId, isBoots: false }
   const firstBoots = boots[0]
-  if (firstBoots && !boots.some(id => held.includes(id))) return { itemId: firstBoots, isBoots: true }
+  if (firstBoots && heldBoots(boots, held, finishedBoots) === undefined) return { itemId: firstBoots, isBoots: true }
   return null
 }
 
 /**
  * The kit as the build row draws it (#2101's row): the branch held so far,
  * then its default continuation, with the boots after the first item — the
- * ones held, else the kit's first — where
+ * ones held (an upgrade included), else the kit's first — where
  * the item set puts them too, ahead of the rest.
  */
-export function kitOrder(tree: KitNode[], boots: number[], order: number[], held: number[]): NextItemOrderStep[] {
+export function kitOrder(tree: KitNode[], boots: number[], order: number[], held: number[], finishedBoots: FinishedBoots = () => false): NextItemOrderStep[] {
   const path = heldPath(tree, order, held).map(node => node.itemId)
   let level = path.length === 0 ? tree : nodeAtItems(tree, path)
   const rest: number[] = []
@@ -198,14 +209,15 @@ export function kitOrder(tree: KitNode[], boots: number[], order: number[], held
     rest.push(level[0].itemId)
     level = level[0].children
   }
-  const next = nextKitStep(tree, boots, order, held)
+  const next = nextKitStep(tree, boots, order, held, finishedBoots)
   const stateOf = (itemId: number, done: boolean): NextItemOrderStep['state'] => {
     if (done) return 'Completed'
     return next?.itemId === itemId ? 'Next' : 'Upcoming'
   }
   const steps: NextItemOrderStep[] = [...path, ...rest].map(itemId => ({ itemId, isBoots: false, state: stateOf(itemId, path.includes(itemId)) }))
-  const shownBoots = boots.find(id => held.includes(id)) ?? boots[0]
-  if (shownBoots) steps.splice(Math.min(1, steps.length), 0, { itemId: shownBoots, isBoots: true, state: stateOf(shownBoots, held.includes(shownBoots)) })
+  const owned = heldBoots(boots, held, finishedBoots)
+  const shownBoots = owned ?? boots[0]
+  if (shownBoots) steps.splice(Math.min(1, steps.length), 0, { itemId: shownBoots, isBoots: true, state: stateOf(shownBoots, owned !== undefined) })
   return steps
 }
 

@@ -129,6 +129,16 @@ describe('the walk from the held items', () => {
     expect(kitOrder(tree, [SORC, MERCS], [LUDENS], [LUDENS, MERCS])[1]).toEqual({ itemId: MERCS, isBoots: true, state: 'Completed' })
   })
 
+  it('takes upgraded boots as its boots done, and shows them', () => {
+    const SPELLSLINGER = 3175
+    const done = [LUDENS, LICH, RABADON]
+    const finished = (id: number) => id === SORC || id === SPELLSLINGER
+    expect(nextKitStep(tree, [SORC], done, [...done, SPELLSLINGER], finished)).toBeNull()
+    expect(kitOrder(tree, [SORC], [LUDENS], [LUDENS, SPELLSLINGER], finished)[1]).toEqual({ itemId: SPELLSLINGER, isBoots: true, state: 'Completed' })
+    // The plain Boots are no pair.
+    expect(nextKitStep(tree, [SORC], done, [...done, 1001], finished)).toEqual({ itemId: SORC, isBoots: true })
+  })
+
   it('lays the kit out as a row, the boots after the first item', () => {
     const held = [LUDENS, SHADOWFLAME]
     expect(kitOrder(tree, [SORC], held, held)).toEqual([
