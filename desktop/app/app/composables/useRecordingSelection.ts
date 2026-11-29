@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 import { computed, ref } from 'vue'
 import type { LibraryItem } from '~/utils/recording-library'
-import { rangeKeys, selectedItems, selectionKey } from '~/utils/recording-selection'
+import { bulkPinText, rangeKeys, selectedItems, selectionKey } from '~/utils/recording-selection'
 
 /**
  * The Recordings page's selection mode (#2698), for the cards in `order` (the
@@ -9,10 +9,13 @@ import { rangeKeys, selectedItems, selectionKey } from '~/utils/recording-select
  * Only what is shown counts: `picked` is the selection among `order`, and it is
  * what `deletePicked` hands to `deleteItems`, which returns the items it could
  * not delete — those stay selected, and the mode closes only on full success.
+ * `pinPicked` favourites the clips and keeps the full games (or the reverse,
+ * once all of them are) and stays in the mode.
  */
 export function useRecordingSelection(
   order: Ref<LibraryItem[]>,
   deleteItems: (items: LibraryItem[]) => Promise<LibraryItem[]>,
+  pinItems: (items: LibraryItem[], pinned: boolean) => Promise<LibraryItem[]>,
 ) {
   const selecting = ref(false)
   const selected = ref(new Set<string>())
@@ -47,5 +50,12 @@ export function useRecordingSelection(
     else stop()
   }
 
-  return { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePicked }
+  /** Only the cards not already in the state asked for are written. */
+  async function pinPicked() {
+    const { pin } = bulkPinText(picked.value)
+    const changed = picked.value.filter(item => item.pinned !== pin)
+    if (changed.length) await pinItems(changed, pin)
+  }
+
+  return { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePicked, pinPicked }
 }

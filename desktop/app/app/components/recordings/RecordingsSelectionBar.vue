@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import type { LibraryItem } from '~/utils/recording-library'
-import { bulkDeleteText } from '~/utils/recording-selection'
+import { bulkDeleteText, bulkPinText } from '~/utils/recording-selection'
 
 /**
  * The Recordings page's selection mode (#2698), pinned under the cards: how
- * many are picked, select all / clear, Done, and Delete behind one
- * confirmation. Escape leaves the mode, unless the confirmation is open.
+ * many are picked, select all / clear, Done, favourite / keep (or the reverse
+ * once all are), and Delete behind one confirmation. Escape leaves the mode,
+ * unless the confirmation is open.
  */
 const props = defineProps<{
   /** What is selected among what is shown — exactly what Delete removes. */
-  items: Pick<LibraryItem, 'kind' | 'id' | 'video'>[]
+  items: Pick<LibraryItem, 'kind' | 'id' | 'video' | 'pinned'>[]
   /** How many cards are shown. */
   total: number
 }>()
-const emit = defineEmits<{ selectAll: [], clear: [], done: [], delete: [] }>()
+const emit = defineEmits<{ selectAll: [], clear: [], done: [], pin: [], delete: [] }>()
 
 const confirming = ref(false)
 const count = computed(() => props.items.length)
 const confirmText = computed(() => bulkDeleteText(props.items))
+const pinText = computed(() => bulkPinText(props.items))
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && !confirming.value && !event.defaultPrevented) emit('done')
@@ -48,6 +50,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <div class="ml-auto flex items-center gap-2">
       <UButton label="Done" color="neutral" variant="ghost" size="sm" @click="emit('done')" />
+      <UButton
+        :label="pinText.label"
+        :icon="pinText.pin ? 'i-lucide-star' : 'i-lucide-star-off'"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        :title="pinText.pin ? 'Favourite the selected clips and keep the selected full games' : 'Unfavourite the selected clips and stop keeping the selected full games'"
+        :disabled="!count"
+        @click="emit('pin')"
+      />
       <UButton
         :label="count ? `Delete (${count})` : 'Delete'"
         icon="i-lucide-trash-2"

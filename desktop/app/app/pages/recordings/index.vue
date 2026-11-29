@@ -12,7 +12,7 @@ import { selectionKey } from '~/utils/recording-selection'
  * once that game's full recording is gone), `?kind=clips` to every clip (the
  * dashboard's "See all" on its latest clips).
  */
-const { library, settings, status, loadState, load, requestPermission, deleteItems } = useRecordings()
+const { library, settings, status, loadState, load, requestPermission, deleteItems, pinItems } = useRecordings()
 const { nameOf } = useChampionStatics()
 const route = useRoute()
 const router = useRouter()
@@ -71,7 +71,7 @@ const notice = computed(() => {
 
 // Selection mode (#2698), over the cards in the page's order.
 const order = computed(() => groups.value.flatMap(group => group.items))
-const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePicked } = useRecordingSelection(order, deleteItems)
+const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePicked, pinPicked } = useRecordingSelection(order, deleteItems, pinItems)
 </script>
 
 <template>
@@ -172,6 +172,7 @@ const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePic
       @select-all="selectAll"
       @clear="clear"
       @done="stop"
+      @pin="pinPicked"
       @delete="deletePicked"
     />
 

@@ -5,8 +5,11 @@ import type { LibraryItem } from '~/utils/recording-library'
  * then deleted together behind one confirmation.
  */
 
+/** What the shell needs to act on a card. */
+export type LibraryRef = Pick<LibraryItem, 'kind' | 'id'>
+
 /** A card's key: clips and full games are two namespaces of ids. */
-export const selectionKey = (item: Pick<LibraryItem, 'kind' | 'id'>): string => `${item.kind}-${item.id}`
+export const selectionKey = (item: LibraryRef): string => `${item.kind}-${item.id}`
 
 /**
  * What is selected among what is shown, in the page's order. Only this is ever
@@ -46,15 +49,28 @@ export function bulkDeleteText(items: Pick<LibraryItem, 'kind' | 'video'>[]): { 
 }
 
 /**
- * Delete `items` one after the other with `remove`, carrying on past a failure.
+ * What pinning the selection does: favourite the clips and keep the full games,
+ * or — once every one of them is — the reverse.
+ */
+export function bulkPinText(items: Pick<LibraryItem, 'kind' | 'pinned'>[]): { pin: boolean, label: string } {
+  const pin = !items.length || items.some(item => !item.pinned)
+  const clips = items.some(item => item.kind === 'clip')
+  const games = items.some(item => item.kind === 'game')
+  if (clips && games) return { pin, label: pin ? 'Favourite & keep' : 'Unfavourite & release' }
+  if (games) return { pin, label: pin ? 'Keep' : 'Stop keeping' }
+  return { pin, label: pin ? 'Favourite' : 'Unfavourite' }
+}
+
+/**
+ * Run `run` on `items` one after the other, carrying on past a failure.
  * The ones that failed come back, with the first reason given.
  */
-export async function deleteEach<T>(items: T[], remove: (item: T) => Promise<unknown>): Promise<{ failed: T[], reason: string }> {
+export async function runEach<T>(items: T[], run: (item: T) => Promise<unknown>): Promise<{ failed: T[], reason: string }> {
   const failed: T[] = []
   let reason = ''
   for (const item of items) {
     try {
-      await remove(item)
+      await run(item)
     }
     catch (error) {
       failed.push(item)
