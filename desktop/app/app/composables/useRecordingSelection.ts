@@ -28,14 +28,14 @@ export function useRecordingSelection(
   function toggle(item: LibraryItem, range: boolean) {
     const key = selectionKey(item)
     const next = new Set(selected.value)
-    if (range && anchor.value !== null) for (const each of rangeKeys(order.value.map(selectionKey), anchor.value, key)) next.add(each)
+    if (range && anchor.value !== null) for (const each of rangeKeys(order.value.map(item => selectionKey(item)), anchor.value, key)) next.add(each)
     else if (next.has(key)) next.delete(key)
     else next.add(key)
     selected.value = next
     anchor.value = key
   }
 
-  const selectAll = () => (selected.value = new Set(order.value.map(selectionKey)))
+  const selectAll = () => (selected.value = new Set(order.value.map(item => selectionKey(item))))
   const clear = () => (selected.value = new Set())
 
   function stop() {
@@ -46,7 +46,7 @@ export function useRecordingSelection(
 
   async function deletePicked() {
     const failed = await deleteItems(picked.value)
-    if (failed.length) selected.value = new Set(failed.map(selectionKey))
+    if (failed.length) selected.value = new Set(failed.map(item => selectionKey(item)))
     else stop()
   }
 

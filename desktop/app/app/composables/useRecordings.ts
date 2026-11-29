@@ -168,8 +168,8 @@ export function useRecordings() {
     (await mutate(() => recordingCall('clipDelete', id), 'The clip could not be deleted')) !== undefined
 
   /**
-   * Run `run` on several full games and clips (#2698), one after the other, then
-   * read the library once. Failures — a game still being recorded — are told in
+   * Run `run` on several full games and clips (#2698), then read the library
+   * once. Failures — a game still being recorded — are told in
    * one toast and come back, so the page can keep them selected.
    */
   async function eachItem<T extends LibraryRef>(items: T[], run: (item: T) => Promise<unknown>, done: string): Promise<T[]> {

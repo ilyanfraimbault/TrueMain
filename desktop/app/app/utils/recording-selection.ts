@@ -62,20 +62,13 @@ export function bulkPinText(items: Pick<LibraryItem, 'kind' | 'pinned'>[]): { pi
 }
 
 /**
- * Run `run` on `items` one after the other, carrying on past a failure.
- * The ones that failed come back, with the first reason given.
+ * Run `run` on every item, carrying on past a failure. Each shell command only
+ * touches its own item's files, so they need not wait on one another. The ones
+ * that failed come back, in order, with the first reason given.
  */
 export async function runEach<T>(items: T[], run: (item: T) => Promise<unknown>): Promise<{ failed: T[], reason: string }> {
-  const failed: T[] = []
-  let reason = ''
-  for (const item of items) {
-    try {
-      await run(item)
-    }
-    catch (error) {
-      failed.push(item)
-      reason ||= String(error)
-    }
-  }
-  return { failed, reason }
+  const results = await Promise.allSettled(items.map(item => run(item)))
+  const failed = items.filter((_, index) => results[index]?.status === 'rejected')
+  const rejected = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
+  return { failed, reason: rejected ? String(rejected.reason) : '' }
 }
