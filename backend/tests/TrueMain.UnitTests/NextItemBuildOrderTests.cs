@@ -17,6 +17,8 @@ public sealed class NextItemBuildOrderTests
     private const int Second = 6333;
     private const int Third = 3053;
     private const int Plated = 3047;
+    private const int PlainBoots = 1001;
+    private const int UpgradedPlated = 3174;
 
     private static readonly IReadOnlyDictionary<ItemContextAxis, ItemContextBucket> NoSituation =
         new Dictionary<ItemContextAxis, ItemContextBucket>();
@@ -103,6 +105,41 @@ public sealed class NextItemBuildOrderTests
     }
 
     [Fact]
+    public void AnyFinishedBootsSettleTheSlot_UpgradesIncluded_ThePlainBootsNot()
+    {
+        var model = Model(bootsSteps: []);
+        var items = new Dictionary<int, ItemMetadata>
+        {
+            [PlainBoots] = Item(PlainBoots, isBoots: true, isBase: true),
+            [UpgradedPlated] = Item(UpgradedPlated, isBoots: true, isBase: false),
+            [First] = Item(First, isBoots: false, isBase: false),
+        };
+
+        var isBoots = HeldBoots.Predicate(model, items);
+
+        isBoots(Plated).Should().BeTrue();
+        isBoots(UpgradedPlated).Should().BeTrue();
+        isBoots(PlainBoots).Should().BeFalse();
+        isBoots(First).Should().BeFalse();
+        HeldBoots.Predicate(model, items: null)(UpgradedPlated).Should().BeFalse();
+    }
+
+    [Fact]
+    public void HeldUpgradedBootsAreTheCompletedBoots()
+    {
+        var model = Model(bootsSteps: [(1, 100)]);
+        var items = new Dictionary<int, ItemMetadata> { [UpgradedPlated] = Item(UpgradedPlated, isBoots: true, isBase: false) };
+
+        var order = NextItemBuildOrder.Resolve(model, [First, UpgradedPlated], NoSituation, Slot(Second), boots: null, HeldBoots.Predicate(model, items));
+
+        order.Select(step => (step.ItemId, step.IsBoots, step.State)).Should().Equal(
+            (First, false, NextItemOrderState.Completed),
+            (UpgradedPlated, true, NextItemOrderState.Completed),
+            (Second, false, NextItemOrderState.Next),
+            (Third, false, NextItemOrderState.Upcoming));
+    }
+
+    [Fact]
     public void WithoutATimingTheRowLeavesTheBootsOut()
     {
         var order = Order(Model(bootsSteps: []), items: []);
@@ -152,6 +189,9 @@ public sealed class NextItemBuildOrderTests
             Games = games,
             BranchGames = branchGames,
         };
+
+    private static ItemMetadata Item(int itemId, bool isBoots, bool isBase)
+        => new(itemId, PriceTotal: 1000, InStore: true, IsConsumable: false, IsBootsItem: isBoots, IsBaseBoots: isBase, IsFinalItem: !isBase, IsFinalBoots: isBoots && !isBase);
 
     private static ItemEvent Bought(int itemId, int at)
         => new() { TimestampMs = at, EventType = "ITEM_PURCHASED", ItemId = itemId };

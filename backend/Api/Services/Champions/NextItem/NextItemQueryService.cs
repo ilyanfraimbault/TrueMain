@@ -114,7 +114,9 @@ public sealed class NextItemQueryService(
         var covered = new Coverage(NextItemNeedCoverage.Covered(model.OffAdviceItems(criteria.Items), needs), needs);
         var paths = await routes.GetAsync(championId, position, patch, ct);
         var build = WithRoutes(BuildSlot(model, criteria.Items, owned, situation, covered), paths);
-        var boots = owned.Any(model.IsBoots) ? null : WithRoutes(Slot(model.Branch(ItemContextSlot.Boots, 0), owned, situation, onTree: true, covered), paths);
+        var metadata = await itemMetadata.GetItemsAsync(patch, ct);
+        var isBoots = HeldBoots.Predicate(model, metadata.HasValue ? metadata.Value : null);
+        var boots = owned.Any(isBoots) ? null : WithRoutes(Slot(model.Branch(ItemContextSlot.Boots, 0), owned, situation, onTree: true, covered), paths);
 
         return new ChampionNextItemResponse
         {
@@ -123,7 +125,7 @@ public sealed class NextItemQueryService(
             Patch = patch,
             Build = build,
             Boots = boots,
-            Order = NextItemBuildOrder.Resolve(model, criteria.Items, situation, build, boots),
+            Order = NextItemBuildOrder.Resolve(model, criteria.Items, situation, build, boots, isBoots),
             Situation = situation.ToDictionary(entry => entry.Key.ToString(), entry => entry.Value.ToString()),
             EnemyLanes = enemyLanes,
         };
