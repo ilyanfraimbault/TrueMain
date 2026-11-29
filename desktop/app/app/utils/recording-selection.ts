@@ -44,3 +44,22 @@ export function bulkDeleteText(items: Pick<LibraryItem, 'kind' | 'video'>[]): { 
 
   return { title: `Delete ${what}?`, description, label: `Delete ${plural(items.length, 'item')}` }
 }
+
+/**
+ * Delete `items` one after the other with `remove`, carrying on past a failure.
+ * The ones that failed come back, with the first reason given.
+ */
+export async function deleteEach<T>(items: T[], remove: (item: T) => Promise<unknown>): Promise<{ failed: T[], reason: string }> {
+  const failed: T[] = []
+  let reason = ''
+  for (const item of items) {
+    try {
+      await remove(item)
+    }
+    catch (error) {
+      failed.push(item)
+      reason ||= String(error)
+    }
+  }
+  return { failed, reason }
+}

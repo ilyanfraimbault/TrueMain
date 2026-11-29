@@ -8,6 +8,7 @@ import type { Chord } from '~/types/overlay'
 import { RECORDING_SCHEME } from '~/generated/shell'
 import type { ShellAnswer, ShellCommand, ShellCommands } from '~/utils/shell'
 import { fakeShell, shell, shellEvents } from '~/utils/shell'
+import { deleteEach } from '~/utils/recording-selection'
 
 /** The shell's recording commands (`src-tauri/src/recording`). */
 export type RecordingCommand = Extract<ShellCommand,
@@ -171,18 +172,8 @@ export function useRecordings() {
    * toast and come back, so the page can keep them selected.
    */
   async function deleteItems<T extends { kind: 'game' | 'clip', id: string }>(items: T[]): Promise<T[]> {
-    const failed: T[] = []
-    let reason = ''
-    for (const item of items) {
-      try {
-        if (item.kind === 'clip') await recordingCall('clipDelete', item.id)
-        else await recordingCall('recordingDelete', item.id)
-      }
-      catch (error) {
-        failed.push(item)
-        reason ||= String(error)
-      }
-    }
+    const { failed, reason } = await deleteEach(items, item =>
+      item.kind === 'clip' ? recordingCall('clipDelete', item.id) : recordingCall('recordingDelete', item.id))
     await refreshLibrary()
     if (failed.length) {
       const title = failed.length === items.length ? 'Nothing could be deleted' : `${failed.length} of ${items.length} could not be deleted`

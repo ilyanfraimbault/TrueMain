@@ -2,7 +2,8 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { LibraryItem } from '../app/utils/recording-library'
-import { bulkDeleteText, rangeKeys, selectedItems, selectionKey } from '../app/utils/recording-selection'
+import { bulkDeleteText, deleteEach, rangeKeys, selectedItems, selectionKey } from '../app/utils/recording-selection'
+import { useRecordingSelection } from '../app/composables/useRecordingSelection'
 import RecordingsCard from '../app/components/recordings/RecordingsCard.vue'
 import RecordingsSelectionBar from '../app/components/recordings/RecordingsSelectionBar.vue'
 
@@ -147,5 +148,81 @@ describe('RecordingsSelectionBar', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(wrapper.emitted('done')).toHaveLength(1)
     wrapper.unmount()
+  })
+})
+
+describe('deleteEach', () => {
+  it('carries on past a failure and returns the failed items with the first reason', async () => {
+    const removed: string[] = []
+    const { failed, reason } = await deleteEach(['a', 'b', 'c', 'd'], async (id) => {
+      if (id === 'b' || id === 'd') throw new Error(`${id} is still being recorded`)
+      removed.push(id)
+    })
+    expect(removed).toEqual(['a', 'c'])
+    expect(failed).toEqual(['b', 'd'])
+    expect(reason).toBe('Error: b is still being recorded')
+  })
+
+  it('reports nothing when everything goes', async () => {
+    expect(await deleteEach(['a'], async () => {})).toEqual({ failed: [], reason: '' })
+  })
+})
+
+describe('useRecordingSelection', () => {
+  const cards = [item('game', 'g'), item('clip', 'a'), item('clip', 'b'), item('clip', 'c')]
+  const keys = (items: LibraryItem[]) => items.map(selectionKey)
+
+  it('toggles cards, takes Shift ranges from the last one toggled, and selects all or none', () => {
+    const order = ref(cards)
+    const selection = useRecordingSelection(order, async () => [])
+    selection.selecting.value = true
+
+    selection.toggle(cards[1]!, false)
+    expect(keys(selection.picked.value)).toEqual(['clip-a'])
+    expect(selection.isSelected(cards[1]!)).toBe(true)
+    selection.toggle(cards[3]!, true)
+    expect(keys(selection.picked.value)).toEqual(['clip-a', 'clip-b', 'clip-c'])
+    selection.toggle(cards[2]!, false)
+    expect(keys(selection.picked.value)).toEqual(['clip-a', 'clip-c'])
+
+    selection.selectAll()
+    expect(selection.picked.value).toHaveLength(4)
+    selection.clear()
+    expect(selection.picked.value).toHaveLength(0)
+  })
+
+  it('counts only the cards still shown', () => {
+    const order = ref(cards)
+    const selection = useRecordingSelection(order, async () => [])
+    selection.selecting.value = true
+    selection.selectAll()
+    order.value = cards.filter(card => card.kind === 'clip')
+    expect(keys(selection.picked.value)).toEqual(['clip-a', 'clip-b', 'clip-c'])
+  })
+
+  it('is selected only in selection mode', () => {
+    const selection = useRecordingSelection(ref(cards), async () => [])
+    selection.selectAll()
+    expect(selection.isSelected(cards[0]!)).toBe(false)
+  })
+
+  it('closes the mode once everything is deleted', async () => {
+    const deleteItems = vi.fn(async () => [])
+    const selection = useRecordingSelection(ref(cards), deleteItems)
+    selection.selecting.value = true
+    selection.toggle(cards[0]!, false)
+    await selection.deletePicked()
+    expect(deleteItems).toHaveBeenCalledWith([cards[0]])
+    expect(selection.selecting.value).toBe(false)
+    expect(selection.picked.value).toHaveLength(0)
+  })
+
+  it('keeps what could not be deleted selected', async () => {
+    const selection = useRecordingSelection(ref(cards), async items => items.filter(card => card.kind === 'game'))
+    selection.selecting.value = true
+    selection.selectAll()
+    await selection.deletePicked()
+    expect(selection.selecting.value).toBe(true)
+    expect(keys(selection.picked.value)).toEqual(['game-g'])
   })
 })

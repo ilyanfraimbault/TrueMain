@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { LibraryFilters, LibraryGrouping, LibraryItem, RecordingsEmptyReason } from '~/utils/recording-library'
+import type { LibraryFilters, LibraryGrouping, RecordingsEmptyReason } from '~/utils/recording-library'
 import { EMPTY_FILTERS, countLabel, filterItems, formatBytes, groupItems, libraryItems } from '~/utils/recording-library'
-import { rangeKeys, selectedItems, selectionKey } from '~/utils/recording-selection'
+import { selectionKey } from '~/utils/recording-selection'
 
 /**
  * Recordings (#1755): the full games and clips on this machine, laid out as
@@ -69,35 +69,9 @@ const notice = computed(() => {
   return availability
 })
 
-// Selection mode (#2698): not kept across pages, unlike the filters. Only what is
-// shown counts — `picked` is the selection among the cards in the page's order.
-const selecting = ref(false)
-const selected = ref(new Set<string>())
-const anchor = ref<string | null>(null)
+// Selection mode (#2698), over the cards in the page's order.
 const order = computed(() => groups.value.flatMap(group => group.items))
-const picked = computed(() => selectedItems(order.value, selected.value))
-
-function toggle(item: LibraryItem, range: boolean) {
-  const key = selectionKey(item)
-  const next = new Set(selected.value)
-  if (range && anchor.value !== null) for (const each of rangeKeys(order.value.map(selectionKey), anchor.value, key)) next.add(each)
-  else if (next.has(key)) next.delete(key)
-  else next.add(key)
-  selected.value = next
-  anchor.value = key
-}
-
-function stopSelecting() {
-  selecting.value = false
-  selected.value = new Set()
-  anchor.value = null
-}
-
-async function deletePicked() {
-  const failed = await deleteItems(picked.value)
-  if (failed.length) selected.value = new Set(failed.map(selectionKey))
-  else stopSelecting()
-}
+const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePicked } = useRecordingSelection(order, deleteItems)
 </script>
 
 <template>
@@ -185,7 +159,7 @@ async function deletePicked() {
           :key="selectionKey(item)"
           :item="item"
           :selectable="selecting"
-          :selected="selecting && selected.has(selectionKey(item))"
+          :selected="isSelected(item)"
           @toggle="toggle(item, $event)"
         />
       </div>
@@ -195,9 +169,9 @@ async function deletePicked() {
       v-if="selecting"
       :items="picked"
       :total="order.length"
-      @select-all="selected = new Set(order.map(selectionKey))"
-      @clear="selected = new Set()"
-      @done="stopSelecting"
+      @select-all="selectAll"
+      @clear="clear"
+      @done="stop"
       @delete="deletePicked"
     />
 
