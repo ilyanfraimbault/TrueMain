@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { LibraryFilters, LibraryGrouping, RecordingsEmptyReason } from '~/utils/recording-library'
 import { EMPTY_FILTERS, countLabel, filterItems, formatBytes, groupItems, libraryItems } from '~/utils/recording-library'
+import { selectionKey } from '~/utils/recording-selection'
 
 /**
  * Recordings (#1755): the full games and clips on this machine, laid out as
@@ -11,7 +12,7 @@ import { EMPTY_FILTERS, countLabel, filterItems, formatBytes, groupItems, librar
  * once that game's full recording is gone), `?kind=clips` to every clip (the
  * dashboard's "See all" on its latest clips).
  */
-const { library, settings, status, loadState, load, requestPermission } = useRecordings()
+const { library, settings, status, loadState, load, requestPermission, deleteItems, pinItems } = useRecordings()
 const { nameOf } = useChampionStatics()
 const route = useRoute()
 const router = useRouter()
@@ -67,10 +68,14 @@ const notice = computed(() => {
   if (!all.value.length || !availability || availability === 'ready') return null
   return availability
 })
+
+// Selection mode (#2698), over the cards in the page's order.
+const order = computed(() => groups.value.flatMap(group => group.items))
+const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePicked, pinPicked } = useRecordingSelection(order, deleteItems, pinItems)
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-4 overflow-y-auto p-5">
+  <div class="flex h-full flex-col gap-4 overflow-y-auto p-5" :class="{ 'select-none': selecting }">
     <div class="flex items-center gap-3">
       <UIcon name="i-lucide-clapperboard" class="size-6 text-primary" />
       <h1 class="text-2xl font-semibold tracking-tight text-highlighted">Recordings</h1>
@@ -87,6 +92,16 @@ const notice = computed(() => {
         <span v-if="library" class="tabular-nums text-muted" title="Space used by recordings over the disk budget">
           <span class="stat-value text-default">{{ formatBytes(library.usedBytes) }}</span> / {{ formatBytes(library.budgetBytes) }}
         </span>
+        <UButton
+          v-if="all.length && !selecting"
+          icon="i-lucide-list-checks"
+          label="Select"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          title="Select several recordings"
+          @click="selecting = true"
+        />
         <UButton
           icon="i-lucide-settings-2"
           color="neutral"
@@ -139,9 +154,27 @@ const notice = computed(() => {
         <span class="font-normal text-dimmed">· {{ countLabel(group.items) }}</span>
       </h2>
       <div class="grid grid-cols-4 gap-3">
-        <RecordingsCard v-for="item in group.items" :key="`${item.kind}-${item.id}`" :item="item" />
+        <RecordingsCard
+          v-for="item in group.items"
+          :key="selectionKey(item)"
+          :item="item"
+          :selectable="selecting"
+          :selected="isSelected(item)"
+          @toggle="toggle(item, $event)"
+        />
       </div>
     </section>
+
+    <RecordingsSelectionBar
+      v-if="selecting"
+      :items="picked"
+      :total="order.length"
+      @select-all="selectAll"
+      @clear="clear"
+      @done="stop"
+      @pin="pinPicked"
+      @delete="deletePicked"
+    />
 
     <RecordingsSettings v-model:open="settingsOpen" />
   </div>

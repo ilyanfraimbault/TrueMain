@@ -35,13 +35,14 @@ public static class NextItemBuildOrder
         IReadOnlyList<int> items,
         IReadOnlyDictionary<ItemContextAxis, ItemContextBucket> situation,
         NextItemSlotReadModel? build,
-        NextItemSlotReadModel? boots)
+        NextItemSlotReadModel? boots,
+        Func<int, bool>? isBoots = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(situation);
 
-        var completed = Completed(model, items);
+        var completed = Completed(model, items, isBoots ?? model.IsBoots);
         var completedLegendaries = completed.Count(step => !step.IsBoots);
 
         var planned = new List<NextItemOrderStepReadModel>();
@@ -88,8 +89,12 @@ public static class NextItemBuildOrder
         return [.. completed, .. planned];
     }
 
-    /// <summary>The legendaries and the boots the game holds, in the order it completed them.</summary>
-    private static List<NextItemOrderStepReadModel> Completed(NextItemModel model, IReadOnlyList<int> items)
+    /// <summary>
+    /// The legendaries and the boots the game holds, in the order it completed them. Boots are
+    /// whatever <paramref name="isBoots"/> says — upgraded boots included, which the cohort's
+    /// boots branch never lists.
+    /// </summary>
+    private static List<NextItemOrderStepReadModel> Completed(NextItemModel model, IReadOnlyList<int> items, Func<int, bool> isBoots)
     {
         var completed = new List<NextItemOrderStepReadModel>();
         foreach (var itemId in items.Where(item => item > 0).Distinct())
@@ -98,7 +103,7 @@ public static class NextItemBuildOrder
             {
                 completed.Add(Step(itemId, isBoots: false, NextItemOrderState.Completed));
             }
-            else if (model.IsBoots(itemId) && !completed.Any(step => step.IsBoots))
+            else if (isBoots(itemId) && !completed.Any(step => step.IsBoots))
             {
                 completed.Add(Step(itemId, isBoots: true, NextItemOrderState.Completed));
             }

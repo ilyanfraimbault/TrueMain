@@ -606,7 +606,12 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   kind icon — scissors for a clip, a bookmark for a marked moment's clip, sparkles for an automatic clip, film for a
   full game — and title, a full game reading as champion · result; K/D/A,
   KDA ratio, queue; "Recording" / "Finalising" on a game not ready), each with a menu (favourite or keep, show in
-  Finder / Explorer, delete with a confirmation). Empty states: recording off (what an hour costs, from the shell's
+  Finder / Explorer, delete with a confirmation). A "Select" button in the header enters a selection mode (#2698): a card
+  toggles instead of opening (its menu hidden, Shift-click picks a range), and a bar pinned under the cards counts the
+  selection, offers select all / clear / Done (or Escape), favourites the clips and keeps the full games in one go
+  ("Favourite", "Keep", "Favourite & keep"; the reverse once all of them are, writing only the cards that change) and
+  deletes it behind one confirmation worded for the mix of full games and clips; only shown cards count, so a filter that hides one drops it from the selection, and an item the
+  shell refuses (a game still recording) stays selected with one toast. Empty states: recording off (what an hour costs, from the shell's
   estimate), nothing yet, nothing matching; capture not allowed (a button asking macOS), unsupported (Linux, Windows
   before 10 1903), missing; and a
   banner when capture stopped working while recordings exist. `?game=<id>` narrows it to one game's clips, `?kind=clips` (the dashboard's "See all") opens it on every clip.

@@ -8,6 +8,8 @@ import type { Chord } from '~/types/overlay'
 import { RECORDING_SCHEME } from '~/generated/shell'
 import type { ShellAnswer, ShellCommand, ShellCommands } from '~/utils/shell'
 import { fakeShell, shell, shellEvents } from '~/utils/shell'
+import type { LibraryRef } from '~/utils/recording-selection'
+import { runEach } from '~/utils/recording-selection'
 
 /** The shell's recording commands (`src-tauri/src/recording`). */
 export type RecordingCommand = Extract<ShellCommand,
@@ -165,6 +167,26 @@ export function useRecordings() {
   const deleteClip = async (id: string) =>
     (await mutate(() => recordingCall('clipDelete', id), 'The clip could not be deleted')) !== undefined
 
+  /**
+   * Run `run` on several full games and clips (#2698), then read the library
+   * once. Failures — a game still being recorded — are told in
+   * one toast and come back, so the page can keep them selected.
+   */
+  async function eachItem<T extends LibraryRef>(items: T[], run: (item: T) => Promise<unknown>, done: string): Promise<T[]> {
+    const { failed, reason } = await runEach(items, run)
+    await refreshLibrary()
+    if (failed.length) {
+      const title = failed.length === items.length ? `Nothing could be ${done}` : `${failed.length} of ${items.length} could not be ${done}`
+      toast.add({ title, description: reason, color: 'error', icon: 'i-lucide-circle-alert' })
+    }
+    return failed
+  }
+  const deleteItems = <T extends LibraryRef>(items: T[]) => eachItem(items, item =>
+    item.kind === 'clip' ? recordingCall('clipDelete', item.id) : recordingCall('recordingDelete', item.id), 'deleted')
+  /** Favourite the clips and keep the full games, or the reverse. */
+  const pinItems = <T extends LibraryRef>(items: T[], pinned: boolean) => eachItem(items, item =>
+    item.kind === 'clip' ? recordingCall('clipUpdate', item.id, null, pinned) : recordingCall('recordingSetKept', item.id, pinned), 'updated')
+
   async function reveal(path: string) {
     try {
       await recordingCall('revealRecordingFile', path)
@@ -232,6 +254,8 @@ export function useRecordings() {
     checkMarkKey,
     updateClip,
     deleteClip,
+    deleteItems,
+    pinItems,
     reveal,
     saveSettings,
     requestPermission,
