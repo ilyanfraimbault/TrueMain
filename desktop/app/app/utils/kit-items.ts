@@ -47,6 +47,15 @@ const STARTER_GOLD_CEILING = 1_000
 const RIFT = 11
 
 /**
+ * Finished boots: boots with a recipe — the pairs the shop sells and the
+ * upgrades built from them. The plain Boots have none.
+ */
+export function isFinishedBoots(id: number, items: Record<number, StaticItemData>): boolean {
+  const item = items[id]
+  return (item?.tags?.includes('Boots') ?? false) && (item?.from?.length ?? 0) > 0
+}
+
+/**
  * The shop's items, each in its group: boots by their tag (the plain Boots
  * are a component), a component when another item is built from it, a
  * starter when it is a cheap finished one, a legendary otherwise. Left out:
@@ -55,9 +64,7 @@ const RIFT = 11
  * Data Dragon lists some twice, the lower id is the Rift's.
  */
 export function kitItemGroups(items: Record<number, StaticItemData>): Map<number, KitItemGroup> {
-  const isBoots = (id: number) => items[id]?.tags?.includes('Boots') ?? false
-  /** Finished boots: boots with a recipe, which only an upgrade is built from. */
-  const finishedBoots = (id: number) => isBoots(id) && (items[id]?.from?.length ?? 0) > 0
+  const finishedBoots = (id: number) => isFinishedBoots(id, items)
   const sold = (item: StaticItemData) =>
     item.id < RIFT_ID_CEILING
     && item.totalGold > 0
