@@ -1,4 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { addServerHandler, defineNuxtModule } from '@nuxt/kit'
 import { IPX_CACHE_SECONDS, IPX_ROUTE_BASE, IPX_SOURCE_DOMAINS } from './shared/utils/ipx'
@@ -233,7 +234,10 @@ export default defineNuxtConfig({
     },
     'nitro:config'(config) {
       config.handlers = config.handlers?.filter(handler => handler?.route !== '/_scripts/p/**')
-      config.virtual = { ...config.virtual, '#og-image/fonts': `export default ${JSON.stringify(OG_IMAGE_FONTS)}` }
+      config.virtual = {
+        ...config.virtual,
+        '#og-image/fonts': `const fonts = ${JSON.stringify(OG_IMAGE_FONTS)}\nexport default fonts\nexport function getFonts() { return fonts }`,
+      }
     },
   },
   experimental: {
@@ -301,6 +305,10 @@ export default defineNuxtConfig({
     ...Object.fromEntries(SITE_PAGES.flatMap(page => page.swrSeconds ? [[page.path, { swr: page.swrSeconds }]] : [])),
   },
   runtimeConfig: {
+    // Signs the share-card URLs (nuxt-og-image derives its key from it). A fresh
+    // one per build, as nuxt-og-image 6 generated itself: no deployment sets
+    // NUXT_APP_SECRET, which still overrides it. Without it every card is a 500.
+    appSecret: randomBytes(32).toString('hex'),
     apiBaseUrl: process.env.NUXT_API_BASE_URL
       ?? 'http://localhost:5008',
     // Server-only key for the API's `POST /internal/logs` (#1556), from

@@ -89,9 +89,11 @@ timeout is shorter than a cold render still sees no image on that first fetch; o
 
 **OG image URLs are signed with a secret regenerated at every build, and that is left as the default.**
 Without a secret, the encoded URL params are attacker-controllable, including the module's `html`
-option — an arbitrary-HTML renderer on our own origin. Pinning a stable `NUXT_OG_IMAGE_SECRET` would
-have to happen at *build* time (the module reads it in `setup()`), i.e. a Docker build arg plus a CI
-secret. Accepted consequence instead: URLs minted by a previous build return 403 after a redeploy, which
+option — an arbitrary-HTML renderer on our own origin. Since nuxt-og-image 7 (@nuxtjs/seo 6) the module
+derives its key from Nuxt's `appSecret` and no longer generates one — without it every card is a 500 — so
+`nuxt.config.ts` sets `runtimeConfig.appSecret` to fresh random bytes per build; a stable
+`NUXT_APP_SECRET` in the deployment environment would override it. Accepted consequence instead of
+pinning one: URLs minted by a previous build return 403 after a redeploy, which
 only bites a re-unfurl of an old message — Discord and X have long since cached the bytes, and any fresh
 unfurl re-reads the page and gets the current URL. Revisit if broken previews on old links are ever
 reported — #926.
