@@ -60,7 +60,7 @@ const tag = computed(() => {
         :key="art"
         :src="art"
         alt=""
-        class="img-skeleton absolute inset-0 size-full object-cover object-[50%_14%] transition-transform duration-300 group-hover:scale-[1.03]"
+        class="img-skeleton absolute inset-0 size-full object-cover object-[50%_14%]"
         decoding="async"
       >
       <span
