@@ -31,7 +31,7 @@ const QUESTIONS = [
   },
   {
     label: 'Why does my computer warn me when I open it?',
-    content: 'The beta is not signed by Apple or Microsoft yet, so your system asks once whether to trust it. The steps are above the requirements; after that it opens like any other app.',
+    content: 'The beta is not signed by Apple or Microsoft yet, so your system asks once whether to trust it. The steps are under Download, above; after that it opens like any other app.',
   },
   {
     label: 'How does it update?',

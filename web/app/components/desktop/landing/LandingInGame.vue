@@ -3,11 +3,13 @@ import type { StaticItemData } from '#shared/types/static-data'
 import type { LandingOverlayPanelKind } from './LandingOverlayPanel.vue'
 
 /**
- * The in-game moment: the overlay's panels (under TAB, the lane-gold plates) arrive on the screen one by
- * one as the visitor scrolls through what each does. On a wide screen the
+ * The in-game moment: the overlay's panels (under TAB, the lane-gold plates and
+ * the item value) arrive on the screen one by one as the visitor scrolls through
+ * what each does. On a wide screen the
  * screen stays pinned beside the steps and the step crossing the middle of the
- * viewport is the one drawn; on a narrow one, or without motion, the screen
- * shows every panel at once above the list.
+ * viewport is the one drawn; on a narrow one the screen shows every panel at
+ * once above the list. Reduced motion keeps the steps — the visitor's own scroll
+ * drives them — and only drops the transitions (#2707).
  */
 defineProps<{ patch: string | null, items: Record<number, StaticItemData> | null }>()
 
@@ -35,12 +37,11 @@ const STEPS: { panel: LandingOverlayPanelKind, title: string, body: string, keys
   {
     panel: 'lane-gold',
     title: 'Who has the gold',
-    body: 'On the scoreboard\'s own rows, each lane\'s item-gold gap, pointing at the side ahead — while you hold the key. Every panel can be always on, held or toggled by a key of your choice.',
+    body: 'On the scoreboard\'s own rows, each lane\'s item-gold gap, pointing at the side ahead, and both teams\' item value beside the board — while you hold the key. Every panel can be always on, held or toggled by a key of your choice.',
     keys: 'TAB',
   },
 ]
 
-const reduced = useReducedMotion()
 const wide = ref(false)
 const active = ref(STEPS.length - 1)
 const steps = ref<HTMLElement[]>([])
@@ -75,7 +76,7 @@ onMounted(() => {
   })
 })
 
-const scrolly = computed(() => wide.value && !reduced.value)
+const scrolly = computed(() => wide.value)
 const current = computed(() => (scrolly.value ? active.value : STEPS.length - 1))
 const shown = computed(() => STEPS.slice(0, current.value + 1).map(step => step.panel))
 const tabHeld = computed(() => (scrolly.value ? current.value === STEPS.length - 1 : true))
@@ -88,11 +89,11 @@ const tabHeld = computed(() => (scrolly.value ? current.value === STEPS.length -
         v-for="(step, index) in STEPS"
         :key="step.panel"
         ref="steps"
-        class="transition-opacity duration-300 lg:flex lg:min-h-[62vh] lg:flex-col lg:justify-center"
+        class="transition-opacity duration-300 motion-reduce:transition-none lg:flex lg:min-h-[62vh] lg:flex-col lg:justify-center"
         :class="scrolly && index !== current ? 'lg:opacity-35' : 'opacity-100'"
       >
         <p class="flex items-center gap-2 text-sm tabular-nums text-dimmed">
-          <span class="font-medium text-primary">{{ index + 1 }}</span>
+          <span class="font-medium" :class="!scrolly || index === current ? 'text-primary' : 'text-dimmed'">{{ index + 1 }}</span>
           <span class="h-px w-6 bg-white/15" />
           <kbd v-if="step.keys" class="keycap rounded bg-elevated px-1.5 py-px font-mono text-[10px] font-semibold text-highlighted">{{ step.keys }}</kbd>
         </p>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { StaticItemData } from '#shared/types/static-data'
-import { SAMPLE_PACE, SAMPLE_PACE_REFERENCE, sampleWinProbability } from '~/utils/desktop-landing-sample'
+import { formatCount } from '#shared/utils/counts'
+import { SAMPLE_PACE, SAMPLE_PACE_REFERENCE, sampleLaneGold, sampleWinProbability } from '~/utils/desktop-landing-sample'
 
 /**
  * One of the in-game overlay's panels, redrawn for `/download` (#2072) the
@@ -9,18 +10,18 @@ import { SAMPLE_PACE, SAMPLE_PACE_REFERENCE, sampleWinProbability } from '~/util
  * page labels it as a sample and hides it from assistive tech; the section's
  * copy says what each panel does.
  */
-export type LandingOverlayPanelKind = 'next-item' | 'win-probability' | 'pace' | 'objectives' | 'lane-gold'
+export type LandingOverlayPanelKind = 'next-item' | 'win-probability' | 'pace' | 'objectives' | 'item-value' | 'lane-gold'
 /** The panels drawn as a panel; the lane-gold plates sit on the scoreboard's rows instead (`LandingLanePlates`). */
 export type LandingPanelKind = Exclude<LandingOverlayPanelKind, 'lane-gold'>
 
-defineProps<{
+const props = defineProps<{
   panel: LandingPanelKind
   patch: string | null
   items: Record<number, StaticItemData> | null
 }>()
 
 /** The app's panel widths, in points (`PANEL_WIDTHS`). */
-const WIDTHS: Record<LandingPanelKind, number> = { 'next-item': 232, 'win-probability': 160, 'pace': 176, 'objectives': 292 }
+const WIDTHS: Record<LandingPanelKind, number> = { 'next-item': 232, 'win-probability': 160, 'pace': 176, 'objectives': 292, 'item-value': 300 }
 
 
 const ours = Math.round(sampleWinProbability() * 100)
@@ -46,6 +47,15 @@ const curve = (() => {
   return { line, area: `0,${CURVE.height} ${line} ${CURVE.width},${CURVE.height}`, median: toLine(SAMPLE_PACE_REFERENCE.csCurve), end: { x: end[0]!, y: end[1]! } }
 })()
 const gradient = `landing-pace-${useId()}`
+
+// The item value under TAB (`OverlayItemValue`), team totals only: the lane-gold plates carry the lanes.
+const teamGold = computed(() => {
+  const lanes = sampleLaneGold(props.items)
+  if (!lanes) return null
+  const ours = lanes.reduce((sum, lane) => sum + lane.ours, 0)
+  const theirs = lanes.reduce((sum, lane) => sum + lane.theirs, 0)
+  return { ours, theirs, gap: ours - theirs }
+})
 
 </script>
 
@@ -98,6 +108,16 @@ const gradient = `landing-pace-${useId()}`
           {{ SAMPLE_PACE_REFERENCE.tier }} {{ SAMPLE_PACE_REFERENCE.gold.median }}
         </span>
       </div>
+    </div>
+
+    <div v-else-if="panel === 'item-value'" class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <span class="stat-value justify-self-end text-lg leading-none tabular-nums text-ally">{{ teamGold ? formatCount(teamGold.ours) : '–' }}</span>
+      <div class="flex min-w-14 flex-col items-center leading-none">
+        <UIcon v-if="teamGold && teamGold.gap !== 0" :name="teamGold.gap > 0 ? 'i-lucide-chevron-left' : 'i-lucide-chevron-right'" class="size-3.5" :class="teamGold.gap > 0 ? 'text-ally' : 'text-enemy'" />
+        <UIcon v-else name="i-lucide-minus" class="size-3.5 text-dimmed" />
+        <span class="mt-0.5 text-xs font-semibold tabular-nums" :class="!teamGold || teamGold.gap === 0 ? 'text-dimmed' : teamGold.gap > 0 ? 'text-ally' : 'text-enemy'">{{ teamGold ? formatCount(Math.abs(teamGold.gap)) : '' }}</span>
+      </div>
+      <span class="stat-value text-lg leading-none tabular-nums text-enemy">{{ teamGold ? formatCount(teamGold.theirs) : '–' }}</span>
     </div>
 
     <DesktopLandingObjectives v-else />
