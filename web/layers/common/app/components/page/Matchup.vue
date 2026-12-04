@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The matchup page, as the site and the desktop app both render it (#1732):
 // each app's route file wraps this with its own head tags and nothing else.
-import { POSITIONS, POSITION_OPTIONS, isChampionPosition, type ChampionPosition } from '#shared/utils/positions'
+import { isChampionPosition } from '#shared/utils/positions'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,33 +13,23 @@ function queryChampionId(value: unknown): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null
 }
 
-const playedChampionId = ref<number | null>(queryChampionId(route.query.champion))
 const initialPosition = typeof route.query.position === 'string' ? route.query.position : ''
-const playedPosition = ref<ChampionPosition | null>(
-  isChampionPosition(initialPosition) ? initialPosition : null,
-)
-/**
- * The role opponent lives outside the enemy slot map: it is the matchup, the
- * one pick that hard-filters the sampled games, and it is owned by the centre
- * stage. It is folded back into the enemy slots only when the request is built.
- */
-const opponentChampionId = ref<number | null>(queryChampionId(route.query.opponent))
-
-function emptySlots(): Record<ChampionPosition, number | null> {
-  return Object.fromEntries(POSITIONS.map(position => [position, null])) as Record<ChampionPosition, number | null>
-}
-
-const allySlots = ref(emptySlots())
-const enemySlots = ref(emptySlots())
-
-// The played role is owned by the matchup stage on both sides — a leftover
-// pick there would be a second control for the same slot (and an ally on the
-// player's own position is rejected by the API).
-watch(playedPosition, (position) => {
-  if (position) {
-    allySlots.value[position] = null
-    enemySlots.value[position] = null
-  }
+const {
+  playedPosition,
+  allySlots,
+  enemySlots,
+  playedChampionId,
+  opponentChampionId,
+  contextAllySlots,
+  contextEnemySlots,
+  hasContextPicks,
+  clearContext,
+  setAlly,
+  setEnemy,
+} = useMatchupDraft({
+  position: isChampionPosition(initialPosition) ? initialPosition : null,
+  championId: queryChampionId(route.query.champion),
+  opponentChampionId: queryChampionId(route.query.opponent),
 })
 
 // Deep-link the matchup (champion, role, opponent) so a matchup is shareable.
@@ -78,8 +68,8 @@ const { isLoading, error, staleError, recommendation, shownDraftRequest, retryDr
   playedChampionId,
   playedPosition,
   opponentChampionId,
-  allySlots,
-  enemySlots,
+  allySlots: contextAllySlots,
+  enemySlots: contextEnemySlots,
 })
 
 // The provenance drawer's open state lives here because the two halves of it sit
@@ -89,23 +79,6 @@ const { isLoading, error, staleError, recommendation, shownDraftRequest, retryDr
 const gamesDrawerOpen = ref(false)
 
 const isDraftReady = computed(() => playedChampionId.value !== null && playedPosition.value !== null)
-
-function resetContext() {
-  allySlots.value = emptySlots()
-  enemySlots.value = emptySlots()
-}
-
-const hasContextPicks = computed(() =>
-  POSITION_OPTIONS.some(option =>
-    allySlots.value[option.value] !== null || enemySlots.value[option.value] !== null))
-
-function setAlly(position: ChampionPosition, championId: number | null) {
-  allySlots.value[position] = championId
-}
-
-function setEnemy(position: ChampionPosition, championId: number | null) {
-  enemySlots.value[position] = championId
-}
 </script>
 
 <template>
@@ -122,20 +95,16 @@ function setEnemy(position: ChampionPosition, championId: number | null) {
 
     <BuilderDraftBoard
       :champions="champions"
-      :played-champion-id="playedChampionId"
       :played-position="playedPosition"
-      :opponent-champion-id="opponentChampionId"
       :ally-slots="allySlots"
       :enemy-slots="enemySlots"
       :has-picks="hasContextPicks"
       :lane="recommendation?.lane ?? null"
       :lane-loading="isLoading"
-      @update:played-champion-id="playedChampionId = $event"
       @update:played-position="playedPosition = $event"
-      @update:opponent-champion-id="opponentChampionId = $event"
       @update:ally="setAlly"
       @update:enemy="setEnemy"
-      @clear="resetContext"
+      @clear="clearContext"
     />
 
     <!-- The page's one line of numbers (#1111): the recommendation's sample.
