@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The matchup page, as the site and the desktop app both render it (#1732):
 // each app's route file wraps this with its own head tags and nothing else.
-import { POSITIONS, POSITION_OPTIONS, isChampionPosition, type ChampionPosition } from '#shared/utils/positions'
+import { isChampionPosition } from '#shared/utils/positions'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,45 +14,23 @@ function queryChampionId(value: unknown): number | null {
 }
 
 const initialPosition = typeof route.query.position === 'string' ? route.query.position : ''
-const playedPosition = ref<ChampionPosition | null>(
-  isChampionPosition(initialPosition) ? initialPosition : null,
-)
-
-function emptySlots(): Record<ChampionPosition, number | null> {
-  return Object.fromEntries(POSITIONS.map(position => [position, null])) as Record<ChampionPosition, number | null>
-}
-
-/**
- * The ten cards, one slot per team and lane. The role picked in the centre is
- * the only thing that says whose cards are the matchup: the ally card on that
- * lane is the player's champion, the enemy card across is the role opponent.
- * Changing the role re-reads the same ten picks — nothing is cleared, and a
- * card's click never changes the role.
- */
-const allySlots = ref(emptySlots())
-const enemySlots = ref(emptySlots())
-if (playedPosition.value) {
-  allySlots.value[playedPosition.value] = queryChampionId(route.query.champion)
-  enemySlots.value[playedPosition.value] = queryChampionId(route.query.opponent)
-}
-
-const playedChampionId = computed(() =>
-  playedPosition.value === null ? null : allySlots.value[playedPosition.value])
-/**
- * The one pick that hard-filters the sampled games. The request carries it
- * apart from the eight context slots, folded back into the enemies only when
- * it is built.
- */
-const opponentChampionId = computed(() =>
-  playedPosition.value === null ? null : enemySlots.value[playedPosition.value])
-
-/** A team's picks minus the matchup's lane (an ally on the player's own position is rejected by the API). */
-function contextOf(slots: Record<ChampionPosition, number | null>) {
-  const position = playedPosition.value
-  return position === null ? slots : { ...slots, [position]: null }
-}
-const contextAllySlots = computed(() => contextOf(allySlots.value))
-const contextEnemySlots = computed(() => contextOf(enemySlots.value))
+const {
+  playedPosition,
+  allySlots,
+  enemySlots,
+  playedChampionId,
+  opponentChampionId,
+  contextAllySlots,
+  contextEnemySlots,
+  hasContextPicks,
+  clearContext,
+  setAlly,
+  setEnemy,
+} = useMatchupDraft({
+  position: isChampionPosition(initialPosition) ? initialPosition : null,
+  championId: queryChampionId(route.query.champion),
+  opponentChampionId: queryChampionId(route.query.opponent),
+})
 
 // Deep-link the matchup (champion, role, opponent) so a matchup is shareable.
 // The eight remaining slots stay ephemeral — a full draft in the URL is noise.
@@ -101,30 +79,6 @@ const { isLoading, error, staleError, recommendation, shownDraftRequest, retryDr
 const gamesDrawerOpen = ref(false)
 
 const isDraftReady = computed(() => playedChampionId.value !== null && playedPosition.value !== null)
-
-/** Clears the eight context picks; the matchup's two cards stay. */
-function resetContext() {
-  const position = playedPosition.value
-  const keep = (slots: Record<ChampionPosition, number | null>) => {
-    const next = emptySlots()
-    if (position) next[position] = slots[position]
-    return next
-  }
-  allySlots.value = keep(allySlots.value)
-  enemySlots.value = keep(enemySlots.value)
-}
-
-const hasContextPicks = computed(() =>
-  POSITION_OPTIONS.some(option =>
-    contextAllySlots.value[option.value] !== null || contextEnemySlots.value[option.value] !== null))
-
-function setAlly(position: ChampionPosition, championId: number | null) {
-  allySlots.value[position] = championId
-}
-
-function setEnemy(position: ChampionPosition, championId: number | null) {
-  enemySlots.value[position] = championId
-}
 </script>
 
 <template>
@@ -150,7 +104,7 @@ function setEnemy(position: ChampionPosition, championId: number | null) {
       @update:played-position="playedPosition = $event"
       @update:ally="setAlly"
       @update:enemy="setEnemy"
-      @clear="resetContext"
+      @clear="clearContext"
     />
 
     <!-- The page's one line of numbers (#1111): the recommendation's sample.
