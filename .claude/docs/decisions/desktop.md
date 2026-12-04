@@ -312,14 +312,20 @@ page dated next to the rest of the site and its scenes no longer the app's. Revi
   icons are muted, not rose gold, since the accent stays scarce. The capture is still a capture, never a card of icons.
 - **The scenes follow the app's components again**: champion select draws `DraftTopStrip` (both sides' bans, the
   clock), both teams as tall cards with the lane duel between them, and the podium whose card itself hovers and whose
-  bar under it locks (#2465) — no Hover chip, no lock in the strip; the TAB step adds the item value's team totals
-  centre right beside the lane-gold plates, as the app's defaults show both; the recap gains its header, the zoom bar and
+  bar under it locks (#2465) — no Hover chip, no lock in the strip; the recap gains its header, the zoom bar and
   each clip's origin icon. Still no figure on the pick cards and no lane win rate in the duel: a sample has none.
 - **The champion-select capture is retaken on 0.7** with the #1725 method (production API through the dev proxy).
 - **Reduced motion no longer freezes the in-game scene.** The visitor's own scroll drives its steps, so under
   `prefers-reduced-motion` the panels still follow the step and only the transitions go; the self-playing scenes (draft,
   recap) still hold their final state. Windows' "Animation effects" off — common on gaming PCs — had left the screen
   static with every panel on, read as "the animation is gone" — #2707.
+
+**`/download` keeps as little text as it can (2026-12-04).** The product owner found the page wordy and the TAB step
+noise. One short line under each section title and under the hero; the champion-select points, "Between games" and
+the questions stay but as titles alone (no body on the cards, one-line answers, the OS-warning question dropped since
+the "Opening it the first time" card says it); "What it needs" folds into the Download line. The in-game scene is four
+steps: the TAB step (lane-gold plates and item value) is gone. The drawn champion-select scene comes first, the
+capture of the real app under it, inside that section — #2707.
 
 **Game recording asks the player for two things, the resolution and the frame rate, and derives everything else.**
 The product owner wants the app to record games and replay them with the player's kills, deaths and assists marked
