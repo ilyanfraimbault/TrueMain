@@ -5,13 +5,11 @@ import {
   DesktopLandingDraftDemo,
   DesktopLandingGameScreen,
   DesktopLandingInGame,
-  DesktopLandingLanePlates,
   DesktopLandingOverlayPanel,
   DesktopLandingRecapDemo,
 } from '#components'
-import { formatCount } from '#shared/utils/counts'
 import type { StaticItemData } from '#shared/types/static-data'
-import { plateGold, sampleLaneGold, sampleWinProbability } from '~/utils/desktop-landing-sample'
+import { sampleWinProbability } from '~/utils/desktop-landing-sample'
 
 // `/download`'s drawn scenes (#2072). Each is server-rendered — and drawn for a
 // visitor who asked for less motion — in its final state, so these pin that
@@ -20,7 +18,7 @@ import { plateGold, sampleLaneGold, sampleWinProbability } from '~/utils/desktop
 
 const item = (name: string, totalGold: number, tags: string[] = []): StaticItemData => ({ name, iconUrl: '', totalGold, tags } as unknown as StaticItemData)
 
-/** The sample's items at round prices, so the lane sums are checkable by hand. */
+/** The sample's items at round prices, so the gold still needed is checkable by hand. */
 const ITEMS: Record<number, StaticItemData> = {
   3031: item('Infinity Edge', 3450),
   1018: item('Cloak of Agility', 600),
@@ -113,72 +111,28 @@ describe('LandingObjectives', () => {
   })
 })
 
-describe('sampleLaneGold', () => {
-  it('sums item gold lane by lane, leaving out consumables and trinkets', () => {
-    const lanes = sampleLaneGold({ ...ITEMS, 3047: item('Plated Steelcaps', 1200, ['Consumable']) })!
-
-    expect(lanes).toHaveLength(5)
-    // Bottom lane: Jinx holds an Infinity Edge (3,450) and a Cloak of Agility (600), Ezreal nothing priced here.
-    expect(lanes[3]).toMatchObject({ ours: 4050, theirs: 0 })
-    // Support: Locket on both sides, the boots counted as a consumable for this test.
-    expect(lanes[4]).toMatchObject({ ours: 2200, theirs: 2200 })
-    expect(sampleLaneGold(null)).toBeNull()
-  })
-})
-
-describe('LandingLanePlates', () => {
-  it('puts each lane\'s item-gold gap on its row, pointing at the side ahead', async () => {
-    const wrapper = await mountSuspended(DesktopLandingLanePlates, { props: { patch: PATCH, items: ITEMS } })
-
-    const rows = wrapper.findAll('[data-row]')
-    expect(rows).toHaveLength(5)
-    const lanes = sampleLaneGold(ITEMS)!
-    rows.forEach((row, index) => {
-      const lane = lanes[index]!
-      const expected = lane.ours === lane.theirs ? 'even' : lane.ours > lane.theirs ? 'left' : 'right'
-      expect(row.find('[data-ahead]').attributes('data-ahead')).toBe(expected)
-      if (expected !== 'even') expect(row.text()).toBe(plateGold(Math.abs(lane.ours - lane.theirs)))
-    })
-  })
-
-  it('draws no row before the item map is read', async () => {
-    const wrapper = await mountSuspended(DesktopLandingLanePlates, { props: { patch: PATCH, items: null } })
-
-    expect(wrapper.findAll('[data-row]')).toHaveLength(0)
-  })
-})
-
 describe('LandingGameScreen', () => {
-  it('turns on the panels it is given, and under TAB the plates with the item value\'s team totals', async () => {
+  it('turns on only the panels it is given', async () => {
     const wrapper = await mountSuspended(DesktopLandingGameScreen, {
-      props: { shown: ['win-probability', 'lane-gold'], tabHeld: false, patch: PATCH, items: ITEMS },
+      props: { shown: ['win-probability'], patch: PATCH, items: ITEMS },
     })
 
+    expect(wrapper.findAll('.landing-panel')).toHaveLength(4)
     expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(1)
-    expect(wrapper.find('.landing-plates').classes()).not.toContain('is-on')
 
-    await wrapper.setProps({ tabHeld: true })
+    await wrapper.setProps({ shown: ['win-probability', 'objectives'] })
     expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(2)
-    expect(wrapper.find('.landing-plates').classes()).toContain('is-on')
-    const lanes = sampleLaneGold(ITEMS)!
-    const ours = lanes.reduce((sum, lane) => sum + lane.ours, 0)
-    const theirs = lanes.reduce((sum, lane) => sum + lane.theirs, 0)
-    expect(wrapper.text()).toContain(formatCount(ours))
-    expect(wrapper.text()).toContain(formatCount(theirs))
-    expect(wrapper.findAll('[data-row]')).toHaveLength(5)
-    expect(wrapper.find('kbd').classes()).toContain('opacity-100')
   })
 })
 
 describe('LandingInGame', () => {
-  it('lists the five panels and draws them all when the steps cannot drive the screen', async () => {
+  it('lists the four panels and draws them all when the steps cannot drive the screen', async () => {
     const wrapper = await mountSuspended(DesktopLandingInGame, { props: { patch: PATCH, items: ITEMS } })
 
-    expect(wrapper.findAll('h3')).toHaveLength(5)
+    expect(wrapper.findAll('h3')).toHaveLength(4)
     expect(wrapper.text()).toContain('What to buy next')
-    expect(wrapper.text()).toContain('The next objectives, timed')
-    expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(5)
-    expect(wrapper.find('.landing-plates').classes()).toContain('is-on')
+    expect(wrapper.text()).toContain('Objective timers')
+    expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(4)
   })
 
   it('keeps following the steps on a wide screen when the visitor asked for less motion (#2707)', async () => {
@@ -188,7 +142,7 @@ describe('LandingInGame', () => {
     await nextTick()
 
     // The steps drive the screen: all but the one drawn are dimmed.
-    expect(wrapper.findAll('li.lg\\:opacity-35')).toHaveLength(4)
+    expect(wrapper.findAll('li.lg\\:opacity-35')).toHaveLength(3)
   })
 })
 

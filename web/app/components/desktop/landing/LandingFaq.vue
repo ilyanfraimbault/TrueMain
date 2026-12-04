@@ -7,35 +7,31 @@
 const QUESTIONS = [
   {
     label: 'Is it free?',
-    content: 'Yes. There is no account to create and nothing to sign in to: install it, open League, and it follows your games.',
+    content: 'Yes, with no account to create.',
   },
   {
     label: 'Is it safe to use with Riot and Vanguard?',
-    content: 'It reads what Riot documents for third-party tools: the League client\'s local API and the game\'s Live Client Data API, on your own computer. It injects nothing and reads no game memory. It never plays, picks or types for you — a hover, a lock, a ban or a rune import only happens when you click it, never on its own. The overlay is a transparent window of its own above the game, which never takes your keyboard.',
+    content: 'It only reads the local APIs Riot documents for third-party tools. It injects nothing, reads no game memory, and never acts unless you click.',
   },
   {
     label: 'Which computers does it run on?',
-    content: 'macOS 13.3 or later on Apple Silicon or Intel, and Windows 10 or 11, 64-bit, with the League of Legends client on the same computer.',
+    content: 'macOS 13.3 or later, and Windows 10 or 11 (64-bit), with the League client on the same computer.',
   },
   {
     label: 'Does the overlay work in full screen?',
-    content: 'On macOS, yes, League\'s Full Screen included. On Windows, play in Borderless or Windowed: Windows draws nothing over a game in exclusive Full Screen. The panels only show while the game is in front, and a shortcut (Alt+Shift+O by default, ⌥⇧O on a Mac) hides them until the game ends.',
+    content: 'On macOS, yes. On Windows, play in Borderless or Windowed. Alt+Shift+O (⌥⇧O on a Mac) hides it.',
   },
   {
     label: 'Where are my recordings stored?',
-    content: String.raw`Recording is off until you turn it on. Games go to Movies/TrueMain on macOS and Videos\TrueMain on Windows, each clip as its own file in a clips folder beside them. A disk budget you set deletes the oldest full games you did not keep — never a clip.`,
+    content: String.raw`Recording is off until you turn it on. Games go to Movies/TrueMain on macOS and Videos\TrueMain on Windows; clips are never deleted.`,
   },
   {
-    label: 'What does the app send, and where?',
-    content: 'To answer a draft or a game it asks truemain.lol for the picks, builds and benchmarks that fit it. Your games and recordings stay on your computer. It also sends anonymous usage counts — how often it is opened, which pages and features — under a random id tied to neither you nor your League account; uncheck "Share Anonymous Usage Data" in the app menu (macOS) or the tray icon\'s menu (Windows) to turn them off.',
-  },
-  {
-    label: 'Why does my computer warn me when I open it?',
-    content: 'The beta is not signed by Apple or Microsoft yet, so your system asks once whether to trust it. The steps are under Download, above; after that it opens like any other app.',
+    label: 'What does the app send?',
+    content: 'It asks truemain.lol for picks, builds and benchmarks, plus anonymous usage counts you can turn off in its menu. Your games and recordings stay on your computer.',
   },
   {
     label: 'How does it update?',
-    content: 'It checks for a new version at launch and every 15 minutes and downloads it in the background. Found at launch, it installs itself; found later, it offers "Restart now". Never in the middle of champion select or a game: an update found then waits for the phase to end.',
+    content: 'By itself, in the background — never during champion select or a game.',
   },
 ]
 </script>
