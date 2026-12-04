@@ -9,6 +9,7 @@ import {
   DesktopLandingOverlayPanel,
   DesktopLandingRecapDemo,
 } from '#components'
+import { formatCount } from '#shared/utils/counts'
 import type { StaticItemData } from '#shared/types/static-data'
 import { plateGold, sampleLaneGold, sampleWinProbability } from '~/utils/desktop-landing-sample'
 
@@ -148,7 +149,7 @@ describe('LandingLanePlates', () => {
 })
 
 describe('LandingGameScreen', () => {
-  it('turns on the panels it is given, and under TAB the plates alone, never the item value', async () => {
+  it('turns on the panels it is given, and under TAB the plates with the item value\'s team totals', async () => {
     const wrapper = await mountSuspended(DesktopLandingGameScreen, {
       props: { shown: ['win-probability', 'lane-gold'], tabHeld: false, patch: PATCH, items: ITEMS },
     })
@@ -157,8 +158,13 @@ describe('LandingGameScreen', () => {
     expect(wrapper.find('.landing-plates').classes()).not.toContain('is-on')
 
     await wrapper.setProps({ tabHeld: true })
-    expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(1)
+    expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(2)
     expect(wrapper.find('.landing-plates').classes()).toContain('is-on')
+    const lanes = sampleLaneGold(ITEMS)!
+    const ours = lanes.reduce((sum, lane) => sum + lane.ours, 0)
+    const theirs = lanes.reduce((sum, lane) => sum + lane.theirs, 0)
+    expect(wrapper.text()).toContain(formatCount(ours))
+    expect(wrapper.text()).toContain(formatCount(theirs))
     expect(wrapper.findAll('[data-row]')).toHaveLength(5)
     expect(wrapper.find('kbd').classes()).toContain('opacity-100')
   })
@@ -171,19 +177,32 @@ describe('LandingInGame', () => {
     expect(wrapper.findAll('h3')).toHaveLength(5)
     expect(wrapper.text()).toContain('What to buy next')
     expect(wrapper.text()).toContain('The next objectives, timed')
-    expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(4)
+    expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(5)
     expect(wrapper.find('.landing-plates').classes()).toContain('is-on')
+  })
+
+  it('keeps following the steps on a wide screen when the visitor asked for less motion (#2707)', async () => {
+    // Every query matches: a wide screen, and reduced motion on.
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+    const wrapper = await mountSuspended(DesktopLandingInGame, { props: { patch: PATCH, items: ITEMS } })
+    await nextTick()
+
+    // The steps drive the screen: all but the one drawn are dimmed.
+    expect(wrapper.findAll('li.lg\\:opacity-35')).toHaveLength(4)
   })
 })
 
 describe('LandingDraftDemo', () => {
-  it('ends on Ahri hovered from the app, the lock button taking her', async () => {
+  it('ends on Ahri locked in from the bar under her card, both teams and the lane duel drawn', async () => {
     const wrapper = await mountSuspended(DesktopLandingDraftDemo, { props: { patch: PATCH } })
 
-    expect(wrapper.text()).toContain('Lock in Ahri')
-    expect(wrapper.text()).toContain('Hovered')
+    expect(wrapper.text()).toContain('Locked in')
+    expect(wrapper.text()).not.toContain('Hovering')
+    expect(wrapper.text()).toContain('vs')
     expect(wrapper.text()).not.toContain('Runes')
-    expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(4)
+    expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(8)
+    // The pick cards carry no figure: a sample has none to show.
+    expect(wrapper.text()).not.toMatch(/\d+(\.\d+)?%/)
   })
 
   it('draws no champion icon until the patch is known', async () => {
@@ -202,7 +221,8 @@ describe('LandingRecapDemo', () => {
     expect(wrapper.text()).toContain('13:23 / 31:40')
     // Once saved, the range being cut is gone from the side panel.
     expect(wrapper.text()).not.toContain('12:48 → 13:33')
-    expect(wrapper.find('img').attributes('src')).toBe('/desktop/game.webp')
+    expect(wrapper.findAll('img').some(img => img.attributes('src') === '/desktop/game.webp')).toBe(true)
+    expect(wrapper.text()).toContain('Yone · Victory')
   })
 
   it('opens the triple kill\'s tooltip: who killed whom, and the drake beside it (#2171)', async () => {
@@ -237,24 +257,31 @@ describe('the scenes, playing', () => {
     vi.useRealTimers()
   })
 
-  it('walks the draft from an empty strip to the pointer clicking Ahri\'s Hover', async () => {
+  it('walks the draft from an empty podium to Ahri hovered from her card, then locked from the bar under it', async () => {
     const wrapper = await mountSuspended(DesktopLandingDraftDemo, { props: { patch: PATCH } })
     await nextTick()
 
     expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(0)
-    expect(wrapper.text()).not.toContain('Lock in Ahri')
+    expect(wrapper.text()).not.toContain('Lock in')
 
-    // The picks (400 + 3 × 260 ms), then the pointer reaches "Hover".
-    vi.advanceTimersByTime(1180)
+    // The picks (500 + 8 × 200 ms), then the pointer reaches Ahri's card.
+    vi.advanceTimersByTime(2100)
     await nextTick()
-    expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(4)
+    expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(8)
     expect(wrapper.find('.landing-pointer').classes()).not.toContain('opacity-0')
 
-    // The click hovers Ahri; the pointer steps aside.
-    vi.advanceTimersByTime(800)
+    // The click hovers her: greyed in our slot, the lock bar under her card.
+    vi.advanceTimersByTime(900)
     await nextTick()
-    expect(wrapper.text()).toContain('Lock in Ahri')
-    vi.advanceTimersByTime(500)
+    expect(wrapper.text()).toContain('Hovering')
+    expect(wrapper.text()).toContain('Lock in')
+
+    // The pointer goes to the bar and locks her in, then steps aside.
+    vi.advanceTimersByTime(450 + 900)
+    await nextTick()
+    expect(wrapper.text()).toContain('Locked in')
+    expect(wrapper.text()).not.toContain('Hovering')
+    vi.advanceTimersByTime(450)
     await nextTick()
     expect(wrapper.find('.landing-pointer').classes()).toContain('opacity-0')
   })

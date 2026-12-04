@@ -12,8 +12,8 @@ const available = (target: DesktopPlatform) => Boolean(props.release?.installers
 </script>
 
 <template>
-  <ul class="divide-y divide-default border-y border-default">
-    <li v-for="target in order" :key="target" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+  <ul class="divide-y divide-default">
+    <li v-for="target in order" :key="target" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4 first:pt-0 last:pb-0">
       <UIcon :name="DESKTOP_PLATFORMS[target].icon" class="size-5 shrink-0 text-highlighted" />
       <div class="min-w-0 flex-1">
         <p class="flex items-center gap-2 font-medium text-highlighted">

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { DesktopRelease } from '~~/shared/types/desktop'
 
-// The desktop companion's landing page (#1719, #1725, #2072): one section per
-// moment of a game — champion select, in game, recordings —
-// each with the app's UI drawn live (`components/desktop/landing/*`) rather
-// than a capture, then the download, the first launch and the questions.
+// The desktop companion's landing page (#1719, #1725, #2072, #2707): one section
+// per moment of a game — champion select, in game, recordings — each with the
+// app's UI drawn live (`components/desktop/landing/*`) rather than a capture,
+// then the download, the first launch and the questions. Plain titles and the
+// site's own cards, like the home page (#2552): no eyebrows, no slogan, no glow.
 useSeoMeta({
   title: 'TrueMain desktop app (beta)',
   description:
@@ -29,10 +30,15 @@ const stopReading = watch(staticPatch, (value) => {
   queueMicrotask(() => stopReading())
 }, { immediate: true })
 
+// The installers card's subtitle: which build they are, and on preprod which data it reads (#1779).
+const versionLine = computed(() => (release.value
+  ? `Version ${release.value.version}${release.value.channel === 'beta' ? ' · test build reading this preprod\'s data' : ''}`
+  : undefined))
+
 const DRAFT_POINTS = [
-  { icon: 'i-lucide-list-ordered', title: 'Picks from your pool', body: 'Your ten most-mastered champions on your lane, ranked as the draft fills, each with its reason: the matchup, a synergy, a safe blind.' },
+  { icon: 'i-lucide-list-ordered', title: 'Picks from your pool', body: 'Your ten most-played champions on your lane, ranked as the draft fills, each with its reason: the matchup, a synergy, a safe blind.' },
   { icon: 'i-lucide-git-branch', title: 'Your own kit', body: 'Your build per champion and lane — a branching item tree, a rune page, two spells — imported on your click, then followed in game.' },
-  { icon: 'i-lucide-hand', title: 'Hover, lock and ban from the app', body: 'On your click only. A ban always asks first, and nothing is ever locked, banned or accepted for you.' },
+  { icon: 'i-lucide-hand', title: 'Hover, lock and ban from the app', body: 'Click a card to hover it, then lock it from the bar under it — on your click only. A ban always asks first, and nothing is ever locked, banned or accepted for you.' },
   { icon: 'i-lucide-download', title: 'Runes and item set in one click', body: 'The page and the build on screen go into the client as "TrueMain: <champion>", replaced in place — never one of your pages.' },
 ] as const
 
@@ -51,24 +57,22 @@ const MORE = [
 
 <template>
   <div class="mx-auto max-w-6xl px-4 pb-24 md:px-6">
-    <section class="pt-8 sm:pt-14">
-      <div class="flex items-center gap-3">
-        <DesktopAppIcon class="size-9" />
-        <p class="text-sm font-medium text-highlighted">
-          TrueMain for desktop
-        </p>
-        <UBadge color="primary" variant="subtle" size="sm" label="Beta" />
-      </div>
-
-      <div class="mt-8 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+    <section class="pt-10 sm:pt-16">
+      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div>
-          <h1 class="text-4xl font-semibold leading-[1.05] tracking-tighter text-balance text-highlighted sm:text-6xl">
-            Every game,<br>
-            <span class="text-primary">read for you</span>.
-          </h1>
-          <p class="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            The TrueMain app sits next to League: it ranks your picks in champion select, puts what matters over the
-            game, and records it so the plays worth keeping are a cut away.
+          <div class="flex items-center gap-4">
+            <DesktopAppIcon class="size-12 sm:size-14" />
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 class="text-3xl font-semibold tracking-tight text-highlighted sm:text-4xl">
+                TrueMain desktop app
+              </h1>
+              <UBadge color="primary" variant="subtle" label="Beta" />
+            </div>
+          </div>
+          <p class="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+            A companion for League of Legends that runs next to the client. It ranks the picks from your own pool in
+            champion select, puts win probability, your pace, your build path and the objective timers over the game,
+            and records your games so the plays worth keeping are a cut away.
           </p>
         </div>
         <DesktopLandingDownloadButtons
@@ -81,60 +85,55 @@ const MORE = [
           class="lg:items-end lg:text-right"
         />
       </div>
-    </section>
 
-    <!-- The app itself before the drawn scenes: a capture of the real UI over live API answers (#1725). -->
-    <figure class="landing-hero-shot relative mt-12 sm:mt-16">
-      <div aria-hidden="true" class="pointer-events-none absolute inset-x-[10%] -top-8 -z-10 h-2/3 rounded-full bg-primary/10 blur-3xl" />
-      <div class="overflow-hidden rounded-xl ring-1 ring-white/15 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] [mask-image:linear-gradient(to_bottom,black_70%,transparent)]">
+      <!-- The app itself before the drawn scenes: a capture of the real UI over live API answers (#1725). -->
+      <figure class="landing-hero-shot mt-10 sm:mt-14">
         <SkeletonPicture
           src="/desktop/champion-select.webp"
           :width="1180"
           :height="760"
           alt="The TrueMain app during champion select: both teams with their tiers, the lane duel, and the build for Ahri against the draft."
+          class="rounded-xl ring-1 ring-white/15"
         />
-      </div>
-    </figure>
+      </figure>
+    </section>
 
     <div ref="scenes">
       <DesktopLandingSection
         id="champion-select"
-        moment="Champion select"
-        title="The pick, the page, then lock in."
+        title="Champion select"
         lead="Picks ranked from your own pool, the enemy lanes worked out, the build against the draft — and the rune page in the client before the clock runs out."
       >
-        <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-14">
-          <figure>
-            <DesktopLandingDraftDemo :patch="patch" aria-hidden="true" />
-          </figure>
-          <ul class="flex flex-col gap-6">
-            <li v-for="point in DRAFT_POINTS" :key="point.title" class="border-t border-default pt-4">
-              <h3 class="flex items-center gap-2 font-semibold text-highlighted">
-                <UIcon :name="point.icon" class="size-4 shrink-0 text-primary" />
+        <figure>
+          <DesktopLandingDraftDemo :patch="patch" aria-hidden="true" />
+        </figure>
+        <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <li v-for="point in DRAFT_POINTS" :key="point.title">
+            <UCard class="h-full">
+              <h3 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
+                <UIcon :name="point.icon" class="size-4 shrink-0 text-muted" />
                 {{ point.title }}
               </h3>
               <p class="mt-1.5 text-sm leading-relaxed text-muted text-pretty">
                 {{ point.body }}
               </p>
-            </li>
-          </ul>
-        </div>
+            </UCard>
+          </li>
+        </ul>
       </DesktopLandingSection>
 
       <DesktopLandingSection
         id="in-game"
-        moment="In game"
-        title="Small panels, right on the game."
-        lead="Drawn from the game's own live data in windows of their own that never take your keyboard. Nothing is injected and nothing reads the game's memory. Move them, resize them, or hide them all with one shortcut."
+        title="In game"
+        lead="Small panels right on the game, drawn from its own live data in windows of their own that never take your keyboard. Nothing is injected and nothing reads the game's memory. Move them, resize them, or hide them all with one shortcut."
       >
         <DesktopLandingInGame :patch="patch" :items="items ?? null" />
       </DesktopLandingSection>
 
       <DesktopLandingSection
         id="recordings"
-        moment="Recordings"
-        title="Your games on tape, the plays a cut away."
-        lead="Turn recording on and every game is captured with its kills, deaths, assists and objectives on the timeline, under the win-probability curve. Press the mark key in game to keep the thirty seconds before it; drag across any other moment to cut a clip. Each is named from what it holds and kept as its own file, ready to publish on YouTube."
+        title="Recordings"
+        lead="Turn recording on and every game is captured with its kills, deaths, assists and objectives on the timeline, under the win-probability curve. Press the mark key in game to keep the thirty seconds before it, or drag across any other moment to cut a clip. Each is named from what it holds and kept as its own file, ready to publish on YouTube."
       >
         <figure>
           <DesktopLandingRecapDemo :patch="patch" aria-hidden="true" />
@@ -143,74 +142,63 @@ const MORE = [
     </div>
 
     <section class="pt-24 sm:pt-32">
-      <h2 class="text-2xl font-semibold tracking-tight text-highlighted">
-        And between games
+      <h2 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
+        Between games
       </h2>
-      <ul class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-        <li v-for="entry in MORE" :key="entry.title" class="border-t border-default pt-4">
-          <h3 class="flex items-center gap-2 font-semibold text-highlighted">
-            <UIcon :name="entry.icon" class="size-4 shrink-0 text-primary" />
-            {{ entry.title }}
-          </h3>
-          <p class="mt-1.5 text-sm leading-relaxed text-muted text-pretty">
-            {{ entry.body }}
-          </p>
+      <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted">
+        The app opens on your own dashboard, and the site is inside it.
+      </p>
+      <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="entry in MORE" :key="entry.title">
+          <UCard class="h-full">
+            <h3 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
+              <UIcon :name="entry.icon" class="size-4 shrink-0 text-muted" />
+              {{ entry.title }}
+            </h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-muted text-pretty">
+              {{ entry.body }}
+            </p>
+          </UCard>
         </li>
       </ul>
     </section>
 
-    <section id="download" class="scroll-mt-24 pt-24 sm:pt-32">
-      <div class="grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
-        <div>
-          <h2 class="text-3xl font-semibold tracking-tight text-highlighted">
-            Get the beta.
-          </h2>
-          <p class="mt-3 text-sm leading-relaxed text-muted">
-            Free, for macOS and Windows. It updates itself when a new beta is out.
-          </p>
-        </div>
-        <div class="space-y-6">
+    <section id="download" class="scroll-mt-24 pt-24 sm:pt-32" aria-labelledby="download-title">
+      <h2 id="download-title" class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
+        Download
+      </h2>
+      <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted">
+        Free, for macOS and Windows. It updates itself when a new beta is out.
+      </p>
+
+      <div class="mt-8 grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <SectionCard title="Installers" :subtitle="versionLine">
           <DesktopLandingPlatformRows :release="release" :platform="platform" />
-          <p v-if="release" class="text-sm text-dimmed">
-            Version {{ release.version }}<template v-if="release.channel === 'beta'">
-              · test build reading this preprod's data
-            </template>
+        </SectionCard>
+        <SectionCard title="What it needs">
+          <p class="text-sm leading-relaxed text-muted">
+            The League of Legends client on the same computer — no account and no sign-in. The app reads your champion
+            select, your rank and your recent games from the client — your games stay on your computer — and asks
+            TrueMain for the picks and builds that fit the draft. It is a beta: expect rough edges while it grows.
           </p>
-        </div>
-      </div>
-
-      <div class="mt-16 grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
-        <div>
-          <h3 class="text-xl font-semibold tracking-tight text-highlighted">
-            Opening it the first time
-          </h3>
-          <p class="mt-3 text-sm leading-relaxed text-muted">
-            The beta is not signed by Apple or Microsoft yet, so your computer asks once whether to trust it. After that
-            it opens like any other app.
-          </p>
-        </div>
-        <DesktopFirstLaunch :platform="platform" />
-      </div>
-
-      <div class="mt-16 grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
-        <h3 class="text-xl font-semibold tracking-tight text-highlighted">
-          What it needs
-        </h3>
-        <p class="max-w-2xl text-sm leading-relaxed text-muted">
-          The League of Legends client on the same computer — no account and no sign-in. The app reads your champion
-          select, your rank and your recent games from the client — your games stay on your computer — and asks TrueMain
-          for the picks and builds that fit the draft. It is a beta: expect rough edges while it grows.
-        </p>
+        </SectionCard>
+        <SectionCard
+          title="Opening it the first time"
+          subtitle="The beta is not signed by Apple or Microsoft yet, so your computer asks once whether to trust it. After that it opens like any other app."
+          class="lg:col-span-2"
+        >
+          <DesktopFirstLaunch :platform="platform" />
+        </SectionCard>
       </div>
     </section>
 
-    <section class="pt-24 sm:pt-32">
-      <div class="grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
-        <h2 class="text-3xl font-semibold tracking-tight text-highlighted">
-          Questions
-        </h2>
+    <section class="pt-24 sm:pt-32" aria-labelledby="questions-title">
+      <h2 id="questions-title" class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
+        Questions
+      </h2>
+      <UCard class="mt-8" :ui="{ body: 'py-1 sm:py-1' }">
         <DesktopLandingFaq />
-      </div>
+      </UCard>
     </section>
   </div>
 </template>

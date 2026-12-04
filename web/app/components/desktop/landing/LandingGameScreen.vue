@@ -7,8 +7,8 @@ import type { LandingOverlayPanelKind, LandingPanelKind } from './LandingOverlay
  * 13:23 (`public/desktop/game.webp`) — with the overlay's panels drawn where
  * the app puts them by default (`shell-state::overlay`: win probability top
  * left, objectives top centre, next item top right, pace centre left (#2184), and
- * under TAB the lane-gold plates on the scoreboard's rows (#2186) rather than the
- * item value — 16 points
+ * under TAB the lane-gold plates on the scoreboard's rows (#2186) with the item
+ * value's team totals centre right (#2707) — 16 points
  * from the sides and 56 from the top on a 1920-point screen).
  *
  * Panels are drawn a little larger than life (a 1920-point screen shrunk to a page
@@ -26,6 +26,7 @@ const ANCHORS: Record<LandingPanelKind, string> = {
   'next-item': 'right-[0.85%] top-[5.2%] origin-top-right',
   'pace': 'left-[0.85%] top-1/2 origin-left -translate-y-1/2',
   'objectives': 'left-1/2 top-[5.2%] origin-top -translate-x-1/2',
+  'item-value': 'right-[0.85%] top-1/2 origin-right -translate-y-1/2',
 }
 
 const screen = ref<HTMLElement | null>(null)
@@ -40,13 +41,16 @@ onMounted(() => {
   onBeforeUnmount(() => observer.disconnect())
 })
 
-const visible = (panel: LandingOverlayPanelKind) => props.shown.includes(panel) && (panel !== 'lane-gold' || props.tabHeld)
+// The item value and the lane-gold plates both show while TAB is held, on the TAB step (the app's defaults).
+const visible = (panel: LandingOverlayPanelKind) => panel === 'item-value' || panel === 'lane-gold'
+  ? props.shown.includes('lane-gold') && props.tabHeld
+  : props.shown.includes(panel)
 </script>
 
 <template>
-  <div ref="screen" class="relative aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-[0_30px_80px_-24px_rgb(0_0_0/0.9)]">
+  <div ref="screen" class="relative aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-white/10">
     <SkeletonPicture src="/desktop/game.webp" :width="1280" :height="720" alt="" loading="lazy" class="absolute inset-0 brightness-[0.8]" />
-    <div class="absolute inset-0 bg-black/45 transition-opacity duration-500" :class="tabHeld ? 'opacity-100' : 'opacity-0'" />
+    <div class="absolute inset-0 bg-black/45 transition-opacity duration-500 motion-reduce:transition-none" :class="tabHeld ? 'opacity-100' : 'opacity-0'" />
 
     <div
       v-for="(anchor, panel) in ANCHORS"
@@ -68,7 +72,7 @@ const visible = (panel: LandingOverlayPanelKind) => props.shown.includes(panel) 
     </div>
 
     <kbd
-      class="keycap absolute bottom-[4%] left-[3%] rounded-md bg-elevated px-2 py-1 font-mono text-[11px] font-semibold text-highlighted ring-1 ring-white/10 transition-all duration-300"
+      class="keycap absolute bottom-[4%] left-[3%] rounded-md bg-elevated px-2 py-1 font-mono text-[11px] font-semibold text-highlighted ring-1 ring-white/10 transition-all duration-300 motion-reduce:transition-none"
       :class="tabHeld ? 'translate-y-px opacity-100' : 'translate-y-2 opacity-0'"
     >TAB</kbd>
 

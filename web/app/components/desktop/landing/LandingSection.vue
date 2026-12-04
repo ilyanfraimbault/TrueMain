@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * One moment of a game on `/download` (#2072): its eyebrow (the moment), the
- * claim, a line of lead, then whatever the page draws for it. The header rises
- * in once it reaches the viewport — once, never again on the way back up.
+ * One moment of a game on `/download` (#2072): the moment as a plain title, a
+ * line of lead, then whatever the page draws for it — no eyebrow (#2707, after
+ * #2552). The header rises in once it reaches the viewport — once, never again
+ * on the way back up.
  */
-defineProps<{ id: string, moment: string, title: string, lead: string }>()
+defineProps<{ id: string, title: string, lead: string }>()
 
 const header = ref<HTMLElement | null>(null)
 const seen = useVisibleOnce(header, { rootMargin: '0px 0px -15% 0px' })
@@ -15,17 +16,14 @@ onMounted(() => (mounted.value = true))
 <template>
   <section :id="id" class="scroll-mt-24 pt-24 sm:pt-32">
     <header ref="header" class="landing-header max-w-2xl" :class="{ 'is-waiting': mounted && !seen }">
-      <p class="eyebrow">
-        {{ moment }}
-      </p>
-      <h2 class="mt-3 text-3xl font-semibold leading-tight tracking-tight text-balance text-highlighted sm:text-4xl">
+      <h2 class="text-2xl font-semibold tracking-tight text-balance text-highlighted sm:text-3xl">
         {{ title }}
       </h2>
-      <p class="mt-4 text-base leading-relaxed text-muted text-pretty">
+      <p class="mt-3 text-base leading-relaxed text-muted text-pretty">
         {{ lead }}
       </p>
     </header>
-    <div class="mt-10 sm:mt-12">
+    <div class="mt-8 sm:mt-10">
       <slot />
     </div>
   </section>
@@ -37,7 +35,6 @@ onMounted(() => (mounted.value = true))
 }
 
 .landing-header > :nth-child(2) { transition-delay: 70ms; }
-.landing-header > :nth-child(3) { transition-delay: 140ms; }
 
 .landing-header.is-waiting > * {
   opacity: 0;
