@@ -8,8 +8,8 @@ import { championLoadingUrlFromIcon } from '~~/shared/utils/ddragon'
 
 /**
  * The matchup page's draft board, drawn like the desktop app's champion select:
- * which two cards are the matchup, which slot a card's click fills, and what the
- * lane duel between the teams reads.
+ * which two cards are the matchup (the centre's role alone decides it), which
+ * slot a card's click fills, and what the lane read between the teams says.
  */
 
 const champions: ChampionStaticListItem[] = [
@@ -25,11 +25,9 @@ function slots(picks: Partial<Record<ChampionPosition, number>> = {}): Record<Ch
 function boardProps(overrides: Record<string, unknown> = {}) {
   return {
     champions,
-    playedChampionId: 266,
     playedPosition: 'TOP' as ChampionPosition | null,
-    opponentChampionId: 777,
-    allySlots: slots({ JUNGLE: 64 }),
-    enemySlots: slots(),
+    allySlots: slots({ TOP: 266, JUNGLE: 64 }),
+    enemySlots: slots({ TOP: 777 }),
     hasPicks: true,
     lane: null,
     laneLoading: false,
@@ -47,6 +45,8 @@ describe('BuilderDraftBoard', () => {
     // Eight draft slots and the two matchup cards: five a side.
     expect(wrapper.findAll('li button')).toHaveLength(10)
     expect(wrapper.html()).toContain('/img/champion/loading/Aatrox_0.jpg')
+    // The centre holds the role and the lane read, never a second pair of portraits.
+    expect(wrapper.findAll('button[aria-label^="Choose"]')).toHaveLength(0)
   })
 
   it('fills the slot of the card clicked', async () => {
@@ -64,31 +64,39 @@ describe('BuilderDraftBoard', () => {
     expect(wrapper.emitted('update:ally')).toEqual([['JUNGLE', null]])
 
     await wrapper.get('[aria-label="Role opponent, top — Yone"]').trigger('click')
+    expect(search.props('title')).toBe('Choose the role opponent')
     search.vm.$emit('select', 266)
-    expect(wrapper.emitted('update:opponentChampionId')).toEqual([[266]])
+    expect(wrapper.emitted('update:enemy')).toEqual([['MIDDLE', 64], ['TOP', 266]])
   })
 
-  it('takes a card\'s lane as the role while none is picked', async () => {
+  it('never takes a card\'s lane as the role: only the centre picks it', async () => {
     const wrapper = await mountSuspended(BuilderDraftBoard, {
-      props: boardProps({ playedPosition: null, playedChampionId: null, opponentChampionId: null, allySlots: slots(), hasPicks: false }),
+      props: boardProps({ playedPosition: null, allySlots: slots(), enemySlots: slots(), hasPicks: false }),
     })
-    expect(wrapper.text()).toContain('Pick your role')
-    expect(wrapper.text()).not.toContain('Clear draft')
+    expect(wrapper.text()).toContain('Choose your role')
+    expect(wrapper.text()).not.toContain('Clear picks')
+    expect(wrapper.findAll('li').map(item => item.text()).join('')).toBe('')
     await wrapper.get('[aria-label="Enemy bottom — pick a champion"]').trigger('click')
-    expect(wrapper.emitted('update:playedPosition')).toEqual([['BOTTOM']])
+    expect(wrapper.emitted('update:playedPosition')).toBeUndefined()
     const search = wrapper.findComponent({ name: 'BuilderChampionSearch' })
-    expect(search.props('title')).toBe('Choose the role opponent')
+    expect(search.props('title')).toBe('Choose the enemy bottom')
     search.vm.$emit('select', 777)
-    expect(wrapper.emitted('update:opponentChampionId')).toEqual([[777]])
+    expect(wrapper.emitted('update:enemy')).toEqual([['BOTTOM', 777]])
+  })
+
+  it('moves the matchup to the lane the role names, keeping every pick', async () => {
+    const wrapper = await mountSuspended(BuilderDraftBoard, { props: boardProps({ playedPosition: 'JUNGLE' }) })
+    expect(wrapper.find('[aria-label="Your champion, jungle — Lee Sin"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Ally top — Aatrox"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Enemy top — Yone"]').exists()).toBe(true)
   })
 })
 
 describe('BuilderLaneDuel', () => {
   const lane: CompositionLaneReadModel = { measuredGames: 40, decidedGames: 33, winRate: 0.55, averageGoldDiffAt15: 169, averageXpDiffAt15: 318 }
-  const [aatrox, yone] = champions
 
   it('reads the lane over the sample once the three picks are in', async () => {
-    const wrapper = await mountSuspended(BuilderLaneDuel, { props: { position: 'TOP', champion: aatrox!, opponent: yone!, lane, loading: false } })
+    const wrapper = await mountSuspended(BuilderLaneDuel, { props: { position: 'TOP', hasChampion: true, hasOpponent: true, lane, loading: false } })
     expect(wrapper.text()).toContain('55%')
     expect(wrapper.text()).toContain('Lane win rate')
     expect(wrapper.text()).not.toContain('decided')
@@ -96,14 +104,12 @@ describe('BuilderLaneDuel', () => {
   })
 
   it('names the jungle\'s figure as a matchup tempo, and says what is missing', async () => {
-    const jungle = await mountSuspended(BuilderLaneDuel, { props: { position: 'JUNGLE', champion: aatrox!, opponent: yone!, lane: { ...lane, winRate: null }, loading: false } })
+    const jungle = await mountSuspended(BuilderLaneDuel, { props: { position: 'JUNGLE', hasChampion: true, hasOpponent: true, lane: { ...lane, winRate: null }, loading: false } })
     expect(jungle.text()).toContain('Ahead at 15')
     expect(jungle.text()).toContain('nothing decided yet')
 
-    const waiting = await mountSuspended(BuilderLaneDuel, { props: { position: 'TOP', champion: aatrox!, opponent: null, lane: null, loading: false } })
+    const waiting = await mountSuspended(BuilderLaneDuel, { props: { position: 'TOP', hasChampion: true, hasOpponent: false, lane: null, loading: false } })
     expect(waiting.text()).toContain('Pick the role opponent')
-    await waiting.get('[aria-label="Choose the role opponent"]').trigger('click')
-    expect(waiting.emitted('pick-opponent')).toHaveLength(1)
   })
 })
 
