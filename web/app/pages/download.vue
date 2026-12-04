@@ -2,14 +2,15 @@
 import type { DesktopRelease } from '~~/shared/types/desktop'
 
 // The desktop companion's landing page (#1719, #1725, #2072, #2707): one section
-// per moment of a game — champion select, in game, recordings — each with the
-// app's UI drawn live (`components/desktop/landing/*`) rather than a capture,
-// then the download, the first launch and the questions. Plain titles and the
-// site's own cards, like the home page (#2552): no eyebrows, no slogan, no glow.
+// per moment of a game — champion select (its drawn scene, then the capture of the
+// real app), in game, recordings — each with the app's UI drawn live
+// (`components/desktop/landing/*`), then the download and the questions. Plain
+// titles and the site's own cards, like the home page (#2552), and as little
+// copy as possible: one short line per section, titles alone on the cards.
 useSeoMeta({
   title: 'TrueMain desktop app (beta)',
   description:
-    'The TrueMain companion for League of Legends: picks from your own pool in champion select, the rune page in one click, an overlay with win probability, your pace, your build path, the objective timers and every lane\'s gold gap on the scoreboard, and your games recorded to cut your best plays. For macOS and Windows.',
+    'The TrueMain companion for League of Legends: picks from your own pool in champion select, the rune page in one click, an overlay with win probability, your pace, your build path and the objective timers, and your games recorded to cut your best plays. For macOS and Windows.',
 })
 
 const { data: release, status, error } = await useFetch<DesktopRelease | null>('/api/desktop/release')
@@ -36,22 +37,19 @@ const versionLine = computed(() => (release.value
   : undefined))
 
 const DRAFT_POINTS = [
-  { icon: 'i-lucide-list-ordered', title: 'Picks from your pool', body: 'Your ten most-played champions on your lane, ranked as the draft fills, each with its reason: the matchup, a synergy, a safe blind.' },
-  { icon: 'i-lucide-git-branch', title: 'Your own kit', body: 'Your build per champion and lane — a branching item tree, a rune page, two spells — imported on your click, then followed in game.' },
-  { icon: 'i-lucide-hand', title: 'Hover, lock and ban from the app', body: 'Click a card to hover it, then lock it from the bar under it — on your click only. A ban always asks first, and nothing is ever locked, banned or accepted for you.' },
-  { icon: 'i-lucide-download', title: 'Runes and item set in one click', body: 'The page and the build on screen go into the client as "TrueMain: <champion>", replaced in place — never one of your pages.' },
+  { icon: 'i-lucide-list-ordered', title: 'Picks from your pool' },
+  { icon: 'i-lucide-git-branch', title: 'Your own builds' },
+  { icon: 'i-lucide-lock', title: 'Hover and lock from the app' },
+  { icon: 'i-lucide-download', title: 'Runes and items in one click' },
 ] as const
 
 const MORE = [
-  { icon: 'i-lucide-trending-up', title: 'Your rank, game by game', body: 'The LP curve, the LP each game moved and your Flex standing.' },
-  { icon: 'i-lucide-calendar-check', title: 'Today, at a glance', body: 'Games, W–L, LP and time played since midnight.' },
-  { icon: 'i-lucide-crown', title: 'Every game scored', body: 'A performance score on each game, MVP and ACE marked.' },
-  { icon: 'i-lucide-chart-spline', title: 'The game\'s timeline', body: 'Gold, XP and CS curves for all ten, with the kills and objectives.' },
-  { icon: 'i-lucide-clapperboard', title: 'Your latest clips', body: 'The last four you saved, on the dashboard.' },
-  { icon: 'i-lucide-star', title: 'Favorites', body: 'Players, champions and clips you follow, in one place.' },
-  { icon: 'i-lucide-scan-eye', title: 'The lobby, scouted', body: 'Each player\'s rank, role and form on their pick.' },
-  { icon: 'i-lucide-layout-list', title: 'The site, inside', body: 'Tier list, champions and matchups, no browser.' },
-  { icon: 'i-lucide-badge-check', title: 'True mains, marked', body: 'Who mains their champion, and their build.' },
+  { icon: 'i-lucide-trending-up', title: 'Your LP, game by game' },
+  { icon: 'i-lucide-calendar-check', title: 'Today at a glance' },
+  { icon: 'i-lucide-crown', title: 'Every game scored' },
+  { icon: 'i-lucide-chart-spline', title: 'Match timelines' },
+  { icon: 'i-lucide-scan-eye', title: 'The lobby, scouted' },
+  { icon: 'i-lucide-layout-list', title: 'The site, inside' },
 ] as const
 </script>
 
@@ -69,10 +67,8 @@ const MORE = [
               <UBadge color="primary" variant="subtle" label="Beta" />
             </div>
           </div>
-          <p class="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-            A companion for League of Legends that runs next to the client. It ranks the picks from your own pool in
-            champion select, puts win probability, your pace, your build path and the objective timers over the game,
-            and records your games so the plays worth keeping are a cut away.
+          <p class="mt-5 text-base text-muted sm:text-lg">
+            Picks, overlay and recordings for League of Legends.
           </p>
         </div>
         <DesktopLandingDownloadButtons
@@ -85,79 +81,58 @@ const MORE = [
           class="lg:items-end lg:text-right"
         />
       </div>
-
-      <!-- The app itself before the drawn scenes: a capture of the real UI over live API answers (#1725). -->
-      <figure class="landing-hero-shot mt-10 sm:mt-14">
-        <SkeletonPicture
-          src="/desktop/champion-select.webp"
-          :width="1180"
-          :height="760"
-          alt="The TrueMain app during champion select: both teams with their tiers, the lane duel, and the build for Ahri against the draft."
-          class="rounded-xl ring-1 ring-white/15"
-        />
-      </figure>
     </section>
 
     <div ref="scenes">
-      <DesktopLandingSection
-        id="champion-select"
-        title="Champion select"
-        lead="Picks ranked from your own pool, the enemy lanes worked out, the build against the draft — and the rune page in the client before the clock runs out."
-      >
+      <DesktopLandingSection id="champion-select" title="Champion select" lead="Picks from your pool, ranked against the draft.">
         <figure>
           <DesktopLandingDraftDemo :patch="patch" aria-hidden="true" />
         </figure>
         <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <li v-for="point in DRAFT_POINTS" :key="point.title">
             <UCard class="h-full">
-              <h3 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
+              <h3 class="flex items-center gap-2 text-sm font-medium text-highlighted">
                 <UIcon :name="point.icon" class="size-4 shrink-0 text-muted" />
                 {{ point.title }}
               </h3>
-              <p class="mt-1.5 text-sm leading-relaxed text-muted text-pretty">
-                {{ point.body }}
-              </p>
             </UCard>
           </li>
         </ul>
+
+        <!-- The real app, its build on screen once the pick is in: a capture over live API answers (#1725). -->
+        <figure class="landing-shot mt-10 sm:mt-14">
+          <SkeletonPicture
+            src="/desktop/champion-select.webp"
+            :width="1180"
+            :height="760"
+            alt="The TrueMain app during champion select: both teams with their tiers, the lane duel, and the build for Ahri against the draft."
+            class="rounded-xl ring-1 ring-white/15"
+          />
+        </figure>
       </DesktopLandingSection>
 
-      <DesktopLandingSection
-        id="in-game"
-        title="In game"
-        lead="Small panels right on the game, drawn from its own live data in windows of their own that never take your keyboard. Nothing is injected and nothing reads the game's memory. Move them, resize them, or hide them all with one shortcut."
-      >
+      <DesktopLandingSection id="in-game" title="In game" lead="Light panels over the game. Nothing injected.">
         <DesktopLandingInGame :patch="patch" :items="items ?? null" />
       </DesktopLandingSection>
 
-      <DesktopLandingSection
-        id="recordings"
-        title="Recordings"
-        lead="Turn recording on and every game is captured with its kills, deaths, assists and objectives on the timeline, under the win-probability curve. Press the mark key in game to keep the thirty seconds before it, or drag across any other moment to cut a clip. Each is named from what it holds and kept as its own file, ready to publish on YouTube."
-      >
+      <DesktopLandingSection id="recordings" title="Recordings" lead="Every game recorded. Mark a play, cut a clip.">
         <figure>
           <DesktopLandingRecapDemo :patch="patch" aria-hidden="true" />
         </figure>
       </DesktopLandingSection>
     </div>
 
-    <section class="pt-24 sm:pt-32">
-      <h2 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
+    <section class="pt-24 sm:pt-32" aria-labelledby="between-title">
+      <h2 id="between-title" class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
         Between games
       </h2>
-      <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted">
-        The app opens on your own dashboard, and the site is inside it.
-      </p>
       <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="entry in MORE" :key="entry.title">
           <UCard class="h-full">
-            <h3 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
+            <h3 class="flex items-center gap-2 text-sm font-medium text-highlighted">
               <UIcon :name="entry.icon" class="size-4 shrink-0 text-muted" />
               {{ entry.title }}
             </h3>
-            <p class="mt-1.5 text-sm leading-relaxed text-muted text-pretty">
-              {{ entry.body }}
-            </p>
           </UCard>
         </li>
       </ul>
@@ -167,26 +142,15 @@ const MORE = [
       <h2 id="download-title" class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
         Download
       </h2>
-      <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted">
-        Free, for macOS and Windows. It updates itself when a new beta is out.
+      <p class="mt-3 text-base text-muted">
+        Free, for macOS and Windows. Needs the League client on the same computer.
       </p>
 
-      <div class="mt-8 grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div class="mt-8 grid gap-3">
         <SectionCard title="Installers" :subtitle="versionLine">
           <DesktopLandingPlatformRows :release="release" :platform="platform" />
         </SectionCard>
-        <SectionCard title="What it needs">
-          <p class="text-sm leading-relaxed text-muted">
-            The League of Legends client on the same computer — no account and no sign-in. The app reads your champion
-            select, your rank and your recent games from the client — your games stay on your computer — and asks
-            TrueMain for the picks and builds that fit the draft. It is a beta: expect rough edges while it grows.
-          </p>
-        </SectionCard>
-        <SectionCard
-          title="Opening it the first time"
-          subtitle="The beta is not signed by Apple or Microsoft yet, so your computer asks once whether to trust it. After that it opens like any other app."
-          class="lg:col-span-2"
-        >
+        <SectionCard title="Opening it the first time" subtitle="The beta is not signed yet: your computer asks once.">
           <DesktopFirstLaunch :platform="platform" />
         </SectionCard>
       </div>
@@ -204,15 +168,15 @@ const MORE = [
 </template>
 
 <style scoped>
-.landing-hero-shot {
-  animation: landing-hero-rise 900ms cubic-bezier(0.2, 0, 0, 1) both;
+.landing-shot {
+  animation: landing-shot-rise 900ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
-@keyframes landing-hero-rise {
+@keyframes landing-shot-rise {
   from { opacity: 0.4; translate: 0 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-hero-shot { animation: none; }
+  .landing-shot { animation: none; }
 }
 </style>

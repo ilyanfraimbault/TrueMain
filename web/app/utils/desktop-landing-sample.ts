@@ -1,4 +1,3 @@
-import type { StaticItemData } from '#shared/types/static-data'
 import { winProbability } from '#common/utils/win-probability'
 
 /**
@@ -12,16 +11,6 @@ import { winProbability } from '#common/utils/win-probability'
 
 /** Game clock of the sample, in seconds (13:23, the frame's). */
 export const SAMPLE_CLOCK = 803
-
-/** The two lines up, lane by lane (top → support); ours is the middle. */
-export const SAMPLE_ALLIES = ['Aatrox', 'Vi', 'Yone', 'Jinx', 'Thresh'] as const
-export const SAMPLE_ENEMIES = ['Malphite', 'Viego', 'Orianna', 'Ezreal', 'Nautilus'] as const
-
-/** Each player's items in the sample, lane by lane, ours then theirs. */
-export const SAMPLE_ITEMS: Record<'ally' | 'enemy', number[][]> = {
-  ally: [[6692, 3047, 3053, 3071], [3078, 3047, 3053], [6672, 3006, 1018], [3032, 3006, 3031, 1018], [3869, 3117, 3190]],
-  enemy: [[3068, 3047, 3075], [3153, 3006, 6610], [3118, 3020, 3089], [3042, 3078, 3158, 6694], [3870, 3047, 3190, 3109]],
-}
 
 /**
  * The next item the sample shows, the gold in hand, and what it still needs:
@@ -96,26 +85,4 @@ export function sampleWinProbability(): number {
 /** A champion's square icon on Data Dragon, from its key (`Ahri`); null until the patch is known. */
 export function championIconUrl(key: string, patch: string | null | undefined): string | null {
   return patch ? `https://ddragon.leagueoflegends.com/cdn/${patch}/img/champion/${key}.png` : null
-}
-
-/** One lane's item gold in the sample, ours then theirs. */
-export interface SampleLaneGold { ally: string, enemy: string, ours: number, theirs: number }
-
-/** Item gold per lane, consumables and trinkets out (#1752's rule); null until the item map is read. */
-export function sampleLaneGold(items: Record<number, StaticItemData> | null): SampleLaneGold[] | null {
-  if (!items) return null
-  const gold = (ids: number[]) => ids.reduce((total, id) => {
-    const item = items[id]
-    return !item || item.tags?.includes('Consumable') || item.tags?.includes('Trinket') ? total : total + item.totalGold
-  }, 0)
-  return SAMPLE_ALLIES.map((ally, index) => ({
-    ally, enemy: SAMPLE_ENEMIES[index]!, ours: gold(SAMPLE_ITEMS.ally[index]!), theirs: gold(SAMPLE_ITEMS.enemy[index]!),
-  }))
-}
-
-/** A lane-gold plate's figure, as the app prints it (`plateGold`): 850, 1.4k, 12k. */
-export function plateGold(gold: number): string {
-  if (gold < 1000) return String(Math.round(gold))
-  const thousands = Math.round(gold / 100) / 10
-  return `${thousands >= 10 ? Math.round(thousands) : thousands}k`
 }

@@ -106,10 +106,10 @@ describe('LandingPlatformRows', () => {
 })
 
 describe('LandingFaq', () => {
-  it('asks the eight questions', async () => {
+  it('asks the seven questions', async () => {
     const wrapper = await mountSuspended(DesktopLandingFaq)
 
-    expect(wrapper.findAll('button')).toHaveLength(8)
+    expect(wrapper.findAll('button')).toHaveLength(7)
     expect(wrapper.text()).toContain('Is it safe to use with Riot and Vanguard?')
   })
 })
