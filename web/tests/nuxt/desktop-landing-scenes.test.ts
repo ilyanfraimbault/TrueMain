@@ -5,12 +5,11 @@ import {
   DesktopLandingDraftDemo,
   DesktopLandingGameScreen,
   DesktopLandingInGame,
-  DesktopLandingLanePlates,
   DesktopLandingOverlayPanel,
   DesktopLandingRecapDemo,
 } from '#components'
 import type { StaticItemData } from '#shared/types/static-data'
-import { plateGold, sampleLaneGold, sampleWinProbability } from '~/utils/desktop-landing-sample'
+import { sampleWinProbability } from '~/utils/desktop-landing-sample'
 
 // `/download`'s drawn scenes (#2072). Each is server-rendered — and drawn for a
 // visitor who asked for less motion — in its final state, so these pin that
@@ -19,7 +18,7 @@ import { plateGold, sampleLaneGold, sampleWinProbability } from '~/utils/desktop
 
 const item = (name: string, totalGold: number, tags: string[] = []): StaticItemData => ({ name, iconUrl: '', totalGold, tags } as unknown as StaticItemData)
 
-/** The sample's items at round prices, so the lane sums are checkable by hand. */
+/** The sample's items at round prices, so the gold still needed is checkable by hand. */
 const ITEMS: Record<number, StaticItemData> = {
   3031: item('Infinity Edge', 3450),
   1018: item('Cloak of Agility', 600),
@@ -112,78 +111,52 @@ describe('LandingObjectives', () => {
   })
 })
 
-describe('sampleLaneGold', () => {
-  it('sums item gold lane by lane, leaving out consumables and trinkets', () => {
-    const lanes = sampleLaneGold({ ...ITEMS, 3047: item('Plated Steelcaps', 1200, ['Consumable']) })!
-
-    expect(lanes).toHaveLength(5)
-    // Bottom lane: Jinx holds an Infinity Edge (3,450) and a Cloak of Agility (600), Ezreal nothing priced here.
-    expect(lanes[3]).toMatchObject({ ours: 4050, theirs: 0 })
-    // Support: Locket on both sides, the boots counted as a consumable for this test.
-    expect(lanes[4]).toMatchObject({ ours: 2200, theirs: 2200 })
-    expect(sampleLaneGold(null)).toBeNull()
-  })
-})
-
-describe('LandingLanePlates', () => {
-  it('puts each lane\'s item-gold gap on its row, pointing at the side ahead', async () => {
-    const wrapper = await mountSuspended(DesktopLandingLanePlates, { props: { patch: PATCH, items: ITEMS } })
-
-    const rows = wrapper.findAll('[data-row]')
-    expect(rows).toHaveLength(5)
-    const lanes = sampleLaneGold(ITEMS)!
-    rows.forEach((row, index) => {
-      const lane = lanes[index]!
-      const expected = lane.ours === lane.theirs ? 'even' : lane.ours > lane.theirs ? 'left' : 'right'
-      expect(row.find('[data-ahead]').attributes('data-ahead')).toBe(expected)
-      if (expected !== 'even') expect(row.text()).toBe(plateGold(Math.abs(lane.ours - lane.theirs)))
-    })
-  })
-
-  it('draws no row before the item map is read', async () => {
-    const wrapper = await mountSuspended(DesktopLandingLanePlates, { props: { patch: PATCH, items: null } })
-
-    expect(wrapper.findAll('[data-row]')).toHaveLength(0)
-  })
-})
-
 describe('LandingGameScreen', () => {
-  it('turns on the panels it is given, and under TAB the plates alone, never the item value', async () => {
+  it('turns on only the panels it is given', async () => {
     const wrapper = await mountSuspended(DesktopLandingGameScreen, {
-      props: { shown: ['win-probability', 'lane-gold'], tabHeld: false, patch: PATCH, items: ITEMS },
+      props: { shown: ['win-probability'], patch: PATCH, items: ITEMS },
     })
 
+    expect(wrapper.findAll('.landing-panel')).toHaveLength(4)
     expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(1)
-    expect(wrapper.find('.landing-plates').classes()).not.toContain('is-on')
 
-    await wrapper.setProps({ tabHeld: true })
-    expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(1)
-    expect(wrapper.find('.landing-plates').classes()).toContain('is-on')
-    expect(wrapper.findAll('[data-row]')).toHaveLength(5)
-    expect(wrapper.find('kbd').classes()).toContain('opacity-100')
+    await wrapper.setProps({ shown: ['win-probability', 'objectives'] })
+    expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(2)
   })
 })
 
 describe('LandingInGame', () => {
-  it('lists the five panels and draws them all when the steps cannot drive the screen', async () => {
+  it('lists the four panels and draws them all when the steps cannot drive the screen', async () => {
     const wrapper = await mountSuspended(DesktopLandingInGame, { props: { patch: PATCH, items: ITEMS } })
 
-    expect(wrapper.findAll('h3')).toHaveLength(5)
+    expect(wrapper.findAll('h3')).toHaveLength(4)
     expect(wrapper.text()).toContain('What to buy next')
-    expect(wrapper.text()).toContain('The next objectives, timed')
+    expect(wrapper.text()).toContain('Objective timers')
     expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(4)
-    expect(wrapper.find('.landing-plates').classes()).toContain('is-on')
+  })
+
+  it('keeps following the steps on a wide screen when the visitor asked for less motion (#2707)', async () => {
+    // Every query matches: a wide screen, and reduced motion on.
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+    const wrapper = await mountSuspended(DesktopLandingInGame, { props: { patch: PATCH, items: ITEMS } })
+    await nextTick()
+
+    // The steps drive the screen: all but the one drawn are dimmed.
+    expect(wrapper.findAll('li.lg\\:opacity-35')).toHaveLength(3)
   })
 })
 
 describe('LandingDraftDemo', () => {
-  it('ends on Ahri hovered from the app, the lock button taking her', async () => {
+  it('ends on Ahri locked in from the bar under her card, both teams and the lane duel drawn', async () => {
     const wrapper = await mountSuspended(DesktopLandingDraftDemo, { props: { patch: PATCH } })
 
-    expect(wrapper.text()).toContain('Lock in Ahri')
-    expect(wrapper.text()).toContain('Hovered')
+    expect(wrapper.text()).toContain('Locked in')
+    expect(wrapper.text()).not.toContain('Hovering')
+    expect(wrapper.text()).toContain('vs')
     expect(wrapper.text()).not.toContain('Runes')
-    expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(4)
+    expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(8)
+    // The pick cards carry no figure: a sample has none to show.
+    expect(wrapper.text()).not.toMatch(/\d+(\.\d+)?%/)
   })
 
   it('draws no champion icon until the patch is known', async () => {
@@ -202,7 +175,8 @@ describe('LandingRecapDemo', () => {
     expect(wrapper.text()).toContain('13:23 / 31:40')
     // Once saved, the range being cut is gone from the side panel.
     expect(wrapper.text()).not.toContain('12:48 → 13:33')
-    expect(wrapper.find('img').attributes('src')).toBe('/desktop/game.webp')
+    expect(wrapper.findAll('img').some(img => img.attributes('src') === '/desktop/game.webp')).toBe(true)
+    expect(wrapper.text()).toContain('Yone · Victory')
   })
 
   it('opens the triple kill\'s tooltip: who killed whom, and the drake beside it (#2171)', async () => {
@@ -237,24 +211,31 @@ describe('the scenes, playing', () => {
     vi.useRealTimers()
   })
 
-  it('walks the draft from an empty strip to the pointer clicking Ahri\'s Hover', async () => {
+  it('walks the draft from an empty podium to Ahri hovered from her card, then locked from the bar under it', async () => {
     const wrapper = await mountSuspended(DesktopLandingDraftDemo, { props: { patch: PATCH } })
     await nextTick()
 
     expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(0)
-    expect(wrapper.text()).not.toContain('Lock in Ahri')
+    expect(wrapper.text()).not.toContain('Lock in')
 
-    // The picks (400 + 3 × 260 ms), then the pointer reaches "Hover".
-    vi.advanceTimersByTime(1180)
+    // The picks (500 + 8 × 200 ms), then the pointer reaches Ahri's card.
+    vi.advanceTimersByTime(2100)
     await nextTick()
-    expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(4)
+    expect(wrapper.findAll('.landing-rise.is-on')).toHaveLength(8)
     expect(wrapper.find('.landing-pointer').classes()).not.toContain('opacity-0')
 
-    // The click hovers Ahri; the pointer steps aside.
-    vi.advanceTimersByTime(800)
+    // The click hovers her: greyed in our slot, the lock bar under her card.
+    vi.advanceTimersByTime(900)
     await nextTick()
-    expect(wrapper.text()).toContain('Lock in Ahri')
-    vi.advanceTimersByTime(500)
+    expect(wrapper.text()).toContain('Hovering')
+    expect(wrapper.text()).toContain('Lock in')
+
+    // The pointer goes to the bar and locks her in, then steps aside.
+    vi.advanceTimersByTime(450 + 900)
+    await nextTick()
+    expect(wrapper.text()).toContain('Locked in')
+    expect(wrapper.text()).not.toContain('Hovering')
+    vi.advanceTimersByTime(450)
     await nextTick()
     expect(wrapper.find('.landing-pointer').classes()).toContain('opacity-0')
   })

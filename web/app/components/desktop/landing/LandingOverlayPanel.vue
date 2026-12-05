@@ -9,18 +9,16 @@ import { SAMPLE_PACE, SAMPLE_PACE_REFERENCE, sampleWinProbability } from '~/util
  * page labels it as a sample and hides it from assistive tech; the section's
  * copy says what each panel does.
  */
-export type LandingOverlayPanelKind = 'next-item' | 'win-probability' | 'pace' | 'objectives' | 'lane-gold'
-/** The panels drawn as a panel; the lane-gold plates sit on the scoreboard's rows instead (`LandingLanePlates`). */
-export type LandingPanelKind = Exclude<LandingOverlayPanelKind, 'lane-gold'>
+export type LandingOverlayPanelKind = 'next-item' | 'win-probability' | 'pace' | 'objectives'
 
 defineProps<{
-  panel: LandingPanelKind
+  panel: LandingOverlayPanelKind
   patch: string | null
   items: Record<number, StaticItemData> | null
 }>()
 
 /** The app's panel widths, in points (`PANEL_WIDTHS`). */
-const WIDTHS: Record<LandingPanelKind, number> = { 'next-item': 232, 'win-probability': 160, 'pace': 176, 'objectives': 292 }
+const WIDTHS: Record<LandingOverlayPanelKind, number> = { 'next-item': 232, 'win-probability': 160, 'pace': 176, 'objectives': 292 }
 
 
 const ours = Math.round(sampleWinProbability() * 100)
