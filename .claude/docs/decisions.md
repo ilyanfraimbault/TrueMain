@@ -125,7 +125,7 @@ Last verified against `develop` on 2026-09-02.
 - The role opponent is a database filter, a pinned matchup is used whole, and votes are weighted by patch and pilot — #1659, #563, #923
 - The matchup recommendation's core path is voted one slot at a time with the champion page's step gates, never as a whole prefix — #2247
 - A refetch on `/matchup` shows skeletons rather than the previous answer dimmed — #1659, #1117
-- `/matchup` draws its draft as the desktop app's champion select (loading-art cards, lane duel between the teams), not as a form — #2241
+- `/matchup` draws its draft as the desktop app's champion select (ten loading-art cards, role + lane read between the teams), not as a form; only the centre's role decides whose cards are the matchup — #2241
 
 ## Player profile — [`decisions/product-player-profile.md`](decisions/product-player-profile.md)
 
@@ -461,6 +461,7 @@ Last verified against `develop` on 2026-09-02.
 - Lists are tables with fixed columns under headers (truemains, champions); the tier list is the site's tier cards (2026-09-30) — #1719; superseded for every page the app shares with the site (#1732)
 - The home page announces the app right under the hero, above "This patch"; `/download` shows a real capture of the app (live API data, never a fixture podium) over plain typography, no icon-tile cards; the home banner shows the dashboard whole, on fixture data by the product owner's exception (2026-10-01) — #1725
 - `/download` is organised by moment of a game (champion select, in game, recordings), each with the app's UI drawn live in HTML and no caption under it; the overlay and the recap sit on a real frame of one of our own games, no table of contents (2026-10-16) — #2072
+- `/download` in the site's current language (#2552's clean-up, `UCard` surfaces instead of hairline columns), its scenes redrawn after the app 0.7, the capture retaken; reduced motion keeps the scroll-driven in-game steps; as little text as possible, no TAB step, the drawn draft above the capture (2026-12-04) — #2707, #2072, #1725
 - The beta ships unsigned as `desktop-v*` GitHub pre-releases, resolved by the site (download + update feed), and updates itself on the player's click (2026-09-28, revised 2026-10-01) — #1719
 - App version bumped by hand; each bump merged to develop builds a pre-release preprod serves; production serves only a build promoted by hand (`Desktop promote`) (2026-10-01; revised by #1799) — #1772
 - Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data}` (2026-10-02) — #1799
