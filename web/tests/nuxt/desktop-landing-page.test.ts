@@ -106,23 +106,24 @@ describe('LandingPlatformRows', () => {
 })
 
 describe('LandingFaq', () => {
-  it('asks the eight questions', async () => {
+  it('asks the seven questions', async () => {
     const wrapper = await mountSuspended(DesktopLandingFaq)
 
-    expect(wrapper.findAll('button')).toHaveLength(8)
+    expect(wrapper.findAll('button')).toHaveLength(7)
     expect(wrapper.text()).toContain('Is it safe to use with Riot and Vanguard?')
   })
 })
 
 describe('LandingSection', () => {
-  it('heads its moment and holds the scene under it', async () => {
+  it('titles its moment plainly, with no eyebrow, and holds the scene under it', async () => {
     const wrapper = await mountSuspended(DesktopLandingSection, {
-      props: { id: 'in-game', moment: 'In game', title: 'Four panels', lead: 'Right on the game.' },
+      props: { id: 'in-game', title: 'In game', lead: 'Right on the game.' },
       slots: { default: () => 'scene' },
     })
 
     expect(wrapper.attributes('id')).toBe('in-game')
-    expect(wrapper.find('h2').text()).toBe('Four panels')
+    expect(wrapper.find('h2').text()).toBe('In game')
+    expect(wrapper.find('.eyebrow').exists()).toBe(false)
     expect(wrapper.text()).toContain('scene')
   })
 })
@@ -136,7 +137,8 @@ describe('the /download page', () => {
     for (const id of ['champion-select', 'in-game', 'recordings', 'download']) {
       expect(wrapper.find(`#${id}`).exists()).toBe(true)
     }
-    expect(wrapper.text()).toContain('Every game,')
+    expect(wrapper.find('h1').text()).toBe('TrueMain desktop app')
+    expect(wrapper.find('.eyebrow').exists()).toBe(false)
     expect(wrapper.text()).toContain('Questions')
     expect(wrapper.text()).toContain('Version 0.6.0')
   })

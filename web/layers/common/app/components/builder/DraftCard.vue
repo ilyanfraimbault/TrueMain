@@ -5,21 +5,21 @@ import { championLoadingUrlFromIcon, getPositionIconUrl } from '#shared/utils/dd
 /**
  * One pick of the matchup board, drawn the way the desktop app's champion
  * select draws it (`DraftCard`): the champion's tall loading art, its floor
- * darkened, a hairline in the side's colour at the top. The card *is* the
- * control: a click opens the champion search for its slot.
+ * darkened. The card *is* the control: a click opens the champion search for
+ * its slot.
  *
- * One ring in TrueMain's colour marks the player's own pick (`you`); a faint one
- * of the same colour marks the role opponent across the board, so the matchup
- * reads as a pair rather than as a second selection. Every other card is a
- * draft slot that only refines the sample.
+ * Only the matchup's two cards carry a mark, both decided by the role picked in
+ * the centre: a ring in TrueMain's colour and a "You" tag on the player's own,
+ * a faint ring and an "Opponent" tag on the role opponent's. Every other card
+ * is a draft slot that only refines the sample, and stays plain — its keyboard
+ * focus is drawn in a neutral outline so it is never mistaken for the player's
+ * ring once the search closes and hands focus back.
  *
- * Wordless like the stage it replaces (#1067, #1071): the art names a filled
- * card, the lane glyph an empty one, and the slot's name lives in its
- * `aria-label`.
+ * The art names a filled card, the lane glyph an empty one, and the slot's name
+ * lives in its `aria-label`.
  */
 const props = withDefaults(defineProps<{
   champion: ChampionStaticListItem | null
-  side: 'ally' | 'enemy'
   lane: string
   /** The player's own pick, or the role opponent: the matchup itself. */
   mark?: 'you' | 'opponent' | null
@@ -33,12 +33,12 @@ const loadingArt = useCanonicalLoadingArt()
 const art = computed(() => loadingArt(championLoadingUrlFromIcon(props.champion?.iconUrl)))
 
 const ring = computed(() => {
-  if (props.mark === 'you') return 'ring-2 ring-primary shadow-[0_0_20px_-8px_var(--color-rosegold-400)]'
-  if (props.mark === 'opponent') return 'ring-2 ring-primary/35'
-  return 'ring-1 ring-white/5 hover:ring-accented'
+  if (props.mark === 'you') return 'ring-2 ring-primary'
+  if (props.mark === 'opponent') return 'ring-2 ring-primary/30'
+  return 'ring-1 ring-default hover:ring-accented'
 })
 
-const placeholder = computed(() => {
+const tag = computed(() => {
   if (props.mark === 'you') return 'You'
   if (props.mark === 'opponent') return 'Opponent'
   return null
@@ -48,17 +48,12 @@ const placeholder = computed(() => {
 <template>
   <button
     type="button"
-    class="group relative block aspect-[308/560] w-full cursor-pointer overflow-hidden rounded-lg bg-elevated outline-none transition-[box-shadow,filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-primary"
+    class="group relative block aspect-[308/560] w-full cursor-pointer overflow-hidden rounded-lg bg-elevated/50 outline-none transition-[box-shadow,background-color] hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/50"
     :class="ring"
     :aria-label="champion ? `${label} — ${champion.name}` : `${label} — pick a champion`"
     :title="champion?.name"
     @click="$emit('click')"
   >
-    <span
-      class="absolute inset-x-0 top-0 z-10 h-0.5"
-      :class="side === 'ally' ? 'bg-ally/70' : 'bg-enemy/70'"
-    />
-
     <template v-if="champion">
       <img
         v-if="art"
@@ -68,28 +63,23 @@ const placeholder = computed(() => {
         class="img-skeleton absolute inset-0 size-full object-cover object-[50%_14%]"
         decoding="async"
       >
-      <span class="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/85 to-transparent to-45%" />
+      <span
+        v-if="tag"
+        class="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/80 to-transparent to-35%"
+      />
     </template>
 
-    <span
+    <img
       v-else
-      class="absolute inset-0 flex flex-col items-center justify-center gap-2"
+      :src="getPositionIconUrl(lane)"
+      alt=""
+      class="absolute top-1/2 left-1/2 size-6 -translate-1/2 opacity-20 grayscale transition-opacity group-hover:opacity-40 sm:size-7"
     >
-      <img
-        :src="getPositionIconUrl(lane)"
-        alt=""
-        class="size-6 opacity-25 transition-opacity group-hover:opacity-50 sm:size-7"
-      >
-      <span
-        v-if="placeholder"
-        class="stat-label"
-        :class="mark === 'you' && 'text-primary!'"
-      >{{ placeholder }}</span>
-      <UIcon
-        v-else
-        name="i-lucide-plus"
-        class="size-4 text-dimmed opacity-0 transition-opacity group-hover:opacity-100"
-      />
-    </span>
+
+    <span
+      v-if="tag"
+      class="absolute inset-x-0 bottom-2.5 text-center text-[9px] font-semibold tracking-wider uppercase sm:text-[10px] sm:tracking-widest"
+      :class="mark === 'you' ? 'text-primary' : 'text-muted'"
+    >{{ tag }}</span>
   </button>
 </template>

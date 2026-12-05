@@ -302,6 +302,31 @@ games". Scenes render their final state on the server and under `prefers-reduced
 screen: they start once they reach the middle of the viewport, and rewind only once fully off it. No performance strip until `docs/desktop-footprint.md`
 records a run — #2072.
 
+**`/download` speaks the site's current language and draws the app 0.7 (2026-12-04).** The product owner found the
+page dated next to the rest of the site and its scenes no longer the app's. Revises the #1725/#2072 typography above:
+- **#2552's clean-up applies here too**: a plain title ("TrueMain desktop app" with its Beta badge) instead of the
+  two-tone slogan, each moment titled by its name ("Champion select", "In game", "Recordings") with no eyebrow, no glow
+  and no black shadow behind the capture or the scenes.
+- **The site's cards replace the hairline columns**: the champion-select points, "Between games" and the download
+  block (installers, what it needs, the first launch) sit on `UCard`/`SectionCard` surfaces, the questions in one card;
+  icons are muted, not rose gold, since the accent stays scarce. The capture is still a capture, never a card of icons.
+- **The scenes follow the app's components again**: champion select draws `DraftTopStrip` (both sides' bans, the
+  clock), both teams as tall cards with the lane duel between them, and the podium whose card itself hovers and whose
+  bar under it locks (#2465) — no Hover chip, no lock in the strip; the recap gains its header, the zoom bar and
+  each clip's origin icon. Still no figure on the pick cards and no lane win rate in the duel: a sample has none.
+- **The champion-select capture is retaken on 0.7** with the #1725 method (production API through the dev proxy).
+- **Reduced motion no longer freezes the in-game scene.** The visitor's own scroll drives its steps, so under
+  `prefers-reduced-motion` the panels still follow the step and only the transitions go; the self-playing scenes (draft,
+  recap) still hold their final state. Windows' "Animation effects" off — common on gaming PCs — had left the screen
+  static with every panel on, read as "the animation is gone" — #2707.
+
+**`/download` keeps as little text as it can (2026-12-04).** The product owner found the page wordy and the TAB step
+noise. One short line under each section title and under the hero; the champion-select points, "Between games" and
+the questions stay but as titles alone (no body on the cards, one-line answers, the OS-warning question dropped since
+the "Opening it the first time" card says it); "What it needs" folds into the Download line. The in-game scene is four
+steps: the TAB step (lane-gold plates and item value) is gone. The drawn champion-select scene comes first, the
+capture of the real app under it, inside that section — #2707.
+
 **Game recording asks the player for two things, the resolution and the frame rate, and derives everything else.**
 The product owner wants the app to record games and replay them with the player's kills, deaths and assists marked
 (Outplayed's job), and to choose the best setting for their machine "without a configuration as complex as OBS",

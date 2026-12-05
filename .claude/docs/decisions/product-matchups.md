@@ -450,6 +450,13 @@ the stage was right that the portrait should be the control, but sixteen selects
 site and the app drew the same draft two different ways. The cards stay wordless (#1067, #1071); the roles strip
 moved into the duel, where the lane it names is the one being read. Before a role is picked, a card's click takes
 its lane as the role first — the one thing the board needs to know whose card is whose — #2241.
+↳ **The centre's role alone says whose cards are the matchup (2026-12-04).** A card's click used to take its lane
+as the role when none was picked, the centre repeated the two matchup portraits as `? vs ?`, each card carried a
+blue/red hairline and a hover `+`, and the focus ring a picked card kept once the search closed was the player's own
+ring — so any filled card read as *your* champion. The operator asked for the ten cards alone: the centre holds the
+role picker and the lane read, the ten picks are lane-keyed slots whose matchup pair is re-read when the role
+changes (nothing cleared), the cards are plain apart from the matchup pair's ring and *You* / *Opponent* tag, and
+focus is a neutral outline.
 
 **A matchup slice states its games where the build is read, and a thin one carries the warning dot (2026-11-02).**
 Picking an opponent re-slices every build section with no pick-rate floor (2026-07-30: the honest answer to a thin
