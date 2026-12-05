@@ -175,7 +175,9 @@ public sealed class PersonaAutoMergeService(
             LIMIT 1
             """;
         db.ChangeTracker.Clear();
-        return await db.Database.SqlQueryRaw<Candidate>(sql, refused.ToArray()).FirstOrDefaultAsync(ct);
+        // The SQL orders and limits itself to one row. EF wraps it in a subquery, so First would
+        // warn about taking the first of an unordered set; Single states the one-row contract.
+        return await db.Database.SqlQueryRaw<Candidate>(sql, refused.ToArray()).SingleOrDefaultAsync(ct);
     }
 
     private sealed record Candidate(Guid Id, bool KeepClaimant);
