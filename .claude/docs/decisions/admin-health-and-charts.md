@@ -162,7 +162,8 @@ worse on every axis a chart is judged by. The Unovis tooltip container was never
 hover painted the library's light card under our content on a dark surface. There was no area/line wrapper, so
 `/database` and `/candidates` reached for `<NcAreaChart>` directly and had no loading skeleton, no empty state,
 no `ClientOnly` and no XML-escaped tick formatters — the last a live Firefox console error on any label
-carrying `&`, `<` or `>` (#842). And the palette was emerald/amber/sky against the site's rosegold.
+carrying `&`, `<` or `>` (#842; the escaping was withdrawn in #2688 once `@unovis/ts` 1.7 stopped parsing tick
+text as XML). And the palette was emerald/amber/sky against the site's rosegold.
 
 Charts move onto the public site's system; the chrome does not. Restyling the portal itself is still scoped out
 of #1059, and the two are separable precisely because a chart is nothing but colour carrying meaning, where a
