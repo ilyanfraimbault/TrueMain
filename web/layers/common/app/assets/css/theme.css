@@ -537,6 +537,14 @@ html {
  * The two middle steps are raw hex: this is the semantic layer, and no stop on
  * the `ink` primitive ramp falls between 950 and 800 where the ladder needs
  * them. The outer two do land on ramp stops and reference them by name.
+ *
+ * `--ui-text-dimmed` lives here because this ladder sets its floor (#2719).
+ * Left alone, Nuxt UI resolves it to `neutral-500` (`#6a6a74`): 3.7:1 on the
+ * page and 3.2:1 on a card, under WCAG AA for the 10–12 px text it carries —
+ * every `stat-label`, table header and placeholder. `#82828c` is the lowest
+ * grey that clears 4.5:1 on the three resting steps (5.2 page, 4.9 recessed,
+ * 4.5 raised) and stays a step under `muted` (`ink-400`); only the transient
+ * hover step reads lower (4.1). No ramp stop falls there either, hence hex.
  */
 :root,
 :root.dark {
@@ -547,6 +555,7 @@ html {
   --ui-bg-surface: color-mix(in oklch, var(--color-ink-950) 55%, transparent); /* `surface` — the KPI tile's pane */
   --ui-border: var(--ui-color-neutral-800);
   --ui-border-accented: var(--ui-color-neutral-700);
+  --ui-text-dimmed: #82828c;                     /* AA on page, recessed and raised — see above */
 }
 
 /*
