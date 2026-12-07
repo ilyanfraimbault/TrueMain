@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T11:38:21.420977Z",
+  "title": "Design System: TrueMain",
+  "extensions": {
+    "colorMeta": {
+      "rosegold-400": {
+        "role": "primary",
+        "displayName": "Rose Gold",
+        "canonical": "#e58f83",
+        "tonalRamp": [
+          "#3c191d",
+          "#6f353b",
+          "#853c41",
+          "#a1454a",
+          "#c25a58",
+          "#d9736c",
+          "#e58f83",
+          "#eeaea3"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Metal Gold",
+        "canonical": "#d9b676"
+      },
+      "ink-950": {
+        "role": "neutral",
+        "displayName": "Page Black",
+        "canonical": "#0b0b0d",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#17171b",
+          "#26262c",
+          "#3a3a42",
+          "#4e4e57",
+          "#6a6a74",
+          "#8b8b95",
+          "#b7b7be"
+        ]
+      },
+      "bg-muted": {
+        "role": "neutral",
+        "displayName": "Recessed",
+        "canonical": "#131317"
+      },
+      "bg-elevated": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#1b1b20"
+      },
+      "bg-accented": {
+        "role": "neutral",
+        "displayName": "Interactive",
+        "canonical": "#24242a"
+      },
+      "data-good": {
+        "role": "primary",
+        "displayName": "Above average (data axis)",
+        "canonical": "#e58f83"
+      },
+      "data-bad": {
+        "role": "neutral",
+        "displayName": "Below average (data axis)",
+        "canonical": "#6a6a74"
+      },
+      "tier-s": {
+        "role": "tertiary",
+        "displayName": "Medal: rose gold"
+      },
+      "tier-a": {
+        "role": "tertiary",
+        "displayName": "Medal: gold"
+      },
+      "tier-b": {
+        "role": "tertiary",
+        "displayName": "Medal: silver"
+      },
+      "tier-c": {
+        "role": "tertiary",
+        "displayName": "Medal: bronze"
+      },
+      "tier-d": {
+        "role": "tertiary",
+        "displayName": "Medal: iron"
+      },
+      "ally": {
+        "role": "tertiary",
+        "displayName": "Ally blue"
+      },
+      "enemy": {
+        "role": "tertiary",
+        "displayName": "Enemy red"
+      },
+      "result-win": {
+        "role": "tertiary",
+        "displayName": "Result: win (sky-400)"
+      },
+      "result-loss": {
+        "role": "tertiary",
+        "displayName": "Result: loss (red-400)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home hero headline only (text-4xl, text-5xl from sm)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles (PageHeader, text-2xl / sm:text-3xl)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and SectionCard titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Table cells, prose, descriptions."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Sub-lines and sample counts."
+      },
+      "stat-value": {
+        "displayName": "Stat value",
+        "purpose": "Every measurement; size picked by the call site."
+      },
+      "stat-label": {
+        "displayName": "Stat label",
+        "purpose": "Label of a stat pair, table headers."
+      },
+      "tier-letter": {
+        "displayName": "Tier letter",
+        "purpose": "TierBadge only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "keycap",
+        "value": "inset 0 1px 0 0 rgb(255 255 255 / 0.05), inset 0 -1px 0 0 rgb(0 0 0 / 0.2)",
+        "purpose": "Filled buttons and recessed controls."
+      },
+      {
+        "name": "header-float",
+        "value": "inset 0 1px 0 0 rgb(255 255 255 / 0.06), 0 8px 32px -8px rgb(0 0 0 / 0.6)",
+        "purpose": "glass-bar header only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "page-enter",
+        "value": "opacity 180ms ease-out, transform 180ms ease-out (from translateY(6px))",
+        "purpose": "Page content fade-in once the destination has resolved; none under reduced motion."
+      },
+      {
+        "name": "surface-hover",
+        "value": "background-color 150ms ease, border-color 150ms ease",
+        "purpose": "Row and panel hover raise."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "container",
+        "value": "72rem (max-w-6xl)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a region: rose gold with the keycap edge.",
+      "html": "<button class=\"ds-btn-primary\">Full tier list</button>",
+      "css": ".ds-btn-primary{background:#e58f83;color:#17171b;font:500 14px/20px Inter,system-ui,sans-serif;padding:6px 10px;border:0;border-radius:6px;box-shadow:inset 0 1px 0 0 rgb(255 255 255/.05),inset 0 -1px 0 0 rgb(0 0 0/.2);transition:background .15s}.ds-btn-primary:hover{background:#d9736c}.ds-btn-primary:focus-visible{outline:2px solid #e58f83;outline-offset:2px}"
+    },
+    {
+      "name": "Neutral Subtle Button",
+      "kind": "button",
+      "refersTo": "button-neutral-subtle",
+      "description": "Toolbar and filter controls.",
+      "html": "<button class=\"ds-btn-neutral\">Master+</button>",
+      "css": ".ds-btn-neutral{background:#1b1b20;color:#d9d9dd;font:500 14px/20px Inter,system-ui,sans-serif;padding:6px 10px;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px #3a3a42,inset 0 1px 0 0 rgb(255 255 255/.05);transition:background .15s}.ds-btn-neutral:hover{background:#24242a}.ds-btn-neutral:focus-visible{outline:2px solid #e58f83;outline-offset:2px}"
+    },
+    {
+      "name": "Subtle Badge",
+      "kind": "chip",
+      "refersTo": "badge-subtle",
+      "description": "Default UBadge: a tint and an inset ring, never a solid pill.",
+      "html": "<span class=\"ds-badge\">Beta</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;background:rgb(229 143 131/.1);color:#e58f83;box-shadow:inset 0 0 0 1px rgb(229 143 131/.25);border-radius:6px;padding:2px 6px;font:500 12px/16px Inter,system-ui,sans-serif}"
+    },
+    {
+      "name": "Surface Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Every UCard: the translucent pane with a hairline, 16px radius.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Truemains</div><div class=\"ds-card-body\"><span class=\"ds-stat\">53%</span><span class=\"ds-label\">Win rate</span></div></div>",
+      "css": ".ds-card{background:rgb(11 11 13/.55);border:1px solid rgb(255 255 255/.05);border-radius:16px;color:#d9d9dd;font-family:Inter,system-ui,sans-serif}.ds-card-title{padding:14px 16px;font-size:14px;font-weight:500;color:#fff;border-bottom:1px solid #26262c}.ds-card-body{padding:16px;display:flex;flex-direction:column;gap:2px}.ds-stat{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#e58f83;font-size:24px}.ds-label{font-size:10px;line-height:1.2;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:#82828c}"
+    },
+    {
+      "name": "Tier Badge",
+      "kind": "custom",
+      "refersTo": "tier-s",
+      "description": "The medal-coloured tier letter in Geist Mono.",
+      "html": "<span class=\"ds-tier ds-tier-s\">S</span><span class=\"ds-tier ds-tier-a\">A</span><span class=\"ds-tier ds-tier-b\">B</span><span class=\"ds-tier ds-tier-c\">C</span><span class=\"ds-tier ds-tier-d\">D</span>",
+      "css": ".ds-tier{display:inline-flex;height:24px;min-width:28px;align-items:center;justify-content:center;font:700 14px/1 'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}.ds-tier-s{color:#e58f83}.ds-tier-a{color:#e2b95c}.ds-tier-b{color:#b9c2cd}.ds-tier-c{color:#b3763f}.ds-tier-d{color:#837a7c}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "bg-muted",
+      "description": "Recessed search trigger on bg-muted with the keycap edge; opens the command palette.",
+      "html": "<button class=\"ds-search\"><span>Search a champion or a player</span><kbd class=\"ds-kbd\">⌘K</kbd></button>",
+      "css": ".ds-search{display:flex;align-items:center;justify-content:space-between;gap:12px;width:320px;background:#131317;color:#82828c;border:1px solid #26262c;border-radius:8px;padding:8px 12px;font:400 14px/20px Inter,system-ui,sans-serif;box-shadow:inset 0 1px 0 0 rgb(255 255 255/.05),inset 0 -1px 0 0 rgb(0 0 0/.2)}.ds-search:hover{border-color:#3a3a42}.ds-search:focus-visible{outline:2px solid #e58f83;outline-offset:2px}.ds-kbd{font:500 11px/16px Inter,system-ui,sans-serif;color:#8b8b95;background:#1b1b20;border-radius:4px;padding:0 6px}"
+    },
+    {
+      "name": "Warning Dot",
+      "kind": "custom",
+      "refersTo": "warning-dot",
+      "description": "Qualifier beside a figure; its tooltip states the fact.",
+      "html": "<span class=\"ds-line\">824 games <span class=\"ds-dot\" title=\"Only 12 games against Zed\"></span></span>",
+      "css": ".ds-line{display:inline-flex;align-items:center;gap:6px;color:#8b8b95;font:400 12px/16px Inter,system-ui,sans-serif}.ds-dot{width:6px;height:6px;border-radius:9999px;background:#facc15}"
+    },
+    {
+      "name": "Header Bar",
+      "kind": "nav",
+      "refersTo": "header-bar",
+      "description": "The floating header: the only translucent, blurred material.",
+      "html": "<nav class=\"ds-nav\"><b class=\"ds-logo\">TrueMain</b><a class=\"ds-link ds-active\">Champions</a><a class=\"ds-link\">Tier list</a><a class=\"ds-link\">Truemains</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:20px;padding:0 16px;height:56px;background:rgb(11 11 13/.72);backdrop-filter:blur(20px) saturate(1.3);border:1px solid rgb(255 255 255/.08);border-radius:16px;box-shadow:inset 0 1px 0 0 rgb(255 255 255/.06),0 8px 32px -8px rgb(0 0 0/.6);font:500 14px/20px Inter,system-ui,sans-serif}.ds-logo{color:#e58f83}.ds-link{color:#8b8b95;cursor:pointer}.ds-link:hover{color:#fff}.ds-active{color:#e58f83}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Rose gold on ink",
+    "overview": "A dense, dark data instrument. The page is near-black, faintly cool charcoal (`ink`); every panel is a dark pane with a white hairline;\nand a single warm accent, rose gold, is spent scarcely — on the brand, on interaction, and on the good end of a measurement. The\nsystem's own phrase is that the colour goes **on the data**: a win rate above average is rose gold, an average one is grey, a losing\none is simply not highlighted. Depth comes from four opaque background steps and a keycap edge, not from glow or shadow.\n\nThe density is that of a stats tool read between games: 14 px body, 10 px uppercase micro-labels, 48 px table rows, tabular figures\neverywhere. Expression lives in a few precise places — the WebGL eclipse inside the home hero, champion splash art behind detail\nbanners, the medal-coloured tier letter, the gold crown of an MVP game — and nowhere else. The product owner has explicitly withdrawn\nglassmorphism, a second \"bad\" hue, a monospaced stat face, eyebrows and slogans on the home page, the home star field, accent bars on\ncards and any light theme.",
+    "keyCharacteristics": [
+      "Dark-only: tokens sit on `:root`, no `dark:` variant, no colour-mode toggle.",
+      "One accent (rose gold) with one rarer metal (gold) above it; everything else is the `ink` ramp.",
+      "A one-sided data axis: good is rose gold, average and bad step down the neutral ramp.",
+      "Nuxt UI v4 components themed once in `app.config.ts`; no hand-rolled controls.",
+      "Inter for everything read, Geist Mono only where monospace is the meaning (tier letters, an empty-slot glyph, hex codes).",
+      "Riot's own vocabularies (rank colours, rune trees, stat colours) are reproduced as vocabularies, never as scales."
+    ],
+    "rules": [
+      {
+        "name": "The Colour-on-the-Data Rule",
+        "body": "Rose gold marks what is above average; nothing below average gets a second hue. A losing figure is",
+        "section": "colors"
+      },
+      {
+        "name": "The Scarce Accent Rule",
+        "body": "Rose gold is never a generic surface tint and never a decorative stripe: no accent bars on cards or rows.",
+        "section": "colors"
+      },
+      {
+        "name": "The Vocabulary Quarantine Rule",
+        "body": "Riot's stat, rune and rank colours are words in a sentence, not a scale; a reader must never wonder",
+        "section": "colors"
+      },
+      {
+        "name": "The Stat Pair Rule",
+        "body": "A measurement is a value and its label, and the gap between them is the point: a 600-weight tabular value",
+        "section": "typography"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Inter carries everything the reader reads. Monospace is a meaning, not a flourish.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Ladder Rule",
+        "body": "Depth is a step on the background ladder. A hover raises a row to the next step (`surface-hover`) rather than",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour from `theme.css` tokens and every component look from `app.config.ts`; extend the theme there, not at the call site.",
+      "**Do** put colour on the measurement (win rate, tier letter), with rose gold for above average and the ink ramp below.",
+      "**Do** pair every figure with its sample, and qualify a thin one with a `WarningDot`.",
+      "**Do** use `text-highlighted` / `text-default` / `text-muted` / `text-dimmed` rather than raw `text-ink-*`.",
+      "**Do** build literal class maps (as `TierBadge.vue` does) instead of interpolated class names Tailwind cannot see.",
+      "**Do** check a token change on `/dev/design-system` before touring the pages, and remember the layer ships in the desktop app."
+    ],
+    "donts": [
+      "**Don't** add a light theme, a `dark:` variant or a colour-mode toggle.",
+      "**Don't** add an accent bar (a rose-gold stripe on the left of a card or row).",
+      "**Don't** introduce a second hue for \"bad\" (red, amber, teal): the cold→warm axis was withdrawn in #1096.",
+      "**Don't** use glass or blur outside the header; don't restate `surface`'s fill with `bg-elevated/60`-style utilities.",
+      "**Don't** set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page.",
+      "**Don't** use Riot's stat, rune or rank colours as fills, rings or on measurements.",
+      "**Don't** hand-roll a control Nuxt UI already provides."
+    ]
+  }
+}
