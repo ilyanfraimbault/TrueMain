@@ -1,5 +1,25 @@
 # Design system
 
+## Dimmed text clears WCAG AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` (2026-12-07)
+
+**Decision:** both apps define `--ui-text-dimmed: #82828c` beside the elevation ladder (the site's `theme.css`
+`:root` block, the admin's `.dark` copy) instead of inheriting Nuxt UI's `neutral-500` — #2719.
+
+- **Why.** Nuxt UI resolves `dimmed` to `neutral-500`, our `ink-500` (`#6a6a74`): 3.68:1 on the page, 3.47 on
+  recessed, 3.21 on raised, 2.89 on the hover step. That grey carries the 10–12 px label of every figure
+  (`stat-label`, the `UTable` header), the placeholders and the metadata, so the whole labelling layer sat under
+  the 4.5:1 WCAG AA minimum. The 2026-12-07 UI audit traced 22 low-contrast hits over 15 site pages, and most of
+  the admin's, to this one grey.
+- **Why this value.** `#82828c` is the lowest grey that clears 4.5:1 on the three resting steps (5.17 page, 4.87
+  recessed, 4.51 raised); only the transient hover step stays under (4.06). It is set once on the token, so the
+  call sites keep saying `text-dimmed`. Pointing the token at `ink-400` would pass on every step (4.57 on hover)
+  but would merge `dimmed` into `muted` and leave the text ramp a step short.
+- **Not moved with it.** `--color-data-bad` keeps `ink-500`: it is the bottom of the one-sided data axis (#1096),
+  a separate call. The footer's build stamp keeps its extra `opacity-70`: it tells the team which build is on
+  screen and is not copy for the reader.
+- **Keep the two copies in step.** The admin's palette is a hand-kept copy of the site's, so a change to this
+  value is a change to both files.
+
 ## The home page keeps its eclipse and drops the template around it (2026-11-10)
 
 **Decided by the product owner in #2552, withdrawing the home page's star field (#1983) and eyebrows.**
