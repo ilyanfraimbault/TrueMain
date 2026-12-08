@@ -11,8 +11,7 @@
 // read per frame. If upstream ever renders no readable ticks, no marker is drawn: a missing
 // marker is a gap, a misplaced one would be a lie.
 //
-// Labels are HTML, not SVG tick text, so they never go through unovis' XML string-building
-// and need none of the `chart-text.ts` escaping; Vue interpolation escapes them.
+// Labels are HTML, not SVG tick text; Vue interpolation escapes them.
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { AxisTick, ChartMarker } from '~/utils/deploy-markers'
 import { indexToPixelFromTicks, labelRows } from '~/utils/deploy-markers'

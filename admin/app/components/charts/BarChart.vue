@@ -1,11 +1,10 @@
 <script setup lang="ts" generic="TItem extends Record<string, unknown>">
 import { Orientation } from '@unovis/ts'
-import { computed, nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
 import type { BulletLegendItemInterface } from 'vue-chrts/types'
 // Imports below are explicit rather than auto-imported: this component is
 // mounted directly by the unit tests, which run outside Nuxt and resolve
 // neither auto-imported utils nor auto-registered components.
-import { escapeTickFormatter } from '#site-shared/utils/chart-text'
 import type { ChartMarker } from '~/utils/deploy-markers'
 import ChartTooltip from './ChartTooltip.vue'
 import DeployMarkers from './DeployMarkers.vue'
@@ -51,7 +50,7 @@ import DeployMarkers from './DeployMarkers.vue'
 // land on the wrapping div.
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<{
+defineProps<{
   // `data`, `height` and `yAxis` are declared rather than left to `$attrs`
   // because <NcBarChart> requires them: a fall-through attr does not satisfy a
   // required prop at the type level, so the build fails without them.
@@ -188,15 +187,6 @@ function copySlotIntoTooltip() {
     tooltip.innerHTML = slotWrapper.innerHTML
   }
 }
-
-// Tick text is string-interpolated into an SVG fragment and parsed as strict
-// XML by @unovis/ts, so `&`/`<`/`>` in a label must be escaped before it reaches
-// an AXIS (#842) — champion names such as "Nunu & Willump" are the live case.
-// The tooltip keeps the RAW formatters: its text goes through Vue
-// interpolation, which escapes on its own, and feeding it pre-escaped text
-// would print the entity itself.
-const safeXFormatter = computed(() => escapeTickFormatter(props.xFormatter))
-const safeYFormatter = computed(() => escapeTickFormatter(props.yFormatter))
 </script>
 
 <template>
@@ -213,8 +203,8 @@ const safeYFormatter = computed(() => escapeTickFormatter(props.yFormatter))
       :y-axis="yAxis"
       :categories="categories"
       :orientation="orientation"
-      :x-formatter="safeXFormatter"
-      :y-formatter="safeYFormatter"
+      :x-formatter="xFormatter"
+      :y-formatter="yFormatter"
       :tooltip-title-formatter="tooltipTitleFormatter"
     >
       <template #tooltip="{ values }">
