@@ -5,7 +5,7 @@ import AreaChart from '~/components/charts/AreaChart.vue'
 import { CHART_GUIDE_COLOR, CHART_PRIMARY } from '~/utils/chart-palette'
 
 // <ChartsAreaChart> carries the decisions a call site would otherwise have to
-// remember — legend, crosshair, escaping, the empty and loading states. All of
+// remember — legend, crosshair, raw tick text, the empty and loading states. All of
 // them typecheck either way and none of them are visible in a build, so they are
 // pinned here: the legend one in particular shipped broken and was caught only
 // by opening a browser (an optional BOOLEAN prop cannot express "unset" — Vue
@@ -102,9 +102,11 @@ describe('ChartsAreaChart empty and loading states', () => {
 })
 
 describe('ChartsAreaChart formatters and tooltip', () => {
-  it('escapes tick text on the way to the axes (#842)', () => {
+  it('hands tick text to the axes as written (#2688)', () => {
+    // @unovis/ts writes tick text with `textContent`, so an escaped label would
+    // show its entity (`Nunu &amp; Willump`) on the axis.
     mountChart({ xFormatter: () => 'Nunu & Willump' })
-    expect((prop('xFormatter') as (t: number) => string)(0)).toBe('Nunu &amp; Willump')
+    expect((prop('xFormatter') as (t: number) => string)(0)).toBe('Nunu & Willump')
   })
 
   it('leaves an absent formatter absent rather than wrapping undefined', () => {

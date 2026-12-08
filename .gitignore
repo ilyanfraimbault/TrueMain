@@ -40,3 +40,6 @@ CLAUDE.local.md
 
 # Output of desktop/tools/overlay-probe.swift (window-server listings of a local machine)
 overlay-probe.log
+
+# Impeccable design skill: per-session hook cache (absolute paths); its critique/, review/ and mocks/ ignore themselves
+.impeccable/hook.cache.json
