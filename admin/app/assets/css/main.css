@@ -39,8 +39,10 @@
 /*
  * Dark surface tokens, on the same four-step opaque elevation ladder `web/`
  * uses (#1060): page / recessed / raised / interactive, plus a low-contrast
- * border. Unlike `web/`, the portal keeps a light/dark toggle (`UserMenu.vue`),
- * so these stay scoped to `.dark` rather than promoted to `:root`.
+ * border and the dimmed text grey `web/` lifts so it clears WCAG AA on that
+ * ladder (#2719, ratios in `web/`'s theme). Unlike `web/`, the portal keeps a
+ * light/dark toggle (`UserMenu.vue`), so these stay scoped to `.dark` rather
+ * than promoted to `:root`.
  */
 .dark {
   --ui-bg: var(--ui-color-neutral-950);
@@ -48,6 +50,7 @@
   --ui-bg-elevated: #1b1b20;
   --ui-bg-accented: #24242a;
   --ui-border: var(--ui-color-neutral-800);
+  --ui-text-dimmed: #82828c;
 }
 
 /*

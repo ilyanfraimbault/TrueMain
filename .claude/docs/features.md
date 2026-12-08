@@ -165,9 +165,10 @@ Every chart goes through a wrapper, never `<Nc*Chart>` directly. `components/cha
 (`<ChartsBarChart>`) repairs **three** upstream tooltip defects that otherwise render an empty box — a stacked
 chart showing no values, the first hover on any bar chart, and the copy into a stacked chart's tooltip never
 landing (#1220, #1404, see `decisions.md`). `components/charts/AreaChart.vue` (`<ChartsAreaChart>`) carries the
-area styling plus a fixed-height container, a loading skeleton, an empty state, `ClientOnly` and XML-escaped
-tick formatters (`app/utils/chart-text.ts`, #842) — a label carrying `&`, `<` or `>` otherwise breaks Unovis'
-hand-built SVG fragment. Both render `components/charts/ChartTooltip.vue` when the call site gives no
+area styling plus a fixed-height container, a loading skeleton, an empty state and `ClientOnly`. Tick
+formatters reach Unovis as written: since `@unovis/ts` 1.7 it sets tick text with `textContent`, so the XML
+escaping #842 added for its old string-built SVG fragment would display its entities (#2688,
+`web/tests/chart-tick-text` pins the contract). Both render `components/charts/ChartTooltip.vue` when the call site gives no
 `#tooltip` slot of its own: the Unovis tooltip container is neutralised in `main.css`, so the card is drawn
 with the app's own surface tokens rather than the library's light default.
 
