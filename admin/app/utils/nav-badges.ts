@@ -42,14 +42,14 @@ export function navBadges(summary: NavSummaryReadModel | null | undefined): Reco
     const text = `Pipeline health: ${meta.label.toLowerCase()}`
     // The verdict's own icon, not a bare dot (#2727): red and amber differ in shape
     // as well as colour, and the label is in the badge as text a screen reader reads
-    // (an `aria-label` on the badge's plain `<span>` is not announced).
+    // (an `aria-label` on the badge's plain `<span>` is not reliably announced).
     badges['/health'] = {
       'label': text,
       'icon': meta.icon,
       'color': meta.color,
-      'variant': 'ghost',
-      'class': 'p-0',
-      'ui': { label: 'sr-only' },
+      'variant': 'soft',
+      'class': 'p-0 bg-transparent',
+      'ui': { label: 'sr-only', leadingIcon: 'size-3.5' },
       'aria-label': text,
       'title': text,
     }

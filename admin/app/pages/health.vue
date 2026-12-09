@@ -163,8 +163,7 @@ const visibleProcesses = computed(() =>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
                   <p class="text-sm font-medium text-highlighted">
-                    {{ signal.title }}
-                    <span class="sr-only">: {{ detectorStatusMeta(signal.status).label }}.</span>
+                    {{ signal.title }}<span class="sr-only"> — {{ detectorStatusMeta(signal.status).label }}.</span>
                   </p>
                   <UIcon
                     name="i-lucide-arrow-up-right"
