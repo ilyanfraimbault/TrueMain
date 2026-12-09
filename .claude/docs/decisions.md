@@ -164,6 +164,7 @@ Last verified against `develop` on 2026-09-02.
 - The sitemap advertises champions, known players with a tracked account and, since 2026-11-01, the top 500 truemain profiles — the pages a crawler gets server-rendered (2026-09-01, extended 2026-10-14 and 2026-11-01) — #862, #1337, #551, #2018, #2359
 - The sitemap is an index over one sitemap per family (pages, champions, players); a player's `lastmod` moves only when the page changes (2026-10-23) — #1538
 - A truemain profile answers 404 for an unknown account (server-side), and its canonical is the stored Riot ID's slug, not the lowercased URL (2026-10-26) — #2335, #2336
+- The brand is tied to "lol" in text and schema (`alternateName`, homepage title, footer), and `sameAs` lists only owned profiles (2026-12-09) — #2744
 - English only: search volume is too small to show a language worth localising; revisit from the weekly SEO review (2026-11-01) — #2366
 
 ## Web frontend rules (hydration, fetches, icons, tooltips) — [`decisions/web-frontend-rules.md`](decisions/web-frontend-rules.md)
