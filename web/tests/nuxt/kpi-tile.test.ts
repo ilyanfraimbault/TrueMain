@@ -25,6 +25,19 @@ describe('KpiTile', () => {
     expect(chip.find('img').exists()).toBe(true)
   })
 
+  // Reachable without a mouse (#2726): the move and its reference are a keyboard stop
+  // that names both, since the hover card is not announced.
+  it('makes the move a named keyboard stop when it has a reference', async () => {
+    const delta = { text: '−0.1 pts', direction: 'down', good: false }
+    const wrapper = await mountTile({ delta, hint: 'Against patch 16.23' })
+
+    const move = wrapper.find('[aria-label="−0.1 pts, Against patch 16.23"]')
+    expect(move.attributes('tabindex')).toBe('0')
+
+    const bare = await mountTile({ delta })
+    expect(bare.find('[tabindex]').exists()).toBe(false)
+  })
+
   it('draws no reference without one, nor while loading', async () => {
     const bare = await mountTile({})
     expect(bare.find('[data-testid="kpi-reference"]').exists()).toBe(false)

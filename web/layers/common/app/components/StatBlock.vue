@@ -92,7 +92,19 @@ const alignClass = computed(() => ALIGN_CLASS[props.align])
     >
       {{ value }}
     </span>
-    <span class="stat-label">{{ label }}</span>
+    <!-- `label-after`: something that belongs to the label, such as its
+         definition's info button (#2726). -->
+    <span
+      v-if="$slots['label-after']"
+      class="flex items-center gap-1"
+    >
+      <span class="stat-label">{{ label }}</span>
+      <slot name="label-after" />
+    </span>
+    <span
+      v-else
+      class="stat-label"
+    >{{ label }}</span>
     <span
       v-if="caption"
       class="truncate text-xs text-dimmed"

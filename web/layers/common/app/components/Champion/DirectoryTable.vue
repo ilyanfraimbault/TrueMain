@@ -66,11 +66,13 @@ const columns: TableColumn<DirectoryRow>[] = [
   { id: 'games', accessorKey: 'games', enableSorting: true, meta: { class: { th: `${FROM_XL} ${FIGURE}`, td: `${FROM_XL} ${FIGURE}` } } },
 ]
 
-const SORTABLE: { id: string, label: string, title: string, align: 'center' | 'end' }[] = [
-  { id: 'tier', label: 'Tier', title: 'champion tier — presence: pick, ban, win rate', align: 'center' },
-  { id: 'winRate', label: 'WR', title: 'win rate — small samples sort toward the lane average', align: 'end' },
-  { id: 'pickRate', label: 'PR', title: 'pick rate', align: 'end' },
-  { id: 'banRate', label: 'BR', title: 'ban rate', align: 'end' },
+// A `hint` is the column's definition behind an info button (#2726): the 10 px
+// abbreviations used to be explained only by a native title, which a phone never shows.
+const SORTABLE: { id: string, label: string, title: string, hint?: string, align: 'center' | 'end' }[] = [
+  { id: 'tier', label: 'Tier', title: 'champion tier', hint: 'Ranked by how much the champion is played and banned on this lane, then by win rate.', align: 'center' },
+  { id: 'winRate', label: 'WR', title: 'win rate', hint: 'Win rate on this lane. It sorts on a rate pulled toward the lane average when the sample is small, so a few lucky games do not top the list.', align: 'end' },
+  { id: 'pickRate', label: 'PR', title: 'pick rate', hint: 'Pick rate: the share of games in which the champion was picked on this lane.', align: 'end' },
+  { id: 'banRate', label: 'BR', title: 'ban rate', hint: 'Ban rate: the share of games where the champion was banned.', align: 'end' },
   { id: 'games', label: 'Games', title: 'games', align: 'end' },
 ]
 
@@ -121,7 +123,7 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
     @auxclick="openClickedRow"
   >
     <template v-for="sortable in SORTABLE" :key="sortable.id" #[`${sortable.id}-header`]="{ column }">
-      <TableSortHeader :column="column" :label="sortable.label" :title="sortable.title" :align="sortable.align" @sort="toggle(column)" />
+      <TableSortHeader :column="column" :label="sortable.label" :title="sortable.title" :hint="sortable.hint" :align="sortable.align" @sort="toggle(column)" />
     </template>
 
     <template #place-cell="{ row }">

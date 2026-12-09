@@ -183,7 +183,8 @@ Last verified against `develop` on 2026-09-02.
 - Every stat has one formatter: KDA (`kda.ts`, two decimals, `Perfect`), signed deltas (`deltas.ts`, rate moves in `pts`), percentages (whole numbers, #2552), counts, clocks, champion names and positions (2026-10-13) — #2031
 - A tooltip trigger keeps the same DOM element for the life of the component
 - Game-entity hover cards open above their icon, flipping below only when they must (2026-09-25) — #1698
-- A champion page builds only what is on screen: hidden build tabs and unhovered tooltips wait (2026-09-15) — #1585
+- A champion page builds only what is on screen: hidden build tabs and unreached tooltips wait (2026-09-15) — #1585
+- An explanation opens for touch and the keyboard: hover cards with `enable-touch` for figures, `InfoHint` click popovers for definitions, never a `title` alone (2026-12-09) — #2726
 - A skeleton is the real component in `pending` mode, not a drawing of it
 - Icon slots are rendered from the ids, never gated on a resolved static lookup
 - Champion-page icons are slow because of browser queue depth, not the image proxy — measure the split before "optimising" it — #680, #997
