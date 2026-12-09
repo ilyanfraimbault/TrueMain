@@ -20,6 +20,31 @@
 - **Keep the two copies in step.** The admin's palette is a hand-kept copy of the site's, so a change to this
   value is a change to both files.
 
+## The lane verdict and the death count are on the data axis; win/loss and the OTP pill read tokens (2026-12-09)
+
+**Decision:** three measurements that had taken a second hue go back on the one-sided data axis (#1096), and the
+remaining raw Tailwind hues on result and OTP marks become theme tokens — #2730, from the 2026-12-07 UI audit.
+
+- **Lane verdict** (`utils/lane-verdict.ts`, the matchup page's badge): "Very good" / "Good" are `primary`
+  (`subtle` / `soft`), "Even" / "Bad" / "Hard" are `neutral` (`subtle` for "Hard"). Nuxt UI's stock `success` /
+  `warning` / `error` had painted it green, amber and red — the only such colours on `/matchup`, 20 px under a
+  figure already on the axis. The variant, not a hue, carries how decided the call is.
+- **Deaths** on the match row and the scoreboard line take the line's own colour, like kills and assists. They
+  were always `red-400`, a 0 in a win included: a measurement coloured by its kind, borrowing the "Defeat" red.
+  The K/D/A position says which number it is; the KDA ratio keeps its `rate-tone` colour.
+- **Win/loss colours are tokens**: `--color-result-win` / `--color-result-loss` (`theme.css`, the former
+  `sky-400` / `red-400`), read by `result-tone.ts` only. They name which side won, not a measurement, so they
+  stay outside the data axis as before. The washes and chips, formerly the `-500` shades at 12-15 %, now take
+  the same token at the same opacity — no visible change. Whether they should merge with `--color-ally` /
+  `--color-enemy` is open in #2721.
+- **The scaling verdict** ("Early game" / "Scales late", champion page) is a neutral soft badge: early or late is
+  a play pattern, not better or worse, so it gets neither the accent nor `text-warning`.
+- **The OTP pill and verdict** (`OtpBadge`, `dedication/Verdict`) and the scoreboard's gold icon wear
+  `--color-gold`, the design system's one gold, instead of a hard-coded amber.
+- **Not moved.** The build order's red undo marker is an event state (a purchase cancelled), not a measurement.
+  The match row's result bar, the matchup spread's red-to-blue wash and the S tier letter sharing rose gold with
+  `--color-data-good` have decisions behind them and wait on the product owner in #2721.
+
 ## The home page keeps its eclipse and drops the template around it (2026-11-10)
 
 **Decided by the product owner in #2552, withdrawing the home page's star field (#1983) and eyebrows.**
