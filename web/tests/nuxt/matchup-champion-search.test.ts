@@ -10,11 +10,11 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
  * pressing Enter replaces the pick. On an empty term `Clear` stays reachable,
  * one ArrowUp away from the first champion.
  */
-const champions = [
-  { championId: 238, name: 'Zed', iconUrl: null },
-  { championId: 157, name: 'Yasuo', iconUrl: null },
-  { championId: 103, name: 'Ahri', iconUrl: null },
-] as ChampionStaticListItem[]
+const champions: ChampionStaticListItem[] = [
+  { championId: 238, name: 'Zed', iconUrl: '' },
+  { championId: 157, name: 'Yasuo', iconUrl: '' },
+  { championId: 103, name: 'Ahri', iconUrl: '' },
+]
 
 afterEach(() => {
   document.body.innerHTML = ''
