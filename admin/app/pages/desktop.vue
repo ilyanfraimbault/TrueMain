@@ -126,7 +126,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
     </template>
 
     <template #body>
-      <FetchErrorAlert v-if="error" :error="error" title="Failed to load the desktop app's usage" class="mb-6" />
+      <FetchErrorAlert v-if="error" :error="error" title="Failed to load the desktop app's usage" />
 
       <UPageGrid class="lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-px">
         <UPageCard
@@ -151,7 +151,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
         </UPageCard>
       </UPageGrid>
 
-      <UCard :ui="{ root: 'overflow-visible' }" class="mt-6">
+      <UCard :ui="{ root: 'overflow-visible' }">
         <template #header>
           <PanelTitle
             title="Over time"
@@ -200,7 +200,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
         </div>
       </UCard>
 
-      <div class="mt-6 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+      <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <DesktopShareList
           title="Versions in use"
           info="Each install active in the window, counted once under the version of its latest day."
@@ -221,7 +221,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
         />
       </div>
 
-      <div class="mt-6 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         <DesktopShareList
           title="Pages"
           info="Views of each page of the app, and how many installs opened it. A filter changed on a page is not a new view. Every page is listed, so an unused one shows as zero."

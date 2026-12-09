@@ -77,6 +77,7 @@ Last verified against `develop` on 2026-09-02.
 - The static champion list drops Data Dragon entries with an id at or above 10 000 — alternate-mode kits, not champions — #966
 - A champion gets at most two lines in the directory — its dominant lanes — and the cap is applied before tiering — #1082
 - A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content
+- The directory's win rate sorts and colours on the sample-shrunk rate the tier uses (raw rate shown; under 20 games no colour and a warning dot); a pick rate under 1% keeps a decimal (2026-12-09) — #2724
 - The tier list carries the directory's header and filter row, control for control (2026-10-01)
 - A patch is served only once it can fill a directory (2026-08-12) — #1109, #1107
 - The directory listing reads `GET /champions/directory`: one page, filtered and ordered in memory over the cached directory (one read-cache entry per ordering, sliced per page); the bare `GET /champions` array stays (2026-10-01) — #1734
@@ -436,7 +437,7 @@ Last verified against `develop` on 2026-09-02.
 - A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error; a running run after a failure streak is amber — #1031, #2727
 - A chart's mark is chosen by what the series measures: flows are bars, stocks are lines (2026-08-25) — #924
 - Slots 4-6 of the chart palette are a measured downgrade, spent on one chart — #1403, #1404
-- Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03) — #1218, #1404
+- Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03); it also plots horizontal charts first-at-top (2026-12-09) — #1218, #1404, #2728
 - The portal's charts are on the public site's design system, while its chrome is not — reversed 6 days later, see next line (2026-09-03) — #1404, #1059
 - The portal's chrome moves onto rosegold/ink too, reversing the #1059 scoping (2026-09-03) — #1409
 - The portal navigates by question, not by table: four sidebar groups, one Accounts hub, Riot API as a Processes tab (2026-09-03) — #1410, #1416
@@ -446,7 +447,8 @@ Last verified against `develop` on 2026-09-02.
 - The admin's tracked-region list stays a checked-in constant, not a read of `/ops/configuration` (2026-08-28) — #1249
 - The cockpit's region balance is informational, and its coverage deficit is the claim allocator's own arithmetic over the same counts (2026-10-04) — #1153, #1150
 - Admin ops reads are stale-while-revalidate across navigations: in-memory only, 10 min TTL, emptied when the session ends; `useOps`' `pending` means "nothing to draw yet", `refreshing` is a request in flight (2026-10-26) — #2306, #2300
-- Deploy markers come from a boot log every backend process appends to, flagged as a deploy at write time; restarts expire after 30 days, deploys are kept; the charts read the rendered axis back to place them (2026-10-26) — #2297
+- Deploy markers come from a boot log every backend process appends to, flagged as a deploy at write time; restarts expire after 30 days, deploys are kept; the charts read the rendered axis back to place them (2026-10-26); labels are short, measured, up to three rows, oldest hidden first (2026-12-09) — #2297, #2728
+- The dashboard panel body's gap is a page's only vertical rhythm: its direct children carry no vertical margin (2026-12-09) — #2728
 - The health verdict keeps refreshing in a background tab, once a minute, so the tab title and favicon can carry a non-green verdict; every other live panel still stops when hidden (2026-10-26) — #2296, #1411
 
 ## Desktop companion — [`decisions/desktop.md`](decisions/desktop.md)

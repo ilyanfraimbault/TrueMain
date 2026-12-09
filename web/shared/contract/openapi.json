@@ -9964,6 +9964,7 @@
           "games",
           "wins",
           "winRate",
+          "shrunkWinRate",
           "pickRate",
           "lanePlayRate",
           "trueMainCount",
@@ -9991,6 +9992,11 @@
           },
           "winRate": {
             "type": "number",
+            "format": "double"
+          },
+          "shrunkWinRate": {
+            "type": "number",
+            "description": "The win rate pulled toward its lane's overall win rate in proportion to how\nfew games it rests on, `(wins + K * prior) / (games + K)`: the very value\nthe tier calculator scores the tier with. The directory orders its win-rate\ncolumn and colours the cell on it (#2724), so a thin sample neither tops the\ncolumn nor takes the decisive colour; the raw win rate stays the figure shown.",
             "format": "double"
           },
           "pickRate": {

@@ -56,12 +56,12 @@ const {
     </template>
 
     <template #body>
-      <FetchErrorAlert v-if="error" :error="error" title="Failed to load the audit trail" class="mb-6" />
-      <p class="text-xs text-dimmed mb-2 tabular-nums">
+      <FetchErrorAlert v-if="error" :error="error" title="Failed to load the audit trail" />
+      <p class="text-xs text-dimmed tabular-nums">
         {{ total.toLocaleString('en-US') }} {{ total === 1 ? 'action' : 'actions' }}
       </p>
       <AuditEventList :events="entries" :pending="pending" empty-text="No operator action matches these filters." />
-      <div v-if="total > serverPageSize" class="flex justify-end mt-4">
+      <div v-if="total > serverPageSize" class="flex justify-end">
         <UPagination
           v-model:page="page"
           :total="total"

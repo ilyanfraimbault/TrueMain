@@ -3,7 +3,7 @@
 // head is the site's.
 useSeoMeta({
   title: 'Champion Tier List',
-  description: 'Champion meta tier list ranking champions by winrate and pickrate per role for the current patch.',
+  description: 'Champion tier list for the current patch: champions ranked per lane by how often they are played and banned, then by win rate.',
 })
 
 useSchemaOrg([

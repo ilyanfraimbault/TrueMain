@@ -15,7 +15,13 @@ describe('formatPercentageAdaptive', () => {
 
   it('keeps one more decimal below one percent, where rounding would print zero', () => {
     expect(formatPercentageAdaptive(0.004)).toBe('0.4%')
-    expect(formatPercentageAdaptive(0.0004)).toBe('0.0%')
+  })
+
+  it('prints a non-zero value below the smallest step as under it, never as zero', () => {
+    expect(formatPercentageAdaptive(0.0004)).toBe('<0.1%')
+    expect(formatPercentageAdaptive(0.00004, 1)).toBe('<0.01%')
+    expect(formatPercentageAdaptive(0.0005)).toBe('0.1%')
+    expect(formatPercentageAdaptive(0)).toBe('0.0%')
   })
 
   it('honours a higher base precision', () => {

@@ -121,8 +121,12 @@ internal static class ChampionTierCalculator
     internal readonly record struct TierInput(
         string Position, int Games, int Wins, double PickRate, double? BanRate);
 
-    /// <summary>One row's tier letter and the blended score that placed it there.</summary>
-    internal readonly record struct TierResult(string Tier, double Score);
+    /// <summary>
+    /// One row's tier letter, the blended score that placed it there, and the
+    /// sample-shrunk win rate that score was built from — what the directory
+    /// sorts its win-rate column on (#2724), so the column cannot contradict the tier.
+    /// </summary>
+    internal readonly record struct TierResult(string Tier, double Score, double ShrunkWinRate);
 
     /// <summary>
     /// Returns the tier + score for each input, in the same order as
@@ -223,7 +227,8 @@ internal static class ChampionTierCalculator
             // divisor is never zero; rank 0 maps to 0.0 (always S-eligible).
             var percentile = (double)rank / count;
             var originalIndex = ranked[rank];
-            results[originalIndex] = new TierResult(TierForPercentile(percentile), scores[originalIndex]);
+            results[originalIndex] = new TierResult(
+                TierForPercentile(percentile), scores[originalIndex], shrunkWinRates[originalIndex]);
         }
 
         return results;
