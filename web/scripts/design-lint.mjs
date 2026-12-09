@@ -14,7 +14,7 @@ import { appendFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export const PAGES = [
+const PAGES = [
   '/',
   '/champions',
   '/champions/tierlist',
@@ -115,10 +115,12 @@ function detect(launcher, port, url) {
   return JSON.parse(run.stdout || '[]')
 }
 
-const escapeData = text => String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
-const escapeProperty = text => escapeData(text).replace(/:/g, '%3A').replace(/,/g, '%2C')
+const escapeData = text => String(text).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
+const escapeProperty = text => escapeData(text).replaceAll(':', '%3A').replaceAll(',', '%2C')
+const LEVELS = { error: 'error', warning: 'warning' }
+const pagesLabel = (pages, total) => (pages.size === total ? 'every page' : [...pages].join(', '))
 
-function report(results) {
+function tally(results) {
   const byFinding = new Map()
   const byRule = new Map()
   for (const { path, findings } of results) {
@@ -133,18 +135,23 @@ function report(results) {
       byRule.set(finding.antipattern, row)
     }
   }
+  return { byFinding, byRule }
+}
+
+function report(results) {
+  const { byFinding, byRule } = tally(results)
   for (const { finding, pages } of byFinding.values()) {
-    const level = finding.severity === 'error' ? 'error' : finding.severity === 'warning' ? 'warning' : 'notice'
-    const where = pages.size === results.length ? 'every page' : [...pages].join(', ')
-    console.log(`::${level} title=${escapeProperty(`Impeccable ${finding.antipattern}`)}::${escapeData(`${finding.snippet} (${where})`)}`)
+    const level = LEVELS[finding.severity] ?? 'notice'
+    const title = escapeProperty('Impeccable ' + finding.antipattern)
+    const message = escapeData(finding.snippet + ' (' + pagesLabel(pages, results.length) + ')')
+    console.log(`::${level} title=${title}::${message}`)
   }
   const total = results.reduce((sum, { findings }) => sum + findings.length, 0)
   const lines = ['### Design lint (Impeccable detect)', '', `${total} finding(s), ${byFinding.size} distinct, on ${results.length} page(s).`, '']
   if (byRule.size) {
     lines.push('| Rule | Findings | Pages |', '| ---- | -------: | ----- |')
     for (const [rule, row] of [...byRule].sort((a, b) => b[1].count - a[1].count)) {
-      const where = row.pages.size === results.length ? 'every page' : [...row.pages].join(', ')
-      lines.push(`| \`${rule}\` ${row.name} | ${row.count} | ${where} |`)
+      lines.push(`| \`${rule}\` ${row.name} | ${row.count} | ${pagesLabel(row.pages, results.length)} |`)
     }
   }
   const summary = lines.join('\n') + '\n'
@@ -198,9 +205,10 @@ async function main() {
   return failures ? 1 : 0
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().then(code => process.exit(code), (error) => {
-    console.log(`::error title=Design lint::${escapeData(error.message)}`)
-    process.exit(1)
-  })
+try {
+  process.exitCode = await main()
+}
+catch (error) {
+  console.log(`::error title=Design lint::${escapeData(error.message)}`)
+  process.exitCode = 1
 }

@@ -181,7 +181,9 @@ the site's styling comes from Nuxt UI themes, `app.config.ts` and utilities
 resolved at runtime: `detect` over the Vue sources finds almost nothing.
 `detect <url>` is not used either: it waits for Chrome's network idle with a
 fixed 30-second navigation timeout, which a dev server compiling on first hit
-misses, and the home page's WebGL backdrop keeps from ever firing. A page is
+misses, and the home page's WebGL backdrop keeps from ever firing. The job
+installs with `--ignore-scripts`, like the Sonar job: `nuxt dev` writes `.nuxt`
+itself, so it needs no `postinstall`. A page is
 ready once the Nuxt root holds a `<main>`, fonts are loaded, no skeleton or
 `aria-busy` region is left in the first viewport except the ones laid over an
 image (`absolute`, they wait on a CDN), and its element count holds for three
@@ -1047,6 +1049,9 @@ build costs runner minutes, not wall time, since it runs beside CI.
   (`sonar.coverage.exclusions`): the offline back-tests run by hand on CSV
   exports of preprod, never under a test runner, so their new lines could only
   ever count as uncovered (#2226).
+- `web/scripts/design-lint.mjs` is out of the coverage measure for the same
+  reason: it drives a browser against a running dev server in the
+  `design-lint` job (above), never under a test runner (#2733).
 
 The quality gate **blocks the merge** (#2052). On a PR, `analysis` passes
 `sonar.qualitygate.wait=true`, so its `end` step fails when the gate is red, and
