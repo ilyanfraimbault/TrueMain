@@ -158,7 +158,8 @@ mark lives in `app/utils/charts.ts`: a **flow** counted per period gets vertical
 an instant, or a running total) gets a line/area, a categorical top-N gets horizontal bars (#1218). Since #1404
 the charts are on **the public site's chart design system** — rosegold accent, neutral guide, quiet axes, and
 tooltips drawn as real elevated cards. Since #1409 the portal's chrome (`app.config.ts`, `main.css`) shares
-the same `rosegold`/`ink` foundations as `web/`, so the whole app now reads as one product. The palette lives
+the same `rosegold`/`ink` foundations as `web/`, and since #2731 its type too: Inter and Geist Mono, read from the
+site's committed files through the site's vendored font provider (no font CDN). The palette lives
 in `app/utils/chart-palette.ts`; its categorical triad is rosegold → sky → amber, which separates on **every**
 pair under colourblind simulation, not only on adjacent ones as the previous green → amber → sky did.
 

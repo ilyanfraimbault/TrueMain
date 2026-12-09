@@ -48,10 +48,10 @@ which downstream jobs are worth a runner:
 | `backend` | `backend/**`, `global.json`, `web/shared/fixtures/performance-score-vectors.json`, `web/shared/contract/openapi.json` | backend build + unit + integration tests — the vectors are linked into the unit tests, which pin the C# score to the desktop app's port (#2075); the contract is compared with the API's OpenAPI document (below) |
 | `data` | `backend/Data/**` | `migrate-fresh` |
 | `web` | `web/**` | the site's frontend job |
-| `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json` | the admin's frontend job |
+| `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**` | the admin's frontend job |
 | `backend_image` | `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
 | `web_image` | `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
-| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json` | the admin's image build |
+| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**` | the admin's image build |
 | `compose` | `compose*.yaml`, `.env*.example` | compose config validation |
 | `scripts` | `.github/scripts/**`, `.github/file-size-baseline.txt`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
 | `ci` | `ci.yml`, `.github/actions/**` | everything |
@@ -222,7 +222,8 @@ deploys them, so a break the filter misses stops there, never at a release.
 The admin image is the one built from two contexts. Its own is `./admin`; the
 server layer it extends (`web/layers/nitro`, #1625) lives in the site's tree,
 so `admin/Dockerfile` copies that layer, the site's `shared/` it imports and
-the `web/layers/common/tsconfig.json` both of them extend from a second,
+the `web/layers/common/tsconfig.json` both of them extend, and the site's
+font provider and font files (`web/layers/common/fonts.ts`, `public/fonts/`), from a second,
 named context, `web=./web`. Every builder passes it — `build_contexts` in the
 `changes` job's `images` matrix here and in `build-images.yml`'s,
 `additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build
@@ -245,10 +246,10 @@ tweet.
 
 ### No build downloads a font
 
-The web image, the desktop bundle and their CI builds resolve every font from
-the repo (#1106): Inter and Geist Mono from `web/layers/common/public/fonts/`
+The web image, the admin image, the desktop bundle and their CI builds resolve
+every font from the repo (#1106, the admin since #2731): Inter and Geist Mono from `web/layers/common/public/fonts/`
 through a repo-local @nuxt/fonts provider, with every remote provider switched
-off, and the share cards' static Inter from `web/public/fonts/og/`. Before, the
+off (the admin loads the same provider and serves the same files), and the share cards' static Inter from `web/public/fonts/og/`. Before, the
 Docker build's `npm run build` downloaded the faces from the hashed
 `fonts.gstatic.com` URLs Google's CSS API hands out; they rotate, and a cold
 build failed on a 404 that a re-run cleared. The CI frontend job never saw it,
