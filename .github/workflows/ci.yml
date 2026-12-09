@@ -33,6 +33,7 @@ jobs:
     outputs:
       backend: ${{ steps.plan.outputs.backend }}
       data: ${{ steps.plan.outputs.data }}
+      web: ${{ steps.plan.outputs.web }}
       compose: ${{ steps.plan.outputs.compose }}
       scripts: ${{ steps.plan.outputs.scripts }}
       frontend_apps: ${{ steps.plan.outputs.frontend_apps }}
@@ -136,6 +137,7 @@ jobs:
           {
             echo "backend=$backend"
             echo "data=$data"
+            echo "web=$web"
             echo "compose=$compose"
             echo "scripts=$scripts"
             echo "frontend_apps=$apps"
@@ -285,6 +287,55 @@ jobs:
 
       - name: Build Nuxt app
         run: npm run build
+
+  design-lint:
+    name: Design lint (web)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    continue-on-error: true
+
+    defaults:
+      run:
+        working-directory: web
+
+    env:
+      IMPECCABLE: npx --yes impeccable@4.13.2
+      DO_NOT_TRACK: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Pin npm
+        run: npm install -g npm@11.13.0
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start the site on the API mock
+        env:
+          NUXT_DEV_MOCK_API: "1"
+        run: |
+          nohup npx nuxt dev --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/nuxt-dev.log" 2>&1 &
+          if ! timeout 300 bash -c 'until curl -sf -o /dev/null http://127.0.0.1:3000/; do sleep 3; done'; then
+            cat "$RUNNER_TEMP/nuxt-dev.log"
+            echo "::error::The dev server did not answer within 5 minutes."
+            exit 1
+          fi
+
+      - name: Scan the pages
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: node scripts/design-lint.mjs http://127.0.0.1:3000
 
   deploy-scripts:
     name: Deploy scripts

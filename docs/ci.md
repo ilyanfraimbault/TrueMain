@@ -47,7 +47,7 @@ which downstream jobs are worth a runner:
 | ------ | ----- | ----- |
 | `backend` | `backend/**`, `global.json`, `web/shared/fixtures/performance-score-vectors.json`, `web/shared/contract/openapi.json` | backend build + unit + integration tests — the vectors are linked into the unit tests, which pin the C# score to the desktop app's port (#2075); the contract is compared with the API's OpenAPI document (below) |
 | `data` | `backend/Data/**` | `migrate-fresh` |
-| `web` | `web/**` | the site's frontend job |
+| `web` | `web/**` | the site's frontend job, the design lint (below) |
 | `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**` | the admin's frontend job |
 | `backend_image` | `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
 | `web_image` | `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
@@ -162,6 +162,50 @@ PR diff.
 
 `openapi-typescript` declares a `typescript@^5` peer; `web/package.json`
 overrides it to the site's TypeScript.
+
+### Design lint
+
+`design-lint` runs [Impeccable](https://impeccable.style)'s `detect` over the
+rendered site (#2733): contrast, functional text under 11 px, over-long lines
+and the rest of its rule catalog. It **never blocks a merge**: the job is
+`continue-on-error`, and nothing requires it.
+
+It boots the site with `nuxt dev` and `NUXT_DEV_MOCK_API=1`, the dev API mock
+(`web/server/dev/api-mock.ts`), so it needs no backend and no database; the
+mock is mounted under `$development` only, which is why it is a dev server and
+not the build. `web/scripts/design-lint.mjs` then starts the runner's
+preinstalled Chrome with a DevTools port, opens each page of its `PAGES` list in
+a tab, waits until the page rendered its content, and runs `detect --cdp`
+against that tab. The scan reads the computed styles of the live page, because
+the site's styling comes from Nuxt UI themes, `app.config.ts` and utilities
+resolved at runtime: `detect` over the Vue sources finds almost nothing.
+`detect <url>` is not used either: it waits for Chrome's network idle with a
+fixed 30-second navigation timeout, which a dev server compiling on first hit
+misses, and the home page's WebGL backdrop keeps from ever firing. A page is
+ready once the Nuxt root holds a `<main>`, fonts are loaded, no skeleton or
+`aria-busy` region is left in the first viewport except the ones laid over an
+image (`absolute`, they wait on a CDN), and its element count holds for three
+polls; sections below the fold load when scrolled to, so they are scanned in
+their loading state; a page that does not settle in
+90 seconds is scanned as is, with a warning.
+
+Findings come out as workflow annotations, one per distinct finding with the
+pages it appears on (a shared header finding is one annotation, not ten), and a
+table of counts by rule in the job summary. `--github` would print one
+annotation per page per finding, and GitHub shows ten per type per step;
+`--sarif` code scanning wants a file in the repository for every result, and a
+finding on a rendered page has none. `detect` exits `2` when it finds
+something: the script treats that as a completed scan and exits `0`, so a run
+with findings is green. A page that cannot be loaded or scanned, a dev server
+that does not answer, or an unexpected `detect` exit code makes the job red,
+still without blocking, so a broken lint reads differently from a noisy one.
+
+`impeccable` is pinned in the job (`npx impeccable@<version>`), so a new
+finding means a code change, not a new rule set; a bump is a deliberate edit,
+Dependabot does not see it. The npm package ships the engine binary as a
+platform package whose digest it checks. `detect` runs without an account or a
+sign-in; `DO_NOT_TRACK=1` turns off the CLI's telemetry and update checks. The admin is not scanned: it has no API
+mock, so it cannot run in CI without a backend.
 
 ### File sizes
 
