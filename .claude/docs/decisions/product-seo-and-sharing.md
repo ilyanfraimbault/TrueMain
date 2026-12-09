@@ -173,3 +173,17 @@ NA and other platforms, and op.gg is localised. Search Console's country split o
 the search traffic is still too small to show any non-English language with a share worth a localisation (the figures
 stay with the operator, as every Search Console figure does). Revisit when the weekly SEO review shows sustained search
 volume with one non-English language large enough to justify `@nuxtjs/i18n`, hreflang and a translated champion page.
+
+## The brand is tied to "lol" in text and schema; `sameAs` lists only owned profiles (2026-12-09)
+
+**Decision.** The `WebSite` node carries `alternateName` `truemain.lol` and `TrueMain LoL` (`app.vue`), the
+homepage title reads `TrueMain · LoL champion builds from real mains`, and the footer prints `truemain.lol`. The
+`Organization` identity's `sameAs` lists the public GitHub repository — the one profile TrueMain owns — and grows
+only with real, owned accounts.
+
+**Why.** Once #1125 declared the Organization, the bare `truemain` surfaced the site but `truemain lol` stopped
+doing so. In the served HTML "lol" only appeared inside the domain name: no title, description, schema name or
+visible text said it, so a query read as "true main" + "lol" had nothing to match the brand against. A guessed
+social URL stays worse than none — it binds the entity to someone else's account.
+
+**Source.** #2744, #1122.

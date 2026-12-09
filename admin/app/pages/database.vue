@@ -78,14 +78,12 @@ const { data: history, pending: historyPending, error: historyError } = useDbSto
         v-if="error"
         :error="error"
         title="Failed to load table sizes"
-        class="mb-6"
       />
 
       <FetchErrorAlert
         v-if="historyError"
         :error="historyError"
         title="Failed to load storage history"
-        class="mb-6"
       />
 
       <!-- Disk forecast (#925): the reason this panel keeps history at all. -->

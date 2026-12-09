@@ -165,6 +165,7 @@ Last verified against `develop` on 2026-09-02.
 - The sitemap advertises champions, known players with a tracked account and, since 2026-11-01, the top 500 truemain profiles — the pages a crawler gets server-rendered (2026-09-01, extended 2026-10-14 and 2026-11-01) — #862, #1337, #551, #2018, #2359
 - The sitemap is an index over one sitemap per family (pages, champions, players); a player's `lastmod` moves only when the page changes (2026-10-23) — #1538
 - A truemain profile answers 404 for an unknown account (server-side), and its canonical is the stored Riot ID's slug, not the lowercased URL (2026-10-26) — #2335, #2336
+- The brand is tied to "lol" in text and schema (`alternateName`, homepage title, footer), and `sameAs` lists only owned profiles (2026-12-09) — #2744
 - English only: search volume is too small to show a language worth localising; revisit from the weekly SEO review (2026-11-01) — #2366
 
 ## Web frontend rules (hydration, fetches, icons, tooltips) — [`decisions/web-frontend-rules.md`](decisions/web-frontend-rules.md)
@@ -433,20 +434,21 @@ Last verified against `develop` on 2026-09-02.
 - Detector thresholds are configuration, not constants
 - A health panel answers before it reports — #992
 - The health cockpit (`/health`, #1031) holds no depth of its own — every tile is a link, and the verdict is judged server-side
-- A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error — #1031
+- A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error; a running run after a failure streak is amber — #1031, #2727
 - A chart's mark is chosen by what the series measures: flows are bars, stocks are lines (2026-08-25) — #924
 - Slots 4-6 of the chart palette are a measured downgrade, spent on one chart — #1403, #1404
-- Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03) — #1218, #1404
+- Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03); it also plots horizontal charts first-at-top (2026-12-09) — #1218, #1404, #2728
 - The portal's charts are on the public site's design system, while its chrome is not — reversed 6 days later, see next line (2026-09-03) — #1404, #1059
 - The portal's chrome moves onto rosegold/ink too, reversing the #1059 scoping (2026-09-03) — #1409
 - The portal navigates by question, not by table: four sidebar groups, one Accounts hub, Riot API as a Processes tab (2026-09-03) — #1410, #1416
 - A panel answers in one line; the explanation lives behind an info control (2026-09-03) — #1414, #1416
 - Logs opens on Warning and above (an explicit `?level=` still wins), and pages are reachable by name through a ⌘K palette rather than a longer sidebar (2026-09-03) — #1415, #1416
-- The admin portal has one status vocabulary and one duration ladder (2026-08-28) — #924, #1024
+- The admin portal has one status vocabulary and one duration ladder (2026-08-28); headlines say "failing" for red and "need attention" for amber, and a status is never colour alone — #924, #1024, #2727
 - The admin's tracked-region list stays a checked-in constant, not a read of `/ops/configuration` (2026-08-28) — #1249
 - The cockpit's region balance is informational, and its coverage deficit is the claim allocator's own arithmetic over the same counts (2026-10-04) — #1153, #1150
 - Admin ops reads are stale-while-revalidate across navigations: in-memory only, 10 min TTL, emptied when the session ends; `useOps`' `pending` means "nothing to draw yet", `refreshing` is a request in flight (2026-10-26) — #2306, #2300
-- Deploy markers come from a boot log every backend process appends to, flagged as a deploy at write time; restarts expire after 30 days, deploys are kept; the charts read the rendered axis back to place them (2026-10-26) — #2297
+- Deploy markers come from a boot log every backend process appends to, flagged as a deploy at write time; restarts expire after 30 days, deploys are kept; the charts read the rendered axis back to place them (2026-10-26); labels are short, measured, up to three rows, oldest hidden first (2026-12-09) — #2297, #2728
+- The dashboard panel body's gap is a page's only vertical rhythm: its direct children carry no vertical margin (2026-12-09) — #2728
 - The health verdict keeps refreshing in a background tab, once a minute, so the tab title and favicon can carry a non-green verdict; every other live panel still stops when hidden (2026-10-26) — #2296, #1411
 
 ## Desktop companion — [`decisions/desktop.md`](decisions/desktop.md)

@@ -88,8 +88,7 @@ function limitLabel(route: RiotRouteQuotaReadModel): string {
           </span>
           <span class="text-right tabular-nums text-muted">{{ route.callsPerMinute.toFixed(1) }}</span>
           <span
-            class="text-right tabular-nums"
-            :class="route.rateLimited > 0 ? 'text-warning' : 'text-muted'"
+            class="text-right tabular-nums text-muted"
           >
             {{ formatPercentOrDash(route.rateLimitedRate, 2) }}
           </span>
@@ -135,8 +134,7 @@ function limitLabel(route: RiotRouteQuotaReadModel): string {
                 {{ formatPercent(consumer.share, 1) }}
               </td>
               <td
-                class="px-4 py-1 text-right tabular-nums"
-                :class="consumer.rateLimited > 0 ? 'text-warning' : 'text-muted'"
+                class="px-4 py-1 text-right tabular-nums text-muted"
               >
                 {{ formatNumber(consumer.rateLimited) }}
               </td>

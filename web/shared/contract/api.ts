@@ -12850,8 +12850,8 @@ export interface components {
              */
             status: components["schemas"]["DetectorStatus"];
             /**
-             * @description The verdict as one sentence an operator can act on ("All 5 signals pass", "2
-             *     signals are failing"). Never blank.
+             * @description The verdict as one sentence an operator can act on ("All 5 signals pass", "1
+             *     signal of 4 is failing, 2 need attention"). Never blank.
              */
             headline: string;
             /**
