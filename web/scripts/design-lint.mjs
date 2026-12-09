@@ -64,14 +64,14 @@ async function waitForDevtools(port) {
   throw new Error(`no DevTools endpoint on port ${port}`)
 }
 
+// One Runtime.evaluate in flight at a time, which is all the readiness poll needs.
 function evaluator(webSocketUrl) {
   const socket = new WebSocket(webSocketUrl)
-  const pending = new Map()
   let id = 0
+  let waiting = null
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data)
-    pending.get(message.id)?.(message)
-    pending.delete(message.id)
+    if (waiting && message.id === waiting.id) waiting.resolve(message.result?.result?.value)
   })
   const opened = new Promise((resolve, reject) => {
     socket.addEventListener('open', resolve, { once: true })
@@ -80,11 +80,13 @@ function evaluator(webSocketUrl) {
   return {
     async evaluate(expression) {
       await opened
-      const messageId = ++id
-      const reply = new Promise(resolve => pending.set(messageId, resolve))
-      socket.send(JSON.stringify({ id: messageId, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
-      const message = await reply
-      return message.result?.result?.value
+      const reply = new Promise((resolve) => {
+        waiting = { id: ++id, resolve }
+      })
+      socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
+      const value = await Promise.race([reply, sleep(5_000)])
+      waiting = null
+      return value
     },
     close: () => socket.close(),
   }
