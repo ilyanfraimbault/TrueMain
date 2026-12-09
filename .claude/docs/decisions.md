@@ -432,7 +432,7 @@ Last verified against `develop` on 2026-09-02.
 - Detector thresholds are configuration, not constants
 - A health panel answers before it reports — #992
 - The health cockpit (`/health`, #1031) holds no depth of its own — every tile is a link, and the verdict is judged server-side
-- A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error — #1031
+- A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error; a running run after a failure streak is amber — #1031, #2727
 - A chart's mark is chosen by what the series measures: flows are bars, stocks are lines (2026-08-25) — #924
 - Slots 4-6 of the chart palette are a measured downgrade, spent on one chart — #1403, #1404
 - Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03) — #1218, #1404
@@ -441,7 +441,7 @@ Last verified against `develop` on 2026-09-02.
 - The portal navigates by question, not by table: four sidebar groups, one Accounts hub, Riot API as a Processes tab (2026-09-03) — #1410, #1416
 - A panel answers in one line; the explanation lives behind an info control (2026-09-03) — #1414, #1416
 - Logs opens on Warning and above (an explicit `?level=` still wins), and pages are reachable by name through a ⌘K palette rather than a longer sidebar (2026-09-03) — #1415, #1416
-- The admin portal has one status vocabulary and one duration ladder (2026-08-28) — #924, #1024
+- The admin portal has one status vocabulary and one duration ladder (2026-08-28); headlines say "failing" for red and "need attention" for amber, and a status is never colour alone — #924, #1024, #2727
 - The admin's tracked-region list stays a checked-in constant, not a read of `/ops/configuration` (2026-08-28) — #1249
 - The cockpit's region balance is informational, and its coverage deficit is the claim allocator's own arithmetic over the same counts (2026-10-04) — #1153, #1150
 - Admin ops reads are stale-while-revalidate across navigations: in-memory only, 10 min TTL, emptied when the session ends; `useOps`' `pending` means "nothing to draw yet", `refreshing` is a request in flight (2026-10-26) — #2306, #2300

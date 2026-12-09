@@ -78,7 +78,7 @@ public sealed class PipelineHealthQueryService(
 
         var signals = PipelineHealthEvaluator.OrderBySeverity(
         [
-            PipelineHealthEvaluator.EvaluateProcesses(processes),
+            PipelineHealthEvaluator.EvaluateProcesses(processes, nowUtc),
             ..detectorSignals,
             await SafeSignalAsync(
                 "diskForecast",

@@ -10,7 +10,7 @@
 // The verdict is computed server-side, not here: thresholds are a domain decision, and a
 // tile that judged a signal differently from the panel it links to would be lying.
 import { detectorStatusMeta } from '~~/shared/utils/detector-status'
-import { HIDDEN_VERDICT_REFRESH_MS } from '~/utils/page-title'
+import { HIDDEN_VERDICT_REFRESH_MS, pageTitle } from '~/utils/page-title'
 import { formatDateTime, formatElapsed, formatNumber, formatPercent, formatTimeAgo } from '~~/shared/utils/format'
 import {
   championDataLagLabel,
@@ -152,15 +152,19 @@ const visibleProcesses = computed(() =>
             :ui="{ body: 'h-full' }"
           >
             <div class="flex items-start gap-3">
-              <span
-                class="mt-1.5 size-2 shrink-0 rounded-full"
-                :class="detectorStatusMeta(signal.status).dot"
-                :aria-label="detectorStatusMeta(signal.status).label"
+              <!-- The verdict in shape and words, not only colour (#2727): each status has
+                   its own icon, `unknown` included, and its label is read out with the title. -->
+              <UIcon
+                :name="detectorStatusMeta(signal.status).icon"
+                class="mt-0.5 size-4 shrink-0"
+                :class="detectorStatusMeta(signal.status).text"
+                aria-hidden="true"
               />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
                   <p class="text-sm font-medium text-highlighted">
                     {{ signal.title }}
+                    <span class="sr-only">: {{ detectorStatusMeta(signal.status).label }}.</span>
                   </p>
                   <UIcon
                     name="i-lucide-arrow-up-right"
@@ -176,7 +180,7 @@ const visibleProcesses = computed(() =>
                   {{ signal.unknownReason ?? signal.headline }}
                 </p>
                 <p class="mt-2 text-xs text-dimmed">
-                  {{ signal.detailPath }}
+                  Details on {{ pageTitle(signal.detailPath) ?? signal.detailPath }}
                 </p>
               </div>
             </div>

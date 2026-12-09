@@ -9,12 +9,12 @@ export type NavBadge = BadgeProps & { 'aria-label': string, 'title': string }
 
 /**
  * What the sidebar flags (#2294), by route: the Known players queue as one count
- * (open conflicts plus homonym groups — the page's tabs give the split), and a
- * dot on Health in the verdict's own colour.
+ * (open conflicts plus homonym groups — the page's tabs give the split), and
+ * the verdict's icon on Health, in its colour, with its label as screen-reader text.
  *
  * Nothing at all for a summary that is missing — not fetched yet, or failed:
  * never a stale or invented count. Nothing for a zero, nor for a green verdict,
- * so a badge always means "look here". An `unknown` verdict gets its neutral dot
+ * so a badge always means "look here". An `unknown` verdict gets its neutral icon
  * only when it was measured: with no recent evaluation held, the server says
  * `unknown` without having evaluated anything, and that is not a reading.
  */
@@ -40,9 +40,16 @@ export function navBadges(summary: NavSummaryReadModel | null | undefined): Reco
   if (summary.healthStatus !== 'green' && measured) {
     const meta = detectorStatusMeta(summary.healthStatus)
     const text = `Pipeline health: ${meta.label.toLowerCase()}`
+    // The verdict's own icon, not a bare dot (#2727): red and amber differ in shape
+    // as well as colour, and the label is in the badge as text a screen reader reads
+    // (an `aria-label` on the badge's plain `<span>` is not announced).
     badges['/health'] = {
-      'label': '',
-      'class': `size-2 p-0 rounded-full ring-0 ${meta.dot}`,
+      'label': text,
+      'icon': meta.icon,
+      'color': meta.color,
+      'variant': 'ghost',
+      'class': 'p-0',
+      'ui': { label: 'sr-only' },
       'aria-label': text,
       'title': text,
     }
