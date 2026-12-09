@@ -35,6 +35,12 @@ async function setFilterChampionId(next: number | null) {
   await setQueryFilter('championId', next ? String(next) : null)
 }
 
+// The filtered empty history's way out (#2723, "An empty slice keeps its filters").
+const setQueryFilters = useRouteFiltersSetter()
+async function clearMatchFilters() {
+  await setQueryFilters({ position: null, championId: null })
+}
+
 // ─── Profile fetch ─────────────────────────────────────────────────────────
 const {
   data: profile,
@@ -207,6 +213,7 @@ await Promise.all([profileReady, rankHistoryReady, activityReady, matchesReady, 
           :not-found="matchesNotFound"
           :error="matchesError"
           :filtered="hasActiveFilters"
+          :on-clear-filters="clearMatchFilters"
           @update:page="setMatchesPage"
         />
       </template>

@@ -71,6 +71,7 @@ function setPosition(next: ChampionPosition | null) {
       :not-found="notFound"
       :error="error"
       :filtered="position !== null"
+      :on-clear-filters="() => setPosition(null)"
     />
   </section>
 </template>

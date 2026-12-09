@@ -16,7 +16,11 @@ const props = defineProps<{
   /** Skeleton state — true until the very first page resolves. */
   initialLoading: boolean
   patch: string | null
+  /** The leaderboard fetch failed: an alert with Retry, never the empty state (#2723). */
+  error?: unknown
 }>()
+
+defineEmits<{ retry: [] }>()
 
 // ─── Build-icon assets (client-only enrichment) ───────────────────────────
 // Each main champion's keystone + first item needs the static rune tree and
@@ -104,6 +108,18 @@ const { perk, perkStyle, item: buildItem } = useBuildResolvers(runeTree, itemsMa
           <USkeleton class="h-4 w-32" />
           <USkeleton class="ml-auto h-4 w-16" />
         </div>
+      </div>
+
+      <!-- An outage is not an empty leaderboard (#2723). -->
+      <div
+        v-else-if="error != null"
+        class="px-3 py-1.5"
+      >
+        <FetchErrorAlert
+          :error="error"
+          title="Failed to load the truemains"
+          :on-retry="() => $emit('retry')"
+        />
       </div>
 
       <template v-else-if="rows.length > 0">

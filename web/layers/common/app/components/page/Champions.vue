@@ -175,9 +175,10 @@ await directory.ready
         @update:order="setOrder"
       />
 
-      <p v-else class="text-sm text-muted">
-        No champions match these filters.
-      </p>
+      <ChampionListEmpty
+        v-else
+        paginated
+      />
 
       <!-- Only when there is more than one page, and only once the data is in. -->
       <div
