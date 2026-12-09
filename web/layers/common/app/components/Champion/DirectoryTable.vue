@@ -179,13 +179,13 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
     </template>
 
     <!-- The figure is the raw rate; its colour is the sample-shrunk one the column
-         sorts on (#2724), so a thin sample never takes the decisive tint, and a line
-         under the low-sample floor carries the warning dot. -->
+         sorts on (#2724). Under the low-sample floor the figure takes no colour at all
+         and carries the warning dot: shrinkage tempers a fluke, it does not erase it. -->
     <template #winRate-cell="{ row }">
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
       <span v-else class="flex items-center justify-end gap-1.5">
         <WarningDot v-if="row.original.games < LOW_SAMPLE_GAMES" :text="`Only ${row.original.games} games on this lane`" />
-        <span class="font-semibold tabular-nums" :class="winRateTone(row.original.shrunkWinRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
+        <span class="font-semibold tabular-nums" :class="row.original.games < LOW_SAMPLE_GAMES ? 'text-muted' : winRateTone(row.original.shrunkWinRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
       </span>
     </template>
     <!-- Whole percents (#1738), one decimal under 1% so a played champion never reads 0%. -->

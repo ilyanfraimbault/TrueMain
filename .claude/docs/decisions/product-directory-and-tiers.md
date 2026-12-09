@@ -71,9 +71,10 @@ Sorted on the raw rate, the win-rate column put the thinnest lines on top in the
 it, which scores the shrunk rate. The read-model now carries `ShrunkWinRate`, the very `(wins + K·prior) /
 (games + K)` value `ChampionTierCalculator` scores with (one computation, stamped with the tier), and
 `sort=winRate` orders on it, the raw rate as tie-breaker. The cell still prints the raw rate, which is the
-measurement; its colour comes from the shrunk rate, so a thin sample does not take the decisive tint, and a line
-under `LOW_SAMPLE_GAMES` (20, the floor the matchup slice and the draft panel share) carries the `WarningDot`
-("Only N games on this lane"). Shrinkage tempers a fluke rather than erasing it: a few hundred games at a high rate
+measurement; its colour comes from the shrunk rate, and a line under `LOW_SAMPLE_GAMES` (20, the floor the
+matchup slice and the draft panel share) takes no colour at all and carries the `WarningDot` ("Only N games on
+this lane"): shrunk with `K` = 100, a 15-game 67% still lands on the decisive edge, so the floor, not the
+shrinkage, is what keeps it out of the rose gold. Shrinkage tempers a fluke rather than erasing it: a few hundred games at a high rate
 can still lead the column, which is what `K` (`ChampionTier:WinRateShrinkageGames`) settles, not this sort. The
 pick rate stays a whole percent (#1738) except under 1%, where `formatPercentageAdaptive` keeps one decimal and
 prints `<0.1%` below that — a lane's long tail sits there, and `0%` read as "never played" for lines with games.

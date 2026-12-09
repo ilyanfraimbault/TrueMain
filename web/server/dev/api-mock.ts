@@ -335,7 +335,7 @@ async function mockChampionSummaries(): Promise<ChampionSummaryReadModel[]> {
       winRate: round3(line.wins / line.games),
       pickRate: Math.round(line.games / POOL_GAMES * 1e5) / 1e5,
       trueMainCount: 1,
-      banRate: 0.004,
+      banRate: 0.012,
       tier: 'D',
       tierScore: 0,
       position: line.position,
