@@ -568,7 +568,8 @@ card and on their profile, and the loading states split three ways. The profile'
 - **The open game reuses the row's columns** (#2030): a scoreboard line draws the portrait, the spells and runes and
   the inventory through `MatchRowPortrait` (`size`, `championId` for the build-page link), `MatchRowSpellsRunes`
   and `MatchItemGrid`, so a game reads the same collapsed and open. The win/loss colours of the row and the detail
-  come from one place, `utils/result-tone.ts` (blue `sky-400`, red `red-400`).
+  come from one place, `utils/result-tone.ts`, which reads the `--color-result-win` / `--color-result-loss`
+  tokens of `theme.css` (blue, red — #2730).
 
 ## A match list is drawn by one `MatchHistoryList` component (2026-10-13)
 
