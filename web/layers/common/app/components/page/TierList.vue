@@ -117,9 +117,12 @@ await tierListFetch
   <div class="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
     <!-- Same header and filter row as the /champions directory, so moving
          between the two pages keeps every control in place. -->
+    <!-- A tier is a presence ranking (decisions: "Tier score is presence-first"),
+         so the header says so rather than letting S read as "strongest" (#2724). -->
     <PageHeader
       eyebrow="Meta"
       title="Tier List"
+      description="Ranked by how much each champion is played and banned on its lane, then by win rate."
     >
       <ChampionListFilters
         :champions="staticList ?? []"

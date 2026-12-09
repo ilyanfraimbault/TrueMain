@@ -3,10 +3,11 @@ import type { TableColumn } from '@nuxt/ui'
 import type { RouteLocationRaw } from 'vue-router'
 import type { ChampionSummaryReadModel } from '#shared/contract/api'
 import type { RuneTreeResponse, StaticItemData } from '#shared/types/static-data'
-import { formatPercentage, formatPercentageOrDash } from '#shared/utils/ddragon'
+import { formatPercentage, formatPercentageAdaptive, formatPercentageOrDash } from '#shared/utils/ddragon'
 import { formatCount } from '#shared/utils/counts'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 import { winRateTone } from '#common/utils/rate-tone'
+import { LOW_SAMPLE_GAMES } from '#common/utils/sample-floor'
 import { directoryOrderToSorting, parseDirectoryOrder, type DirectoryOrder, type TableSorting } from '#common/utils/table-sorting'
 import { clickSelectableRow, wantsNewTab } from '#common/utils/table-rows'
 
@@ -64,8 +65,8 @@ const columns: TableColumn<DirectoryRow>[] = [
 ]
 
 const SORTABLE: { id: string, label: string, title: string, align: 'center' | 'end' }[] = [
-  { id: 'tier', label: 'Tier', title: 'tier', align: 'center' },
-  { id: 'winRate', label: 'WR', title: 'win rate', align: 'end' },
+  { id: 'tier', label: 'Tier', title: 'champion tier — presence: pick, ban, win rate', align: 'center' },
+  { id: 'winRate', label: 'WR', title: 'win rate — small samples sort toward the lane average', align: 'end' },
   { id: 'pickRate', label: 'PR', title: 'pick rate', align: 'end' },
   { id: 'banRate', label: 'BR', title: 'ban rate', align: 'end' },
   { id: 'games', label: 'Games', title: 'games', align: 'end' },
@@ -177,13 +178,20 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
       <span v-else class="text-dimmed">—</span>
     </template>
 
+    <!-- The figure is the raw rate; its colour is the sample-shrunk one the column
+         sorts on (#2724), so a thin sample never takes the decisive tint, and a line
+         under the low-sample floor carries the warning dot. -->
     <template #winRate-cell="{ row }">
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
-      <span v-else class="font-semibold tabular-nums" :class="winRateTone(row.original.winRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
+      <span v-else class="flex items-center justify-end gap-1.5">
+        <WarningDot v-if="row.original.games < LOW_SAMPLE_GAMES" :text="`Only ${row.original.games} games on this lane`" />
+        <span class="font-semibold tabular-nums" :class="winRateTone(row.original.shrunkWinRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
+      </span>
     </template>
+    <!-- Whole percents (#1738), one decimal under 1% so a played champion never reads 0%. -->
     <template #pickRate-cell="{ row }">
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
-      <span v-else class="tabular-nums text-default">{{ formatPercentage(row.original.pickRate, 0) }}</span>
+      <span v-else class="tabular-nums text-default">{{ formatPercentageAdaptive(row.original.pickRate, 0) }}</span>
     </template>
     <!-- Colour stays on the win rate alone: pick rate reads plain, ban rate and games
          recede. A dash on patches predating ban ingestion (#920): "not observed" is not 0%. -->

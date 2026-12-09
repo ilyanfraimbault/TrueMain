@@ -64,7 +64,12 @@ internal static class ChampionDirectoryTiering
 
         for (var i = 0; i < summaries.Count; i++)
         {
-            summaries[i] = summaries[i] with { Tier = results[i].Tier, TierScore = results[i].Score };
+            summaries[i] = summaries[i] with
+            {
+                Tier = results[i].Tier,
+                TierScore = results[i].Score,
+                ShrunkWinRate = results[i].ShrunkWinRate,
+            };
         }
 
         // Wrap before returning: this list is cached in the singleton IMemoryCache,

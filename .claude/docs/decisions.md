@@ -77,6 +77,7 @@ Last verified against `develop` on 2026-09-02.
 - The static champion list drops Data Dragon entries with an id at or above 10 000 — alternate-mode kits, not champions — #966
 - A champion gets at most two lines in the directory — its dominant lanes — and the cap is applied before tiering — #1082
 - A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content
+- The directory's win rate sorts and colours on the sample-shrunk rate the tier uses (raw rate shown, warning dot under 20 games); a pick rate under 1% keeps a decimal (2026-12-09) — #2724
 - The tier list carries the directory's header and filter row, control for control (2026-10-01)
 - A patch is served only once it can fill a directory (2026-08-12) — #1109, #1107
 - The directory listing reads `GET /champions/directory`: one page, filtered and ordered in memory over the cached directory (one read-cache entry per ordering, sliced per page); the bare `GET /champions` array stays (2026-10-01) — #1734

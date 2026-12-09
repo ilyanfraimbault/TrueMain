@@ -52,7 +52,7 @@ because all three read that one cached payload — #1082.
 **A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content.**
 The chip used to be a pill: icon, name, lane glyph and a `52% WR · 12% PR · 8% BR` line, ~190 px wide. Five
 tier groups of those is a page you scroll rather than scan, and the question the tier list answers ("who is
-strong right now") is answered by the *faces* — a player recognises a portrait faster than they read a name.
+played and banned most on each lane right now", #2724) is answered by the *faces* — a player recognises a portrait faster than they read a name.
 So the chip is now the portrait alone with the lane badged into its bottom-right corner (the anchoring the
 directory already uses for the secondary rune tree), and hovering gives the name plus `Win rate / Pick rate /
 Ban rate`. In the tooltip the values *are* coloured on the `--color-data-*` axis, which the directory row
@@ -64,6 +64,21 @@ one threshold pair would have coloured every ban and no pick (`app/utils/rate-to
 that no tooltip opens on touch, so the link's `aria-label` carries name, lane and all three rates — that
 string is also what a screen reader gets, and it is the reason the missing ban rate is dropped from it
 entirely rather than announced as "dash BR".
+
+**The directory's win rate sorts and colours on the sample-shrunk rate, and a pick rate under 1% keeps a decimal (2026-12-09).**
+Sorted on the raw rate, the win-rate column put the thinnest lines on top in the decisive colour — on preprod
+(Master+, Top) a 128-game 60% line led a 4,694-game 55% S-tier staple — and contradicted the Tier column beside
+it, which scores the shrunk rate. The read-model now carries `ShrunkWinRate`, the very `(wins + K·prior) /
+(games + K)` value `ChampionTierCalculator` scores with (one computation, stamped with the tier), and
+`sort=winRate` orders on it, the raw rate as tie-breaker. The cell still prints the raw rate, which is the
+measurement; its colour comes from the shrunk rate, so a thin sample does not take the decisive tint, and a line
+under `LOW_SAMPLE_GAMES` (20, the floor the matchup slice and the draft panel share) carries the `WarningDot`
+("Only N games on this lane"). Shrinkage tempers a fluke rather than erasing it: a few hundred games at a high rate
+can still lead the column, which is what `K` (`ChampionTier:WinRateShrinkageGames`) settles, not this sort. The
+pick rate stays a whole percent (#1738) except under 1%, where `formatPercentageAdaptive` keeps one decimal and
+prints `<0.1%` below that — a lane's long tail sits there, and `0%` read as "never played" for lines with games.
+The tier list's header says what a tier measures ("Ranked by how much each champion is played and banned on its
+lane, then by win rate"), and the directory's Tier header names it as presence — #2724.
 
 **The tier list carries the directory's header and filter row, control for control (2026-10-01).**
 Same `PageHeader` (eyebrow + title), same grid — position picker left, champion search centred, rank + truemains

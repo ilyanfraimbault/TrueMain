@@ -51,7 +51,7 @@ const rows = computed(() =>
         Most played and banned
       </h3>
       <UButton
-        to="/champions"
+        to="/champions/tierlist"
         color="primary"
         variant="link"
         size="xs"

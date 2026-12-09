@@ -265,6 +265,17 @@ const POOL_GAMES = 42_000
 // most picked champions sit highest, in five equal tiers.
 const MOCK_TIERS = ['S', 'A', 'B', 'C', 'D'] as const
 
+// Two thin off-role lines on top, so the directory shows what #2724 is about: a
+// flattering raw win rate on few games, which the win-rate sort and colour read
+// through the shrunk rate, and a pick rate under 1% (Annie's under 0.1%).
+const FRINGE_LINES = [
+  { id: 1, position: 'TOP', archetype: 'mage', keystone: 8229, secondaryStyle: 8300, games: 15, wins: 10 },
+  { id: 166, position: 'TOP', archetype: 'marksman', keystone: 8008, secondaryStyle: 8300, games: 140, wins: 84 },
+] as const
+
+// `ChampionTier:WinRateShrinkageGames`, the backend's default.
+const WIN_RATE_SHRINKAGE_GAMES = 100
+
 async function mockChampionSummaries(): Promise<ChampionSummaryReadModel[]> {
   const patch = await latestShortPatch()
 
@@ -286,7 +297,7 @@ async function mockChampionSummaries(): Promise<ChampionSummaryReadModel[]> {
     })
   }
 
-  return CHAMPION_SEEDS.map((s) => {
+  const seeded = CHAMPION_SEEDS.map((s) => {
     const rng = mulberry32(s.id * 31 + s.position.length)
     const games = Math.max(120, Math.round(s.pr * POOL_GAMES * (0.9 + rng() * 0.2)))
     const archetype = ARCHETYPES[s.archetype]
@@ -313,6 +324,42 @@ async function mockChampionSummaries(): Promise<ChampionSummaryReadModel[]> {
       },
     }
   })
+
+  const fringe: typeof seeded = FRINGE_LINES.map((line) => {
+    const archetype = ARCHETYPES[line.archetype]
+    return {
+      ...seeded[0]!,
+      championId: line.id,
+      games: line.games,
+      wins: line.wins,
+      winRate: round3(line.wins / line.games),
+      pickRate: Math.round(line.games / POOL_GAMES * 1e5) / 1e5,
+      trueMainCount: 1,
+      banRate: 0.004,
+      tier: 'D',
+      tierScore: 0,
+      position: line.position,
+      topBuild: {
+        firstItemId: archetype.items[0]!,
+        primaryKeystoneId: line.keystone,
+        secondaryStyleId: line.secondaryStyle,
+        itemPath: [...archetype.items.slice(0, 4), archetype.boots[0]!],
+      },
+    }
+  })
+
+  // Shrunk toward the lane's own win rate, as `ChampionTierCalculator` does.
+  const rows = [...seeded, ...fringe]
+  const prior = new Map<string, number>()
+  for (const position of new Set(rows.map(row => row.position))) {
+    const lane = rows.filter(row => row.position === position)
+    prior.set(position, lane.reduce((sum, row) => sum + row.wins, 0) / lane.reduce((sum, row) => sum + row.games, 0))
+  }
+  return rows.map(row => ({
+    ...row,
+    shrunkWinRate: round3((row.wins + WIN_RATE_SHRINKAGE_GAMES * prior.get(row.position)!)
+      / (row.games + WIN_RATE_SHRINKAGE_GAMES)),
+  }))
 }
 
 // Champion directory page (#1734), mirroring GET /champions/directory: the
@@ -338,7 +385,7 @@ async function mockChampionDirectory(query: Record<string, unknown>): Promise<Ch
   }
   const primary = (a: ChampionSummaryReadModel, b: ChampionSummaryReadModel): number => {
     switch (sort) {
-      case 'winRate': return sign * (a.winRate - b.winRate)
+      case 'winRate': return sign * (a.shrunkWinRate - b.shrunkWinRate) || sign * (a.winRate - b.winRate)
       case 'games': return sign * (a.games - b.games)
       case 'banRate':
         return Number(a.banRate === null) - Number(b.banRate === null)
