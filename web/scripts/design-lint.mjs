@@ -187,8 +187,10 @@ async function main() {
     }
   }
   finally {
+    const exited = new Promise(resolve => browser.once('exit', resolve))
     browser.kill()
-    rmSync(profile, { recursive: true, force: true })
+    await Promise.race([exited, sleep(10_000)])
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 })
   }
   report(results)
   return failures ? 1 : 0
