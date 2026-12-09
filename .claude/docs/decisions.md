@@ -176,7 +176,7 @@ Last verified against `develop` on 2026-09-02.
 - A backend request nobody waits for any more is cancelled: every fetch forwards an abort signal (2026-09-27) — #1712
 - `onServerPrefetch` stays in the client bundle so `useId()` agrees across hydration; a table column never renders an empty-string header (2026-10-04) — #1590
 - A row rendered on more than one surface sizes off its own width, not the viewport — #967
-- The full-page lists (truemains, champions) are `UTable`s with header sorting bound to the URL and served by the API; a row navigates through `@select` (2026-10-01) — #1726, #1734
+- The full-page lists (truemains, champions) are `UTable`s with header sorting bound to the URL and served by the API; a row's destination is the real link on its name, the whole-row click is a mouse convenience (2026-10-01, revised 2026-12-09) — #1726, #1734, #2729
 - A player is drawn by one `Account` component (UUser + a canonical-URL `UAvatar`, rounded square) on both apps; the search palette is the exception; a Riot ID is written `gameName#tagLine` (2026-10-01, 2026-10-13) — #1734, #2027
 - A match is drawn by one `MatchRow` (the profile's 54 px design, one component per column, `@container` tiers from 320 px) and every list loads with `MatchRowSkeleton`; the open game reuses its columns and its result colours (`result-tone.ts`) (2026-10-13) — #2020, #2030
 - A day-grouped match list is drawn by one `MatchHistoryList` (skeletons, empty state, day headings, pager; hosts keep their headings and filters, row controls through its `actions` slot) (2026-10-13) — #2024
@@ -211,6 +211,7 @@ Last verified against `develop` on 2026-09-02.
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
+- The lane verdict (primary/neutral) and the death count (no colour) are on the one-sided data axis; win/loss read `--color-result-win` / `--color-result-loss`, the OTP pill `--color-gold`; the scaling verdict is a neutral badge (2026-12-09) — #2730, #1096
 - The home page keeps its eclipse but drops the star field, the eyebrows, the slogan and the CTA band; plain copy (2026-11-10) — #2552
 - A failed icon is hollow; a loading one is solid and moving (2026-09-02) — #1396
 - An icon whose source never arrives is hollow too, never a raw Riot id — #1665, #1396
@@ -226,7 +227,7 @@ Last verified against `develop` on 2026-09-02.
 - Empty states go through `UEmpty`, themed like the cards; an empty state is not an error, and "player not found" stays one (2026-09-22) — #1669, #1681, #1661, #862
 - Keycap edge on surfaces and filled buttons; translucency returns for the floating header only; type stays Inter set tight with rose eyebrows, primary buttons stay rose gold (2026-09-27) — #1709, #1060
 - Nuxt UI feeds Tailwind only the themes of the components the site uses (`componentDetection`): entry CSS 38.9 → 29.5 KB gzip, no visual change (2026-10-04) — #1641
-- Inter and Geist Mono are committed (variable WOFF2, every subset) and resolved by a repo-local @nuxt/fonts provider; no build fetches a font, share cards use committed static Inter (2026-10-06) — #1106, #1335
+- Inter and Geist Mono are committed (variable WOFF2, every subset) and resolved by a repo-local @nuxt/fonts provider; no build fetches a font, share cards use committed static Inter (2026-10-06); the admin reads the same files (2026-12-09) — #1106, #1335, #2731
 - The UI refresh: `surface` becomes the dashboard tile's translucent pane (its blur an opt-in, `surface-blur`, since 2026-10-19 — #2129), stars under the home page only (the star field withdrawn in #2552), Nuxt UI only and no accent bars, splash banners on detail pages, one profile page and one match detail for both apps (2026-10-07) — #1983, #1060, #1498, #1682
 - One champion banner (`ChampionHero`) on the champion page and the app's champion page; one tier mark (`TierBadge`) on every surface (2026-10-13) — #2026
 - The player-scoped champion page is the profile's page (`PagePlayerProfile`) on the champion's splash, no longer the champion banner (2026-10-13, revises #2026) — #2043

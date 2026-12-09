@@ -18,6 +18,21 @@ describe('laneVerdict', () => {
     expect(laneVerdict(-600, SAMPLE)?.label).toBe('Hard lane')
   })
 
+  it('colours on the one-sided data axis: rose gold for an edge, neutral otherwise', () => {
+    // A measurement takes no second hue (#1096, #2730): a losing lane is not
+    // flagged in amber or red, it is merely not highlighted. The variant, not
+    // the colour, carries how decided the call is.
+    const tone = (gap: number) => {
+      const v = laneVerdict(gap, SAMPLE)
+      return v && [v.color, v.variant]
+    }
+    expect(tone(600)).toEqual(['primary', 'subtle'])
+    expect(tone(200)).toEqual(['primary', 'soft'])
+    expect(tone(40)).toEqual(['neutral', 'soft'])
+    expect(tone(-200)).toEqual(['neutral', 'soft'])
+    expect(tone(-600)).toEqual(['neutral', 'subtle'])
+  })
+
   it('puts each boundary in the stronger band, symmetrically', () => {
     // The edges are the whole contract of a banding function: 150 must not read
     // as even on one side and good on the other.

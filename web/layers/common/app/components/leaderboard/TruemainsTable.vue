@@ -3,12 +3,12 @@ import type { TableColumn } from '@nuxt/ui'
 import type { LeaderboardSort } from '#shared/types/leaderboard'
 import type { LeaderboardRowReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '#shared/types/static-data'
-import { riotIdLabel, truemainNameTag, truemainProfilePath } from '#shared/utils/truemain-path'
+import { riotIdLabel, truemainNameTag } from '#shared/utils/truemain-path'
 import { playerPath } from '#shared/utils/player-path'
 import { isOneTrick, leaderboardStatLabels } from '#common/utils/leaderboard-row'
 import { winRateTone } from '#common/utils/rate-tone'
 import { leaderboardSortToSorting, sortingToLeaderboardSort, type TableSorting } from '#common/utils/table-sorting'
-import { clickSelectableRow, wantsNewTab } from '#common/utils/table-rows'
+import { CLICKABLE_ROW_CLASS, openClickedRow } from '#common/utils/table-rows'
 import { regionOf } from '#shared/utils/region'
 
 // The /truemains leaderboard as a `UTable` (#1734). The page already holds one
@@ -21,9 +21,12 @@ import { regionOf } from '#shared/utils/region'
 //
 // The table is an `@container`, and a column drops at a width by carrying the
 // same `hidden @…:table-cell` on its header and its cells (column `meta`), so
-// the two can no longer disagree. A whole row opens the player's profile
-// (`@select`, plus Enter/Space through `clickSelectableRow`); the identity, the
-// champion links and the follow star are their own controls inside it.
+// the two can no longer disagree. The player's identity is the row's link to
+// their profile — its one Tab stop for the profile, named "Open {Riot ID}'s
+// profile" — next to the persona link, the champion links and the follow star.
+// A click anywhere else on the row opens the same profile (`openClickedRow`,
+// #2729); the row itself is not focusable.
+
 // The Score header's definition (#2726): the row's figure is a bare number, its
 // breakdown only on hover, and "/100" was written on the profile card alone.
 const SCORE_HINT = 'Out of 100: how much the champion is theirs, from three parts — its share of their '
@@ -73,10 +76,8 @@ function onSortingChange(next: TableSorting | undefined) {
 
 const nameTagOf = (row: Row) => truemainNameTag(row.identity.gameName, row.identity.tagLine)
 
-function openProfile(event: Event, row: { original: Row }) {
-  const path = truemainProfilePath(nameTagOf(row.original))
-  void navigateTo(path, wantsNewTab(event) ? { open: { target: '_blank' } } : undefined)
-}
+const TABLE_META = { class: { tr: CLICKABLE_ROW_CLASS } }
+const profileLabel = (row: Row) => `Open ${riotIdLabel(row.identity.gameName, row.identity.tagLine)}'s profile`
 
 const { championName, mainBuild } = useLeaderboardChampions(() => props.championsById, () => props.runeTree, () => props.itemsMap)
 
@@ -100,10 +101,11 @@ const viewOf = (row: Row) => views.value.get(row) ?? rowView(row)
     :get-row-id="(row: Row) => `${row.identity.platformId}:${nameTagOf(row)}`"
     :watch-options="{ deep: false }"
     :loading="loading"
+    :meta="TABLE_META"
     class="@container"
     @update:sorting="onSortingChange"
-    @select="openProfile"
-    @keydown="clickSelectableRow"
+    @click="openClickedRow"
+    @auxclick="openClickedRow"
   >
     <template #dedication-header="{ column }">
       <TableSortHeader :column="column" label="Score" title="Truemain score" :hint="SCORE_HINT" align="end" @sort="column.toggleSorting(true)">
@@ -140,8 +142,9 @@ const viewOf = (row: Row) => views.value.get(row) ?? rowView(row)
         :patch="patch"
         size="sm"
         loading="lazy"
-        tabindex="-1"
-        :ui="{ avatar: '@xl:size-9', tag: 'hidden @xl:inline' }"
+        :aria-label="profileLabel(row.original)"
+        data-row-link
+        :ui="{ root: 'has-focus-visible:outline-2 has-focus-visible:outline-primary', avatar: '@xl:size-9', tag: 'hidden @xl:inline' }"
       >
         <!-- A known player (#2016): their name links to their page, above the
              overlay that opens this account's profile; the Riot ID stays beside it. -->

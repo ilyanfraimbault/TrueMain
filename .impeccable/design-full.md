@@ -295,7 +295,7 @@ badges 6 px (`rounded-md`), avatars a rounded square, portraits and dots circula
 
 ### Chips / Badges
 - **Style:** `UBadge` defaults to `subtle` — a 10 % tint with a 25 % inset ring of the same colour; never a solid pill.
-- **OTP pill / verdict:** an amber-tinted pill. Amber is not a system token: #2730 tracks moving it onto `--color-gold`.
+- **OTP pill / verdict:** a gold-tinted pill on `--color-gold` (20 % fill, 50 % ring, gold text) — #2730.
 
 ### Cards / Containers
 - **Corner Style:** 16 px.

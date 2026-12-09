@@ -2,7 +2,7 @@
 import type { LeaderboardRowReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '~~/shared/types/static-data'
 import { formatPercentage } from '~~/shared/utils/ddragon'
-import { truemainNameTag, truemainProfilePath } from '~~/shared/utils/truemain-path'
+import { riotIdLabel, truemainNameTag, truemainProfilePath } from '~~/shared/utils/truemain-path'
 import { leaderboardChampionIcon, leaderboardChampionName } from '#common/utils/leaderboard-row'
 import { winRateTone } from '#common/utils/rate-tone'
 
@@ -57,13 +57,22 @@ function winRateLabel(row: LeaderboardRowReadModel): string | null {
 
 // Precompute the per-row derived values so the template doesn't evaluate the
 // same helper twice (once in a `v-if`, once for display).
-const displayRows = computed(() => props.rows.map(row => ({
+const championName = (id: number) => leaderboardChampionName(props.championsById, id)
+
+const displayRows = computed(() => props.rows.map((row, index) => ({
   row,
   href: profileHref(row),
   winRateLabel: winRateLabel(row),
+  label: truemainsTeaserRowLabel({
+    place: index + 1,
+    riotId: riotIdLabel(row.identity.gameName, row.identity.tagLine),
+    main: row.topChampions[0] ? championName(row.topChampions[0].championId) : null,
+    ranked: row.ranked,
+    wins: row.stats.wins,
+    losses: row.stats.losses,
+    winRate: row.stats.winRate,
+  }),
 })))
-
-const championName = (id: number) => leaderboardChampionName(props.championsById, id)
 const championIcon = (id: number) => leaderboardChampionIcon(props.championsById, id)
 
 // Shared with the leaderboard row — resolve build ids the same way the
@@ -136,12 +145,13 @@ const { perk, perkStyle, item: buildItem } = useBuildResolvers(runeTree, itemsMa
         </div>
         <ul class="flex flex-1 flex-col divide-y divide-default/60">
           <li
-            v-for="({ row, href, winRateLabel }, index) in displayRows"
+            v-for="({ row, href, winRateLabel, label }, index) in displayRows"
             :key="`${row.identity.gameName}-${row.identity.tagLine}`"
             class="flex flex-1"
           >
             <NuxtLink
               :to="href"
+              :aria-label="label"
               class="flex flex-1 items-center gap-3 px-4 py-2 transition-colors hover:bg-accented focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
             >
               <span class="w-4 shrink-0 text-sm tabular-nums text-dimmed">{{ index + 1 }}</span>

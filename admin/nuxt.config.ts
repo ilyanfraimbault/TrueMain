@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { fileURLToPath } from 'node:url'
+import { VENDORED_FONT_FAMILIES, vendoredFontProvider } from '../web/layers/common/fonts'
 
 // DDragon/CommunityDragon icons are content-addressed per (patch, asset), so
 // once IPX has processed a URL the resulting bytes never change. The admin
@@ -18,6 +19,34 @@ export default defineNuxtConfig({
   // twice (#1226, #1625). Copied into the image beside the layer.
   alias: {
     '#site-shared': fileURLToPath(new URL('../web/shared', import.meta.url)),
+  },
+  // Inter and Geist Mono, from the files the site commits rather than a copy or
+  // a font CDN (#2731): the same repo-local provider as `web/layers/common`
+  // (`fonts.ts`, #1106), every remote provider off so no build reaches for the
+  // network. Nuxt UI installs @nuxt/fonts; this is its configuration. The
+  // files are served at `/fonts/*` by `nitro.publicAssets` below, both copied
+  // into the image beside the nitro layer (`Dockerfile`).
+  fonts: {
+    providers: {
+      vendored: vendoredFontProvider,
+      google: false,
+      googleicons: false,
+      bunny: false,
+      fontshare: false,
+      fontsource: false,
+      adobe: false,
+      npm: false,
+    },
+    priority: ['vendored'],
+    families: VENDORED_FONT_FAMILIES.map(name => ({ name, provider: 'vendored' })),
+  },
+  nitro: {
+    publicAssets: [
+      {
+        dir: fileURLToPath(new URL('../web/layers/common/public/fonts', import.meta.url)),
+        baseURL: '/fonts',
+      },
+    ],
   },
   modules: [
     '@nuxt/ui',

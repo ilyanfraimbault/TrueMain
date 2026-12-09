@@ -1,62 +1,106 @@
-import { describe, expect, it, vi } from 'vitest'
-import { clickSelectableRow, wantsNewTab } from '#common/utils/table-rows'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clickedRowLink, openClickedRow, wantsNewTab } from '#common/utils/table-rows'
 
-function selectableRow() {
-  const table = document.createElement('table')
-  const row = document.createElement('tr')
-  row.setAttribute('data-slot', 'tr')
-  row.setAttribute('role', 'button')
-  row.tabIndex = 0
-  const cell = document.createElement('td')
-  const button = document.createElement('button')
-  cell.append(button)
-  row.append(cell)
-  table.append(row)
-  document.body.append(table)
-  return { row, button }
+// The DOM `UTable` renders: header and body rows both carry `data-slot="tr"`;
+// each body row holds its destination link (`data-row-link`) and its own controls.
+function table() {
+  const root = document.createElement('table')
+  const head = document.createElement('thead')
+  const headRow = document.createElement('tr')
+  headRow.setAttribute('data-slot', 'tr')
+  const th = document.createElement('th')
+  headRow.append(th)
+  head.append(headRow)
+  const body = document.createElement('tbody')
+  const rows = ['/champions/ahri', '/champions/zed'].map((href) => {
+    const row = document.createElement('tr')
+    row.setAttribute('data-slot', 'tr')
+    const cell = document.createElement('td')
+    const text = document.createElement('span')
+    const other = document.createElement('a')
+    other.href = '/players/someone'
+    const icon = document.createElement('img')
+    other.append(icon)
+    const name = document.createElement('a')
+    name.setAttribute('href', href)
+    name.setAttribute('data-row-link', '')
+    const button = document.createElement('button')
+    cell.append(text, other, name, button)
+    row.append(cell)
+    body.append(row)
+    return { cell, text, icon, button }
+  })
+  root.append(head, body)
+  document.body.append(root)
+  return { th, rows }
 }
 
-function press(target: HTMLElement, key: string) {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+const click = (target: Element) => {
+  const event = new MouseEvent('click', { bubbles: true })
   target.dispatchEvent(event)
   return event
 }
 
-describe('clickSelectableRow', () => {
-  it.each(['Enter', ' '])('turns %j on a focused row into its click', (key) => {
-    const { row } = selectableRow()
-    const click = vi.fn()
-    row.addEventListener('click', click)
-    row.addEventListener('keydown', clickSelectableRow)
-
-    const event = press(row, key)
-
-    expect(click).toHaveBeenCalledTimes(1)
-    // Space would otherwise scroll the page as well.
-    expect(event.defaultPrevented).toBe(true)
+describe('clickedRowLink', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
   })
 
-  it('leaves keys pressed on a control inside the row to that control', () => {
-    const { row, button } = selectableRow()
-    const click = vi.fn()
-    row.addEventListener('click', click)
-    row.addEventListener('keydown', clickSelectableRow)
-
-    const event = press(button, 'Enter')
-
-    expect(click).not.toHaveBeenCalled()
-    expect(event.defaultPrevented).toBe(false)
+  it('follows the clicked row\'s own link from anywhere on the row', () => {
+    const { rows } = table()
+    expect(clickedRowLink(click(rows[1]!.text))).toBe('/champions/zed')
+    expect(clickedRowLink(click(rows[0]!.cell))).toBe('/champions/ahri')
   })
 
-  it('ignores every other key', () => {
-    const { row } = selectableRow()
-    const click = vi.fn()
-    row.addEventListener('click', click)
-    row.addEventListener('keydown', clickSelectableRow)
+  it('leaves clicks on the row\'s links and buttons to them', () => {
+    const { rows } = table()
+    expect(clickedRowLink(click(rows[0]!.icon))).toBeNull()
+    expect(clickedRowLink(click(rows[0]!.button))).toBeNull()
+  })
 
-    press(row, 'a')
+  it('ignores the header', () => {
+    const { th } = table()
+    expect(clickedRowLink(click(th))).toBeNull()
+  })
+})
 
-    expect(click).not.toHaveBeenCalled()
+describe('openClickedRow', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+  })
+
+  const fire = (target: Element, type: 'click' | 'auxclick', init: MouseEventInit = {}) => {
+    const event = new MouseEvent(type, { bubbles: true, ...init })
+    target.dispatchEvent(event)
+    openClickedRow(event)
+  }
+
+  it('navigates in place, or to a new tab on Ctrl and middle click', () => {
+    const navigate = vi.fn()
+    vi.stubGlobal('navigateTo', navigate)
+    const { rows } = table()
+
+    fire(rows[0]!.text, 'click')
+    fire(rows[1]!.text, 'click', { ctrlKey: true })
+    fire(rows[1]!.text, 'auxclick', { button: 1 })
+
+    expect(navigate.mock.calls).toEqual([
+      ['/champions/ahri', undefined],
+      ['/champions/zed', { open: { target: '_blank' } }],
+      ['/champions/zed', { open: { target: '_blank' } }],
+    ])
+  })
+
+  it('ignores a right-button auxclick and clicks that resolve no row', () => {
+    const navigate = vi.fn()
+    vi.stubGlobal('navigateTo', navigate)
+    const { th, rows } = table()
+
+    fire(rows[0]!.text, 'auxclick', { button: 2 })
+    fire(th, 'click')
+
+    expect(navigate).not.toHaveBeenCalled()
   })
 })
 

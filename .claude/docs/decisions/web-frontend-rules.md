@@ -491,12 +491,16 @@ instead, so the lists get the table's sorting and the page never downloads the w
   rate and games, both ways, through `GET /champions/directory` (see `product-directory-and-tiers.md`); the
   defaults leave the URL bare. Games/KDA/WR on the leaderboard are not sortable: the API would have to rank the
   whole population on them.
-- **A whole row navigates through `@select`, not a stretched link.** In Safari a `<tr>` with `position: relative`
-  does not contain absolutely positioned children (WebKit 291407), so the overlay link the old rows used cannot
-  span a table row. `UTable` gives selectable rows `role="button" tabindex="0"` but no key handling, so
-  `clickSelectableRow` turns Enter/Space on a focused row into its click; Ctrl/Cmd-click opens a new tab. The
-  identity, the champion links and the follow star stay their own controls (the table ignores clicks on links and
-  buttons). The directory line was already a button-style target (#147).
+- **A row's destination is a real link inside it; the whole-row click is a mouse convenience, not a stretched
+  link.** In Safari a `<tr>` with `position: relative` does not contain absolutely positioned children (WebKit
+  291407), so an overlay link cannot span a table row. The link is the row's name: the directory's champion name
+  (labelled with its lane, the champion's two lines go to two pages) and the leaderboard's player identity
+  (`Open {Riot ID}'s profile`). The row itself is not a Tab stop and the tables do not pass `@select`: the current
+  `UTable` renders a selectable row as `tabindex="0"` with no role and no name, so a screen reader landed on a row
+  it could not name or act on (#2729). The table listens for clicks instead (`openClickedRow` in
+  `utils/table-rows.ts`) and follows the clicked row's `data-row-link`; Ctrl/Cmd and middle click open a new tab.
+  The identity, the champion links and the follow star stay their own controls (clicks on links and buttons are
+  theirs). This reverses the button-style row of #147.
 - **Loading**: the leaderboard page awaits its first page, so the table is never cold there; the directory is
   client-only (#149) and renders placeholder rows through the real columns, each cell a skeleton, so nothing
   moves when the data lands. A refetch keeps the rows and runs the table's bar under the header.
@@ -565,7 +569,8 @@ card and on their profile, and the loading states split three ways. The profile'
 - **The open game reuses the row's columns** (#2030): a scoreboard line draws the portrait, the spells and runes and
   the inventory through `MatchRowPortrait` (`size`, `championId` for the build-page link), `MatchRowSpellsRunes`
   and `MatchItemGrid`, so a game reads the same collapsed and open. The win/loss colours of the row and the detail
-  come from one place, `utils/result-tone.ts` (blue `sky-400`, red `red-400`).
+  come from one place, `utils/result-tone.ts`, which reads the `--color-result-win` / `--color-result-loss`
+  tokens of `theme.css` (blue, red — #2730).
 
 ## A match list is drawn by one `MatchHistoryList` component (2026-10-13)
 

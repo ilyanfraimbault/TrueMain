@@ -62,6 +62,8 @@ jobs:
               - "web/layers/nitro/**"
               - "web/layers/common/tsconfig.json"
               - "web/shared/**"
+              - "web/layers/common/fonts.ts"
+              - "web/layers/common/public/fonts/**"
             compose:
               - "compose*.yaml"
               - ".env*.example"
@@ -91,6 +93,8 @@ jobs:
               - "web/layers/nitro/**"
               - "web/shared/**"
               - "web/layers/common/tsconfig.json"
+              - "web/layers/common/fonts.ts"
+              - "web/layers/common/public/fonts/**"
 
       - name: Plan the jobs
         id: plan

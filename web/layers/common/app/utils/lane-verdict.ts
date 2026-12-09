@@ -24,8 +24,12 @@ export const LANE_VERDICT_MIN_GAMES = 10
 export interface LaneVerdict {
   /** e.g. "Very good lane" — already carries the noun. */
   label: string
-  /** Nuxt UI color token for the badge. */
-  color: 'success' | 'warning' | 'error' | 'neutral'
+  /**
+   * Nuxt UI color token for the badge. The verdict is a measurement, so it rides the
+   * one-sided data axis (#1096, #2730): rose gold (`primary`) marks an advantage,
+   * everything else is `neutral` — a losing lane is not flagged, merely not highlighted.
+   */
+  color: 'primary' | 'neutral'
   /**
    * Ringed (`subtle`) for the two decided bands, flat `soft` for the rest, so the
    * strength of the call reads before the words do — without a solid block of colour,
@@ -49,16 +53,16 @@ export function laneVerdict(
   if (averageGoldDiffAt15 === null || sampleLanes < LANE_VERDICT_MIN_GAMES) return null
 
   if (averageGoldDiffAt15 >= LANE_DOMINANT_GOLD) {
-    return { label: `Very good ${noun}`, color: 'success', variant: 'subtle' }
+    return { label: `Very good ${noun}`, color: 'primary', variant: 'subtle' }
   }
   if (averageGoldDiffAt15 >= LANE_EVEN_GOLD) {
-    return { label: `Good ${noun}`, color: 'success', variant: 'soft' }
+    return { label: `Good ${noun}`, color: 'primary', variant: 'soft' }
   }
   if (averageGoldDiffAt15 <= -LANE_DOMINANT_GOLD) {
-    return { label: `Hard ${noun}`, color: 'error', variant: 'subtle' }
+    return { label: `Hard ${noun}`, color: 'neutral', variant: 'subtle' }
   }
   if (averageGoldDiffAt15 <= -LANE_EVEN_GOLD) {
-    return { label: `Bad ${noun}`, color: 'warning', variant: 'soft' }
+    return { label: `Bad ${noun}`, color: 'neutral', variant: 'soft' }
   }
   return { label: `Even ${noun}`, color: 'neutral', variant: 'soft' }
 }
