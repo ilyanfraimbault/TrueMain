@@ -122,18 +122,19 @@ const result = computed(() => resultTone(self.value.win))
         <UIcon
           v-if="canExpand"
           name="i-lucide-chevron-down"
-          class="hidden size-4 text-dimmed transition-transform duration-200 @[22rem]:block"
+          class="hidden size-4 text-dimmed transition-transform duration-200 motion-reduce:transition-none @[22rem]:block"
           :class="expanded ? 'rotate-180' : ''"
           aria-hidden="true"
         />
       </div>
     </div>
 
-    <!-- grid-rows 0fr→1fr animates the height; `inert` takes the collapsed
-         panel's tabs and links out of the keyboard order. -->
+    <!-- grid-rows 0fr→1fr animates the height, except under reduced motion;
+         `inert` takes the collapsed panel's tabs and links out of the keyboard
+         order. -->
     <div
       v-if="canExpand"
-      class="grid transition-[grid-template-rows] duration-300 ease-out"
+      class="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
       :class="expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
     >
       <div class="min-h-0 overflow-hidden" :inert="!expanded">
