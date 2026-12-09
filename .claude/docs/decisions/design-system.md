@@ -331,6 +331,8 @@ therefore has its own `FetchErrorAlert` with the same name and shape and a diffe
 page, 404 included, printed the connectivity line ("Could not reach the server"). `describeHttpStatus` is
 split out for callers that already hold the number; it is pinned by a test.
 
+**The inline alert carries the retry (#2723).** A failure state that only says "failed" left the reader editing the URL. `FetchErrorAlert` takes `on-retry` (a Retry button) and `actions` (undo the likely cause — remove the pinned opponent), on the alert itself: still one surface per failure, never a toast or a second notice. An outage never falls through to an empty state either (#1669: an empty state is a correct answer, an error is not), and the error page offers the next step for its case — the unknown champion gets the search, close slugs and `/champions`.
+
 **What is deliberately *not* `FetchErrorAlert`:** the portal's domain-state alerts — "PUUID invalidated",
 "Rejected", a seed request's stored error. Those report a *record's* state, not a failed request, and stay
 plain `UAlert`s. `color="error"` is not by itself the mark of a fetch failure.

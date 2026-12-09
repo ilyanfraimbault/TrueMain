@@ -21,6 +21,12 @@ const props = defineProps<{
   /** The lane read over the recommendation's sample; null until it resolves. */
   lane: CompositionLaneReadModel | null
   loading: boolean
+  /**
+   * The recommendation request failed: the page's alert says so and offers the
+   * retry, so the centre keeps the dash and drops "nothing decided yet", which
+   * would read as a measured result (#2723).
+   */
+  failed?: boolean
 }>()
 
 defineEmits<{
@@ -73,7 +79,10 @@ const missing = computed(() => {
       <template v-else>
         <span class="text-4xl font-semibold leading-none text-dimmed">—</span>
         <span class="stat-label">{{ laneNoun === 'matchup' ? 'Ahead at 15' : 'Lane win rate' }}</span>
-        <span class="text-xs text-muted">nothing decided yet</span>
+        <span
+          v-if="!failed"
+          class="text-xs text-muted"
+        >nothing decided yet</span>
       </template>
     </div>
   </div>

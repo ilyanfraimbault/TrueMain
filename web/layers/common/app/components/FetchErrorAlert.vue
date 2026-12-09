@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AlertProps } from '@nuxt/ui'
 import { describeFetchError } from '#common/utils/errors'
 
 const props = defineProps<{
@@ -7,10 +8,24 @@ const props = defineProps<{
   title: string
   /** Overrides the line derived from `error`. Reserved for a failure the app diagnoses itself. */
   description?: string
+  /** Re-runs the failed request: adds the alert's Retry button. Left out, the alert has none. */
+  onRetry?: () => unknown
+  /** Further ways out, after Retry — undoing what most likely caused the failure (#2723). */
+  actions?: AlertProps['actions']
   class?: string
 }>()
 
 const description = computed(() => props.description ?? describeFetchError(props.error))
+
+// The way out sits on the alert itself, never on a second surface (#2723): a
+// failed region that only says "failed" leaves the reader editing the URL.
+const actions = computed<AlertProps['actions']>(() => {
+  const retry = props.onRetry
+  const list = retry
+    ? [{ label: 'Retry', icon: 'i-lucide-refresh-cw', color: 'neutral' as const, variant: 'outline' as const, onClick: () => { void retry() } }]
+    : []
+  return [...list, ...(props.actions ?? [])]
+})
 </script>
 
 <template>
@@ -33,6 +48,7 @@ const description = computed(() => props.description ?? describeFetchError(props
     icon="i-lucide-triangle-alert"
     :title="title"
     :description="description"
+    :actions="actions.length > 0 ? actions : undefined"
     :class="props.class"
   />
 </template>
