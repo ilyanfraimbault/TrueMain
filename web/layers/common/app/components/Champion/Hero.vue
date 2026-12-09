@@ -77,8 +77,8 @@ function move(now: number | null | undefined, before: number | null | undefined,
   if (now == null || before == null) return null
   const delta = now - before
   return {
-    // Unsigned: the arrow gives the direction.
-    text: formatPointDelta(delta, { signed: false }),
+    // Signed as well as arrowed (#2726): the figure must read on its own, without the icon.
+    text: formatPointDelta(delta),
     direction: delta >= 0 ? 'up' : 'down',
     good: higherIsGood === null ? null : (delta >= 0) === higherIsGood,
   }

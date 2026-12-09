@@ -101,10 +101,11 @@ runtime — #1590.
   they always rendered a single `SkeletonImage` — which is why the symptom looked specific to skill orders and
   summoners.
 
-  Since #1585 the icon tooltips are not mounted until the pointer first passes over the icon
-  (`GameTooltip/LazyTooltip.vue`). That keeps this rule: Reka takes its snapshot when the tooltip mounts, once,
-  on the element it keeps for good, and it opens on `pointermove`, so the resting pointer opens it on its next
-  move and nothing is opened by hand. Arming does re-create the icon once (Vue cannot move the slot under the
+  Since #1585 the icon tooltips are not mounted until someone reaches for the icon (`GameTooltip/LazyTooltip.vue`:
+  the first hover, and since #2726 a keyboard focus or a tap). That keeps this rule: Reka takes its snapshot when the
+  card mounts, once, on the element it keeps for good. The pointer's next move enters the new trigger and opens it,
+  so a hover opens nothing by hand; a focus is handed to the new trigger, whose focus opens it; only the arming tap
+  opens the card itself, because that tap is over before the card exists. Arming does re-create the icon once (Vue cannot move the slot under the
   trigger), so a re-created icon whose picture was already painted comes back drawn — loaded, no fade,
   `decoding="sync"` — instead of loading again, which blinked it out and back on the first hover. Arming waits
   for the picture to be decoded in memory first: painted is not available, and an opaque `<img>` with no picture
@@ -313,10 +314,10 @@ stale-while-revalidate=86400`, added by a Nitro `beforeResponse` hook, never to 
 - **A hook, not a route rule**, because route-rule headers are set before the handler and would make a failed
   lookup cacheable too.
 
-## A champion page builds only what is on screen: hidden build tabs and unhovered tooltips wait (2026-09-15)
+## A champion page builds only what is on screen: hidden build tabs and unreached tooltips wait (2026-09-15)
 
 **Decision:** a build tab's panel is mounted the first time the tab is opened and kept afterwards, and the item,
-rune and spell icon tooltips mount on the first hover — #1585.
+rune and spell icon tooltips mount on the first hover, focus or tap (#2726) — #1585.
 
 - **Why.** A prod champion page spent about 9.6 s of main-thread long tasks in its first 14 s (longest 2.1 s),
   delaying its second wave of fetches by 2 s after the data it needed had arrived. A CPU profile of the page
@@ -693,3 +694,24 @@ the shared pages that rejection as the same ofetch-shaped error (`desktop/app/ap
   panel-level phase for champion pages and directories is #2469.
 
 Source: #2476, #2468, #2359, #2336.
+
+## An explanation opens for touch and the keyboard, never on a mouse hover alone (2026-12-09)
+
+**Decision:** a figure's detail and a game-entity card are Nuxt UI hover cards with `enable-touch` (`TapTooltip`;
+the icons' `LazyTooltip`): pointer enter or keyboard focus opens one, a tap toggles it. A column header's or a stat
+label's definition is an `InfoHint`, an `i-lucide-info` button opening a click popover, whose text is also the
+button's `aria-describedby`. A native `title` is never the only explanation — #2726.
+
+- **Why.** The UI audit of 2026-12-07 found the site's precision living in hover-only places: `UTooltip` never opens
+  on a tap, the icons were not focusable, and a `title` only ever shows for a mouse. Decisions that put a figure "one
+  gesture away" (#1469, #1346) held for a mouse only.
+- **Hover card, not tooltip, for figures.** Reka's hover card opens on focus and, with `enable-touch`, toggles on a
+  touch `pointerup`; the tooltip has no touch path. Its `pointerdown` already dismisses the open card as a press
+  outside, so the second tap reopened it: `utils/tap-card.ts` keeps a press on the open card's own trigger inside.
+  A hover card is not announced as a description, so a trigger that carries figures names them itself
+  (`RateBadge`'s button label lists games, pick and win rate).
+- **Click popover, not hover card, for definitions.** A definition can carry a link (the Score's to `/about`), and
+  only a click popover moves focus into its content.
+- **Focusable icons are opt-in** (`focusable` on the five `GameTooltip/*Icon`): on the champion page's build tree,
+  core block and variations; never inside a link, a row or a tab that is itself the control, where a second stop
+  inside the first is noise.

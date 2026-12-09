@@ -24,6 +24,11 @@ import { regionOf } from '#shared/utils/region'
 // the two can no longer disagree. A whole row opens the player's profile
 // (`@select`, plus Enter/Space through `clickSelectableRow`); the identity, the
 // champion links and the follow star are their own controls inside it.
+// The Score header's definition (#2726): the row's figure is a bare number, its
+// breakdown only on hover, and "/100" was written on the profile card alone.
+const SCORE_HINT = 'Out of 100: how much the champion is theirs, from three parts — its share of their '
+  + 'recent ranked games, their mastery points on it, and its rank in their mastery.'
+
 const props = defineProps<{
   rows: LeaderboardRowReadModel[]
   sort: LeaderboardSort
@@ -101,7 +106,12 @@ const viewOf = (row: Row) => views.value.get(row) ?? rowView(row)
     @keydown="clickSelectableRow"
   >
     <template #dedication-header="{ column }">
-      <TableSortHeader :column="column" label="Score" title="Truemain score" align="end" @sort="column.toggleSorting(true)" />
+      <TableSortHeader :column="column" label="Score" title="Truemain score" :hint="SCORE_HINT" align="end" @sort="column.toggleSorting(true)">
+        <template #hint>
+          <p>{{ SCORE_HINT }}</p>
+          <ULink to="/about" class="mt-1.5 inline-block text-primary hover:underline">How the score works</ULink>
+        </template>
+      </TableSortHeader>
     </template>
     <template #rank-header="{ column }">
       <TableSortHeader :column="column" label="Rank" title="rank (LP)" align="center" @sort="column.toggleSorting(true)" />
