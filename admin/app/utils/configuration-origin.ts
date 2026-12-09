@@ -3,7 +3,7 @@ import type { EffectiveConfigurationOrigin } from '~~/shared/types/ops/configura
 
 interface OriginMeta {
   label: string
-  color: 'neutral' | 'primary' | 'warning'
+  color: 'neutral' | 'primary'
 }
 
 // Stated in words, not just colour: an operator scanning for "did someone
@@ -11,7 +11,9 @@ interface OriginMeta {
 const ORIGIN_META: Record<EffectiveConfigurationOrigin, OriginMeta> = {
   default: { label: 'Default', color: 'neutral' },
   override: { label: 'Override', color: 'primary' },
-  derived: { label: 'Derived', color: 'warning' },
+  // Not `warning`: amber means "needs attention" in the portal, and a derived value
+  // is only computed from another option (#2728).
+  derived: { label: 'Derived', color: 'neutral' },
 }
 
 /** How a value's origin reads; an origin the API grows later reads as its own name. */

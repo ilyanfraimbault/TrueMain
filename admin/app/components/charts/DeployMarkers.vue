@@ -11,10 +11,13 @@
 // read per frame. If upstream ever renders no readable ticks, no marker is drawn: a missing
 // marker is a gap, a misplaced one would be a lie.
 //
-// Labels are HTML, not SVG tick text; Vue interpolation escapes them.
+// Labels are HTML, not SVG tick text; Vue interpolation escapes them. They are laid out from
+// their rendered widths (`layoutLabels`), read off a hidden copy of each label: up to three
+// rows (`LABEL_ROWS`), and a label with no free row is hidden. Its rule keeps a hover dot and the full
+// version list in its title, so the deploy is still there to find.
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { AxisTick, ChartMarker } from '~/utils/deploy-markers'
-import { indexToPixelFromTicks, labelRows } from '~/utils/deploy-markers'
+import { indexToPixelFromTicks, layoutLabels } from '~/utils/deploy-markers'
 
 const props = defineProps<{
   markers: readonly ChartMarker[]
@@ -22,15 +25,22 @@ const props = defineProps<{
 
 interface PlacedMarker extends ChartMarker {
   x: number
-  row: number
+  /** The label's row, or `null` when no row had room for it. */
+  row: number | null
   /** Near the right edge the label sits left of its rule, so it is not clipped. */
   flip: boolean
 }
 
-/** Room a label needs to the right of its rule. */
-const LABEL_ROOM_PX = 72
+/** Height of one label row, in px (`leading-4`). */
+const LABEL_ROW_PX = 16
+
+/** Width assumed for a label the browser has not laid out (no layout engine, as in the unit tests). */
+function estimatedWidth(label: string): number {
+  return label.length * 7 + 8
+}
 
 const overlay = useTemplateRef<HTMLElement>('overlay')
+const probe = useTemplateRef<HTMLElement>('probe')
 const placed = ref<PlacedMarker[]>([])
 const plot = ref({ top: 0, height: 0 })
 
@@ -81,12 +91,17 @@ function measure() {
   plot.value = { top, height: Math.max(0, axis.origin[1]) }
 
   const xs = props.markers.map(marker => left + toPixel(marker.index))
-  const rows = labelRows(xs)
+  const probes = probe.value ? [...probe.value.children] : []
+  const boxes = props.markers.map((marker, i) => ({
+    x: xs[i]!,
+    width: probes[i]?.getBoundingClientRect().width || estimatedWidth(marker.label),
+  }))
+  const layout = layoutLabels(boxes, hostBox.width)
   placed.value = props.markers.map((marker, i) => ({
     ...marker,
     x: xs[i]!,
-    row: rows[i]!,
-    flip: xs[i]! > hostBox.width - LABEL_ROOM_PX,
+    row: layout[i]!.row,
+    flip: layout[i]!.flip,
   }))
 }
 
@@ -130,18 +145,35 @@ onBeforeUnmount(() => {
     class="pointer-events-none absolute inset-0 overflow-hidden"
     data-testid="deploy-markers"
   >
+    <!-- Hidden copies of the labels, measured to lay the visible ones out. -->
+    <div ref="probe" class="invisible absolute top-0 left-0" aria-hidden="true">
+      <span
+        v-for="marker in markers"
+        :key="marker.index"
+        class="absolute whitespace-nowrap px-1 text-xs leading-4 tabular-nums"
+      >{{ marker.label }}</span>
+    </div>
     <div
       v-for="marker in placed"
       :key="marker.index"
-      class="absolute border-l border-dashed border-zinc-500/70"
+      class="absolute border-l border-dashed border-accented"
       :style="{ left: `${marker.x}px`, top: `${plot.top}px`, height: `${plot.height}px` }"
+      :title="marker.title"
+      data-testid="deploy-marker"
     >
       <span
-        class="pointer-events-auto absolute whitespace-nowrap rounded bg-default/80 px-1 text-[10px] leading-4 text-muted tabular-nums"
+        v-if="marker.row !== null"
+        class="pointer-events-auto absolute whitespace-nowrap rounded bg-default/80 px-1 text-xs leading-4 text-muted tabular-nums"
         :class="marker.flip ? 'right-1' : 'left-1'"
-        :style="{ top: `${marker.row * 16}px` }"
+        :style="{ top: `${marker.row * LABEL_ROW_PX}px` }"
         :title="marker.title"
       >{{ marker.label }}</span>
+      <span
+        v-else
+        class="pointer-events-auto absolute bottom-0 -left-[3.5px] size-1.5 rounded-full bg-(--ui-border-accented)"
+        :title="marker.title"
+        :aria-label="marker.title"
+      />
     </div>
   </div>
 </template>

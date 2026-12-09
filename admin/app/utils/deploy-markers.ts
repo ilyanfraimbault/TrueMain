@@ -9,7 +9,7 @@ import type { DeploymentReadModel } from '#site-shared/contract/api'
 export interface ChartMarker {
   /** Row index in the chart's `data`. */
   index: number
-  /** The short label drawn beside the rule. */
+  /** The short label drawn beside the rule: the distinctive part of the version (`shortVersion`). */
   label: string
   /** Every deploy collapsed into this marker, one per line, for the hover title. */
   title: string
@@ -63,10 +63,25 @@ function lastIndexAtOrBefore(starts: readonly number[], at: number): number {
 function toMarker(index: number, deploys: readonly DeploymentReadModel[]): ChartMarker {
   const ordered = [...deploys].sort((a, b) => Date.parse(a.deployedAtUtc) - Date.parse(b.deployedAtUtc))
   const versions = [...new Set(ordered.map(deploy => deploy.version))]
-  const latest = versions.at(-1)!
+  const latest = shortVersion(versions.at(-1)!)
   const label = versions.length > 1 ? `${latest} (+${versions.length - 1})` : latest
   const title = ordered.map(describeDeploy).join('\n')
   return { index, label, title }
+}
+
+/**
+ * The part of a version that tells it apart on a chart: `rc.29` for a preprod build
+ * (`1.27.0-rc.29`), `1.27` for a minor release (`1.27.0` or `v1.27.0`); a patch release
+ * keeps its patch (`1.27.1`). The full version stays in the marker's title.
+ */
+export function shortVersion(version: string): string {
+  const bare = version.replace(/^v(?=\d)/, '')
+  const dash = bare.indexOf('-')
+  if (dash > 0) {
+    return bare.slice(dash + 1)
+  }
+  const minor = /^(\d+\.\d+)\.0$/.exec(bare)
+  return minor ? minor[1]! : bare
 }
 
 function describeDeploy(deploy: DeploymentReadModel): string {
@@ -102,20 +117,52 @@ export function indexToPixelFromTicks(ticks: readonly AxisTick[]): ((index: numb
   return index => first.position + (index - first.value) * slope
 }
 
-/** Two labels closer than this would overlap on one row. */
-const LABEL_MIN_GAP_PX = 64
+/** Label rows above the plot; a label that fits in none of them is hidden. */
+export const LABEL_ROWS = 3
+
+/** Space between a rule and its label (Tailwind `left-1` / `right-1`). */
+export const LABEL_OFFSET_PX = 4
+
+/** Minimum space between two labels on one row. */
+const LABEL_GAP_PX = 6
+
+/** A label to lay out: its rule's x position and its rendered width, both in px. */
+export interface LabelBox {
+  x: number
+  width: number
+}
+
+/** Where a label goes: its row (`null` when hidden), and whether it sits left of its rule. */
+export interface LabelPlacement {
+  row: number | null
+  flip: boolean
+}
 
 /**
- * The label row (0 or 1) of each marker, given their x positions in ascending order: a label
- * that would collide with the previous one takes the other row, so two deploys a bucket apart
- * stay readable.
+ * Lays the labels out from their rendered widths: each takes the first row where it overlaps
+ * no label already placed, and is hidden when no row is free. A label that would run past the
+ * right edge sits left of its rule instead.
+ *
+ * Placed from the RIGHT: when the rows run out, the labels hidden are the oldest ones, and the
+ * latest deploys, the ones "did this break ingestion?" is usually about, keep theirs.
  */
-export function labelRows(positions: readonly number[]): number[] {
-  const rows: number[] = []
-  positions.forEach((x, i) => {
-    const previous = positions[i - 1]
-    const crowded = previous !== undefined && x - previous < LABEL_MIN_GAP_PX
-    rows.push(crowded ? 1 - rows[i - 1]! : 0)
-  })
-  return rows
+export function layoutLabels(boxes: readonly LabelBox[], hostWidth: number, rows = LABEL_ROWS): LabelPlacement[] {
+  const placements: LabelPlacement[] = boxes.map(() => ({ row: null, flip: false }))
+  /** Left edge of the leftmost label placed on each row so far. */
+  const rowStarts: number[] = Array.from({ length: rows }, () => Number.POSITIVE_INFINITY)
+  const order = boxes.map((_, i) => i).sort((a, b) => boxes[b]!.x - boxes[a]!.x)
+  for (const i of order) {
+    const { x, width } = boxes[i]!
+    const flip = x + LABEL_OFFSET_PX + width > hostWidth
+    const start = flip ? x - LABEL_OFFSET_PX - width : x + LABEL_OFFSET_PX
+    const end = start + width
+    const row = rowStarts.findIndex(rowStart => end + LABEL_GAP_PX <= rowStart)
+    if (row === -1 || start < 0) {
+      placements[i] = { row: null, flip }
+      continue
+    }
+    rowStarts[row] = start
+    placements[i] = { row, flip }
+  }
+  return placements
 }

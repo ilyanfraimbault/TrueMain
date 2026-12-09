@@ -113,7 +113,7 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
       <!-- Summary tiles -->
       <!-- Four stat cards: two by two up to xl so none of the two-line titles
            wrap, all four in one row from there. -->
-      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <UCard>
           <p class="text-xs text-muted uppercase">
             Aggregate rows

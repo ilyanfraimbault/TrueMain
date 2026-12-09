@@ -115,13 +115,12 @@ const visibleProcesses = computed(() =>
         :title="data
           ? 'Refresh failed — showing the last verdict, evaluated ' + formatTimeAgo(data.evaluatedAtUtc)
           : 'Failed to load pipeline health'"
-        class="mb-6"
       />
 
       <!-- The verdict, first and alone. One sentence, its evaluation time stated: a
            cockpit that hides how old it is gets read as live. -->
-      <USkeleton v-if="pending && !data" class="h-24 w-full mb-6" />
-      <UCard v-else-if="data" class="mb-6">
+      <USkeleton v-if="pending && !data" class="h-24 w-full" />
+      <UCard v-else-if="data">
         <div class="flex items-start gap-4">
           <UIcon :name="verdict.icon" class="size-8 shrink-0" :class="verdict.text" />
           <div class="min-w-0">
@@ -137,10 +136,10 @@ const visibleProcesses = computed(() =>
       </UCard>
 
       <!-- Signal tiles, worst first. Each one is a link; this page adds no detail. -->
-      <div v-if="pending && !data" class="grid gap-4 sm:grid-cols-2 mb-6">
+      <div v-if="pending && !data" class="grid gap-4 sm:grid-cols-2">
         <USkeleton v-for="index in 4" :key="index" class="h-28 w-full" />
       </div>
-      <div v-else-if="signals.length > 0" class="grid gap-4 sm:grid-cols-2 mb-8">
+      <div v-else-if="signals.length > 0" class="grid gap-4 sm:grid-cols-2">
         <NuxtLink
           v-for="signal in signals"
           :key="signal.key"
@@ -187,13 +186,13 @@ const visibleProcesses = computed(() =>
         </NuxtLink>
       </div>
 
-      <HealthAlertsPanel :alerts="healthAlerts ?? null" :pending="alertsPending" class="mb-8" />
+      <HealthAlertsPanel :alerts="healthAlerts ?? null" :pending="alertsPending" />
 
       <!-- Riot API budget — informational, and labelled as such: it is a link to the
            Processes page's Riot API tab, not a signal the verdict above weighed. -->
       <NuxtLink
         to="/processes?view=riot-api"
-        class="group block rounded-lg mb-8 focus-visible:outline-2 focus-visible:outline-primary"
+        class="group block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
       >
         <UCard class="transition-colors group-hover:bg-elevated/50">
           <div class="flex items-start gap-3">
@@ -232,7 +231,7 @@ const visibleProcesses = computed(() =>
       </NuxtLink>
 
       <!-- Per-process rollup: last run, last success, current failure streak. -->
-      <section v-if="data" class="mb-8">
+      <section v-if="data">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm font-semibold text-highlighted uppercase">
             Processes
@@ -322,7 +321,6 @@ const visibleProcesses = computed(() =>
       <HealthRegionBalance
         v-if="data?.regionBalance"
         :balance="data.regionBalance"
-        class="mb-8"
       />
 
       <!-- The raw measurements the signals were judged from, stated without a verdict. -->
