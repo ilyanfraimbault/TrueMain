@@ -25,8 +25,7 @@ const errorRatePct = computed(() => formatPercent(props.usage.errorRate, 1))
         Error rate
       </p>
       <p
-        class="mt-1 text-2xl font-semibold tabular-nums"
-        :class="usage.errorRate > 0 ? 'text-error' : 'text-highlighted'"
+        class="mt-1 text-2xl font-semibold tabular-nums text-highlighted"
       >
         {{ errorRatePct }}
       </p>

@@ -260,7 +260,8 @@ over a 10 px uppercase dimmed label — never `text-sm` over `text-xs` in the sa
 - **Shell**: `AppSkipLink`, a sticky floating header (`glass-bar`, rounded 16 px, 2 px rose-gold loading bar on its bottom edge), one
   `UMain`, `AppFooter` with the Riot disclaimer and the build stamp.
 - **Motion**: page content fades in over 180 ms with a 6 px rise once the destination has resolved; the old page leaves at once; none on
-  query-only navigations or under reduced motion.
+  query-only navigations or under reduced motion. Skeleton pulses run eight 2 s cycles and stop; under reduced motion they do not
+  run at all and the match row expands without animating its height, while progress spinners keep turning (#2732).
 
 ## Elevation & Depth
 

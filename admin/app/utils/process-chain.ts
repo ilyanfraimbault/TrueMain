@@ -57,24 +57,6 @@ export function outcomeBarClass(outcome: ChainOutcome): string {
   }
 }
 
-// The lane's rail — the vertical stroke that makes the branch read as one level
-// below the chain — carries the lane's own status, so a failed lane is visible
-// before reading a single chip.
-export function laneRailClass(outcome: ChainOutcome): string {
-  switch (outcome) {
-    case 'Running':
-      return 'border-primary/50'
-    case 'Failed':
-      return 'border-error/40'
-    case 'Abandoned':
-      return 'border-warning/40'
-    case 'Success':
-      return 'border-success/30'
-    default:
-      return 'border-default'
-  }
-}
-
 // Names and explanations both come from the API's pipeline catalog (`usePipelineCatalog`).
 // A process it does not list, or any process before it has loaded, still renders — under
 // its raw class name, with no tooltip — rather than blanking the chip.

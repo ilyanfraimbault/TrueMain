@@ -279,6 +279,26 @@ the old one leaves at once — #1621, #1714. Since #1689 (2026-09-23) this runs 
   (same-path `router.replace`) never animate; a `prefers-reduced-motion: reduce` media query drops the fade-in,
   and `<Transition>` then swaps at once.
 
+## Reduced motion stops pulses and layout movement, never progress spinners; skeleton pulses end after eight cycles (2026-12-09)
+
+**Decision (#2732, from the 2026-12-07 UI audit):** under `prefers-reduced-motion: reduce`, what is decoration or
+moves the layout stops; what says work is in progress keeps moving.
+
+- **Stops.** Every skeleton pulse — `animate-pulse` (Nuxt UI's `USkeleton`, the icon placeholder, `SkeletonImage`,
+  the account avatar's pending veil) and `img-skeleton` — leaving the static `ink-700` fill. The match row's expand
+  (`grid-template-rows`) and its chevron swap at once. The page fade-in was already off (entry above). The rule
+  lives in `web/layers/common/app/assets/css/theme.css`, so the desktop app follows it too.
+- **Keeps moving.** Progress spinners: the global `i-lucide-loader*` rule and `animate-spin`. A frozen spinner reads
+  as a broken glyph, and it carries meaning a skeleton does not. Do not "fix" it.
+- **Bounded for everyone.** `animate-pulse` now runs eight 2 s cycles and stops, as `img-skeleton` already did
+  (#2129). A skeleton below the fold waits for content that only loads once seen, so an infinite pulse kept the
+  page from ever reaching rest (headless motion capture refused the champion page). The still fill keeps reading as
+  loading because the failed state is a different shape (hollow, ringed), not merely a still one.
+- **Why bound rather than only honour the preference.** The audit's recommendation; `img-skeleton`'s own reasoning
+  (a covered skeleton should not repaint for the rest of the session) applies to every skeleton.
+- Layout-changing properties are not animated by `transition-all`: list the properties that change
+  (`MatchDetailPlayerSelector`'s portraits animate `box-shadow` and `opacity` only).
+
 ## One error vocabulary: a page for a dead route, an alert for a dead region, a toast for an action (2026-09-22)
 
 **Decided in #1661.** Error reporting had drifted into three overlapping surfaces with no rule about which

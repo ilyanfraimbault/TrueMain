@@ -40,8 +40,17 @@ internal static class PipelineHealthEvaluator
     /// truth. "The pipeline has stopped" is what the ingestion-lag detector and raw-data
     /// freshness are for.
     /// </para>
+    ///
+    /// <para>
+    /// A latest run that is still <c>Running</c> (its heartbeat live — a stale one already
+    /// reads <c>Abandoned</c>) after a failure streak is amber (#2727): the run is not a
+    /// failure yet, but the process has not succeeded since the streak began, and a green
+    /// tile over it would hide a stuck process behind the run currently retrying.
+    /// </para>
     /// </summary>
-    public static PipelineHealthSignalReadModel EvaluateProcesses(IReadOnlyList<ProcessHealthReadModel> processes)
+    public static PipelineHealthSignalReadModel EvaluateProcesses(
+        IReadOnlyList<ProcessHealthReadModel> processes,
+        DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(processes);
 
@@ -57,6 +66,9 @@ internal static class PipelineHealthEvaluator
         var broken = processes
             .Where(process => process.Status?.CountsAsFailure() == true)
             .ToList();
+        var retrying = processes
+            .Where(process => process.Status == ProcessRunStatus.Running && process.ConsecutiveFailures > 0)
+            .ToList();
         var missing = processes.Where(process => process.Status is null).ToList();
 
         if (broken.Count > 0)
@@ -69,6 +81,18 @@ internal static class PipelineHealthEvaluator
                 Headline = string.Create(
                     CultureInfo.InvariantCulture,
                     $"{Plural(broken.Count, "process", "processes")} of {processes.Count} last ended badly: {NameList(broken)}."),
+                DetailPath = ProcessesPath
+            };
+        }
+
+        if (retrying.Count > 0)
+        {
+            return new PipelineHealthSignalReadModel
+            {
+                Key = "processes",
+                Title = "Processes",
+                Status = DetectorStatus.Amber,
+                Headline = RetryingHeadline(retrying, processes.Count, nowUtc),
                 DetailPath = ProcessesPath
             };
         }
@@ -117,8 +141,6 @@ internal static class PipelineHealthEvaluator
 
         var statuses = detectors.Detectors.Select(detector => detector.Status).ToList();
         var worst = DataQualityDetectorEvaluator.Worst(statuses);
-        var failing = statuses.Count(status => status is DetectorStatus.Amber or DetectorStatus.Red);
-
         if (worst == DetectorStatus.Unknown)
         {
             var unmeasured = detectors.Detectors
@@ -139,9 +161,9 @@ internal static class PipelineHealthEvaluator
             Key = "dataQuality",
             Title = "Data quality",
             Status = worst,
-            Headline = failing == 0
+            Headline = worst == DetectorStatus.Green
                 ? string.Create(CultureInfo.InvariantCulture, $"All {detectors.Detectors.Count} checks pass.")
-                : string.Create(CultureInfo.InvariantCulture, $"{Plural(failing, "check", "checks")} are failing."),
+                : SeverityHeadline(statuses, "check", "checks", ofTotal: null),
             DetailPath = DataQualityPath
         };
     }
@@ -298,7 +320,6 @@ internal static class PipelineHealthEvaluator
 
         var statuses = signals.Select(signal => signal.Status).ToList();
         var worst = DataQualityDetectorEvaluator.Worst(statuses);
-        var failing = statuses.Count(status => status is DetectorStatus.Amber or DetectorStatus.Red);
         var unmeasured = statuses.Count(status => status == DetectorStatus.Unknown);
 
         var headline = worst switch
@@ -309,9 +330,7 @@ internal static class PipelineHealthEvaluator
             DetectorStatus.Unknown => string.Create(
                 CultureInfo.InvariantCulture,
                 $"{Plural(unmeasured, "signal", "signals")} of {signals.Count} could not be measured."),
-            _ => string.Create(
-                CultureInfo.InvariantCulture,
-                $"{Plural(failing, "signal", "signals")} of {signals.Count} {(failing == 1 ? "is" : "are")} failing."),
+            _ => SeverityHeadline(statuses, "signal", "signals", ofTotal: signals.Count),
         };
 
         return (worst, headline);
@@ -352,6 +371,67 @@ internal static class PipelineHealthEvaluator
             UnknownReason = reason,
             DetailPath = detailPath
         };
+
+    /// <summary>
+    /// Names each severity in its own word (#2727): red is "failing", amber "needs
+    /// attention" — the same two labels the admin's status vocabulary prints — so the
+    /// sentence states what the colour does instead of calling an amber signal failing.
+    /// "1 signal of 4 is failing, 2 need attention."
+    /// </summary>
+    private static string SeverityHeadline(
+        IReadOnlyCollection<DetectorStatus> statuses,
+        string singular,
+        string plural,
+        int? ofTotal)
+    {
+        var red = statuses.Count(status => status == DetectorStatus.Red);
+        var amber = statuses.Count(status => status == DetectorStatus.Amber);
+        var total = ofTotal is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" of {ofTotal}");
+        var attention = amber == 1 ? "needs attention" : "need attention";
+
+        if (red == 0)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{Plural(amber, singular, plural)}{total} {attention}.");
+        }
+
+        var failing = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Plural(red, singular, plural)}{total} {(red == 1 ? "is" : "are")} failing");
+
+        return amber == 0
+            ? failing + "."
+            : string.Create(CultureInfo.InvariantCulture, $"{failing}, {amber} {attention}.");
+    }
+
+    private static string RetryingHeadline(
+        IReadOnlyList<ProcessHealthReadModel> retrying,
+        int processCount,
+        DateTime nowUtc)
+    {
+        if (retrying.Count == 1)
+        {
+            var process = retrying[0];
+            var streak = process.ConsecutiveFailures == 1
+                ? "failed its last run"
+                : string.Create(CultureInfo.InvariantCulture, $"has failed {process.ConsecutiveFailures} runs in a row");
+            var started = process.LastStartedAtUtc is { } startedAtUtc
+                ? "; its current run started "
+                  + DataQualityDetectorEvaluator.FormatAge(Math.Max(0, (nowUtc - startedAtUtc).TotalHours))
+                : string.Empty;
+
+            return string.Create(CultureInfo.InvariantCulture, $"{process.ProcessName} {streak}{started}.");
+        }
+
+        var names = string.Join(
+            ", ",
+            retrying.Select(process => string.Create(
+                CultureInfo.InvariantCulture,
+                $"{process.ProcessName} ({Plural(process.ConsecutiveFailures, "failure", "failures")})")));
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Plural(retrying.Count, "process", "processes")} of {processCount} are running again after failed runs: {names}.");
+    }
 
     private static string Plural(int count, string singular, string plural)
         => string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? singular : plural)}");

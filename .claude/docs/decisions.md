@@ -219,6 +219,7 @@ Last verified against `develop` on 2026-09-02.
 - Measurements are set in Inter again: the mono stat face is withdrawn — #1060, #1111
 - Long-form text uses Nuxt UI's prose layer, themed to the site's scale; non-global components, +3.6 KB gzip CSS accepted (2026-09-17) — #1624
 - Page transitions are a fade-in of the content only, run by Vue's `<Transition>` once the destination has resolved; the old page leaves at once, never `out-in`; none on query-only navigations or reduced motion (2026-09-18, 2026-09-23, 2026-09-27) — #1621, #1689, #1714
+- Reduced motion stops skeleton pulses and layout movement (match expand), never progress spinners; skeleton pulses end after eight cycles for everyone (2026-12-09) — #2732, #2129
 - One error vocabulary: `UError` for a dead route, `FetchErrorAlert` for a dead region, a toast only for an action — never two surfaces for one failure; a failed refetch keeps the previous content, one toast + a stale notice (2026-09-22, #1668 2026-10-05) — #1661, #1668, #1234
 - Empty states go through `UEmpty`, themed like the cards; an empty state is not an error, and "player not found" stays one (2026-09-22) — #1669, #1681, #1661, #862
 - Keycap edge on surfaces and filled buttons; translucency returns for the floating header only; type stays Inter set tight with rose eyebrows, primary buttons stay rose gold (2026-09-27) — #1709, #1060
@@ -432,7 +433,7 @@ Last verified against `develop` on 2026-09-02.
 - Detector thresholds are configuration, not constants
 - A health panel answers before it reports — #992
 - The health cockpit (`/health`, #1031) holds no depth of its own — every tile is a link, and the verdict is judged server-side
-- A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error — #1031
+- A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error; a running run after a failure streak is amber — #1031, #2727
 - A chart's mark is chosen by what the series measures: flows are bars, stocks are lines (2026-08-25) — #924
 - Slots 4-6 of the chart palette are a measured downgrade, spent on one chart — #1403, #1404
 - Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03) — #1218, #1404
@@ -441,7 +442,7 @@ Last verified against `develop` on 2026-09-02.
 - The portal navigates by question, not by table: four sidebar groups, one Accounts hub, Riot API as a Processes tab (2026-09-03) — #1410, #1416
 - A panel answers in one line; the explanation lives behind an info control (2026-09-03) — #1414, #1416
 - Logs opens on Warning and above (an explicit `?level=` still wins), and pages are reachable by name through a ⌘K palette rather than a longer sidebar (2026-09-03) — #1415, #1416
-- The admin portal has one status vocabulary and one duration ladder (2026-08-28) — #924, #1024
+- The admin portal has one status vocabulary and one duration ladder (2026-08-28); headlines say "failing" for red and "need attention" for amber, and a status is never colour alone — #924, #1024, #2727
 - The admin's tracked-region list stays a checked-in constant, not a read of `/ops/configuration` (2026-08-28) — #1249
 - The cockpit's region balance is informational, and its coverage deficit is the claim allocator's own arithmetic over the same counts (2026-10-04) — #1153, #1150
 - Admin ops reads are stale-while-revalidate across navigations: in-memory only, 10 min TTL, emptied when the session ends; `useOps`' `pending` means "nothing to draw yet", `refreshing` is a request in flight (2026-10-26) — #2306, #2300
