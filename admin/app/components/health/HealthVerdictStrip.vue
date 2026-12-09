@@ -36,7 +36,7 @@ const verdict = computed(() => detectorStatusMeta(props.health?.status))
           class="size-5 shrink-0"
           :class="health ? verdict.text : 'text-dimmed'"
         />
-        <p class="text-sm grow min-w-0 truncate" :class="health ? 'text-highlighted' : 'text-dimmed italic'">
+        <p class="text-sm grow min-w-0 sm:truncate" :class="health ? 'text-highlighted' : 'text-dimmed italic'">
           {{ health ? health.headline : 'Pipeline health could not be loaded.' }}
         </p>
         <span v-if="health" class="text-xs shrink-0" :class="failed ? 'text-warning' : 'text-muted'">
