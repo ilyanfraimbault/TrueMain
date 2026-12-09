@@ -47,18 +47,10 @@ export function filterConfiguration<P extends EffectiveConfigurationProcessReadM
 
 /** "3 overrides · 1 derived · 1 notice" over every process, or a plain line when all are defaults. */
 export function configurationSummary(processes: readonly EffectiveConfigurationProcessReadModel[]): string {
-  let overrides = 0
-  let derived = 0
-  let notices = 0
-  for (const process of processes) {
-    for (const section of process.sections) {
-      for (const value of section.values) {
-        if (value.origin === 'override') overrides++
-        else if (value.origin === 'derived') derived++
-        if (value.notice) notices++
-      }
-    }
-  }
+  const values = processes.flatMap(process => process.sections.flatMap(section => section.values))
+  const overrides = values.filter(value => value.origin === 'override').length
+  const derived = values.filter(value => value.origin === 'derived').length
+  const notices = values.filter(value => !!value.notice).length
   const parts: string[] = []
   if (overrides > 0) parts.push(`${overrides} override${overrides === 1 ? '' : 's'}`)
   if (derived > 0) parts.push(`${derived} derived`)

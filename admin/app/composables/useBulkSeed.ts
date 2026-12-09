@@ -104,15 +104,15 @@ export function useBulkSeed(onFinished: () => void) {
   // result banner so they never disagree. A clean run created every row; otherwise
   // some were already seeded, failed, or were left unsent by a Stop.
   const summaryClean = computed(() => !stopped.value && failedCount.value === 0 && duplicateCount.value === 0)
-  const summaryTitle = computed(() =>
-    stopped.value
-      ? 'Import stopped'
-      : failedCount.value > 0
-        ? 'Import finished with errors'
-        : duplicateCount.value > 0
-          ? 'Some accounts were already seeded'
-          : 'All rows queued',
-  )
+  const summaryTitle = computed(() => {
+    if (stopped.value) {
+      return 'Import stopped'
+    }
+    if (failedCount.value > 0) {
+      return 'Import finished with errors'
+    }
+    return duplicateCount.value > 0 ? 'Some accounts were already seeded' : 'All rows queued'
+  })
   // Only the non-zero buckets, so an all-already-seeded run reads "3 already
   // seeded" rather than "0 queued · 3 already seeded".
   const summaryDescription = computed(() => {
