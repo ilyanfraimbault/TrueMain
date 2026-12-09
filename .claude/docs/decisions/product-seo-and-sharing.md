@@ -33,7 +33,10 @@ backlinks is the textbook "Discovered – currently not indexed" profile, and it
 returned nothing, and `/` outranked `/champions` for `truemain champions`. #1209 fixed it with three blocks
 of plain text links fed by `/api/champion-index` — deliberately *not* by SSR-ing the grids, which each need
 the ~20 kB static champion list (names *and* CDN icon URLs) plus, on the directory, the ~373 KiB item map,
-and whose rows are a `role="button"`, not an anchor, on purpose (#147).
+and whose rows are a `role="button"`, not an anchor, on purpose (#147). (#2729 later made each directory
+champion name a link to its build page, for the keyboard and screen readers rather than for crawlers; with
+the directory server-rendered since #2425, `/champions` now holds those anchors. That is the table's own
+content, not a link block, so the presentation objection below does not apply to it.)
 **Reverted in #1275, on presentation grounds.** The link graph worked — 174 anchors on `/champions`, 173 on
 the tier list, 12 on the homepage, no hydration message — but the blocks were a bare `flex-wrap` of 174
 muted names pinned to the bottom of four pages, including every champion page, and no work had gone into
