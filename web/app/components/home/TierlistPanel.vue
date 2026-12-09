@@ -18,7 +18,11 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
 const props = defineProps<{
   topRows: ChampionOverviewRowReadModel[]
   championsById: Map<number, ChampionStaticListItem>
+  /** The overview fetch failed: an alert with Retry, never the empty state (#2723). */
+  error?: unknown
 }>()
+
+defineEmits<{ retry: [] }>()
 
 const { pathFor } = useChampionSlugs()
 
@@ -61,7 +65,20 @@ const rows = computed(() =>
     </header>
 
     <div class="surface surface-blur flex flex-1 flex-col rounded-2xl py-1.5">
-      <template v-if="rows.length > 0">
+      <!-- An outage is not an empty patch: the alert takes the empty state's
+           place so a failed fetch never reads as "no stats yet" (#2723). -->
+      <div
+        v-if="error != null"
+        class="px-3 py-1.5"
+      >
+        <FetchErrorAlert
+          :error="error"
+          title="Failed to load the tier list"
+          :on-retry="() => $emit('retry')"
+        />
+      </div>
+
+      <template v-else-if="rows.length > 0">
         <!-- Column heads, on the same grid as the rows below. -->
         <div
           class="grid grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem] items-center gap-3 px-4 py-2 sm:grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem_7rem]"

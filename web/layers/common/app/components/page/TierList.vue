@@ -179,12 +179,7 @@ await tierListFetch
         </SectionCard>
       </div>
 
-      <p
-        v-if="!hasRows"
-        class="text-sm text-muted"
-      >
-        No champions match these filters.
-      </p>
+      <ChampionListEmpty v-if="!hasRows" />
     </template>
   </div>
 </template>

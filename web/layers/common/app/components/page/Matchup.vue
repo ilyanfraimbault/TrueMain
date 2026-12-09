@@ -101,6 +101,7 @@ const isDraftReady = computed(() => playedChampionId.value !== null && playedPos
       :has-picks="hasContextPicks"
       :lane="recommendation?.lane ?? null"
       :lane-loading="isLoading"
+      :lane-failed="error != null && !isLoading"
       @update:played-position="playedPosition = $event"
       @update:ally="setAlly"
       @update:enemy="setEnemy"
@@ -124,6 +125,7 @@ const isDraftReady = computed(() => playedChampionId.value !== null && playedPos
     <FetchErrorAlert
       :error="error"
       title="Failed to load the recommendation"
+      :on-retry="retryDraft"
     />
 
     <StaleContentNotice
