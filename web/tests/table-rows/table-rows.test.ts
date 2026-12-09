@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { clickedRowLink, wantsNewTab } from '#common/utils/table-rows'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clickedRowLink, openClickedRow, wantsNewTab } from '#common/utils/table-rows'
 
 // The DOM `UTable` renders: header and body rows both carry `data-slot="tr"`;
 // each body row holds its destination link (`data-row-link`) and its own controls.
@@ -61,6 +61,46 @@ describe('clickedRowLink', () => {
   it('ignores the header', () => {
     const { th } = table()
     expect(clickedRowLink(click(th))).toBeNull()
+  })
+})
+
+describe('openClickedRow', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+  })
+
+  const fire = (target: Element, type: 'click' | 'auxclick', init: MouseEventInit = {}) => {
+    const event = new MouseEvent(type, { bubbles: true, ...init })
+    target.dispatchEvent(event)
+    openClickedRow(event)
+  }
+
+  it('navigates in place, or to a new tab on Ctrl and middle click', () => {
+    const navigate = vi.fn()
+    vi.stubGlobal('navigateTo', navigate)
+    const { rows } = table()
+
+    fire(rows[0]!.text, 'click')
+    fire(rows[1]!.text, 'click', { ctrlKey: true })
+    fire(rows[1]!.text, 'auxclick', { button: 1 })
+
+    expect(navigate.mock.calls).toEqual([
+      ['/champions/ahri', undefined],
+      ['/champions/zed', { open: { target: '_blank' } }],
+      ['/champions/zed', { open: { target: '_blank' } }],
+    ])
+  })
+
+  it('ignores a right-button auxclick and clicks that resolve no row', () => {
+    const navigate = vi.fn()
+    vi.stubGlobal('navigateTo', navigate)
+    const { th, rows } = table()
+
+    fire(rows[0]!.text, 'auxclick', { button: 2 })
+    fire(th, 'click')
+
+    expect(navigate).not.toHaveBeenCalled()
   })
 })
 
