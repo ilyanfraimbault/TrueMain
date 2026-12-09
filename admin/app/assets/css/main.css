@@ -68,6 +68,12 @@
  */
 [id^="dashboard-panel-"] > [class~="overflow-y-auto"] > * {
   flex-shrink: 0;
+  /*
+   * The body's `gap` is the one vertical rhythm between a page's blocks (#2728).
+   * A `mb-6` on a child stacked on it, and pages came out at 24, 48 or 56 px
+   * between blocks; this keeps a stray margin from bringing that back.
+   */
+  margin-block: 0;
 }
 
 /*

@@ -9,6 +9,6 @@ describe('configuration origin', () => {
 
   it('reads an origin it does not know as its own name, uncoloured', () => {
     expect(originMeta('computed')).toEqual({ label: 'computed', color: 'neutral' })
-    expect(originMeta('derived').color).toBe('warning')
+    expect(originMeta('derived').color).toBe('neutral')
   })
 })

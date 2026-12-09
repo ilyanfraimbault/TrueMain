@@ -161,6 +161,14 @@ so a horizontal chart's `yFormatter` is its index → label lookup, not its valu
 the same swap upstream does. Get it wrong and the tooltip prints a bucket label where a count belongs — which
 typechecks, renders, and is wrong. That case is pinned by a test.
 
+**Extended 2026-12-09 (#2728): a horizontal chart reads first-at-top.** `@unovis/ts` puts row 0 at the
+*bottom* of a horizontal chart's category axis, so every top-N (sorted largest first, as the tables beside them
+are) drew its leader last. The wrapper reverses the rows once for `Orientation.Horizontal`, and the index →
+label `yFormatter` with them; call sites keep passing their rows in reading order. The tooltip is unaffected:
+it reads the hovered row, never its index. `horizontalBarProps()` asks for three value ticks (a large range
+otherwise came out with a lone "0") and no longer adds the label width to the left padding, which the axis
+already reserves.
+
 ## The portal's charts are on the public site's design system, while its chrome is not (2026-09-03)
 
 The two apps already shared `nuxt-charts`; what had diverged was the layer above it, and the portal came out
@@ -442,6 +450,24 @@ collapse into one label.
   inside it, so neither a crosshair annotation nor a plot line can be added from a wrapper. The x-axis ticks
   carry their row index as d3 data, which pins the index scale exactly; without readable ticks nothing is drawn
   rather than a marker drawn in the wrong place.
+
+**Extended 2026-12-09 (#2728): labels are laid out from their widths.** A fixed 64 px gap and two alternating
+rows piled labels into an unreadable run on a 90-day chart. A label now reads only the distinctive part of the
+version (`rc.29` for `1.27.0-rc.29`, `1.27` for `1.27.0`), is measured as rendered (`text-xs`), and takes the
+first of three rows where it overlaps nothing (`layoutLabels`). Labels are placed from the right, so when the
+rows run out the oldest are hidden and the latest deploys keep theirs. A hidden label's rule keeps a hover dot
+whose title lists every deploy it collapses, full versions included. The rule uses the theme's
+`border-accented`, not a hard-coded zinc.
+
+## The dashboard panel body's gap is a page's only vertical rhythm (2026-12-09)
+
+**Decision.** The blocks of an admin page (the direct children of `UDashboardPanel`'s body) carry no vertical
+margin; the body's own `gap-4 sm:gap-6` spaces them. `main.css` sets `margin-block: 0` on those children, next
+to the `flex-shrink: 0` rule, so a stray `mb-6` cannot bring the stacking back (#2728).
+
+**Why.** Pages added `mb-6`/`mb-8`/`mt-6` on top of the gap, so the space between two blocks came out at 24, 48
+or 56 px depending on the page, and less fitted above the fold (Health's process list started near the bottom
+edge at 1440×900). Spacing *inside* a block (a heading over its grid) is the block's own business.
 
 ## The health verdict keeps refreshing in a background tab, once a minute (2026-10-26)
 
