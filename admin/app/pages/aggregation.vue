@@ -35,6 +35,15 @@ const FAMILY_META: Record<AggregationFamilyKey, { title: string, icon: string, h
     hint: 'Per-account champion play rates, main/OTP classification.',
   },
 }
+// A running run's duration is its elapsed time so far; the stored `durationMs` is
+// only written when the run finishes.
+function runDurationMs(run: AggregationRunReadModel | null | undefined): number | null | undefined {
+  if (run?.status === 'Running' && run.lastStartedAtUtc) {
+    return Math.max(0, Date.now() - Date.parse(run.lastStartedAtUtc))
+  }
+  return run?.durationMs
+}
+
 function familyMeta(key: AggregationFamilyKey) {
   return FAMILY_META[key] ?? { title: key, icon: 'i-lucide-combine', hint: '' }
 }
@@ -132,8 +141,7 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
             Pending synergy matches
           </p>
           <p
-            class="mt-1 text-2xl font-semibold tabular-nums"
-            :class="(backlog?.pendingSynergyMatches ?? 0) > 0 ? 'text-warning' : 'text-highlighted'"
+            class="mt-1 text-2xl font-semibold tabular-nums text-highlighted"
           >
             {{ formatNumber(backlog?.pendingSynergyMatches) }}
           </p>
@@ -146,8 +154,7 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
             Pending elo enrichment
           </p>
           <p
-            class="mt-1 text-2xl font-semibold tabular-nums"
-            :class="(backlog?.pendingEloBracketParticipants ?? 0) > 0 ? 'text-warning' : 'text-highlighted'"
+            class="mt-1 text-2xl font-semibold tabular-nums text-highlighted"
           >
             {{ formatNumber(backlog?.pendingEloBracketParticipants) }}
           </p>
@@ -224,11 +231,12 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
             <dd class="text-right tabular-nums text-highlighted" :title="formatDateTime(family.lastRun?.lastSuccessAtUtc)">
               {{ formatTimeAgo(family.lastRun?.lastSuccessAtUtc) }}
             </dd>
+            <!-- An unfinished run has no duration yet (#2727): it read "0ms". -->
             <dt class="text-muted">
-              Duration
+              {{ family.lastRun?.status === 'Running' ? 'Running for' : 'Duration' }}
             </dt>
             <dd class="text-right tabular-nums text-highlighted">
-              {{ formatElapsed(family.lastRun?.durationMs) }}
+              {{ formatElapsed(runDurationMs(family.lastRun)) }}
             </dd>
           </dl>
 

@@ -30,7 +30,7 @@ const buildLabel = formatBuildLabel({ env: appEnv, version: appVersion })
   >
     <template #left>
       <p class="font-mono text-xs text-dimmed">
-        TrueMain · {{ year }}
+        TrueMain · truemain.lol · {{ year }}
         <!-- Deliberately quiet: this is a build stamp for us, not copy for the
              reader. Absent entirely in dev, and on preprod it is the one thing
              on the page that says which build you are looking at. -->

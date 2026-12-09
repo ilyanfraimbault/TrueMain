@@ -56,6 +56,12 @@ Part of the [decision log](../decisions.md). Format: **Decision** — why — `s
   as unknown rather than green precisely so a fresh environment doesn't report ten processes as healthy;
   `Abandoned` (the run's host died mid-flight, outcome unknown) is a different claim from "it ran and failed"
   and is coloured accordingly.
+  **A process whose latest run is `Running` after a failure streak is amber** (#2727): the run, its heartbeat
+  live (a stale one already reads `Abandoned`, #2474), is not a failure yet, but the process has not
+  succeeded since the streak began. The tile names it and its streak ("ChampionPatternAggregation has failed
+  2 runs in a row; its current run started 6.0 h ago"). It ranks below a broken latest run (red) and above a
+  missing one (unknown). A `Running` run is not judged on how long it has run: there is no per-process
+  expected duration to compare it to, for the same reason the success age is not judged.
 
 ## A chart's mark is chosen by what the series measures: flows are bars, stocks are lines (2026-08-25)
 
@@ -205,6 +211,15 @@ and blue on the other. `info` wins: `primary` is this portal's "this succeeded" 
 has not succeeded yet. Colour *and* icon now live together in `PROCESS_STATUS_META`, the way
 `DETECTOR_STATUS_META` already did — and the chain view's `notRun` is an adapter onto the cockpit's
 `Missing`, because "there is no run to report" is one claim, not two.
+
+**A headline names each severity in its label's word** (#2727). Red is "failing", amber "needs attention",
+the labels `DETECTOR_STATUS_META` prints — the server's sentences use them too, counted apart: "1 signal of
+4 is failing, 2 need attention", "3 checks need attention". The cockpit used to count amber as failing, so
+an amber verdict read "2 signals of 4 are failing" under a "Needs attention" label. A status is also never
+stated by colour alone: the cockpit's tiles and the sidebar's Health badge carry the status icon (unknown
+included, so it never vanishes) and the label as text a screen reader announces. A figure the server does
+not judge carries no status colour either — no client-side "> 0 is red/amber" on the Riot error rate, the
+429 share or the aggregation backlogs.
 
 **A duration is humanised in exactly one place, and it counts days.** `formatDuration` stopped at hours
 while `formatGapMagnitude` had a private ladder that reached days, so a three-day span read `72h` on
