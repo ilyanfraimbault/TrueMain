@@ -8732,6 +8732,15 @@ export interface components {
             winRate: number;
             /**
              * Format: double
+             * @description The win rate pulled toward its lane's overall win rate in proportion to how
+             *     few games it rests on, `(wins + K * prior) / (games + K)`: the very value
+             *     the tier calculator scores the tier with. The directory orders its win-rate
+             *     column and colours the cell on it (#2724), so a thin sample neither tops the
+             *     column nor takes the decisive colour; the raw win rate stays the figure shown.
+             */
+            shrunkWinRate: number;
+            /**
+             * Format: double
              * @description Share of TrueMain games on this position taken by this champion —
              *     a main-population pickrate, derived from the same
              *     `champion_aggregate_scopes` rows as int ChampionSummaryReadModel.Games /

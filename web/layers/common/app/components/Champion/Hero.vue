@@ -3,7 +3,7 @@ import { formatCount } from '#shared/utils/counts'
 import { formatPointDelta } from '#shared/utils/deltas'
 import { championDisplayName } from '#shared/utils/champion-name'
 import type { ChampionTrendPoint } from '#shared/contract/api'
-import { formatPercentage, formatPercentageOrDash } from '#shared/utils/ddragon'
+import { formatPercentage, formatPercentageAdaptive, formatPercentageOrDash } from '#shared/utils/ddragon'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 
 /**
@@ -95,7 +95,7 @@ const tiles = computed(() => {
   const before = previous.value
   return [
     { label: 'Win rate', value: now ? formatPercentage(now.winRate) : '—', delta: move(now?.winRate, before?.winRate, true) },
-    { label: 'Pick rate', value: now ? formatPercentage(now.pickRate) : '—', delta: move(now?.pickRate, before?.pickRate, true) },
+    { label: 'Pick rate', value: now ? formatPercentageAdaptive(now.pickRate) : '—', delta: move(now?.pickRate, before?.pickRate, true) },
     { label: 'Ban rate', value: formatPercentageOrDash(now?.banRate), delta: move(now?.banRate, before?.banRate, null) },
     { label: 'Games', value: now ? formatCount(now.games) : '—', delta: null },
   ]

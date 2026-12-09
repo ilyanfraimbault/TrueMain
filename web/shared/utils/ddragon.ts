@@ -18,10 +18,17 @@ export function formatPercentage(value: number, digits = 0): string {
  * tail is meaningful — the item tooltip's slot popularity, where a 0.4% item is
  * a real, if fringe, choice.
  *
- * `digits` is the precision above the threshold; below it, `digits + 1`.
+ * `digits` is the precision above the threshold; below it, `digits + 1`. A
+ * non-zero value that still rounds to zero at that precision prints as below its
+ * smallest step (`<0.1%`), never as `0.0%` (#2724: the directory's pick rate).
  */
 export function formatPercentageAdaptive(value: number, digits = 0): string {
-  return value * 100 >= 1 ? formatPercentage(value, digits) : formatPercentage(value, digits + 1)
+  if (value * 100 >= 1) return formatPercentage(value, digits)
+
+  const fine = digits + 1
+  const step = 10 ** -fine
+  if (value > 0 && value * 100 < step / 2) return `<${step.toFixed(fine)}%`
+  return formatPercentage(value, fine)
 }
 
 /**
