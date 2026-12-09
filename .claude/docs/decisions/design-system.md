@@ -491,6 +491,12 @@ site and the desktop app alike — #1106.**
   the licence texts ship beside the files.
 - **Updating a family** means replacing the files by hand (fetch Google's CSS with a modern user agent for
   the variable WOFF2 per subset); nothing refreshes them on its own, which is the point.
+- **The admin reads the same files (2026-12-09, #2731).** The portal had been left on the system font. It
+  now loads `web/layers/common/fonts.ts` in its own `nuxt.config.ts` (the same provider config, every
+  remote provider off) and serves `web/layers/common/public/fonts/` at `/fonts` through
+  `nitro.publicAssets`; `admin/Dockerfile` copies both from its second build context, as it does the nitro
+  layer. One copy of the files, no extra layer: the admin reads the site's tree the way it already reads
+  `web/layers/nitro` and `web/shared` (2026-10-19 sharing decision), not by duplicating it.
 
 ## The UI refresh: every page in the dashboard's language, Nuxt UI only (2026-10-07)
 
