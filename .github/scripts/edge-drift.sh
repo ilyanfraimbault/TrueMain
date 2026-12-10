@@ -16,6 +16,8 @@
 #   COMPOSE_FILE       the compose file the project should hold
 #   PROJECTS_JSON      override the project list response, for tests
 #   CONTENT_JSON       override the project content response, for tests
+#   RETRY_DELAYS       seconds to wait before each retry of a read the API did
+#                      not answer with a 200 (default "10 20 30", i.e. 4 tries)
 #
 # Prints the reason, and writes deploy=true|false to $GITHUB_OUTPUT when set.
 set -euo pipefail
@@ -25,24 +27,47 @@ set -euo pipefail
 
 API_ROOT="${API_ROOT:-https://developers.hostinger.com/api/vps/v1}"
 
-# GET a path of the Docker Manager API. A transport or HTTP failure is fatal:
-# "the API did not answer" must never read as "the edge is missing", which
-# would recreate Caddy for nothing.
-api_get() {
+RETRY_DELAYS="${RETRY_DELAYS-10 20 30}"
+read -r -a retry_delays <<< "$RETRY_DELAYS"
+
+# One GET of a path of the Docker Manager API. Prints the body on a 200; on
+# anything else prints why to stderr and fails.
+api_get_once() {
   local body status
   body="$(curl -sS --max-time 30 -w '\n%{http_code}' \
     -H "Authorization: Bearer ${HOSTINGER_API_KEY:?HOSTINGER_API_KEY is required}" \
     -H 'Accept: application/json' \
-    "${API_ROOT}/virtual-machines/${VM_ID:?VM_ID is required}/docker$1")" || return 1
+    "${API_ROOT}/virtual-machines/${VM_ID:?VM_ID is required}/docker$1")" || {
+    echo "no answer from the Hostinger API for docker$1" >&2
+    return 1
+  }
 
   status="$(printf '%s' "$body" | tail -n1)"
   body="$(printf '%s' "$body" | sed '$d')"
   if [ "$status" != "200" ]; then
-    echo "::error::the Hostinger API answered ${status} for docker$1" >&2
-    printf '%s\n' "$body" >&2
+    echo "the Hostinger API answered ${status} for docker$1: ${body}" >&2
     return 1
   fi
   printf '%s' "$body"
+}
+
+# GET with retries on RETRY_DELAYS. When every try fails it is fatal: "the API
+# did not answer" must never read as "the edge is missing", which would
+# recreate Caddy for nothing, and it is reported as an outage, not as drift.
+api_get() {
+  local try started=$SECONDS
+  for (( try = 0; ; try++ )); do
+    if api_get_once "$1"; then
+      return 0
+    fi
+    [ "$try" -lt "${#retry_delays[@]}" ] || break
+    echo "Read $(( try + 1 )) of docker$1 failed, retrying in ${retry_delays[$try]}s" >&2
+    sleep "${retry_delays[$try]}"
+  done
+  local message="the Hostinger API is unavailable: docker$1 failed $(( try + 1 )) reads over $(( SECONDS - started ))s, so the state of ${PROJECT_NAME} is unknown and nothing was deployed. This is an API outage, not edge drift: rerun the job once the API answers."
+  echo "::error::${message}" >&2
+  echo "Edge ${PROJECT_NAME}: ${message}" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  return 1
 }
 
 decide() {

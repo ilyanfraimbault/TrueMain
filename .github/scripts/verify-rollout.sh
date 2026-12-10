@@ -43,14 +43,16 @@ fetch_projects() {
   body="$(curl -sS --max-time 30 -w '\n%{http_code}' \
     -H "Authorization: Bearer ${HOSTINGER_API_KEY:?HOSTINGER_API_KEY is required}" \
     -H 'Accept: application/json' \
-    "${API_ROOT}/virtual-machines/${VM_ID:?VM_ID is required}/docker")" || return 1
+    "${API_ROOT}/virtual-machines/${VM_ID:?VM_ID is required}/docker")" || {
+    echo "no answer from the Hostinger API when asked what ${PROJECT_NAME} is running" >&2
+    return 1
+  }
 
   status="$(printf '%s' "$body" | tail -n1)"
   body="$(printf '%s' "$body" | sed '$d')"
 
   if [ "$status" != "200" ]; then
-    echo "::error::the Hostinger API answered ${status} when asked what ${PROJECT_NAME} is running" >&2
-    printf '%s\n' "$body" >&2
+    echo "the Hostinger API answered ${status} when asked what ${PROJECT_NAME} is running: ${body}" >&2
     return 1
   fi
   printf '%s' "$body"
@@ -105,21 +107,44 @@ inspect() {
   return 0
 }
 
+# The whole window went by without the API answering at the end of it: the
+# deploy may well have rolled, nothing here can tell. Says so instead of
+# reporting a failed rollout, and still fails, since an unverified deploy is
+# not a verified one. $1 is the last state read, if any.
+report_outage() {
+  local down=$(( $(date +%s) - outage_started )) message
+  message="the Hostinger API has been unavailable for ${down}s (${failed_reads} read(s) in a row failed), so the state of ${PROJECT_NAME} is unknown: this is an API outage, not a failed rollout. Check the host, or rerun the job once the API answers."
+  echo "::error::${message}"
+  if [ -n "$1" ]; then
+    echo "Last state read before the outage began, ${down}s ago:"
+    printf '  %s\n' "$1"
+  else
+    echo "The API did not answer once since the redeploy."
+  fi
+  echo "Rollout of ${PROJECT_NAME} unverified: ${message}" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
 deadline=$(( $(date +%s) + TIMEOUT_SECONDS ))
 attempt=0
+failed_reads=0
+outage_started=0
+last_problems=""
 
 while :; do
   attempt=$(( attempt + 1 ))
 
   if ! projects="$(fetch_projects)"; then
+    [ "$failed_reads" -gt 0 ] || outage_started="$(date +%s)"
+    failed_reads=$(( failed_reads + 1 ))
     if [ "$(date +%s)" -ge "$deadline" ]; then
-      echo "::error::could not read the state of ${PROJECT_NAME} from the Hostinger API"
+      report_outage "$last_problems"
       exit 1
     fi
     echo "Attempt ${attempt}: the API did not answer, retrying in ${POLL_SECONDS}s"
     sleep "$POLL_SECONDS"
     continue
   fi
+  failed_reads=0
 
   listing="$(containers_of_project "$projects")"
   if [ -z "$listing" ]; then
@@ -133,6 +158,7 @@ while :; do
     printf '%s\n' "$listing"
     exit 0
   fi
+  last_problems="$problems"
 
   if [ "$(date +%s)" -ge "$deadline" ]; then
     echo "::error::${PROJECT_NAME} is not running ${EXPECTED_TAG} after ${TIMEOUT_SECONDS}s; the rollout did not take effect"
