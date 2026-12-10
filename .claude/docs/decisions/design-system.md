@@ -559,3 +559,15 @@ read as modern and the other pages of both apps did not. Option A was chosen ove
   explanation in its tooltip, cut to the fact itself (`Only 14 games on record`, `Last measured on 1 Aug, games
   since aged out`) — the advisory tails ("treat it as a rough signal…") are gone. The triangle stays where it
   heads a message of its own: alerts, toasts, error pages.
+- **On a phone, a row keeps what the page is read for** (2026-12-10, #2725). The UI audit of 2026-12-07 found
+  shared rows keeping their desktop shape at 390 px: the banner's share actions left a Riot ID one letter wide, the
+  champion page stacked four lines of controls before the champion's name, the scoreboard cut ten names to a letter.
+  Under `sm`, `PageHero`'s actions take their own line under the identity (Copy link icon-only), and the profile's
+  Riot ID wraps, at the tag first, rather than truncate — a shared profile has to say whose it is. The champion
+  page's row keeps the lanes and the rank and folds patch, population and opponent into a **Filters** `UDrawer`
+  whose trigger names a pinned opponent (`Filters · vs Fiora`), so a matchup scope is never hidden. The directory
+  and tier list rows fill the width line by line; from `md` they are the same single row the directory decision
+  requires. The scoreboard line sizes off its own width (`@container`, as the match row since #967), giving the
+  name a 5.5rem floor and bringing spells and runes, CS and KP, damage, then items back as it widens — the games
+  drawer and the app's narrow window get the same tiers. Page rows from `sm` up are unchanged; a scoreboard
+  narrower than 40rem drops its items column rather than the names.
