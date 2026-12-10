@@ -17,8 +17,14 @@ const props = withDefaults(defineProps<{
   label: string
   /** Full name of the column, for the button's accessible label (`WR` → `win rate`). */
   title?: string
+  /**
+   * The column's definition, behind an info button beside the label (#2726). It
+   * replaces the native `title`, which a touch or keyboard reader never saw; the
+   * `hint` slot takes richer content, `hint` staying its screen-reader text.
+   */
+  hint?: string
   align?: 'start' | 'center' | 'end'
-}>(), { title: undefined, align: 'start' })
+}>(), { title: undefined, hint: undefined, align: 'start' })
 
 const emit = defineEmits<{ sort: [] }>()
 
@@ -34,14 +40,14 @@ const JUSTIFY = { start: 'justify-start', center: 'justify-center', end: 'justif
 </script>
 
 <template>
-  <div class="flex" :class="JUSTIFY[align]">
+  <div class="flex items-center gap-0.5" :class="JUSTIFY[align]">
     <UButton
       color="neutral"
       variant="ghost"
       size="xs"
       :trailing-icon="icon"
       :aria-label="`Sort by ${title ?? label}`"
-      :title="title"
+      :title="hint ? undefined : title"
       class="-mx-1 gap-0.5 px-1 py-1 text-[10px] font-medium uppercase leading-[1.2] tracking-[0.12em]"
       :class="sorted ? 'text-highlighted' : 'text-dimmed hover:text-default'"
       :ui="{ trailingIcon: sorted ? 'size-3' : 'hidden size-3 opacity-50 @xl:inline-flex' }"
@@ -49,5 +55,10 @@ const JUSTIFY = { start: 'justify-start', center: 'justify-center', end: 'justif
     >
       {{ label }}
     </UButton>
+    <InfoHint v-if="hint" :subject="title ?? label" :text="hint">
+      <slot name="hint">
+        {{ hint }}
+      </slot>
+    </InfoHint>
   </div>
 </template>

@@ -4,8 +4,9 @@
  * (team headers, the selected player's chip) and the matchup spread's strip,
  * losses on its left and wins on its right. These name *which side won*, not a
  * measurement: a stat that is good or bad reads on the `--color-data-*` axis
- * (`rate-tone.ts`) instead. Class strings are written out in full so Tailwind's
- * static scan generates them.
+ * (`rate-tone.ts`) instead. The hues are the `--color-result-win` / `--color-result-loss`
+ * tokens of `theme.css` (#2730), never raw Tailwind colours. Class strings are written
+ * out in full so Tailwind's static scan generates them.
  */
 export interface ResultTone {
   /** Long label: the row and the team headers. */
@@ -25,19 +26,19 @@ export interface ResultTone {
 const WIN: ResultTone = {
   label: 'Victory',
   short: 'Win',
-  text: 'text-sky-400',
-  edge: 'bg-sky-400',
-  wash: 'from-sky-500/12',
-  chip: 'bg-sky-500/15 text-sky-400',
+  text: 'text-result-win',
+  edge: 'bg-result-win',
+  wash: 'from-result-win/12',
+  chip: 'bg-result-win/15 text-result-win',
 }
 
 const LOSS: ResultTone = {
   label: 'Defeat',
   short: 'Loss',
-  text: 'text-red-400',
-  edge: 'bg-red-400',
-  wash: 'from-red-500/12',
-  chip: 'bg-red-500/15 text-red-400',
+  text: 'text-result-loss',
+  edge: 'bg-result-loss',
+  wash: 'from-result-loss/12',
+  chip: 'bg-result-loss/15 text-result-loss',
 }
 
 export function resultTone(win: boolean): ResultTone {
@@ -48,4 +49,4 @@ export function resultTone(win: boolean): ResultTone {
  * Loss-to-win wash across a strip read left to right (the matchup spread): the
  * same red and blue as a row's wash, fading through nothing at the centre.
  */
-export const RESULT_SPREAD_WASH = 'bg-linear-to-r from-red-500/12 via-transparent to-sky-500/12'
+export const RESULT_SPREAD_WASH = 'bg-linear-to-r from-result-loss/12 via-transparent to-result-win/12'

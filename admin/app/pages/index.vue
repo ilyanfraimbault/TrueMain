@@ -77,14 +77,12 @@ async function refreshAll() {
         v-if="error"
         :error="error"
         title="Failed to load overview stats"
-        class="mb-6"
       />
 
       <HealthVerdictStrip
         :health="health"
         :pending="healthPending"
         :failed="!!healthError"
-        class="mb-6"
       />
 
       <OverviewMatchesOverTime />
@@ -94,7 +92,7 @@ async function refreshAll() {
 
       <OverviewStatCards :stats="stats" :pending="pending" />
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mt-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <OverviewCandidatePipeline :stats="stats" :pending="pending" />
         <OverviewTopChampions />
       </div>

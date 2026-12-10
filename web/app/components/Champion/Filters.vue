@@ -13,7 +13,12 @@ import type { ChampionStaticListItem } from '~~/shared/types/static-data'
 // and rendered the population toggle on the player-scoped champion page — which
 // passes no such prop, and where the question has no meaning. The elo select
 // beside it never had the bug because String props are not cast.
-withDefaults(defineProps<{
+//
+// On a phone the global page's row would stack four lines of controls before
+// the champion's name (#2725): there the lanes and the rank stay in view and
+// the population, patch and opponent move into a "Filters" drawer. The player
+// page has only the patch beside its lanes, so it keeps the row as is.
+const props = withDefaults(defineProps<{
   selectedPatch: string
   selectedPosition: ChampionPosition | null
   patchOptions: Array<{ label: string, value: string }>
@@ -46,55 +51,74 @@ const emit = defineEmits<{
   'update:opponentChampionId': [value: number | null]
 }>()
 
-function onPatchChange(value: unknown) {
-  if (typeof value !== 'string' || !value) return
-  emit('update:patch', value)
-}
+const collapsible = computed(() => props.opponentOptions !== undefined || props.truemainsOnly !== undefined)
+const drawerOpen = ref(false)
+
+// A pinned opponent rescopes every section below, so the drawer's trigger
+// names it rather than hiding it behind a generic label.
+const triggerLabel = computed(() => {
+  const opponent = props.selectedOpponentId
+    ? props.opponentOptions?.find(champion => champion.championId === props.selectedOpponentId)
+    : undefined
+  return opponent ? `Filters · vs ${opponent.name}` : 'Filters'
+})
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
+  <div
+    class="flex flex-wrap items-center gap-2"
+    :class="{ 'max-sm:w-full': collapsible }"
+  >
     <RolePicker
+      :class="{ 'max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center': collapsible }"
       :position="selectedPosition"
       :hide-all="!allPositions"
       @update:position="value => emit('update:position', value)"
     />
     <ChampionEloFilter
       v-if="selectedEloBracket !== undefined"
+      class="max-sm:min-w-0 max-sm:flex-1"
       :model-value="selectedEloBracket"
       @update:model-value="value => emit('update:eloBracket', value)"
     />
-    <!-- Beside the rank select because the two answer the same question — which
-         games am I looking at — and a reader who narrows one usually wants the
-         other in view. -->
-    <ChampionTruemainToggle
-      v-if="truemainsOnly !== undefined"
-      :model-value="truemainsOnly"
-      :disabled="Boolean(selectedOpponentId)"
-      disabled-reason="Matchups are aggregated from truemains only, so this stays on while an opponent is pinned."
-      @update:model-value="value => emit('update:truemainsOnly', value)"
-    />
-    <USelect
-      :model-value="selectedPatch"
-      :items="patchOptions"
-      placeholder="Patch"
-      class="w-28"
-      @update:model-value="onPatchChange"
-    />
-    <!-- The matchup sits with the other filters because it scopes the same
-         sections they do: pick an opponent and every build below is recomputed
-         from the games where the two actually met. -->
-    <div v-if="opponentOptions" class="flex items-center gap-1.5">
-      <span class="text-xs text-dimmed">vs</span>
-      <!-- The picker owns its own clear affordance; a second one beside it would
-           be two crosses for one action. -->
-      <ChampionPicker
-        :champions="opponentOptions"
-        :champion-id="selectedOpponentId ?? null"
-        placeholder="Any opponent"
-        trigger-class="w-44"
-        @update:champion-id="value => emit('update:opponentChampionId', value)"
+    <div :class="collapsible ? 'hidden sm:contents' : 'contents'">
+      <ChampionFiltersSecondary
+        :selected-patch="selectedPatch"
+        :patch-options="patchOptions"
+        :opponent-options="opponentOptions"
+        :selected-opponent-id="selectedOpponentId"
+        :truemains-only="truemainsOnly"
+        @update:patch="value => emit('update:patch', value)"
+        @update:truemains-only="value => emit('update:truemainsOnly', value)"
+        @update:opponent-champion-id="value => emit('update:opponentChampionId', value)"
       />
     </div>
+    <UDrawer
+      v-if="collapsible"
+      v-model:open="drawerOpen"
+      title="Filters"
+      description="Which games the page is folded from."
+    >
+      <UButton
+        icon="i-lucide-sliders-horizontal"
+        :label="triggerLabel"
+        color="neutral"
+        variant="outline"
+        class="sm:hidden"
+      />
+      <template #body>
+        <ChampionFiltersSecondary
+          stacked
+          :selected-patch="selectedPatch"
+          :patch-options="patchOptions"
+          :opponent-options="opponentOptions"
+          :selected-opponent-id="selectedOpponentId"
+          :truemains-only="truemainsOnly"
+          @update:patch="value => emit('update:patch', value)"
+          @update:truemains-only="value => emit('update:truemainsOnly', value)"
+          @update:opponent-champion-id="value => emit('update:opponentChampionId', value)"
+        />
+      </template>
+    </UDrawer>
   </div>
 </template>

@@ -18,7 +18,11 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
 const props = defineProps<{
   topRows: ChampionOverviewRowReadModel[]
   championsById: Map<number, ChampionStaticListItem>
+  /** The overview fetch failed: an alert with Retry, never the empty state (#2723). */
+  error?: unknown
 }>()
+
+defineEmits<{ retry: [] }>()
 
 const { pathFor } = useChampionSlugs()
 
@@ -26,13 +30,16 @@ const { pathFor } = useChampionSlugs()
 const maxPickRate = computed(() => Math.max(...props.topRows.map(row => row.pickRate), 0) || 1)
 
 const rows = computed(() =>
-  props.topRows.map((row) => {
+  props.topRows.map((row, index) => {
     const champ = props.championsById.get(row.championId)
+    const name = championDisplayName(row.championId, champ)
+    const positionOption = POSITION_BY_VALUE.get(row.position)
     return {
       ...row,
-      name: championDisplayName(row.championId, champ),
+      name,
       iconUrl: champ?.iconUrl ?? '',
-      positionOption: POSITION_BY_VALUE.get(row.position),
+      positionOption,
+      label: tierlistTeaserRowLabel({ place: index + 1, name, lane: positionOption?.label, tier: row.tier, winRate: row.winRate, pickRate: row.pickRate }),
     }
   }),
 )
@@ -51,7 +58,7 @@ const rows = computed(() =>
         Most played and banned
       </h3>
       <UButton
-        to="/champions"
+        to="/champions/tierlist"
         color="primary"
         variant="link"
         size="xs"
@@ -61,7 +68,20 @@ const rows = computed(() =>
     </header>
 
     <div class="surface surface-blur flex flex-1 flex-col rounded-2xl py-1.5">
-      <template v-if="rows.length > 0">
+      <!-- An outage is not an empty patch: the alert takes the empty state's
+           place so a failed fetch never reads as "no stats yet" (#2723). -->
+      <div
+        v-if="error != null"
+        class="px-3 py-1.5"
+      >
+        <FetchErrorAlert
+          :error="error"
+          title="Failed to load the tier list"
+          :on-retry="() => $emit('retry')"
+        />
+      </div>
+
+      <template v-else-if="rows.length > 0">
         <!-- Column heads, on the same grid as the rows below. -->
         <div
           class="grid grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem] items-center gap-3 px-4 py-2 sm:grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem_7rem]"
@@ -82,6 +102,7 @@ const rows = computed(() =>
           >
             <NuxtLink
               :to="{ path: pathFor(row.championId), query: { position: row.position } }"
+              :aria-label="row.label"
               class="grid flex-1 grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem] items-center gap-3 px-4 py-2 transition-colors hover:bg-accented focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem_7rem]"
             >
               <span class="text-sm tabular-nums text-dimmed">{{ index + 1 }}</span>

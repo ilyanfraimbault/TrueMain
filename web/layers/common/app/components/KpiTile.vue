@@ -35,14 +35,14 @@ const tone = computed(() => {
   <div class="flex min-w-0 flex-col gap-1.5 rounded-lg bg-ink-950/55 px-3 pb-2 pt-2.5 ring-1 ring-white/5 backdrop-blur-md">
     <div class="flex min-w-0 items-center justify-between gap-2">
       <span class="stat-label truncate">{{ label }}</span>
-      <UTooltip
+      <TapTooltip
         v-if="reference && !loading"
         :text="reference.hint"
-        :delay-duration="150"
       >
         <span
-          class="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums text-muted"
+          class="inline-flex shrink-0 items-center gap-1 rounded-sm text-[11px] font-medium tabular-nums text-muted outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
           data-testid="kpi-reference"
+          tabindex="0"
           :aria-label="reference.hint"
         >
           <RankIcon
@@ -51,7 +51,7 @@ const tone = computed(() => {
           />
           {{ reference.text }}
         </span>
-      </UTooltip>
+      </TapTooltip>
     </div>
     <USkeleton
       v-if="loading"
@@ -62,13 +62,16 @@ const tone = computed(() => {
       class="flex items-baseline justify-between gap-2"
     >
       <span class="stat-value text-xl leading-none">{{ value }}</span>
-      <UTooltip
+      <TapTooltip
         v-if="delta"
         :text="hint"
         :disabled="!hint"
-        :delay-duration="150"
       >
-        <span class="inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-default">
+        <span
+          class="inline-flex items-center gap-1 rounded-sm text-xs font-semibold tabular-nums text-default outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          :tabindex="hint ? 0 : undefined"
+          :aria-label="hint ? `${delta.text}, ${hint}` : undefined"
+        >
           <UIcon
             :name="delta.direction === 'up' ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"
             class="size-3.5"
@@ -76,7 +79,7 @@ const tone = computed(() => {
           />
           {{ delta.text }}
         </span>
-      </UTooltip>
+      </TapTooltip>
     </div>
     <KpiSparkline
       v-if="series"

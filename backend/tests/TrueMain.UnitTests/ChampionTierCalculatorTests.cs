@@ -96,6 +96,23 @@ public sealed class ChampionTierCalculatorTests
     }
 
     [Fact]
+    public void Evaluate_ReturnsTheShrunkWinRateItScoredWith()
+    {
+        // Two rows, 300 games in all at 150 wins: the prior is exactly 0.5, so with
+        // K = 100 a 20-game 15-win row lands at (15 + 50) / 120 and a 280-game
+        // 135-win row at (135 + 50) / 380 — the value the directory sorts on (#2724).
+        var results = ChampionTierCalculator.Evaluate(
+            [
+                new ChampionTierCalculator.TierInput(Lane, Games: 20, Wins: 15, PickRate: 0.01, BanRate: 0.01),
+                new ChampionTierCalculator.TierInput(Lane, Games: 280, Wins: 135, PickRate: 0.09, BanRate: 0.10),
+            ],
+            DefaultOptions());
+
+        results[0].ShrunkWinRate.Should().BeApproximately(65.0 / 120, 1e-9);
+        results[1].ShrunkWinRate.Should().BeApproximately(185.0 / 380, 1e-9);
+    }
+
+    [Fact]
     public void PickRateOutweighsWinRate()
     {
         // Ban rate held equal between the two rows so it contributes identically

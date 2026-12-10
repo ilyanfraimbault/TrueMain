@@ -54,11 +54,15 @@ const yDomain = computed<[number, number] | undefined>(() => {
 // told the opposite of what the threshold means. Outside the band the label is
 // the answer and the curve carries the magnitude, so the percentage is dropped
 // there too.
+//
+// Both labels are a neutral badge (#2730): scaling early or late is a play
+// pattern, not a better or worse champion, so neither earns the data axis'
+// rose gold nor a warning hue.
 const SCALING_THRESHOLD = 0.03
-const verdict = computed<{ label: string, tone: string } | null>(() => {
+const verdict = computed<{ label: string } | null>(() => {
   if (props.scalingIndex === null) return null
-  if (props.scalingIndex >= SCALING_THRESHOLD) return { label: 'Scales late', tone: 'text-primary' }
-  if (props.scalingIndex <= -SCALING_THRESHOLD) return { label: 'Early game', tone: 'text-warning' }
+  if (props.scalingIndex >= SCALING_THRESHOLD) return { label: 'Scales late' }
+  if (props.scalingIndex <= -SCALING_THRESHOLD) return { label: 'Early game' }
   return null
 })
 
@@ -80,7 +84,9 @@ const winRateFormatter = (value: number): string => formatPercentage(value, 0)
     title="Scaling"
   >
     <template v-if="verdict" #actions>
-      <span class="text-xs font-medium" :class="verdict.tone">{{ verdict.label }}</span>
+      <UBadge color="neutral" variant="soft" size="sm">
+        {{ verdict.label }}
+      </UBadge>
     </template>
 
     <USkeleton

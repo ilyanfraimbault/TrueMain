@@ -222,7 +222,7 @@ const mainsLabelFormatter = computed(() =>
       />
 
       <!-- Charts -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <UCard :ui="{ root: 'overflow-visible' }">
           <template #header>
             <PanelTitle variant="label" :title="`Top ${TOP_N} by games`" />

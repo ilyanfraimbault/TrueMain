@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="TItem extends Record<string, unknown>">
 import { Orientation } from '@unovis/ts'
-import { nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
 import type { BulletLegendItemInterface } from 'vue-chrts/types'
 // Imports below are explicit rather than auto-imported: this component is
 // mounted directly by the unit tests, which run outside Nuxt and resolve
@@ -50,7 +50,7 @@ import DeployMarkers from './DeployMarkers.vue'
 // land on the wrapping div.
 defineOptions({ inheritAttrs: false })
 
-defineProps<{
+const props = defineProps<{
   // `data`, `height` and `yAxis` are declared rather than left to `$attrs`
   // because <NcBarChart> requires them: a fall-through attr does not satisfy a
   // required prop at the type level, so the build fails without them.
@@ -77,6 +77,22 @@ defineProps<{
   /** Deploy markers (#2297), by row index, on a vertical time chart; see `DeployMarkers`. */
   markers?: readonly ChartMarker[]
 }>()
+
+// A horizontal chart reads first-at-top (#2728). Call sites hand their top-N in reading
+// order, largest first, but @unovis/ts puts index 0 at the BOTTOM of a horizontal chart's
+// category axis, so every top-N drew its leader last. The rows are reversed once here, and
+// the index -> label lookup with them, so no call site has to know. The tooltip is
+// unaffected: it reads the hovered row itself, never its index.
+const horizontal = computed(() => props.orientation === Orientation.Horizontal)
+const plottedData = computed(() => horizontal.value ? [...props.data].reverse() : props.data)
+const plottedYFormatter = computed(() => {
+  const format = props.yFormatter
+  if (!horizontal.value || !format) {
+    return format
+  }
+  const last = props.data.length - 1
+  return (tick: number | Date) => format(last - Number(tick))
+})
 
 // See (2) above. The capture phase is required, not a preference: the upstream
 // handler calls `stopPropagation()` as soon as a trigger matches, so a listener
@@ -198,13 +214,13 @@ function copySlotIntoTooltip() {
   >
     <NcBarChart
       v-bind="$attrs"
-      :data="data"
+      :data="plottedData"
       :height="height"
       :y-axis="yAxis"
       :categories="categories"
       :orientation="orientation"
       :x-formatter="xFormatter"
-      :y-formatter="yFormatter"
+      :y-formatter="plottedYFormatter"
       :tooltip-title-formatter="tooltipTitleFormatter"
     >
       <template #tooltip="{ values }">

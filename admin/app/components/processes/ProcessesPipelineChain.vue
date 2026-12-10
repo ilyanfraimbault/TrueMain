@@ -55,8 +55,6 @@ defineEmits<{
       <div
         v-for="lane in lanes"
         :key="lane.branch.id"
-        class="relative border-l-2 pl-4"
-        :class="laneRailClass(lane.branch.outcome)"
       >
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
           <UTooltip :text="lane.branch.description" :ui="PROCESS_TOOLTIP_UI">

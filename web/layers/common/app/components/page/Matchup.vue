@@ -79,6 +79,16 @@ const { isLoading, error, staleError, recommendation, shownDraftRequest, retryDr
 const gamesDrawerOpen = ref(false)
 
 const isDraftReady = computed(() => playedChampionId.value !== null && playedPosition.value !== null)
+
+// The three picks the tool needs, in the board's order, each checked once made
+// (#2726). The empty page used to be ten blank cards with nothing saying what
+// they lead to; the cards themselves stay wordless (#1067, #1071).
+const steps = computed(() => [
+  { label: 'Choose your role', done: playedPosition.value !== null },
+  { label: 'Pick your champion', done: playedChampionId.value !== null },
+  { label: 'Pick your lane opponent', done: opponentChampionId.value !== null },
+])
+const stepsLeft = computed(() => steps.value.some(step => !step.done))
 </script>
 
 <template>
@@ -86,6 +96,7 @@ const isDraftReady = computed(() => playedChampionId.value !== null && playedPos
     <PageHeader
       eyebrow="Draft tools"
       title="Matchup"
+      description="Pick your champion and your lane opponent: the recommended build rebuilds live from real games of that exact matchup, refined by the rest of the draft."
     />
 
     <FetchErrorAlert
@@ -101,11 +112,45 @@ const isDraftReady = computed(() => playedChampionId.value !== null && playedPos
       :has-picks="hasContextPicks"
       :lane="recommendation?.lane ?? null"
       :lane-loading="isLoading"
+      :lane-failed="error != null && !isLoading"
       @update:played-position="playedPosition = $event"
       @update:ally="setAlly"
       @update:enemy="setEnemy"
       @clear="clearContext"
     />
+
+    <UEmpty
+      v-if="stepsLeft"
+      variant="naked"
+      size="sm"
+      icon="i-lucide-swords"
+      title="Three picks build the matchup"
+      data-testid="matchup-steps"
+    >
+      <template #body>
+        <ol class="flex flex-col gap-1.5 text-sm sm:flex-row sm:gap-5">
+          <li
+            v-for="step in steps"
+            :key="step.label"
+            class="flex items-center gap-1.5 whitespace-nowrap"
+            :class="step.done ? 'text-muted' : 'text-default'"
+          >
+            <UIcon
+              :name="step.done ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'"
+              class="size-4 shrink-0"
+              :class="step.done ? 'text-primary' : 'text-dimmed'"
+            />
+            <span>
+              <span
+                v-if="step.done"
+                class="sr-only"
+              >Done:</span>
+              {{ step.label }}
+            </span>
+          </li>
+        </ol>
+      </template>
+    </UEmpty>
 
     <!-- The page's one line of numbers (#1111): the recommendation's sample.
          Mounted on the champion / role / opponent triple alone, so it survives
@@ -117,6 +162,7 @@ const isDraftReady = computed(() => playedChampionId.value !== null && playedPos
       :champion-name="playedChampion?.name ?? null"
       :opponent-name="opponentChampion?.name ?? null"
       :recommendation="recommendation ?? null"
+      :draft-request="shownDraftRequest"
       :loading="isLoading"
       @show-games="gamesDrawerOpen = true"
     />
@@ -124,6 +170,7 @@ const isDraftReady = computed(() => playedChampionId.value !== null && playedPos
     <FetchErrorAlert
       :error="error"
       title="Failed to load the recommendation"
+      :on-retry="retryDraft"
     />
 
     <StaleContentNotice
