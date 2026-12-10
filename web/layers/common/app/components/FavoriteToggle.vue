@@ -2,6 +2,7 @@
 import type { RegionSlug } from '#shared/types/leaderboard'
 import type { FavoriteChampionInput } from '#common/utils/favorites'
 import { FAVORITE_CHAMPIONS_LIMIT, FAVORITES_LIMIT, favoriteNameTag } from '#common/utils/favorites'
+import { riotIdLabel } from '#shared/utils/truemain-path'
 
 // Follow / unfollow a truemain (#531) — the leaderboard rows and the player
 // profile — or star / unstar a champion on a position (#2080) when `champion`
@@ -31,7 +32,9 @@ const { isFavorite, toggle, atLimit } = useFavoriteTruemains()
 const { isFavoriteChampion, championsFull, toggleChampion } = useFavoriteChampions()
 
 const nameTag = computed(() => favoriteNameTag(props.gameName, props.tagLine))
-const subject = computed(() => props.champion ? (props.championLabel || 'this champion') : nameTag.value)
+// A player reads by their Riot ID (`Name#TAG`), never the stored slug
+// (`Name-TAG`) a screen reader would spell out (#2752).
+const subject = computed(() => props.champion ? (props.championLabel || 'this champion') : riotIdLabel(props.gameName, props.tagLine))
 
 /**
  * Hydration guard, scoped to this component instance.

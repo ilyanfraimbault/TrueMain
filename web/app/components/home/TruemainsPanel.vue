@@ -152,7 +152,7 @@ const { perk, perkStyle, item: buildItem } = useBuildResolvers(runeTree, itemsMa
             <NuxtLink
               :to="href"
               :aria-label="label"
-              class="flex flex-1 items-center gap-3 px-4 py-2 transition-colors hover:bg-accented focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              class="flex flex-1 items-center gap-3 px-4 py-2 transition-colors hover:bg-accented focus-ring focus-ring-inset"
             >
               <span class="w-4 shrink-0 text-sm tabular-nums text-dimmed">{{ index + 1 }}</span>
               <!-- The player, without a link of its own: the row is the link. -->

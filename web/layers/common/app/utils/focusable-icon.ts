@@ -10,4 +10,4 @@ export function focusableIcon(focusable: boolean, name: string | null | undefine
 }
 
 /** The focused icon's outline, bound as `:class` so it merges with the caller's classes. */
-export const FOCUSABLE_ICON_CLASS = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+export const FOCUSABLE_ICON_CLASS = 'focus-ring'

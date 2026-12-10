@@ -75,7 +75,7 @@ const ariaLabel = computed(() => {
     <NuxtLink
       :to="to"
       :aria-label="ariaLabel"
-      class="relative block rounded-lg ring-primary/60 transition hover:ring-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      class="relative block rounded-lg ring-primary/60 transition hover:ring-2 focus-ring"
     >
       <SkeletonImage
         :src="iconUrl"

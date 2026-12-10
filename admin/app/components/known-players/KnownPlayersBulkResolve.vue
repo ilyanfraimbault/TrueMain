@@ -83,7 +83,7 @@ const confirmLabel = computed(() => {
     <template #body>
       <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-          <USelect v-model="floor" data-floor :items="floorItems" icon="i-lucide-gauge" class="w-40" :disabled="busy || Boolean(result)" />
+          <USelect v-model="floor" aria-label="Score floor" data-floor :items="floorItems" icon="i-lucide-gauge" class="w-40" :disabled="busy || Boolean(result)" />
           <p v-if="preview && !result" data-summary class="text-sm text-muted">
             {{ formatNumber(preview.value.eligible) }} {{ preview.value.eligible === 1 ? 'conflict qualifies' : 'conflicts qualify' }}<template v-if="preview.value.eligible > count">
               — this batch takes the first {{ formatNumber(count) }}, the rest come with the next

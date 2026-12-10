@@ -73,6 +73,7 @@ const rowsPerDayLabelFormatter = computed(() =>
         <PanelTitle variant="label" title="Database size over time" />
         <USelect
           v-model="windowDays"
+          aria-label="Growth window"
           :items="WINDOW_OPTIONS"
           value-key="value"
           size="xs"

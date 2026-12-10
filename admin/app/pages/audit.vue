@@ -44,7 +44,7 @@ const {
           <USelect v-model="actor" :items="actorItems" icon="i-lucide-user" aria-label="Actor" class="w-36" />
           <USelect v-model="targetType" :items="targetTypeItems" icon="i-lucide-target" aria-label="Target" class="w-52" />
           <USelect v-model="sinceWindow" :items="SINCE_ITEMS" icon="i-lucide-clock" aria-label="Since" class="w-44" />
-          <UInput v-model="searchInput" icon="i-lucide-search" placeholder="Search details…" class="w-64" />
+          <UInput v-model="searchInput" aria-label="Search details" icon="i-lucide-search" placeholder="Search details…" class="w-64" />
           <UBadge v-if="targetId" color="primary" variant="subtle" class="gap-1" data-target-filter>
             <span class="font-mono">{{ targetId }}</span>
             <UButton icon="i-lucide-x" size="xs" color="neutral" variant="link" aria-label="Clear target" @click="clearTarget" />

@@ -102,6 +102,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
       </p>
       <UInput
         v-model="searchFilter"
+        aria-label="Riot ID"
         icon="i-lucide-search"
         placeholder="Riot ID"
         class="w-full sm:w-64"
@@ -109,6 +110,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
       />
       <USelect
         v-model="statusFilter"
+        aria-label="Status"
         :items="statusFilterItems"
         icon="i-lucide-check-circle"
         placeholder="Status"
@@ -116,6 +118,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
       />
       <USelect
         v-model="regionFilter"
+        aria-label="Region"
         :items="REGION_ITEMS"
         icon="i-lucide-globe"
         placeholder="Region"

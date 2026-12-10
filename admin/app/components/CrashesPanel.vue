@@ -120,6 +120,7 @@ function openDetail(entry: CrashReportReadModel) {
     <div class="flex flex-wrap items-center gap-2 mb-4">
       <USelect
         v-model="processFilter"
+        aria-label="Process"
         :items="processItems"
         icon="i-lucide-server"
         placeholder="Process"
@@ -127,6 +128,7 @@ function openDetail(entry: CrashReportReadModel) {
       />
       <USelect
         v-model="sourceFilter"
+        aria-label="Source"
         :items="sourceItems"
         icon="i-lucide-zap"
         placeholder="Source"
@@ -134,6 +136,7 @@ function openDetail(entry: CrashReportReadModel) {
       />
       <USelect
         v-model="sinceWindow"
+        aria-label="Since"
         :items="SINCE_ITEMS"
         icon="i-lucide-clock"
         placeholder="Since"
@@ -141,6 +144,7 @@ function openDetail(entry: CrashReportReadModel) {
       />
       <UInput
         v-model="searchInput"
+        aria-label="Search message or stack"
         icon="i-lucide-search"
         placeholder="Search message / stack…"
         class="w-64"

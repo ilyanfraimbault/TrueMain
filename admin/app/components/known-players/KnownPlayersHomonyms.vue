@@ -60,7 +60,7 @@ defineExpose({ refresh, pending, total })
 <template>
   <section>
     <div class="flex flex-wrap items-center gap-2 mb-3">
-      <UInput v-model="searchFilter" icon="i-lucide-search" placeholder="Name or slug" class="w-full sm:w-64" :loading="pending" />
+      <UInput v-model="searchFilter" aria-label="Search homonyms" icon="i-lucide-search" placeholder="Name or slug" class="w-full sm:w-64" :loading="pending" />
       <p class="text-xs text-muted">
         Same name, no account in common — the ones sharing a channel first. Merge the ones that are one person; mark the others as different people.
       </p>
