@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { groupedEntryCount } from '#common/utils/champion-list-status'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 import { championDisplayName } from '#shared/utils/champion-name'
 // The tier list, as the site and the desktop app both render it (#1732): each
@@ -94,8 +95,7 @@ const tierGroups = computed(() =>
     .filter(group => group.entries.length > 0),
 )
 
-const tierCount = computed(() => tierGroups.value.reduce((sum, group) => sum + group.entries.length, 0))
-const hasRows = computed(() => tierCount.value > 0)
+const hasRows = computed(() => tierGroups.value.some(group => group.entries.length > 0))
 
 // Each chip links to the champion page, pinned to the current patch + the row's
 // own position — same destination shape as the /champions directory rows.
@@ -133,7 +133,7 @@ await tierListFetch
 
     <!-- Outside the branches below: a live region has to stay mounted for a
          change of its text to be read, and the skeleton replaces them all. -->
-    <ChampionListStatus :total="error || isPending ? null : tierCount" />
+    <ChampionListStatus :total="error || isPending ? null : groupedEntryCount(tierGroups)" />
 
     <FetchErrorAlert
       v-if="error"

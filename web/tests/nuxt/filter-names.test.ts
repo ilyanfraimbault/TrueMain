@@ -33,14 +33,14 @@ describe('ChampionPicker', () => {
 })
 
 describe('ChampionListStatus', () => {
-  it('is a status line carrying the count and the page', async () => {
+  it('is a live output carrying the count and the page', async () => {
     const wrapper = await mountSuspended(ChampionListStatus, { props: { total: 142, page: 2, pageSize: 50 } })
-    const line = wrapper.get('[role="status"]')
+    const line = wrapper.get('output')
     expect(line.text()).toBe('142 champions · page 2 of 3')
 
     await wrapper.setProps({ total: null })
-    expect(wrapper.find('[role="status"]').exists()).toBe(true)
-    expect(wrapper.get('[role="status"]').text()).toBe('')
+    expect(wrapper.find('output').exists()).toBe(true)
+    expect(wrapper.get('output').text()).toBe('')
   })
 })
 

@@ -463,7 +463,7 @@ html {
 
   /* A raised fill alone is not a focus indicator: the step from surface to
      accented is far under 3:1, so a focused row also takes the ring. */
-  &:focus-visible {
+  @variant focus-visible {
     outline: 2px solid var(--ui-primary);
     outline-offset: -2px;
   }
@@ -488,14 +488,14 @@ html {
  * white, which must not read as the player's rose-gold ring.
  */
 @utility focus-ring {
-  &:focus-visible {
+  @variant focus-visible {
     outline: 2px solid var(--ui-primary);
     outline-offset: var(--focus-ring-offset, 2px);
   }
 }
 
 @utility focus-ring-within {
-  &:has(:focus-visible) {
+  @variant has-focus-visible {
     outline: 2px solid var(--ui-primary);
     outline-offset: var(--focus-ring-offset, 2px);
   }

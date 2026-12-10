@@ -1,10 +1,15 @@
 import { formatCount } from '#shared/utils/counts'
 
+/** The rows of a grouped list — the tier list's champions across its tiers. */
+export function groupedEntryCount(groups: ReadonlyArray<{ entries: readonly unknown[] }>): number {
+  return groups.reduce((sum, group) => sum + group.entries.length, 0)
+}
+
 /**
  * The status line of the champion lists (#2752): how many rows the filters
  * leave, and on the paginated directory which page is shown. Read aloud by a
- * screen reader each time a filter, sort or page change lands (`role="status"`),
- * so it names the result rather than the action. `null` while nothing is known.
+ * screen reader each time a filter, sort or page change lands (a live region),
+ * so it names the result rather than the action. Empty while nothing is known.
  */
 export function championListStatus(options: {
   total: number | null

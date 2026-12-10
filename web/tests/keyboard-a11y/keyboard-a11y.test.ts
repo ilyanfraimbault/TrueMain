@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { championListStatus } from '#common/utils/champion-list-status'
+import { championListStatus, groupedEntryCount } from '#common/utils/champion-list-status'
 import { rovingIndex } from '#common/utils/roving-index'
 import { ANY_POSITION, positionFromRadio, rolePickerRadioItems } from '#common/utils/role-picker'
 import { POSITION_OPTIONS } from '#shared/utils/positions'
@@ -22,6 +22,13 @@ describe('championListStatus', () => {
   it('adds the page only when there is more than one', () => {
     expect(championListStatus({ total: 40, page: 1, pageSize: 50 })).toBe('40 champions')
     expect(championListStatus({ total: 142, page: 2, pageSize: 50 })).toBe('142 champions · page 2 of 3')
+  })
+})
+
+describe('groupedEntryCount', () => {
+  it('counts the rows across every group', () => {
+    expect(groupedEntryCount([{ entries: [1, 2] }, { entries: [] }, { entries: [3] }])).toBe(3)
+    expect(groupedEntryCount([])).toBe(0)
   })
 })
 

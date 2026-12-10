@@ -187,8 +187,6 @@ const NuxtLinkComponent = resolveComponent('NuxtLink')
       ref="strip"
       class="relative overflow-hidden rounded-md"
       :class="RESULT_SPREAD_WASH"
-      role="group"
-      aria-label="Lane opponents, hardest to easiest"
       :style="{ height: `${layout.height}px` }"
     >
       <div class="absolute inset-y-2 left-1/2 w-px bg-accented" aria-hidden="true" />
