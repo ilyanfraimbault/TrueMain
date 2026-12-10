@@ -40,6 +40,7 @@ function spellByKey(key: string) {
         >
           <div class="relative size-9 shrink-0">
             <GameTooltipChampionSpellIcon
+              focusable
               :spell="spellByKey(key)"
               :pending="pending"
               :settled="!pending"

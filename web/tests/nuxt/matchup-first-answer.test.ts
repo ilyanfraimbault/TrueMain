@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getQuery } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
-import { BuilderFallbackBuild, BuilderMatchupRecommendation, UApp } from '#components'
+import { BuilderFallbackBuild, BuilderMatchupRecommendation, BuilderMatchupStats, UApp } from '#components'
 import type { CompositionBuildRequest, CompositionBuildResponse } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
 
@@ -133,13 +133,43 @@ describe('matchup first answer', () => {
     expect(matchup.text()).toContain('Recommended build for Ahri vs Zed')
     expect(matchup.text()).not.toContain('Refined with the draft')
 
-    const drafted = await mountRecommendation({
-      loading: false,
-      opponent: zed,
-      recommendation,
-      draftRequest: { ...matchupOnly, allies: [...(matchupOnly.allies ?? []), { championId: 64, position: 'JUNGLE' }] },
-    })
+    const draftRequest = { ...matchupOnly, allies: [...(matchupOnly.allies ?? []), { championId: 64, position: 'JUNGLE' }] }
+    const sampled = { ...recommendation, confidence: { ...recommendation.confidence, sampleSize: 40 } }
+    const drafted = await mountRecommendation({ loading: false, opponent: zed, recommendation: sampled, draftRequest })
     await flushPromises()
     expect(drafted.text()).toContain('Refined with the draft')
+
+    // Under the low-sample floor the positive badge would outweigh the warning dot (#2726).
+    const thin = await mountRecommendation({ loading: false, opponent: zed, recommendation, draftRequest })
+    await flushPromises()
+    expect(thin.text()).not.toContain('Refined with the draft')
+  })
+})
+
+// The strip under the board (#2726): the API's `maxPossibleScore` counts the role
+// opponent, so a bare matchup printed "100%" as its draft match.
+describe('matchup stats strip', () => {
+  const mountStats = (draftRequest: CompositionBuildRequest) => mountSuspended(defineComponent({
+    setup: () => () => h(UApp, null, () => h(BuilderMatchupStats, {
+      position: 'MIDDLE',
+      championName: 'Ahri',
+      opponentName: 'Zed',
+      recommendation: recommendation as unknown as CompositionBuildResponse,
+      draftRequest,
+    })),
+  }))
+  // Games used, Draft match, Win rate, in that order.
+  const draftMatch = (wrapper: Awaited<ReturnType<typeof mountStats>>) => wrapper.findAll('.stat-value')[1]!.text()
+
+  it('prints a dash for the draft match until a pick beyond the matchup is placed', async () => {
+    expect(draftMatch(await mountStats(matchupOnly))).toBe('—')
+
+    const drafted = await mountStats({ ...matchupOnly, enemies: [...(matchupOnly.enemies ?? []), { championId: 64, position: 'JUNGLE' }] })
+    expect(draftMatch(drafted)).toBe('74%')
+  })
+
+  it('says the sample is small in the games caption under the floor', async () => {
+    const wrapper = await mountStats(matchupOnly)
+    expect(wrapper.text()).toContain('small sample · 2 by mains')
   })
 })

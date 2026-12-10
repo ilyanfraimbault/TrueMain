@@ -37,6 +37,7 @@ const items = computed(() => itemSlots(props.boots?.itemIds, props.itemsMap))
       <GameTooltipItemIcon
         v-for="(slot, index) in items"
         :key="`boots-${slot.id}-${index}`"
+        focusable
         :item="slot.item"
         :context="contextFor(slot.id)"
         :width="36"

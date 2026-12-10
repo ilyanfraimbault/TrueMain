@@ -44,6 +44,7 @@ function contextFor(itemId: number, index: number): ItemContextCard | undefined 
         :key="`bp-${slot.id}-${index}`"
       >
         <GameTooltipItemIcon
+          focusable
           :item="slot.item"
           :context="contextFor(slot.id, index)"
           :width="36"
