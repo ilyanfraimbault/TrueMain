@@ -101,6 +101,7 @@ defineExpose({ refresh: refreshCandidates, pending: candidatePending })
         <div class="flex flex-wrap items-center gap-2">
           <UInput
             v-model="candidateSearch"
+            aria-label="Search candidates"
             icon="i-lucide-search"
             placeholder="Riot ID, PUUID or champion id"
             class="w-full sm:w-80"
@@ -108,6 +109,7 @@ defineExpose({ refresh: refreshCandidates, pending: candidatePending })
           />
           <USelect
             v-model="candidateStatus"
+            aria-label="Status"
             :items="candidateStatusItems"
             icon="i-lucide-filter"
             placeholder="Status"
@@ -115,6 +117,7 @@ defineExpose({ refresh: refreshCandidates, pending: candidatePending })
           />
           <USelect
             v-model="candidateRegion"
+            aria-label="Region"
             :items="REGION_ITEMS"
             icon="i-lucide-globe"
             placeholder="Region"

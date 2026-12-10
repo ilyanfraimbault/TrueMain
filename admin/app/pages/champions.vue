@@ -164,6 +164,7 @@ const mainsLabelFormatter = computed(() =>
         <template #left>
           <USelect
             v-model="region"
+            aria-label="Region"
             :items="REGION_ITEMS"
             icon="i-lucide-globe"
             placeholder="Region"
@@ -195,6 +196,7 @@ const mainsLabelFormatter = computed(() =>
           </UFieldGroup>
           <UInput
             v-model="patch"
+            aria-label="Patch"
             icon="i-lucide-git-branch"
             placeholder="Patch e.g. 16.4"
             class="w-44"
@@ -305,6 +307,7 @@ const mainsLabelFormatter = computed(() =>
             <div class="flex items-center gap-3">
               <UInput
                 v-model="search"
+                aria-label="Search champion"
                 icon="i-lucide-search"
                 placeholder="Search champion"
                 class="w-48"

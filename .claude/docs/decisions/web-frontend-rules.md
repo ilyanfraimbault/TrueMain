@@ -720,3 +720,23 @@ button's `aria-describedby`. A native `title` is never the only explanation — 
 - **Focusable icons are opt-in** (`focusable` on the five `GameTooltip/*Icon`): on the champion page's build tree,
   core block and variations; never inside a link, a row or a tab that is itself the control, where a second stop
   inside the first is noise.
+
+## One stop per control group, and a list says what a filter changed (2026-12-10)
+
+**Decision:** a single choice among a handful of options is a `URadioGroup` — the `RolePicker` strip keeps its
+look (the radio hidden, its label the visible segment) and becomes "Position, radio group", one Tab stop whose
+arrows move the choice. A long band of marks that is one control, the champion page's matchup spread, gets a
+roving tabindex (`utils/roving-index.ts`: arrows in axis order, stopping at the ends, Home / End). A list whose
+filters, sort or pager rewrite it in place carries a `role="status"` line naming the result, mounted for the
+page's life — #2752.
+
+- **Why a radio group, not `aria-pressed` buttons.** Toggle buttons said "pressed" per button but never which lane
+  was chosen as a group, and cost six stops. Reka's radio group (through Nuxt UI) brings the semantics and the arrow
+  keys; the desktop kit's multiple choice keeps toggle buttons, since several can be on. A radio checks on arrow
+  focus, so each arrow press is a filter change — the native radio behaviour, kept.
+- **Why hand-rolled roving for the spread.** No Nuxt UI component lays out absolutely positioned links; the band
+  used to cost some forty Tab stops before the synergies. The handler is a delegated `keydown` on the strip, so the
+  marks stay plain links (or `role="img"` where no link applies).
+- **Why the status line stays mounted.** A live region inserted together with its text is not read; the tier list's
+  line sits outside its skeleton branch for that reason. The route announcer covers path changes; query-only
+  navigations had nothing.

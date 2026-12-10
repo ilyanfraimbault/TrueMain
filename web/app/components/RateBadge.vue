@@ -112,7 +112,7 @@ const accessibleLabel = computed(() => rows.value.map(row => `${row.label} ${row
     <button
       type="button"
       :aria-label="accessibleLabel"
-      class="inline-flex shrink-0 cursor-default items-center whitespace-nowrap rounded-sm bg-elevated px-1.5 py-0.5 text-xs font-medium tabular-nums ring-1 ring-inset ring-accented outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      class="inline-flex shrink-0 cursor-default items-center whitespace-nowrap rounded-sm bg-elevated px-1.5 py-0.5 text-xs font-medium tabular-nums ring-1 ring-inset ring-accented focus-ring"
       :class="pickRateClass"
     >
       {{ formatPercentage(pickRate, 0) }}

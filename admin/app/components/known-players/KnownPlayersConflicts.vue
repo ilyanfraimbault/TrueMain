@@ -169,8 +169,8 @@ defineExpose({
 <template>
   <section>
     <div class="flex flex-wrap items-center gap-2 mb-3">
-      <UInput v-model="searchFilter" icon="i-lucide-search" placeholder="Player or Riot ID" class="w-full sm:w-64" :loading="pending" />
-      <USelect v-model="sourceFilter" :items="sourceItems" icon="i-lucide-database" class="w-48" />
+      <UInput v-model="searchFilter" aria-label="Search conflicts" icon="i-lucide-search" placeholder="Player or Riot ID" class="w-full sm:w-64" :loading="pending" />
+      <USelect v-model="sourceFilter" aria-label="Source" :items="sourceItems" icon="i-lucide-database" class="w-48" />
       <UButton v-if="hasFilters" icon="i-lucide-x" color="neutral" variant="ghost" label="Clear" @click="sourceFilter = ALL; searchFilter = ''" />
       <UButton
         v-if="status === 'Open'"

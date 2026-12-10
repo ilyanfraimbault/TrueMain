@@ -192,6 +192,7 @@ const DRAWER_CONTENT = {
     <template #footer>
       <UPagination
         v-if="data && data.total > data.pageSize"
+        aria-label="Game list pages"
         :page="page"
         :total="data.total"
         :items-per-page="data.pageSize"
