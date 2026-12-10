@@ -81,6 +81,12 @@ list, for the same reason the whole entry exists: absence of evidence must not r
 Verifying was preferred to moving the rollout onto SSH and dropping Docker Manager: that would remove this
 failure mode, lose the hosting panel's view of the stack, and still need this check to notice the next
 one — #1394, `docs/ci.md`.
+↳ **An API outage fails the run as an outage, not as a failed deploy, and still fails it (2026-12-10).** The
+Hostinger API answered `500` to every read of a ten-minute window while the host had rolled correctly, and
+the run read as a rollout that did not take effect. The checks now say the API was unavailable and the state
+is unknown (and `edge-drift.sh` retries a failed read before giving up), but an unverified deploy is still not
+a verified one: `Tag preprod release` keeps waiting on the verified rollout rather than on
+`hostinger/deploy-on-vps`'s acknowledgement, and an outage is cleared by rerunning the failed jobs — #2762.
 
 **The deploy pre-pulls the images over the CI key before Docker Manager recreates anything (2026-10-05).**
 Docker Manager stops and removes every container before it pulls, so a registry error mid-deploy left preprod
