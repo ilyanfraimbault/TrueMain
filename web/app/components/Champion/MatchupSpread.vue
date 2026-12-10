@@ -157,7 +157,8 @@ const focusIndex = ref(0)
 watch(() => spread.value.points, () => { focusIndex.value = 0 })
 
 function onStripKeydown(event: KeyboardEvent) {
-  const next = rovingIndex(focusIndex.value, event.key, layout.value.marks.length)
+  const modified = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+  const next = rovingIndex(focusIndex.value, event.key, layout.value.marks.length, modified)
   if (next === null) return
   event.preventDefault()
   focusIndex.value = next

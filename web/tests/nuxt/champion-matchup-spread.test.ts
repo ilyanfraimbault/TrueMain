@@ -118,6 +118,8 @@ describe('champion matchup spread', () => {
     expect(stops()).toEqual(['-1', '-1', '0'])
     await first.trigger('keydown', { key: 'Tab' })
     expect(stops()).toEqual(['-1', '-1', '0'])
+    await first.trigger('keydown', { key: 'ArrowLeft', altKey: true })
+    expect(stops()).toEqual(['-1', '-1', '0'])
     await wrapper.findAll('[data-opponent-id]')[0]!.trigger('focus')
     expect(stops()).toEqual(['0', '-1', '-1'])
   })

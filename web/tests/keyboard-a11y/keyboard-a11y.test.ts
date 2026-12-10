@@ -52,6 +52,11 @@ describe('rovingIndex', () => {
     expect(rovingIndex(0, 'ArrowRight', 0)).toBeNull()
   })
 
+  it('leaves a key held with a modifier to the browser', () => {
+    expect(rovingIndex(1, 'ArrowLeft', 3, true)).toBeNull()
+    expect(rovingIndex(1, 'End', 3, true)).toBeNull()
+  })
+
   it('clamps a stop left past the end of a shrunk band', () => {
     expect(rovingIndex(9, 'ArrowLeft', 3)).toBe(1)
   })

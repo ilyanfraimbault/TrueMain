@@ -4,9 +4,11 @@
  * `null` for any other key — the caller then leaves the event alone, so Tab
  * still leaves the band in one stop. Arrows stop at the ends rather than wrap:
  * the band is an axis, hardest to easiest, and wrapping would jump across it.
+ * A key held with a modifier is never taken: Alt+Arrow is the browser's back and
+ * forward, Ctrl / Cmd + Home / End the page's ends.
  */
-export function rovingIndex(current: number, key: string, count: number): number | null {
-  if (count <= 0) return null
+export function rovingIndex(current: number, key: string, count: number, modified = false): number | null {
+  if (count <= 0 || modified) return null
   const last = count - 1
   const from = Math.min(Math.max(current, 0), last)
   switch (key) {
