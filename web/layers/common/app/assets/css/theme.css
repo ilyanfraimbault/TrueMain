@@ -402,6 +402,19 @@ html {
 }
 
 /*
+ * ─── The result of a game ──────────────────────────────────────────────────
+ * Which side won, not a measurement: the match row's edge, wash and label, the
+ * match detail's team headers and chip, the matchup spread's strip — all read
+ * through `result-tone.ts` (#2020, #2030). The values are the sky-400 / red-400
+ * those surfaces used before they became tokens (#2730); washes and chips take
+ * them at 12-15 % opacity. A stat that is good or bad reads on `--color-data-*`.
+ */
+@theme static {
+  --color-result-win: oklch(74.6% 0.16 232.661);
+  --color-result-loss: oklch(70.4% 0.191 22.216);
+}
+
+/*
  * Routed through Tailwind's own `--tw-inset-shadow` slot rather than a bare
  * `box-shadow`, so it composes with `ring-*` and `shadow-*` on the same element:
  * a subtle button's inset ring and a focus-visible ring both keep drawing. A

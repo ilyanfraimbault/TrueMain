@@ -183,7 +183,8 @@ Last verified against `develop` on 2026-09-02.
 - Every stat has one formatter: KDA (`kda.ts`, two decimals, `Perfect`), signed deltas (`deltas.ts`, rate moves in `pts`), percentages (whole numbers, #2552), counts, clocks, champion names and positions (2026-10-13) — #2031
 - A tooltip trigger keeps the same DOM element for the life of the component
 - Game-entity hover cards open above their icon, flipping below only when they must (2026-09-25) — #1698
-- A champion page builds only what is on screen: hidden build tabs and unhovered tooltips wait (2026-09-15) — #1585
+- A champion page builds only what is on screen: hidden build tabs and unreached tooltips wait (2026-09-15) — #1585
+- An explanation opens for touch and the keyboard: hover cards with `enable-touch` for figures, `InfoHint` click popovers for definitions, never a `title` alone (2026-12-09) — #2726
 - A skeleton is the real component in `pending` mode, not a drawing of it
 - Icon slots are rendered from the ids, never gated on a resolved static lookup
 - Champion-page icons are slow because of browser queue depth, not the image proxy — measure the split before "optimising" it — #680, #997
@@ -211,6 +212,7 @@ Last verified against `develop` on 2026-09-02.
 
 - On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
+- The lane verdict (primary/neutral) and the death count (no colour) are on the one-sided data axis; win/loss read `--color-result-win` / `--color-result-loss`, the OTP pill `--color-gold`; the scaling verdict is a neutral badge (2026-12-09) — #2730, #1096
 - The home page keeps its eclipse but drops the star field, the eyebrows, the slogan and the CTA band; plain copy (2026-11-10) — #2552
 - A failed icon is hollow; a loading one is solid and moving (2026-09-02) — #1396
 - An icon whose source never arrives is hollow too, never a raw Riot id — #1665, #1396
