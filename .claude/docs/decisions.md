@@ -210,6 +210,7 @@ Last verified against `develop` on 2026-09-02.
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
+- On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
 - The lane verdict (primary/neutral) and the death count (no colour) are on the one-sided data axis; win/loss read `--color-result-win` / `--color-result-loss`, the OTP pill `--color-gold`; the scaling verdict is a neutral badge (2026-12-09) — #2730, #1096
 - The home page keeps its eclipse but drops the star field, the eyebrows, the slogan and the CTA band; plain copy (2026-11-10) — #2552
