@@ -93,6 +93,24 @@ public sealed class ChampionDirectoryQueryServiceTests
     }
 
     [Fact]
+    public void Apply_OrdersTheWinRateOnTheShrunkRateNotTheRawOne()
+    {
+        // The preprod case behind #2724: a thin sample at a flattering raw rate topped
+        // the column while its shrunk rate (the one its tier is built from) sits lower.
+        var rows = new[]
+        {
+            Row(championId: 1, winRate: 0.60, shrunkWinRate: 0.53, games: 128),
+            Row(championId: 2, winRate: 0.55, shrunkWinRate: 0.549, games: 4694),
+            Row(championId: 3, winRate: 0.52, shrunkWinRate: 0.52, games: 900),
+        };
+
+        ChampionDirectoryOrdering.Apply(rows, ChampionDirectorySort.WinRate, descending: true)
+            .Select(row => row.ChampionId).Should().Equal(2, 1, 3);
+        ChampionDirectoryOrdering.Apply(rows, ChampionDirectorySort.WinRate, descending: false)
+            .Select(row => row.ChampionId).Should().Equal(3, 1, 2);
+    }
+
+    [Fact]
     public void Apply_BreaksTiesOnPickRateGamesChampionThenLane()
     {
         var rows = new[]
@@ -192,6 +210,7 @@ public sealed class ChampionDirectoryQueryServiceTests
         string position = "TOP",
         double pickRate = 0.05,
         double winRate = 0.5,
+        double? shrunkWinRate = null,
         int games = 200,
         double? banRate = 0.1,
         string tier = "B",
@@ -201,6 +220,7 @@ public sealed class ChampionDirectoryQueryServiceTests
         Position = position,
         PickRate = pickRate,
         WinRate = winRate,
+        ShrunkWinRate = shrunkWinRate ?? winRate,
         Games = games,
         Wins = (int)(games * winRate),
         BanRate = banRate,

@@ -10,6 +10,8 @@ WORKDIR /app
 
 COPY --from=web layers/nitro /web/layers/nitro
 COPY --from=web layers/common/tsconfig.json /web/layers/common/tsconfig.json
+COPY --from=web layers/common/fonts.ts /web/layers/common/fonts.ts
+COPY --from=web layers/common/public/fonts /web/layers/common/public/fonts
 COPY --from=web shared /web/shared
 COPY . ./
 RUN npm run build

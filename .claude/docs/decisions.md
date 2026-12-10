@@ -77,6 +77,7 @@ Last verified against `develop` on 2026-09-02.
 - The static champion list drops Data Dragon entries with an id at or above 10 000 — alternate-mode kits, not champions — #966
 - A champion gets at most two lines in the directory — its dominant lanes — and the cap is applied before tiering — #1082
 - A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content
+- The directory's win rate sorts and colours on the sample-shrunk rate the tier uses (raw rate shown; under 20 games no colour and a warning dot); a pick rate under 1% keeps a decimal (2026-12-09) — #2724
 - The tier list carries the directory's header and filter row, control for control (2026-10-01)
 - A patch is served only once it can fill a directory (2026-08-12) — #1109, #1107
 - The directory listing reads `GET /champions/directory`: one page, filtered and ordered in memory over the cached directory (one read-cache entry per ordering, sliced per page); the bare `GET /champions` array stays (2026-10-01) — #1734
@@ -164,6 +165,7 @@ Last verified against `develop` on 2026-09-02.
 - The sitemap advertises champions, known players with a tracked account and, since 2026-11-01, the top 500 truemain profiles — the pages a crawler gets server-rendered (2026-09-01, extended 2026-10-14 and 2026-11-01) — #862, #1337, #551, #2018, #2359
 - The sitemap is an index over one sitemap per family (pages, champions, players); a player's `lastmod` moves only when the page changes (2026-10-23) — #1538
 - A truemain profile answers 404 for an unknown account (server-side), and its canonical is the stored Riot ID's slug, not the lowercased URL (2026-10-26) — #2335, #2336
+- The brand is tied to "lol" in text and schema (`alternateName`, homepage title, footer), and `sameAs` lists only owned profiles (2026-12-09) — #2744
 - English only: search volume is too small to show a language worth localising; revisit from the weekly SEO review (2026-11-01) — #2366
 
 ## Web frontend rules (hydration, fetches, icons, tooltips) — [`decisions/web-frontend-rules.md`](decisions/web-frontend-rules.md)
@@ -174,14 +176,15 @@ Last verified against `develop` on 2026-09-02.
 - A backend request nobody waits for any more is cancelled: every fetch forwards an abort signal (2026-09-27) — #1712
 - `onServerPrefetch` stays in the client bundle so `useId()` agrees across hydration; a table column never renders an empty-string header (2026-10-04) — #1590
 - A row rendered on more than one surface sizes off its own width, not the viewport — #967
-- The full-page lists (truemains, champions) are `UTable`s with header sorting bound to the URL and served by the API; a row navigates through `@select` (2026-10-01) — #1726, #1734
+- The full-page lists (truemains, champions) are `UTable`s with header sorting bound to the URL and served by the API; a row's destination is the real link on its name, the whole-row click is a mouse convenience (2026-10-01, revised 2026-12-09) — #1726, #1734, #2729
 - A player is drawn by one `Account` component (UUser + a canonical-URL `UAvatar`, rounded square) on both apps; the search palette is the exception; a Riot ID is written `gameName#tagLine` (2026-10-01, 2026-10-13) — #1734, #2027
 - A match is drawn by one `MatchRow` (the profile's 54 px design, one component per column, `@container` tiers from 320 px) and every list loads with `MatchRowSkeleton`; the open game reuses its columns and its result colours (`result-tone.ts`) (2026-10-13) — #2020, #2030
 - A day-grouped match list is drawn by one `MatchHistoryList` (skeletons, empty state, day headings, pager; hosts keep their headings and filters, row controls through its `actions` slot) (2026-10-13) — #2024
 - Every stat has one formatter: KDA (`kda.ts`, two decimals, `Perfect`), signed deltas (`deltas.ts`, rate moves in `pts`), percentages (whole numbers, #2552), counts, clocks, champion names and positions (2026-10-13) — #2031
 - A tooltip trigger keeps the same DOM element for the life of the component
 - Game-entity hover cards open above their icon, flipping below only when they must (2026-09-25) — #1698
-- A champion page builds only what is on screen: hidden build tabs and unhovered tooltips wait (2026-09-15) — #1585
+- A champion page builds only what is on screen: hidden build tabs and unreached tooltips wait (2026-09-15) — #1585
+- An explanation opens for touch and the keyboard: hover cards with `enable-touch` for figures, `InfoHint` click popovers for definitions, never a `title` alone (2026-12-09) — #2726
 - A skeleton is the real component in `pending` mode, not a drawing of it
 - Icon slots are rendered from the ids, never gated on a resolved static lookup
 - Champion-page icons are slow because of browser queue depth, not the image proxy — measure the split before "optimising" it — #680, #997
@@ -207,7 +210,9 @@ Last verified against `develop` on 2026-09-02.
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
+- On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
+- The lane verdict (primary/neutral) and the death count (no colour) are on the one-sided data axis; win/loss read `--color-result-win` / `--color-result-loss`, the OTP pill `--color-gold`; the scaling verdict is a neutral badge (2026-12-09) — #2730, #1096
 - The home page keeps its eclipse but drops the star field, the eyebrows, the slogan and the CTA band; plain copy (2026-11-10) — #2552
 - A failed icon is hollow; a loading one is solid and moving (2026-09-02) — #1396
 - An icon whose source never arrives is hollow too, never a raw Riot id — #1665, #1396
@@ -218,11 +223,12 @@ Last verified against `develop` on 2026-09-02.
 - Measurements are set in Inter again: the mono stat face is withdrawn — #1060, #1111
 - Long-form text uses Nuxt UI's prose layer, themed to the site's scale; non-global components, +3.6 KB gzip CSS accepted (2026-09-17) — #1624
 - Page transitions are a fade-in of the content only, run by Vue's `<Transition>` once the destination has resolved; the old page leaves at once, never `out-in`; none on query-only navigations or reduced motion (2026-09-18, 2026-09-23, 2026-09-27) — #1621, #1689, #1714
-- One error vocabulary: `UError` for a dead route, `FetchErrorAlert` for a dead region, a toast only for an action — never two surfaces for one failure; a failed refetch keeps the previous content, one toast + a stale notice (2026-09-22, #1668 2026-10-05) — #1661, #1668, #1234
+- Reduced motion stops skeleton pulses and layout movement (match expand), never progress spinners; skeleton pulses end after eight cycles for everyone (2026-12-09) — #2732, #2129
+- One error vocabulary: `UError` for a dead route, `FetchErrorAlert` for a dead region, a toast only for an action — never two surfaces for one failure; a failed refetch keeps the previous content, one toast + a stale notice; the inline alert carries the retry and the undo (2026-09-22, #1668 2026-10-05, #2723 2026-12-09) — #1661, #1668, #1234, #2723
 - Empty states go through `UEmpty`, themed like the cards; an empty state is not an error, and "player not found" stays one (2026-09-22) — #1669, #1681, #1661, #862
 - Keycap edge on surfaces and filled buttons; translucency returns for the floating header only; type stays Inter set tight with rose eyebrows, primary buttons stay rose gold (2026-09-27) — #1709, #1060
 - Nuxt UI feeds Tailwind only the themes of the components the site uses (`componentDetection`): entry CSS 38.9 → 29.5 KB gzip, no visual change (2026-10-04) — #1641
-- Inter and Geist Mono are committed (variable WOFF2, every subset) and resolved by a repo-local @nuxt/fonts provider; no build fetches a font, share cards use committed static Inter (2026-10-06) — #1106, #1335
+- Inter and Geist Mono are committed (variable WOFF2, every subset) and resolved by a repo-local @nuxt/fonts provider; no build fetches a font, share cards use committed static Inter (2026-10-06); the admin reads the same files (2026-12-09) — #1106, #1335, #2731
 - The UI refresh: `surface` becomes the dashboard tile's translucent pane (its blur an opt-in, `surface-blur`, since 2026-10-19 — #2129), stars under the home page only (the star field withdrawn in #2552), Nuxt UI only and no accent bars, splash banners on detail pages, one profile page and one match detail for both apps (2026-10-07) — #1983, #1060, #1498, #1682
 - One champion banner (`ChampionHero`) on the champion page and the app's champion page; one tier mark (`TierBadge`) on every surface (2026-10-13) — #2026
 - The player-scoped champion page is the profile's page (`PagePlayerProfile`) on the champion's splash, no longer the champion banner (2026-10-13, revises #2026) — #2043
@@ -431,20 +437,21 @@ Last verified against `develop` on 2026-09-02.
 - Detector thresholds are configuration, not constants
 - A health panel answers before it reports — #992
 - The health cockpit (`/health`, #1031) holds no depth of its own — every tile is a link, and the verdict is judged server-side
-- A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error — #1031
+- A process that has never recorded a run is `unknown`, not amber; an abandoned run is a warning, not an error; a running run after a failure streak is amber — #1031, #2727
 - A chart's mark is chosen by what the series measures: flows are bars, stocks are lines (2026-08-25) — #924
 - Slots 4-6 of the chart palette are a measured downgrade, spent on one chart — #1403, #1404
-- Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03) — #1218, #1404
+- Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03); it also plots horizontal charts first-at-top (2026-12-09) — #1218, #1404, #2728
 - The portal's charts are on the public site's design system, while its chrome is not — reversed 6 days later, see next line (2026-09-03) — #1404, #1059
 - The portal's chrome moves onto rosegold/ink too, reversing the #1059 scoping (2026-09-03) — #1409
 - The portal navigates by question, not by table: four sidebar groups, one Accounts hub, Riot API as a Processes tab (2026-09-03) — #1410, #1416
 - A panel answers in one line; the explanation lives behind an info control (2026-09-03) — #1414, #1416
 - Logs opens on Warning and above (an explicit `?level=` still wins), and pages are reachable by name through a ⌘K palette rather than a longer sidebar (2026-09-03) — #1415, #1416
-- The admin portal has one status vocabulary and one duration ladder (2026-08-28) — #924, #1024
+- The admin portal has one status vocabulary and one duration ladder (2026-08-28); headlines say "failing" for red and "need attention" for amber, and a status is never colour alone — #924, #1024, #2727
 - The admin's tracked-region list stays a checked-in constant, not a read of `/ops/configuration` (2026-08-28) — #1249
 - The cockpit's region balance is informational, and its coverage deficit is the claim allocator's own arithmetic over the same counts (2026-10-04) — #1153, #1150
 - Admin ops reads are stale-while-revalidate across navigations: in-memory only, 10 min TTL, emptied when the session ends; `useOps`' `pending` means "nothing to draw yet", `refreshing` is a request in flight (2026-10-26) — #2306, #2300
-- Deploy markers come from a boot log every backend process appends to, flagged as a deploy at write time; restarts expire after 30 days, deploys are kept; the charts read the rendered axis back to place them (2026-10-26) — #2297
+- Deploy markers come from a boot log every backend process appends to, flagged as a deploy at write time; restarts expire after 30 days, deploys are kept; the charts read the rendered axis back to place them (2026-10-26); labels are short, measured, up to three rows, oldest hidden first (2026-12-09) — #2297, #2728
+- The dashboard panel body's gap is a page's only vertical rhythm: its direct children carry no vertical margin (2026-12-09) — #2728
 - The health verdict keeps refreshing in a background tab, once a minute, so the tab title and favicon can carry a non-green verdict; every other live panel still stops when hidden (2026-10-26) — #2296, #1411
 
 ## Desktop companion — [`decisions/desktop.md`](decisions/desktop.md)

@@ -141,12 +141,16 @@ async function nativeShare() {
 
 <template>
   <div class="flex shrink-0 items-center gap-2">
+    <!-- Icon-only on a phone, where the banner has no room to spare; the
+         label stays in the accessibility tree as the button's name. -->
     <UButton
       :icon="copied ? 'i-lucide-check' : 'i-lucide-link'"
       :label="copied ? 'Copied' : 'Copy link'"
       color="neutral"
       variant="subtle"
       size="sm"
+      class="max-sm:px-1.5"
+      :ui="{ label: 'max-sm:sr-only' }"
       @click="copyLink"
     />
 

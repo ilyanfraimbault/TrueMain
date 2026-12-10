@@ -67,6 +67,8 @@ const rows = computed(() => {
 
   return stats
 })
+
+const accessibleLabel = computed(() => rows.value.map(row => `${row.label} ${row.value}`).join(', '))
 </script>
 
 <template>
@@ -78,10 +80,9 @@ const rows = computed(() => {
     <USkeleton class="h-[22px] w-11 rounded-sm" />
   </div>
 
-  <UTooltip
+  <TapTooltip
     v-else
-    :delay-duration="150"
-    :ui="{ content: 'h-auto items-start p-1.5' }"
+    content-class="p-1.5"
   >
     <template #content>
       <div class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-xs">
@@ -104,12 +105,17 @@ const rows = computed(() => {
          Whole percent, not one decimal: a variation's pick rate is read as
          "most people" / "some people", and `76.0%` claims a precision nobody
          spends. `formatPercentage`'s own default is left alone — the callers
-         that want whole numbers ask for them. -->
-    <span
-      class="inline-flex shrink-0 items-center whitespace-nowrap rounded-sm bg-elevated px-1.5 py-0.5 text-xs font-medium tabular-nums ring-1 ring-inset ring-accented"
+         that want whole numbers ask for them.
+
+         A button, so the detail is a keyboard stop and a tap target (#2726);
+         its name carries the rows, which the hover card does not announce. -->
+    <button
+      type="button"
+      :aria-label="accessibleLabel"
+      class="inline-flex shrink-0 cursor-default items-center whitespace-nowrap rounded-sm bg-elevated px-1.5 py-0.5 text-xs font-medium tabular-nums ring-1 ring-inset ring-accented outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
       :class="pickRateClass"
     >
       {{ formatPercentage(pickRate, 0) }}
-    </span>
-  </UTooltip>
+    </button>
+  </TapTooltip>
 </template>

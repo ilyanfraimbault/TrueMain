@@ -119,3 +119,36 @@ export function bulkOutcomeBadge(row: BulkPreviewRow): { color: BadgeColor, icon
       return { color: 'neutral', icon: 'i-lucide-circle-dashed', label: 'Ready' }
   }
 }
+
+/** Most accounts one "seed all" sends; the rest wait in the list for the next run. */
+export const BULK_SEED_CAP = 200
+
+/** Above this many accounts, "seed all" asks for a second click. */
+export const BULK_SEED_CONFIRM_ABOVE = 10
+
+/** Preview rows rendered; the rest are counted, not drawn. */
+export const BULK_PREVIEW_LIMIT = 100
+
+/**
+ * The valid rows a run still has to send, in paste order: never sent, sent and failed (a
+ * retry), or left behind by a run that was stopped or capped. Rows the backend took, new
+ * or already seeded, are done.
+ */
+export function rowsToSeed<T extends { key: string }>(
+  validRows: readonly T[],
+  outcomes: Readonly<Record<string, { outcome: BulkRowOutcome } | undefined>>,
+): T[] {
+  return validRows.filter((row) => {
+    const outcome = outcomes[row.key]?.outcome
+    return outcome !== 'ok' && outcome !== 'duplicate'
+  })
+}
+
+/** The seed button's label: the batch it sends, out of what is left, and its confirmation. */
+export function seedButtonLabel({ batch, remaining, armed }: { batch: number, remaining: number, armed: boolean }): string {
+  const count = batch.toLocaleString('en-US')
+  if (armed) {
+    return `Confirm: seed ${count}`
+  }
+  return remaining > batch ? `Seed ${count} of ${remaining.toLocaleString('en-US')}` : `Seed all (${count})`
+}

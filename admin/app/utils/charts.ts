@@ -130,8 +130,16 @@ export function runningTotal(values: readonly (number | null)[]): (number | null
 // trimming lives in `yAxisConfig`. (Verified against vue-chrts@2.1.4
 // BarChart.js / @unovis/ts dataScale/valueScale.)
 //
-// `labelWidth` sizes both the left-axis label cap and the left padding so the
-// longest label fits; pass the widest expected label width in px.
+// `labelWidth` caps the left-axis labels; pass the widest expected label width
+// in px. It is NOT added to the left padding: the axis already reserves the room
+// its labels take, and padding them again left ~145 px empty between the names
+// and the bars (#2728).
+//
+// Rows are plotted in reading order — first at the top — by `<ChartsBarChart>`,
+// which reverses them for this orientation (unovis puts index 0 at the bottom).
+//
+// `xNumTicks: 3` asks for 0, a middle and an upper tick on the value axis; left
+// to itself, a large value range came out with a lone "0".
 export function horizontalBarProps(labelWidth: number) {
   return {
     orientation: Orientation.Horizontal,
@@ -143,10 +151,11 @@ export function horizontalBarProps(labelWidth: number) {
     yDomainLine: false,
     xTickLine: false,
     yTickLine: false,
+    xNumTicks: 3,
     xAxisConfig: { ...AXIS_TEXT_CONFIG },
     yAxisConfig: trimmedAxisConfig(labelWidth),
     hideLegend: true,
-    padding: { top: 4, right: 16, bottom: 4, left: labelWidth + 12 },
+    padding: { top: 4, right: 16, bottom: 4, left: 8 },
   }
 }
 

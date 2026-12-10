@@ -89,6 +89,7 @@ const hasNodes = computed(() => layout.value.flat.length > 1)
       <GameTooltipItemIcon
         v-for="(node, index) in layout.flat"
         :key="`node-${index}`"
+        focusable
         :item="itemsMap[node.itemId] ?? null"
         :pick-rate="node.pickRate"
         :context="contextFor(node.itemId, node.parentItemId)"

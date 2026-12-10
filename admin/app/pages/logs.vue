@@ -178,11 +178,10 @@ function openDetail(entry: LogEntryReadModel) {
           v-if="error"
           :error="error"
           title="Failed to load logs"
-          class="mb-6"
         />
 
         <!-- Hint: level is a minimum threshold, not an exact match. -->
-        <p v-if="level !== ALL" class="text-xs text-dimmed mb-3">
+        <p v-if="level !== ALL" class="text-xs text-dimmed">
           Showing <span class="font-medium">{{ level }}</span> and above.
         </p>
 
@@ -201,7 +200,7 @@ function openDetail(entry: LogEntryReadModel) {
         <!-- Server-side pagination: total/page/pageSize come from the response. -->
         <div
           v-if="total > serverPageSize"
-          class="flex items-center justify-between gap-2 mt-4"
+          class="flex items-center justify-between gap-2"
         >
           <p class="text-xs text-muted tabular-nums">
             Page {{ serverPage.toLocaleString('en-US') }} of

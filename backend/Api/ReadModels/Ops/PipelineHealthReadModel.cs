@@ -27,8 +27,8 @@ public sealed record PipelineHealthReadModel
     public DetectorStatus Status { get; init; }
 
     /// <summary>
-    /// The verdict as one sentence an operator can act on ("All 5 signals pass", "2
-    /// signals are failing"). Never blank.
+    /// The verdict as one sentence an operator can act on ("All 5 signals pass", "1
+    /// signal of 4 is failing, 2 need attention"). Never blank.
     /// </summary>
     public string Headline { get; init; } = string.Empty;
 

@@ -94,6 +94,20 @@ const title = computed(() =>
 // 404s, which read as an endless spinner next to every pilot.
 const { data: ddragonVersions } = useDDragonVersions()
 const iconPatch = computed(() => ddragonVersions.value?.[0] ?? data.value?.patch ?? null)
+
+// vaul cancels the dialog's own focus on open (it prevents `openAutoFocus`), so
+// focus stayed on the eye button behind the overlay and Tab walked the page
+// underneath (#2729). Focus the drawer itself instead: a screen reader
+// announces its title and description, and the dialog's focus trap, which
+// only holds focus once it is inside, keeps Tab and Shift+Tab in the drawer.
+// Closing still hands focus back to the eye. `aria-modal` says the same to a
+// screen reader's virtual cursor: the page behind is out of reach.
+const DRAWER_CONTENT = {
+  'aria-modal': 'true',
+  onOpenAutoFocus: (event: Event) => {
+    if (event.target instanceof HTMLElement) event.target.focus({ preventScroll: true })
+  },
+}
 </script>
 
 <template>
@@ -101,6 +115,7 @@ const iconPatch = computed(() => ddragonVersions.value?.[0] ?? data.value?.patch
     :open="open"
     direction="right"
     handle-only
+    :content="DRAWER_CONTENT"
     :title="title"
     description="The games this build was computed from, in the order the selection picked them."
     :ui="{

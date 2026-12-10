@@ -6,7 +6,7 @@ import BarChart from '~/components/charts/BarChart.vue'
 import DeployMarkers from '~/components/charts/DeployMarkers.vue'
 import { useDeployMarkers, useDeployments } from '~/composables/useDeployMarkers'
 import type { ChartMarker } from '~/utils/deploy-markers'
-import { indexToPixelFromTicks, labelRows, placeDeployMarkers } from '~/utils/deploy-markers'
+import { indexToPixelFromTicks, layoutLabels, placeDeployMarkers, shortVersion } from '~/utils/deploy-markers'
 import type { DeploymentReadModel } from '#site-shared/contract/api'
 
 // Deploy markers (#2297). The placement is what makes a marker mean "this release started
@@ -22,7 +22,7 @@ function deploy(version: string, at: string, overrides: Partial<DeploymentReadMo
 describe('placeDeployMarkers', () => {
   it('puts a deploy on the bucket that contains it', () => {
     const markers = placeDeployMarkers(DAYS, [deploy('1.2.0', '2026-10-21T14:30:00Z')])
-    expect(markers).toEqual([{ index: 1, label: '1.2.0', title: 'Api 1.2.0 · 2026-10-21 14:30 UTC' }])
+    expect(markers).toEqual([{ index: 1, label: '1.2', title: 'Api 1.2.0 · 2026-10-21 14:30 UTC' }])
   })
 
   it('keeps a deploy on the last bucket, assumed as wide as the one before it', () => {
@@ -44,7 +44,7 @@ describe('placeDeployMarkers', () => {
       deploy('1.3.0', '2026-10-22T18:01:00Z', { processName: 'Ingestor', role: 'FetchWorkers' }),
     ])
     expect(markers).toHaveLength(1)
-    expect(markers[0]!.label).toBe('1.3.0 (+1)')
+    expect(markers[0]!.label).toBe('1.3 (+1)')
     expect(markers[0]!.title.split('\n')).toEqual([
       'Ingestor (FetchWorkers) 1.2.0 · 2026-10-22 09:00 UTC',
       'Api 1.3.0 from 1.2.0 · 2026-10-22 18:00 UTC',
@@ -57,7 +57,7 @@ describe('placeDeployMarkers', () => {
       deploy('1.2.0', '2026-10-21T10:00:00Z'),
       deploy('1.2.0', '2026-10-21T10:01:00Z', { processName: 'Ingestor', role: 'AggregateLane' }),
     ])
-    expect(markers[0]!.label).toBe('1.2.0')
+    expect(markers[0]!.label).toBe('1.2')
   })
 
   it('orders markers by row', () => {
@@ -86,9 +86,43 @@ describe('indexToPixelFromTicks', () => {
   })
 })
 
-describe('labelRows', () => {
-  it('alternates rows only where labels would collide', () => {
-    expect(labelRows([10, 200, 230, 250, 600])).toEqual([0, 0, 1, 0, 0])
+describe('shortVersion', () => {
+  it('keeps the part of a version that tells it apart', () => {
+    expect(shortVersion('1.27.0-rc.29')).toBe('rc.29')
+    expect(shortVersion('1.27.0')).toBe('1.27')
+    expect(shortVersion('v1.27.0')).toBe('1.27')
+    expect(shortVersion('1.27.1')).toBe('1.27.1')
+    expect(shortVersion('dev')).toBe('dev')
+  })
+
+  it('labels a preprod bucket by its build, the full versions staying in the title', () => {
+    const markers = placeDeployMarkers(DAYS, [deploy('1.27.0-rc.29', '2026-10-21T10:00:00Z')])
+    expect(markers[0]).toMatchObject({ label: 'rc.29', title: 'Api 1.27.0-rc.29 · 2026-10-21 10:00 UTC' })
+  })
+})
+
+describe('layoutLabels', () => {
+  it('keeps every label on the first row when none collide', () => {
+    expect(layoutLabels([{ x: 10, width: 40 }, { x: 200, width: 40 }], 600)).toEqual([
+      { row: 0, flip: false },
+      { row: 0, flip: false },
+    ])
+  })
+
+  it('lays labels out from their widths, not a fixed gap', () => {
+    // 100 px apart: clear for a 40 px label, a collision for a 120 px one.
+    expect(layoutLabels([{ x: 10, width: 40 }, { x: 110, width: 40 }], 600).map(p => p.row)).toEqual([0, 0])
+    expect(layoutLabels([{ x: 10, width: 120 }, { x: 110, width: 40 }], 600).map(p => p.row)).toEqual([1, 0])
+  })
+
+  it('uses up to three rows, then hides the oldest labels', () => {
+    const crowded = [0, 10, 20, 30, 40].map(x => ({ x: x + 10, width: 60 }))
+    expect(layoutLabels(crowded, 600).map(p => p.row)).toEqual([null, null, 2, 1, 0])
+  })
+
+  it('flips a label that would run past the right edge, and lays it out where it lands', () => {
+    const placements = layoutLabels([{ x: 500, width: 60 }, { x: 580, width: 60 }], 600)
+    expect(placements).toEqual([{ row: 1, flip: false }, { row: 0, flip: true }])
   })
 })
 
@@ -168,22 +202,23 @@ describe('DeployMarkers', () => {
     await frame()
     await nextTick()
 
-    const rules = wrapper.findAll('[data-testid="deploy-markers"] > div')
+    const rules = wrapper.findAll('[data-testid="deploy-marker"]')
     expect(rules.map(rule => rule.attributes('style'))).toEqual([
       expect.stringContaining('left: 250px'),
       expect.stringContaining('left: 350px'),
     ])
     expect(rules[0]!.attributes('style')).toContain('height: 200px')
-    const labels = wrapper.findAll('[data-testid="deploy-markers"] span')
+    const labels = wrapper.findAll('[data-testid="deploy-marker"] span')
     expect(labels.map(label => label.text())).toEqual(['1.2.0', '1.3.0'])
     expect(labels[0]!.attributes('title')).toBe('Api 1.2.0')
+    expect(rules[0]!.attributes('title')).toBe('Api 1.2.0')
     wrapper.unmount()
   })
 
   it('draws nothing when the axis carries no readable ticks', async () => {
     const wrapper = mountOverlay(markers, [{ value: 'a', x: 10 }, { value: 'b', x: 410 }])
     await frame()
-    expect(wrapper.findAll('[data-testid="deploy-markers"] > div')).toHaveLength(0)
+    expect(wrapper.findAll('[data-testid="deploy-marker"]')).toHaveLength(0)
     wrapper.unmount()
   })
 })
