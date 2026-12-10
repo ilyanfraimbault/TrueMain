@@ -79,6 +79,7 @@ const selectedShards = computed(() => [
         <GameTooltipPerkIcon
           v-for="id in primary.keystones"
           :key="`pk-${id}`"
+          focusable
           :perk="tree.perks[id] ?? null"
           :width="keystoneSize"
           :height="keystoneSize"
@@ -99,6 +100,7 @@ const selectedShards = computed(() => [
         <GameTooltipPerkIcon
           v-for="id in row"
           :key="`pp-${rowIndex}-${id}`"
+          focusable
           :perk="tree.perks[id] ?? null"
           :width="perkSize"
           :height="perkSize"
@@ -126,6 +128,7 @@ const selectedShards = computed(() => [
           <GameTooltipPerkIcon
             v-for="id in row"
             :key="`sp-${rowIndex}-${id}`"
+            focusable
             :perk="tree.perks[id] ?? null"
             :width="secondarySize"
             :height="secondarySize"
@@ -148,6 +151,7 @@ const selectedShards = computed(() => [
           <GameTooltipPerkIcon
             v-for="id in row"
             :key="`shard-${rowIndex}-${id}`"
+            focusable
             :perk="tree.perks[id] ?? null"
             :width="shardSize"
             :height="shardSize"

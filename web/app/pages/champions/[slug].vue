@@ -139,6 +139,12 @@ const { data: championTrend, pending: trendPending } = useChampionTrend(champion
   truemainsOnly: () => filters.value.truemainsOnly,
 })
 
+// A failed load keeps the filter row (#2723) and offers to drop the opponent:
+// a matchup slice is the filter most likely to be what broke the fetch.
+const championErrorActions = computed(() => filters.value.opponentChampionId
+  ? [{ label: 'Remove the opponent', icon: 'i-lucide-x', color: 'neutral' as const, variant: 'ghost' as const, onClick: () => onOpponentChange(null) }]
+  : [])
+
 // The matchup filter's opponent, named for the build column's sample line (#2355).
 const opponentName = computed(() => {
   const id = filters.value.opponentChampionId
@@ -189,7 +195,7 @@ const snapshots = useChampionPanelSnapshots({
            shown wherever the page has a slice to change. The no-data-for-rank
            state keeps its own rank select below, next to its explanation. -->
       <ChampionFilters
-        v-if="!championError && !noDataForRank"
+        v-if="!noDataForRank"
         class="ml-auto"
         :selected-patch="selectedPatch"
         :selected-position="selectedPosition"
@@ -210,6 +216,8 @@ const snapshots = useChampionPanelSnapshots({
       v-if="championError"
       :error="championError"
       title="Failed to load this champion"
+      :on-retry="refreshChampion"
+      :actions="championErrorActions"
     />
 
     <ChampionRankEmpty

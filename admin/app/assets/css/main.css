@@ -3,12 +3,12 @@
 
 /*
  * ─── Brand palette ────────────────────────────────────────────────────────
- * Copied from `web/app/assets/css/main.css` — same duplication convention as
- * the two apps' Data Dragon helpers (decisions index, 2026-08-26): the portal
- * is a standalone app and does not import `web/`'s assets, so the ramp lives
- * here as its own copy rather than a cross-app dependency. Keep the two in
- * sync by hand if the brand palette ever changes; see `web/`'s copy for the
- * full reasoning behind the values.
+ * Copied by hand from `web/layers/common/app/assets/css/theme.css`; see it for
+ * the reasoning behind the values, and keep the two in sync. The 2026-08-26
+ * duplication convention this copy followed was revised on 2026-10-19: the
+ * portal now reads the site's server code, Data Dragon helpers and fonts
+ * through `web/layers` (`nuxt.config.ts`). The ramps stay a copy until #2721
+ * settles the portal's light mode, which the site's dark-only theme lacks.
  */
 @theme static {
   --color-rosegold-50: #fdf4f2;
@@ -34,6 +34,13 @@
   --color-ink-800: #26262c;
   --color-ink-900: #17171b;
   --color-ink-950: #0b0b0d;
+
+  /*
+   * The site's two families (`theme.css`), resolved from its committed files by
+   * the vendored @nuxt/fonts provider (`nuxt.config.ts`, #2731).
+   */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /*
@@ -68,6 +75,12 @@
  */
 [id^="dashboard-panel-"] > [class~="overflow-y-auto"] > * {
   flex-shrink: 0;
+  /*
+   * The body's `gap` is the one vertical rhythm between a page's blocks (#2728).
+   * A `mb-6` on a child stacked on it, and pages came out at 24, 48 or 56 px
+   * between blocks; this keeps a stray margin from bringing that back.
+   */
+  margin-block: 0;
 }
 
 /*

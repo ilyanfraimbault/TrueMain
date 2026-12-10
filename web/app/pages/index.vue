@@ -6,7 +6,7 @@ import { isLoadingStatus } from '#common/utils/async-data'
 // `%s · TrueMain` template — it would duplicate the name in search results.
 useHead({ titleTemplate: null })
 useSeoMeta({
-  title: 'TrueMain · Champion builds from real mains',
+  title: 'TrueMain · LoL champion builds from real mains',
   description: 'League of Legends champion builds, runes and skill orders from true main players.',
 })
 
@@ -17,7 +17,7 @@ useSeoMeta({
 // directory, so the homepage never fetches or sorts data it only shows 8
 // rows and two numbers of.
 const overviewFetch = useChampionOverview()
-const { data: overview, status: overviewStatus } = overviewFetch
+const { data: overview, status: overviewStatus, error: overviewError, refresh: refreshOverview } = overviewFetch
 
 // Shared static list (champion id/name/icon) — same cache key as the unified
 // search and the other pages, so the prefetch-warmed payload is reused.
@@ -46,6 +46,8 @@ const {
   rows: truemainRows,
   total: truemainsTotal,
   isInitialLoading: truemainsInitialLoading,
+  error: truemainsError,
+  refresh: refreshTruemains,
   ready: truemainsReady,
 } = useTruemainsLeaderboard(1, { pageSize: TRUEMAINS_TEASER_ROWS })
 
@@ -176,6 +178,8 @@ await Promise.all([overviewFetch, truemainsReady])
           v-else
           :top-rows="overview?.topRows ?? []"
           :champions-by-id="championsById"
+          :error="overviewError"
+          @retry="refreshOverview()"
         />
         <!-- Truemains teaser stays eagerly SSR'd + immediately hydrated: its rows
              come from a `server: true` fetch, and its profile-icon `v-if`/`v-else`
@@ -188,6 +192,8 @@ await Promise.all([overviewFetch, truemainsReady])
           :champions-by-id="championsById"
           :initial-loading="truemainsInitialLoading"
           :patch="ddragonPatch"
+          :error="truemainsError"
+          @retry="refreshTruemains()"
         />
       </div>
     </section>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FOCUSABLE_ICON_CLASS, focusableIcon } from '#common/utils/focusable-icon'
 import type { ItemContextCard } from '#shared/utils/item-context'
 import { computed } from 'vue'
 import type { StaticItemData } from '#shared/types/static-data'
@@ -11,6 +12,8 @@ const props = withDefaults(defineProps<{
   height?: number | string
   /** Native lazy-loading hint forwarded to the icon (`'lazy'` below the fold). */
   loading?: 'lazy' | 'eager'
+  /** A keyboard stop whose focus opens the card (#2726). Off inside a link, a row or a tab. */
+  focusable?: boolean
   /** Optional pickrate (0..1) — only set by BuildTree call sites; renders next to the item name. */
   pickRate?: number
   /**
@@ -24,6 +27,7 @@ const props = withDefaults(defineProps<{
   width: 36,
   height: 36,
   loading: undefined,
+  focusable: false,
   pickRate: undefined,
   context: undefined,
 })
@@ -34,11 +38,11 @@ const hasItem = computed(() => Boolean(props.item))
 <template>
   <GameTooltipLazyTooltip
     :disabled="!hasItem"
-    :delay-duration="150"
     :ui="{ content: 'p-0 h-auto max-w-none bg-transparent ring-0 shadow-none text-default' }"
   >
     <SkeletonImage
-      v-bind="$attrs"
+      v-bind="{ ...$attrs, ...focusableIcon(focusable, item?.name) }"
+      :class="focusable ? FOCUSABLE_ICON_CLASS : undefined"
       :src="item?.iconUrl"
       :alt="item?.name"
       :width="width"

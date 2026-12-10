@@ -23,19 +23,19 @@ colors:
   chart-accent-amber: "#fbbf24"
 typography:
   page-title:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
   kpi:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 600
   body:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
   caption:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
 rounded:
@@ -62,7 +62,7 @@ components:
 <!--
 Scan-mode `/impeccable document`, 2026-12-07, child of the root `DESIGN.md`. Paths below are relative to `admin/`. Sources: `app/app.config.ts`,
 `app/assets/css/main.css`, `app/utils/chart-palette.ts`, `app/layouts/default.vue`, and the repository's
-.claude/docs/decisions/admin-health-and-charts.md, and computed styles sampled on preprod (system font, 8 px outline cards).
+.claude/docs/decisions/admin-health-and-charts.md, and computed styles sampled on preprod (8 px outline cards; the system font it measured was replaced by Inter in #2731).
 This records the portal as it is, including where it diverges from the site; the divergences are listed under
 "Drift from the site" and are not endorsed as rules.
 -->
@@ -77,7 +77,7 @@ than the site — mostly `text-xs` and `text-sm`, outline cards, tables and char
 of the health cockpit and the chart palette. Every panel answers in one line, with method notes behind an info popover.
 
 **Key Characteristics:**
-- Same `rosegold`/`ink` ramps and dark ladder as the site, copied by hand into `main.css`.
+- Same `rosegold`/`ink` ramps and dark ladder as the site, copied by hand into `main.css`; same Inter, read from the site's files.
 - Dark by default, with a light/dark toggle in the user menu (the site is dark-only).
 - Stock Nuxt UI component themes except card padding and the skeleton fill.
 - Status colours (success / warning / error) carry the health vocabulary.
@@ -103,8 +103,9 @@ of the health cockpit and the chart palette. Every panel answers in one line, wi
 
 ## Typography
 
-**Body Font:** the operating system's UI font. `app.config.ts` sets `ui.fonts: false` and the portal ships no font, so Nuxt UI's
-font loading is off and the stack falls back to `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, …` (measured on preprod).
+**Body Font:** Inter, the site's face (#2731). `main.css` sets `--font-sans` / `--font-mono` (Inter / Geist Mono) as the site's
+`theme.css` does, and `nuxt.config.ts` resolves them with the site's vendored @nuxt/fonts provider from the site's committed files
+(`web/layers/common/fonts.ts`, `public/fonts/`), every remote provider off. Figures use `tabular-nums` as on the site.
 
 ### Hierarchy
 - **Page title** (600, 1rem): the `UDashboardNavbar` title.
@@ -152,11 +153,7 @@ Stock Nuxt UI radii: cards 8 px, buttons and inputs 6 px, badges and dots round.
 
 ## Drift from the site (recorded, not endorsed)
 
-- The portal renders in the system font, not Inter (`ui.fonts: false`, no font provider) — the site and the portal no longer share a
-  typeface although #1409 aimed at "one product".
 - Cards are 8 px outline boxes on the page colour; the site's are 16 px `surface` panes with a hairline and a keycap edge.
-- `app/assets/css/main.css` and `app/app.config.ts` comments still point at the site's old main.css and app.config.ts under web/app,
-  which moved to web/layers/common (theme.css and app.config.ts there).
 - The `theme-color` meta is `#18181b` (Tailwind zinc-900), not `ink-950` (`app/app.vue`, line 6).
 - No `--color-gold`, data axis, tier ladder, `surface`, `keycap`, `stat-value` / `stat-label` utilities: the portal copied the ramps
   only, so a component lifted from the site loses its look here.

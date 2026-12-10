@@ -96,6 +96,7 @@ function spellByKey(key: string) {
           <GameTooltipSummonerSpellIcon
             v-for="spellId in [option.spell1Id, option.spell2Id]"
             :key="`sum-${option.spell1Id}-${option.spell2Id}-${spellId}`"
+            focusable
             :spell="summonersMap[spellId] ?? null"
             :pending="summonersPending"
             :settled="!summonersPending"
@@ -122,6 +123,7 @@ function spellByKey(key: string) {
           >
             <div class="relative size-8">
               <GameTooltipChampionSpellIcon
+                focusable
                 :spell="spellByKey(key)"
                 :pending="pending"
                 :settled="!pending"
@@ -153,6 +155,7 @@ function spellByKey(key: string) {
           <GameTooltipItemIcon
             v-for="(slot, index) in itemsByIds(option.itemIds)"
             :key="`boots-item-${optionIndex}-${slot.id}-${index}`"
+            focusable
             :item="slot.item"
             :context="contextFor('Boots', slot.id)"
             :width="32"
@@ -175,6 +178,7 @@ function spellByKey(key: string) {
           <GameTooltipItemIcon
             v-for="(slot, index) in itemsByIds(option.itemIds)"
             :key="`starter-item-${optionIndex}-${slot.id}-${index}`"
+            focusable
             :item="slot.item"
             :context="contextFor('Starter', slot.id)"
             :width="32"

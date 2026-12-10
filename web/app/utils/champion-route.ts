@@ -27,8 +27,14 @@ export function championRouteGuard(
     // Not "no data for this champion" — no such champion. The empty-build state
     // would tell a crawler the URL is real and merely thin, which is the wrong
     // answer for a typo'd or long-dead URL.
+    // The slug rides in `data` so the error page can name it and suggest the
+    // champions it was probably meant to be (#2723).
     case 'notFound':
-      return abortNavigation(createError({ statusCode: 404, statusMessage: 'Champion not found' }))
+      return abortNavigation(createError({
+        statusCode: 404,
+        statusMessage: 'Champion not found',
+        data: { championSlug: String(to.params.slug ?? '') },
+      }))
 
     // The slug map never loaded, so a real champion and a typo are
     // indistinguishable. Answer "come back later", not "this never existed".

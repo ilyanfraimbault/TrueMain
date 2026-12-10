@@ -139,9 +139,11 @@ const gamesDrawerOpen = computed({
              message lives in its tooltip so it never crowds the header. -->
         <WarningDot v-if="lowDataMessage" :text="lowDataMessage" />
         <!-- The refined state (#2361): the matchup slice shown while this loaded
-             said it was refining; this says the draft has now been weighed. -->
+             said it was refining; this says the draft has now been weighed.
+             Not on a thin sample (#2726): a positive badge beside the warning dot
+             outweighed it, and "Games used" says the sample is small instead. -->
         <UBadge
-          v-if="refinedByDraft"
+          v-if="refinedByDraft && !lowSample"
           color="primary"
           variant="soft"
           size="sm"

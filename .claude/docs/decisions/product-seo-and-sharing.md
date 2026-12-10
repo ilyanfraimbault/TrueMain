@@ -33,7 +33,10 @@ backlinks is the textbook "Discovered – currently not indexed" profile, and it
 returned nothing, and `/` outranked `/champions` for `truemain champions`. #1209 fixed it with three blocks
 of plain text links fed by `/api/champion-index` — deliberately *not* by SSR-ing the grids, which each need
 the ~20 kB static champion list (names *and* CDN icon URLs) plus, on the directory, the ~373 KiB item map,
-and whose rows are a `role="button"`, not an anchor, on purpose (#147).
+and whose rows are a `role="button"`, not an anchor, on purpose (#147). (#2729 later made each directory
+champion name a link to its build page, for the keyboard and screen readers rather than for crawlers; with
+the directory server-rendered since #2425, `/champions` now holds those anchors. That is the table's own
+content, not a link block, so the presentation objection below does not apply to it.)
 **Reverted in #1275, on presentation grounds.** The link graph worked — 174 anchors on `/champions`, 173 on
 the tier list, 12 on the homepage, no hydration message — but the blocks were a bare `flex-wrap` of 174
 muted names pinned to the bottom of four pages, including every champion page, and no work had gone into
@@ -173,3 +176,17 @@ NA and other platforms, and op.gg is localised. Search Console's country split o
 the search traffic is still too small to show any non-English language with a share worth a localisation (the figures
 stay with the operator, as every Search Console figure does). Revisit when the weekly SEO review shows sustained search
 volume with one non-English language large enough to justify `@nuxtjs/i18n`, hreflang and a translated champion page.
+
+## The brand is tied to "lol" in text and schema; `sameAs` lists only owned profiles (2026-12-09)
+
+**Decision.** The `WebSite` node carries `alternateName` `truemain.lol` and `TrueMain LoL` (`app.vue`), the
+homepage title reads `TrueMain · LoL champion builds from real mains`, and the footer prints `truemain.lol`. The
+`Organization` identity's `sameAs` lists the public GitHub repository — the one profile TrueMain owns — and grows
+only with real, owned accounts.
+
+**Why.** Once #1125 declared the Organization, the bare `truemain` surfaced the site but `truemain lol` stopped
+doing so. In the served HTML "lol" only appeared inside the domain name: no title, description, schema name or
+visible text said it, so a query read as "true main" + "lol" had nothing to match the brand against. A guessed
+social URL stays worse than none — it binds the entity to someone else's account.
+
+**Source.** #2744, #1122.

@@ -5,8 +5,8 @@ import { computed, ref } from 'vue'
 import { NAV_SUMMARY_REFRESH_MS, useNavSummary } from '~~/app/composables/useNavSummary'
 import { navBadges, withNavBadges } from '~/utils/nav-badges'
 
-// The sidebar's badges (#2294): a count on Known players, a dot on Health in the
-// verdict's colour, nothing for a zero, a green verdict, an unmeasured one, or a
+// The sidebar's badges (#2294): a count on Known players, the verdict's icon on
+// Health, in its colour and with its label as screen-reader text, nothing for a zero, a green verdict, an unmeasured one, or a
 // failed fetch.
 
 function summary(overrides: Partial<NavSummaryReadModel> = {}): NavSummaryReadModel {
@@ -37,14 +37,18 @@ describe('navBadges', () => {
     expect(navBadges(summary({ homonymGroups: 1 }))['/known-players']?.title).toBe('0 open conflicts, 1 homonym group')
   })
 
-  it('paints the Health dot in the verdict colour', () => {
-    expect(navBadges(summary({ healthStatus: 'red' }))['/health']?.class).toContain('bg-error')
-    expect(navBadges(summary({ healthStatus: 'amber' }))['/health']?.class).toContain('bg-warning')
-    expect(navBadges(summary({ healthStatus: 'amber' }))['/health']?.title).toBe('Pipeline health: needs attention')
+  it('states the Health verdict in icon and words, not colour alone', () => {
+    expect(navBadges(summary({ healthStatus: 'red' }))['/health']).toMatchObject({ color: 'error', icon: 'i-lucide-circle-x' })
+    const amber = navBadges(summary({ healthStatus: 'amber' }))['/health']
+    expect(amber).toMatchObject({ color: 'warning', icon: 'i-lucide-triangle-alert' })
+    expect(amber?.title).toBe('Pipeline health: needs attention')
+    // The label is rendered, as screen-reader text, so it is announced.
+    expect(amber?.label).toBe('Pipeline health: needs attention')
+    expect(amber?.ui).toMatchObject({ label: 'sr-only' })
   })
 
   it('shows a measured unknown, but not a verdict nobody evaluated', () => {
-    expect(navBadges(summary({ healthStatus: 'unknown' }))['/health']?.class).toContain('bg-neutral')
+    expect(navBadges(summary({ healthStatus: 'unknown' }))['/health']?.icon).toBe('i-lucide-circle-help')
     expect(navBadges(summary({ healthStatus: 'unknown', healthEvaluatedAtUtc: null }))['/health']).toBeUndefined()
   })
 })

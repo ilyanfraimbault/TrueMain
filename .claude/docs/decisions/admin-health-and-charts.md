@@ -56,6 +56,12 @@ Part of the [decision log](../decisions.md). Format: **Decision** — why — `s
   as unknown rather than green precisely so a fresh environment doesn't report ten processes as healthy;
   `Abandoned` (the run's host died mid-flight, outcome unknown) is a different claim from "it ran and failed"
   and is coloured accordingly.
+  **A process whose latest run is `Running` after a failure streak is amber** (#2727): the run, its heartbeat
+  live (a stale one already reads `Abandoned`, #2474), is not a failure yet, but the process has not
+  succeeded since the streak began. The tile names it and its streak ("ChampionPatternAggregation has failed
+  2 runs in a row; its current run started 6.0 h ago"). It ranks below a broken latest run (red) and above a
+  missing one (unknown). A `Running` run is not judged on how long it has run: there is no per-process
+  expected duration to compare it to, for the same reason the success age is not judged.
 
 ## A chart's mark is chosen by what the series measures: flows are bars, stocks are lines (2026-08-25)
 
@@ -155,6 +161,14 @@ so a horizontal chart's `yFormatter` is its index → label lookup, not its valu
 the same swap upstream does. Get it wrong and the tooltip prints a bucket label where a count belongs — which
 typechecks, renders, and is wrong. That case is pinned by a test.
 
+**Extended 2026-12-09 (#2728): a horizontal chart reads first-at-top.** `@unovis/ts` puts row 0 at the
+*bottom* of a horizontal chart's category axis, so every top-N (sorted largest first, as the tables beside them
+are) drew its leader last. The wrapper reverses the rows once for `Orientation.Horizontal`, and the index →
+label `yFormatter` with them; call sites keep passing their rows in reading order. The tooltip is unaffected:
+it reads the hovered row, never its index. `horizontalBarProps()` asks for three value ticks (a large range
+otherwise came out with a lone "0") and no longer adds the label width to the left padding, which the axis
+already reserves.
+
 ## The portal's charts are on the public site's design system, while its chrome is not (2026-09-03)
 
 The two apps already shared `nuxt-charts`; what had diverged was the layer above it, and the portal came out
@@ -205,6 +219,15 @@ and blue on the other. `info` wins: `primary` is this portal's "this succeeded" 
 has not succeeded yet. Colour *and* icon now live together in `PROCESS_STATUS_META`, the way
 `DETECTOR_STATUS_META` already did — and the chain view's `notRun` is an adapter onto the cockpit's
 `Missing`, because "there is no run to report" is one claim, not two.
+
+**A headline names each severity in its label's word** (#2727). Red is "failing", amber "needs attention",
+the labels `DETECTOR_STATUS_META` prints — the server's sentences use them too, counted apart: "1 signal of
+4 is failing, 2 need attention", "3 checks need attention". The cockpit used to count amber as failing, so
+an amber verdict read "2 signals of 4 are failing" under a "Needs attention" label. A status is also never
+stated by colour alone: the cockpit's tiles and the sidebar's Health badge carry the status icon (unknown
+included, so it never vanishes) and the label as text a screen reader announces. A figure the server does
+not judge carries no status colour either — no client-side "> 0 is red/amber" on the Riot error rate, the
+429 share or the aggregation backlogs.
 
 **A duration is humanised in exactly one place, and it counts days.** `formatDuration` stopped at hours
 while `formatGapMagnitude` had a private ladder that reached days, so a three-day span read `72h` on
@@ -427,6 +450,24 @@ collapse into one label.
   inside it, so neither a crosshair annotation nor a plot line can be added from a wrapper. The x-axis ticks
   carry their row index as d3 data, which pins the index scale exactly; without readable ticks nothing is drawn
   rather than a marker drawn in the wrong place.
+
+**Extended 2026-12-09 (#2728): labels are laid out from their widths.** A fixed 64 px gap and two alternating
+rows piled labels into an unreadable run on a 90-day chart. A label now reads only the distinctive part of the
+version (`rc.29` for `1.27.0-rc.29`, `1.27` for `1.27.0`), is measured as rendered (`text-xs`), and takes the
+first of three rows where it overlaps nothing (`layoutLabels`). Labels are placed from the right, so when the
+rows run out the oldest are hidden and the latest deploys keep theirs. A hidden label's rule keeps a hover dot
+whose title lists every deploy it collapses, full versions included. The rule uses the theme's
+`border-accented`, not a hard-coded zinc.
+
+## The dashboard panel body's gap is a page's only vertical rhythm (2026-12-09)
+
+**Decision.** The blocks of an admin page (the direct children of `UDashboardPanel`'s body) carry no vertical
+margin; the body's own `gap-4 sm:gap-6` spaces them. `main.css` sets `margin-block: 0` on those children, next
+to the `flex-shrink: 0` rule, so a stray `mb-6` cannot bring the stacking back (#2728).
+
+**Why.** Pages added `mb-6`/`mb-8`/`mt-6` on top of the gap, so the space between two blocks came out at 24, 48
+or 56 px depending on the page, and less fitted above the fold (Health's process list started near the bottom
+edge at 1440×900). Spacing *inside* a block (a heading over its grid) is the block's own business.
 
 ## The health verdict keeps refreshing in a background tab, once a minute (2026-10-26)
 

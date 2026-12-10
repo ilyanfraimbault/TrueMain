@@ -47,11 +47,11 @@ which downstream jobs are worth a runner:
 | ------ | ----- | ----- |
 | `backend` | `backend/**`, `global.json`, `web/shared/fixtures/performance-score-vectors.json`, `web/shared/contract/openapi.json` | backend build + unit + integration tests — the vectors are linked into the unit tests, which pin the C# score to the desktop app's port (#2075); the contract is compared with the API's OpenAPI document (below) |
 | `data` | `backend/Data/**` | `migrate-fresh` |
-| `web` | `web/**` | the site's frontend job |
-| `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json` | the admin's frontend job |
+| `web` | `web/**` | the site's frontend job, the design lint (below) |
+| `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**` | the admin's frontend job |
 | `backend_image` | `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
 | `web_image` | `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
-| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json` | the admin's image build |
+| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**` | the admin's image build |
 | `compose` | `compose*.yaml`, `.env*.example` | compose config validation |
 | `scripts` | `.github/scripts/**`, `.github/file-size-baseline.txt`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
 | `ci` | `ci.yml`, `.github/actions/**` | everything |
@@ -163,6 +163,52 @@ PR diff.
 `openapi-typescript` declares a `typescript@^5` peer; `web/package.json`
 overrides it to the site's TypeScript.
 
+### Design lint
+
+`design-lint` runs [Impeccable](https://impeccable.style)'s `detect` over the
+rendered site (#2733): contrast, functional text under 11 px, over-long lines
+and the rest of its rule catalog. It **never blocks a merge**: the job is
+`continue-on-error`, and nothing requires it.
+
+It boots the site with `nuxt dev` and `NUXT_DEV_MOCK_API=1`, the dev API mock
+(`web/server/dev/api-mock.ts`), so it needs no backend and no database; the
+mock is mounted under `$development` only, which is why it is a dev server and
+not the build. `web/scripts/design-lint.mjs` then starts the runner's
+preinstalled Chrome with a DevTools port, opens each page of its `PAGES` list in
+a tab, waits until the page rendered its content, and runs `detect --cdp`
+against that tab. The scan reads the computed styles of the live page, because
+the site's styling comes from Nuxt UI themes, `app.config.ts` and utilities
+resolved at runtime: `detect` over the Vue sources finds almost nothing.
+`detect <url>` is not used either: it waits for Chrome's network idle with a
+fixed 30-second navigation timeout, which a dev server compiling on first hit
+misses, and the home page's WebGL backdrop keeps from ever firing. The job
+installs with `--ignore-scripts`, like the Sonar job: `nuxt dev` writes `.nuxt`
+itself, so it needs no `postinstall`. A page is
+ready once the Nuxt root holds a `<main>`, fonts are loaded, no skeleton or
+`aria-busy` region is left in the first viewport except the ones laid over an
+image (`absolute`, they wait on a CDN), and its element count holds for three
+polls; sections below the fold load when scrolled to, so they are scanned in
+their loading state; a page that does not settle in
+90 seconds is scanned as is, with a warning.
+
+Findings come out as workflow annotations, one per distinct finding with the
+pages it appears on (a shared header finding is one annotation, not ten), and a
+table of counts by rule in the job summary. `--github` would print one
+annotation per page per finding, and GitHub shows ten per type per step;
+`--sarif` code scanning wants a file in the repository for every result, and a
+finding on a rendered page has none. `detect` exits `2` when it finds
+something: the script treats that as a completed scan and exits `0`, so a run
+with findings is green. A page that cannot be loaded or scanned, a dev server
+that does not answer, or an unexpected `detect` exit code makes the job red,
+still without blocking, so a broken lint reads differently from a noisy one.
+
+`impeccable` is pinned in the job (`npx impeccable@<version>`), so a new
+finding means a code change, not a new rule set; a bump is a deliberate edit,
+Dependabot does not see it. The npm package ships the engine binary as a
+platform package whose digest it checks. `detect` runs without an account or a
+sign-in; `DO_NOT_TRACK=1` turns off the CLI's telemetry and update checks. The admin is not scanned: it has no API
+mock, so it cannot run in CI without a backend.
+
 ### File sizes
 
 The frontends had no linter before #1440, and neither ESLint nor the backend
@@ -222,7 +268,8 @@ deploys them, so a break the filter misses stops there, never at a release.
 The admin image is the one built from two contexts. Its own is `./admin`; the
 server layer it extends (`web/layers/nitro`, #1625) lives in the site's tree,
 so `admin/Dockerfile` copies that layer, the site's `shared/` it imports and
-the `web/layers/common/tsconfig.json` both of them extend from a second,
+the `web/layers/common/tsconfig.json` both of them extend, and the site's
+font provider and font files (`web/layers/common/fonts.ts`, `public/fonts/`), from a second,
 named context, `web=./web`. Every builder passes it — `build_contexts` in the
 `changes` job's `images` matrix here and in `build-images.yml`'s,
 `additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build
@@ -245,10 +292,10 @@ tweet.
 
 ### No build downloads a font
 
-The web image, the desktop bundle and their CI builds resolve every font from
-the repo (#1106): Inter and Geist Mono from `web/layers/common/public/fonts/`
+The web image, the admin image, the desktop bundle and their CI builds resolve
+every font from the repo (#1106, the admin since #2731): Inter and Geist Mono from `web/layers/common/public/fonts/`
 through a repo-local @nuxt/fonts provider, with every remote provider switched
-off, and the share cards' static Inter from `web/public/fonts/og/`. Before, the
+off (the admin loads the same provider and serves the same files), and the share cards' static Inter from `web/public/fonts/og/`. Before, the
 Docker build's `npm run build` downloaded the faces from the hashed
 `fonts.gstatic.com` URLs Google's CSS API hands out; they rotate, and a cold
 build failed on a 404 that a re-run cleared. The CI frontend job never saw it,
@@ -1002,6 +1049,9 @@ build costs runner minutes, not wall time, since it runs beside CI.
   (`sonar.coverage.exclusions`): the offline back-tests run by hand on CSV
   exports of preprod, never under a test runner, so their new lines could only
   ever count as uncovered (#2226).
+- `web/scripts/design-lint.mjs` is out of the coverage measure for the same
+  reason: it drives a browser against a running dev server in the
+  `design-lint` job (above), never under a test runner (#2733).
 
 The quality gate **blocks the merge** (#2052). On a PR, `analysis` passes
 `sonar.qualitygate.wait=true`, so its `end` step fails when the gate is red, and

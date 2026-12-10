@@ -350,6 +350,35 @@ html {
 }
 
 /*
+ * Every other skeleton pulses through `animate-pulse` (Nuxt UI's `USkeleton`,
+ * the icon placeholder, `SkeletonImage`), and it stops after the same eight
+ * cycles: a skeleton below the fold waits for content that only loads once
+ * seen, and an infinite pulse kept the page from ever reaching rest (#2732).
+ * Once the pulse ends the static `ink-700` fill still says "loading" — the
+ * failed state is a different shape, not just a still one (icon-placeholder.ts).
+ */
+@theme {
+  --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 8;
+}
+
+/*
+ * Reduced motion stops what is decoration or layout movement — skeleton pulses
+ * here, the match row's expand in its template (`motion-reduce:`), the page
+ * fade in the site's main.css — and keeps what carries meaning: a progress
+ * spinner (the loader rule below, `animate-spin`) keeps turning, since a frozen
+ * one reads as a broken glyph. Decision in decisions/design-system.md.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --animate-pulse: none;
+  }
+
+  .img-skeleton {
+    animation: none;
+  }
+}
+
+/*
  * ─── Keycap edge ───────────────────────────────────────────────────────────
  * A one-pixel lit top edge and a one-pixel shade on the bottom, both inset:
  * the surface reads as a pressed key rather than a flat fill, and it does so
@@ -370,6 +399,19 @@ html {
 @theme static {
   --color-ally: #4f8fff;
   --color-enemy: #ff4d5e;
+}
+
+/*
+ * ─── The result of a game ──────────────────────────────────────────────────
+ * Which side won, not a measurement: the match row's edge, wash and label, the
+ * match detail's team headers and chip, the matchup spread's strip — all read
+ * through `result-tone.ts` (#2020, #2030). The values are the sky-400 / red-400
+ * those surfaces used before they became tokens (#2730); washes and chips take
+ * them at 12-15 % opacity. A stat that is good or bad reads on `--color-data-*`.
+ */
+@theme static {
+  --color-result-win: oklch(74.6% 0.16 232.661);
+  --color-result-loss: oklch(70.4% 0.191 22.216);
 }
 
 /*
@@ -503,7 +545,8 @@ html {
  * without a rotation the "loading" glyph reads as a frozen broken circle.
  * Applying it globally (both the `i-lucide-loader` and `i-lucide:loader`
  * class forms, covering `-circle`/`-2` variants) means no call site can
- * forget `animate-spin` again.
+ * forget `animate-spin` again. It keeps spinning under reduced motion on
+ * purpose: a spinner says work is in progress, unlike a skeleton's pulse (#2732).
  */
 [class*="i-lucide-loader"],
 [class*="i-lucide:loader"] {

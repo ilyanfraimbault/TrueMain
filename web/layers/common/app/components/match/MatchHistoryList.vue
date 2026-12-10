@@ -42,6 +42,8 @@ const props = defineProps<{
    */
   error?: unknown
   filtered?: boolean
+  /** Drops the active filters: the filtered empty state offers it as a button. */
+  onClearFilters?: () => unknown
   own?: boolean
 }>()
 
@@ -75,7 +77,7 @@ const days = computed(() => groupMatchesByDay(props.matches))
 <template>
   <div class="flex min-w-0 flex-col gap-2">
     <FetchErrorAlert v-if="failed" :error="error" title="The match history could not be loaded" />
-    <MatchHistoryEmpty v-if="empty" :not-found="notFound" :filtered="filtered" :own="own" />
+    <MatchHistoryEmpty v-if="empty" :not-found="notFound" :filtered="filtered" :own="own" :on-clear-filters="onClearFilters" />
     <template v-else-if="!failed || matches.length > 0">
       <template v-if="loading || !statics">
         <MatchRowSkeleton v-for="index in SKELETON_ROWS" :key="index" />

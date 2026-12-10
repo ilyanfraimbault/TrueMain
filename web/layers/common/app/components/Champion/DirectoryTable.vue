@@ -3,12 +3,13 @@ import type { TableColumn } from '@nuxt/ui'
 import type { RouteLocationRaw } from 'vue-router'
 import type { ChampionSummaryReadModel } from '#shared/contract/api'
 import type { RuneTreeResponse, StaticItemData } from '#shared/types/static-data'
-import { formatPercentage, formatPercentageOrDash } from '#shared/utils/ddragon'
+import { formatPercentage, formatPercentageAdaptive, formatPercentageOrDash } from '#shared/utils/ddragon'
 import { formatCount } from '#shared/utils/counts'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 import { winRateTone } from '#common/utils/rate-tone'
+import { LOW_SAMPLE_GAMES } from '#common/utils/sample-floor'
 import { directoryOrderToSorting, parseDirectoryOrder, type DirectoryOrder, type TableSorting } from '#common/utils/table-sorting'
-import { clickSelectableRow, wantsNewTab } from '#common/utils/table-rows'
+import { CLICKABLE_ROW_CLASS, openClickedRow } from '#common/utils/table-rows'
 
 type DirectoryRow = ChampionSummaryReadModel & { name: string, iconUrl: string }
 
@@ -20,9 +21,11 @@ type DirectoryRow = ChampionSummaryReadModel & { name: string, iconUrl: string }
 // reorders rows itself).
 //
 // The table is an `@container`; a column drops at a width by carrying the same
-// `hidden @…:table-cell` on its header and its cells. A line opens the
-// champion page on its lane (`@select`, Enter/Space through
-// `clickSelectableRow`) — a button-style row, per #147. The cold load renders
+// `hidden @…:table-cell` on its header and its cells. The champion's name is
+// the line's link to the champion page on its lane — the one Tab stop of the
+// row, a real `<a href>` (middle-click, crawlable since #2425 renders the
+// directory on the server). A click anywhere else on the line opens the same
+// page (`openClickedRow`, #2729); the row itself is not focusable. The cold load renders
 // placeholder lines through the same columns, so nothing moves when the data
 // lands; a refetch keeps the rows and runs the bar under the header.
 const props = defineProps<{
@@ -63,11 +66,13 @@ const columns: TableColumn<DirectoryRow>[] = [
   { id: 'games', accessorKey: 'games', enableSorting: true, meta: { class: { th: `${FROM_XL} ${FIGURE}`, td: `${FROM_XL} ${FIGURE}` } } },
 ]
 
-const SORTABLE: { id: string, label: string, title: string, align: 'center' | 'end' }[] = [
-  { id: 'tier', label: 'Tier', title: 'tier', align: 'center' },
-  { id: 'winRate', label: 'WR', title: 'win rate', align: 'end' },
-  { id: 'pickRate', label: 'PR', title: 'pick rate', align: 'end' },
-  { id: 'banRate', label: 'BR', title: 'ban rate', align: 'end' },
+// A `hint` is the column's definition behind an info button (#2726): the 10 px
+// abbreviations used to be explained only by a native title, which a phone never shows.
+const SORTABLE: { id: string, label: string, title: string, hint?: string, align: 'center' | 'end' }[] = [
+  { id: 'tier', label: 'Tier', title: 'champion tier', hint: 'Ranked by how much the champion is played and banned on this lane, then by win rate.', align: 'center' },
+  { id: 'winRate', label: 'WR', title: 'win rate', hint: 'Win rate on this lane. It sorts on a rate pulled toward the lane average when the sample is small, so a few lucky games do not top the list.', align: 'end' },
+  { id: 'pickRate', label: 'PR', title: 'pick rate', hint: 'Pick rate: the share of games in which the champion was picked on this lane.', align: 'end' },
+  { id: 'banRate', label: 'BR', title: 'ban rate', hint: 'Ban rate: the share of games where the champion was banned.', align: 'end' },
   { id: 'games', label: 'Games', title: 'games', align: 'end' },
 ]
 
@@ -88,9 +93,13 @@ const placeholders = computed(() => Array.from({ length: props.skeletonRows }, (
   ({ championId: -(index + 1), position: 'PLACEHOLDER' }) as DirectoryRow))
 const data = computed(() => (props.loading ? placeholders.value : props.rows))
 
-function openChampion(event: Event, row: { original: DirectoryRow }) {
-  void navigateTo(props.destination(row.original), wantsNewTab(event) ? { open: { target: '_blank' } } : undefined)
+// The champion's two lanes are two lines: the lane tells their links apart.
+function linkLabel(row: DirectoryRow): string {
+  const lane = POSITION_BY_VALUE.get(row.position)?.label
+  return lane ? `${row.name}, ${lane}` : row.name
 }
+
+const tableMeta = computed(() => ({ class: { tr: props.loading ? '' : CLICKABLE_ROW_CLASS } }))
 
 const { perk, perkStyle, item } = useBuildResolvers(() => props.runeTree, () => props.itemsMap ?? undefined)
 
@@ -107,13 +116,14 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
     :get-row-id="(row: DirectoryRow) => `${row.championId}-${row.position}`"
     :watch-options="{ deep: false }"
     :loading="refreshing && !loading"
-    :on-select="loading ? undefined : openChampion"
+    :meta="tableMeta"
     class="@container"
     @update:sorting="onSortingChange"
-    @keydown="clickSelectableRow"
+    @click="openClickedRow"
+    @auxclick="openClickedRow"
   >
     <template v-for="sortable in SORTABLE" :key="sortable.id" #[`${sortable.id}-header`]="{ column }">
-      <TableSortHeader :column="column" :label="sortable.label" :title="sortable.title" :align="sortable.align" @sort="toggle(column)" />
+      <TableSortHeader :column="column" :label="sortable.label" :title="sortable.title" :hint="sortable.hint" :align="sortable.align" @sort="toggle(column)" />
     </template>
 
     <template #place-cell="{ row }">
@@ -126,7 +136,13 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
         <USkeleton v-if="loading" class="size-7 shrink-0 rounded-md @xl:size-9" />
         <SkeletonImage v-else :src="row.original.iconUrl" :alt="row.original.name" width="36" height="36" class="size-7 shrink-0 rounded-md @xl:size-9" />
         <USkeleton v-if="loading" class="h-4 w-24 max-w-full" />
-        <span v-else class="truncate font-semibold text-highlighted">{{ row.original.name }}</span>
+        <NuxtLink
+          v-else
+          :to="destination(row.original)"
+          :aria-label="linkLabel(row.original)"
+          data-row-link
+          class="truncate rounded-sm font-semibold text-highlighted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >{{ row.original.name }}</NuxtLink>
       </div>
     </template>
 
@@ -177,13 +193,20 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
       <span v-else class="text-dimmed">—</span>
     </template>
 
+    <!-- The figure is the raw rate; its colour is the sample-shrunk one the column
+         sorts on (#2724). Under the low-sample floor the figure takes no colour at all
+         and carries the warning dot: shrinkage tempers a fluke, it does not erase it. -->
     <template #winRate-cell="{ row }">
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
-      <span v-else class="font-semibold tabular-nums" :class="winRateTone(row.original.winRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
+      <span v-else class="flex items-center justify-end gap-1.5">
+        <WarningDot v-if="row.original.games < LOW_SAMPLE_GAMES" :text="`Only ${row.original.games} games on this lane`" />
+        <span class="font-semibold tabular-nums" :class="row.original.games < LOW_SAMPLE_GAMES ? 'text-muted' : winRateTone(row.original.shrunkWinRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
+      </span>
     </template>
+    <!-- Whole percents (#1738), one decimal under 1% so a played champion never reads 0%. -->
     <template #pickRate-cell="{ row }">
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
-      <span v-else class="tabular-nums text-default">{{ formatPercentage(row.original.pickRate, 0) }}</span>
+      <span v-else class="tabular-nums text-default">{{ formatPercentageAdaptive(row.original.pickRate, 0) }}</span>
     </template>
     <!-- Colour stays on the win rate alone: pick rate reads plain, ban rate and games
          recede. A dash on patches predating ban ingestion (#920): "not observed" is not 0%. -->

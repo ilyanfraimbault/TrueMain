@@ -46,6 +46,9 @@ const label = computed(() => {
     <span class="tabular-nums hidden sm:inline">
       updated {{ label }} · {{ paused ? 'paused' : 'live' }}
     </span>
+    <span class="tabular-nums sm:hidden">
+      {{ paused ? 'paused' : label }}
+    </span>
     <UButton
       :icon="paused ? 'i-lucide-play' : 'i-lucide-pause'"
       color="neutral"

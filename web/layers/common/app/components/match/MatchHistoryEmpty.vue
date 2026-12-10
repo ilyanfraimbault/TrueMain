@@ -20,7 +20,16 @@ const props = defineProps<{
   filtered?: boolean
   /** The viewer's own history (the app's dashboard). */
   own?: boolean
+  /**
+   * Drops the filters behind a filtered empty state: the notice then offers it
+   * as a button instead of only telling the reader to (#2723).
+   */
+  onClearFilters?: () => unknown
 }>()
+
+const actions = computed(() => props.filtered && !props.notFound && props.onClearFilters
+  ? [{ label: 'Clear filters', icon: 'i-lucide-filter-x', color: 'neutral' as const, variant: 'subtle' as const, onClick: () => { void props.onClearFilters?.() } }]
+  : undefined)
 
 const state = computed(() => {
   if (props.notFound) return { icon: 'i-lucide-user-round-search', title: 'Player not found', description: null }
@@ -28,7 +37,9 @@ const state = computed(() => {
     return {
       icon: 'i-lucide-filter-x',
       title: 'No games for these filters',
-      description: props.own ? 'None of your latest games match them.' : 'No tracked games for the selected filters — try clearing them.',
+      description: props.own
+        ? 'None of your latest games match them.'
+        : props.onClearFilters ? 'No tracked games for the selected filters.' : 'No tracked games for the selected filters — try clearing them.',
     }
   }
   return {
@@ -40,7 +51,7 @@ const state = computed(() => {
 </script>
 
 <template>
-  <UEmpty :icon="state.icon" :title="state.title">
+  <UEmpty :icon="state.icon" :title="state.title" :actions="actions">
     <template #description>
       <template v-if="state.description">
         {{ state.description }}
