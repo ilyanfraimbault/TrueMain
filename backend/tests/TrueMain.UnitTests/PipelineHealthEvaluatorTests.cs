@@ -33,7 +33,7 @@ public sealed class PipelineHealthEvaluatorTests
     {
         // Nothing tracked is nothing judged — a fresh environment must not read "healthy"
         // just because it has no processes to fail.
-        var signal = PipelineHealthEvaluator.EvaluateProcesses([]);
+        var signal = PipelineHealthEvaluator.EvaluateProcesses([], Now);
 
         signal.Status.Should().Be(DetectorStatus.Unknown);
         signal.Key.Should().Be("processes");
@@ -46,7 +46,7 @@ public sealed class PipelineHealthEvaluatorTests
         [
             Process("Discovery", ProcessRunStatus.Success),
             Process("MatchIngestion", ProcessRunStatus.Success)
-        ]);
+        ], Now);
 
         signal.Status.Should().Be(DetectorStatus.Green);
         signal.Headline.Should().Contain("All 2 processes");
@@ -60,7 +60,7 @@ public sealed class PipelineHealthEvaluatorTests
         var signal = PipelineHealthEvaluator.EvaluateProcesses(
         [
             Process("Discovery", null)
-        ]);
+        ], Now);
 
         signal.Status.Should().Be(DetectorStatus.Unknown);
         signal.UnknownReason.Should().Contain("Discovery");
@@ -75,7 +75,7 @@ public sealed class PipelineHealthEvaluatorTests
         [
             Process("MatchIngestion", ProcessRunStatus.Failed),
             Process("Discovery", null)
-        ]);
+        ], Now);
 
         signal.Status.Should().Be(DetectorStatus.Red);
         signal.Headline.Should().Contain("MatchIngestion");
@@ -89,9 +89,69 @@ public sealed class PipelineHealthEvaluatorTests
         var signal = PipelineHealthEvaluator.EvaluateProcesses(
         [
             Process("MatchIngestion", ProcessRunStatus.Abandoned)
-        ]);
+        ], Now);
 
         signal.Status.Should().Be(DetectorStatus.Red);
+    }
+
+    [Fact]
+    public void EvaluateProcesses_RunningAfterAFailureStreak_IsAmberAndNamesTheProcess()
+    {
+        // #2727: a live Running run retrying after failures is not a failure yet, but the
+        // process has not succeeded since the streak began — a green tile would hide it.
+        var signal = PipelineHealthEvaluator.EvaluateProcesses(
+        [
+            Process("Discovery", ProcessRunStatus.Success),
+            Process("ChampionPatternAggregation", ProcessRunStatus.Running, failures: 2, startedAtUtc: Now.AddHours(-6))
+        ], Now);
+
+        signal.Status.Should().Be(DetectorStatus.Amber);
+        signal.Headline.Should().Be("ChampionPatternAggregation has failed 2 runs in a row; its current run started 6.0 h ago.");
+    }
+
+    [Fact]
+    public void EvaluateProcesses_RunningWithoutAStreak_StaysGreen()
+    {
+        var signal = PipelineHealthEvaluator.EvaluateProcesses(
+        [
+            Process("Discovery", ProcessRunStatus.Running, failures: 0, startedAtUtc: Now.AddMinutes(-5))
+        ], Now);
+
+        signal.Status.Should().Be(DetectorStatus.Green);
+    }
+
+    [Fact]
+    public void EvaluateProcesses_SeveralRetryingProcesses_ListsEachStreak()
+    {
+        var signal = PipelineHealthEvaluator.EvaluateProcesses(
+        [
+            Process("MainAnalysis", ProcessRunStatus.Running, failures: 1, startedAtUtc: Now.AddMinutes(-10)),
+            Process("ChampionPatternAggregation", ProcessRunStatus.Running, failures: 3, startedAtUtc: Now.AddHours(-1)),
+            Process("Discovery", ProcessRunStatus.Success)
+        ], Now);
+
+        signal.Status.Should().Be(DetectorStatus.Amber);
+        signal.Headline.Should().Be(
+            "2 processes of 3 are running again after failed runs: MainAnalysis (1 failure), ChampionPatternAggregation (3 failures).");
+    }
+
+    [Fact]
+    public void EvaluateProcesses_ARetryingProcessOutranksAMissingOne_ButNotABrokenOne()
+    {
+        var amber = PipelineHealthEvaluator.EvaluateProcesses(
+        [
+            Process("MainAnalysis", ProcessRunStatus.Running, failures: 1, startedAtUtc: Now.AddMinutes(-10)),
+            Process("Discovery", null)
+        ], Now);
+        var red = PipelineHealthEvaluator.EvaluateProcesses(
+        [
+            Process("MainAnalysis", ProcessRunStatus.Running, failures: 1, startedAtUtc: Now.AddMinutes(-10)),
+            Process("MatchIngestion", ProcessRunStatus.Failed)
+        ], Now);
+
+        amber.Status.Should().Be(DetectorStatus.Amber);
+        amber.Headline.Should().Be("MainAnalysis failed its last run; its current run started 10 min ago.");
+        red.Status.Should().Be(DetectorStatus.Red);
     }
 
     // -- EvaluateDataQuality --------------------------------------------------
@@ -121,6 +181,24 @@ public sealed class PipelineHealthEvaluatorTests
     }
 
     [Fact]
+    public void EvaluateDataQuality_OnlyAmber_NeverSaysFailing()
+    {
+        var signal = PipelineHealthEvaluator.EvaluateDataQuality(new DataQualityDetectorsReadModel
+        {
+            Detectors =
+            [
+                Detector("duplicateDimensionRows", DetectorStatus.Green),
+                Detector("ingestionLag", DetectorStatus.Amber),
+                Detector("orphanParticipants", DetectorStatus.Amber),
+                Detector("rowSanity", DetectorStatus.Amber)
+            ]
+        });
+
+        signal.Status.Should().Be(DetectorStatus.Amber);
+        signal.Headline.Should().Be("3 checks need attention.");
+    }
+
+    [Fact]
     public void EvaluateDataQuality_SomeFailing_CountsOnlyAmberAndRed()
     {
         var signal = PipelineHealthEvaluator.EvaluateDataQuality(new DataQualityDetectorsReadModel
@@ -133,10 +211,10 @@ public sealed class PipelineHealthEvaluatorTests
             ]
         });
 
-        // Worst of {green, amber, red} is red, and exactly 2 detectors (amber + red) are
-        // "failing" — green does not count towards the failing tally.
+        // Worst of {green, amber, red} is red; the red one is "failing", the amber one
+        // "needs attention" (#2727), and green counts towards neither.
         signal.Status.Should().Be(DetectorStatus.Red);
-        signal.Headline.Should().Be("2 checks are failing.");
+        signal.Headline.Should().Be("1 check is failing, 1 needs attention.");
     }
 
     [Fact]
@@ -373,7 +451,39 @@ public sealed class PipelineHealthEvaluatorTests
         ]);
 
         status.Should().Be(DetectorStatus.Red);
-        headline.Should().Be("2 signals of 2 are failing.");
+        headline.Should().Be("1 signal of 2 is failing, 1 needs attention.");
+    }
+
+    [Fact]
+    public void Rollup_AmberWithoutRed_NeverSaysFailing()
+    {
+        // #2727: the headline sat under "Needs attention" and read "2 signals of 4 are
+        // failing" — amber has its own word.
+        var (status, headline) = PipelineHealthEvaluator.Rollup(
+        [
+            Signal("processes", DetectorStatus.Amber),
+            Signal("dataQuality", DetectorStatus.Amber),
+            Signal("ingestionLag", DetectorStatus.Green),
+            Signal("diskForecast", DetectorStatus.Unknown)
+        ]);
+
+        status.Should().Be(DetectorStatus.Amber);
+        headline.Should().Be("2 signals of 4 need attention.");
+        headline.Should().NotContain("failing");
+    }
+
+    [Fact]
+    public void Rollup_SeveralRedAndAmber_NamesBothCounts()
+    {
+        var (_, headline) = PipelineHealthEvaluator.Rollup(
+        [
+            Signal("processes", DetectorStatus.Red),
+            Signal("dataQuality", DetectorStatus.Red),
+            Signal("ingestionLag", DetectorStatus.Amber),
+            Signal("diskForecast", DetectorStatus.Amber)
+        ]);
+
+        headline.Should().Be("2 signals of 4 are failing, 2 need attention.");
     }
 
     [Fact]
@@ -421,8 +531,9 @@ public sealed class PipelineHealthEvaluatorTests
 
     // -- fixtures -----------------------------------------------------------------
 
-    private static ProcessHealthReadModel Process(string name, ProcessRunStatus? status)
-        => new() { ProcessName = name, Status = status };
+    private static ProcessHealthReadModel Process(
+        string name, ProcessRunStatus? status, int failures = 0, DateTime? startedAtUtc = null)
+        => new() { ProcessName = name, Status = status, ConsecutiveFailures = failures, LastStartedAtUtc = startedAtUtc };
 
     private static DataQualityDetectorReadModel Detector(
         string key, DetectorStatus status, string headline = "", string? unknownReason = null)

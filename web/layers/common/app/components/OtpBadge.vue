@@ -6,7 +6,7 @@ defineProps<{ noop?: never }>()
 
 <template>
   <span
-    class="inline-flex shrink-0 items-center rounded-full bg-amber-400/25 px-1.5 py-px text-[9px] font-bold uppercase leading-none tracking-wide text-amber-200 ring-1 ring-amber-400/50"
+    class="inline-flex shrink-0 items-center rounded-full bg-gold/20 px-1.5 py-px text-[9px] font-bold uppercase leading-none tracking-wide text-gold ring-1 ring-gold/50"
     title="One-trick pony"
   >
     OTP

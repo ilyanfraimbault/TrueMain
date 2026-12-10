@@ -70,8 +70,10 @@ const hint = computed(() => `Last ${RECENT_GAMES} games against the average over
         >
           <template #name>
             <div class="flex min-w-0 items-center gap-2">
-              <h1 class="truncate text-[28px] font-semibold leading-tight text-highlighted">
-                {{ identity.gameName }}<span
+              <!-- On a phone the Riot ID wraps, at the tag first, instead of
+                   truncating: a shared profile has to say whose it is (#2725). -->
+              <h1 class="truncate text-[28px] font-semibold leading-tight text-highlighted max-sm:whitespace-normal max-sm:text-2xl max-sm:wrap-anywhere">
+                {{ identity.gameName }}<wbr><span
                   v-if="identity.tagLine"
                   class="font-medium text-muted"
                 >#{{ identity.tagLine }}</span>

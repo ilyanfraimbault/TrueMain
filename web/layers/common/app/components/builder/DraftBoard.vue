@@ -28,6 +28,8 @@ const props = defineProps<{
   hasPicks: boolean
   lane: CompositionLaneReadModel | null
   laneLoading: boolean
+  /** The recommendation failed: the duel shows no figure and claims no reading. */
+  laneFailed?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -117,6 +119,7 @@ function select(championId: number | null) {
         :has-opponent="playedPosition !== null && enemySlots[playedPosition] !== null"
         :lane="lane"
         :loading="laneLoading"
+        :failed="laneFailed"
         @update:position="$emit('update:playedPosition', $event)"
       />
 

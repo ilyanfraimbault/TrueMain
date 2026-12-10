@@ -47,10 +47,12 @@ function onPatchChange(value: unknown) {
   <!-- Position anchored left, champion search dead-center, rank + patch
        grouped right as compact secondary filters. The 1fr side columns keep
        the search centered regardless of how wide the flanks are; below md
-       everything stacks. -->
+       everything stacks. On a phone each line fills the width — the lanes
+       spread across it, the search runs full width, the rank select takes what
+       the patch leaves — so the block ends on one right edge (#2725). -->
   <div class="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
     <RolePicker
-      class="justify-self-start"
+      class="justify-self-start max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center"
       :position="selectedPosition"
       @update:position="value => update({ position: value })"
     />
@@ -59,7 +61,7 @@ function onPatchChange(value: unknown) {
       :champions="champions"
       :champion-id="filterChampionId"
       placeholder="Search for a champion"
-      trigger-class="w-56"
+      trigger-class="w-full sm:w-56"
       @update:champion-id="value => update({ championId: value })"
     />
 
@@ -69,6 +71,7 @@ function onPatchChange(value: unknown) {
            unselectable. -->
       <ChampionEloFilter
         size="sm"
+        class="max-sm:min-w-0 max-sm:flex-1"
         :model-value="selectedEloBracket"
         @update:model-value="value => update({ eloBracket: value })"
       />

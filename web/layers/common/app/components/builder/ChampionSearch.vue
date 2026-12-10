@@ -41,19 +41,21 @@ const championItems = computed<SlotItem[]>(() =>
     })),
 )
 
-// `ignoreFilter` keeps the reset reachable while a term is typed, so a mistyped
-// name can still be undone in one step instead of clearing the box first.
+// Champions come first so the highlighted row, the one Enter picks, is always a
+// champion: a typed name replaces the pick instead of clearing it (#2722). The
+// `Clear` row only shows on an empty term, after the roster; `loop` on the
+// palette puts it one ArrowUp away from the first row.
 const groups = computed<CommandPaletteGroup<SlotItem>[]>(() => {
-  const list: CommandPaletteGroup<SlotItem>[] = []
-  if (props.championId !== null) {
+  const list: CommandPaletteGroup<SlotItem>[] = [
+    { id: 'champions', label: 'Champions', items: championItems.value },
+  ]
+  if (props.championId !== null && term.value.trim() === '') {
     list.push({
       id: 'clear',
       label: 'Current',
-      ignoreFilter: true,
       items: [{ label: 'Clear', icon: 'i-lucide-x', onSelect: () => select(null) }],
     })
   }
-  list.push({ id: 'champions', label: 'Champions', items: championItems.value })
   return list
 })
 
@@ -84,6 +86,7 @@ watch(open, (isOpen) => {
         :groups="groups"
         placeholder="Search a champion…"
         icon="i-lucide-search"
+        loop
         class="h-96"
         :close="{ onClick: () => { open = false } }"
       >

@@ -30,6 +30,7 @@ defineProps<{
         <GameTooltipSummonerSpellIcon
           v-for="spellId in [summoners.spell1Id, summoners.spell2Id]"
           :key="`sum-${spellId}`"
+          focusable
           :spell="summonersMap[spellId] ?? null"
           :pending="summonersPending"
           :settled="!summonersPending"

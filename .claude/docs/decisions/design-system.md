@@ -20,6 +20,31 @@
 - **Keep the two copies in step.** The admin's palette is a hand-kept copy of the site's, so a change to this
   value is a change to both files.
 
+## The lane verdict and the death count are on the data axis; win/loss and the OTP pill read tokens (2026-12-09)
+
+**Decision:** three measurements that had taken a second hue go back on the one-sided data axis (#1096), and the
+remaining raw Tailwind hues on result and OTP marks become theme tokens — #2730, from the 2026-12-07 UI audit.
+
+- **Lane verdict** (`utils/lane-verdict.ts`, the matchup page's badge): "Very good" / "Good" are `primary`
+  (`subtle` / `soft`), "Even" / "Bad" / "Hard" are `neutral` (`subtle` for "Hard"). Nuxt UI's stock `success` /
+  `warning` / `error` had painted it green, amber and red — the only such colours on `/matchup`, 20 px under a
+  figure already on the axis. The variant, not a hue, carries how decided the call is.
+- **Deaths** on the match row and the scoreboard line take the line's own colour, like kills and assists. They
+  were always `red-400`, a 0 in a win included: a measurement coloured by its kind, borrowing the "Defeat" red.
+  The K/D/A position says which number it is; the KDA ratio keeps its `rate-tone` colour.
+- **Win/loss colours are tokens**: `--color-result-win` / `--color-result-loss` (`theme.css`, the former
+  `sky-400` / `red-400`), read by `result-tone.ts` only. They name which side won, not a measurement, so they
+  stay outside the data axis as before. The washes and chips, formerly the `-500` shades at 12-15 %, now take
+  the same token at the same opacity — no visible change. Whether they should merge with `--color-ally` /
+  `--color-enemy` is open in #2721.
+- **The scaling verdict** ("Early game" / "Scales late", champion page) is a neutral soft badge: early or late is
+  a play pattern, not better or worse, so it gets neither the accent nor `text-warning`.
+- **The OTP pill and verdict** (`OtpBadge`, `dedication/Verdict`) and the scoreboard's gold icon wear
+  `--color-gold`, the design system's one gold, instead of a hard-coded amber.
+- **Not moved.** The build order's red undo marker is an event state (a purchase cancelled), not a measurement.
+  The match row's result bar, the matchup spread's red-to-blue wash and the S tier letter sharing rose gold with
+  `--color-data-good` have decisions behind them and wait on the product owner in #2721.
+
 ## The home page keeps its eclipse and drops the template around it (2026-11-10)
 
 **Decided by the product owner in #2552, withdrawing the home page's star field (#1983) and eyebrows.**
@@ -279,6 +304,26 @@ the old one leaves at once — #1621, #1714. Since #1689 (2026-09-23) this runs 
   (same-path `router.replace`) never animate; a `prefers-reduced-motion: reduce` media query drops the fade-in,
   and `<Transition>` then swaps at once.
 
+## Reduced motion stops pulses and layout movement, never progress spinners; skeleton pulses end after eight cycles (2026-12-09)
+
+**Decision (#2732, from the 2026-12-07 UI audit):** under `prefers-reduced-motion: reduce`, what is decoration or
+moves the layout stops; what says work is in progress keeps moving.
+
+- **Stops.** Every skeleton pulse — `animate-pulse` (Nuxt UI's `USkeleton`, the icon placeholder, `SkeletonImage`,
+  the account avatar's pending veil) and `img-skeleton` — leaving the static `ink-700` fill. The match row's expand
+  (`grid-template-rows`) and its chevron swap at once. The page fade-in was already off (entry above). The rule
+  lives in `web/layers/common/app/assets/css/theme.css`, so the desktop app follows it too.
+- **Keeps moving.** Progress spinners: the global `i-lucide-loader*` rule and `animate-spin`. A frozen spinner reads
+  as a broken glyph, and it carries meaning a skeleton does not. Do not "fix" it.
+- **Bounded for everyone.** `animate-pulse` now runs eight 2 s cycles and stops, as `img-skeleton` already did
+  (#2129). A skeleton below the fold waits for content that only loads once seen, so an infinite pulse kept the
+  page from ever reaching rest (headless motion capture refused the champion page). The still fill keeps reading as
+  loading because the failed state is a different shape (hollow, ringed), not merely a still one.
+- **Why bound rather than only honour the preference.** The audit's recommendation; `img-skeleton`'s own reasoning
+  (a covered skeleton should not repaint for the rest of the session) applies to every skeleton.
+- Layout-changing properties are not animated by `transition-all`: list the properties that change
+  (`MatchDetailPlayerSelector`'s portraits animate `box-shadow` and `opacity` only).
+
 ## One error vocabulary: a page for a dead route, an alert for a dead region, a toast for an action (2026-09-22)
 
 **Decided in #1661.** Error reporting had drifted into three overlapping surfaces with no rule about which
@@ -330,6 +375,8 @@ therefore has its own `FetchErrorAlert` with the same name and shape and a diffe
 *plain object*, so `instanceof Error` is false and `fetchErrorStatus` read no status off it. Every error
 page, 404 included, printed the connectivity line ("Could not reach the server"). `describeHttpStatus` is
 split out for callers that already hold the number; it is pinned by a test.
+
+**The inline alert carries the retry (#2723).** A failure state that only says "failed" left the reader editing the URL. `FetchErrorAlert` takes `on-retry` (a Retry button) and `actions` (undo the likely cause — remove the pinned opponent), on the alert itself: still one surface per failure, never a toast or a second notice. An outage never falls through to an empty state either (#1669: an empty state is a correct answer, an error is not), and the error page offers the next step for its case — the unknown champion gets the search, close slugs and `/champions`.
 
 **What is deliberately *not* `FetchErrorAlert`:** the portal's domain-state alerts — "PUUID invalidated",
 "Rejected", a seed request's stored error. Those report a *record's* state, not a failed request, and stay
@@ -471,6 +518,12 @@ site and the desktop app alike — #1106.**
   the licence texts ship beside the files.
 - **Updating a family** means replacing the files by hand (fetch Google's CSS with a modern user agent for
   the variable WOFF2 per subset); nothing refreshes them on its own, which is the point.
+- **The admin reads the same files (2026-12-09, #2731).** The portal had been left on the system font. It
+  now loads `web/layers/common/fonts.ts` in its own `nuxt.config.ts` (the same provider config, every
+  remote provider off) and serves `web/layers/common/public/fonts/` at `/fonts` through
+  `nitro.publicAssets`; `admin/Dockerfile` copies both from its second build context, as it does the nitro
+  layer. One copy of the files, no extra layer: the admin reads the site's tree the way it already reads
+  `web/layers/nitro` and `web/shared` (2026-10-19 sharing decision), not by duplicating it.
 
 ## The UI refresh: every page in the dashboard's language, Nuxt UI only (2026-10-07)
 
@@ -531,3 +584,15 @@ read as modern and the other pages of both apps did not. Option A was chosen ove
   explanation in its tooltip, cut to the fact itself (`Only 14 games on record`, `Last measured on 1 Aug, games
   since aged out`) — the advisory tails ("treat it as a rough signal…") are gone. The triangle stays where it
   heads a message of its own: alerts, toasts, error pages.
+- **On a phone, a row keeps what the page is read for** (2026-12-10, #2725). The UI audit of 2026-12-07 found
+  shared rows keeping their desktop shape at 390 px: the banner's share actions left a Riot ID one letter wide, the
+  champion page stacked four lines of controls before the champion's name, the scoreboard cut ten names to a letter.
+  Under `sm`, `PageHero`'s actions take their own line under the identity (Copy link icon-only), and the profile's
+  Riot ID wraps, at the tag first, rather than truncate — a shared profile has to say whose it is. The champion
+  page's row keeps the lanes and the rank and folds patch, population and opponent into a **Filters** `UDrawer`
+  whose trigger names a pinned opponent (`Filters · vs Fiora`), so a matchup scope is never hidden. The directory
+  and tier list rows fill the width line by line; from `md` they are the same single row the directory decision
+  requires. The scoreboard line sizes off its own width (`@container`, as the match row since #967), giving the
+  name a 5.5rem floor and bringing spells and runes, CS and KP, damage, then items back as it widens — the games
+  drawer and the app's narrow window get the same tiers. Page rows from `sm` up are unchanged; a scoreboard
+  narrower than 40rem drops its items column rather than the names.

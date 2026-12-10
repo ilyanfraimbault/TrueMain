@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FOCUSABLE_ICON_CLASS, focusableIcon } from '#common/utils/focusable-icon'
 import { computed } from 'vue'
 import type { StaticChampionSpellData } from '#shared/types/static-data'
 
@@ -10,6 +11,8 @@ const props = withDefaults(defineProps<{
   height?: number | string
   /** Native lazy-loading hint forwarded to the icon (`'lazy'` below the fold). */
   loading?: 'lazy' | 'eager'
+  /** A keyboard stop whose focus opens the card (#2726). Off inside a link, a row or a tab. */
+  focusable?: boolean
   /** Fallback label shown when no icon URL is available (e.g. the slot key 'Q'). */
   fallbackLabel?: string
   /** True while the champion's static data is still loading — see `SkeletonImage`'s `pending`. */
@@ -21,6 +24,7 @@ const props = withDefaults(defineProps<{
   width: 36,
   height: 36,
   loading: undefined,
+  focusable: false,
   fallbackLabel: '',
   pending: false,
   settled: false,
@@ -39,11 +43,11 @@ const fallbackText = computed(() => props.fallbackLabel || props.spell?.key || '
 <template>
   <GameTooltipLazyTooltip
     :disabled="!hasSpell"
-    :delay-duration="150"
     :ui="{ content: 'p-0 h-auto max-w-none bg-transparent ring-0 shadow-none text-default' }"
   >
     <SkeletonImage
-      v-bind="$attrs"
+      v-bind="{ ...$attrs, ...focusableIcon(focusable, spell?.name) }"
+      :class="focusable ? FOCUSABLE_ICON_CLASS : undefined"
       :src="spell?.iconUrl"
       :alt="spell?.name"
       :fallback="fallbackText"

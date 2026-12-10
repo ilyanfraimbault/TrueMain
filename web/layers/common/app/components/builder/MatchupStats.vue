@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { formatCount } from '#shared/utils/counts'
-import type { CompositionBuildResponse } from '#shared/contract/api'
+import type { CompositionBuildRequest, CompositionBuildResponse } from '#shared/contract/api'
 import type { ChampionPosition } from '#shared/utils/positions'
 import type { RateBand } from '#common/utils/rate-tone'
 import { formatPercentage } from '#shared/utils/ddragon'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 import { winRateBand } from '#common/utils/rate-tone'
+import { refinesBeyondMatchup } from '#common/utils/draft-context'
+import { LOW_SAMPLE_GAMES } from '#common/utils/sample-floor'
 
 /**
  * The page's single line of numbers (#1111): what the recommendation below was
@@ -47,6 +49,11 @@ const props = defineProps<{
    * describing the current one, which is the failure #1117 exists to prevent.
    */
   loading?: boolean
+  /**
+   * The draft the recommendation on screen was computed for. "Draft match" is
+   * only a measure once a pick beyond the matchup is placed (#2726).
+   */
+  draftRequest?: CompositionBuildRequest | null
 }>()
 
 const emit = defineEmits<{ 'show-games': [] }>()
@@ -70,6 +77,10 @@ interface StatCell {
   tone: RateBand
 }
 
+// The thin-sample caveat in words, in the cell that counts the games (#2726): the
+// panel's warning dot alone was outweighed by its "Refined with the draft" badge.
+const lowSample = computed(() => confidence.value !== null && confidence.value.sampleSize < LOW_SAMPLE_GAMES)
+
 const stats = computed<StatCell[]>(() => {
   const sample = build.value
   const conf = confidence.value
@@ -82,7 +93,7 @@ const stats = computed<StatCell[]>(() => {
       value: sample === null ? '—' : formatCount(sample.gamesConsidered),
       caption: conf === null
         ? 'no build sampled'
-        : `${conf.truemainGameCount} by mains · of ${formatCount(conf.candidatePoolSize)} scanned`,
+        : `${lowSample.value ? 'small sample · ' : ''}${conf.truemainGameCount} by mains · of ${formatCount(conf.candidatePoolSize)} scanned`,
       hint: 'The build below is computed from these games only — games piloted by a main of '
         + 'the champion first, then the most similar to your draft, out of all recent games '
         + `scanned for ${champion} at this role.`,
@@ -91,9 +102,11 @@ const stats = computed<StatCell[]>(() => {
     {
       key: 'similarity',
       label: 'Draft match',
-      // maxPossibleScore is 0 when nothing but the matchup was pinned: there is
-      // no draft to be similar to, and 0% would read as "nothing resembles it".
-      value: conf !== null && conf.maxPossibleScore > 0 ? formatPercentage(conf.meanSimilarity, 0) : '—',
+      // A dash while nothing but the matchup is pinned: there is no draft to be
+      // similar to. Read off the draft itself, not off `maxPossibleScore > 0`,
+      // which the API also returns for a bare matchup — the cell printed 100%
+      // for Ahri vs Zed alone (#2726).
+      value: conf !== null && refinesBeyondMatchup(props.draftRequest) ? formatPercentage(conf.meanSimilarity, 0) : '—',
       caption: 'avg similarity',
       hint: 'Average similarity between those games and the rest of your draft.',
       tone: 'default',
@@ -156,16 +169,24 @@ const emptyNotice = computed(() => {
       <div
         v-for="stat in stats"
         :key="stat.key"
-        :title="stat.hint"
         class="flex flex-col gap-1"
       >
         <div class="flex items-start gap-1">
+          <!-- The definition behind an info button by the label (#2726); it
+               was a native title on the cell, which only a mouse opened. -->
           <StatBlock
             :value="stat.value"
             :label="stat.label"
             :caption="stat.caption"
             :tone="stat.tone"
-          />
+          >
+            <template #label-after>
+              <InfoHint
+                :subject="stat.label"
+                :text="stat.hint"
+              />
+            </template>
+          </StatBlock>
           <!-- Opens the provenance drawer, which `RecommendationPanel` owns
                along with the item / rune / spell maps it needs — this only asks
                for it. Only meaningful once there is a sample to list. -->

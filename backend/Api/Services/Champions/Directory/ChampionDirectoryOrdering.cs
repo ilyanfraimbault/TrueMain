@@ -18,6 +18,7 @@ public enum ChampionDirectorySort
 /// ascending reverses that, except for the rows that have no value to compare: a ban
 /// rate the patch never observed (#920) and a tier letter nothing stamped stay last in
 /// both directions, because "not measured" is not the bottom of the scale.
+/// The win-rate order reads <see cref="ChampionSummaryReadModel.ShrunkWinRate"/> (#2724).
 /// Every order ends on the same tie-breakers (pick rate, games, champion, lane) so a line
 /// never moves between two pages from one request to the next.
 /// </summary>
@@ -57,7 +58,12 @@ public static class ChampionDirectoryOrdering
     {
         var ordered = sort switch
         {
-            ChampionDirectorySort.WinRate => rows.By(row => row.WinRate, descending),
+            // The sample-shrunk rate the tier is built from, not the raw one: on the raw
+            // rate a 128-game 60% outranked a 4,694-game 55% in the decisive colour,
+            // and the column contradicted the Tier beside it (#2724).
+            ChampionDirectorySort.WinRate => rows
+                .By(row => row.ShrunkWinRate, descending)
+                .Then(row => row.WinRate, descending),
             ChampionDirectorySort.Games => rows.By(row => row.Games, descending),
             ChampionDirectorySort.BanRate => rows
                 .OrderBy(row => row.BanRate is null)

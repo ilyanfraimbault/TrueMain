@@ -37,12 +37,30 @@ const embedUrl = computed(() => config.umamiShareUrl || config.umamiUrl)
     </template>
 
     <template #body>
-      <iframe
-        v-if="embedUrl"
-        :src="embedUrl"
-        title="Umami analytics dashboard"
-        class="size-full border-0"
-      />
+      <!-- A browser cannot tell the page that Umami's `frame-ancestors` refused
+           the embed — the frame just shows its broken-page placeholder — so the
+           way out is stated up front, permanently (#2723). -->
+      <div v-if="embedUrl" class="flex size-full flex-col">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-default px-4 py-2 text-sm text-muted">
+          <span>If the dashboard below stays blank, Umami refused to be embedded here.</span>
+          <UButton
+            v-if="umamiUrl"
+            size="xs"
+            color="neutral"
+            variant="link"
+            icon="i-lucide-external-link"
+            label="Open in Umami"
+            :to="umamiUrl"
+            target="_blank"
+            class="p-0"
+          />
+        </div>
+        <iframe
+          :src="embedUrl"
+          title="Umami analytics dashboard"
+          class="min-h-0 flex-1 border-0"
+        />
+      </div>
       <div v-else class="flex size-full items-center justify-center p-8">
         <UAlert
           color="neutral"
