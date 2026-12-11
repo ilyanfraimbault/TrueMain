@@ -22,7 +22,7 @@ public interface IProcessRunsQueryService
     Task<IReadOnlyList<ProcessRunRollupReadModel>> GetRollupAsync(string? processName, DateTime? since, CancellationToken ct);
 }
 
-public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunBaselineService baselines)
+public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunBaselineService baselines, TimeProvider clock)
     : IProcessRunsQueryService
 {
     private const int DefaultPageSize = 100;
@@ -59,7 +59,7 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunB
         // Age stale-heartbeat Running rows out to Abandoned in memory (the store
         // returns raw statuses), so a run whose host died surfaces as Abandoned
         // rather than perpetually Running.
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
 
         var runs = await baselines.AttachAsync(pageResult.Runs, now, ct);
 
@@ -84,7 +84,7 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunB
         // No hidden default window: without `since` the counts are true all-time totals,
         // never a secret 7-day count smaller than a wider explicit window.
         var normalizedProcessName = string.IsNullOrWhiteSpace(processName) ? null : processName.Trim();
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var rollupRows = await store.GetRollupsAsync(normalizedProcessName, since, now, ct);
 
         return

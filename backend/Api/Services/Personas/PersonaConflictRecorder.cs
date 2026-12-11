@@ -10,7 +10,7 @@ namespace TrueMain.Services.Personas;
 /// so it is neither written nor raised again. Shares the intake's <see cref="TrueMainDbContext"/>,
 /// so what it adds is saved with the persona, in the same <c>SaveChanges</c>.
 /// </summary>
-public sealed class PersonaConflictRecorder(TrueMainDbContext db)
+public sealed class PersonaConflictRecorder(TrueMainDbContext db, TimeProvider clock)
 {
     /// <summary>
     /// The Riot IDs and tracked accounts <paramref name="persona"/> may no longer claim: its own
@@ -54,7 +54,7 @@ public sealed class PersonaConflictRecorder(TrueMainDbContext db)
         PersonaSource source,
         CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var conflict = FindLocal(claimant.Id, platformId, gameName, tagLine)
                        ?? await FindStoredAsync(claimant.Id, platformId, gameName, tagLine, ct);
         if (conflict is null)

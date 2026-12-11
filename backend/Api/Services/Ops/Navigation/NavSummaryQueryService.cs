@@ -35,7 +35,7 @@ public sealed class NavSummaryQueryService(
     TrueMainDbContext db,
     IPersonaHomonymQueryService homonyms,
     IMemoryCache cache,
-    TimeProvider? clock = null) : INavSummaryQueryService
+    TimeProvider clock) : INavSummaryQueryService
 {
     internal const string CountsCacheKey = "ops:nav-summary:counts";
 
@@ -47,12 +47,10 @@ public sealed class NavSummaryQueryService(
     /// </summary>
     internal static readonly TimeSpan HealthMaxAge = CockpitCacheRefresher.IdleWindow;
 
-    private TimeProvider Clock => clock ?? TimeProvider.System;
-
     public async Task<NavSummaryReadModel> GetAsync(CancellationToken ct)
     {
         var counts = await GetCountsAsync(ct);
-        var health = CurrentHealth(CockpitPayloads.PipelineHealth.PeekValue(cache), Clock.GetUtcNow().UtcDateTime);
+        var health = CurrentHealth(CockpitPayloads.PipelineHealth.PeekValue(cache), clock.GetUtcNow().UtcDateTime);
 
         return new NavSummaryReadModel
         {
@@ -78,7 +76,7 @@ public sealed class NavSummaryQueryService(
                     .AsNoTracking()
                     .LongCountAsync(c => c.Status == PersonaConflictStatus.Open, token);
                 var homonymGroups = await homonyms.CountPendingAsync(token);
-                return new Counts(openConflicts, homonymGroups, Clock.GetUtcNow().UtcDateTime);
+                return new Counts(openConflicts, homonymGroups, clock.GetUtcNow().UtcDateTime);
             },
             ct);
 

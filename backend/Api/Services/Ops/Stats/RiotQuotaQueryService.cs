@@ -26,7 +26,8 @@ public interface IRiotQuotaQueryService
 public sealed class RiotQuotaQueryService(
     IRiotQuotaQuery quotaQuery,
     IProcessRunIntervalQuery runQuery,
-    IOptions<MongoLoggingOptions> mongoOptions) : IRiotQuotaQueryService
+    IOptions<MongoLoggingOptions> mongoOptions,
+    TimeProvider clock) : IRiotQuotaQueryService
 {
     // The regional routing values: account-v1 and match-v5 live on these, every other
     // endpoint the ingestor calls lives on a platform host. Separate budgets.
@@ -41,7 +42,7 @@ public sealed class RiotQuotaQueryService(
         var (resolved, key) = RiotApiUsageQueryService.ResolveWindow(window);
 
         var usage = await quotaQuery.GetAsync(resolved, ct);
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var runs = await runQuery.GetAsync(usage.SinceUtc, now, ct);
 
         // The retention or the route-keyed cutover, not the traffic, may have cut the window

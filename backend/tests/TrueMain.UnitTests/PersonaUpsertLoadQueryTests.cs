@@ -29,7 +29,8 @@ public sealed class PersonaUpsertLoadQueryTests
             seedRequestService: null!,
             conflicts: null!,
             autoMerge: null!,
-            NullLogger<PersonaUpsertService>.Instance);
+            NullLogger<PersonaUpsertService>.Instance,
+            TimeProvider.System);
 
         var upsert = () => service.UpsertAsync(
             new PersonaUpsertEntry { Slug = "some-player", DisplayName = "Some Player", Source = "manual" },

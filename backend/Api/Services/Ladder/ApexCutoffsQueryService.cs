@@ -16,7 +16,7 @@ public interface IApexCutoffsQueryService
     Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int days, CancellationToken ct);
 }
 
-public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache cache) : IApexCutoffsQueryService
+public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache cache, TimeProvider clock) : IApexCutoffsQueryService
 {
     // The same window bounds as the rank history the cutoffs are drawn against.
     private const int MaxDays = 730;
@@ -38,7 +38,7 @@ public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache c
 
     private async Task<ApexCutoffsReadModel> ReadAsync(PlatformId platform, int clamped, CancellationToken ct)
     {
-        var fromDay = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-clamped));
+        var fromDay = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime.AddDays(-clamped));
         var rows = await db.ApexCutoffSnapshots
             .AsNoTracking()
             .Where(s => s.PlatformId == platform.Value && s.CapturedOnUtc >= fromDay)

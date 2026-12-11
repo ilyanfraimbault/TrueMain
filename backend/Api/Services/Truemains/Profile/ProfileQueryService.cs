@@ -28,7 +28,8 @@ public sealed class ProfileQueryService(
     TruemainAccountResolver resolver,
     IDbContextFactory<TrueMainDbContext> dbFactory,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
-    ILogger<ProfileQueryService> logger) : IProfileQueryService
+    ILogger<ProfileQueryService> logger,
+    TimeProvider clock) : IProfileQueryService
 {
     // Shared with the leaderboard so both views derive a player's mains from the
     // same top-N slice (see MainChampionsPolicy / #521).
@@ -188,13 +189,13 @@ public sealed class ProfileQueryService(
     {
         await using var ctx = await dbFactory.CreateDbContextAsync(ct);
         // No champion filter: the profile always scores the player's own top
-        // main. DateTime.UtcNow is the recency reference — the score is a
+        // main. The clock's now is the recency reference — the score is a
         // read-time projection, so it ages between two requests by design.
         var byAccount = await MainDedication.FetchAsync(
             ctx,
             [accountId],
             championId: null,
-            DateTime.UtcNow,
+            clock.GetUtcNow().UtcDateTime,
             mainAnalysisOptions.Value.PlayRateFloor,
             ct);
         return byAccount.GetValueOrDefault(accountId);

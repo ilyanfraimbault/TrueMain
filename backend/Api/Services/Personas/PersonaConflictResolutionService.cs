@@ -40,7 +40,8 @@ public sealed class PersonaConflictResolutionService(
     TrueMainDbContext db,
     PersonaMerger merger,
     IAuditLog auditLog,
-    ILogger<PersonaConflictResolutionService> logger) : IPersonaConflictResolutionService
+    ILogger<PersonaConflictResolutionService> logger,
+    TimeProvider clock) : IPersonaConflictResolutionService
 {
     public Task<PersonaConflictResolveOutcome> ResolveAsync(
         Guid id, PersonaConflictResolveRequest request, CancellationToken ct) =>
@@ -130,7 +131,7 @@ public sealed class PersonaConflictResolutionService(
             await db.SaveChangesAsync(ct);
         }
 
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         if (claimantRow is not null)
         {
             claimantRow.RiotAccountId = accountId ?? claimantRow.RiotAccountId;
@@ -313,11 +314,11 @@ public sealed class PersonaConflictResolutionService(
             ct);
     }
 
-    private static void Close(PersonaAccountConflict conflict, PersonaConflictResolution resolution)
+    private void Close(PersonaAccountConflict conflict, PersonaConflictResolution resolution)
     {
         conflict.Status = PersonaConflictStatus.Resolved;
         conflict.Resolution = resolution;
-        conflict.ResolvedAtUtc = DateTime.UtcNow;
+        conflict.ResolvedAtUtc = clock.GetUtcNow().UtcDateTime;
     }
 
     private Task<string?> SlugAsync(Guid personaId, CancellationToken ct) =>

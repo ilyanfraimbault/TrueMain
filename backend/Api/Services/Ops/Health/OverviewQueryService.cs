@@ -29,7 +29,8 @@ namespace TrueMain.Services.Ops.Health;
 /// </summary>
 public sealed class OverviewQueryService(
     IDbContextFactory<TrueMainDbContext> dbFactory,
-    Measurements<OverviewQueryService> measurements)
+    Measurements<OverviewQueryService> measurements,
+    TimeProvider clock)
 {
     internal const string EstimatesUnavailable = "The planner estimates could not be read.";
 
@@ -102,7 +103,7 @@ public sealed class OverviewQueryService(
             MatchesLast7Days = estimates.Last7Days,
             MatchesLast30Days = estimates.Last30Days,
             EstimatesUnknownReason = estimates.UnknownReason,
-            ComputedAtUtc = DateTime.UtcNow
+            ComputedAtUtc = clock.GetUtcNow().UtcDateTime
         };
     }
 

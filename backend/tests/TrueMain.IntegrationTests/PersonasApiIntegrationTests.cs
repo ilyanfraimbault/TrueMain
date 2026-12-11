@@ -297,7 +297,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
         var logger = new CapturingLogger<PersonaUpsertService>();
         await using var db = _fixture.CreateDbContext();
         var service = new PersonaUpsertService(
-            db, seeds, new PersonaConflictRecorder(db), Substitute.For<IPersonaAutoMergeService>(), logger);
+            db, seeds, new PersonaConflictRecorder(db, TimeProvider.System), Substitute.For<IPersonaAutoMergeService>(), logger, TimeProvider.System);
 
         var result = await service.UpsertAsync(
             new PersonaUpsertEntry

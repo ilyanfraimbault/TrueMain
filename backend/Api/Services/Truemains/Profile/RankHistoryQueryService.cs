@@ -21,7 +21,8 @@ public interface IRankHistoryQueryService
 
 public sealed class RankHistoryQueryService(
     TrueMainDbContext db,
-    TruemainAccountResolver resolver) : IRankHistoryQueryService
+    TruemainAccountResolver resolver,
+    TimeProvider clock) : IRankHistoryQueryService
 {
     // Hard ceiling on the requested window. A snapshot is a single row
     // (~30 bytes), so even two years of dense ranked play comfortably
@@ -39,7 +40,7 @@ public sealed class RankHistoryQueryService(
         }
 
         var clamped = Math.Clamp(days <= 0 ? DefaultDays : days, 1, MaxDays);
-        var fromUtc = DateTime.UtcNow.AddDays(-clamped);
+        var fromUtc = clock.GetUtcNow().UtcDateTime.AddDays(-clamped);
 
         var entries = await db.RankSnapshots
             .AsNoTracking()

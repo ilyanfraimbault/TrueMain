@@ -32,7 +32,8 @@ public interface IRiotApiUsageQueryService
 public sealed class RiotApiUsageQueryService(
     IRiotApiUsageQuery query,
     IRiotQuotaQuery quotaQuery,
-    TrueMainDbContext db) : IRiotApiUsageQueryService
+    TrueMainDbContext db,
+    TimeProvider clock) : IRiotApiUsageQueryService
 {
     // Below this much observed history, a calls/day extrapolation is treated as
     // unreliable rather than guessed at — the estimate renders an explicit absent
@@ -57,7 +58,7 @@ public sealed class RiotApiUsageQueryService(
         {
             Window = key,
             SinceUtc = usage.SinceUtc,
-            GeneratedAtUtc = DateTime.UtcNow,
+            GeneratedAtUtc = clock.GetUtcNow().UtcDateTime,
             TotalCalls = usage.TotalCalls,
             TotalErrors = usage.TotalErrors,
             ErrorRate = usage.TotalCalls > 0 ? (double)usage.TotalErrors / usage.TotalCalls : 0,
@@ -111,7 +112,7 @@ public sealed class RiotApiUsageQueryService(
                     Errors = c.Errors
                 })
                 .ToList(),
-            Headroom = BuildHeadroom(headroom, trackedAccounts, DateTime.UtcNow)
+            Headroom = BuildHeadroom(headroom, trackedAccounts, clock.GetUtcNow().UtcDateTime)
         };
     }
 

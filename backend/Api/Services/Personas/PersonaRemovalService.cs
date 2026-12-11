@@ -28,7 +28,7 @@ public interface IPersonaRemovalService
 /// cannot put those accounts back on the site. A plain removal leaves the accounts free, for a
 /// persona that was simply wrong.
 /// </remarks>
-public sealed class PersonaRemovalService(TrueMainDbContext db, PersonaAudit audit) : IPersonaRemovalService
+public sealed class PersonaRemovalService(TrueMainDbContext db, PersonaAudit audit, TimeProvider clock) : IPersonaRemovalService
 {
     public async Task<PersonaEditOutcome> RemoveAsync(Guid id, bool takedown, CancellationToken ct)
     {
@@ -80,7 +80,7 @@ public sealed class PersonaRemovalService(TrueMainDbContext db, PersonaAudit aud
             .Where(c => c.Status == PersonaConflictStatus.Open && (c.ClaimantPersonaId == id || c.OwnerPersonaId == id))
             .ToListAsync(ct));
 
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         persona.RemovedAtUtc = now;
         persona.UpdatedAtUtc = now;
         persona.PictureUrl = null;

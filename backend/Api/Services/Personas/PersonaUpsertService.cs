@@ -42,7 +42,8 @@ public sealed partial class PersonaUpsertService(
     ISeedRequestService seedRequestService,
     PersonaConflictRecorder conflicts,
     IPersonaAutoMergeService autoMerge,
-    ILogger<PersonaUpsertService> logger) : IPersonaUpsertService
+    ILogger<PersonaUpsertService> logger,
+    TimeProvider clock) : IPersonaUpsertService
 {
     // What a source serialises when it has no value: a JavaScript `undefined` or `null` printed as
     // text (#2134). Never a Riot ID worth storing, let alone seeding.
@@ -156,7 +157,7 @@ public sealed partial class PersonaUpsertService(
         // change on every run and a crawler learns to ignore the field.
         if (!created && PageChanged(persona))
         {
-            persona.UpdatedAtUtc = DateTime.UtcNow;
+            persona.UpdatedAtUtc = clock.GetUtcNow().UtcDateTime;
         }
 
         try
@@ -315,7 +316,7 @@ public sealed partial class PersonaUpsertService(
                 }
 
                 listed.RiotAccountId = resolved;
-                listed.ResolvedAtUtc = DateTime.UtcNow;
+                listed.ResolvedAtUtc = clock.GetUtcNow().UtcDateTime;
             }
 
             return result with { Status = listed.RiotAccountId is not null ? AccountStatus.Linked : UnlinkedStatus(platform) };
@@ -358,7 +359,7 @@ public sealed partial class PersonaUpsertService(
             TagLine = tagLine,
             PlatformId = platform,
             RiotAccountId = accountId,
-            ResolvedAtUtc = accountId is null ? null : DateTime.UtcNow,
+            ResolvedAtUtc = accountId is null ? null : clock.GetUtcNow().UtcDateTime,
             Source = source,
         });
 
@@ -410,7 +411,7 @@ public sealed partial class PersonaUpsertService(
             }
 
             pending.RiotAccountId = resolved;
-            pending.ResolvedAtUtc = DateTime.UtcNow;
+            pending.ResolvedAtUtc = clock.GetUtcNow().UtcDateTime;
         }
     }
 

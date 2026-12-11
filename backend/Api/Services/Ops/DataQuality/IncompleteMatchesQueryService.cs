@@ -52,7 +52,7 @@ public interface IIncompleteMatchesQueryService
 /// fixed-size) rule evaluation runs in memory over the candidate window so each check
 /// stays independently listable.
 /// </summary>
-public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncompleteMatchesQueryService
+public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProvider clock) : IIncompleteMatchesQueryService
 {
     private const int DefaultPageSize = 25;
     private const int MinPageSize = 1;
@@ -131,7 +131,7 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
         int? minAgeHours,
         CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var staleTimelineCutoff = MatchDataQualityRules.StaleTimelineCutoff(now);
         // Age floor: a match must be at least this old to be considered at all.
         DateTime? ageCutoff = minAgeHours is > 0 ? now.AddHours(-minAgeHours.Value) : null;

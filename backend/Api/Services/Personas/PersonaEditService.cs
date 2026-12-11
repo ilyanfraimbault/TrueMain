@@ -50,7 +50,8 @@ public sealed record PersonaEditOutcome(PersonaEditResult Result, string? Error 
 public sealed class PersonaEditService(
     TrueMainDbContext db,
     IPersonaUpsertService upsertService,
-    PersonaAudit audit) : IPersonaEditService
+    PersonaAudit audit,
+    TimeProvider clock) : IPersonaEditService
 {
     private const string ManualSource = nameof(PersonaSource.Manual);
 
@@ -114,7 +115,7 @@ public sealed class PersonaEditService(
         var previous = persona!.DisplayName;
         persona.DisplayName = name;
         persona.DisplayNameLocked = true;
-        persona.UpdatedAtUtc = DateTime.UtcNow;
+        persona.UpdatedAtUtc = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync(AuditActions.RenamePersona, id, persona.Slug, new() { ["from"] = previous, ["to"] = name }, ct);
         return Ok(id, persona.Slug);
@@ -143,7 +144,7 @@ public sealed class PersonaEditService(
             await db.PersonaLinkExclusions.Where(e => e.PersonaId == id && e.Url.ToLower() == urlLower).ToListAsync(ct));
         persona.Links.Add(new PersonaLink { Kind = link.Kind, Url = link.Url, Source = PersonaSource.Manual });
         persona.PictureRefreshAtUtc = null;
-        persona.UpdatedAtUtc = DateTime.UtcNow;
+        persona.UpdatedAtUtc = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync(AuditActions.AddPersonaLink, id, persona.Slug, new() { ["url"] = link.Url }, ct);
         return Ok(id, persona.Slug);
@@ -171,7 +172,7 @@ public sealed class PersonaEditService(
         }
 
         persona!.PictureRefreshAtUtc = null;
-        persona.UpdatedAtUtc = DateTime.UtcNow;
+        persona.UpdatedAtUtc = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync(AuditActions.RemovePersonaLink, id, persona.Slug, new() { ["url"] = link.Url }, ct);
         return Ok(id, persona.Slug);
@@ -272,7 +273,7 @@ public sealed class PersonaEditService(
         // Claims other personas made on it are moot: the account is free again for their sources.
         db.PersonaAccountConflicts.RemoveRange(await PersonaConflictQueries.OpenOnAccount(db, id, row).ToListAsync(ct));
 
-        persona!.UpdatedAtUtc = DateTime.UtcNow;
+        persona!.UpdatedAtUtc = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync(
             AuditActions.UnlinkPersonaAccount,

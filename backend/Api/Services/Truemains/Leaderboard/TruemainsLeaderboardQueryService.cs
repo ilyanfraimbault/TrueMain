@@ -72,7 +72,8 @@ public sealed class TruemainsLeaderboardQueryService(
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     IMemoryCache cache,
     IChampionReadCache readCache,
-    ILogger<TruemainsLeaderboardQueryService> logger) : ITruemainsLeaderboardQueryService
+    ILogger<TruemainsLeaderboardQueryService> logger,
+    TimeProvider clock) : ITruemainsLeaderboardQueryService
 {
     internal const string Surface = "truemain-leaderboard";
 
@@ -249,7 +250,7 @@ public sealed class TruemainsLeaderboardQueryService(
         // Whatever the sort: a query for the page's ~25 accounts, the same read the profile makes.
         var dedicationTask = TimedAsync(() => WithContextAsync(
             ctx => MainDedication.FetchAsync(
-                ctx, accountIds, championFilter, DateTime.UtcNow, mainAnalysisOptions.Value.PlayRateFloor, ct),
+                ctx, accountIds, championFilter, clock.GetUtcNow().UtcDateTime, mainAnalysisOptions.Value.PlayRateFloor, ct),
             ct));
 
         // Chain the build fetch off the top-3 result: it resolves the page's

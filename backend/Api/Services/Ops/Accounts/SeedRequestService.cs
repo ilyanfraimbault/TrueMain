@@ -59,7 +59,8 @@ public sealed record SeedRequestCreateResult
 public sealed class SeedRequestService(
     ISeedRequestStore store,
     IAuditLog auditLog,
-    ILogger<SeedRequestService> logger) : ISeedRequestService
+    ILogger<SeedRequestService> logger,
+    TimeProvider clock) : ISeedRequestService
 {
     // The platforms the pipeline actively tracks (mirrors Discovery's default
     // platform set). Requests outside this set are still accepted — Riot can
@@ -131,7 +132,7 @@ public sealed class SeedRequestService(
             TagLine = tagLine,
             PlatformId = platform,
             Status = SeedRequestStatus.Pending,
-            RequestedAtUtc = DateTime.UtcNow
+            RequestedAtUtc = clock.GetUtcNow().UtcDateTime
         };
 
         await store.InsertAsync(seedRequest, ct);

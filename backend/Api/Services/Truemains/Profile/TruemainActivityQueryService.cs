@@ -68,7 +68,8 @@ public sealed class TruemainActivityQueryService(
     TrueMainDbContext db,
     TruemainAccountResolver resolver,
     IMemoryCache cache,
-    IOptions<MainAnalysisOptions> mainAnalysisOptions) : ITruemainActivityQueryService
+    IOptions<MainAnalysisOptions> mainAnalysisOptions,
+    TimeProvider clock) : ITruemainActivityQueryService
 {
     /// <summary>
     /// Hard ceiling on the games pulled for one profile. The load is already
@@ -97,7 +98,7 @@ public sealed class TruemainActivityQueryService(
         }
 
         var queueId = (int)mainAnalysisOptions.Value.QueueId;
-        var todayUtc = TruemainActivityBuckets.FloorToDayUtc(DateTime.UtcNow);
+        var todayUtc = TruemainActivityBuckets.FloorToDayUtc(clock.GetUtcNow().UtcDateTime);
 
         var bounds = await GetTrackedBoundsAsync(queueId, ct);
         var patchFirstDay = bounds is null

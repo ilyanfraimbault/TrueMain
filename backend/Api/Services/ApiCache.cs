@@ -84,7 +84,7 @@ internal static class ApiCache
                 }
 
                 var value = failureBackoff is { } backoff
-                    ? await FailureBackoff.RunAsync(cache, backoff.Key ?? key, backoff.Window, () => compute(CancellationToken.None))
+                    ? await FailureBackoff.RunAsync(cache, backoff.Key ?? key, backoff.Window, () => compute(CancellationToken.None), TimeProvider.System)
                     : await compute(CancellationToken.None);
                 return cache.Store(key, (object?)value, lifetime, size);
             },

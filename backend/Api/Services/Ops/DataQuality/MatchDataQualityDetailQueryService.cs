@@ -23,7 +23,7 @@ public interface IMatchDataQualityDetailQueryService
 /// <see cref="MatchDataQualityRules"/> as the incomplete-matches list, so the
 /// drill-down and the list agree on what the match trips.
 /// </summary>
-public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : IMatchDataQualityDetailQueryService
+public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db, TimeProvider clock) : IMatchDataQualityDetailQueryService
 {
     public async Task<MatchDataQualityDetailReadModel?> GetMatchDetailAsync(string matchId, CancellationToken ct)
     {
@@ -81,7 +81,7 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
             profile);
         var issues = MatchDataQualityRules.Evaluate(
             summary,
-            MatchDataQualityRules.StaleTimelineCutoff(DateTime.UtcNow));
+            MatchDataQualityRules.StaleTimelineCutoff(clock.GetUtcNow().UtcDateTime));
 
         var teams = BuildTeams(participants, profile);
 

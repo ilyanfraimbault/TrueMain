@@ -11,7 +11,7 @@ namespace TrueMain.Services.Personas;
 /// Shared by the conflict queue, the automatic same-name merge and the homonyms queue. Runs inside
 /// the caller's transaction and leaves the conflict rows it re-points tracked for the caller's save.
 /// </summary>
-public sealed class PersonaMerger(TrueMainDbContext db)
+public sealed class PersonaMerger(TrueMainDbContext db, TimeProvider clock)
 {
     /// <summary>
     /// Merges <paramref name="mergedId"/> into <paramref name="keptId"/>. Every other open conflict
@@ -48,7 +48,7 @@ public sealed class PersonaMerger(TrueMainDbContext db)
         await MoveDistinctPairsAsync(mergedId, keptId, ct);
         var settled = await MoveConflictsAsync(settlingConflictId, mergedId, keptId, ct);
 
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         await db.Personas.Where(p => p.MergedIntoPersonaId == mergedId)
             .ExecuteUpdateAsync(set => set.SetProperty(p => p.MergedIntoPersonaId, keptId), ct);
         await db.Personas.Where(p => p.Id == mergedId).ExecuteUpdateAsync(
@@ -128,7 +128,7 @@ public sealed class PersonaMerger(TrueMainDbContext db)
     /// </summary>
     private async Task<int> MoveConflictsAsync(Guid? settlingConflictId, Guid mergedId, Guid keptId, CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var between = await db.PersonaAccountConflicts
             .Where(c => c.Id != settlingConflictId && c.Status == PersonaConflictStatus.Open
                         && (c.ClaimantPersonaId == mergedId || c.ClaimantPersonaId == keptId)

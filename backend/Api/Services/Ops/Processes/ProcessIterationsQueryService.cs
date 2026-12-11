@@ -25,7 +25,7 @@ public interface IProcessIterationsQueryService
     Task<IReadOnlyList<ProcessIterationReadModel>> GetLatestPerLaneAsync(CancellationToken ct);
 }
 
-public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProcessRunBaselineService baselines)
+public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProcessRunBaselineService baselines, TimeProvider clock)
     : IProcessIterationsQueryService
 {
     private const int DefaultPageSize = 10;
@@ -63,7 +63,7 @@ public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProce
         // Capture "now" once, up front, so the finishedOnly store filter and the
         // in-memory effective-status mapping below judge staleness against the exact
         // same instant — capturing it twice could disagree by the query's duration.
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var freshCutoff = now - ProcessRunStaleness.Threshold;
 
         // One header per iteration, newest-first by the pass start, paged inside
