@@ -57,6 +57,7 @@ const { data: history, pending: historyPending, error: historyError } = useDbSto
         <template #left>
           <UInput
             v-model="search"
+            aria-label="Filter tables"
             icon="i-lucide-search"
             placeholder="Filter tables…"
             class="w-64"

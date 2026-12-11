@@ -52,7 +52,8 @@ function onPatchChange(value: unknown) {
        the patch leaves — so the block ends on one right edge (#2725). -->
   <div class="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
     <RolePicker
-      class="justify-self-start max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center"
+      class="justify-self-start"
+      fill
       :position="selectedPosition"
       @update:position="value => update({ position: value })"
     />
@@ -60,6 +61,7 @@ function onPatchChange(value: unknown) {
     <ChampionPicker
       :champions="champions"
       :champion-id="filterChampionId"
+      label="Champion"
       placeholder="Search for a champion"
       trigger-class="w-full sm:w-56"
       @update:champion-id="value => update({ championId: value })"
@@ -85,6 +87,7 @@ function onPatchChange(value: unknown) {
         :model-value="selectedPatch || undefined"
         :items="patchOptions"
         placeholder="Patch"
+        aria-label="Patch"
         size="sm"
         class="w-20"
         @update:model-value="onPatchChange"

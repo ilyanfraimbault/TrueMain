@@ -113,6 +113,7 @@ watch(
       <div class="flex items-center gap-2">
         <UInput
           v-model="matchIdInput"
+          aria-label="Match ID"
           icon="i-lucide-search"
           placeholder="Inspect a match by ID (e.g. EUW1_1234567890)"
           class="w-64 font-mono sm:w-80"
@@ -132,6 +133,7 @@ watch(
     <div class="mb-4 flex flex-wrap items-center gap-2">
       <USelect
         v-model="issue"
+        aria-label="Issue"
         :items="issueItems"
         icon="i-lucide-filter"
         placeholder="Issue"
@@ -139,6 +141,7 @@ watch(
       />
       <USelect
         v-model="queue"
+        aria-label="Queue"
         :items="queueItems"
         icon="i-lucide-gamepad-2"
         placeholder="Queue"
@@ -146,6 +149,7 @@ watch(
       />
       <USelect
         v-model="ageWindow"
+        aria-label="Age"
         :items="ageItems"
         icon="i-lucide-clock"
         placeholder="Age"

@@ -26,7 +26,7 @@ defineSlots<{
 <template>
   <NuxtLink
     :to="to"
-    class="surface-hover flex items-center gap-3 px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+    class="surface-hover flex items-center gap-3 px-3 py-2"
   >
     <SkeletonImage
       :src="iconUrl"

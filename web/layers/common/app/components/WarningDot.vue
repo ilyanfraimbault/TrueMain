@@ -16,7 +16,7 @@ defineProps<{
       role="img"
       :aria-label="text"
       tabindex="0"
-      class="inline-block size-1.5 shrink-0 rounded-full bg-warning outline-none focus-visible:ring-2 focus-visible:ring-warning/40"
+      class="inline-block size-1.5 shrink-0 rounded-full bg-warning focus-ring"
     />
   </UTooltip>
 </template>

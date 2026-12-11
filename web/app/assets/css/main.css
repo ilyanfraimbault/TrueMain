@@ -44,3 +44,15 @@
     transition: none;
   }
 }
+
+/*
+ * The floating header is sticky (`AppHeader`: `pt-3` above a
+ * `--ui-header-height` bar), so a control the keyboard brings into view would
+ * otherwise scroll in under it — a focused row or link hidden behind the glass
+ * (#2752). The padding keeps focus, in-page anchors and `scrollIntoView` clear
+ * of the bar, with a gap the size of the bar's own top inset. Here rather than
+ * in the shared theme: the header is the site's, not the desktop app's.
+ */
+html {
+  scroll-padding-top: calc(var(--ui-header-height) + 1.5rem);
+}

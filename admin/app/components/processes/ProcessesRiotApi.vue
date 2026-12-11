@@ -72,12 +72,14 @@ defineExpose({
   <div class="flex flex-wrap items-center gap-2 mb-6">
     <UInput
       v-model="endpointInput"
+      aria-label="Endpoint key"
       icon="i-lucide-search"
       placeholder="Exact endpoint key…"
       class="w-56"
     />
     <USelect
       v-model="selectedWindow"
+      aria-label="Window"
       :items="WINDOW_ITEMS"
       class="w-40"
     />

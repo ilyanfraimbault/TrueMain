@@ -160,6 +160,94 @@ else
   failures=$((failures + 1))
 fi
 
+# The API outage cases (#2762) need reads that fail, which PROJECTS_JSON cannot
+# express, so they go through a curl stub on the PATH. It answers each call with
+# the next status from $CURL_STATUSES, repeating the last one once the list runs
+# out ("down" = no answer at all), and on a 200 with $STUB_DIR/docker.
+mkdir -p "${scratch}/bin"
+cat > "${scratch}/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+n="$(cat "$STUB_DIR/calls" 2>/dev/null || echo 0)"
+n=$((n + 1))
+echo "$n" > "$STUB_DIR/calls"
+read -r -a statuses <<< "$CURL_STATUSES"
+i=$(( n <= ${#statuses[@]} ? n - 1 : ${#statuses[@]} - 1 ))
+status="${statuses[i]}"
+[ "$status" != "down" ] || exit 7
+if [ "$status" = "200" ]; then
+  cat "$STUB_DIR/docker"
+else
+  printf '{"error":"[VPS:9999] Request failed"}'
+fi
+printf '\n%s' "$status"
+STUB
+chmod +x "${scratch}/bin/curl"
+
+# Runs the check against the stub for TIMEOUT_SECONDS=$3, answering $2 and
+# serving $4 on a 200; the step summary lands in ${scratch}/summary.
+run_stubbed() {
+  local stub="${scratch}/stub.$1"
+  mkdir -p "${stub}"
+  printf '%s' "$4" > "${stub}/docker"
+  : > "${scratch}/summary"
+  PATH="${scratch}/bin:${PATH}" STUB_DIR="${stub}" CURL_STATUSES="$2" \
+    COMPOSE_FILE="${compose}" PROJECT_NAME=truemain EXPECTED_TAG=2.0.0 \
+    TIMEOUT_SECONDS="$3" POLL_SECONDS=1 HOSTINGER_API_KEY=x VM_ID=1 \
+    GITHUB_STEP_SUMMARY="${scratch}/summary" "${verify}" 2>&1
+}
+
+if out="$(run_stubbed transient "500 down 200" 5 "$(projects 2.0.0)")"; then
+  echo "ok   failed reads inside the window are polled through"
+else
+  echo "FAIL failed reads inside the window must be polled through, got:"
+  printf '%s\n' "${out}" | sed 's/^/       /'
+  failures=$((failures + 1))
+fi
+
+# The incident: the API answered 500 for the whole window while the host had
+# rolled. The step must fail, and say the state is unknown, not that the
+# rollout did not take effect.
+out="$(run_stubbed outage "500" 0 "$(projects 2.0.0)")"
+status=$?
+if [ "${status}" -eq 0 ]; then
+  echo "FAIL an API down for the whole window must fail the step"
+  failures=$((failures + 1))
+elif grep -qF "did not take effect" <<< "${out}" \
+    || ! grep -qF "API outage, not a failed rollout" <<< "${out}" \
+    || ! grep -qF "state of truemain is unknown" "${scratch}/summary"; then
+  echo "FAIL an API down for the whole window must read as an outage, got:"
+  printf '%s\n' "${out}" | sed 's/^/       /'
+  failures=$((failures + 1))
+else
+  echo "ok   an API down for the whole window fails as an outage, not a failed rollout"
+fi
+
+# An outage that starts after a read showing the old release still reports an
+# outage, and hands over the last state it saw.
+out="$(run_stubbed late-outage "200 500" 1 "$(projects 1.19.4)")"
+status=$?
+if [ "${status}" -ne 0 ] && grep -qF "API outage" <<< "${out}" \
+    && grep -qF "truemain-api:1.19.4: still running" <<< "${out}"; then
+  echo "ok   an outage after a stale read reports the outage and the last state read"
+else
+  echo "FAIL an outage after a stale read, exit ${status}, got:"
+  printf '%s\n' "${out}" | sed 's/^/       /'
+  failures=$((failures + 1))
+fi
+
+# The reverse: the API comes back before the deadline and still shows the old
+# release, which is a failed rollout again.
+out="$(run_stubbed recovered "500 200" 1 "$(projects 1.19.4)")"
+status=$?
+if [ "${status}" -ne 0 ] && grep -qF "did not take effect" <<< "${out}" \
+    && ! grep -qF "API outage" <<< "${out}"; then
+  echo "ok   an API back before the deadline is judged on what it reports"
+else
+  echo "FAIL an API back before the deadline, exit ${status}, got:"
+  printf '%s\n' "${out}" | sed 's/^/       /'
+  failures=$((failures + 1))
+fi
+
 if [ "${failures}" -ne 0 ]; then
   echo "${failures} failure(s)"
   exit 1

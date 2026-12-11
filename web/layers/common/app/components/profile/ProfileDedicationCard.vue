@@ -58,7 +58,7 @@ const scoreLabel = computed(() => formatDedicationScore(props.dedication.score))
 
         <NuxtLink
           :to="championHref"
-          class="surface-hover ml-auto flex min-w-0 items-center gap-2 rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          class="surface-hover ml-auto flex min-w-0 items-center gap-2 rounded-md px-2 py-1"
         >
           <SkeletonImage
             :src="champion?.iconUrl ?? null"

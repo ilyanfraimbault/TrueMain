@@ -144,7 +144,7 @@ const viewOf = (row: Row) => views.value.get(row) ?? rowView(row)
         loading="lazy"
         :aria-label="profileLabel(row.original)"
         data-row-link
-        :ui="{ root: 'has-focus-visible:outline-2 has-focus-visible:outline-primary', avatar: '@xl:size-9', tag: 'hidden @xl:inline' }"
+        :ui="{ root: 'focus-ring-within', avatar: '@xl:size-9', tag: 'hidden @xl:inline' }"
       >
         <!-- A known player (#2016): their name links to their page, above the
              overlay that opens this account's profile; the Riot ID stays beside it. -->

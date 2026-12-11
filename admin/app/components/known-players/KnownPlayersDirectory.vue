@@ -77,7 +77,7 @@ defineExpose({ refresh, pending })
 <template>
   <section>
     <div class="flex flex-wrap items-center gap-2 mb-3">
-      <UInput v-model="searchFilter" icon="i-lucide-search" placeholder="Name, slug or Riot ID" class="w-full sm:w-64" :loading="pending" />
+      <UInput v-model="searchFilter" aria-label="Search known players" icon="i-lucide-search" placeholder="Name, slug or Riot ID" class="w-full sm:w-64" :loading="pending" />
       <USelect v-model="view" :items="VIEW_ITEMS" icon="i-lucide-list-filter" class="w-52" aria-label="Which known players" />
       <USelect v-model="sourceFilter" :items="sourceItems" icon="i-lucide-database" class="w-48" aria-label="Source" />
       <UButton v-if="hasFilters" icon="i-lucide-x" color="neutral" variant="ghost" label="Clear" @click="view = 'All'; sourceFilter = ALL; searchFilter = ''" />

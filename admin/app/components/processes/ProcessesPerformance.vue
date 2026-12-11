@@ -37,7 +37,7 @@ defineExpose({ refresh, pending: refreshing })
 
 <template>
   <div class="flex flex-wrap items-center gap-2 mb-6">
-    <USelect v-model="selectedWindow" :items="WINDOW_ITEMS" class="w-40" />
+    <USelect v-model="selectedWindow" aria-label="Window" :items="WINDOW_ITEMS" class="w-40" />
     <div class="flex-1" />
     <UBadge
       v-if="latency && slowCount > 0"

@@ -52,6 +52,12 @@ const champion = computed(() => championById.value.get(self.value.championId))
 const championName = computed(() => championDisplayName(self.value.championId, champion.value))
 
 const result = computed(() => resultTone(self.value.win))
+
+// The article's summary, and the toggle's name (#2752): a `role="button"` takes
+// its whole text as its name otherwise — every column of the row read in one
+// breath. `aria-controls` points the toggle at the panel it opens.
+const summary = computed(() => `${result.value.label} as ${championName.value}, ${self.value.kills}/${self.value.deaths}/${self.value.assists}`)
+const panelId = useId()
 </script>
 
 <template>
@@ -63,7 +69,7 @@ const result = computed(() => resultTone(self.value.win))
        keeps its size. Block size only: the width is the list's. -->
   <article
     class="@container surface overflow-hidden rounded-lg [content-visibility:auto] [contain-intrinsic-block-size:auto_54px]"
-    :aria-label="`${result.label} as ${championName}, ${self.kills}/${self.deaths}/${self.assists}`"
+    :aria-label="summary"
   >
     <!-- The row sizes off its own width, not the viewport (#967): it sits
          full-width on a page, in a ~33rem drawer and on a phone. Columns come
@@ -76,8 +82,10 @@ const result = computed(() => resultTone(self.value.win))
       :role="canExpand ? 'button' : undefined"
       :tabindex="canExpand ? 0 : undefined"
       :aria-expanded="canExpand ? expanded : undefined"
+      :aria-controls="canExpand ? panelId : undefined"
+      :aria-label="canExpand ? `Game details: ${summary}` : undefined"
       class="relative isolate flex h-[54px] items-center gap-1.5 pl-3 pr-2 transition-colors @sm:gap-2.5 @sm:pl-4 @sm:pr-3"
-      :class="canExpand ? 'cursor-pointer hover:bg-white/[0.025]' : ''"
+      :class="canExpand ? 'focus-ring focus-ring-inset cursor-pointer hover:bg-white/[0.025]' : ''"
       @click="toggle"
       @keydown.enter.prevent="toggle"
       @keydown.space.prevent="toggle"
@@ -134,6 +142,7 @@ const result = computed(() => resultTone(self.value.win))
          order. -->
     <div
       v-if="canExpand"
+      :id="panelId"
       class="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
       :class="expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
     >

@@ -68,7 +68,7 @@ function describe(cluster: AxisCluster) {
         v-for="cluster in clusters"
         :key="`${cluster.ours ? 'ours' : 'theirs'}-${cluster.ms}`"
         type="button"
-        class="absolute -translate-1/2 cursor-default rounded-full ring-2 ring-(--ui-bg) transition-transform focus-visible:outline-2 focus-visible:outline-primary"
+        class="absolute -translate-1/2 cursor-default rounded-full ring-2 ring-(--ui-bg) transition-transform focus-ring"
         :class="[
           cluster.ours ? 'top-[7px] bg-ally' : 'top-[21px] bg-enemy',
           cluster.events.length > 1 ? 'size-3' : 'size-2.5',

@@ -160,25 +160,33 @@ await directory.ready
         :on-retry="() => directory.refresh()"
       />
 
-      <ChampionDirectoryTable
-        v-if="isColdLoading || rows.length > 0"
-        :rows="rows"
-        :offset="(rowsPage - 1) * PAGE_SIZE"
-        :order="order"
-        :loading="isColdLoading"
-        :lookups-loading="lookupsLoading"
-        :refreshing="directory.isLoading.value"
-        :skeleton-rows="PAGE_SIZE"
-        :destination="rowDestination"
-        :rune-tree="runeTree"
-        :items-map="itemsMap"
-        @update:order="setOrder"
-      />
+      <div class="space-y-2">
+        <ChampionListStatus
+          :total="isColdLoading ? null : total"
+          :page="currentPage"
+          :page-size="PAGE_SIZE"
+        />
 
-      <ChampionListEmpty
-        v-else
-        paginated
-      />
+        <ChampionDirectoryTable
+          v-if="isColdLoading || rows.length > 0"
+          :rows="rows"
+          :offset="(rowsPage - 1) * PAGE_SIZE"
+          :order="order"
+          :loading="isColdLoading"
+          :lookups-loading="lookupsLoading"
+          :refreshing="directory.isLoading.value"
+          :skeleton-rows="PAGE_SIZE"
+          :destination="rowDestination"
+          :rune-tree="runeTree"
+          :items-map="itemsMap"
+          @update:order="setOrder"
+        />
+
+        <ChampionListEmpty
+          v-else
+          paginated
+        />
+      </div>
 
       <!-- Only when there is more than one page, and only once the data is in. -->
       <div
@@ -186,6 +194,7 @@ await directory.ready
         class="flex justify-center pt-2"
       >
         <UPagination
+          aria-label="Champion list pages"
           :page="currentPage"
           :total="total"
           :items-per-page="PAGE_SIZE"

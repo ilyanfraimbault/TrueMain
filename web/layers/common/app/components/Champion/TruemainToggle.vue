@@ -81,7 +81,7 @@ function toggle() {
       :aria-pressed="modelValue"
       class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm ring ring-inset transition-colors
              disabled:cursor-not-allowed disabled:opacity-75
-             focus-visible:outline-3 focus-visible:outline-primary/25 focus-visible:ring-primary"
+             focus-ring"
       :class="modelValue
         ? 'bg-primary/10 text-highlighted ring-primary/40 hover:bg-primary/15'
         : 'bg-default text-muted ring-accented hover:bg-elevated'"
