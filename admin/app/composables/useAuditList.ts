@@ -1,5 +1,4 @@
 import type { OpsQueryOf } from './useOps'
-import { computed, ref, watch } from 'vue'
 
 /**
  * The Audit page's filters and the paged `GET /api/ops/audit-events` they drive
