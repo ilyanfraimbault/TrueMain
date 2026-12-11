@@ -23,7 +23,7 @@ const name = computed(() => props.items?.[SAMPLE_NEXT_ITEM.itemId]?.name ?? 'Inf
       <span v-else class="size-7 shrink-0 rounded-md bg-elevated" />
       <div class="min-w-0 flex-1">
         <p class="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-dimmed">
-          <DesktopLandingMark class="size-2.5" /> Next item
+          <AppMark class="size-2.5" /> Next item
           <span class="ml-auto normal-case tracking-normal tabular-nums text-muted"><span class="text-stat-gold">{{ formatCount(SAMPLE_NEXT_ITEM.missing) }}</span> to go</span>
         </p>
         <p class="truncate text-[13px] font-semibold leading-tight text-highlighted">{{ name }}</p>
