@@ -35,24 +35,8 @@ const { data: history, pending: historyPending, error: historyError } = useOps('
 </script>
 
 <template>
-  <UDashboardPanel id="database">
-    <template #header>
-      <UDashboardNavbar title="Database" icon="i-lucide-database">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="database" title="Database" icon="i-lucide-database" :refreshing="refreshing" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <UInput
@@ -98,5 +82,5 @@ const { data: history, pending: historyPending, error: historyError } = useOps('
       <!-- Table list -->
       <DatabaseTablesTable :rows="rows" :pending="pending" />
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

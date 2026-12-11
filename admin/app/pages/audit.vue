@@ -22,17 +22,8 @@ const {
 </script>
 
 <template>
-  <UDashboardPanel id="audit">
-    <template #header>
-      <UDashboardNavbar title="Audit" icon="i-lucide-history">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton icon="i-lucide-refresh-cw" color="neutral" variant="ghost" :loading="refreshing" aria-label="Refresh" @click="refresh()" />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="audit" title="Audit" icon="i-lucide-history" :refreshing="refreshing" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar :ui="{ root: 'h-auto py-2' }">
         <div class="flex flex-wrap items-center gap-2 w-full">
           <USelect v-model="filters.action" :items="actionItems" icon="i-lucide-zap" aria-label="Action" class="w-56" />
@@ -58,5 +49,5 @@ const {
       <AuditEventList :events="entries" :pending="pending" empty-text="No operator action matches these filters." />
       <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" />
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

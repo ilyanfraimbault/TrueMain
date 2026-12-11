@@ -131,25 +131,7 @@ const detailTitle = computed(() => detail.value?.matchId ?? detailId.value ?? 'M
 </script>
 
 <template>
-  <UDashboardPanel id="data-quality">
-    <template #header>
-      <UDashboardNavbar title="Data Quality" icon="i-lucide-shield-alert">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing || detectorsPending"
-            aria-label="Refresh"
-            @click="refreshAll()"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
+  <AdminPage id="data-quality" title="Data Quality" icon="i-lucide-shield-alert" :refreshing="refreshing || detectorsPending" @refresh="refreshAll()">
     <template #body>
       <!-- The verdict: the one line the panel exists to produce. -->
       <DataQualityVerdict
@@ -217,5 +199,5 @@ const detailTitle = computed(() => detail.value?.matchId ?? detailId.value ?? 'M
         </template>
       </USlideover>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

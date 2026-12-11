@@ -105,24 +105,9 @@ const featureRows = computed(() => keyRows(data.value?.features))
 </script>
 
 <template>
-  <UDashboardPanel id="desktop">
-    <template #header>
-      <UDashboardNavbar title="Desktop app" icon="i-lucide-monitor-down">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <USelect v-model="windowDays" :items="WINDOW_ITEMS" class="w-28" aria-label="Window" />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="desktop" title="Desktop app" icon="i-lucide-monitor-down" :refreshing="refreshing" @refresh="refresh()">
+    <template #right>
+      <USelect v-model="windowDays" :items="WINDOW_ITEMS" class="w-28" aria-label="Window" />
     </template>
 
     <template #body>
@@ -236,5 +221,5 @@ const featureRows = computed(() => keyRows(data.value?.features))
         />
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

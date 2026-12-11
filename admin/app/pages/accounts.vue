@@ -30,24 +30,8 @@ const panel = ref<AccountsPanel | null>(null)
 </script>
 
 <template>
-  <UDashboardPanel id="accounts">
-    <template #header>
-      <UDashboardNavbar title="Accounts" icon="i-lucide-users-round">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="panel?.pending ?? false"
-            aria-label="Refresh"
-            @click="panel?.refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="accounts" title="Accounts" icon="i-lucide-users-round" :refreshing="panel?.pending ?? false" @refresh="panel?.refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <UTabs
@@ -67,5 +51,5 @@ const panel = ref<AccountsPanel | null>(null)
       <AccountsSeed v-else-if="view === 'seed'" ref="panel" />
       <AccountsPipeline v-else ref="panel" />
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

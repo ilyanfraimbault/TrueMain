@@ -48,28 +48,13 @@ async function refreshAll() {
 </script>
 
 <template>
-  <UDashboardPanel id="overview">
-    <template #header>
-      <UDashboardNavbar title="Overview" icon="i-lucide-layout-dashboard">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <LiveRefreshIndicator
-            :last-updated-at="lastUpdatedAt"
-            :paused="livePaused"
-            @toggle="toggleLive"
-          />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refreshAll()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="overview" title="Overview" icon="i-lucide-layout-dashboard" :refreshing="refreshing" @refresh="refreshAll()">
+    <template #right>
+      <LiveRefreshIndicator
+        :last-updated-at="lastUpdatedAt"
+        :paused="livePaused"
+        @toggle="toggleLive"
+      />
     </template>
 
     <template #body>
@@ -97,5 +82,5 @@ async function refreshAll() {
         <OverviewTopChampions />
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

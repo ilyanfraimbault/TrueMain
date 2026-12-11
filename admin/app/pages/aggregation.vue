@@ -83,25 +83,7 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
 </script>
 
 <template>
-  <UDashboardPanel id="aggregation">
-    <template #header>
-      <UDashboardNavbar title="Aggregation" icon="i-lucide-combine">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
+  <AdminPage id="aggregation" title="Aggregation" icon="i-lucide-combine" :refreshing="refreshing" @refresh="refresh()">
     <template #body>
       <FetchErrorAlert
         v-if="error"
@@ -255,5 +237,5 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
         </UCard>
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

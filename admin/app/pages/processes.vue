@@ -177,30 +177,17 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
 </script>
 
 <template>
-  <UDashboardPanel id="processes">
-    <template #header>
-      <UDashboardNavbar title="Processes" icon="i-lucide-activity">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <LiveRefreshIndicator
-            v-if="view === 'runs'"
-            :last-updated-at="lastUpdatedAt"
-            :paused="livePaused"
-            @toggle="toggleLive"
-          />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="view === 'runs' ? pending : (activePanel?.pending ?? false)"
-            aria-label="Refresh"
-            @click="view === 'runs' ? refreshRuns() : activePanel?.refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="processes" title="Processes" icon="i-lucide-activity" :refreshing="view === 'runs' ? pending : (activePanel?.pending ?? false)" @refresh="view === 'runs' ? refreshRuns() : activePanel?.refresh()">
+    <template #right>
+      <LiveRefreshIndicator
+        v-if="view === 'runs'"
+        :last-updated-at="lastUpdatedAt"
+        :paused="livePaused"
+        @toggle="toggleLive"
+      />
+    </template>
 
+    <template #toolbar>
       <!-- Tab switch: the runs table vs the Riot API usage panel (#1410). -->
       <UDashboardToolbar>
         <template #left>
@@ -308,5 +295,5 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
         <ProcessesIterationDetail v-model:open="iterationDetailOpen" :iteration="selectedIteration" />
       </template>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

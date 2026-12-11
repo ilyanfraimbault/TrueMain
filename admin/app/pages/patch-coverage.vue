@@ -82,25 +82,7 @@ function dayScale(patch: PatchCoverageRowReadModel): number {
 </script>
 
 <template>
-  <UDashboardPanel id="patch-coverage">
-    <template #header>
-      <UDashboardNavbar title="Patch Coverage" icon="i-lucide-layers">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
+  <AdminPage id="patch-coverage" title="Patch Coverage" icon="i-lucide-layers" :refreshing="refreshing" @refresh="refresh()">
     <template #body>
       <FetchErrorAlert
         v-if="error"
@@ -364,5 +346,5 @@ function dayScale(patch: PatchCoverageRowReadModel): number {
         </p>
       </template>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

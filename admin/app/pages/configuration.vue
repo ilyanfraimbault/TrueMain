@@ -28,24 +28,8 @@ const shown = computed(() => filterConfiguration(processes.value, { query: query
 </script>
 
 <template>
-  <UDashboardPanel id="configuration">
-    <template #header>
-      <UDashboardNavbar title="Configuration" icon="i-lucide-settings">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="configuration" title="Configuration" icon="i-lucide-settings" :refreshing="refreshing" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <UInput
@@ -150,5 +134,5 @@ const shown = computed(() => filterConfiguration(processes.value, { query: query
         No process has published its configuration yet.
       </p>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

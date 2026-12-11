@@ -122,24 +122,8 @@ const topByMains = computed(() =>
 </script>
 
 <template>
-  <UDashboardPanel id="champions">
-    <template #header>
-      <UDashboardNavbar title="Champions" icon="i-lucide-swords">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="champions" title="Champions" icon="i-lucide-swords" :refreshing="refreshing" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <USelect
@@ -355,5 +339,5 @@ const topByMains = computed(() =>
         </UTable>
       </UCard>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

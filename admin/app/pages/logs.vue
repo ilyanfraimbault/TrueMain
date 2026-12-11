@@ -50,25 +50,8 @@ function openDetail(entry: LogEntryReadModel) {
 </script>
 
 <template>
-  <UDashboardPanel id="logs">
-    <template #header>
-      <UDashboardNavbar title="Logs" icon="i-lucide-scroll-text">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            v-if="view === 'logs'"
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="pending"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="logs" title="Logs" icon="i-lucide-scroll-text" :refreshing="pending" :on-refresh="view === 'logs' ? refresh : undefined">
+    <template #toolbar>
       <!-- Tab switch: Logs (this page's existing content) vs Crashes. -->
       <UDashboardToolbar>
         <template #left>
@@ -195,5 +178,5 @@ function openDetail(entry: LogEntryReadModel) {
         </USlideover>
       </template>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

@@ -84,28 +84,13 @@ const visibleProcesses = computed(() =>
 </script>
 
 <template>
-  <UDashboardPanel id="health">
-    <template #header>
-      <UDashboardNavbar title="Health" icon="i-lucide-heart-pulse">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <LiveRefreshIndicator
-            :last-updated-at="lastUpdatedAt"
-            :paused="livePaused"
-            @toggle="toggleLive"
-          />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refreshNow()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="health" title="Health" icon="i-lucide-heart-pulse" :refreshing="refreshing" @refresh="refreshNow()">
+    <template #right>
+      <LiveRefreshIndicator
+        :last-updated-at="lastUpdatedAt"
+        :paused="livePaused"
+        @toggle="toggleLive"
+      />
     </template>
 
     <template #body>
@@ -361,5 +346,5 @@ const visibleProcesses = computed(() =>
         </UCard>
       </section>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

@@ -60,24 +60,8 @@ function refresh() {
 </script>
 
 <template>
-  <UDashboardPanel id="known-players">
-    <template #header>
-      <UDashboardNavbar title="Known players" icon="i-lucide-badge-check">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="pending"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="known-players" title="Known players" icon="i-lucide-badge-check" :refreshing="pending" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <UTabs
@@ -97,5 +81,5 @@ function refresh() {
       <KnownPlayersHomonyms v-else-if="tab === 'homonyms'" ref="homonyms" />
       <KnownPlayersConflicts v-else ref="conflicts" v-model:status="status" />
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>
