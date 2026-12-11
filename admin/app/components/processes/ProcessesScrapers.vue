@@ -6,7 +6,6 @@
 // like the Riot API tab.
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
 import { SCRAPER_PROCESSES } from '~~/shared/utils/scraper-runs'
-import { useLastGoodPayload } from '~/composables/useLastGoodPayload'
 import { liveRun } from '~/utils/process-chain'
 
 const HISTORY = 8
@@ -14,7 +13,7 @@ const HISTORY = 8
 const feeds = SCRAPER_PROCESSES.map((scraper) => {
   const feed = useOps('/process-runs', { processName: scraper.name, page: 1, pageSize: HISTORY + 1 })
   // A failed 30 s refresh keeps the runs on screen with a note, never an alert alone (#2471).
-  return { scraper, ...feed, shown: useLastGoodPayload(feed.data, scraper.name) }
+  return { scraper, ...feed, shown: feed.lastGood }
 })
 
 // Long runs (hours) are watched while they work: refresh every 30 s while visible.

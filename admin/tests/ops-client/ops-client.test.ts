@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, toValue } from 'vue'
+import { computed, nextTick, ref, toValue } from 'vue'
 import { fillPath } from '#site-shared/contract/routes'
 import * as accounts from '~/composables/useOpsAccounts'
 import * as audit from '~/composables/useOpsAudit'
 import * as dataQuality from '~/composables/useOpsDataQuality'
 import * as personas from '~/composables/useOpsPersonas'
 import * as stats from '~/composables/useOps'
+import { useLastGoodPayload } from '~/composables/useLastGoodPayload'
 import { cleanQuery, opsCacheKey } from '~/utils/ops-cache'
 import { opsCacheFetchOptions, trackOpsCacheShown } from '~/utils/ops-cache-hooks'
 
@@ -27,6 +28,7 @@ beforeEach(() => {
   vi.stubGlobal('opsCacheKey', opsCacheKey)
   vi.stubGlobal('opsCacheFetchOptions', opsCacheFetchOptions)
   vi.stubGlobal('trackOpsCacheShown', trackOpsCacheShown)
+  vi.stubGlobal('useLastGoodPayload', useLastGoodPayload)
   vi.stubGlobal('useOps', stats.useOps)
   vi.stubGlobal('opsCall', stats.opsCall)
 })
@@ -106,5 +108,18 @@ describe('watched reads', () => {
     data.value = { total: 1 }
     expect(fetched.pending.value).toBe(false)
     expect(fetched.refreshing.value).toBe(true)
+  })
+
+  it('keeps the last good payload of its key when a re-fetch resets data (#1426)', async () => {
+    const data = ref<unknown>({ total: 1 })
+    useFetch.mockImplementation(() => ({ status: ref('success'), data }))
+    const window = ref('24h')
+    const fetched = stats.useOps('/riot-usage', () => ({ window: window.value }))
+    expect(fetched.lastGood.value).toEqual({ total: 1 })
+    data.value = undefined
+    await nextTick()
+    expect(fetched.lastGood.value).toEqual({ total: 1 })
+    window.value = '7d'
+    expect(fetched.lastGood.value).toBeNull()
   })
 })

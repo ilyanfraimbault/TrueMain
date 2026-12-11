@@ -14,10 +14,9 @@ const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>(
 function stubImport(name: string, value: unknown) {
   stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
 }
-mockNuxtImport('useLastGoodPayload', original => (...args: never[]) => (stubbed.get('useLastGoodPayload') ?? original as (...args: never[]) => unknown)(...args))
 // The retired read helpers, reached through the one ops client by their path.
 const OPS_READS: Record<string, string> = { '/request-latency': 'useRequestLatency' }
-const idle = () => ({ data: ref(null), pending: ref(false), refreshing: ref(false), error: ref(null), refresh: () => {} })
+const idle = () => ({ data: ref(null), lastGood: ref(null), pending: ref(false), refreshing: ref(false), error: ref(null), refresh: () => {} })
 mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_READS[path] ?? '') ?? idle)(query))
 afterEach(() => {
   stubbed.clear()
@@ -159,14 +158,10 @@ describe('ProcessesPerformance', () => {
     const window = vi.fn()
     stubImport('useRequestLatency', (selected: unknown) => {
       window(selected)
-      return { data: ref(data), pending: ref(options.pending ?? false), refreshing: ref(options.pending ?? false), error: ref(options.error ?? null), refresh }
+      return { data: ref(data), lastGood: ref(data), pending: ref(options.pending ?? false), refreshing: ref(options.pending ?? false), error: ref(options.error ?? null), refresh }
     })
-    stubImport('useLastGoodPayload', (payload: unknown) => payload)
     return { refresh, window }
   }
-
-  afterEach(() => {
-  })
 
   it('counts the slow routes and draws the table', () => {
     const { refresh } = stubFetch(latency)

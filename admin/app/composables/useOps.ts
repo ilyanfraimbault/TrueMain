@@ -1,4 +1,4 @@
-import type { MaybeRefOrGetter } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { BodyOf, GetPath, GetQuery, GetResponse, Method, PathOf, PathParamsOf, QueryOf, ResponseOf } from '#site-shared/contract/routes'
 import { fillPath } from '#site-shared/contract/routes'
 
@@ -34,6 +34,11 @@ type LooseQuery = Record<string, string | number | boolean | undefined>
  * flight, what a refresh button's spinner shows. A panel that writes
  * `v-if="pending"` for its skeleton therefore keeps the cached content instead of
  * blanking it on every visit.
+ *
+ * `lastGood` is what a panel that must never blank draws (#1426, `useLastGoodPayload`):
+ * `data`, or — when a re-fetch failed and Nuxt reset `data` to its default — the last
+ * payload this read fetched for the same key, however old, where the cache above lets
+ * it go after its TTL. `null` means nothing measured to show.
  *
  * `query` may be a getter/ref so callers can pass reactive filters; `useFetch`
  * watches it and re-fetches when it changes. Every ops fetch runs client-side:
@@ -102,5 +107,6 @@ function opsFetch<T>(path: string, query?: MaybeRefOrGetter<LooseQuery>) {
   const pending = computed(() =>
     refreshing.value && (fetched.data.value === undefined || fetched.data.value === null),
   )
-  return { ...fetched, pending, refreshing }
+  const lastGood = useLastGoodPayload(fetched.data as Ref<T | undefined>, key)
+  return { ...fetched, pending, refreshing, lastGood }
 }

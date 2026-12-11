@@ -18,13 +18,11 @@ import {
   processStatusColor,
 } from '~~/shared/utils/pipeline-health'
 
-const { data: fetched, pending, refreshing, error, refresh } = useOps('/pipeline-health')
-
 // What the cockpit draws (#1427): the current payload, or the last good one when a refresh
 // failed — Nuxt resets `data` on error, and a slow evaluation timing out at the proxy used to
 // blank the verdict and every tile. The verdict carries its own evaluation time, printed
 // below, so a kept payload says how old it is rather than passing for live.
-const data = useLastGoodPayload(fetched, 'pipeline-health')
+const { lastGood: data, pending, refreshing, error, refresh } = useOps('/pipeline-health')
 
 // What the alerter sent (#2292): its own fetch, so a failing read costs the panel only.
 const { data: healthAlerts, pending: alertsPending, refresh: refreshAlerts } = useOps('/health-alerts')
