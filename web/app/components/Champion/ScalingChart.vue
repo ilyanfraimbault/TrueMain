@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatCount } from '#shared/utils/counts'
 import type { ChampionScalingBucket } from '#shared/contract/api'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 
 const props = withDefaults(defineProps<{
   buckets: ChampionScalingBucket[]

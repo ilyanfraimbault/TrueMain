@@ -5,7 +5,7 @@ import { ALL_POSITIONS, positionLabel, type PositionFilter } from '#shared/utils
 import { isLoadingStatus } from '#common/utils/async-data'
 import { championDisplayName } from '#shared/utils/champion-name'
 import { RESULT_SPREAD_WASH } from '#common/utils/result-tone'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { rovingIndex } from '#common/utils/roving-index'
 import {
   beeswarmRows,

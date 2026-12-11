@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatCount } from '#shared/utils/counts'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { variationShareTone } from '#common/utils/rate-tone'
 
 // `games` is what the percentages are computed from. It used to sit next to the

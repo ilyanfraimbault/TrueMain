@@ -6,7 +6,7 @@ import type {
   StaticSummonerSpellData,
 } from '#shared/types/static-data'
 import type { FavoriteTruemain } from '#common/utils/favorites'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { truemainProfilePath } from '#shared/utils/truemain-path'
 import { platformIdToRegion } from '#shared/utils/region'
 import { formatRank } from '#shared/utils/ranks'

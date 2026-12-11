@@ -2,7 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 import { banRateTone, pickRateTone, winRateTone } from '#common/utils/rate-tone'
-import { formatPercentage, formatPercentageOrDash } from '#shared/utils/ddragon'
+import { formatPercentage, formatPercentageOrDash } from '#shared/utils/percentages'
 
 // A champion in the tier list: the portrait, its lane badged into the corner,
 // and nothing else. The name and the three rates moved into the hover tooltip

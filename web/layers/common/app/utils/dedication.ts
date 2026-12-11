@@ -1,6 +1,6 @@
 import type { DedicationPart, DedicationReadModel } from '#shared/contract/api'
 import { formatCompactCount } from '#shared/utils/counts'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 
 // Presentation helpers for the Truemain score (the `dedication` payload,
 // #1701). Formatting only — the score and every part are computed by the

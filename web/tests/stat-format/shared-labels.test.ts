@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { championDisplayName } from '#shared/utils/champion-name'
 import { compareByPosition, positionIndex, positionLabel } from '#shared/utils/positions'
-import { formatDuration } from '#common/utils/relativeTime'
+import { formatDuration } from '#common/utils/durations'
 
 describe('championDisplayName', () => {
   it('reads the static entry or a resolved name', () => {

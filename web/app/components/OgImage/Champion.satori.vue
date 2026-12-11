@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ChampionOgCard } from '#shared/types/og-card'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import {
   BACKDROP,
   formatCount,
