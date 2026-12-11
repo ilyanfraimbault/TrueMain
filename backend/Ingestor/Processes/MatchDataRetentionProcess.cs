@@ -92,6 +92,7 @@ public sealed class MatchDataRetentionProcess(
             dbContextFactory,
             retentionPlan.QueueId,
             buildRetainedPatchCount <= 0 ? 0 : Math.Max(buildRetainedPatchCount, retentionPlan.RetainedPatchCount),
+            timeProvider.GetUtcNow().UtcDateTime,
             logger,
             ct);
 

@@ -201,7 +201,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
     {
         await using var db = _fixture.CreateDbContext();
         await using var session = new DataSession(db);
-        var service = new TimelineIngestionService(new TimelineClient(), NullLogger<TimelineIngestionService>.Instance);
+        var service = new TimelineIngestionService(new TimelineClient(), TimeProvider.System, NullLogger<TimelineIngestionService>.Instance);
 
         var plan = await service.PrepareAsync(session, RegionalRoute.Europe, [matchId], [], CancellationToken.None);
         await using var transaction = await session.BeginTransactionAsync(CancellationToken.None);
