@@ -48,21 +48,18 @@ export function useChampionDirectory(options: UseChampionDirectoryOptions) {
     return query
   })
 
-  const apiFetch = useApiFetch()
-  const directoryFetch = useAsyncData<ChampionDirectoryPageReadModel>(
-    () => `champion-directory-${Object.entries(query.value).map(([key, value]) => `${key}=${value}`).join('&')}`,
-    (_nuxtApp, { signal }) => apiFetch<ChampionDirectoryPageReadModel>('/champions/directory', { query: query.value, signal }),
-    {
-      watch: [query],
-      default: (): ChampionDirectoryPageReadModel => ({
-        rows: [],
-        page: 1,
-        pageSize: options.pageSize,
-        total: 0,
-        patchVersion: '',
-      }),
-    },
-  )
+  const directoryFetch = useApiRead(() => ({ path: '/champions/directory', query: query.value }), {
+    key: () => apiQueryKey('champion-directory', query.value),
+    lazy: false,
+    server: true,
+    default: (): ChampionDirectoryPageReadModel => ({
+      rows: [],
+      page: 1,
+      pageSize: options.pageSize,
+      total: 0,
+      patchVersion: '',
+    }),
+  })
   const { status, refresh } = directoryFetch
   // A failed filter, sort or page click keeps the previous page of rows on
   // screen and answers the click with a toast (#1668); only a failed first

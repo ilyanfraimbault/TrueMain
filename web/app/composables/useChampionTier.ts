@@ -1,4 +1,3 @@
-import type { ChampionDirectoryPageReadModel } from '#shared/contract/api'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 
 /**
@@ -29,16 +28,16 @@ export function useChampionTier(options: {
     }
   })
 
-  const apiFetch = useApiFetch()
-  const { data } = useAsyncData<ChampionDirectoryPageReadModel | null>(
-    () => `champion-tier-${Object.entries(query.value).map(([key, value]) => `${key}=${value}`).join('&')}`,
-    (_nuxtApp, { signal }) => {
-      const championId = Number(query.value.championId)
-      if (!Number.isFinite(championId) || championId <= 0 || !query.value.position) return Promise.resolve(null)
-      return apiFetch<ChampionDirectoryPageReadModel>('/champions/directory', { query: query.value, signal }).catch(() => null)
-    },
-    { server: false, watch: [query], default: () => null },
-  )
+  const { data } = useApiRead(() => {
+    const championId = Number(query.value.championId)
+    if (!Number.isFinite(championId) || championId <= 0 || !query.value.position) return null
+    return { path: '/champions/directory', query: query.value }
+  }, {
+    key: () => apiQueryKey('champion-tier', query.value),
+    lazy: false,
+    default: () => null,
+    nullOn: 'error',
+  })
 
   return computed(() => data.value?.rows[0]?.tier ?? null)
 }

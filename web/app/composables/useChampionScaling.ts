@@ -1,5 +1,4 @@
 import type { ChampionScalingResponse } from '#shared/contract/api'
-import { isLoadingStatus } from '#common/utils/async-data'
 
 /**
  * Win rate by game duration for the champion page (#537): patch-scoped, keyed on
@@ -19,38 +18,27 @@ export function useChampionScaling(
   enabled: MaybeRefOrGetter<boolean> = true,
   eloBracket: MaybeRefOrGetter<string | null | undefined> = undefined,
 ) {
-  const championIdRef = computed(() => toValue(championId))
-  const positionRef = computed(() => toValue(position) || undefined)
-  const patchRef = computed(() => toValue(patch) || undefined)
-  const enabledRef = computed(() => toValue(enabled))
-  const eloBracketRef = computed(() => toValue(eloBracket) || undefined)
+  const slice = () => ({
+    position: toValue(position) || undefined,
+    patch: toValue(patch) || undefined,
+    eloBracket: toValue(eloBracket) || undefined,
+  })
 
-  const gated = computed(() => !enabledRef.value || !positionRef.value)
-
-  const apiFetch = useApiFetch()
-
-  const result = useLazyAsyncData<ChampionScalingResponse>(
-    () => `champion-scaling|${championIdRef.value}|${positionRef.value ?? ''}|${patchRef.value ?? ''}|${eloBracketRef.value ?? ''}`,
-    (_nuxtApp, { signal }) => {
-      const resolvedPosition = positionRef.value
-      if (gated.value || !resolvedPosition) {
-        return Promise.resolve({
-          championId: championIdRef.value,
-          position: resolvedPosition ?? '',
-          patch: patchRef.value ?? null,
-          buckets: [],
-          scalingIndex: null,
-        })
-      }
-      const query: Record<string, string> = { position: resolvedPosition }
-      if (patchRef.value) query.patch = patchRef.value
-      if (eloBracketRef.value) query.eloBracket = eloBracketRef.value
-      return apiFetch<ChampionScalingResponse>(`/champions/${championIdRef.value}/scaling`, { query, signal })
+  return useApiRead(
+    () => ({ path: '/champions/{championId}/scaling', params: { championId: toValue(championId) }, query: slice() }),
+    {
+      key: () => {
+        const { position, patch, eloBracket } = slice()
+        return apiReadKey('champion-scaling', [toValue(championId), position, patch, eloBracket], '|')
+      },
+      gate: () => toValue(enabled) && Boolean(toValue(position)),
+      default: (): ChampionScalingResponse => ({
+        championId: toValue(championId),
+        position: toValue(position) || '',
+        patch: toValue(patch) || null,
+        buckets: [],
+        scalingIndex: null,
+      }),
     },
-    { watch: [championIdRef, positionRef, patchRef, enabledRef, eloBracketRef], server: false },
   )
-
-  const pending = computed(() => gated.value || isLoadingStatus(result.status.value))
-
-  return { ...result, pending }
 }

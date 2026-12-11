@@ -1,6 +1,5 @@
 import type { MatchDetail } from '#shared/types/match-detail'
 import { isLoadingStatus } from '#common/utils/async-data'
-import { isNotFoundError } from '#common/utils/remote-read'
 
 /**
  * Single-match detail fetch for `GET /truemains/{nameTag}/matches/{matchId}`,
@@ -15,36 +14,17 @@ export function useMatchDetail(
   nameTag: MaybeRefOrGetter<string>,
   matchId: MaybeRefOrGetter<string>,
 ) {
-  const nameTagRef = computed(() => toValue(nameTag))
-  const matchIdRef = computed(() => toValue(matchId))
-
-  const key = computed(() => `match-detail-${nameTagRef.value}-${matchIdRef.value}`)
-
-  const apiFetch = useApiFetch()
-
-  const { data, status, error, refresh } = useLazyAsyncData<MatchDetail | null>(
-    key,
-    async (_nuxtApp, { signal }) => {
-      if (!nameTagRef.value || !matchIdRef.value) return null
-
-      try {
-        const response = await apiFetch<MatchDetail | null>(
-          `/truemains/${encodeURIComponent(nameTagRef.value)}/matches/${encodeURIComponent(matchIdRef.value)}`,
-          { signal },
-        )
-        // A 2xx missing the participants array reads as a 404.
-        return response && Array.isArray(response.participants) ? response : null
-      }
-      catch (err) {
-        if (isNotFoundError(err)) return null
-        throw err
-      }
-    },
-    {
-      server: false,
-      watch: [nameTagRef, matchIdRef],
-    },
-  )
+  const { data, status, error, refresh } = useApiRead<string, MatchDetail>(() => {
+    const tag = toValue(nameTag)
+    const id = toValue(matchId)
+    if (!tag || !id) return null
+    return { path: `/truemains/${encodeURIComponent(tag)}/matches/${encodeURIComponent(id)}` }
+  }, {
+    key: () => apiReadKey('match-detail', [toValue(nameTag), toValue(matchId)]),
+    nullOn: [404],
+    // A 2xx missing the participants array reads as a 404.
+    accept: response => Boolean(response) && Array.isArray(response.participants),
+  })
 
   // Derived from useAsyncData's own state, never written inside the handler —
   // the rule `useChampion` spells out for the same semantics: a `getCachedData`

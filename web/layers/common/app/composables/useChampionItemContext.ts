@@ -15,42 +15,26 @@ export function useChampionItemContext(
   position: MaybeRefOrGetter<string | null | undefined>,
   patch: MaybeRefOrGetter<string | null | undefined>,
 ) {
-  const championIdRef = computed(() => toValue(championId))
-  const positionRef = computed(() => toValue(position) || undefined)
-  const patchRef = computed(() => toValue(patch) || undefined)
-
-  const empty = (): ChampionItemContextResponse => ({
-    championId: championIdRef.value,
-    position: positionRef.value ?? '',
-    patch: patchRef.value ?? null,
-    allRanks: true,
-    items: [],
-    routes: [],
+  const slice = () => ({
+    position: toValue(position) || undefined,
+    patch: toValue(patch) || undefined,
   })
 
-  const apiFetch = useApiFetch()
-
-  return useLazyAsyncData<ChampionItemContextResponse>(
-    () => `champion-item-context|${championIdRef.value}|${positionRef.value ?? ''}|${patchRef.value ?? ''}`,
-    (_nuxtApp, { signal }) => {
-      // The lane is required server-side, so hold rather than fire a 400 while the
-      // champion page is still resolving which lane it is showing.
-      if (!championIdRef.value || !positionRef.value) {
-        return Promise.resolve(empty())
-      }
-
-      const query: Record<string, string> = { position: positionRef.value }
-      if (patchRef.value) query.patch = patchRef.value
-
-      return apiFetch<ChampionItemContextResponse>(
-        `/champions/${championIdRef.value}/item-context`,
-        { query, signal },
-      )
-    },
-    {
-      watch: [championIdRef, positionRef, patchRef],
-      server: false,
-      default: empty,
-    },
-  )
+  return useApiRead(() => {
+    const query = slice()
+    // The lane is required server-side, so hold rather than fire a 400 while the
+    // champion page is still resolving which lane it is showing.
+    if (!toValue(championId) || !query.position) return null
+    return { path: '/champions/{championId}/item-context', params: { championId: toValue(championId) }, query }
+  }, {
+    key: () => apiReadKey('champion-item-context', [toValue(championId), slice().position, slice().patch], '|'),
+    default: (): ChampionItemContextResponse => ({
+      championId: toValue(championId),
+      position: toValue(position) || '',
+      patch: toValue(patch) || null,
+      allRanks: true,
+      items: [],
+      routes: [],
+    }),
+  })
 }

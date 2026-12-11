@@ -1,4 +1,3 @@
-import type { ChampionSynergiesResponse, ChampionTrioSynergiesResponse } from '#shared/contract/api'
 import type { ChampionPosition } from '#shared/utils/positions'
 
 export interface UseChampionSynergiesOptions {
@@ -23,42 +22,22 @@ export function useChampionSynergies(
   position: MaybeRefOrGetter<ChampionPosition | null>,
   options: UseChampionSynergiesOptions = {},
 ) {
-  const championIdRef = computed(() => toValue(championId))
-  const positionRef = computed(() => toValue(position))
-  const partnerPositionRef = computed(() => toValue(options.partnerPosition) || undefined)
-  const eloBracketRef = computed(() => toValue(options.eloBracket) || undefined)
-  const patchRef = computed(() => toValue(options.patch) || undefined)
+  const slice = () => ({
+    position: toValue(position),
+    partnerPosition: toValue(options.partnerPosition) || undefined,
+    eloBracket: toValue(options.eloBracket) || undefined,
+    patch: toValue(options.patch) || undefined,
+  })
 
-  const apiFetch = useApiFetch()
-
-  return useLazyAsyncData<ChampionSynergiesResponse | null>(
-    () => [
-      'champion-synergies',
-      championIdRef.value,
-      positionRef.value ?? '',
-      partnerPositionRef.value ?? '',
-      eloBracketRef.value ?? '',
-      patchRef.value ?? '',
-    ].join('-'),
-    async (_nuxtApp, { signal }) => {
-      const position = positionRef.value
-      if (!position) return null
-
-      const query: Record<string, string> = { position }
-      if (partnerPositionRef.value) query.partnerPosition = partnerPositionRef.value
-      if (eloBracketRef.value) query.eloBracket = eloBracketRef.value
-      if (patchRef.value) query.patch = patchRef.value
-
-      return await apiFetch<ChampionSynergiesResponse>(
-        `/champions/${championIdRef.value}/synergies`,
-        { query, signal },
-      )
+  return useApiRead(() => {
+    const query = slice()
+    return query.position ? { path: '/champions/{championId}/synergies', params: { championId: toValue(championId) }, query } : null
+  }, {
+    key: () => {
+      const { position, partnerPosition, eloBracket, patch } = slice()
+      return apiReadKey('champion-synergies', [toValue(championId), position, partnerPosition, eloBracket, patch])
     },
-    {
-      watch: [championIdRef, positionRef, partnerPositionRef, eloBracketRef, patchRef],
-      server: false,
-    },
-  )
+  })
 }
 
 /**
@@ -72,48 +51,23 @@ export function useChampionTrioSynergies(
   partnerPosition: MaybeRefOrGetter<string | null>,
   options: Omit<UseChampionSynergiesOptions, 'partnerPosition'> = {},
 ) {
-  const championIdRef = computed(() => toValue(championId))
-  const positionRef = computed(() => toValue(position))
-  const partnerRef = computed(() => toValue(partnerChampionId))
-  const partnerPositionRef = computed(() => toValue(partnerPosition))
-  const eloBracketRef = computed(() => toValue(options.eloBracket) || undefined)
-  const patchRef = computed(() => toValue(options.patch) || undefined)
+  const slice = () => ({
+    position: toValue(position),
+    partner: toValue(partnerChampionId),
+    partnerPosition: toValue(partnerPosition),
+    eloBracket: toValue(options.eloBracket) || undefined,
+    patch: toValue(options.patch) || undefined,
+  })
 
-  const apiFetch = useApiFetch()
-
-  return useLazyAsyncData<ChampionTrioSynergiesResponse | null>(
-    () => [
-      'champion-trio-synergies',
-      championIdRef.value,
-      positionRef.value ?? '',
-      partnerRef.value ?? '',
-      partnerPositionRef.value ?? '',
-      eloBracketRef.value ?? '',
-      patchRef.value ?? '',
-    ].join('-'),
-    async (_nuxtApp, { signal }) => {
-      const position = positionRef.value
-      const partner = partnerRef.value
-      const partnerPosition = partnerPositionRef.value
-      // No duo picked yet — resolve to null rather than calling the live join.
-      if (!position || partner == null || !partnerPosition) return null
-
-      const query: Record<string, string> = {
-        position,
-        partner: String(partner),
-        partnerPosition,
-      }
-      if (eloBracketRef.value) query.eloBracket = eloBracketRef.value
-      if (patchRef.value) query.patch = patchRef.value
-
-      return await apiFetch<ChampionTrioSynergiesResponse>(
-        `/champions/${championIdRef.value}/synergies/trios`,
-        { query, signal },
-      )
+  return useApiRead(() => {
+    const query = slice()
+    // No duo picked yet — resolve to null rather than calling the live join.
+    if (!query.position || query.partner == null || !query.partnerPosition) return null
+    return { path: '/champions/{championId}/synergies/trios', params: { championId: toValue(championId) }, query }
+  }, {
+    key: () => {
+      const { position, partner, partnerPosition, eloBracket, patch } = slice()
+      return apiReadKey('champion-trio-synergies', [toValue(championId), position, partner, partnerPosition, eloBracket, patch])
     },
-    {
-      watch: [championIdRef, positionRef, partnerRef, partnerPositionRef, eloBracketRef, patchRef],
-      server: false,
-    },
-  )
+  })
 }
