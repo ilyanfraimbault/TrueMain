@@ -9,24 +9,12 @@ import { formatDateTime } from '~~/shared/utils/format'
 // This page hosts two server-paginated lists: the application Logs and the durable
 // Crashes list. A simple tab switch toggles between them; deep-linkable via
 // ?view=crashes so a link can point straight at the Crashes tab.
-const route = useRoute()
-const router = useRouter()
-const view = ref<'logs' | 'crashes'>(route.query.view === 'crashes' ? 'crashes' : 'logs')
+const view = useQueryTab('view', ['logs', 'crashes'] as const, 'logs')
 // A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys.
 const VIEW_TABS = [
   { value: 'logs', label: 'Logs', icon: 'i-lucide-scroll-text' },
   { value: 'crashes', label: 'Crashes', icon: 'i-lucide-skull' },
 ]
-watch(view, (v) => {
-  router.replace({
-    query: { ...route.query, view: v === 'crashes' ? 'crashes' : undefined },
-  })
-})
-// The ⌘K palette can navigate to `/logs?view=crashes` while already on /logs —
-// the component is reused, so setup doesn't re-run and only the query changes.
-watch(() => route.query.view, (v) => {
-  view.value = v === 'crashes' ? 'crashes' : 'logs'
-})
 
 const {
   filters,

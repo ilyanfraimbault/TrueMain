@@ -20,26 +20,7 @@ const TABS: { value: AccountsView, label: string, icon: string }[] = [
   { value: 'seed', label: 'Add mains', icon: 'i-lucide-user-plus' },
 ]
 
-const route = useRoute()
-const router = useRouter()
-
-function parseView(raw: unknown): AccountsView {
-  return raw === 'trace' || raw === 'seed' ? raw : 'pipeline'
-}
-
-const view = ref<AccountsView>(parseView(route.query.view))
-watch(view, (value) => {
-  // `pipeline` is the default, so it stays out of the URL.
-  router.replace({
-    query: { ...route.query, view: value === 'pipeline' ? undefined : value },
-  })
-})
-// The ⌘K palette (#1415) links straight to a tab, and can do so while /accounts
-// is already open — the component is reused, so setup doesn't re-run and only
-// the query changes.
-watch(() => route.query.view, (raw) => {
-  view.value = parseView(raw)
-})
+const view = useQueryTab<AccountsView>('view', ['pipeline', 'trace', 'seed'], 'pipeline')
 
 // One ref for all three panels: only the open tab is rendered, so at most one is
 // ever bound. `defineExpose` hands back a proxy that unwraps refs, which is what

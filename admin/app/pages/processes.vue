@@ -22,13 +22,7 @@ import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 // `?view=riot-api`. `scrapers` (#2119) holds the ops scripts kept outside the repo;
 // `performance` (#2307) how fast the ops API answers the admin.
 type ProcessesView = 'runs' | 'riot-api' | 'scrapers' | 'performance'
-const TAB_VIEWS: ReadonlySet<string> = new Set(['riot-api', 'scrapers', 'performance'])
-const route = useRoute()
-const router = useRouter()
-function parseView(raw: unknown): ProcessesView {
-  return typeof raw === 'string' && TAB_VIEWS.has(raw) ? raw as ProcessesView : 'runs'
-}
-const view = ref<ProcessesView>(parseView(route.query.view))
+const view = useQueryTab<ProcessesView>('view', ['runs', 'riot-api', 'scrapers', 'performance'], 'runs')
 // A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys, like the rest
 // of the portal, where hand-switched buttons announced nothing.
 const VIEW_TABS: { value: ProcessesView, label: string, icon: string }[] = [
@@ -37,17 +31,6 @@ const VIEW_TABS: { value: ProcessesView, label: string, icon: string }[] = [
   { value: 'scrapers', label: 'Scrapers', icon: 'i-lucide-bot' },
   { value: 'performance', label: 'Performance', icon: 'i-lucide-timer' },
 ]
-watch(view, (value) => {
-  router.replace({
-    query: { ...route.query, view: value === 'runs' ? undefined : value },
-  })
-})
-// The ⌘K palette (#1415) links straight to the Riot API tab, and can do so while
-// /processes is already open — the component is reused, so setup doesn't re-run
-// and only the query changes.
-watch(() => route.query.view, (raw) => {
-  view.value = parseView(raw)
-})
 
 // The Riot API and Scrapers tabs own their fetches, and expose `refresh`/`pending`
 // so the single navbar button below drives whichever tab is open.
