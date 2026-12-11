@@ -5,7 +5,6 @@ import {
   indexItemContext,
   ITEM_CONTEXT_TONE_CLASS,
   itemContextAxisPhrase,
-  itemContextAxisText,
   itemContextKey,
   KNOWN_ITEM_CONTEXT_AXES,
   resolveItemContext,
@@ -35,6 +34,11 @@ const BACKEND_AXES: ItemContextAxis[] = [
   'AllyFrontline',
   'OwnGoldLeadAt15',
 ]
+
+/** A phrase as flat text: what the card prints, without its tones. */
+function itemContextAxisText(axis: ChampionItemContextAxisReadModel): string | null {
+  return itemContextAxisPhrase(axis)?.map(token => token.text).join('') ?? null
+}
 
 function axis(partial: Partial<ChampionItemContextAxisReadModel> & { axis: ItemContextAxis }): ChampionItemContextAxisReadModel {
   return {

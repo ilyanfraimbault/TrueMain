@@ -11,9 +11,6 @@
 // Cursor-reactive: the corona surges on the side of the orb facing the
 // mouse while it moves, and settles a few seconds after it rests.
 //
-// `variant="stars"`: the star field alone, at the hero's density on any height —
-// the home page under its hero, so its cards' blur has something to show.
-//
 // Degrades gracefully: no WebGL → the static CSS wash below; reduced-motion or
 // a very small viewport → a single rendered frame, no loop; tab hidden /
 // off-screen → the loop parks.
@@ -22,7 +19,6 @@
 
 import { BACKDROP_FRAGMENT_SHADER, BACKDROP_VERTEX_SHADER } from '~/utils/backdrop-shaders'
 
-const props = withDefaults(defineProps<{ variant?: 'eclipse' | 'stars' }>(), { variant: 'eclipse' })
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 
 // Set by onMounted once WebGL is up; null when it never was (nothing to tear down).
@@ -102,9 +98,6 @@ onMounted(() => {
   const uTime = gl.getUniformLocation(program, 'u_time')
   const uPointer = gl.getUniformLocation(program, 'u_pointer')
   const uPointerK = gl.getUniformLocation(program, 'u_pointerK')
-  const uStarsOnly = gl.getUniformLocation(program, 'u_starsOnly')
-  // The eclipse scales with its section; the stars keep a fixed 900 px height.
-  const uRefH = gl.getUniformLocation(program, 'u_refH')
 
   // Cursor state, in viewport fractions (0..1, y up) to match the shader.
   // `pointer` trails `pointerTarget` and `pointerK` eases toward 1 while the
@@ -166,8 +159,6 @@ onMounted(() => {
     gl!.uniform1f(uTime, timeSeconds)
     gl!.uniform2f(uPointer, pointer.x, pointer.y)
     gl!.uniform1f(uPointerK, pointerK)
-    gl!.uniform1f(uStarsOnly, props.variant === 'stars' ? 1 : 0)
-    gl!.uniform1f(uRefH, props.variant === 'stars' ? 900 * Math.min(window.devicePixelRatio || 1, MAX_DPR) : canvas!.height)
     gl!.clearColor(0, 0, 0, 0)
     gl!.clear(gl!.COLOR_BUFFER_BIT)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
@@ -280,7 +271,6 @@ onBeforeUnmount(() => teardown?.())
     <!-- Static wash: the no-WebGL / pre-first-frame baseline only, faint and
          short so it never bleeds through the shader's transparent troughs. -->
     <div
-      v-if="variant === 'eclipse'"
       class="absolute inset-0"
       style="background: linear-gradient(180deg, color-mix(in oklch, var(--ui-color-primary-500) 5%, transparent), transparent 35%);"
     />

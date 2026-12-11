@@ -8,7 +8,7 @@ import type { Ref } from 'vue'
  */
 
 /** Whether the visitor asked for less motion; false on the server and until mounted. */
-export function useReducedMotion(): Ref<boolean> {
+function useReducedMotion(): Ref<boolean> {
   const reduced = ref(false)
   onMounted(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -25,7 +25,7 @@ export function useReducedMotion(): Ref<boolean> {
  * unlike `useVisibleOnce`), and whether that can be known at all: `observed`
  * stays false without an element or an `IntersectionObserver`.
  */
-export function useInView(target: Ref<HTMLElement | null | undefined>, rootMargin = '0px') {
+function useInView(target: Ref<HTMLElement | null | undefined>, rootMargin = '0px') {
   const inView = ref(false)
   const observed = ref(false)
   onMounted(() => {
