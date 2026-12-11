@@ -1,6 +1,5 @@
 using Data;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Ingestor.Processes.Components.IncrementalFolds;
 
 namespace Ingestor.Processes.Components.ProfileAggregation;
 
@@ -10,8 +9,7 @@ namespace Ingestor.Processes.Components.ProfileAggregation;
 public readonly record struct ProfileKey(int ChampionId, string Position, string Patch);
 
 /// <summary>
-/// The additive sums of one profile row as the fold accumulates them, in the same order
-/// as the columns <see cref="ChampionProfileUpsert"/> writes.
+/// The additive sums of one profile row as the fold accumulates them.
 /// </summary>
 public sealed class ProfileAccumulator
 {
@@ -48,104 +46,53 @@ public sealed class ProfileAccumulator
 
 /// <summary>
 /// The additive <c>ON CONFLICT ... + EXCLUDED</c> upsert behind
-/// <c>ChampionProfileAggregationProcess</c> (#1449). The SQL is generated from one
-/// column list so the INSERT column list, the unnest arrays and the update clauses
-/// cannot drift from one another across thirty columns; the ranged flag is the one
+/// <c>ChampionProfileAggregationProcess</c> (#1449); the ranged flag is the one
 /// non-additive column and is <c>COALESCE</c>d instead of summed.
 /// </summary>
 public static class ChampionProfileUpsert
 {
-    /// <summary>
-    /// The additive columns in upsert order. The SQL is generated from this list so the
-    /// INSERT column list, the unnest arrays and the <c>+ EXCLUDED</c> clauses cannot
-    /// drift from one another across thirty columns.
-    /// </summary>
-    private static readonly (string Column, string PgType, Func<ProfileAccumulator, object> Value)[] SumColumns =
-    [
-        ("Games", "integer", a => a.Games),
-        ("Wins", "integer", a => a.Wins),
-        ("GameDurationSecondsSum", "bigint", a => a.GameDurationSecondsSum),
-        ("PhysicalDamageToChampionsSum", "bigint", a => a.PhysicalDamageSum),
-        ("MagicDamageToChampionsSum", "bigint", a => a.MagicDamageSum),
-        ("TrueDamageToChampionsSum", "bigint", a => a.TrueDamageSum),
-        ("TotalHealSum", "bigint", a => a.TotalHealSum),
-        ("HealsOnTeammatesSum", "bigint", a => a.HealsOnTeammatesSum),
-        ("DamageShieldedOnTeammatesSum", "bigint", a => a.DamageShieldedSum),
-        ("TimeCCingOthersSum", "bigint", a => a.TimeCCingOthersSum),
-        ("TotalTimeCCDealtSum", "bigint", a => a.TotalTimeCCDealtSum),
-        ("DamageTakenSum", "bigint", a => a.DamageTakenSum),
-        ("DamageSelfMitigatedSum", "bigint", a => a.DamageSelfMitigatedSum),
-        ("TeamDamageTakenGames", "integer", a => a.TeamDamageTakenGames),
-        ("TeamDamageTakenSum", "bigint", a => a.TeamDamageTakenSum),
-        ("LaneGamesAt10", "integer", a => a.LaneGamesAt10),
-        ("GoldLeadAt10Sum", "bigint", a => a.GoldLeadAt10Sum),
-        ("XpLeadAt10Sum", "bigint", a => a.XpLeadAt10Sum),
-        ("KillsBy10Sum", "integer", a => a.KillsBy10Sum),
-        ("LaneGamesAt15", "integer", a => a.LaneGamesAt15),
-        ("GoldLeadAt15Sum", "bigint", a => a.GoldLeadAt15Sum),
-        ("XpLeadAt15Sum", "bigint", a => a.XpLeadAt15Sum),
-        ("ItemGames", "integer", a => a.ItemGames),
-        ("CritGames", "integer", a => a.CritGames),
-        ("ArmorPenetrationGames", "integer", a => a.ArmorPenetrationGames),
-        ("OnHitGames", "integer", a => a.OnHitGames),
-        ("AbilityPowerGames", "integer", a => a.AbilityPowerGames),
-        ("TankGames", "integer", a => a.TankGames),
-    ];
+    private static readonly AdditiveUpsert<KeyValuePair<ProfileKey, ProfileAccumulator>> Upsert =
+        new AdditiveUpsert<KeyValuePair<ProfileKey, ProfileAccumulator>>("champion_profile_stats")
+            .Key("ChampionId", "integer", r => r.Key.ChampionId)
+            .Key("Position", "text", r => r.Key.Position)
+            .Key("Patch", "text", r => r.Key.Patch)
+            .Sum("Games", "integer", r => r.Value.Games)
+            .Sum("Wins", "integer", r => r.Value.Wins)
+            .Sum("GameDurationSecondsSum", "bigint", r => r.Value.GameDurationSecondsSum)
+            .Sum("PhysicalDamageToChampionsSum", "bigint", r => r.Value.PhysicalDamageSum)
+            .Sum("MagicDamageToChampionsSum", "bigint", r => r.Value.MagicDamageSum)
+            .Sum("TrueDamageToChampionsSum", "bigint", r => r.Value.TrueDamageSum)
+            .Sum("TotalHealSum", "bigint", r => r.Value.TotalHealSum)
+            .Sum("HealsOnTeammatesSum", "bigint", r => r.Value.HealsOnTeammatesSum)
+            .Sum("DamageShieldedOnTeammatesSum", "bigint", r => r.Value.DamageShieldedSum)
+            .Sum("TimeCCingOthersSum", "bigint", r => r.Value.TimeCCingOthersSum)
+            .Sum("TotalTimeCCDealtSum", "bigint", r => r.Value.TotalTimeCCDealtSum)
+            .Sum("DamageTakenSum", "bigint", r => r.Value.DamageTakenSum)
+            .Sum("DamageSelfMitigatedSum", "bigint", r => r.Value.DamageSelfMitigatedSum)
+            .Sum("TeamDamageTakenGames", "integer", r => r.Value.TeamDamageTakenGames)
+            .Sum("TeamDamageTakenSum", "bigint", r => r.Value.TeamDamageTakenSum)
+            .Sum("LaneGamesAt10", "integer", r => r.Value.LaneGamesAt10)
+            .Sum("GoldLeadAt10Sum", "bigint", r => r.Value.GoldLeadAt10Sum)
+            .Sum("XpLeadAt10Sum", "bigint", r => r.Value.XpLeadAt10Sum)
+            .Sum("KillsBy10Sum", "integer", r => r.Value.KillsBy10Sum)
+            .Sum("LaneGamesAt15", "integer", r => r.Value.LaneGamesAt15)
+            .Sum("GoldLeadAt15Sum", "bigint", r => r.Value.GoldLeadAt15Sum)
+            .Sum("XpLeadAt15Sum", "bigint", r => r.Value.XpLeadAt15Sum)
+            .Sum("ItemGames", "integer", r => r.Value.ItemGames)
+            .Sum("CritGames", "integer", r => r.Value.CritGames)
+            .Sum("ArmorPenetrationGames", "integer", r => r.Value.ArmorPenetrationGames)
+            .Sum("OnHitGames", "integer", r => r.Value.OnHitGames)
+            .Sum("AbilityPowerGames", "integer", r => r.Value.AbilityPowerGames)
+            .Sum("TankGames", "integer", r => r.Value.TankGames)
+            .Coalesce("IsRanged", "boolean", r => r.Value.IsRanged);
 
-    private static readonly string UpsertSql = BuildUpsertSql();
-
-    private static string BuildUpsertSql()
-    {
-        var sumNames = string.Join(", ", SumColumns.Select(c => $"\"{c.Column}\""));
-        var sumSelects = string.Join(", ", SumColumns.Select((c, i) => $"t.s{i}"));
-        var sumUnnest = string.Join(", ", SumColumns.Select((c, i) => $"@s{i}::{c.PgType}[]"));
-        var sumAliases = string.Join(", ", SumColumns.Select((c, i) => $"s{i}"));
-        var sumUpdates = string.Join(",\n                ",
-            SumColumns.Select(c => $"\"{c.Column}\" = champion_profile_stats.\"{c.Column}\" + EXCLUDED.\"{c.Column}\""));
-
-        return $"""
-            INSERT INTO champion_profile_stats
-                ("Id", "ChampionId", "Position", "Patch", {sumNames}, "IsRanged", "AggregatedAtUtc")
-            SELECT gen_random_uuid(), t.champ, t.position, t.patch, {sumSelects}, t.ranged, @aggAt
-            FROM unnest(@champs::integer[], @positions::text[], @patches::text[], {sumUnnest}, @ranged::boolean[])
-                AS t(champ, position, patch, {sumAliases}, ranged)
-            ON CONFLICT ("Patch", "ChampionId", "Position") DO UPDATE SET
-                {sumUpdates},
-                "IsRanged" = COALESCE(EXCLUDED."IsRanged", champion_profile_stats."IsRanged"),
-                "AggregatedAtUtc" = EXCLUDED."AggregatedAtUtc"
-            """;
-    }
-
-    public static async Task WriteAsync(
+    public static Task WriteAsync(
         TrueMainDbContext db,
         IReadOnlyDictionary<ProfileKey, ProfileAccumulator> profiles,
         DateTime aggregatedAtUtc,
         CancellationToken ct)
-    {
-        if (profiles.Count == 0)
-        {
-            return;
-        }
+        => Upsert.ExecuteAsync(db, profiles, aggregatedAtUtc, ct);
 
-        var rows = profiles.ToList();
-        var parameters = new List<NpgsqlParameter>
-        {
-            new("aggAt", aggregatedAtUtc),
-            new("champs", rows.Select(r => r.Key.ChampionId).ToArray()),
-            new("positions", rows.Select(r => r.Key.Position).ToArray()),
-            new("patches", rows.Select(r => r.Key.Patch).ToArray()),
-            new("ranged", rows.Select(r => r.Value.IsRanged).ToArray()),
-        };
-
-        for (var i = 0; i < SumColumns.Length; i++)
-        {
-            var column = SumColumns[i];
-            object array = column.PgType == "bigint"
-                ? rows.Select(r => Convert.ToInt64(column.Value(r.Value))).ToArray()
-                : rows.Select(r => Convert.ToInt32(column.Value(r.Value))).ToArray();
-            parameters.Add(new NpgsqlParameter($"s{i}", array));
-        }
-
-        await db.Database.ExecuteSqlRawAsync(UpsertSql, parameters, ct);
-    }
+    /// <summary>The statement, for <c>AdditiveUpsertTests</c>.</summary>
+    internal static string Sql => Upsert.Sql;
 }
