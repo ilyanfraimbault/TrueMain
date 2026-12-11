@@ -57,7 +57,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.ChampionItemContextAggregationOnly)]
 public sealed class ChampionItemContextAggregationProcess(
-    ILogger<ChampionItemContextAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<ItemContextAggregationOptions> options,
     IItemMetadataProvider itemMetadataProvider,
@@ -140,16 +139,6 @@ public sealed class ChampionItemContextAggregationProcess(
 
         var verdicts = await RebuildVerdictsAsync(touched, patchData, settings, aggregatedAtUtc, ct);
         var builtAxes = distribution.Quantiles();
-
-        logger.LogInformation(
-            "Champion item context aggregation summary: matches={Matches}, batches={Batches}, "
-            + "participants={Participants}, scopes={Scopes}, verdicts={Verdicts}, builtAxes={@BuiltAxes}.",
-            processedMatches,
-            batches,
-            participants,
-            touched.Count,
-            verdicts,
-            builtAxes);
 
         return new ChampionItemContextAggregationSummary(
             processedMatches, batches, participants, touched.Count, verdicts, builtAxes);

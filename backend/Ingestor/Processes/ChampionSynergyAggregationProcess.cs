@@ -56,7 +56,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.SynergyAggregationOnly)]
 public sealed class ChampionSynergyAggregationProcess(
-    ILogger<ChampionSynergyAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<SynergyAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -108,14 +107,6 @@ public sealed class ChampionSynergyAggregationProcess(
                 baselineRows += written.BaselineRows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion synergy aggregation summary: matches={Matches}, batches={Batches}, "
-            + "pairRows={PairRows}, baselineRows={BaselineRows}.",
-            processedMatches,
-            batches,
-            pairRows,
-            baselineRows);
 
         return new SynergyAggregationSummary(processedMatches, batches, pairRows, baselineRows);
     }

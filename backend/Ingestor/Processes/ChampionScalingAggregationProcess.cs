@@ -38,7 +38,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.ScalingAggregationOnly)]
 public sealed class ChampionScalingAggregationProcess(
-    ILogger<ChampionScalingAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<ScalingAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -80,14 +79,6 @@ public sealed class ChampionScalingAggregationProcess(
                 rows += written.Rows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion scaling aggregation summary: matches={Matches}, batches={Batches}, "
-            + "participants={Participants}, rows={Rows}.",
-            processedMatches,
-            batches,
-            participants,
-            rows);
 
         return new ScalingAggregationSummary(processedMatches, batches, participants, rows);
     }

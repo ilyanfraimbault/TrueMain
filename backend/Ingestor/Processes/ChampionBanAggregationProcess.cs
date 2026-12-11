@@ -52,7 +52,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.BanAggregationOnly)]
 public sealed class ChampionBanAggregationProcess(
-    ILogger<ChampionBanAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<BanAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -96,14 +95,6 @@ public sealed class ChampionBanAggregationProcess(
                 scopeRows += written.ScopeRows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion ban aggregation summary: matches={Matches}, batches={Batches}, "
-            + "banRows={BanRows}, scopeRows={ScopeRows}.",
-            processedMatches,
-            batches,
-            banRows,
-            scopeRows);
 
         return new BanAggregationSummary(processedMatches, batches, banRows, scopeRows);
     }

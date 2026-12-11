@@ -30,26 +30,10 @@ public sealed class AccountRefreshProcess(
         var accounts = await LoadAccountsForRefreshAsync(ct);
         if (accounts.Count == 0)
         {
-            logger.LogInformation("No riot accounts found for refresh.");
             return new NoWorkSummary("No riot accounts found for refresh.", 0);
         }
 
         var summary = await RefreshAccountsAsync(accounts, ct);
-        logger.LogInformation(
-            "Account refresh summary: selected={Selected}, profileUpdated={ProfileUpdated}, profileRecovered={ProfileRecovered}, profileInvalidated={ProfileInvalidated}, profileSkipped={ProfileSkipped}, profileFailed={ProfileFailed}, rankInserted={RankInserted}, rankUpdated={RankUpdated}, rankUnchanged={RankUnchanged}, rankSkippedUnranked={RankSkippedUnranked}, rankSkippedFresh={RankSkippedFresh}, rankFailed={RankFailed}, profileSkippedFresh={ProfileSkippedFresh}.",
-            summary.Selected,
-            summary.ProfileUpdated,
-            summary.ProfileRecovered,
-            summary.ProfileInvalidated,
-            summary.ProfileSkipped,
-            summary.ProfileFailed,
-            summary.RankInserted,
-            summary.RankUpdated,
-            summary.RankUnchanged,
-            summary.RankSkippedUnranked,
-            summary.RankSkippedFresh,
-            summary.RankFailed,
-            summary.ProfileSkippedFresh);
 
         return BuildSuccessPayload(summary);
     }

@@ -52,7 +52,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.ChampionProfileAggregationOnly)]
 public sealed class ChampionProfileAggregationProcess(
-    ILogger<ChampionProfileAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<ChampionProfileAggregationOptions> options,
     IItemMetadataProvider itemMetadataProvider,
@@ -119,14 +118,6 @@ public sealed class ChampionProfileAggregationProcess(
                 break;
             }
         }
-
-        logger.LogInformation(
-            "Champion profile aggregation summary: matches={Matches}, batches={Batches}, "
-            + "participants={Participants}, rows={Rows}.",
-            processedMatches,
-            batches,
-            participants,
-            rows);
 
         return new ChampionProfileAggregationSummary(processedMatches, batches, participants, rows);
     }

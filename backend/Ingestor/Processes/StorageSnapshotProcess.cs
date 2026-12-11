@@ -44,7 +44,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.StorageSnapshotOnly)]
 public sealed class StorageSnapshotProcess(
-    ILogger<StorageSnapshotProcess> logger,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
     IDbStorageSnapshotStore store,
     IMongoStorageStatsReader mongoStats,
@@ -102,16 +101,6 @@ public sealed class StorageSnapshotProcess(
             mongoWritten = await store.UpsertDayAsync(
                 nowUtc, StorageEngines.Mongo, mongo.DatabaseBytes, mongo.Collections, ct);
         }
-
-        logger.LogInformation(
-            "Storage snapshot summary: tables={Tables}, written={Written}, databaseBytes={DatabaseBytes}, "
-            + "mongoCollections={MongoCollections}, mongoWritten={MongoWritten}, mongoBytes={MongoBytes}.",
-            samples.Count,
-            written,
-            databaseBytes,
-            mongo?.Collections.Count ?? 0,
-            mongoWritten,
-            mongo?.DatabaseBytes ?? 0);
 
         return new StorageSnapshotSummary(
             samples.Count,

@@ -105,16 +105,6 @@ public sealed class LadderSyncProcess(
         await buffer.FlushAsync(this, stats, ct);
 
         var summary = stats.ToSummary();
-        logger.LogInformation(
-            "Ladder sync summary: apexCalls={ApexCalls}, pagedCalls={PagedCalls}, entries={Entries}, matched={Matched}, inserted={Inserted}, updated={Updated}, unchanged={Unchanged}, failedCalls={FailedCalls}.",
-            summary.ApexCalls,
-            summary.PagedCalls,
-            summary.EntriesFetched,
-            summary.AccountsMatched,
-            summary.RankInserted,
-            summary.RankUpdated,
-            summary.RankUnchanged,
-            summary.FailedCalls);
 
         if (summary.FailedCalls > 0 && summary.ApexCalls == 0 && summary.PagedCalls == 0)
         {

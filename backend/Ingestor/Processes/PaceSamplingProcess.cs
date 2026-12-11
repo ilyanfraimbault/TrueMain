@@ -131,15 +131,6 @@ public sealed class PaceSamplingProcess(
         }
 
         var summary = run.ToSummary();
-        logger.LogInformation(
-            "Pace sampling summary: riotCalls={RiotCalls}, ladderPages={LadderPages}, sampled={Sampled}, known={Known}, unusable={Unusable}, failedCalls={Failed}, ledgerPruned={Pruned}.",
-            summary.RiotCalls,
-            summary.LadderPages,
-            summary.MatchesSampled,
-            summary.MatchesAlreadyKnown,
-            summary.MatchesUnusable,
-            summary.FailedCalls,
-            summary.LedgerPruned);
 
         if (summary.FailedCalls > 0 && summary.FailedCalls == summary.RiotCalls)
         {

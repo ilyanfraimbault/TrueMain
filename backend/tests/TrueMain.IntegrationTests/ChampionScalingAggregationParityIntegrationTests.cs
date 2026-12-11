@@ -202,7 +202,6 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
 
     private ChampionScalingAggregationProcess CreateProcess(int batchSize)
         => new(
-            NullLogger<ChampionScalingAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(
                 new ScalingAggregationOptions { MatchBatchSize = batchSize, MaxMatchesPerRun = 0 }),

@@ -89,7 +89,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.MatchupLeadAggregationOnly)]
 public sealed class ChampionMatchupLeadAggregationProcess(
-    ILogger<ChampionMatchupLeadAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<MatchupLeadAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -147,15 +146,6 @@ public sealed class ChampionMatchupLeadAggregationProcess(
                 rows += written.Rows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion matchup aggregation summary: matches={Matches}, batches={Batches}, "
-            + "judgedLanes={JudgedLanes}, rows={Rows}, threshold={Threshold}.",
-            processedMatches,
-            batches,
-            judgedLanes,
-            rows,
-            goldLeadThreshold);
 
         return new MatchupAggregationSummary(
             processedMatches, batches, judgedLanes, rows, goldLeadThreshold);

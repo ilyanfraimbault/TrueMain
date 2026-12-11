@@ -178,7 +178,6 @@ public sealed class ChampionStatsApiIntegrationTests : IAsyncLifetime
         // The games side reads the rollup the ingestor recomputes (#2132), so the seeded
         // raw rows only reach the endpoint once it has run.
         await new ChampionGameCountRefreshProcess(
-                NullLogger<ChampionGameCountRefreshProcess>.Instance,
                 new TestDbContextFactory(_fixture),
                 TimeProvider.System)
             .RunCoreAsync(RunInput.Whole, CancellationToken.None);

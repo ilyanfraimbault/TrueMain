@@ -184,7 +184,7 @@ public sealed class WorkerProcessIsolationTests
             scopeFactory,
             jobOptions,
             iterationContext,
-            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics, NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics),
             lifetime,
             workerMetrics,
             TimeProvider.System,

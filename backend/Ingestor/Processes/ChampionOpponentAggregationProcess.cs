@@ -36,7 +36,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.OpponentAggregationOnly)]
 public sealed class ChampionOpponentAggregationProcess(
-    ILogger<ChampionOpponentAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<OpponentAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -87,14 +86,6 @@ public sealed class ChampionOpponentAggregationProcess(
                 baselineRows += written.BaselineRows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion opponent aggregation summary: matches={Matches}, batches={Batches}, "
-            + "pairRows={PairRows}, baselineRows={BaselineRows}.",
-            processedMatches,
-            batches,
-            pairRows,
-            baselineRows);
 
         return new OpponentAggregationSummary(processedMatches, batches, pairRows, baselineRows);
     }

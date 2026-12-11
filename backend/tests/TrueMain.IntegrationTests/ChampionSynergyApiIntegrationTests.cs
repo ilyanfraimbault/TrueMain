@@ -484,7 +484,6 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
         }
 
         var process = new ChampionSynergyAggregationProcess(
-            NullLogger<ChampionSynergyAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new SynergyAggregationOptions()),
             new TestDbContextFactory(_fixture),

@@ -229,7 +229,7 @@ public sealed class MatchFetchWorkerPoolTests
         return new MatchFetchWorkerPool(
             scopeFactory,
             iterations,
-            new ProcessRunner(scopeFactory, callers, TestIngestorMetrics.Create(), NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, callers, TestIngestorMetrics.Create()),
             limiter,
             backpressure ?? Unpressured(),
             Microsoft.Extensions.Options.Options.Create(new MatchIngestionOptions { Platforms = platforms, BatchSize = laneBatchSize }),

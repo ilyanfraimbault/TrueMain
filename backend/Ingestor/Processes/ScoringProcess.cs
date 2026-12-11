@@ -29,7 +29,6 @@ public sealed class ScoringProcess(
         var scoringResult = await ScoreCandidatesAsync(session, scoring, coverage, nowUtc, ct);
         if (scoringResult.TotalScored == 0)
         {
-            logger.LogInformation("No new candidates to score.");
             return new NoWorkSummary("No new candidates to score.", 0);
         }
 
@@ -137,7 +136,7 @@ public sealed class ScoringProcess(
         return scoredByPlatform;
     }
 
-    private async Task<List<ScoringPlatformSummary>> PromoteTopCandidatesAsync(
+    private static async Task<List<ScoringPlatformSummary>> PromoteTopCandidatesAsync(
         IDataSession session,
         ChampionCoverageSnapshot coverage,
         int promotionCap,
@@ -164,12 +163,6 @@ public sealed class ScoringProcess(
                 coverage.SaturatedChampionIdsFor(platformId).ToList(),
                 ct);
             var scoredCount = scoredByPlatform[platformId];
-
-            logger.LogInformation(
-                "Scoring summary for {Platform}: scored={Scored}, queued={Queued}.",
-                platformId,
-                scoredCount,
-                queuedCandidates.Count);
 
             platformSummaries.Add(new ScoringPlatformSummary(platformId, scoredCount, queuedCandidates.Count));
         }
