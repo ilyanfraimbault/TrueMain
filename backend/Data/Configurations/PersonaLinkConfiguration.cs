@@ -12,26 +12,21 @@ public sealed class PersonaLinkConfiguration : IEntityTypeConfiguration<PersonaL
     {
         entity.ToTable("persona_links");
 
-        entity.HasKey(e => e.Id);
         entity.Property(e => e.Id)
             .ValueGeneratedOnAdd();
 
         entity.Property(e => e.Kind)
-            .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(32);
 
         entity.Property(e => e.Url)
-            .IsRequired()
             .HasMaxLength(UrlMaxLength);
 
         entity.Property(e => e.Source)
-            .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(32);
 
         entity.Property(e => e.CreatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
 

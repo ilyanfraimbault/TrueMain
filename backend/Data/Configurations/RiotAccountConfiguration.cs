@@ -10,68 +10,36 @@ public sealed class RiotAccountConfiguration : IEntityTypeConfiguration<RiotAcco
     {
         entity.ToTable("riot_accounts");
 
-        entity.HasKey(e => e.Id);
         entity.Property(e => e.Id)
             .ValueGeneratedOnAdd();
 
         entity.Property(e => e.Puuid)
-            .IsRequired()
             .HasMaxLength(128);
 
         entity.Property(e => e.GameName)
-            .IsRequired()
             .HasMaxLength(32);
 
         entity.Property(e => e.TagLine)
             .HasMaxLength(8);
 
         entity.Property(e => e.PlatformId)
-            .IsRequired()
             .HasMaxLength(8);
 
         entity.Property(e => e.SummonerId)
             .HasMaxLength(128);
 
-        entity.Property(e => e.ProfileIconId)
-            .IsRequired();
-
-        entity.Property(e => e.SummonerLevel)
-            .IsRequired();
-
         entity.Property(e => e.CreatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
 
         entity.Property(e => e.UpdatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
 
-        entity.Property(e => e.LastProfileSyncAtUtc);
-
-        entity.Property(e => e.LastRankSyncAtUtc);
-
-        entity.Property(e => e.Score);
-
-        entity.Property(e => e.LastMainCalcAtUtc);
-
-        entity.Property(e => e.LastMatchIngestAtUtc);
-
-        entity.Property(e => e.LastActivityCheckAtUtc);
-
-        entity.Property(e => e.LastSeenInMatchAtUtc);
-
-        entity.Property(e => e.SummonerObservedAtUtc);
-
         entity.Property(e => e.MatchIngestStatus)
-            .IsRequired()
             .HasDefaultValue(MatchIngestStatus.Idle);
 
-        entity.Property(e => e.MatchIngestClaimedAtUtc);
-
         entity.Property(e => e.Status)
-            .IsRequired()
             .HasDefaultValue(RiotAccountStatus.Active);
 
         // No concurrency token, on purpose (#2448). The fetch lane writes these rows in raw

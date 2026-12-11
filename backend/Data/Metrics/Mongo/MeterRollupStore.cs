@@ -18,8 +18,6 @@ namespace Data.Metrics.Mongo;
 internal sealed class MeterRollupStore(MongoLogContext context, IOptions<MongoLoggingOptions> options)
     : IMeterRollupStore
 {
-    private const int DuplicateKeyCode = 11000;
-
     // Unordered: one failed upsert must not abort the rest of the flush.
     private static readonly BulkWriteOptions UnorderedBulk = new() { IsOrdered = false };
     private static readonly UpdateDefinitionBuilder<MeterRollupDocument> Update = Builders<MeterRollupDocument>.Update;
@@ -27,11 +25,10 @@ internal sealed class MeterRollupStore(MongoLogContext context, IOptions<MongoLo
 
     private readonly MongoLoggingOptions _options = options.Value;
 
-    // Ensured on first use and flagged only after a success, as in DesktopTelemetryStore.
-    private int _indexesEnsured;
+    private readonly EnsureOnce _indexes = new();
 
     private IMongoCollection<MeterRollupDocument> Rollups =>
-        field ??= context.Database.GetCollection<MeterRollupDocument>(_options.MeterRollupsCollection);
+        field ??= context.Database.GetCollection<MeterRollupDocument>(MongoCollections.MeterRollups);
 
     public async Task<int> WriteAsync(IReadOnlyCollection<MeterRollup> rollups, CancellationToken ct)
     {
@@ -42,7 +39,7 @@ internal sealed class MeterRollupStore(MongoLogContext context, IOptions<MongoLo
             return 0;
         }
 
-        await EnsureIndexesAsync(ct);
+        await _indexes.RunAsync(EnsureIndexesAsync, ct);
 
         var writes = rollups.Select(ToUpsert).ToList();
         try
@@ -50,7 +47,7 @@ internal sealed class MeterRollupStore(MongoLogContext context, IOptions<MongoLo
             await Rollups.BulkWriteAsync(writes, UnorderedBulk, ct);
         }
         catch (MongoBulkWriteException<MeterRollupDocument> ex)
-            when (ex.WriteErrors.All(error => error.Code == DuplicateKeyCode))
+            when (ex.WriteErrors.All(error => error.Code == MongoIndexes.DuplicateKeyCode))
         {
             // Two containers inserted the same minute at once and the unique index let one
             // through. Retried once: the upsert now finds that document and adds to it.
@@ -165,11 +162,6 @@ internal sealed class MeterRollupStore(MongoLogContext context, IOptions<MongoLo
 
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {
-        if (Volatile.Read(ref _indexesEnsured) != 0)
-        {
-            return;
-        }
-
         var models = new List<CreateIndexModel<MeterRollupDocument>>
         {
             // The upsert key. Unique, so two ingestor containers — the two lanes run as two —
@@ -190,7 +182,5 @@ internal sealed class MeterRollupStore(MongoLogContext context, IOptions<MongoLo
 
         await Rollups.Indexes.CreateManyAsync(models, ct);
         await MongoIndexes.ReconcileTtlAsync(Rollups, doc => doc.BucketStartUtc, _options.MeterRollupsRetention, ct);
-
-        Volatile.Write(ref _indexesEnsured, 1);
     }
 }
