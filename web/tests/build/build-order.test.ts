@@ -1,7 +1,7 @@
 import type { MatchDetailItemEventReadModel } from '#shared/contract/api'
-import type { StaticItemData } from '~~/shared/types/static-data'
+import type { StaticItemData } from '#shared/types/static-data'
 import { describe, expect, it } from 'vitest'
-import { isBuildOrderEvent, isNonBuildItem, resolveEventItemId } from '~~/shared/utils/build'
+import { isBuildOrderEvent, isNonBuildItem, resolveEventItemId } from '#shared/utils/build'
 
 function ev(partial: Partial<MatchDetailItemEventReadModel> & { eventType: string }): MatchDetailItemEventReadModel {
   return { timestampMs: 0, itemId: 0, beforeId: null, afterId: null, ...partial }

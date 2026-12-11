@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ChampionTrendPoint } from '#shared/contract/api'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/ddragon'
 
 const props = withDefaults(defineProps<{
   points: ChampionTrendPoint[]

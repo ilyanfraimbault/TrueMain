@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ChampionPosition } from '#shared/utils/positions'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 // Position + elo + patch + matchup pickers for the champion page, laid out as
 // one row. The elo-rank select sits between the position picker and the patch

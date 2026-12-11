@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { ItemContextCard } from '~~/shared/utils/item-context'
+import type { ItemContextCard } from '#shared/utils/item-context'
 import type { ChampionBuildReadModel } from '#shared/contract/api'
 import type {
   ChampionStaticData,
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 
 defineProps<{
   build: ChampionBuildReadModel

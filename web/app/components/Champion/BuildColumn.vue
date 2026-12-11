@@ -5,7 +5,7 @@ import type {
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 import type { ChampionPosition } from '#shared/utils/positions'
 import type { ChampionPanelSnapshots } from '~/composables/useChampionPanelSnapshots'
 

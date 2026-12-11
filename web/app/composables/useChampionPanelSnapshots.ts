@@ -1,5 +1,5 @@
 import type { ChampionScalingBucket, ChampionTrendPoint } from '#shared/contract/api'
-import type { ChampionStaticListItem, StaticItemData } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem, StaticItemData } from '#shared/types/static-data'
 
 /**
  * Lazy-hydration snapshots for the champion detail page's below-the-fold

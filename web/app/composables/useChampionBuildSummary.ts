@@ -1,4 +1,4 @@
-import type { ChampionBuildSummary } from '~~/shared/types/champion-build-summary'
+import type { ChampionBuildSummary } from '#shared/types/champion-build-summary'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 
 type ChampionFilters = ReturnType<typeof useChampionFilters>['filters']

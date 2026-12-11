@@ -21,7 +21,7 @@
 export { formatRank } from '#shared/utils/ranks'
 export { TIER_HEX as RANK_COLOR } from '#common/utils/tiers'
 export { eloBracketLabel as formatEloBracket } from '#shared/utils/elo-brackets'
-export { formatCount } from '~~/shared/utils/counts'
+export { formatCount } from '#shared/utils/counts'
 
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 import { THEME_HEX } from '#shared/utils/theme-tokens'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PositionFilter } from '#shared/utils/positions'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/ddragon'
 import { isLoadingStatus } from '#common/utils/async-data'
 
 const props = defineProps<{

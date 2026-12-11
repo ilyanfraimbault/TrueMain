@@ -1,4 +1,4 @@
-import type { ChampionStaticListItem, RuneTreeResponse } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem, RuneTreeResponse } from '#shared/types/static-data'
 import { RUNE_TREE_KEY_PREFIX, staticFetchKey } from '#common/composables/useBuildAssets'
 import { CHAMPION_STATIC_LIST_KEY } from '#common/composables/useChampionStaticList'
 

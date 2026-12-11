@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ChampionPosition } from '#shared/utils/positions'
 import { parseRouteParam } from '#common/utils/route-params'
-import { championSplashUrlFromIcon } from '~~/shared/utils/ddragon'
+import { championSplashUrlFromIcon } from '#shared/utils/ddragon'
 
 const route = useRoute()
 

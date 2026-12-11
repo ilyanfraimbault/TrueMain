@@ -1,4 +1,4 @@
-import type { ChampionSlugMap } from '~~/shared/types/static-data'
+import type { ChampionSlugMap } from '#shared/types/static-data'
 import { CHAMPION_SLUGS_STATE_KEY } from '~/composables/useChampionSlugs'
 
 /**

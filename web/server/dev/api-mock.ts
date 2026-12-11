@@ -9,15 +9,15 @@
 // DDragon/CDragon-backed `/api/static/*` endpoints resolve genuine icons.
 
 import type { ActivityMode, ApexCutoffsReadModel, BuildRunePageReadModel, ChampionBuildReadModel, ChampionComparisonSideReadModel, ChampionDirectoryPageReadModel, ChampionMainsComparisonResponse, ChampionMatchupEntry, ChampionMatchupsResponse, ChampionOverviewReadModel, ChampionResponse, ChampionScalingResponse, ChampionSummaryReadModel, ChampionSynergiesResponse, ChampionSynergyEntry, ChampionTierListReadModel, ChampionTrendReadModel, ChampionTrioSynergiesResponse, ChampionTrioSynergyEntry, CompositionBuildGamesResponse, CompositionBuildResponse, CompositionGameReadModel, DedicationReadModel, LeaderboardResponse, LeaderboardRowReadModel, MatchDetailItemEventReadModel, MatchDetailParticipantReadModel, MatchDetailSkillEventReadModel, MatchSummariesResponse, MatchSummaryReadModel, PerformanceComponentKind, PersonaAccountReadModel, PersonaReadModel, PersonaTagReadModel, PlayerChampionPerformanceResponse, ProfileIdentityReadModel, ProfileReadModel, RankHistoryReadModel, SearchPlayerReadModel, SearchResponse, TruemainActivityBucketReadModel, TruemainActivityReadModel, TruemainActivitySeriesReadModel } from '#shared/contract/api'
-import type { RegionSlug } from '~~/shared/types/leaderboard'
-import { parseLeaderboardSort } from '~~/shared/utils/leaderboard-sort'
-import type { ChampionDirectorySort } from '~~/shared/types/champion-directory'
-import { CHAMPION_DIRECTORY_SORTS } from '~~/shared/types/champion-directory'
-import type { MatchDetail } from '~~/shared/types/match-detail'
+import type { RegionSlug } from '#shared/types/leaderboard'
+import { parseLeaderboardSort } from '#shared/utils/leaderboard-sort'
+import type { ChampionDirectorySort } from '#shared/types/champion-directory'
+import { CHAMPION_DIRECTORY_SORTS } from '#shared/types/champion-directory'
+import type { MatchDetail } from '#shared/types/match-detail'
 import { performanceComponentKindValues } from '#shared/contract/api'
-import { isRiotIdOrSlug } from '~~/shared/utils/riot-id'
-import { REGIONS } from '~~/shared/utils/region'
-import { POSITIONS } from '~~/shared/utils/positions'
+import { isRiotIdOrSlug } from '#shared/utils/riot-id'
+import { REGIONS } from '#shared/utils/region'
+import { POSITIONS } from '#shared/utils/positions'
 
 // ─── Deterministic PRNG ──────────────────────────────────────────────────────
 // mulberry32 — every payload derives from stable seeds so repeated fetches

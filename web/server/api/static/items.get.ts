@@ -1,4 +1,4 @@
-import type { StaticItemData } from '~~/shared/types/static-data'
+import type { StaticItemData } from '#shared/types/static-data'
 import { normalizeRequestedPatch, resolveDDragonVersion } from '~~/layers/nitro/server/utils/ddragon-patch'
 
 interface ItemListResponse {

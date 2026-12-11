@@ -10,7 +10,7 @@ import {
   KNOWN_ITEM_CONTEXT_AXES,
   resolveItemContext,
   wordableAxes,
-} from '~~/shared/utils/item-context'
+} from '#shared/utils/item-context'
 
 // The axes the backend can send, from `Data/ItemContext/ItemContextTypes.cs`
 // (`ItemContextAxis`, minus the synthetic `Overall` the API never serialises). Kept as a

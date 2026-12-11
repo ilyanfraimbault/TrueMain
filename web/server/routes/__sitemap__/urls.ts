@@ -1,10 +1,10 @@
 import type { SitemapUrl } from '#sitemap/types'
 import type { ChampionSummaryReadModel, LeaderboardResponse, PersonaDirectoryResponse } from '#shared/contract/api'
-import type { ChampionSlugMap } from '~~/shared/types/static-data'
+import type { ChampionSlugMap } from '#shared/types/static-data'
 import { defineEventHandler, setResponseHeader } from 'h3'
-import { playerPath } from '~~/shared/utils/player-path'
-import { truemainNameTag, truemainProfilePath } from '~~/shared/utils/truemain-path'
-import { championLastmodById } from '~~/shared/utils/sitemap-lastmod'
+import { playerPath } from '#shared/utils/player-path'
+import { truemainNameTag, truemainProfilePath } from '#shared/utils/truemain-path'
+import { championLastmodById } from '#shared/utils/sitemap-lastmod'
 
 /**
  * Dynamic sitemap entries for @nuxtjs/sitemap. Static pages are discovered from

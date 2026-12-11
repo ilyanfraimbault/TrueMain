@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { useElementSize, useEventListener } from '@vueuse/core'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { ALL_POSITIONS, positionLabel, type PositionFilter } from '#shared/utils/positions'
 import { isLoadingStatus } from '#common/utils/async-data'
-import { championDisplayName } from '~~/shared/utils/champion-name'
+import { championDisplayName } from '#shared/utils/champion-name'
 import { RESULT_SPREAD_WASH } from '#common/utils/result-tone'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/ddragon'
 import { rovingIndex } from '#common/utils/roving-index'
 import {
   beeswarmRows,
   buildMatchupSpread,
   matchupSpreadPosition,
   type MatchupSpreadPoint,
-} from '~~/shared/utils/matchup-spread'
+} from '#shared/utils/matchup-spread'
 
 // Every lane opponent on one axis, hardest left to easiest right (#2094). The
 // axis is the lane win rate at 15 minutes — ahead in gold over the opponent

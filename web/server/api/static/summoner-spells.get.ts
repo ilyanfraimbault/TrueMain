@@ -1,5 +1,5 @@
-import type { StaticSummonerSpellData } from '~~/shared/types/static-data'
-import { getSummonerSpellImageUrl } from '~~/shared/utils/ddragon'
+import type { StaticSummonerSpellData } from '#shared/types/static-data'
+import { getSummonerSpellImageUrl } from '#shared/utils/ddragon'
 import { normalizeRequestedPatch, resolveDDragonVersion } from '~~/layers/nitro/server/utils/ddragon-patch'
 
 interface SummonerListResponse {
