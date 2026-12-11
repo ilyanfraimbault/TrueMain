@@ -33,18 +33,18 @@ const filters = computed(() => ({
   endpoint: endpoint.value.trim() || undefined,
 }))
 
-const { data, pending, error, refresh } = useRiotUsage(filters)
+const { data, pending, error, refresh } = useOps('/riot-usage', filters)
 // What the panel draws (#1426): the current payload, or the last good one for these
 // same filters when a re-fetch failed (Nuxt resets `data` on error). `null` = nothing
 // measured, so the panel renders no figures instead of a fabricated quiet window.
 const usage = useLastGoodPayload(data, () => JSON.stringify(filters.value))
 // Per-host quota and lane duty cycle (#1458): window-scoped, never endpoint-filtered —
 // a host's budget is shared by every endpoint it serves.
-const { data: quotaData, pending: quotaPending, error: quotaError, refresh: refreshQuota } = useRiotQuota(selectedWindow)
+const { data: quotaData, pending: quotaPending, error: quotaError, refresh: refreshQuota } = useOps('/riot-quota', () => ({ window: selectedWindow.value }))
 const quota = useLastGoodPayload(quotaData, () => selectedWindow.value)
 // The Ingestor's own meter (#1636): rate-limit waits and 429s as the limiter saw them, and
 // the run failures the worker swallowed. Window-scoped like the quota.
-const { data: meterData, pending: meterPending, error: meterError, refresh: refreshMeter } = useIngestorMetrics(selectedWindow)
+const { data: meterData, pending: meterPending, error: meterError, refresh: refreshMeter } = useOps('/ingestor-metrics', () => ({ window: selectedWindow.value }))
 const meter = useLastGoodPayload(meterData, () => selectedWindow.value)
 
 const endpoints = computed<RiotApiEndpointUsageReadModel[]>(() => usage.value?.endpoints ?? [])

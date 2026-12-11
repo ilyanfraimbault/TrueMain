@@ -7,7 +7,7 @@ const {
   data: champions,
   pending: championsPending,
   error: championsError,
-} = useChampionStats()
+} = useOps('/stats/champions')
 const { nameFor, pending: staticPending } = useChampionStatic()
 
 const TOP_N = 10

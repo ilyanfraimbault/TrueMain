@@ -27,7 +27,7 @@ const {
   data: ingested,
   pending: ingestedPending,
   error: ingestedError,
-} = useMatchesIngested(ingestedGranularity, ingestedWindowDays)
+} = useOps('/stats/matches-ingested', () => ({ granularity: ingestedGranularity.value, windowDays: ingestedWindowDays.value }))
 
 const ingestedChartData = computed(() =>
   (ingested.value?.buckets ?? []).map(b => ({

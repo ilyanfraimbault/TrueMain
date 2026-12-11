@@ -11,7 +11,7 @@
 
 import { HIDDEN_VERDICT_REFRESH_MS } from '~/utils/page-title'
 
-const { data: stats, pending, refreshing, error, refresh } = useOverviewStats()
+const { data: stats, pending, refreshing, error, refresh } = useOps('/stats/overview')
 
 // --- Health verdict strip (#1031) --------------------------------------------
 // One line: the cockpit's rolled-up verdict, linking to /health for the signals
@@ -22,7 +22,7 @@ const {
   pending: healthPending,
   error: healthError,
   refresh: refreshHealth,
-} = usePipelineHealth()
+} = useOps('/pipeline-health')
 
 // The last good verdict survives a failed refresh (#1427), see HealthVerdictStrip.
 const health = useLastGoodPayload(fetchedHealth, 'pipeline-health')

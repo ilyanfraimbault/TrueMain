@@ -41,7 +41,7 @@ const {
   pending: funnelPending,
   error: funnelError,
   refresh: refreshFunnel,
-} = useCandidateFunnel(funnelGranularity, funnelWindowDays)
+} = useOps('/candidates/funnel', () => ({ granularity: funnelGranularity.value, windowDays: funnelWindowDays.value }))
 
 // The funnel's LEVEL (#1403), drawn by <AccountsCandidateStock> under the flow charts.
 // Fetched here so the hub's refresh button and pending flag cover it too.
@@ -50,14 +50,14 @@ const {
   pending: stockPending,
   error: stockError,
   refresh: refreshStock,
-} = useCandidateStock(funnelGranularity, funnelWindowDays)
+} = useOps('/candidates/stock', () => ({ granularity: funnelGranularity.value, windowDays: funnelWindowDays.value }))
 
 const {
   data: latency,
   pending: latencyPending,
   error: latencyError,
   refresh: refreshLatency,
-} = useCandidateQueueLatency()
+} = useOps('/candidates/queue-latency')
 
 const funnelBuckets = computed(() => funnel.value?.buckets ?? [])
 

@@ -8,7 +8,7 @@ import type { AggregationFamilyKey, AggregationFamilyReadModel, AggregationRunRe
 import { formatDateTime, formatElapsed, formatNumber, formatTimeAgo } from '~~/shared/utils/format'
 import { processStatusColor } from '~~/shared/utils/pipeline-health'
 
-const { data, pending, refreshing, error, refresh } = useAggregations()
+const { data, pending, refreshing, error, refresh } = useOps('/stats/aggregations')
 
 const families = computed<AggregationFamilyReadModel[]>(() => data.value?.families ?? [])
 const backlog = computed(() => data.value?.backlog ?? null)

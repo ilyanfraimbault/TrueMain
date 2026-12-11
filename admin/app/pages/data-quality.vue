@@ -49,7 +49,7 @@ const hasActiveFilters = computed(
   () => issue.value !== ALL || queue.value !== ALL || ageWindow.value !== ALL,
 )
 
-const { data, pending, refreshing, error, refresh } = useIncompleteMatchCounts(overviewFilters)
+const { data, pending, refreshing, error, refresh } = useOps('/data-quality/incomplete-matches/counts', overviewFilters)
 
 const groups = computed(() => data.value?.counts ?? [])
 const total = computed(() => data.value?.total ?? 0)
@@ -63,7 +63,7 @@ const {
   pending: detectorsPending,
   error: detectorsError,
   refresh: refreshDetectors,
-} = useDataQualityDetectors()
+} = useOps('/data-quality/detectors')
 
 const detectors = computed(() => detectorsData.value?.detectors ?? [])
 

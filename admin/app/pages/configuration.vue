@@ -17,7 +17,7 @@ import { formatDateTime, formatTimeAgo } from '~~/shared/utils/format'
 import { configurationSummary, filterConfiguration, isNonDefault } from '~/utils/configuration-filter'
 import { originLabel, originMeta } from '~/utils/configuration-origin'
 
-const { data, pending, refreshing, error, refresh } = useEffectiveConfiguration()
+const { data, pending, refreshing, error, refresh } = useOps('/configuration')
 
 const query = ref('')
 const nonDefaultOnly = ref(false)

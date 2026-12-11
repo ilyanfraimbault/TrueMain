@@ -54,7 +54,7 @@ function resetFilters() {
   position.value = ALL
 }
 
-const { data, pending, refreshing, error, refresh } = useChampionStats(filters)
+const { data, pending, refreshing, error, refresh } = useOps('/stats/champions', filters)
 const { nameFor, iconFor, pending: staticPending } = useChampionStatic()
 const { slugs } = useChampionSlugs()
 

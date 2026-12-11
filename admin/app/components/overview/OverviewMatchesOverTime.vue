@@ -19,7 +19,7 @@ const {
   data: matchesOverTime,
   pending: matchesPending,
   error: matchesError,
-} = useMatchesOverTime(granularity)
+} = useOps('/stats/matches-over-time', () => ({ granularity: granularity.value }))
 
 // Map buckets to (label, matches) pairs. Labels are formatted per granularity
 // from the ISO bucket (time) or used as-is (patch).

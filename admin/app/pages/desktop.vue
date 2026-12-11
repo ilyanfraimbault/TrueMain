@@ -13,7 +13,7 @@ const WINDOW_ITEMS = [
 ]
 const windowDays = ref(30)
 
-const { data, pending, refreshing, error, refresh } = useDesktopUsage(windowDays)
+const { data, pending, refreshing, error, refresh } = useOps('/desktop/usage', () => ({ windowDays: windowDays.value }))
 
 const measured = computed(() => Boolean(data.value?.earliestDayUtc))
 

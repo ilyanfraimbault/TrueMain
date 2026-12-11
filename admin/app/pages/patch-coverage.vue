@@ -19,7 +19,7 @@ import type { DetectorStatus, PatchCoverageRowReadModel, PatchFoldCoverageReadMo
 import { detectorStatusMeta } from '~~/shared/utils/detector-status'
 import { formatDateTime, formatNumber, formatPercent, formatTimeAgo } from '~~/shared/utils/format'
 
-const { data, pending, refreshing, error, refresh } = usePatchCoverage()
+const { data, pending, refreshing, error, refresh } = useOps('/patch-coverage')
 
 const patches = computed<PatchCoverageRowReadModel[]>(() => data.value?.patches ?? [])
 const current = computed<PatchCoverageRowReadModel | null>(

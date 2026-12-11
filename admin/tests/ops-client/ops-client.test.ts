@@ -5,13 +5,7 @@ import * as accounts from '~/composables/useOpsAccounts'
 import * as audit from '~/composables/useOpsAudit'
 import * as dataQuality from '~/composables/useOpsDataQuality'
 import * as personas from '~/composables/useOpsPersonas'
-import * as pipeline from '~/composables/useOpsPipeline'
 import * as stats from '~/composables/useOps'
-import { useDesktopUsage } from '~/composables/useDesktopUsage'
-import { useHealthAlerts } from '~/composables/useHealthAlerts'
-import { useIngestorMetrics } from '~/composables/useIngestorMetrics'
-import { useRequestLatency } from '~/composables/useRequestLatency'
-import { useRiotQuota } from '~/composables/useRiotQuota'
 import { cleanQuery, opsCacheKey } from '~/utils/ops-cache'
 import { opsCacheFetchOptions, trackOpsCacheShown } from '~/utils/ops-cache-hooks'
 
@@ -87,52 +81,16 @@ describe('one-off calls', () => {
 })
 
 describe('watched reads', () => {
-  const cases: [string, () => unknown, string][] = [
-    ['overview', () => stats.useOverviewStats(), '/api/ops/stats/overview'],
-    ['champion stats', () => stats.useChampionStats({ region: 'KR' }), '/api/ops/stats/champions'],
-    ['matches over time', () => stats.useMatchesOverTime('day'), '/api/ops/stats/matches-over-time'],
-    ['matches ingested', () => stats.useMatchesIngested('day', 7), '/api/ops/stats/matches-ingested'],
-    ['tables', () => stats.useDbTables(), '/api/ops/db/tables'],
-    ['storage history', () => stats.useDbStorageHistory(30), '/api/ops/db/history'],
-    ['aggregations', () => stats.useAggregations(), '/api/ops/stats/aggregations'],
-    ['patch coverage', () => stats.usePatchCoverage(), '/api/ops/patch-coverage'],
-    ['process runs', () => pipeline.useProcessRuns({ page: 2 }), '/api/ops/process-runs'],
-    ['process iterations', () => pipeline.useProcessIterations({ page: 1 }), '/api/ops/process-iterations'],
-    ['process rollup', () => pipeline.useProcessRollup({ processName: 'Discovery' }), '/api/ops/process-runs/rollup'],
-    ['latest passes', () => pipeline.useLatestProcessIterations(), '/api/ops/process-iterations/latest'],
-    ['logs', () => pipeline.useLogs({ level: 'Warning' }), '/api/ops/logs'],
-    ['crashes', () => pipeline.useCrashes({ page: 1 }), '/api/ops/crashes'],
-    ['riot usage', () => pipeline.useRiotUsage({ window: '24h' }), '/api/ops/riot-usage'],
-    ['pipeline health', () => pipeline.usePipelineHealth(), '/api/ops/pipeline-health'],
-    ['configuration', () => pipeline.useEffectiveConfiguration(), '/api/ops/configuration'],
-    ['audit', () => audit.useAuditEvents({ action: 'x' }), '/api/ops/audit-events'],
-    ['seed queue', () => accounts.useSeedRequests({ page: 1 }), '/api/ops/accounts/seed'],
-    ['candidates', () => accounts.useCandidates({ page: 1 }), '/api/ops/candidates'],
-    ['candidate funnel', () => accounts.useCandidateFunnel('day', 30), '/api/ops/candidates/funnel'],
-    ['candidate stock', () => accounts.useCandidateStock('hour', 7), '/api/ops/candidates/stock'],
-    ['queue latency', () => accounts.useCandidateQueueLatency(), '/api/ops/candidates/queue-latency'],
-    ['incomplete matches', () => dataQuality.useIncompleteMatches({ page: 1 }), '/api/ops/data-quality/incomplete-matches'],
-    ['detectors', () => dataQuality.useDataQualityDetectors(), '/api/ops/data-quality/detectors'],
-    ['incomplete match counts', () => dataQuality.useIncompleteMatchCounts({ queue: 420 }), '/api/ops/data-quality/incomplete-matches/counts'],
-    ['conflicts', () => personas.usePersonaConflicts({ status: 'Open' }), '/api/ops/personas/conflicts'],
-    ['channel conflicts', () => personas.usePersonaChannelConflicts({ page: 1 }), '/api/ops/personas/channel-conflicts'],
-    ['homonyms', () => personas.usePersonaHomonyms({ page: 1 }), '/api/ops/personas/homonyms'],
-    ['known players', () => personas.usePersonas({ page: 1 }), '/api/ops/personas'],
-    ['riot quota', () => useRiotQuota('24h'), '/api/ops/riot-quota'],
-    ['request latency', () => useRequestLatency('7d'), '/api/ops/request-latency'],
-    ['ingestor metrics', () => useIngestorMetrics('24h'), '/api/ops/ingestor-metrics'],
-    ['health alerts', () => useHealthAlerts(), '/api/ops/health-alerts'],
-    ['desktop usage', () => useDesktopUsage(30), '/api/ops/desktop/usage'],
-  ]
-
-  it.each(cases)('%s', (_, read, url) => {
-    read()
-    expect(useFetch).toHaveBeenCalledWith(url, expect.anything())
+  it('reaches the route under the browser-facing proxy, keyed by path and query', () => {
+    stats.useOps('/riot-usage', { window: '24h' })
+    const [url, options] = useFetch.mock.calls[0]!
+    expect(url).toBe('/api/ops/riot-usage')
+    expect(options.key.value).toBe('ops:/riot-usage:{"window":"24h"}')
   })
 
   it('follows a reactive filter and drops the empty ones', () => {
     const page = ref(1)
-    pipeline.useProcessRuns(() => ({ page: page.value, processName: undefined }))
+    stats.useOps('/process-runs', () => ({ page: page.value, processName: undefined }))
     const query = useFetch.mock.calls[0]![1].query
     expect(query.value).toEqual({ page: 1 })
     page.value = 3
@@ -143,7 +101,7 @@ describe('watched reads', () => {
     const status = ref('pending')
     const data = ref<unknown>(null)
     useFetch.mockImplementation(() => ({ status, data }))
-    const fetched = stats.useOverviewStats()
+    const fetched = stats.useOps('/stats/overview')
     expect(fetched.pending.value).toBe(true)
     data.value = { total: 1 }
     expect(fetched.pending.value).toBe(false)

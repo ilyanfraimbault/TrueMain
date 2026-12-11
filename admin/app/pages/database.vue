@@ -11,7 +11,7 @@
 import type { TableStatRow } from '#site-shared/contract/api'
 import { humanizeBytes } from '~~/shared/utils/format'
 
-const { data, pending, refreshing, error, refresh } = useDbTables()
+const { data, pending, refreshing, error, refresh } = useOps('/db/tables')
 
 // Client-side name filter — the dataset is small (one row per table) so
 // filtering in the browser is fine and avoids a round-trip.
@@ -31,7 +31,7 @@ const totalDbBytes = computed(() =>
 
 // --- Growth history + disk forecast (#925) -----------------------------------
 const windowDays = ref(90)
-const { data: history, pending: historyPending, error: historyError } = useDbStorageHistory(windowDays)
+const { data: history, pending: historyPending, error: historyError } = useOps('/db/history', () => ({ windowDays: windowDays.value }))
 </script>
 
 <template>

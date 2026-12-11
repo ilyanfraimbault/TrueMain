@@ -16,7 +16,7 @@ const WINDOW_ITEMS: { label: string, value: RequestLatencyWindow }[] = [
 ]
 
 const selectedWindow = ref<RequestLatencyWindow>('24h')
-const { data, pending, refreshing, error, refresh } = useRequestLatency(selectedWindow)
+const { data, pending, refreshing, error, refresh } = useOps('/request-latency', () => ({ window: selectedWindow.value }))
 // The last good payload for this window when a re-fetch failed (#1426): a failed read must
 // not blank the table into a quiet-looking one.
 const latency = useLastGoodPayload(data, () => selectedWindow.value)

@@ -1,12 +1,11 @@
 import type { MaybeRefOrGetter } from 'vue'
-import type { IngestionTimeGranularity, MatchTimeGranularity } from '~~/shared/types/ops/stats'
 import type { BodyOf, GetPath, GetQuery, GetResponse, Method, PathOf, PathParamsOf, QueryOf, ResponseOf } from '#site-shared/contract/routes'
 import { fillPath } from '#site-shared/contract/routes'
 
-// The ops-API fetch wrapper, plus the stats and database reads. The other areas
-// live next to it, one file each: `useOpsPipeline.ts` (process runs, logs, crashes,
-// Riot usage, health, configuration), `useOpsDataQuality.ts` and `useOpsAccounts.ts`
-// (seed requests, candidates, account explorer).
+// The ops-API client: `useOps(path, query)` for a watched read — called with its path
+// where the read is used, no per-route wrapper — and `opsCall` for a one-off request.
+// The named one-off calls and writes live next to it, one file per area:
+// `useOpsAccounts.ts`, `useOpsAudit.ts`, `useOpsDataQuality.ts`, `useOpsPersonas.ts`.
 
 /** An ops route as the browser asks for it, under `/api/ops` (backend `/ops/...`). */
 export type OpsPath = GetPath extends infer P ? P extends `/ops${infer Rest}` ? Rest : never : never
@@ -104,89 +103,4 @@ function opsFetch<T>(path: string, query?: MaybeRefOrGetter<LooseQuery>) {
     refreshing.value && (fetched.data.value === undefined || fetched.data.value === null),
   )
   return { ...fetched, pending, refreshing }
-}
-
-/** `GET /api/ops/stats/overview` — site-wide totals for the Overview panel. */
-export function useOverviewStats() {
-  return useOps('/stats/overview')
-}
-
-/**
- * `GET /api/ops/stats/champions` — per-champion games/mains/otps, optionally
- * filtered. Pass a reactive getter so the table/charts re-fetch on filter
- * change.
- */
-export function useChampionStats(
-  filters?: MaybeRefOrGetter<OpsQueryOf<'/stats/champions'>>,
-) {
-  return useOps(
-    '/stats/champions',
-    filters,
-  )
-}
-
-/**
- * `GET /api/ops/stats/matches-over-time` — match counts bucketed by game date at
- * the given granularity (day/week/month/year/patch), returned chronologically. Pass a
- * reactive ref/getter so the chart re-fetches when the granularity changes.
- */
-export function useMatchesOverTime(
-  granularity: MaybeRefOrGetter<MatchTimeGranularity>,
-) {
-  return useOps(
-    '/stats/matches-over-time',
-    () => ({ granularity: toValue(granularity) }),
-  )
-}
-
-/**
- * Ingestion throughput (#1025) — how many matches the pipeline ingested per
- * period. Deliberately a separate call from `useMatchesOverTime`: the two answer
- * different questions and must never be mistaken for two views of one series.
- */
-export function useMatchesIngested(
-  granularity: MaybeRefOrGetter<IngestionTimeGranularity>,
-  windowDays: MaybeRefOrGetter<number>,
-) {
-  return useOps(
-    '/stats/matches-ingested',
-    () => ({ granularity: toValue(granularity), windowDays: toValue(windowDays) }),
-  )
-}
-
-/** `GET /api/ops/db/tables` — table sizes/row estimates, sorted by total bytes. */
-export function useDbTables() {
-  return useOps('/db/tables')
-}
-
-/**
- * `GET /api/ops/db/history` — daily storage snapshots, per-table growth and the
- * disk forecast (#925). `windowDays` is reactive so the panel's window selector
- * refetches, matching the riot-usage panel's shape.
- */
-export function useDbStorageHistory(windowDays: MaybeRefOrGetter<number>) {
-  return useOps('/db/history', () => ({ windowDays: toValue(windowDays) }))
-}
-
-/**
- * `GET /api/ops/stats/aggregations` — per-family aggregate coverage (exact row
- * counts, champions/patches, freshness, latest run) plus the ingestion backlogs
- * that should read zero when the pipeline is caught up.
- */
-export function useAggregations() {
-  return useOps('/stats/aggregations')
-}
-
-/**
- * `GET /api/ops/patch-coverage` — whether the patches the public reads are
- * actually servable (#1033).
- *
- * A page-load `useFetch` rather than an on-demand `$fetch` because it *is* the
- * page: the whole route exists to answer one question, so there is nothing to
- * show before it resolves. It is still a set of grouped scans over tables with no
- * index on their patch column, which is why it lives on its own route instead of
- * as a card on `/aggregation`.
- */
-export function usePatchCoverage() {
-  return useOps('/patch-coverage')
 }
