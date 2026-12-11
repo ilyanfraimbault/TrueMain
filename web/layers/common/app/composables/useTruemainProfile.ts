@@ -30,11 +30,14 @@ export function useTruemainProfile(
   if (options.ssr) return useServerRenderedProfile(nameTag)
 
   const data = ref<ProfileReadModel | null>(null)
-  const apiGet = useApiGet()
+  const apiFetch = useApiFetch()
 
   const { isLoading, isInitialLoading, notFound, error, reload, ready } = useTruemainFetch<ProfileReadModel>(nameTag, {
     enabled: options.enabled,
-    request: (tag, signal) => apiGet('/truemains/{nameTag}/profile', { params: { nameTag: tag }, signal }),
+    request: (tag, signal) => apiFetch<ProfileReadModel | null>(
+      `/truemains/${encodeURIComponent(tag)}/profile`,
+      { signal },
+    ),
     // A 2xx missing the identity object reads as a 404.
     validate: (response): response is ProfileReadModel =>
       Boolean(response && typeof response === 'object' && response.identity),
@@ -73,14 +76,17 @@ function isProfile(response: unknown): response is ProfileReadModel {
  */
 function useServerRenderedProfile(nameTag: MaybeRefOrGetter<string>) {
   const nameTagRef = computed(() => toValue(nameTag))
-  const apiGet = useApiGet()
+  const apiFetch = useApiFetch()
 
   const result = useAsyncData<ProfileReadModel | null>(
     () => `truemain-profile-${nameTagRef.value}`,
     async (_nuxtApp, { signal }) => {
       if (!nameTagRef.value) return null
       try {
-        const response: ProfileReadModel | null = await apiGet('/truemains/{nameTag}/profile', { params: { nameTag: nameTagRef.value }, signal })
+        const response = await apiFetch<ProfileReadModel | null>(
+          `/truemains/${encodeURIComponent(nameTagRef.value)}/profile`,
+          { signal },
+        )
         return isProfile(response) ? response : null
       }
       catch (err) {

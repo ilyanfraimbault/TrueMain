@@ -1,3 +1,4 @@
+import type { ChampionSynergiesResponse, ChampionTrioSynergiesResponse } from '#shared/contract/api'
 import type { ChampionPosition } from '#shared/utils/positions'
 
 export interface UseChampionSynergiesOptions {
@@ -29,9 +30,10 @@ export function useChampionSynergies(
     patch: toValue(options.patch) || undefined,
   })
 
-  return useApiRead(() => {
+  return useApiRead((apiFetch, signal) => {
     const query = slice()
-    return query.position ? { path: '/champions/{championId}/synergies', params: { championId: toValue(championId) }, query } : null
+    if (!query.position) return null
+    return apiFetch<ChampionSynergiesResponse>(`/champions/${toValue(championId)}/synergies`, { query: compactQuery(query), signal })
   }, {
     key: () => {
       const { position, partnerPosition, eloBracket, patch } = slice()
@@ -59,11 +61,11 @@ export function useChampionTrioSynergies(
     patch: toValue(options.patch) || undefined,
   })
 
-  return useApiRead(() => {
+  return useApiRead((apiFetch, signal) => {
     const query = slice()
     // No duo picked yet — resolve to null rather than calling the live join.
     if (!query.position || query.partner == null || !query.partnerPosition) return null
-    return { path: '/champions/{championId}/synergies/trios', params: { championId: toValue(championId) }, query }
+    return apiFetch<ChampionTrioSynergiesResponse>(`/champions/${toValue(championId)}/synergies/trios`, { query: compactQuery(query), signal })
   }, {
     key: () => {
       const { position, partner, partnerPosition, eloBracket, patch } = slice()

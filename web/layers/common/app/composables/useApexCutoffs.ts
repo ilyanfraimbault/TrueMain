@@ -17,18 +17,17 @@ export function useApexCutoffs(
   platformId: MaybeRefOrGetter<string | null | undefined>,
   days = 90,
 ) {
-  const apiGet = useApiGet()
+  const apiFetch = useApiFetch()
   const platform = computed(() => toValue(platformId) || null)
 
   const { data, status } = useLazyAsyncData<ApexCutoffReadModel[]>(
     () => `apex-cutoffs-${platform.value ?? 'none'}-${days}`,
     async () => {
       if (!platform.value) return []
-      const response: ApexCutoffsReadModel | null = await apiGet('/ladder/{platformId}/apex-cutoffs', {
-        params: { platformId: platform.value },
-        query: { days },
-        ignoreResponseError: true,
-      }).catch(() => null)
+      const response = await apiFetch<ApexCutoffsReadModel | null>(
+        `/ladder/${encodeURIComponent(platform.value)}/apex-cutoffs`,
+        { query: { days }, ignoreResponseError: true },
+      ).catch(() => null)
       return Array.isArray(response?.entries) ? response.entries : []
     },
     { server: false, default: () => [] },

@@ -1,3 +1,4 @@
+import type { PlayerChampionPerformanceResponse } from '#shared/contract/api'
 import type { PositionFilter } from '#shared/utils/positions'
 
 export interface UsePlayerChampionPerformanceOptions {
@@ -28,14 +29,13 @@ export function usePlayerChampionPerformance(
     position: toValue(options.position) || undefined,
   })
 
-  return useApiRead(() => {
+  return useApiRead((apiFetch, signal) => {
     const tag = toValue(nameTag)
     if (!tag) return null
-    return {
-      path: '/truemains/{nameTag}/champions/{championId}/performance',
-      params: { nameTag: tag, championId: toValue(championId) },
-      query: slice(),
-    }
+    return apiFetch<PlayerChampionPerformanceResponse>(
+      `/truemains/${encodeURIComponent(tag)}/champions/${toValue(championId)}/performance`,
+      { query: compactQuery(slice()), signal },
+    )
   }, {
     key: () => apiReadKey('player-champion-performance', [toValue(nameTag), toValue(championId), slice().patch, slice().position]),
     nullOn: [404],

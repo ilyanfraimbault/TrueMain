@@ -25,7 +25,7 @@ export function useChampionScaling(
   })
 
   return useApiRead(
-    () => ({ path: '/champions/{championId}/scaling', params: { championId: toValue(championId) }, query: slice() }),
+    (apiFetch, signal) => apiFetch<ChampionScalingResponse>(`/champions/${toValue(championId)}/scaling`, { query: compactQuery(slice()), signal }),
     {
       key: () => {
         const { position, patch, eloBracket } = slice()

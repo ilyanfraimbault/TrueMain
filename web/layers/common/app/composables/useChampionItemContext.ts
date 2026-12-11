@@ -20,12 +20,12 @@ export function useChampionItemContext(
     patch: toValue(patch) || undefined,
   })
 
-  return useApiRead(() => {
+  return useApiRead((apiFetch, signal) => {
     const query = slice()
     // The lane is required server-side, so hold rather than fire a 400 while the
     // champion page is still resolving which lane it is showing.
     if (!toValue(championId) || !query.position) return null
-    return { path: '/champions/{championId}/item-context', params: { championId: toValue(championId) }, query }
+    return apiFetch<ChampionItemContextResponse>(`/champions/${toValue(championId)}/item-context`, { query: compactQuery(query), signal })
   }, {
     key: () => apiReadKey('champion-item-context', [toValue(championId), slice().position, slice().patch], '|'),
     default: (): ChampionItemContextResponse => ({

@@ -14,11 +14,11 @@ export function useMatchDetail(
   nameTag: MaybeRefOrGetter<string>,
   matchId: MaybeRefOrGetter<string>,
 ) {
-  const { data, status, error, refresh } = useApiRead<string, MatchDetail>(() => {
+  const { data, status, error, refresh } = useApiRead((apiFetch, signal) => {
     const tag = toValue(nameTag)
     const id = toValue(matchId)
     if (!tag || !id) return null
-    return { path: `/truemains/${encodeURIComponent(tag)}/matches/${encodeURIComponent(id)}` }
+    return apiFetch<MatchDetail>(`/truemains/${encodeURIComponent(tag)}/matches/${encodeURIComponent(id)}`, { signal })
   }, {
     key: () => apiReadKey('match-detail', [toValue(nameTag), toValue(matchId)]),
     nullOn: [404],

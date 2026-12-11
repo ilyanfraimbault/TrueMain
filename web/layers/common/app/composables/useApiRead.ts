@@ -1,23 +1,9 @@
 import type { AsyncData, NuxtError } from '#app'
-import type { GetPath, GetResponse, PathParamsOf } from '#shared/contract/routes'
-import { fillPath } from '#shared/contract/routes'
 import { fetchErrorStatus } from '#common/utils/errors'
 import { isLoadingStatus } from '#common/utils/async-data'
-import { compactQuery, type ApiQuery } from '#common/composables/useApiGet'
 
-/**
- * What a read asks for: a path, its `{name}` segments, its query. A contract path
- * types its segments and its answer; any other (the site's own `/champion-summary/*`)
- * leaves the answer to the caller.
- */
-export interface ApiReadRequest<P extends string> {
-  path: P
-  params?: P extends GetPath ? PathParamsOf<P, 'get'> : never
-  query?: ApiQuery
-}
-
-/** The answer of a contract path, `unknown` for any other. */
-export type ApiReadResponse<P extends string> = P extends GetPath ? GetResponse<P> : unknown
+/** The host's fetcher, as `useApiFetch()` returns it on either app. */
+export type ApiFetch = ReturnType<typeof useApiFetch>
 
 export interface ApiReadOptions<T> {
   /**
@@ -55,27 +41,29 @@ export type ApiRead<T> = AsyncData<T | null, NuxtError | undefined>
 /**
  * A keyed backend read: one `useAsyncData` entry per key, refetched when the key
  * changes (the key carries every input the request does, so no watch list
- * restates them), its request cancelled when superseded (#1712). `request`
- * returns null while there is nothing to ask yet — no lane, no account typed —
- * and the read resolves `default` without a round trip.
+ * restates them), its request cancelled when superseded (#1712).
  *
- * Its path is filled here, so it runs on either app's `useApiFetch`.
+ * `fetch` makes the request with the host's fetcher and the signal it is handed,
+ * or returns null while there is nothing to ask yet — no lane, no account typed —
+ * and the read resolves `default` without a round trip. The request stays a
+ * literal-path fetcher call at the call site: the desktop app checks its route
+ * table against exactly those (`desktop/app/tests/api-routes.test.ts`).
  */
-export function useApiRead<P extends string, T = ApiReadResponse<P>>(
-  request: () => ApiReadRequest<P> | null,
+export function useApiRead<T>(
+  fetch: (apiFetch: ApiFetch, signal: AbortSignal) => Promise<T> | null,
   options: ApiReadOptions<NoInfer<T>>,
 ): ApiRead<T> {
-  const apiFetch = useApiFetch()
+  const fetcher = useApiFetch()
   const gate = computed(() => toValue(options.gate ?? true))
   const fallback = (): T | null => options.default?.() ?? null
 
   const read = useAsyncData<T | null>(
     options.key,
     async (_nuxtApp, { signal }) => {
-      const target = gate.value ? request() : null
-      if (!target) return fallback()
+      const request = gate.value ? fetch(fetcher, signal) : null
+      if (!request) return fallback()
       try {
-        const answer = await apiFetch<T>(fillPath(target.path, target.params as Record<string, string | number> | undefined), { query: compactQuery(target.query), signal })
+        const answer = await request
         return !options.accept || options.accept(answer) ? answer : null
       }
       catch (error: unknown) {
@@ -90,11 +78,21 @@ export function useApiRead<P extends string, T = ApiReadResponse<P>>(
       default: options.default,
       watch: options.gate === undefined ? undefined : [gate],
     },
-  )
+  ) as ApiRead<T>
 
   if (options.gate === undefined) return read
   // Nuxt's own `pending` only knows about the request; a shut gate is pending too.
   return Object.assign(read, { pending: computed(() => !gate.value || isLoadingStatus(read.status.value)) })
+}
+
+/** A query without its empty values: an unset filter is no parameter, not a blank one. */
+export function compactQuery(query: object | undefined): Record<string, string | number | boolean> | undefined {
+  if (!query) return undefined
+  const compact: Record<string, string | number | boolean> = {}
+  for (const [name, value] of Object.entries(query) as [string, string | number | boolean | null | undefined][]) {
+    if (value !== null && value !== undefined && value !== '') compact[name] = value
+  }
+  return compact
 }
 
 /** The usual key shape: the read's name and its inputs, an unset one as an empty segment. */

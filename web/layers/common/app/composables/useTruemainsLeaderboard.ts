@@ -98,7 +98,7 @@ export function useTruemainsLeaderboard(
   // The initial render fetches on the server, where the visitor has to be forwarded
   // or the API puts every visitor's SSR call in one rate-limit bucket (#1557) —
   // `useApiFetch` does that.
-  const apiGet = useApiGet()
+  const apiFetch = useApiFetch()
 
   // `useAsyncData` (not `useFetch`) so the cache key is the page + filter
   // signature rather than the request URL — keeps the key stable and explicit,
@@ -115,7 +115,7 @@ export function useTruemainsLeaderboard(
       // would hydrate the full leaderboard from the teaser's 5 cached rows.
       return `truemains-leaderboard-${pageRef.value}-${fallbackPageSize}-${region}-${position}-${championId}-${otpOnly}-${sortRef.value}`
     },
-    (_nuxtApp, { signal }) => apiGet('/truemains', { query: buildQuery(), signal }),
+    (_nuxtApp, { signal }) => apiFetch<LeaderboardResponse>('/truemains', { query: buildQuery(), signal }),
     {
       server: serverFetch,
       watch: [pageRef, regionRef, positionRef, championIdRef, otpOnlyRef, sortRef],

@@ -48,7 +48,7 @@ export function useChampionDirectory(options: UseChampionDirectoryOptions) {
     return query
   })
 
-  const directoryFetch = useApiRead(() => ({ path: '/champions/directory', query: query.value }), {
+  const directoryFetch = useApiRead((apiFetch, signal) => apiFetch<ChampionDirectoryPageReadModel>('/champions/directory', { query: query.value, signal }), {
     key: () => apiQueryKey('champion-directory', query.value),
     lazy: false,
     server: true,

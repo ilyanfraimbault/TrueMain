@@ -1,3 +1,4 @@
+import type { ChampionDirectoryPageReadModel } from '#shared/contract/api'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 
 /**
@@ -28,10 +29,10 @@ export function useChampionTier(options: {
     }
   })
 
-  const { data } = useApiRead(() => {
+  const { data } = useApiRead((apiFetch, signal) => {
     const championId = Number(query.value.championId)
     if (!Number.isFinite(championId) || championId <= 0 || !query.value.position) return null
-    return { path: '/champions/directory', query: query.value }
+    return apiFetch<ChampionDirectoryPageReadModel>('/champions/directory', { query: query.value, signal })
   }, {
     key: () => apiQueryKey('champion-tier', query.value),
     lazy: false,

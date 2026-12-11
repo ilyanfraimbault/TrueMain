@@ -29,12 +29,12 @@ type ChampionFilters = ReturnType<typeof useChampionFilters>['filters']
  * during SSR (#1557).
  */
 export function useChampionBuildSummary(championId: ComputedRef<number>, filters: ChampionFilters) {
-  return useApiRead<string, ChampionBuildSummary>(
-    () => ({
-      path: `/champion-summary/${championId.value}`,
+  return useApiRead(
+    (apiFetch, signal) => apiFetch<ChampionBuildSummary>(`/champion-summary/${championId.value}`, {
       // The whole slice, matchup and population included: without them the prose
       // describes another build than the panels right above it (#923, #1346).
       query: championSliceQuery(filters.value),
+      signal,
     }),
     {
       key: () => apiReadKey('champion-build-summary', [

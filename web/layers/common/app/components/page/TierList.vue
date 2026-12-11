@@ -22,7 +22,7 @@ const selectedPosition = computed<ChampionPosition | null>(() => {
 // Tier list is computed server-side, so the fetch keys on patch + position +
 // elo bracket and the backend does the per-role tiering. Rendered on the server
 // (#2425), like the /champions directory: the first HTML holds the tiers.
-const apiGet = useApiGet()
+const apiFetch = useApiFetch()
 const tierListFetch = useAsyncData<ChampionTierListReadModel>(
   () => `champion-tierlist-${filters.value.patch ?? 'latest'}-${selectedPosition.value ?? 'all'}`
     + `-${filters.value.eloBracket ?? 'all'}-${filters.value.truemainsOnly ? 'truemains' : 'everyone'}`,
@@ -33,7 +33,7 @@ const tierListFetch = useAsyncData<ChampionTierListReadModel>(
       eloBracket: filters.value.eloBracket,
       truemainsOnly: filters.value.truemainsOnly,
     })
-    return apiGet('/champions/tierlist', { query, signal })
+    return apiFetch<ChampionTierListReadModel>('/champions/tierlist', { query, signal })
   },
   {
     watch: [

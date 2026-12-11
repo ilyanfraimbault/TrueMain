@@ -1,3 +1,4 @@
+import type { ChampionMatchupsResponse } from '#shared/contract/api'
 import type { PositionFilter } from '#shared/utils/positions'
 
 export interface UseChampionMatchupsOptions {
@@ -55,13 +56,14 @@ export function useChampionMatchups(
     }
   }
 
-  return useApiRead(() => {
-    const { nameTag, ...query } = slice()
-    if (!query.position) return null
+  return useApiRead((apiFetch, signal) => {
+    const { nameTag, ...slicedQuery } = slice()
+    if (!slicedQuery.position) return null
     const id = toValue(championId)
+    const query = compactQuery(slicedQuery)
     return nameTag
-      ? { path: '/truemains/{nameTag}/champions/{championId}/matchups', params: { nameTag, championId: id }, query }
-      : { path: '/champions/{championId}/matchups', params: { championId: id }, query }
+      ? apiFetch<ChampionMatchupsResponse>(`/truemains/${encodeURIComponent(nameTag)}/champions/${id}/matchups`, { query, signal })
+      : apiFetch<ChampionMatchupsResponse>(`/champions/${id}/matchups`, { query, signal })
   }, {
     key: () => {
       const { nameTag, position, opponent, eloBracket, patch } = slice()

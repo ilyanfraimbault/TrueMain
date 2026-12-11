@@ -1,3 +1,4 @@
+import type { ChampionMainsComparisonResponse } from '#shared/contract/api'
 import type { ChampionPosition } from '#shared/utils/positions'
 
 export interface UseChampionMainsComparisonOptions {
@@ -36,9 +37,10 @@ export function useChampionMainsComparison(
     position: toValue(options.position) ?? null,
   })
 
-  return useApiRead(() => {
+  return useApiRead((apiFetch, signal) => {
     const query = slice()
-    return query.account ? { path: '/champions/{championId}/mains-comparison', params: { championId: toValue(championId) }, query } : null
+    if (!query.account) return null
+    return apiFetch<ChampionMainsComparisonResponse>(`/champions/${toValue(championId)}/mains-comparison`, { query: compactQuery(query), signal })
   }, {
     key: () => {
       const { account, main, position } = slice()

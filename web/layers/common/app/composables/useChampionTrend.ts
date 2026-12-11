@@ -51,13 +51,12 @@ export function useChampionTrend(
     everyone: toValue(slice.truemainsOnly) === false,
   })
 
-  return useApiRead(() => {
+  return useApiRead((apiFetch, signal) => {
     const { position, eloBracket, everyone } = scope()
-    return {
-      path: '/champions/{championId}/trend',
-      params: { championId: toValue(championId) },
+    return apiFetch<ChampionTrendReadModel>(`/champions/${toValue(championId)}/trend`, {
       query: championSliceQuery({ position, eloBracket, truemainsOnly: !everyone }),
-    }
+      signal,
+    })
   }, {
     key: () => {
       const { position, eloBracket, everyone } = scope()

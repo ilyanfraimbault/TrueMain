@@ -1,5 +1,5 @@
 import { useDebounceFn } from '@vueuse/core'
-import type { SearchPlayerReadModel, SearchResultReadModel } from '#shared/contract/api'
+import type { SearchPlayerReadModel, SearchResponse, SearchResultReadModel } from '#shared/contract/api'
 
 /**
  * Below this many characters the backend won't search, so neither do we.
@@ -50,7 +50,7 @@ type SearchStatus = 'idle' | 'pending' | 'success' | 'error'
  * mains of the champion on screen).
  */
 export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { limit?: number } = {}) {
-  const apiGet = useApiGet()
+  const apiFetch = useApiFetch()
   const results = ref<SearchResultReadModel[]>([])
   // Known players the same term names (#2018), answered by the same request.
   const players = ref<SearchPlayerReadModel[]>([])
@@ -76,7 +76,7 @@ export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { lim
     const { signal } = controller
     status.value = 'pending'
     try {
-      const data = await apiGet('/truemains/search', {
+      const data = await apiFetch<SearchResponse>('/truemains/search', {
         query: options.limit ? { q: query, limit: options.limit } : { q: query },
         signal,
       })

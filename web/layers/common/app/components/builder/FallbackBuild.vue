@@ -35,14 +35,13 @@ const props = defineProps<{
   refining?: boolean
 }>()
 
-const apiGet = useApiGet()
+const apiFetch = useApiFetch()
 
 const { data: champion, status, error } = useLazyAsyncData<ChampionResponse | null>(
   () => `builder-fallback-${props.championId}-${props.position}-${props.opponentChampionId ?? ''}`,
   async (_nuxtApp, { signal }) => {
     try {
-      return await apiGet('/champions/{championId}', {
-        params: { championId: props.championId },
+      return await apiFetch<ChampionResponse>(`/champions/${props.championId}`, {
         query: props.opponentChampionId
           ? { position: props.position, opponentChampionId: props.opponentChampionId }
           : { position: props.position },
