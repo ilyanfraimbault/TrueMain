@@ -110,8 +110,6 @@ internal sealed class DbStorageSnapshotStore(MongoLogContext context) : IDbStora
     /// </summary>
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {
-        await MongoLegacyCleanup.RetirePreEngineTableSnapshotsAsync(context.DbTableSizeSnapshots, ct);
-
         var models = new List<CreateIndexModel<DbTableSizeSnapshotDocument>>
         {
             // The upsert key: one document per object per day. Unique, so two ingestor
