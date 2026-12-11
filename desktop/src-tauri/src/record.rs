@@ -13,6 +13,8 @@ use lcu::record::HistoryGame;
 use lcu::{GameDetail, LcuClient, PlayerGame, PlayerRecord, Scoreboard};
 use tokio::task::JoinSet;
 
+use crate::contract::CommandError;
+
 /// The client the supervisor is attached to, for commands that read it on
 /// demand. `None` whenever no client is — including a tape replay or the
 /// simulator, which stand in for the client's events but not for its API.
@@ -56,7 +58,7 @@ pub(crate) fn attached(client: &SharedClient) -> Result<Arc<LcuClient>, String> 
 pub async fn player_record(
     client: tauri::State<'_, SharedClient>,
     cache: tauri::State<'_, GameCache>,
-) -> Result<PlayerRecord, String> {
+) -> Result<PlayerRecord, CommandError> {
     let client = attached(&client)?;
 
     let (ranked, profile, history) = tokio::join!(
@@ -91,7 +93,7 @@ pub async fn player_history(
     client: tauri::State<'_, SharedClient>,
     cache: tauri::State<'_, GameCache>,
     begin: usize,
-) -> Result<Vec<PlayerGame>, String> {
+) -> Result<Vec<PlayerGame>, CommandError> {
     let client = attached(&client)?;
     let history = client
         .match_history(begin, HISTORY_LENGTH)
@@ -139,7 +141,7 @@ pub async fn player_game(
     client: tauri::State<'_, SharedClient>,
     cache: tauri::State<'_, GameCache>,
     game_id: i64,
-) -> Result<GameDetail, String> {
+) -> Result<GameDetail, CommandError> {
     let client = attached(&client)?;
 
     let game = match cached(&cache.games, game_id) {

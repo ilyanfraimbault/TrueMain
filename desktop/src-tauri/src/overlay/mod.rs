@@ -45,6 +45,7 @@ use shell_state::overlay::{
 use shell_state::scoreboard::HudSettings;
 use tauri::{AppHandle, Manager, State};
 
+use crate::contract::CommandError;
 use crate::game::SharedGame;
 use crate::record::SharedClient;
 use crate::recording::SharedRecorder;
@@ -444,15 +445,13 @@ pub fn set_overlay_settings(
     app: AppHandle,
     overlay: State<'_, SharedOverlay>,
     settings: crate::contract::Loose<OverlaySettings>,
-) -> Result<OverlayView, String> {
+) -> Result<OverlayView, CommandError> {
     let settings = OverlaySettings::from_app(&settings.json());
     let settings = match mark_key(&app) {
         Some(chord) => settings.freeing(&chord),
         None => settings,
     };
-    overlay
-        .replace_settings(settings)
-        .map_err(|error| error.to_string())?;
+    overlay.replace_settings(settings)?;
     Ok(publish(&app, &overlay))
 }
 
@@ -465,9 +464,9 @@ pub fn overlay_check_trigger(
     overlay: State<'_, SharedOverlay>,
     panel: OverlayPanel,
     trigger: crate::contract::Loose<PanelTrigger>,
-) -> Result<TriggerCheck, String> {
-    let trigger: PanelTrigger = serde_json::from_value(trigger.into_value())
-        .map_err(|_| "a key this app does not know".to_string())?;
+) -> Result<TriggerCheck, CommandError> {
+    let trigger: PanelTrigger =
+        serde_json::from_value(trigger.into_value()).map_err(|_| "a key this app does not know")?;
     let refusal = overlay
         .settings()
         .refusal_beside(panel, &trigger, mark_key(&app));
@@ -487,7 +486,7 @@ pub async fn overlay_read_binds(
     app: AppHandle,
     overlay: State<'_, SharedOverlay>,
     client: State<'_, SharedClient>,
-) -> Result<OverlayView, String> {
+) -> Result<OverlayView, CommandError> {
     read_hud(&overlay, &client).await;
     let client = client.read().expect("client lock poisoned").clone();
     if let Some(client) = client {
@@ -510,12 +509,10 @@ pub fn overlay_preview(
     app: AppHandle,
     overlay: State<'_, SharedOverlay>,
     on: bool,
-) -> Result<OverlayView, String> {
+) -> Result<OverlayView, CommandError> {
     let was = overlay.preview.swap(on, Ordering::SeqCst);
     if was && !on {
-        overlay
-            .replace_settings(overlay.settings())
-            .map_err(|error| error.to_string())?;
+        overlay.replace_settings(overlay.settings())?;
     }
     Ok(publish(&app, &overlay))
 }

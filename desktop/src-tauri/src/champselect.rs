@@ -22,7 +22,7 @@ use lcu::{ActionKind, ChampSelectSession, Error, LcuClient, Refusal, SpellSelect
 use serde::Serialize;
 use tauri::AppHandle;
 
-use crate::contract::Refused;
+use crate::contract::{CommandError, Refused};
 use crate::record::SharedClient;
 use crate::supervisor::Origin;
 use crate::telemetry::{self, Feature};
@@ -214,7 +214,7 @@ pub struct Choices {
 #[specta::specta]
 pub async fn champ_select_choices(
     writer: tauri::State<'_, ChampSelectWriter>,
-) -> Result<Choices, String> {
+) -> Result<Choices, CommandError> {
     let Ok(target) = writer.target() else {
         return Ok(Choices {
             writable: !matches!(*writer, ChampSelectWriter::ReadOnly),
