@@ -31,7 +31,7 @@ internal sealed class MeterRollupStore(MongoLogContext context, IOptions<MongoLo
     private int _indexesEnsured;
 
     private IMongoCollection<MeterRollupDocument> Rollups =>
-        field ??= context.Database.GetCollection<MeterRollupDocument>(_options.MeterRollupsCollection);
+        field ??= context.Database.GetCollection<MeterRollupDocument>(MongoCollections.MeterRollups);
 
     public async Task<int> WriteAsync(IReadOnlyCollection<MeterRollup> rollups, CancellationToken ct)
     {

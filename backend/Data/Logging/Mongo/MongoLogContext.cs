@@ -39,18 +39,18 @@ public sealed partial class MongoLogContext : IDisposable
 
         _client = new MongoClient(Options.ConnectionString);
         _database = _client.GetDatabase(Options.Database);
-        Logs = _database.GetCollection<MongoLogDocument>(Options.LogsCollection);
-        AuditEvents = _database.GetCollection<AuditEventDocument>(Options.AuditCollection);
-        RiotApiCallRollups = _database.GetCollection<RiotApiCallRollupDocument>(Options.RiotApiCallsCollection);
-        Crashes = _database.GetCollection<CrashReportDocument>(Options.CrashesCollection);
+        Logs = _database.GetCollection<MongoLogDocument>(MongoCollections.Logs);
+        AuditEvents = _database.GetCollection<AuditEventDocument>(MongoCollections.AuditEvents);
+        RiotApiCallRollups = _database.GetCollection<RiotApiCallRollupDocument>(MongoCollections.RiotApiCallRollups);
+        Crashes = _database.GetCollection<CrashReportDocument>(MongoCollections.Crashes);
         DbTableSizeSnapshots =
-            _database.GetCollection<DbTableSizeSnapshotDocument>(Options.DbTableSizeSnapshotsCollection);
+            _database.GetCollection<DbTableSizeSnapshotDocument>(MongoCollections.DbTableSizeSnapshots);
         CandidateStockSnapshots =
-            _database.GetCollection<CandidateStockSnapshotDocument>(Options.CandidateStockSnapshotsCollection);
-        ProcessRuns = _database.GetCollection<ProcessRunDocument>(Options.ProcessRunsCollection);
-        SeedRequests = _database.GetCollection<SeedRequestDocument>(Options.SeedRequestsCollection);
-        EffectiveConfigurations = _database.GetCollection<EffectiveConfigurationDocument>(
-            Options.EffectiveConfigurationCollection);
+            _database.GetCollection<CandidateStockSnapshotDocument>(MongoCollections.CandidateStockSnapshots);
+        ProcessRuns = _database.GetCollection<ProcessRunDocument>(MongoCollections.ProcessRuns);
+        SeedRequests = _database.GetCollection<SeedRequestDocument>(MongoCollections.SeedRequests);
+        EffectiveConfigurations =
+            _database.GetCollection<EffectiveConfigurationDocument>(MongoCollections.EffectiveConfiguration);
     }
 
     /// <summary>True when a Mongo client was created (logging enabled + connection string present).</summary>
@@ -59,7 +59,7 @@ public sealed partial class MongoLogContext : IDisposable
     /// <summary>
     /// The raw database handle, for callers that need an admin command or a collection
     /// this context does not model: the storage-stats reader's <c>dbStats</c> (#1023) and
-    /// the process-iteration headers (#2124), which keep their own collection and options.
+    /// the stores that keep their own collection, such as the process-iteration headers (#2124).
     /// </summary>
     internal IMongoDatabase Database => _database ?? throw Inactive();
 

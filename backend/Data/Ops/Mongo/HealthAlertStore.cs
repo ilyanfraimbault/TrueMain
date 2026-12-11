@@ -21,10 +21,10 @@ internal sealed class HealthAlertStore(MongoLogContext context, IOptions<MongoLo
     public bool IsActive => context.IsActive;
 
     private IMongoCollection<HealthAlertStateDocument> States =>
-        field ??= context.Database.GetCollection<HealthAlertStateDocument>(_options.HealthAlertStateCollection);
+        field ??= context.Database.GetCollection<HealthAlertStateDocument>(MongoCollections.HealthAlertState);
 
     private IMongoCollection<HealthAlertDocument> Alerts =>
-        field ??= context.Database.GetCollection<HealthAlertDocument>(_options.HealthAlertsCollection);
+        field ??= context.Database.GetCollection<HealthAlertDocument>(MongoCollections.HealthAlerts);
 
     public async Task<HealthAlertStateDocument?> GetStateAsync(CancellationToken ct)
     {

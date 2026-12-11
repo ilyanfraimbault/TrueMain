@@ -30,7 +30,7 @@ internal sealed class RequestLatencyStore(MongoLogContext context, IOptions<Mong
     private int _indexesEnsured;
 
     private IMongoCollection<RequestLatencyRollupDocument> Rollups =>
-        field ??= context.Database.GetCollection<RequestLatencyRollupDocument>(_options.RequestLatencyCollection);
+        field ??= context.Database.GetCollection<RequestLatencyRollupDocument>(MongoCollections.RequestLatencyRollups);
 
     public async Task<int> WriteAsync(IReadOnlyCollection<RequestLatencyRollup> rollups, CancellationToken ct)
     {

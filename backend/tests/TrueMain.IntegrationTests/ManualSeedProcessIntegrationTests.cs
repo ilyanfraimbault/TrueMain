@@ -29,7 +29,6 @@ public sealed class ManualSeedProcessIntegrationTests : IAsyncLifetime
         {
             ConnectionString = _mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            SeedRequestsCollection = MongoFixture.SeedRequestsCollection,
             Enabled = true
         }));
     }

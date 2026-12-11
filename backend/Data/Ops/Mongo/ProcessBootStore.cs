@@ -25,7 +25,7 @@ internal sealed class ProcessBootStore(MongoLogContext context, IOptions<MongoLo
     private int _indexesEnsured;
 
     private IMongoCollection<ProcessBootDocument> Boots =>
-        field ??= context.Database.GetCollection<ProcessBootDocument>(_options.ProcessBootsCollection);
+        field ??= context.Database.GetCollection<ProcessBootDocument>(MongoCollections.ProcessBoots);
 
     public async Task<bool?> RecordAsync(ProcessBoot boot, CancellationToken ct)
     {

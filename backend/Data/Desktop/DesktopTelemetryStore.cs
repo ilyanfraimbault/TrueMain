@@ -27,10 +27,10 @@ internal sealed class DesktopTelemetryStore(MongoLogContext context, IOptions<Mo
     private int _indexesEnsured;
 
     private IMongoCollection<DesktopUsageDayDocument> Usage =>
-        field ??= context.Database.GetCollection<DesktopUsageDayDocument>(_options.DesktopUsageCollection);
+        field ??= context.Database.GetCollection<DesktopUsageDayDocument>(MongoCollections.DesktopUsageDays);
 
     private IMongoCollection<DesktopDownloadDayDocument> Downloads =>
-        field ??= context.Database.GetCollection<DesktopDownloadDayDocument>(_options.DesktopDownloadsCollection);
+        field ??= context.Database.GetCollection<DesktopDownloadDayDocument>(MongoCollections.DesktopDownloadDays);
 
     public async Task<bool> RecordUsageAsync(DesktopUsageBatch batch, DateTime receivedAtUtc, CancellationToken ct)
     {
