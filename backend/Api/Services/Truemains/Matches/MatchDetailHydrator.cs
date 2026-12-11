@@ -63,22 +63,7 @@ internal static class MatchDetailHydrator
         // scoring surface shares. The payload's `laning15` is the @15 point of
         // the lead curve the score itself consumes, so the two cannot diverge.
         var scoringInputs = PerformanceInputs.BuildMatchInputs(
-            participants
-                .Select(p => new ScoredParticipant(
-                    p.ParticipantId,
-                    p.TeamId,
-                    p.TeamPosition,
-                    p.Win,
-                    p.Kills,
-                    p.Deaths,
-                    p.Assists,
-                    p.TotalMinionsKilled + p.NeutralMinionsKilled,
-                    p.TotalDamageDealtToChampions,
-                    p.GoldEarned,
-                    p.VisionScore))
-                .ToList(),
-            gameDurationSeconds,
-            marksByKey);
+            participants.Select(ScoredParticipantOf).ToList(), gameDurationSeconds, marksByKey);
 
         var laning15ByParticipant = scoringInputs.ToDictionary(
             built => built.Participant.ParticipantId,
@@ -118,50 +103,14 @@ internal static class MatchDetailHydrator
                 var laning15 = laning15ByParticipant[p.ParticipantId];
                 var firstToTwo = ComputeFirstToLevelTwo(p, opponent);
 
-                var primaryStyleId = p.PrimaryStyleId;
-                var runes = (perkRowsByParticipant.TryGetValue(p.ParticipantId, out var rs)
-                        ? rs
-                        : new List<PerkRow>())
-                    // Primary tree first (keystone-first within it), then the
-                    // secondary tree — SelectionIndex resets per tree, so the
-                    // primary-style flag must lead the sort.
-                    .OrderBy(r => r.StyleId == primaryStyleId ? 0 : 1)
-                    .ThenBy(r => r.SelectionIndex)
-                    .ThenBy(r => r.PerkId)
-                    .Select(r => new MatchDetailRuneReadModel
-                    {
-                        StyleId = r.StyleId,
-                        SelectionIndex = r.SelectionIndex,
-                        PerkId = r.PerkId,
-                    })
-                    .ToList();
+                var runes = OrderedRunes(
+                    p, perkRowsByParticipant.TryGetValue(p.ParticipantId, out var rs) ? rs : []);
 
                 var keystoneId = runes
                     .Where(r => r.StyleId == p.PrimaryStyleId && r.SelectionIndex == 0)
                     .Select(r => r.PerkId)
                     .DefaultIfEmpty(0)
                     .First();
-
-                var itemEvents = p.ItemEvents
-                    .OrderBy(e => e.TimestampMs)
-                    .Select(e => new MatchDetailItemEventReadModel
-                    {
-                        TimestampMs = e.TimestampMs,
-                        EventType = e.EventType,
-                        ItemId = e.ItemId,
-                        BeforeId = e.BeforeId,
-                        AfterId = e.AfterId,
-                    })
-                    .ToList();
-
-                var skillEvents = p.SkillEvents
-                    .OrderBy(e => e.TimestampMs)
-                    .Select(e => new MatchDetailSkillEventReadModel
-                    {
-                        TimestampMs = e.TimestampMs,
-                        SkillSlot = e.SkillSlot,
-                    })
-                    .ToList();
 
                 return new MatchDetailParticipantReadModel
                 {
@@ -205,12 +154,64 @@ internal static class MatchDetailHydrator
                     StatPerkOffense = p.PerksOffense,
                     StatPerkFlex = p.PerksFlex,
                     StatPerkDefense = p.PerksDefense,
-                    ItemEvents = itemEvents,
-                    SkillEvents = skillEvents,
+                    ItemEvents = ItemEventsOf(p),
+                    SkillEvents = SkillEventsOf(p),
                 };
             })
             .ToList();
     }
+
+    private static ScoredParticipant ScoredParticipantOf(MatchParticipant p) => new(
+        p.ParticipantId,
+        p.TeamId,
+        p.TeamPosition,
+        p.Win,
+        p.Kills,
+        p.Deaths,
+        p.Assists,
+        p.TotalMinionsKilled + p.NeutralMinionsKilled,
+        p.TotalDamageDealtToChampions,
+        p.GoldEarned,
+        p.VisionScore);
+
+    private static List<MatchDetailRuneReadModel> OrderedRunes(MatchParticipant p, List<PerkRow> rows)
+        => rows
+            // Primary tree first (keystone-first within it), then the
+            // secondary tree — SelectionIndex resets per tree, so the
+            // primary-style flag must lead the sort.
+            .OrderBy(r => r.StyleId == p.PrimaryStyleId ? 0 : 1)
+            .ThenBy(r => r.SelectionIndex)
+            .ThenBy(r => r.PerkId)
+            .Select(r => new MatchDetailRuneReadModel
+            {
+                StyleId = r.StyleId,
+                SelectionIndex = r.SelectionIndex,
+                PerkId = r.PerkId,
+            })
+            .ToList();
+
+    private static List<MatchDetailItemEventReadModel> ItemEventsOf(MatchParticipant p)
+        => p.ItemEvents
+            .OrderBy(e => e.TimestampMs)
+            .Select(e => new MatchDetailItemEventReadModel
+            {
+                TimestampMs = e.TimestampMs,
+                EventType = e.EventType,
+                ItemId = e.ItemId,
+                BeforeId = e.BeforeId,
+                AfterId = e.AfterId,
+            })
+            .ToList();
+
+    private static List<MatchDetailSkillEventReadModel> SkillEventsOf(MatchParticipant p)
+        => p.SkillEvents
+            .OrderBy(e => e.TimestampMs)
+            .Select(e => new MatchDetailSkillEventReadModel
+            {
+                TimestampMs = e.TimestampMs,
+                SkillSlot = e.SkillSlot,
+            })
+            .ToList();
 
     private static double PerMin(int value, double minutes)
         => minutes <= 0 ? 0d : value / minutes;

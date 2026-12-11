@@ -194,6 +194,30 @@ public sealed class TruemainsLeaderboardQueryService(
             return pastEnd;
         }
 
+        var (rows, timings) = await HydratePageAsync(pageRows, filter, paging, ct);
+
+        var response = new LeaderboardResponse
+        {
+            Rows = rows,
+            Page = paging.Page,
+            PageSize = paging.PageSize,
+            Total = total,
+        };
+
+        totalSw.Stop();
+        logger.LogInformation(
+            "{Surface} page={Page} pageSize={PageSize} region={Region} position={Position} championId={ChampionId} minGames={MinGames} otpOnly={OtpOnly} sort={Sort} rows={Rows} total={Total} countMs={CountMs:F1} pageMs={PageMs:F1} topChampMs={TopChampMs:F1} statsMs={StatsMs:F1} ranksMs={RanksMs:F1} buildsContinuationMs={BuildsContinuationMs:F1} positionsMs={PositionsMs:F1} dedicationMs={DedicationMs:F1} elapsed={ElapsedMs}ms result=miss",
+            Surface, paging.Page, paging.PageSize, LogValue.SingleLine(region) ?? "all", normalizedPosition ?? "any", championFilter, minGames, otpOnly, sort,
+            rows.Count, total, countMs, pageMs, timings.TopChampMs, timings.StatsMs, timings.RanksMs, timings.BuildsContinuationMs, timings.PositionsMs, timings.DedicationMs, totalSw.ElapsedMilliseconds);
+
+        return response;
+    }
+
+    private async Task<(List<LeaderboardRowReadModel> Rows, HydrationTimings Timings)> HydratePageAsync(
+        List<LeaderboardEligibility.PageRow> pageRows, LeaderboardFilter filter, Paging paging, CancellationToken ct)
+    {
+        var (platforms, championFilter, _, _, _) = filter;
+
         // Hydrate the page slice with derived data. Batched queries — the
         // top-3 champions (main_champion_stats) and Games / KDA / W-L
         // (champion_aggregate_scopes) keyed by account, the latest rank cells
@@ -279,21 +303,7 @@ public sealed class TruemainsLeaderboardQueryService(
             })
             .ToList();
 
-        var response = new LeaderboardResponse
-        {
-            Rows = rows,
-            Page = paging.Page,
-            PageSize = paging.PageSize,
-            Total = total,
-        };
-
-        totalSw.Stop();
-        logger.LogInformation(
-            "{Surface} page={Page} pageSize={PageSize} region={Region} position={Position} championId={ChampionId} minGames={MinGames} otpOnly={OtpOnly} sort={Sort} rows={Rows} total={Total} countMs={CountMs:F1} pageMs={PageMs:F1} topChampMs={TopChampMs:F1} statsMs={StatsMs:F1} ranksMs={RanksMs:F1} buildsContinuationMs={BuildsContinuationMs:F1} positionsMs={PositionsMs:F1} dedicationMs={DedicationMs:F1} elapsed={ElapsedMs}ms result=miss",
-            Surface, paging.Page, paging.PageSize, LogValue.SingleLine(region) ?? "all", normalizedPosition ?? "any", championFilter, minGames, otpOnly, sort,
-            rows.Count, total, countMs, pageMs, topChampMs, statsMs, ranksMs, buildsContinuationMs, positionsMs, dedicationMs, totalSw.ElapsedMilliseconds);
-
-        return response;
+        return (rows, new HydrationTimings(topChampMs, statsMs, ranksMs, buildsContinuationMs, positionsMs, dedicationMs));
     }
 
     // Runs one hydration fetch on its own short-lived context: the page's
@@ -325,6 +335,15 @@ public sealed class TruemainsLeaderboardQueryService(
         PageSize = paging.PageSize,
         Total = 0,
     };
+
+    /// <summary>Per-fetch latency of the page hydration, for the cache-miss log line.</summary>
+    private sealed record HydrationTimings(
+        double TopChampMs,
+        double StatsMs,
+        double RanksMs,
+        double BuildsContinuationMs,
+        double PositionsMs,
+        double DedicationMs);
 
     private sealed record ResponseShape(
         LeaderboardFilter Filter,
