@@ -170,9 +170,10 @@ function readKit(value: unknown): Kit | null {
 }
 
 /**
- * A store read leniently — the browser's copy in development, or anything the
- * shell answers: a kit that does not read is dropped, not the store, and an
- * active entry naming no kit of its champion is forgotten.
+ * A store read leniently, as the shell reads its file (`Kit::sanitized`) — for
+ * the dev shell's copy in the browser's storage, which the real shell never
+ * sees: a kit that does not read is dropped, not the store, and an active
+ * entry naming no kit of its champion is forgotten.
  */
 export function readStore(value: unknown): KitStore {
   const raw = value as Partial<KitStore> | null
