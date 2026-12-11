@@ -9,8 +9,8 @@ use lcu::runes::OWNED_PAGE_PREFIX;
 use lcu::{Error, RunePageDraft};
 use serde::{Deserialize, Serialize};
 
+use crate::client::SharedClient;
 use crate::contract::Refused;
-use crate::record::SharedClient;
 
 /// Why the import wrote nothing, told to the player by the frontend.
 #[derive(Debug, Serialize, specta::Type)]
@@ -78,11 +78,7 @@ pub async fn import_runes(
     let draft = page
         .draft(&champion)
         .ok_or(Refused::from("this rune page is incomplete"))?;
-    let client = client
-        .read()
-        .expect("client lock poisoned")
-        .clone()
-        .ok_or(Refused::from("the League client is not running"))?;
+    let client = client.attached()?;
 
     match client.import_rune_page(&draft).await {
         Ok(_) => Ok(()),

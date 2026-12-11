@@ -45,9 +45,9 @@ use shell_state::overlay::{
 use shell_state::scoreboard::HudSettings;
 use tauri::{AppHandle, Manager, State};
 
+use crate::client::SharedClient;
 use crate::contract::CommandError;
 use crate::game::SharedGame;
-use crate::record::SharedClient;
 use crate::recording::SharedRecorder;
 
 /// A panel's window, and the route its webview loads.
@@ -405,8 +405,7 @@ pub fn follow(app: &AppHandle, running: bool) {
 /// client, or with an answer this build cannot read, the last read stays —
 /// Riot's defaults before any.
 async fn read_hud(overlay: &Overlay, client: &SharedClient) {
-    let client = client.read().expect("client lock poisoned").clone();
-    let Some(client) = client else {
+    let Some(client) = client.current() else {
         return;
     };
     match client.game_settings().await {
@@ -488,8 +487,7 @@ pub async fn overlay_read_binds(
     client: State<'_, SharedClient>,
 ) -> Result<OverlayView, CommandError> {
     read_hud(&overlay, &client).await;
-    let client = client.read().expect("client lock poisoned").clone();
-    if let Some(client) = client {
+    if let Some(client) = client.current() {
         match client.input_settings().await {
             Ok(body) => match GameBinds::from_input_settings(&body) {
                 Some(binds) => *overlay.binds.lock().expect("overlay binds poisoned") = binds,

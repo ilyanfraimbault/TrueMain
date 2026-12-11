@@ -29,7 +29,7 @@ use super::{
     cut, emit_library, emit_recap, emit_status, Activity, Availability, SharedRecorder,
     SharedSession,
 };
-use crate::record::SharedClient;
+use crate::client::SharedClient;
 
 /// The capture can fail to start on the loading screen: it is tried again
 /// while the game runs rather than giving up on the game.
@@ -122,12 +122,7 @@ async fn record_game(
     }
     // A tape or the simulator stands in for the client's events but not its
     // API — and there is no game window to capture behind them.
-    let client = app
-        .state::<SharedClient>()
-        .read()
-        .expect("client lock poisoned")
-        .clone();
-    let Some(client) = client else {
+    let Some(client) = app.state::<SharedClient>().current() else {
         return Ok(Done::Running);
     };
     let game = game_info(&client).await.ok_or("the client named no game")?;

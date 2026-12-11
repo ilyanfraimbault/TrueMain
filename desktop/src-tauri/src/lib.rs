@@ -8,6 +8,7 @@
 mod api;
 mod champselect;
 mod channels;
+mod client;
 mod contract;
 mod game;
 mod itemsets;
@@ -32,9 +33,10 @@ use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 use api::{ApiClient, ReplacedReads, SharedReads};
+use client::SharedClient;
 use contract::CommandError;
 use game::SharedGame;
-use record::{GameCache, SharedClient};
+use record::GameCache;
 use shell_state::{AppState, AppView};
 use supervisor::SharedState;
 
