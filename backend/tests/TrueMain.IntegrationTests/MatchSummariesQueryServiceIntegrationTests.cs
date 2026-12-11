@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.Services;
 using TrueMain.Services.Truemains.Identity;
 using TrueMain.Services.Truemains.Leaderboard;
 using TrueMain.Services.Truemains.Matches;
@@ -40,7 +41,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
 
         await using var db = _fixture.CreateDbContext();
         var response = await CreateService(db).GetAsync(
-            NameTag, page: 3, pageSize: 20, position: null, championId: null, CancellationToken.None);
+            NameTag, new PageRequest(3, 20), position: null, championId: null, CancellationToken.None);
 
         response.Should().NotBeNull();
         response!.Total.Should().Be(0);
@@ -55,7 +56,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
 
         await using var db = _fixture.CreateDbContext();
         var response = await CreateService(db).GetAsync(
-            NameTag, page: 3, pageSize: 20, position: null, championId: null, CancellationToken.None);
+            NameTag, new PageRequest(3, 20), position: null, championId: null, CancellationToken.None);
 
         response.Should().NotBeNull();
         response!.Total.Should().Be(1);
@@ -77,7 +78,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         {
             await using var db = _fixture.CreateDbContext();
             var response = await CreateService(db).GetAsync(
-                NameTag, page, pageSize: 1, position: null, championId: null, CancellationToken.None);
+                NameTag, new PageRequest(page, 1), position: null, championId: null, CancellationToken.None);
             seen.AddRange(response!.Matches.Select(m => m.MatchId));
         }
 
@@ -105,12 +106,12 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         }
 
         var seen = new List<(string MatchId, bool IsTruncated)>();
-        int? total = null;
+        long? total = null;
         for (var page = 1; page <= 2; page++)
         {
             await using var db = _fixture.CreateDbContext();
             var response = await CreateService(db).GetAsync(
-                NameTag, page, pageSize: 3, position: null, championId: null, CancellationToken.None);
+                NameTag, new PageRequest(page, 3), position: null, championId: null, CancellationToken.None);
             total = response!.Total;
             seen.AddRange(response.Matches.Select(m => (m.MatchId, m.IsTruncated)));
         }
@@ -120,7 +121,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
 
         await using var filterDb = _fixture.CreateDbContext();
         var filtered = await CreateService(filterDb).GetAsync(
-            NameTag, 1, pageSize: 20, position: null, championId: 103, CancellationToken.None);
+            NameTag, new PageRequest(1, 20), position: null, championId: 103, CancellationToken.None);
         filtered!.Matches.Select(m => m.MatchId).Should().Equal("OLD_2");
     }
 

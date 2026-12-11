@@ -9,11 +9,6 @@ using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.Services.Ops.Stats;
 
-public interface IAggregationStatsQueryService
-{
-    Task<AggregationsReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// The admin Aggregation panel (#2303). Every Postgres figure is a catalog lookup or an index
 /// probe, never a pass over a fold table:
@@ -32,7 +27,7 @@ public sealed class AggregationStatsQueryService(
     TrueMainDbContext db,
     IProcessRunStore processRunStore,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
-    TimeProvider timeProvider) : IAggregationStatsQueryService
+    TimeProvider timeProvider)
 {
     private static readonly string[] ProcessNames =
     [

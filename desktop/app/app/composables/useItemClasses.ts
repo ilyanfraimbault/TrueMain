@@ -1,9 +1,6 @@
+import type { ItemClassesResponse } from '#shared/contract/api'
 import type { ItemClassMap } from '~/utils/kit-items'
-
-interface ItemClassesResponse {
-  patch: string
-  items: { itemId: number, classes: string[] }[]
-}
+import { useKeyedRead } from '~/composables/useKeyedRead'
 
 /**
  * The in-game shop's class of every item (Fighter, Marksman, …), read from the
@@ -13,22 +10,18 @@ interface ItemClassesResponse {
  */
 export function useItemClasses() {
   const { patch } = useChampionStatics()
-  const classes = useState<ItemClassMap>('item-classes', () => ({}))
-  const loadedFor = useState<string>('item-classes-patch', () => '')
+  const reads = useKeyedRead<ItemClassMap>('item-classes')
 
-  async function load(version: string) {
-    if (!version || loadedFor.value === version) return
-    loadedFor.value = version
-    try {
-      const answer = await apiGet<ItemClassesResponse>('/items/classes', { patch: version }, { background: true })
-      classes.value = Object.fromEntries(answer.items.map(item => [item.itemId, item.classes]))
+  watch(patch, (version) => {
+    if (version) {
+      void reads.load(version, async () => {
+        const answer = await apiGet<ItemClassesResponse>('/items/classes', { patch: version }, { background: true })
+        return Object.fromEntries(answer.items.map(item => [item.itemId, item.classes]))
+      })
     }
-    catch {
-      loadedFor.value = ''
-    }
-  }
+  }, { immediate: true })
 
-  watch(patch, load, { immediate: true })
+  const classes = computed<ItemClassMap>(() => reads.answerOf(patch.value) ?? {})
 
   return { classes }
 }

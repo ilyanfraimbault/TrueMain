@@ -1,5 +1,6 @@
 using Core.Lol.Identifiers;
 using Microsoft.AspNetCore.Mvc;
+using TrueMain.Http;
 using TrueMain.ReadModels.Ladder;
 using TrueMain.Services.Ladder;
 
@@ -8,7 +9,7 @@ namespace TrueMain.Controllers.Ladder;
 [ApiController]
 [Route("ladder")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-public sealed class LadderController(IApexCutoffsQueryService apexCutoffsQueryService) : ControllerBase
+public sealed class LadderController(ApexCutoffsQueryService apexCutoffsQueryService) : ControllerBase
 {
     /// <summary>
     /// The region's Grandmaster and Challenger thresholds, one entry per measured UTC day
@@ -20,7 +21,7 @@ public sealed class LadderController(IApexCutoffsQueryService apexCutoffsQuerySe
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("{platformId}/apex-cutoffs")]
     [ProducesResponseType(typeof(ApexCutoffsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ApexCutoffsReadModel>> GetApexCutoffsAsync(
         string platformId,
         [FromQuery] int? days,
@@ -28,14 +29,9 @@ public sealed class LadderController(IApexCutoffsQueryService apexCutoffsQuerySe
     {
         if (!PlatformId.TryParse(platformId, out var platform))
         {
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Invalid platform",
-                Detail = $"Unknown platform id '{platformId}'.",
-                Status = StatusCodes.Status400BadRequest,
-            });
+            return ValidationProblem(PlatformParameter.InvalidMessage(nameof(platformId), platformId));
         }
 
-        return Ok(await apexCutoffsQueryService.GetAsync(platform, days ?? 0, ct));
+        return Ok(await apexCutoffsQueryService.GetAsync(platform, days, ct));
     }
 }

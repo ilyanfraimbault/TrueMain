@@ -3,7 +3,32 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Directory;
 
-public interface IChampionTierListQueryService
+/// <summary>
+/// Shapes the champion meta / tier-list. It owns no SQL of its own, and no
+/// tiering of its own either: the winRate / pickRate / games per
+/// <c>(champion, position)</c> <b>and</b> the row's <c>Tier</c> / <c>TierScore</c>
+/// all come from <see cref="IChampionSummariesQueryService"/>, which reads the
+/// real <c>champion_aggregate_scopes</c> rows and already applies the sample
+/// floor, the dominant-lane filter, the active-patch resolution, the caching
+/// and — since the tier became lane-relative — the per-position call to
+/// <see cref="ChampionTierCalculator"/>.
+///
+/// <para>
+/// This service therefore only <b>reshapes</b>: it filters to the requested
+/// position and groups the rows into S/A/B/C/D buckets. It deliberately does
+/// not re-run the calculator. Re-tiering the same rows with the same options,
+/// grouped the same way per position, is a no-op by construction — the
+/// position filter only ever drops whole lanes, never rows inside a lane it
+/// keeps, so every kept lane's peer set is identical either way. Recomputing
+/// was a second implementation of an invariant the calculator's own doc
+/// already states (a row's <c>TierScore</c> matches between
+/// <c>GET /champions</c> and <c>GET /champions/tierlist</c>), and the only way
+/// the two endpoints could ever disagree.
+/// </para>
+/// </summary>
+public sealed class ChampionTierListQueryService(
+    IChampionSummariesQueryService summariesQueryService,
+    IChampionReadCache cache)
 {
     /// <summary>
     /// Builds the champion meta / tier-list for a single patch
@@ -31,41 +56,6 @@ public interface IChampionTierListQueryService
     /// query the tier list is derived from, so a tier and the directory row it
     /// came from always describe the same games.
     /// </param>
-    Task<ChampionTierListReadModel> GetTierListAsync(
-        string? patch,
-        string? position,
-        string? eloBracket,
-        bool truemainsOnly,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Shapes the champion meta / tier-list. It owns no SQL of its own, and no
-/// tiering of its own either: the winRate / pickRate / games per
-/// <c>(champion, position)</c> <b>and</b> the row's <c>Tier</c> / <c>TierScore</c>
-/// all come from <see cref="IChampionSummariesQueryService"/>, which reads the
-/// real <c>champion_aggregate_scopes</c> rows and already applies the sample
-/// floor, the dominant-lane filter, the active-patch resolution, the caching
-/// and — since the tier became lane-relative — the per-position call to
-/// <see cref="ChampionTierCalculator"/>.
-///
-/// <para>
-/// This service therefore only <b>reshapes</b>: it filters to the requested
-/// position and groups the rows into S/A/B/C/D buckets. It deliberately does
-/// not re-run the calculator. Re-tiering the same rows with the same options,
-/// grouped the same way per position, is a no-op by construction — the
-/// position filter only ever drops whole lanes, never rows inside a lane it
-/// keeps, so every kept lane's peer set is identical either way. Recomputing
-/// was a second implementation of an invariant the calculator's own doc
-/// already states (a row's <c>TierScore</c> matches between
-/// <c>GET /champions</c> and <c>GET /champions/tierlist</c>), and the only way
-/// the two endpoints could ever disagree.
-/// </para>
-/// </summary>
-public sealed class ChampionTierListQueryService(
-    IChampionSummariesQueryService summariesQueryService,
-    IChampionReadCache cache) : IChampionTierListQueryService
-{
     public Task<ChampionTierListReadModel> GetTierListAsync(
         string? patch,
         string? position,

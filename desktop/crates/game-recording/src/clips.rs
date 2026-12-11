@@ -13,6 +13,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use shell_state::files::write_json_atomic;
 
 use crate::auto_clips::AutoClipKind;
 use crate::moments::Moment;
@@ -229,10 +230,7 @@ impl ClipDir {
     }
 
     pub fn write_meta(&self, meta: &ClipMeta) -> io::Result<()> {
-        let body = serde_json::to_string_pretty(meta).map_err(io::Error::other)?;
-        let temporary = self.path.join(CLIP_METADATA_TEMPORARY);
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, self.path.join(CLIP_METADATA_FILE))
+        write_json_atomic(&self.path.join(CLIP_METADATA_FILE), meta)
     }
 
     pub fn size_bytes(&self) -> u64 {

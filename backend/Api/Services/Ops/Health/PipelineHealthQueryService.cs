@@ -13,11 +13,6 @@ using TrueMain.Services.Ops.Database;
 
 namespace TrueMain.Services.Ops.Health;
 
-public interface IPipelineHealthQueryService
-{
-    Task<PipelineHealthReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// The operator cockpit's one call (#1031). Measures what only it measures — raw-data
 /// freshness per platform and the two pipeline gaps — and <em>composes</em> the signals that
@@ -34,15 +29,15 @@ public interface IPipelineHealthQueryService
 public sealed class PipelineHealthQueryService(
     TrueMainDbContext db,
     IProcessRunStore processRunStore,
-    IDataQualityDetectorsQueryService dataQualityDetectors,
-    IDbStorageHistoryQueryService storageHistory,
-    IRegionBalanceQueryService regionBalance,
+    DataQualityDetectorsQueryService dataQualityDetectors,
+    DbStorageHistoryQueryService storageHistory,
+    RegionBalanceQueryService regionBalance,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     IOptions<PipelineHealthOptions> pipelineHealthOptions,
     IOptions<StorageHistoryOptions> storageHistoryOptions,
     TimeProvider timeProvider,
     IHostEnvironment environment,
-    Measurements<PipelineHealthQueryService> measurements) : IPipelineHealthQueryService
+    Measurements<PipelineHealthQueryService> measurements)
 {
     private static readonly string[] ProcessNames =
     [

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.Caching.Memory;
 using TrueMain.ReadModels.Champions;
+using TrueMain.Services;
 using TrueMain.Services.Champions.Builds;
 using TrueMain.Services.Champions.Composition;
 using TrueMain.Services.Champions.Directory;
@@ -138,7 +139,7 @@ public sealed class CompositionRecommendationQueryServiceTests
         };
 
         await service.GetAsync(criteria, CancellationToken.None);
-        var games = await service.GetGamesAsync(criteria, page: 1, pageSize: 0, CancellationToken.None);
+        var games = await service.GetGamesAsync(criteria, new PageRequest(1, 0), CancellationToken.None);
 
         matchQuery.Calls.Should().Be(1, "opening the drawer must not re-scan match_participants");
         buildQuery.Calls.Should().Be(1, "the listing needs the selection, not the aggregation");
@@ -158,7 +159,7 @@ public sealed class CompositionRecommendationQueryServiceTests
 
         var criteria = new CompositionSearchCriteria { ChampionId = 157, Position = "MIDDLE" };
 
-        var second = await service.GetGamesAsync(criteria, page: 2, pageSize: 2, CancellationToken.None);
+        var second = await service.GetGamesAsync(criteria, new PageRequest(2, 2), CancellationToken.None);
 
         second.Page.Should().Be(2);
         second.PageSize.Should().Be(2);
@@ -178,8 +179,7 @@ public sealed class CompositionRecommendationQueryServiceTests
 
         var games = await service.GetGamesAsync(
             new CompositionSearchCriteria { ChampionId = 157, Position = "MIDDLE" },
-            page: 0,
-            pageSize: 500,
+            new PageRequest(0, 500),
             CancellationToken.None);
 
         games.Page.Should().Be(1, "a non-positive page clamps to the first one");

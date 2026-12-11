@@ -47,7 +47,7 @@ use tauri::{AppHandle, Manager};
 use tokio::sync::Semaphore;
 use tokio::task::{Id, JoinSet};
 
-use crate::record::SharedClient;
+use crate::client::SharedClient;
 
 mod view;
 
@@ -96,12 +96,7 @@ pub fn follow(app: &AppHandle, state: &AppState) {
     if task.is_some() || !state.phase.is_game_api_up() {
         return;
     }
-    let client = app
-        .state::<SharedClient>()
-        .read()
-        .expect("client lock poisoned")
-        .clone();
-    let Some(client) = client else {
+    let Some(client) = app.state::<SharedClient>().current() else {
         return;
     };
     publish(app, &loading, |view| *view = LoadingView::reading());

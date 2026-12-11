@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using NSubstitute;
 using TrueMain.ReadModels.Champions;
+using TrueMain.Services;
 using TrueMain.Services.Champions.Directory;
 
 namespace TrueMain.UnitTests;
@@ -194,8 +195,7 @@ public sealed class ChampionDirectoryQueryServiceTests
             ChampionId: championId,
             Sort: ChampionDirectorySort.PickRate,
             Descending: true,
-            Page: page,
-            PageSize: pageSize);
+            Paging: new PageRequest(page, pageSize).Normalize(50, 100));
 
     private static ChampionDirectoryQueryService ServiceReturning(params ChampionSummaryReadModel[] rows)
     {

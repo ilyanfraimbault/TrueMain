@@ -3,16 +3,9 @@ using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.Health;
-using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Homonyms;
 
 namespace TrueMain.Services.Ops.Navigation;
-
-public interface INavSummaryQueryService
-{
-    /// <summary>The sidebar's counts and health verdict (#2294).</summary>
-    Task<NavSummaryReadModel> GetAsync(CancellationToken ct);
-}
 
 /// <summary>
 /// The admin sidebar's badges (#2294). Every open admin tab asks once a minute, so both halves
@@ -34,9 +27,9 @@ public interface INavSummaryQueryService
 /// </summary>
 public sealed class NavSummaryQueryService(
     TrueMainDbContext db,
-    IPersonaHomonymQueryService homonyms,
+    PersonaHomonymQueryService homonyms,
     IMemoryCache cache,
-    TimeProvider? clock = null) : INavSummaryQueryService
+    TimeProvider clock)
 {
     internal const string CountsCacheKey = "ops:nav-summary:counts";
 
@@ -48,12 +41,11 @@ public sealed class NavSummaryQueryService(
     /// </summary>
     internal static readonly TimeSpan HealthMaxAge = CockpitCacheRefresher.IdleWindow;
 
-    private TimeProvider Clock => clock ?? TimeProvider.System;
-
+    /// <summary>The sidebar's counts and health verdict (#2294).</summary>
     public async Task<NavSummaryReadModel> GetAsync(CancellationToken ct)
     {
         var counts = await GetCountsAsync(ct);
-        var health = CurrentHealth(CachedPipelineHealthQueryService.Payload.PeekValue(cache), Clock.GetUtcNow().UtcDateTime);
+        var health = CurrentHealth(CockpitPayloads.PipelineHealth.PeekValue(cache), clock.GetUtcNow().UtcDateTime);
 
         return new NavSummaryReadModel
         {
@@ -79,7 +71,7 @@ public sealed class NavSummaryQueryService(
                     .AsNoTracking()
                     .LongCountAsync(c => c.Status == PersonaConflictStatus.Open, token);
                 var homonymGroups = await homonyms.CountPendingAsync(token);
-                return new Counts(openConflicts, homonymGroups, Clock.GetUtcNow().UtcDateTime);
+                return new Counts(openConflicts, homonymGroups, clock.GetUtcNow().UtcDateTime);
             },
             ct);
 

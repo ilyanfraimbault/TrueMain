@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
-using TrueMain.Services.Personas;
+using TrueMain.Services;
+using TrueMain.Services.Personas.Homonyms;
+using TrueMain.Services.Personas.Merging;
 
 namespace TrueMain.Controllers.Ops;
 
@@ -12,8 +15,8 @@ namespace TrueMain.Controllers.Ops;
 /// </summary>
 public sealed class OpsPersonaHomonymsController(
     IPersonaAutoMergeService autoMergeService,
-    IPersonaHomonymQueryService homonymQueryService,
-    IPersonaHomonymService homonymService) : OpsControllerBase
+    PersonaHomonymQueryService homonymQueryService,
+    PersonaHomonymService homonymService) : OpsControllerBase
 {
     /// <summary>
     /// Settles as merges the open conflicts whose two known players have the same name, into the
@@ -21,7 +24,6 @@ public sealed class OpsPersonaHomonymsController(
     /// </summary>
     [HttpPost("personas/conflicts/auto-merge")]
     [ProducesResponseType(typeof(PersonaAutoMergeResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PersonaAutoMergeResponse>> AutoMergeAsync(CancellationToken ct = default) =>
         Ok(await autoMergeService.MergeHomonymConflictsAsync(ct));
 
@@ -32,39 +34,28 @@ public sealed class OpsPersonaHomonymsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("personas/homonyms")]
     [ProducesResponseType(typeof(PersonaHomonymsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PersonaHomonymsReadModel>> GetHomonymsAsync(
         [FromQuery] string? search,
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
         CancellationToken ct = default) =>
-        Ok(await homonymQueryService.GetPageAsync(search, page, pageSize, ct));
+        Ok(await homonymQueryService.GetPageAsync(search, new PageRequest(page, pageSize), ct));
 
     /// <summary>Merges known players into the one kept: their slugs redirect to it. 409 when one is no longer live.</summary>
     [HttpPost("personas/homonyms/merge")]
     [ProducesResponseType(typeof(PersonaHomonymMergeResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaHomonymMergeResponse>> MergeAsync(
         [FromBody] PersonaHomonymMergeRequest request, CancellationToken ct = default) =>
-        Answer(await homonymService.MergeAsync(request, ct));
+        (await homonymService.MergeAsync(request, ct)).ToActionResult(this);
 
     /// <summary>Marks known players as different people: their group leaves the queue. 409 when one is no longer live.</summary>
     [HttpPost("personas/homonyms/distinct")]
     [ProducesResponseType(typeof(PersonaHomonymDistinctResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaHomonymDistinctResponse>> MarkDistinctAsync(
         [FromBody] PersonaHomonymDistinctRequest request, CancellationToken ct = default) =>
-        Answer(await homonymService.MarkDistinctAsync(request, ct));
-
-    private ActionResult<T> Answer<T>(PersonaHomonymOutcome<T> outcome)
-        where T : class => outcome.Result switch
-        {
-            PersonaEditResult.Ok => Ok(outcome.Response),
-            PersonaEditResult.Invalid => ValidationProblem(outcome.Error),
-            _ => Problem(outcome.Error, statusCode: StatusCodes.Status409Conflict),
-        };
+        (await homonymService.MarkDistinctAsync(request, ct)).ToActionResult(this);
 }

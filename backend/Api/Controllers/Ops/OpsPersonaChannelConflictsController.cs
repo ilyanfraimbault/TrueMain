@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Personas;
+using TrueMain.Services;
+using TrueMain.Services.Personas.Conflicts;
 
 namespace TrueMain.Controllers.Ops;
 
@@ -8,7 +9,7 @@ namespace TrueMain.Controllers.Ops;
 /// Known players listing the same social channel (#2286): the conflicts no account reveals. Settled
 /// with the homonyms actions — merge, or mark as different people — which make them leave the list.
 /// </summary>
-public sealed class OpsPersonaChannelConflictsController(IPersonaChannelConflictQueryService queryService)
+public sealed class OpsPersonaChannelConflictsController(PersonaChannelConflictQueryService queryService)
     : OpsControllerBase
 {
     /// <summary>Open channel conflicts, the most channels in common first, paged.</summary>
@@ -18,11 +19,10 @@ public sealed class OpsPersonaChannelConflictsController(IPersonaChannelConflict
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("personas/channel-conflicts")]
     [ProducesResponseType(typeof(PersonaChannelConflictsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PersonaChannelConflictsReadModel>> GetAsync(
         [FromQuery] string? search,
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
         CancellationToken ct = default) =>
-        Ok(await queryService.GetPageAsync(search, page, pageSize, ct));
+        Ok(await queryService.GetPageAsync(search, new PageRequest(page, pageSize), ct));
 }

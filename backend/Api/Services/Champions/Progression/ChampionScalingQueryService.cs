@@ -9,11 +9,6 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Progression;
 
-public interface IChampionScalingQueryService
-{
-    Task<ChampionScalingResponse> GetAsync(ChampionScope scope, CancellationToken ct);
-}
-
 /// <summary>
 /// Win rate bucketed by game duration for a champion at a position, plus a single
 /// scaling index (win rate of the longest qualifying bucket minus the shortest).
@@ -28,7 +23,6 @@ public sealed class ChampionScalingQueryService(
     TrueMainDbContext db,
     IOptions<ChampionsListOptions> championsOptions,
     IChampionReadCache cache)
-    : IChampionScalingQueryService
 {
     private static readonly string[] BucketLabels = ["<20m", "20-25m", "25-30m", "30-35m", "35m+"];
 

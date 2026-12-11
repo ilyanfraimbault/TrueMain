@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
-using TrueMain.Services.Personas;
+using TrueMain.Services;
+using TrueMain.Services.Personas.Editing;
 
 namespace TrueMain.Controllers.Ops;
 
@@ -14,8 +15,8 @@ namespace TrueMain.Controllers.Ops;
 /// <c>POST /ops/personas/batch</c> and is audited.
 /// </summary>
 public sealed class OpsPersonaEditsController(
-    IPersonaAdminQueryService queryService,
-    IPersonaEditService editService,
+    PersonaAdminQueryService queryService,
+    PersonaEditService editService,
     IPersonaRemovalService removalService) : OpsControllerBase
 {
     /// <summary>Known players, most recently updated first, paged.</summary>
@@ -27,8 +28,7 @@ public sealed class OpsPersonaEditsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("personas")]
     [ProducesResponseType(typeof(PersonasPageReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PersonasPageReadModel>> GetPersonasAsync(
         [FromQuery] string? view,
         [FromQuery] string? source,
@@ -48,13 +48,12 @@ public sealed class OpsPersonaEditsController(
         }
 
         var filter = new PersonaListFilter(viewFilter ?? PersonaListView.All, sourceFilter, search);
-        return Ok(await queryService.GetPageAsync(filter, page, pageSize, ct));
+        return Ok(await queryService.GetPageAsync(filter, new PageRequest(page, pageSize), ct));
     }
 
     /// <summary>One known player in full: accounts and links with their source, exclusions, open conflicts.</summary>
     [HttpGet("personas/{id:guid}")]
     [ProducesResponseType(typeof(PersonaAdminDetailReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PersonaAdminDetailReadModel>> GetPersonaAsync(Guid id, CancellationToken ct = default)
     {
@@ -68,28 +67,24 @@ public sealed class OpsPersonaEditsController(
     /// </summary>
     [HttpPost("personas")]
     [ProducesResponseType(typeof(PersonaEditedResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaEditedResponse>> CreateAsync(
         [FromBody] PersonaCreateRequest request, CancellationToken ct = default)
     {
         var outcome = await editService.CreateAsync(request, ct);
-        return outcome.Result == PersonaEditResult.Ok
-            ? StatusCode(StatusCodes.Status201Created, outcome.Edited)
-            : Answer(outcome);
+        return outcome.ToActionResult(this, edited => StatusCode(StatusCodes.Status201Created, edited));
     }
 
     /// <summary>Renames a known player; the sources no longer overwrite the name.</summary>
     [HttpPatch("personas/{id:guid}")]
     [ProducesResponseType(typeof(PersonaEditedResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaEditedResponse>> RenameAsync(
         Guid id, [FromBody] PersonaRenameRequest request, CancellationToken ct = default) =>
-        Answer(await editService.RenameAsync(id, request, ct));
+        (await editService.RenameAsync(id, request, ct)).ToActionResult(this);
 
     /// <summary>
     /// Removes a known player: no page, and the scrapers cannot recreate it. <paramref name="takedown"/>
@@ -97,33 +92,30 @@ public sealed class OpsPersonaEditsController(
     /// </summary>
     [HttpDelete("personas/{id:guid}")]
     [ProducesResponseType(typeof(PersonaEditedResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaEditedResponse>> RemoveAsync(
         Guid id, [FromQuery] bool takedown = false, CancellationToken ct = default) =>
-        Answer(await removalService.RemoveAsync(id, takedown, ct));
+        (await removalService.RemoveAsync(id, takedown, ct)).ToActionResult(this);
 
     /// <summary>Adds a link by hand (source <c>manual</c>). 409 when the persona already lists it.</summary>
     [HttpPost("personas/{id:guid}/links")]
     [ProducesResponseType(typeof(PersonaEditedResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaEditedResponse>> AddLinkAsync(
         Guid id, [FromBody] PersonaLinkEntry request, CancellationToken ct = default) =>
-        Answer(await editService.AddLinkAsync(id, request, ct));
+        (await editService.AddLinkAsync(id, request, ct)).ToActionResult(this);
 
     /// <summary>Removes a link; the sources can no longer add it back.</summary>
     [HttpDelete("personas/{id:guid}/links/{linkId:guid}")]
     [ProducesResponseType(typeof(PersonaEditedResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaEditedResponse>> RemoveLinkAsync(
         Guid id, Guid linkId, CancellationToken ct = default) =>
-        Answer(await editService.RemoveLinkAsync(id, linkId, ct));
+        (await editService.RemoveLinkAsync(id, linkId, ct)).ToActionResult(this);
 
     /// <summary>
     /// Adds an account by hand, answered with its intake status (<c>linked</c>, <c>seeded</c>,
@@ -131,28 +123,18 @@ public sealed class OpsPersonaEditsController(
     /// </summary>
     [HttpPost("personas/{id:guid}/accounts")]
     [ProducesResponseType(typeof(PersonaEditedResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaEditedResponse>> AddAccountAsync(
         Guid id, [FromBody] PersonaAccountEntry request, CancellationToken ct = default) =>
-        Answer(await editService.AddAccountAsync(id, request, ct));
+        (await editService.AddAccountAsync(id, request, ct)).ToActionResult(this);
 
     /// <summary>Unlinks an account; the persona's sources can no longer link it back.</summary>
     [HttpDelete("personas/{id:guid}/accounts/{accountId:guid}")]
     [ProducesResponseType(typeof(PersonaEditedResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaEditedResponse>> UnlinkAccountAsync(
         Guid id, Guid accountId, CancellationToken ct = default) =>
-        Answer(await editService.UnlinkAccountAsync(id, accountId, ct));
-
-    private ActionResult<PersonaEditedResponse> Answer(PersonaEditOutcome outcome) => outcome.Result switch
-    {
-        PersonaEditResult.Ok => Ok(outcome.Edited),
-        PersonaEditResult.Invalid => ValidationProblem(outcome.Error),
-        PersonaEditResult.Conflict => Problem(outcome.Error, statusCode: StatusCodes.Status409Conflict),
-        _ => NotFound(),
-    };
+        (await editService.UnlinkAccountAsync(id, accountId, ct)).ToActionResult(this);
 }

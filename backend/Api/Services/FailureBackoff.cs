@@ -29,9 +29,8 @@ internal static class FailureBackoff
         string key,
         TimeSpan backoff,
         Func<Task<T>> compute,
-        TimeProvider? clock = null)
+        TimeProvider clock)
     {
-        clock ??= TimeProvider.System;
         var failureKey = $"{key}:failed";
         if (cache.TryGetValue(failureKey, out RecordedFailure? recorded) && recorded is not null)
         {

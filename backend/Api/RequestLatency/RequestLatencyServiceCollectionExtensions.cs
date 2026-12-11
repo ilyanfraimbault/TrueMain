@@ -13,7 +13,7 @@ public static class RequestLatencyServiceCollectionExtensions
     {
         services.AddSingleton<RequestLatencyAccumulator>();
         services.AddHostedService<RequestLatencyFlusher>();
-        services.AddScoped<IRequestLatencyQueryService, RequestLatencyQueryService>();
+        services.AddScoped<RequestLatencyQueryService>();
         return services;
     }
 

@@ -175,6 +175,36 @@ describe('the recordings library', () => {
   })
 })
 
+describe('the recordings\' failures', () => {
+  it('say in a toast what could not be done, the shell\'s words beneath', async () => {
+    ipc.invoke.mockImplementation(async (name: string) => {
+      if (name === 'recording_library') return { games: [], clips: [], usedBytes: 0, budgetBytes: 1, folder: '/r' }
+      if (name === 'recording_settings') return { settings: { quality: 'high' } }
+      if (name === 'clip_delete' && ipc.invoke.mock.calls.filter(([called]) => called === 'clip_delete').length === 1) return null
+      throw 'denied'
+    })
+    vi.stubGlobal('onMounted', () => {})
+    const { useRecordings } = await import('~/composables/useRecordings')
+    const recordings = useRecordings()
+
+    const clip = (id: string) => ({ kind: 'clip' as const, id })
+    expect(await recordings.deleteItems([clip('a'), clip('b')])).toEqual([clip('b')])
+    await recordings.pinItems([clip('c')], true)
+    await recordings.reveal('/r/a.mp4')
+    await recordings.saveSettings({ quality: 'low' } as never)
+    await recordings.requestPermission()
+
+    expect(toasts.map(toast => [toast.title, toast.description])).toEqual([
+      ['1 of 2 could not be deleted', 'denied'],
+      ['Nothing could be updated', 'denied'],
+      ['The file could not be shown', 'denied'],
+      ['The settings could not be saved', 'denied'],
+      ['Screen Recording could not be requested', 'denied'],
+    ])
+    expect(recordings.settings.value).toEqual({ settings: { quality: 'high' } })
+  })
+})
+
 describe('the live game', () => {
   it('reads the game after listening, and applies the updates in order', async () => {
     const game = { revision: 1, gameTime: 60, players: [] }
@@ -225,7 +255,7 @@ describe('the rune import', () => {
 describe('the app state', () => {
   it('follows the shell from mount', async () => {
     ipc.invoke.mockResolvedValue({ connected: true, phase: 'Lobby', riotId: 'A#B', profileIconId: 1, summonerLevel: 30, championPool: [], draft: null })
-    // `useLcuState` is where `insideTauri` lives: it reads the shell's own marker.
+    // The shell's own marker (`insideTauri`, `utils/shell.ts`).
     Object.assign(window, { __TAURI_INTERNALS__: {} })
     const { useLcuState } = await import('~/composables/useLcuState')
     const lcu = useLcuState()

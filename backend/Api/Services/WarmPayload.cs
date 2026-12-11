@@ -26,7 +26,7 @@ namespace TrueMain.Services;
 /// <para>
 /// The state lives in the shared <see cref="IMemoryCache"/> (one sized entry, see
 /// <see cref="ApiCache"/>), not in this object, so an instance is a stateless descriptor that
-/// can be a static of the decorator owning it.
+/// can be a static (see <c>CockpitPayloads</c>).
 /// </para>
 /// </summary>
 internal sealed class WarmPayload<T>(string key, TimeSpan ttl, TimeSpan failureBackoff) : IWarmPayload
