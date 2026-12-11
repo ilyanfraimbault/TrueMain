@@ -58,7 +58,7 @@ public sealed class ChampionItemContextQueryService(
         var position = scope.RequiredPosition;
         var response = await cache.GetOrComputeAsync(
             $"champions:item-context:{scope.CacheToken()}",
-            token => ComputeAsync(championId, position, scope.Patch, token),
+            token => ComputeAsync(scope, token),
             ct);
 
         if (response.Patch is null || response.Items.Count == 0)
@@ -80,13 +80,11 @@ public sealed class ChampionItemContextQueryService(
         };
     }
 
-    private async Task<ChampionItemContextResponse> ComputeAsync(
-        int championId,
-        string position,
-        string? patch,
-        CancellationToken ct)
+    private async Task<ChampionItemContextResponse> ComputeAsync(ChampionScope scope, CancellationToken ct)
     {
-        var normalizedPatch = PatchFilter.Normalize(patch);
+        var championId = scope.ChampionId;
+        var position = scope.RequiredPosition;
+        var normalizedPatch = scope.Patch;
 
         var scoped = db.ChampionItemContextVerdicts
             .AsNoTracking()

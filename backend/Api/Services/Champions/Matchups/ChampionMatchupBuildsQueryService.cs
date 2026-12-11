@@ -73,32 +73,23 @@ public sealed class ChampionMatchupBuildsQueryService(
     public Task<ChampionResponse?> GetAsync(LaneMatchupScope matchup, CancellationToken ct)
         => cache.GetOrComputeAsync(
             $"champions:matchup-builds:{matchup.CacheToken()}",
-            token => ComputeAsync(
-                matchup.Champion.ChampionId,
-                matchup.OpponentChampionId,
-                matchup.Champion.Patch,
-                matchup.Lane,
-                matchup.Champion.EloBracket,
-                token),
+            token => ComputeAsync(matchup, token),
             ct);
 
-    private async Task<ChampionResponse?> ComputeAsync(
-        int championId,
-        int opponentChampionId,
-        string? patch,
-        string position,
-        string? eloBracket,
-        CancellationToken ct)
+    private async Task<ChampionResponse?> ComputeAsync(LaneMatchupScope matchup, CancellationToken ct)
     {
+        var championId = matchup.Champion.ChampionId;
+        var opponentChampionId = matchup.OpponentChampionId;
+        var position = matchup.Lane;
         if (championId <= 0 || opponentChampionId <= 0 || string.IsNullOrWhiteSpace(position))
         {
             return null;
         }
 
         var queueId = (int)mainAnalysisOptions.Value.QueueId;
-        var requestedPatch = PatchFilter.Normalize(patch);
-        var bracketFilter = EloBracket.ResolveFilterOrEmpty(eloBracket);
-        var resolvedBracket = EloBracket.Normalize(eloBracket) ?? EloBracket.All;
+        var requestedPatch = matchup.Champion.Patch;
+        var bracketFilter = EloBracket.ResolveFilterOrEmpty(matchup.Champion.EloBracket);
+        var resolvedBracket = matchup.Champion.EloBracket ?? EloBracket.All;
 
         // With no patch asked for, resolve the newest one this matchup was played on and
         // scope to it — rather than spanning every patch retention still holds. Two

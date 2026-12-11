@@ -95,8 +95,7 @@ public sealed class ChampionMainsComparisonQueryService(
         // target gets its own token: its response holds the player column only,
         // so it must never be served for a pool comparison (or vice versa).
         var targetKey = targetAccount?.Id.ToString() ?? (targetMissing ? "unknown" : "pool");
-        var cacheKey = $"champions:mains-comparison:{championId}:{position ?? "all"}:{normalizedPatch ?? "all"}"
-                       + $":{playerAccount.Id}:{targetKey}";
+        var cacheKey = $"champions:mains-comparison:{scope.CacheToken()}:{playerAccount.Id}:{targetKey}";
         return await cache.GetOrComputeAsync(
             cacheKey,
             token => ComputeAsync(

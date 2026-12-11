@@ -25,6 +25,28 @@ public sealed class ChampionScopeTests
         => new ChampionScope(1, "mid", "16.4.521.123", "gold_plus").CacheToken()
             .Should().Be(new ChampionScope(1, "MIDDLE", "16.4", "GOLD_PLUS").CacheToken());
 
+    [Fact]
+    public void TwoDifferentSlicesNeverShareACacheToken()
+    {
+        // The trend and mains-comparison reads key on the token alone (#2766): a field it
+        // dropped would serve one slice's cached answer for another.
+        ChampionScope[] slices =
+        [
+            new(1, "MIDDLE", "16.4", "GOLD"),
+            new(2, "MIDDLE", "16.4", "GOLD"),
+            new(1, "TOP", "16.4", "GOLD"),
+            new(1, "ALL", "16.4", "GOLD"),
+            new(1, null, "16.4", "GOLD"),
+            new(1, "MIDDLE", "16.5", "GOLD"),
+            new(1, "MIDDLE", null, "GOLD"),
+            new(1, "MIDDLE", "16.4", "GOLD_PLUS"),
+            new(1, "MIDDLE", "16.4", null),
+            new(1, "MIDDLE", "16.4", "GOLD", ChampionPopulation.Everyone),
+        ];
+
+        slices.Select(slice => slice.CacheToken()).Should().OnlyHaveUniqueItems();
+    }
+
     [Theory]
     [InlineData("adc", null)]
     [InlineData("MIDDLE", "GOLDD")]

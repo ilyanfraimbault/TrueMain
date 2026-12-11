@@ -4,6 +4,7 @@ using TrueMain.ReadModels.Champions;
 using TrueMain.Requests.Champions;
 using TrueMain.Services;
 using TrueMain.Services.Champions.Directory;
+using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Controllers.Champions;
 
@@ -165,17 +166,19 @@ public sealed class ChampionDirectoryController(
         [FromQuery] bool truemainsOnly = true,
         CancellationToken ct = default)
     {
-        if (!this.TryNormalizeOptionalPosition(position, out var normalizedPosition, out var problem))
+        if (!this.TryParseChampionScope(
+                championId,
+                position,
+                patch: null,
+                eloBracket,
+                PositionRule.DominantByDefault,
+                out var scope,
+                out var problem,
+                truemainsOnly ? ChampionPopulation.Truemains : ChampionPopulation.Everyone))
         {
             return problem;
         }
 
-        if (!this.TryNormalizeOptionalEloBracket(eloBracket, out var normalizedBracket, out var bracketProblem))
-        {
-            return bracketProblem;
-        }
-
-        var trend = await trendQueryService.GetTrendAsync(championId, normalizedPosition, normalizedBracket, truemainsOnly, ct);
-        return Ok(trend);
+        return Ok(await trendQueryService.GetTrendAsync(scope, ct));
     }
 }
