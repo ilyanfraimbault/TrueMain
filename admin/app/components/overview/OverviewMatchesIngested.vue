@@ -116,17 +116,12 @@ const ingestedBoundNote = computed(() => {
       :error="ingestedError"
       title="Failed to load ingestion throughput"
     />
-    <USkeleton v-else-if="ingestedPending" class="h-[260px] w-full" />
-    <div
-      v-else-if="ingestedChartData.length === 0"
-      class="h-[260px] flex items-center justify-center text-sm text-muted"
-    >
-      No ingestion runs on record in this window.
-    </div>
     <template v-else>
       <ChartsBarChart
         :data="ingestedChartData"
         :height="260"
+        :loading="ingestedPending"
+        empty-message="No ingestion runs on record in this window."
         :categories="ingestedChartCategories"
         :y-axis="['inserted']"
         :x-num-ticks="Math.min(ingestedChartData.length, 8)"
@@ -136,14 +131,16 @@ const ingestedBoundNote = computed(() => {
         :markers="ingestedMarkers"
         v-bind="timeBarProps()"
       />
-      <p class="mt-3 text-xs text-dimmed tabular-nums">
-        {{ formatNumber(ingestedTotals.runs) }} runs ·
-        {{ formatNumber(ingestedTotals.skipped) }} skipped ·
-        {{ formatNumber(ingestedTotals.timelines) }} timelines updated
-      </p>
-      <p v-if="ingestedBoundNote" class="mt-1 text-xs text-dimmed">
-        {{ ingestedBoundNote }}
-      </p>
+      <template v-if="!ingestedPending && ingestedChartData.length">
+        <p class="mt-3 text-xs text-dimmed tabular-nums">
+          {{ formatNumber(ingestedTotals.runs) }} runs ·
+          {{ formatNumber(ingestedTotals.skipped) }} skipped ·
+          {{ formatNumber(ingestedTotals.timelines) }} timelines updated
+        </p>
+        <p v-if="ingestedBoundNote" class="mt-1 text-xs text-dimmed">
+          {{ ingestedBoundNote }}
+        </p>
+      </template>
     </template>
   </UCard>
 </template>

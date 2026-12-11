@@ -23,23 +23,9 @@ const candidatesTotal = computed(() =>
   candidateBuckets.value.reduce((sum, b) => sum + (b.count ?? 0), 0),
 )
 
-// Horizontal-bar series for the candidate pipeline. Single rosegold series.
-// Rendered horizontally, so the bucket label lives on the LEFT (category) axis:
-// `candidateLabelFormatter` looks the label up by bar index for that y-axis.
+// The candidate pipeline as a ranked bar chart, one rosegold series in flow order.
 const candidateChartData = computed(() =>
-  candidateBuckets.value.map(b => ({ label: b.label, count: b.count ?? 0 })),
-)
-const candidateChartCategories = {
-  count: { name: 'Candidates', color: CHART_PRIMARY },
-}
-// Chart grows with the number of bars; the skeleton mirrors it to avoid CLS.
-const candidateChartHeight = computed(() =>
-  barChartHeight(candidateChartData.value.length, { min: 200, step: 34 }),
-)
-// Wrapped in a computed so the label lookup tracks `candidateChartData`
-// instead of closing over its initial (empty) value before stats load.
-const candidateLabelFormatter = computed(() =>
-  indexLabelFormatter(candidateChartData.value, row => row.label),
+  candidateBuckets.value.map(b => ({ label: b.label, value: b.count ?? 0 })),
 )
 </script>
 
@@ -79,16 +65,11 @@ const candidateLabelFormatter = computed(() =>
           {{ bucket.label }}: {{ formatNumber(bucket.count) }}
         </UBadge>
       </div>
-      <ChartsBarChart
-        :data="candidateChartData"
-        :height="candidateChartHeight"
-        :categories="candidateChartCategories"
-        :y-axis="['count']"
-        :y-num-ticks="candidateChartData.length"
-        :x-formatter="formatCount"
-        :y-formatter="candidateLabelFormatter"
-        :tooltip-title-formatter="labelTooltipTitle"
-        v-bind="horizontalBarProps(96)"
+      <ChartsRankedBarChart
+        :rows="candidateChartData"
+        name="Candidates"
+        :label-width="96"
+        :size="{ min: 200, step: 34 }"
       />
     </div>
   </UCard>

@@ -104,17 +104,11 @@ const rowsPerDayLabelFormatter = computed(() =>
           series needs at least three days before it can be drawn."
       />
     </template>
-    <USkeleton v-if="pending" class="h-[220px] w-full" />
-    <div
-      v-else-if="!hasRowsPerDay"
-      class="flex h-[220px] items-center justify-center text-center text-sm text-muted"
-    >
-      Needs at least three days of snapshots — each point is the difference between two days.
-    </div>
     <ChartsBarChart
-      v-else
-      :data="rowsPerDayRows"
+      :data="hasRowsPerDay ? rowsPerDayRows : []"
       :height="220"
+      :loading="pending"
+      empty-message="Needs at least three days of snapshots — each point is the difference between two days."
       :categories="rowsPerDayCategories"
       :y-axis="['rows']"
       :x-num-ticks="Math.min(rowsPerDayRows.length, 8)"

@@ -77,17 +77,12 @@ const matchesTotal = computed(() =>
       :error="matchesError"
       title="Failed to load matches over time"
     />
-    <USkeleton v-else-if="matchesPending" class="h-[260px] w-full" />
-    <div
-      v-else-if="matchesChartData.length === 0"
-      class="h-[260px] flex items-center justify-center text-sm text-muted"
-    >
-      No matches in range.
-    </div>
     <ChartsBarChart
       v-else
       :data="matchesChartData"
       :height="260"
+      :loading="matchesPending"
+      empty-message="No matches in range."
       :categories="matchesChartCategories"
       :y-axis="['matches']"
       :x-num-ticks="Math.min(matchesChartData.length, 8)"

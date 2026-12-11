@@ -63,17 +63,11 @@ function formatCallBucketLabel(iso: string): string {
     <template #header>
       <PanelTitle variant="label" title="Call volume over time" />
     </template>
-    <USkeleton v-if="pending" class="h-[260px] w-full" />
-    <div
-      v-else-if="timeSeriesData.length === 0"
-      class="flex h-[260px] items-center justify-center text-sm text-muted"
-    >
-      No calls recorded in this window.
-    </div>
     <ChartsBarChart
-      v-else
       :data="timeSeriesData"
       :height="260"
+      :loading="pending"
+      empty-message="No calls recorded in this window."
       :categories="timeSeriesCategories"
       :y-axis="['calls', 'retries']"
       :x-num-ticks="Math.min(timeSeriesData.length, 8)"
