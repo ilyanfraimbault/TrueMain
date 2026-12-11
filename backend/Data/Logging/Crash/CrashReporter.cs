@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Data.Configuration;
 using Data.Logging.Mongo;
 using Microsoft.Extensions.Options;
 
@@ -154,13 +154,13 @@ internal sealed class CrashReporter(
         UptimeSeconds = SafeUptimeSeconds(),
         RuntimeVersion = SafeRuntimeVersion(),
         AppVersion = SafeAppVersion(),
-        WorkingSetBytes = SafeWorkingSet(),
-        TotalManagedMemoryBytes = SafeManagedMemory(),
-        Gen0Collections = SafeGc(0),
-        Gen1Collections = SafeGc(1),
-        Gen2Collections = SafeGc(2),
+        WorkingSetBytes = Safe(() => Environment.WorkingSet, 0L),
+        TotalManagedMemoryBytes = Safe(() => GC.GetTotalMemory(forceFullCollection: false), 0L),
+        Gen0Collections = Safe(() => GC.CollectionCount(0), 0),
+        Gen1Collections = Safe(() => GC.CollectionCount(1), 0),
+        Gen2Collections = Safe(() => GC.CollectionCount(2), 0),
         ExitCode = exitCode,
-        RecentLogTail = SafeTail()
+        RecentLogTail = Safe(tail.Snapshot, [])
     };
 
     private void WriteToFile(CrashReport report)
@@ -321,116 +321,37 @@ internal sealed class CrashReporter(
     private static CrashExceptionInfo Describe(Exception ex)
         => new(ex.GetType().FullName ?? ex.GetType().Name, ex.Message, ex.StackTrace);
 
-    private IReadOnlyList<CrashLogTailEntry> SafeTail()
+    /// <summary>
+    /// Reads one piece of crash context, or <paramref name="fallback"/> when reading it throws:
+    /// a dying process must still get its report out.
+    /// </summary>
+    private static T Safe<T>(Func<T> read, T fallback)
     {
         try
         {
-            return tail.Snapshot();
+            return read();
         }
         catch
         {
-            return [];
+            return fallback;
         }
     }
 
-    private static string? SafeHost()
-    {
-        try
-        {
-            return Environment.MachineName;
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    private static string? SafeHost() => Safe<string?>(() => Environment.MachineName, null);
 
-    private static string? SafeOsDescription()
-    {
-        try
-        {
-            return RuntimeInformation.OSDescription;
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    private static string? SafeOsDescription() => Safe<string?>(() => RuntimeInformation.OSDescription, null);
 
-    private static string? SafeRuntimeVersion()
-    {
-        try
-        {
-            return RuntimeInformation.FrameworkDescription;
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    private static string? SafeRuntimeVersion() => Safe<string?>(() => RuntimeInformation.FrameworkDescription, null);
 
-    private static string? SafeAppVersion()
-    {
-        try
-        {
-            var entry = Assembly.GetEntryAssembly();
-            return entry?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-                   ?? entry?.GetName().Version?.ToString();
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    private static string? SafeAppVersion() => Safe(AppVersion.ReadInformationalVersion, null);
 
-    private static long SafeWorkingSet()
-    {
-        try
-        {
-            return Environment.WorkingSet;
-        }
-        catch
-        {
-            return 0;
-        }
-    }
-
-    private static long SafeManagedMemory()
-    {
-        try
-        {
-            return GC.GetTotalMemory(forceFullCollection: false);
-        }
-        catch
-        {
-            return 0;
-        }
-    }
-
-    private static int SafeGc(int generation)
-    {
-        try
-        {
-            return GC.CollectionCount(generation);
-        }
-        catch
-        {
-            return 0;
-        }
-    }
-
-    private static double SafeUptimeSeconds()
-    {
-        try
+    private static double SafeUptimeSeconds() => Safe(
+        () =>
         {
             using var process = Process.GetCurrentProcess();
             return Math.Max(0, (DateTime.UtcNow - process.StartTime.ToUniversalTime()).TotalSeconds);
-        }
-        catch
-        {
-            return 0;
-        }
-    }
+        },
+        0d);
 
     private static string FormatMb(long bytes)
         => bytes <= 0 ? "n/a" : $"{bytes / (1024d * 1024d):N0} MB";
