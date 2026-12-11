@@ -34,45 +34,25 @@ public sealed class MatchConfiguration : IEntityTypeConfiguration<Match>
     {
         entity.ToTable("matches");
 
-        entity.HasKey(e => e.Id);
-
         entity.Property(e => e.Id)
-            .IsRequired()
             .HasMaxLength(32);
 
         entity.Property(e => e.PlatformId)
-            .IsRequired()
             .HasMaxLength(8);
 
-        entity.Property(e => e.QueueId)
-            .IsRequired();
-
-        entity.Property(e => e.MapId)
-            .IsRequired();
-
         entity.Property(e => e.GameMode)
-            .IsRequired()
             .HasMaxLength(32);
 
         entity.Property(e => e.GameType)
-            .IsRequired()
             .HasMaxLength(32);
 
-        entity.Property(e => e.GameStartTimeUtc)
-            .IsRequired();
-
-        entity.Property(e => e.GameDurationSeconds)
-            .IsRequired();
-
         entity.Property(e => e.GameVersion)
-            .IsRequired()
             .HasMaxLength(32);
 
         entity.Property(e => e.EndOfGameResult)
             .HasMaxLength(32);
 
         entity.Property(e => e.EndedInEarlySurrender)
-            .IsRequired()
             .HasDefaultValue(false);
 
         // Stored, not virtual: the point of the column is to be indexed, and Postgres
@@ -80,56 +60,44 @@ public sealed class MatchConfiguration : IEntityTypeConfiguration<Match>
         // insert and on every update of GameVersion; the application never does, hence
         // the private setter on the entity.
         entity.Property(e => e.Patch)
-            .HasMaxLength(32)
+            .IsPatch(32)
             .HasComputedColumnSql(PatchComputedColumnSql, stored: true);
 
         entity.Property(e => e.CreatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
 
         entity.Property(e => e.TimelineIngested)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.TimelineSnapshotsPruned)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.MatchupLeadAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.SynergyAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.OpponentAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.ScalingAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.BansAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.ProfileAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.ItemContextAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.PaceBenchmarkAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         entity.Property(e => e.PatternAggregated)
-            .IsRequired()
             .HasDefaultValue(false);
 
         // PlatformId has no index of its own: it is the leading prefix of this one (#1244).

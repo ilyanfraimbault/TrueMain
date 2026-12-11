@@ -9,17 +9,6 @@ public sealed class ChampionAggregatePatternConfiguration : IEntityTypeConfigura
     public void Configure(EntityTypeBuilder<ChampionAggregatePattern> entity)
     {
         entity.ToTable("champion_aggregate_patterns");
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.ScopeId).IsRequired();
-        entity.Property(e => e.BuildId).IsRequired();
-        entity.Property(e => e.RunePageId).IsRequired();
-        entity.Property(e => e.SkillOrderId).IsRequired();
-        entity.Property(e => e.SpellPairId).IsRequired();
-        entity.Property(e => e.StarterItemsId).IsRequired();
-        entity.Property(e => e.Games).IsRequired();
-        entity.Property(e => e.Wins).IsRequired();
 
         // The natural key of a pattern is (scope, build, runes, skill, spells,
         // starters). UNIQUE on this tuple gives us idempotent INSERT ...
