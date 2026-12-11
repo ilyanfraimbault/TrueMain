@@ -104,7 +104,6 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
     </div>
 
     <FetchErrorAlert
-      v-if="error"
       :error="error"
       title="Failed to load seed requests"
       class="mb-4"

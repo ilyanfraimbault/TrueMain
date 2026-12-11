@@ -68,7 +68,7 @@ defineExpose({ refresh, pending })
       <UButton data-add class="ml-auto" icon="i-lucide-user-plus" label="Add known player" @click="createOpen = true" />
     </div>
 
-    <FetchErrorAlert v-if="error" :error="error" title="Failed to load the known players" class="mb-4" />
+    <FetchErrorAlert :error="error" title="Failed to load the known players" class="mb-4" />
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <template #header>

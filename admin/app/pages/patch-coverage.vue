@@ -85,7 +85,6 @@ function dayScale(patch: PatchCoverageRowReadModel): number {
   <AdminPage id="patch-coverage" title="Patch Coverage" icon="i-lucide-layers" :refreshing="refreshing" @refresh="refresh()">
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load patch coverage"
         class="mb-6"

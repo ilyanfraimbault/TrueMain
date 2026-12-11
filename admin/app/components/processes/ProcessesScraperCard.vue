@@ -7,8 +7,8 @@ import { formatDateTime, formatElapsed, formatTimeAgo } from '~~/shared/utils/fo
 import { processStatusColor, processStatusIcon, processStatusMeta } from '~~/shared/utils/pipeline-health'
 import { formatRunArg, parseScraperSummary } from '~~/shared/utils/scraper-runs'
 import { humanizeKey } from '~~/shared/utils/process-summary'
-import { useIntervalFn } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { useTimestamp } from '@vueuse/core'
+import { computed } from 'vue'
 import { statusBadgeUi } from '~/utils/process-chain'
 import { panelPhase } from '~/composables/useLastGoodPayload'
 
@@ -42,10 +42,7 @@ const ICON_CLASS: Record<string, string> = {
   neutral: 'text-muted',
 }
 
-const now = ref(Date.now())
-useIntervalFn(() => {
-  now.value = Date.now()
-}, 1000)
+const now = useTimestamp({ interval: 1000 })
 
 function runDuration(run: ProcessRunReadModel): string {
   if (run.status !== 'Running') {

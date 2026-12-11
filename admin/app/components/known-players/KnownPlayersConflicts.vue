@@ -182,7 +182,7 @@ defineExpose({
       />
     </div>
 
-    <FetchErrorAlert v-if="error" :error="error" title="Failed to load the conflicts" class="mb-4" />
+    <FetchErrorAlert :error="error" title="Failed to load the conflicts" class="mb-4" />
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <template #header>

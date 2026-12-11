@@ -123,7 +123,6 @@ function openDetail(entry: CrashReportReadModel) {
     </div>
 
     <FetchErrorAlert
-      v-if="error"
       :error="error"
       title="Failed to load crashes"
       class="mb-6"

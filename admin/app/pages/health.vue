@@ -93,7 +93,6 @@ const visibleProcesses = computed(() =>
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         :title="data
           ? 'Refresh failed — showing the last verdict, evaluated ' + formatTimeAgo(data.evaluatedAtUtc)

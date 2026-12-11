@@ -90,7 +90,6 @@ defineExpose({
   </div>
 
   <FetchErrorAlert
-    v-if="error"
     :error="error"
     title="Failed to load Riot API usage"
     class="mb-6"
@@ -108,7 +107,6 @@ defineExpose({
     <ProcessesRiotApiSummary :usage="usage" />
 
     <FetchErrorAlert
-      v-if="quotaError"
       :error="quotaError"
       title="Failed to load the Riot quota per host"
       class="mb-6"
@@ -132,7 +130,6 @@ defineExpose({
 
     <!-- The Ingestor's own meter (#1636) -->
     <FetchErrorAlert
-      v-if="meterError"
       :error="meterError"
       title="Failed to load the Ingestor meter"
       class="mb-6"

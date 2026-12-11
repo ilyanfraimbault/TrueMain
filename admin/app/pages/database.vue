@@ -60,13 +60,11 @@ const { data: history, pending: historyPending, error: historyError } = useOps('
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load table sizes"
       />
 
       <FetchErrorAlert
-        v-if="historyError"
         :error="historyError"
         title="Failed to load storage history"
       />

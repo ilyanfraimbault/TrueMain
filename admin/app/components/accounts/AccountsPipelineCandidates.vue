@@ -112,7 +112,6 @@ defineExpose({ refresh, pending })
     </template>
 
     <FetchErrorAlert
-      v-if="error"
       :error="error"
       title="Failed to load candidates"
       class="m-4"

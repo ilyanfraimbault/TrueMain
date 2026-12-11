@@ -47,7 +47,6 @@ defineExpose({ refresh, pending: refreshing })
   </div>
 
   <FetchErrorAlert
-    v-if="error"
     :error="error"
     title="Failed to load ops request latency"
     class="mb-6"

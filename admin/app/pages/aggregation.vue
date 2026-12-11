@@ -86,7 +86,6 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
   <AdminPage id="aggregation" title="Aggregation" icon="i-lucide-combine" :refreshing="refreshing" @refresh="refresh()">
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load aggregation stats"
         class="mb-6"

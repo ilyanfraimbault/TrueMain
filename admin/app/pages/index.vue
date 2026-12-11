@@ -57,7 +57,6 @@ async function refreshAll() {
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load overview stats"
       />

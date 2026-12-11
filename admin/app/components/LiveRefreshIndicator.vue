@@ -15,10 +15,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ toggle: [] }>()
 
-const now = ref(Date.now())
-useIntervalFn(() => {
-  now.value = Date.now()
-}, 1000)
+const now = useTimestamp({ interval: 1000 })
 
 const label = computed(() => {
   const seconds = Math.max(0, Math.round((now.value - props.lastUpdatedAt) / 1000))

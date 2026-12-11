@@ -111,7 +111,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
     </template>
 
     <template #body>
-      <FetchErrorAlert v-if="error" :error="error" title="Failed to load the desktop app's usage" />
+      <FetchErrorAlert :error="error" title="Failed to load the desktop app's usage" />
 
       <UPageGrid class="lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-px">
         <UPageCard

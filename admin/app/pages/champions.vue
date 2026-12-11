@@ -181,7 +181,6 @@ const topByMains = computed(() =>
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load champion stats"
         class="mb-6"

@@ -46,7 +46,6 @@ const shown = computed(() => filterConfiguration(processes.value, { query: query
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load the effective configuration"
       />

@@ -249,7 +249,6 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
 
       <template v-else>
         <FetchErrorAlert
-          v-if="error"
           :error="error"
           title="Failed to load process runs"
           class="mb-6"

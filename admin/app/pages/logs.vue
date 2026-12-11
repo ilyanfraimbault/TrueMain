@@ -140,7 +140,6 @@ function openDetail(entry: LogEntryReadModel) {
       <CrashesPanel v-if="view === 'crashes'" />
       <template v-else>
         <FetchErrorAlert
-          v-if="error"
           :error="error"
           title="Failed to load logs"
         />

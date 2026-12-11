@@ -42,7 +42,7 @@ const {
     </template>
 
     <template #body>
-      <FetchErrorAlert v-if="error" :error="error" title="Failed to load the audit trail" />
+      <FetchErrorAlert :error="error" title="Failed to load the audit trail" />
       <p class="text-xs text-dimmed tabular-nums">
         {{ formatCountOf(total, 'action') }}
       </p>
