@@ -237,13 +237,7 @@ impl KitStore {
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let mut value = serde_json::to_value(self).map_err(io::Error::other)?;
         value["version"] = KITS_VERSION.into();
-        let body = serde_json::to_string_pretty(&value).map_err(io::Error::other)?;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let temporary = path.with_extension("json.tmp");
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, path)
+        crate::files::write_json_atomic(path, &value)
     }
 }
 
