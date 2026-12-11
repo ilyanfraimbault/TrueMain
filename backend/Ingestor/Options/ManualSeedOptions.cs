@@ -9,9 +9,11 @@ namespace Ingestor.Options;
 /// defaults mirror <see cref="DiscoveryOptions"/> so a seeded account gets the
 /// same candidate set a ladder-discovered one would.
 /// </summary>
-public class ManualSeedOptions
+public class ManualSeedOptions : IIngestorOptions
 {
     public const string SectionName = "ManualSeed";
+
+    static string IIngestorOptions.Section => SectionName;
 
     /// <summary>Maximum number of Pending seed requests claimed per run.</summary>
     [Range(1, int.MaxValue)]

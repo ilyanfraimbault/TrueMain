@@ -186,7 +186,6 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
 
     private ChampionProfileAggregationProcess CreateProcess(bool staticsAvailable = true)
         => new(
-            NullLogger<ChampionProfileAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new ChampionProfileAggregationOptions()),
             new FakeItemMetadataProvider(),

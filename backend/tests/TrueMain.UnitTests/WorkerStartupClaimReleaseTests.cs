@@ -104,7 +104,7 @@ public sealed class WorkerStartupClaimReleaseTests
             scopeFactory,
             jobOptions,
             new IterationContext(),
-            new ProcessRunner(scopeFactory, new CallerContext(), TestIngestorMetrics.Create(), NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), TestIngestorMetrics.Create()),
             Substitute.For<IHostApplicationLifetime>(),
             TestIngestorMetrics.Create(),
             TimeProvider.System,

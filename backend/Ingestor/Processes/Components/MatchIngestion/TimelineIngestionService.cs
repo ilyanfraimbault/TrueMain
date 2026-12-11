@@ -9,6 +9,7 @@ namespace Ingestor.Processes.Components.MatchIngestion;
 
 public sealed class TimelineIngestionService(
     IRiotMatchClient riotMatchClient,
+    TimeProvider timeProvider,
     ILogger<TimelineIngestionService> logger) : ITimelineIngestionService
 {
     /// <summary>
@@ -127,7 +128,7 @@ public sealed class TimelineIngestionService(
         // passes, which no statement order can reconcile with another transaction's.
         if (timelineUpdated > 0)
         {
-            var aggregatedAtUtc = DateTime.UtcNow;
+            var aggregatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
             await session.PaceBenchmarkStats.AddCountsAsync(PaceBenchmarkBuilder.Count(paceKeys), aggregatedAtUtc, ct);
             await session.FormBenchmarkStats.AddCountsAsync(FormBenchmarkBuilder.Count(formKeys), aggregatedAtUtc, ct);
         }

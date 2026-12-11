@@ -26,6 +26,7 @@ public static class BuildAggregateRetention
         IDbContextFactory<TrueMainDbContext> dbContextFactory,
         int queueId,
         int retainedPatchCount,
+        DateTime nowUtc,
         ILogger logger,
         CancellationToken ct)
     {
@@ -79,7 +80,7 @@ public static class BuildAggregateRetention
             // nothing of its builds is left to render.
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             var panels = await AggregateRetention.DeletePanelStatsAsync(db, patch, ct);
-            db.ChampionBuildPurgedPatches.Add(new ChampionBuildPurgedPatch { Patch = patch, PurgedAtUtc = DateTime.UtcNow });
+            db.ChampionBuildPurgedPatches.Add(new ChampionBuildPurgedPatch { Patch = patch, PurgedAtUtc = nowUtc });
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 

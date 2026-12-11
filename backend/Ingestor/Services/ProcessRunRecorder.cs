@@ -7,7 +7,7 @@ namespace Ingestor.Services;
 
 public sealed class ProcessRunRecorder(
     IProcessRunStore store,
-    IIterationContext iterationContext,
+    IterationContext iterationContext,
     TimeProvider timeProvider) : IProcessRunRecorder
 {
 

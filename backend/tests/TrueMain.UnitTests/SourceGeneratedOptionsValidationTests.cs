@@ -52,6 +52,9 @@ public sealed class SourceGeneratedOptionsValidationTests
     [InlineData("MatchFetchWorkers:RampStage", "0", "MatchFetchWorkersOptions.RampStage must be between 1 and 100.")]
     [InlineData("IngestionBackpressure:MinFreeDiskPercent", "100", "IngestionBackpressureOptions.MinFreeDiskPercent must be between 0 and 99.")]
     [InlineData("IngestionBackpressure:DiskPath", " ", "The IngestionBackpressureOptions.DiskPath field is required.")]
+    // The batch sizing every fold inherits from MatchFoldOptions is still checked per section.
+    [InlineData("ScalingAggregation:MatchBatchSize", "0", "MatchBatchSize must be between 1 and 2147483647.")]
+    [InlineData("BanAggregation:MaxMatchesPerRun", "-1", "MaxMatchesPerRun must be between 0 and 2147483647.")]
     public void Validate_RejectsAttributeViolations(string key, string value, string expectedMessage)
     {
         var validate = () => RunStartupValidation((key, value));
@@ -147,6 +150,25 @@ public sealed class SourceGeneratedOptionsValidationTests
         provider.GetServices<IValidateOptions<RiotOptions>>()
             .OfType<RiotOptionsValidator>()
             .Should().ContainSingle();
+    }
+
+    [Fact]
+    public void MatchFoldOptions_KeepEachFoldsDefaultsAndBindItsOwnSection()
+    {
+        var services = new ServiceCollection();
+        services.AddValidatedOptions(BuildConfiguration([("SynergyAggregation:MatchBatchSize", "42")]));
+
+        using var provider = services.BuildServiceProvider();
+
+        var scaling = provider.GetRequiredService<IOptions<ScalingAggregationOptions>>().Value;
+        var itemContext = provider.GetRequiredService<IOptions<ItemContextAggregationOptions>>().Value;
+        var synergy = provider.GetRequiredService<IOptions<SynergyAggregationOptions>>().Value;
+        var opponent = provider.GetRequiredService<IOptions<OpponentAggregationOptions>>().Value;
+
+        (scaling.MatchBatchSize, scaling.MaxMatchesPerRun).Should().Be((1000, 100000));
+        (itemContext.MatchBatchSize, itemContext.MaxMatchesPerRun).Should().Be((300, 20000));
+        (synergy.MatchBatchSize, synergy.MaxMatchesPerRun).Should().Be((42, 20000));
+        (opponent.MatchBatchSize, opponent.MaxMatchesPerRun).Should().Be((500, 20000));
     }
 
     private static void RunStartupValidation(params (string Key, string Value)[] overrides)

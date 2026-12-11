@@ -101,7 +101,6 @@ public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixtur
     }
 
     private CandidateStockSnapshotProcess BuildProcess(ICandidateStockSnapshotStore store) => new(
-        NullLogger<CandidateStockSnapshotProcess>.Instance,
         new TestDbContextFactory(postgres),
         store,
         TimeProvider.System);

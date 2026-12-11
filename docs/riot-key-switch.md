@@ -211,12 +211,13 @@ INGESTOR_JOB_MODE=AccountRefreshOnly INGESTOR_RUN_ONCE=true docker compose up -d
 docker compose logs -f ingestor
 ```
 
-Watch the per-cycle summary line — `profileRecovered` should account for
-essentially the whole selection, `profileInvalidated` for a small tail of
+Watch the per-cycle completion line (the `ProcessRunCompleted` event, also on the
+admin Logs and process-run pages) — `ProfileRecovered` should account for
+essentially the whole selection, `ProfileInvalidated` for a small tail of
 genuinely dead accounts:
 
 ```
-Account refresh summary: selected=…, profileRecovered=…, profileInvalidated=…, profileFailed=…
+Process AccountRefresh completed in … ms. Summary: AccountRefreshSummary { Selected = …, …, ProfileRecovered = …, ProfileInvalidated = …, …, ProfileFailed = …, … }
 ```
 
 Notes on the mechanics that matter here:

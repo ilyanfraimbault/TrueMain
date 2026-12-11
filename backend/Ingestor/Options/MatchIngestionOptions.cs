@@ -1,10 +1,25 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
-public class MatchIngestionOptions
+public class MatchIngestionOptions : IIngestorOptions
 {
     public const string SectionName = "MatchIngestion";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(MatchIngestionOptions),
+        Title = "Match ingestion",
+        Description =
+            "Claims and fetches match-v5 data for queued candidates: batch sizes, fetch "
+            + "concurrency, the claim lease, and the share of each batch reserved for "
+            + "established mains over freshly queued candidates."
+    };
 
     [Range(1, int.MaxValue)]
     public int BatchSize { get; set; } = 50;

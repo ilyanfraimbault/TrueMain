@@ -1,7 +1,7 @@
 using System.Reflection;
 using AwesomeAssertions;
 using Data.Configuration;
-using Ingestor.Configuration;
+using Ingestor.Options;
 using TrueMain.Configuration;
 
 namespace TrueMain.UnitTests;

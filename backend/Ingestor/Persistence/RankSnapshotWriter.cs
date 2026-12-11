@@ -1,8 +1,7 @@
 using Core.Lol.Ranking;
 using Data.Entities;
-using Ingestor.Persistence;
 
-namespace Ingestor.Ranking;
+namespace Ingestor.Persistence;
 
 public sealed record RankSnapshotInput(RankTier Tier, RankDivision Division, int LeaguePoints, int? Wins, int? Losses)
 {
