@@ -4,7 +4,6 @@
 // API, one document per install and day. Read-only.
 import type { DesktopShareRow } from '~/utils/desktop-usage'
 import type { DesktopKeyUsage } from '#site-shared/contract/api'
-import { formatCountOf, formatDate, formatNumber } from '~~/shared/utils/format'
 
 const WINDOW_ITEMS = [
   { label: '7 days', value: 7 },

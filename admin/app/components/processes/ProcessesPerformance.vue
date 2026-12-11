@@ -6,9 +6,6 @@
 // by hand. Owns its fetch and exposes `refresh`/`pending` for the page's navbar button,
 // like the Riot API and Scrapers tabs.
 import type { RequestLatencyWindow } from '~~/shared/types/ops/request-latency'
-import { computed, ref } from 'vue'
-import { formatCountOf, formatDateTime, formatNumber } from '~~/shared/utils/format'
-import { countSlowRoutes, formatLatency } from '~~/shared/utils/request-latency'
 
 const WINDOW_ITEMS: { label: string, value: RequestLatencyWindow }[] = [
   { label: 'Last 24h', value: '24h' },

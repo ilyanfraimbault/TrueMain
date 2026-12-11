@@ -9,7 +9,6 @@
 // the history's error alert sits at the top of the page, above every card that
 // reads it.
 import type { TableStatRow } from '#site-shared/contract/api'
-import { humanizeBytes } from '~~/shared/utils/format'
 
 const { data, pending, refreshing, error, refresh } = useOps('/db/tables')
 

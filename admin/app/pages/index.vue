@@ -9,7 +9,6 @@
 // verdict. The histograms and the top-champions chart own their requests
 // (`components/overview/`): they were never part of the manual refresh.
 
-import { HIDDEN_VERDICT_REFRESH_MS } from '~/utils/page-title'
 
 const { data: stats, pending, refreshing, error, refresh } = useOps('/stats/overview')
 

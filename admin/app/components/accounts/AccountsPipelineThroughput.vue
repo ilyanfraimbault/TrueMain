@@ -5,7 +5,6 @@
 // of `AccountsPipeline.vue` (#1436); owns its own fetches and exposes
 // `refresh`/`pending` so the hub's navbar button still covers them.
 import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
-import { formatElapsed, formatNumber } from '~~/shared/utils/format'
 
 // =============================================================================
 // Throughput (#1024) — the historical half of this page

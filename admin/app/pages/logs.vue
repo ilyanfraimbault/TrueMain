@@ -4,7 +4,6 @@
 // inspectable in a slide-over; rows are checkbox-selectable and the selection
 // can be copied as JSON (#722, `LogsTable`).
 import type { LogEntryReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
 
 // This page hosts two server-paginated lists: the application Logs and the durable
 // Crashes list. A simple tab switch toggles between them; deep-linkable via

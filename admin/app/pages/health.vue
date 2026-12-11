@@ -9,14 +9,6 @@
 //
 // The verdict is computed server-side, not here: thresholds are a domain decision, and a
 // tile that judged a signal differently from the panel it links to would be lying.
-import { detectorStatusMeta } from '~~/shared/utils/detector-status'
-import { HIDDEN_VERDICT_REFRESH_MS, pageTitle } from '~/utils/page-title'
-import { formatDateTime, formatElapsed, formatNumber, formatPercent, formatTimeAgo } from '~~/shared/utils/format'
-import {
-  championDataLagLabel,
-  ingestionToAnalysisLabel,
-  processStatusColor,
-} from '~~/shared/utils/pipeline-health'
 
 // What the cockpit draws (#1427): the current payload, or the last good one when a refresh
 // failed — Nuxt resets `data` on error, and a slow evaluation timing out at the proxy used to

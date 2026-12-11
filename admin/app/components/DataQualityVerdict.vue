@@ -3,7 +3,6 @@
 // answering "is the database healthy right now?" from the automated detectors,
 // with the flagged-match count under the active filters next to it.
 import type { DataQualityDetectorsReadModel } from '#site-shared/contract/api'
-import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
 
 const props = defineProps<{
   detectorsData: DataQualityDetectorsReadModel | null | undefined

@@ -16,8 +16,6 @@ import type { DetectorStatus, PatchCoverageRowReadModel, PatchFoldCoverageReadMo
 // The green/amber/red/unknown dressing is `detector-status.ts`'s, extracted in #1031 —
 // including the literal neutral for `unknown`, whose reason is documented there. Only
 // the words differ on this page, so only the words are local.
-import { detectorStatusMeta } from '~~/shared/utils/detector-status'
-import { formatDateTime, formatNumber, formatPercent, formatTimeAgo } from '~~/shared/utils/format'
 
 const { data, pending, refreshing, error, refresh } = useOps('/patch-coverage')
 

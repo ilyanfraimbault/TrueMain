@@ -7,7 +7,6 @@
 // copyable as text, and a checkbox selection can be copied as JSON.
 import type { TableColumn } from '@nuxt/ui'
 import type { CrashReportReadModel } from '#site-shared/contract/api'
-import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
 
 const { filters, page, pageSize, query, hasActiveFilters, resetFilters, data, pending, error, refresh, total } = usePagedList({
   defaults: { process: ALL as string, source: ALL as string, since: ALL as SinceWindow, search: '' },

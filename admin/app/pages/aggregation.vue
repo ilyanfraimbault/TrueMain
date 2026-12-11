@@ -5,8 +5,6 @@
 // and the ingestion backlogs that should sit at zero when the pipeline is
 // caught up.
 import type { AggregationFamilyKey, AggregationFamilyReadModel, AggregationRunReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed, formatNumber, formatTimeAgo } from '~~/shared/utils/format'
-import { processStatusColor } from '~~/shared/utils/pipeline-health'
 
 const { data, pending, refreshing, error, refresh } = useOps('/stats/aggregations')
 

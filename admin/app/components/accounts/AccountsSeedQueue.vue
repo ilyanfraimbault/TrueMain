@@ -5,7 +5,6 @@
 // so the tab can refresh it after a submit and the hub's navbar button drives it.
 import type { TableColumn } from '@nuxt/ui'
 import type { SeedRequestReadModel, SeedRequestStatus } from '#site-shared/contract/api'
-import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
 
 // Server-paginated rather than a capped "recent" list (#1166): the weekly OTP
 // seeder pushes tens of thousands of requests into this same queue in one run, so

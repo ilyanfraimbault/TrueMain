@@ -6,7 +6,6 @@
 // hub's navbar button.
 import type { TableColumn } from '@nuxt/ui'
 import type { CandidateRowReadModel, MainCandidateStatus } from '#site-shared/contract/api'
-import { formatCappedCount, formatDateTime } from '~~/shared/utils/format'
 
 defineEmits<{
   select: [id: string]

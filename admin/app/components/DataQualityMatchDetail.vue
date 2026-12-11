@@ -8,7 +8,6 @@
 import type { IssueMeta } from '~/utils/data-quality'
 import type { DataQualityIssueType, MatchDataQualityDetailReadModel, MatchTeamReadModel } from '#site-shared/contract/api'
 import { POSITION_BY_VALUE } from '#site-shared/utils/positions'
-import { formatCountOf, formatDateTime, formatElapsed } from '~~/shared/utils/format'
 
 defineProps<{
   detail: MatchDataQualityDetailReadModel | null

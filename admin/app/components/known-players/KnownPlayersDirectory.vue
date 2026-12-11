@@ -5,8 +5,6 @@
 // by hand. `?player=<id>` deep-links the panel.
 import type { PersonaListView } from '~~/shared/types/ops/known-players'
 import type { PersonaEditedResponse, PersonaListRowReadModel } from '#site-shared/contract/api'
-import { formatCountOf } from '~~/shared/utils/format'
-import { accountOutcomeMessage, PERSONA_SOURCES, VIEW_ITEMS } from '~~/shared/utils/known-players'
 
 const route = useRoute()
 const router = useRouter()

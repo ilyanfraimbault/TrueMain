@@ -23,7 +23,6 @@
 // The page owns every fetch and the filters: the verdict reads both halves, and
 // the navbar button refreshes them together.
 import type { AggregateFreshnessReadModel, DataQualityIssueType, MatchDataQualityDetailReadModel } from '#site-shared/contract/api'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
 
 // --- Filters -----------------------------------------------------------------
 const issue = ref<'all' | DataQualityIssueType>(ALL)

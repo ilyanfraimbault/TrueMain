@@ -13,9 +13,7 @@ import type { ProcessIterationReadModel, ProcessRunReadModel, ProcessRunStatus }
 // lane, and drawing the canonical 20 steps every time painted the other lane's
 // dozen as phantom "Not run" chips. `pickCurrentLanes` owns that grouping; the
 // cards themselves live in `components/processes/` (#1436).
-import { pickCurrentLanes } from '~~/shared/utils/pipeline-lanes'
 import { processRunStatusValues } from '#site-shared/contract/api'
-import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 
 // --- Tabs (#1410) ------------------------------------------------------------
 // `runs` is the default and stays out of the URL; `/riot-api` redirects here with

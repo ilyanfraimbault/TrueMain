@@ -5,9 +5,6 @@
 // default, the slug the site advertised first — or marks them as different people.
 // The merge retires pages, so it asks twice.
 import type { PersonaHomonymDistinctRequest, PersonaHomonymGroupReadModel, PersonaHomonymMergeRequest } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { markedDistinct } from '~~/shared/utils/persona-homonyms'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
 
 const props = defineProps<{
   group: PersonaHomonymGroupReadModel

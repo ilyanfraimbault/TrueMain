@@ -13,9 +13,6 @@
 //
 // Read-only: this page has no write path, by design (see the issue's scope).
 import type { EffectiveConfigurationProcessReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatTimeAgo } from '~~/shared/utils/format'
-import { configurationSummary, filterConfiguration, isNonDefault } from '~/utils/configuration-filter'
-import { originLabel, originMeta } from '~/utils/configuration-origin'
 
 const { data, pending, refreshing, error, refresh } = useOps('/configuration')
 

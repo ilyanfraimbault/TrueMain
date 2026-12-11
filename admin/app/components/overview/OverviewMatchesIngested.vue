@@ -7,7 +7,6 @@
 // to read as a bucket that dropped to the floor, which is what this card exists for,
 // and a filled area slopes into the gap instead.
 import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
-import { formatNumber } from '~~/shared/utils/format'
 
 const ingestedGranularityItems: { label: string, value: IngestionTimeGranularity }[] = [
   { label: 'Day', value: 'day' },

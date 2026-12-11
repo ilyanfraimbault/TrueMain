@@ -5,7 +5,6 @@
 // selection state stay in `useLogsList`.
 import type { TableColumn } from '@nuxt/ui'
 import type { LogEntryReadModel } from '#site-shared/contract/api'
-import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
 
 defineProps<{
   entries: LogEntryReadModel[]

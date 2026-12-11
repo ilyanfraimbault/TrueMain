@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { extractFetchError, extractFetchErrorTraceId } from '~/utils/fetch-error'
 
 const props = defineProps<{
   /** Raw thrown error — message/traceId are derived from it unless overridden below. */

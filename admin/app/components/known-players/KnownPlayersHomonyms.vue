@@ -5,9 +5,6 @@
 // operator can tell, and the call holds: a merged page redirects, a group marked
 // as different people only comes back with a new known player of that name.
 import type { PersonaHomonymDistinctRequest, PersonaHomonymMergeRequest } from '#site-shared/contract/api'
-import { formatCountOf } from '~~/shared/utils/format'
-import { resolveErrorMessage } from '~~/shared/utils/persona-conflicts'
-import { markedMessage, mergedMessage } from '~~/shared/utils/persona-homonyms'
 
 const { filters, page, pageSize, data, pending, error, refresh, total } = usePagedList({
   defaults: { search: '' },

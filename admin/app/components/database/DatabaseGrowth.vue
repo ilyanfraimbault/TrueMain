@@ -4,7 +4,6 @@
 // collection (`GET /api/ops/db/history`, fetched by the page), never a live
 // pg_catalog scan, so widening the window costs nothing on the database.
 import type { DbStorageHistoryReadModel } from '#site-shared/contract/api'
-import { formatDayLabel, formatNumber, formatPercentOrDash, humanizeBytes, humanizeBytesDelta } from '~~/shared/utils/format'
 
 const props = defineProps<{
   history: DbStorageHistoryReadModel | null | undefined

@@ -6,7 +6,6 @@
 // nothing in the window; with no rollup retained at all, nothing was ever measured and
 // the card says so instead of reading as a quiet window (#924).
 import type { IngestorInstrumentReadModel, IngestorMeterSeriesReadModel, IngestorMetricsReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber, pluralize } from '~~/shared/utils/format'
 
 const props = defineProps<{ metrics: IngestorMetricsReadModel }>()
 

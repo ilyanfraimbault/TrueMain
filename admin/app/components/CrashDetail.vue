@@ -4,7 +4,6 @@
 // environment and memory/GC snapshot, the exception chain and the log lines
 // captured just before the crash.
 import type { CrashReportReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed, humanizeBytes } from '~~/shared/utils/format'
 
 defineProps<{ entry: CrashReportReadModel }>()
 </script>

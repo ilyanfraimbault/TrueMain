@@ -14,7 +14,6 @@
 import type { DataQualityDetectorReadModel, DataQualityDetectorRowReadModel, DataQualityThresholdReadModel, DetectorStatus } from '#site-shared/contract/api'
 // One dot, one colour, one word — the status vocabulary is shared with the health
 // cockpit's tiles (#1031) so the two panels cannot drift apart on what amber means.
-import { detectorStatusMeta, detectorValueClass } from '~~/shared/utils/detector-status'
 
 const props = defineProps<{
   detector: DataQualityDetectorReadModel

@@ -19,8 +19,6 @@ import type { TableColumn } from '@nuxt/ui'
 import type { ChampionStatRow } from '#site-shared/contract/api'
 import { getPositionIconUrl } from '#site-shared/utils/ddragon'
 import { POSITION_OPTIONS } from '#site-shared/utils/positions'
-import { formatNumber } from '~~/shared/utils/format'
-import { championSitePath } from '~~/shared/utils/site-link'
 
 interface ChampionRowView extends ChampionStatRow {
   name: string

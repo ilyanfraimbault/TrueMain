@@ -7,15 +7,6 @@
 // The open queue is worked from the keyboard (#2293, `useConflictTriage`): settling
 // one conflict opens the next. Its most certain top is merged in bulk (#2295).
 import type { PersonaConflictDetailReadModel, PersonaConflictReadModel, PersonaConflictResolveRequest, PersonaConflictStatus } from '#site-shared/contract/api'
-import { useConflictTriage } from '~/composables/useConflictTriage'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
-import { keyedId } from '~/utils/keyed-fetch'
-import { computed, ref, watch } from 'vue'
-import { formatCountOf, formatDateTime, formatNumber } from '~~/shared/utils/format'
-import { nextAfterResolve } from '~~/shared/utils/conflict-shortcuts'
-import { resolutionLabel, resolvedMessage, resolveErrorMessage, riotId } from '~~/shared/utils/persona-conflicts'
-import { autoMergedMessage } from '~~/shared/utils/persona-homonyms'
-import { PERSONA_SOURCES } from '~~/shared/utils/known-players'
 
 const sourceItems = [{ label: 'All sources', value: ALL }, ...PERSONA_SOURCES.map(s => ({ label: s, value: s }))]
 

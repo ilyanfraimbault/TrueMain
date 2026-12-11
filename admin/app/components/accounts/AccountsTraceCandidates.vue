@@ -4,7 +4,6 @@
 // `AccountsTrace.vue` (#1436).
 import type { TableColumn } from '@nuxt/ui'
 import type { AccountExplorerCandidateReadModel, SeedRequestReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 
 defineProps<{
   candidates: AccountExplorerCandidateReadModel[]

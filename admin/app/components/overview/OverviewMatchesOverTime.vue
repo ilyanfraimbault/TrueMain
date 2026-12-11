@@ -4,7 +4,6 @@
 // reactive refetch; the x-axis label format follows the granularity. Not part of
 // the navbar refresh: the series moves on a pipeline cadence measured in hours.
 import type { MatchTimeGranularity } from '~~/shared/types/ops/stats'
-import { formatNumber } from '~~/shared/utils/format'
 
 const granularityItems: { label: string, value: MatchTimeGranularity }[] = [
   { label: 'Day', value: 'day' },

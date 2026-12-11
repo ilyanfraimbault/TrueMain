@@ -6,11 +6,6 @@
 // twice: a page retires) or marks them as different people. Either way they leave:
 // the list is derived from the links, not stored.
 import type { PersonaChannelConflictReadModel } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
-import { resolveErrorMessage } from '~~/shared/utils/persona-conflicts'
-import { linkHandle, markedMessage, mergedMessage } from '~~/shared/utils/persona-homonyms'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
 
 const props = defineProps<{
   /** The conflict queue's search, applied to either known player's name or slug. */

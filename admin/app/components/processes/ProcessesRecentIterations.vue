@@ -8,10 +8,6 @@
 // a successful one. A row now says what kind of pass it was, where its time went and
 // how its steps ended, and expands into the step timeline.
 import type { ProcessIterationReadModel, ProcessRunReadModel } from '#site-shared/contract/api'
-// Explicit imports so the component tests can mount it without Nuxt's auto-imports.
-import { computed, ref, watch } from 'vue'
-import ProcessesIterationRow from './ProcessesIterationRow.vue'
-import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 
 defineProps<{
   iterations: ProcessIterationReadModel[]

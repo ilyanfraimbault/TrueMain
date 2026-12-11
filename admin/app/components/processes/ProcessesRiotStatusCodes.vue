@@ -3,7 +3,6 @@
 // a chart: the 200/429/5xx split reads best as a labelled, colour-coded list.
 // Status 0 is a transport fault (no response).
 import type { RiotApiStatusCountReadModel } from '#site-shared/contract/api'
-import { formatNumber, formatPercent, formatPercentOrDash } from '~~/shared/utils/format'
 
 const props = defineProps<{ statusCodes: RiotApiStatusCountReadModel[] }>()
 

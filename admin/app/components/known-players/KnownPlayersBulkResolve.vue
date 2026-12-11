@@ -4,13 +4,6 @@
 // confirm twice, like every merge. What is sent is the ids on screen, never the
 // floor alone; the API re-checks each and answers what it did, shown in place.
 import type { PersonaConflictBulkPreviewReadModel, PersonaConflictBulkResolveResponse } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { formatCountOf, formatNumber } from '~~/shared/utils/format'
-import { BULK_FLOORS, DEFAULT_BULK_FLOOR, bulkMergeLine, bulkResolvedMessage, skipReasonLabel } from '~~/shared/utils/persona-conflict-bulk'
-import { resolveErrorMessage, riotId } from '~~/shared/utils/persona-conflicts'
-import { evidenceBadges } from '~~/shared/utils/persona-evidence'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
 
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ resolved: [] }>()

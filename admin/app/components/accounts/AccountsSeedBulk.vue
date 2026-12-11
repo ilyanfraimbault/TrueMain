@@ -6,8 +6,6 @@
 // `AccountsSeed.vue` (#1436).
 import type { TableColumn } from '@nuxt/ui'
 import type { BulkPreviewRow } from '~/utils/seed-bulk'
-import { TRACKED_REGIONS } from '~~/shared/utils/regions'
-import { BULK_SEED_CAP, bulkOutcomeBadge } from '~/utils/seed-bulk'
 
 const emit = defineEmits<{
   /** A "seed all" settled: the queue's first page now holds the new requests. */

@@ -12,7 +12,6 @@
 // (`ProcessesRiot*`, `ProcessesIngestorMeter`) only draw what they are handed.
 import type { RiotUsageWindow } from '~~/shared/types/ops/riot-usage'
 import type { RiotApiCallerUsageReadModel, RiotApiEndpointUsageReadModel, RiotApiStatusCountReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 
 const WINDOW_ITEMS: { label: string, value: RiotUsageWindow }[] = [
   { label: 'Last hour', value: '1h' },

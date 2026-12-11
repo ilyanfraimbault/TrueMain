@@ -12,7 +12,6 @@ import type { OpsQueryOf } from '~/composables/useOps'
 import type { TableColumn } from '@nuxt/ui'
 import type { IssueMeta } from '~/utils/data-quality'
 import type { DataQualityIssueType, FlaggedMatchReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
 
 const props = defineProps<{
   issueType: DataQualityIssueType
