@@ -141,6 +141,14 @@ describe('useKits in the shell', () => {
     expect(kits.activeKit(103, 'MIDDLE')?.id).toBe('k1')
   })
 
+  it('says why the kits could not be read', async () => {
+    tauri = true
+    shell.invoke.mockRejectedValue(new Error('store unreadable'))
+    const kits = await kitsStore()
+    expect(kits.error.value).toContain('store unreadable')
+    expect(kits.kitsFor(103, 'MIDDLE')).toEqual([])
+  })
+
   it('keeps the previous kits when the shell refuses the write', async () => {
     tauri = true
     shell.invoke.mockImplementation(async (command: string) => {
