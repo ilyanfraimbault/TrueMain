@@ -43,4 +43,12 @@ mod tests {
             .join("settings.json.tmp")
             .exists());
     }
+
+    #[test]
+    fn writes_bytes_as_given_creating_the_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("a").join("b").join("win.json");
+        write_atomic(&path, b"[0.5,0.6]").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"[0.5,0.6]");
+    }
 }

@@ -28,3 +28,33 @@ impl SharedClient {
         *self.0.write().expect("client lock poisoned") = client;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lcu::Credentials;
+
+    #[test]
+    fn lends_the_attached_client_to_every_clone_until_it_goes() {
+        let shared = SharedClient::default();
+        let reader = shared.clone();
+        assert!(reader.current().is_none());
+        assert_eq!(
+            reader.attached().err().as_deref(),
+            Some("the League client is not running")
+        );
+
+        let client = Arc::new(
+            LcuClient::new(Credentials {
+                port: 1,
+                token: "token".into(),
+            })
+            .expect("a client"),
+        );
+        shared.set(Some(client.clone()));
+        assert!(Arc::ptr_eq(&reader.attached().expect("attached"), &client));
+
+        shared.set(None);
+        assert!(reader.current().is_none());
+    }
+}

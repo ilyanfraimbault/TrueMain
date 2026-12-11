@@ -345,6 +345,18 @@ mod tests {
     }
 
     #[test]
+    fn a_command_error_reaches_the_webview_as_its_bare_message() {
+        let from_io: super::CommandError =
+            std::io::Error::new(std::io::ErrorKind::NotFound, "no such clip").into();
+        let from_text: super::CommandError = "the League client is not running".to_string().into();
+        assert_eq!(serde_json::to_value(&from_io).unwrap(), "no such clip");
+        assert_eq!(
+            serde_json::to_value(&from_text).unwrap(),
+            "the League client is not running"
+        );
+    }
+
+    #[test]
     fn bindings_are_current() {
         let fresh = std::env::temp_dir().join(format!("shell-{}.ts", std::process::id()));
         super::builder()
