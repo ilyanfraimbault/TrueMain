@@ -48,7 +48,7 @@ defineEmits<{ clear: [] }>()
       </UButton>
       <NuxtLink
         :to="globalBuildPath"
-        class="rounded text-sm text-primary transition-colors hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        class="rounded text-sm text-primary transition-colors hover:text-primary/80 focus-ring"
       >
         See the global build for {{ championName ?? 'this champion' }}
       </NuxtLink>

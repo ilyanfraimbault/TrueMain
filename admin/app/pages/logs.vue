@@ -14,6 +14,11 @@ import { formatDateTime } from '~~/shared/utils/format'
 const route = useRoute()
 const router = useRouter()
 const view = ref<'logs' | 'crashes'>(route.query.view === 'crashes' ? 'crashes' : 'logs')
+// A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys.
+const VIEW_TABS = [
+  { value: 'logs', label: 'Logs', icon: 'i-lucide-scroll-text' },
+  { value: 'crashes', label: 'Crashes', icon: 'i-lucide-skull' },
+]
 watch(view, (v) => {
   router.replace({
     query: { ...route.query, view: v === 'crashes' ? 'crashes' : undefined },
@@ -88,22 +93,14 @@ function openDetail(entry: LogEntryReadModel) {
       <!-- Tab switch: Logs (this page's existing content) vs Crashes. -->
       <UDashboardToolbar>
         <template #left>
-          <div class="flex items-center gap-1">
-            <UButton
-              :color="view === 'logs' ? 'primary' : 'neutral'"
-              :variant="view === 'logs' ? 'solid' : 'ghost'"
-              icon="i-lucide-scroll-text"
-              label="Logs"
-              @click="void (view = 'logs')"
-            />
-            <UButton
-              :color="view === 'crashes' ? 'primary' : 'neutral'"
-              :variant="view === 'crashes' ? 'solid' : 'ghost'"
-              icon="i-lucide-skull"
-              label="Crashes"
-              @click="void (view = 'crashes')"
-            />
-          </div>
+          <UTabs
+            :model-value="view"
+            :items="VIEW_TABS"
+            :content="false"
+            variant="pill"
+            size="sm"
+            @update:model-value="value => view = value as 'logs' | 'crashes'"
+          />
         </template>
       </UDashboardToolbar>
 
@@ -114,6 +111,7 @@ function openDetail(entry: LogEntryReadModel) {
           <div class="flex flex-wrap items-center gap-2 w-full">
             <USelect
               v-model="level"
+              aria-label="Level"
               :items="levelItems"
               icon="i-lucide-bar-chart-3"
               placeholder="Level"
@@ -121,6 +119,7 @@ function openDetail(entry: LogEntryReadModel) {
             />
             <USelect
               v-model="eventType"
+              aria-label="Event"
               :items="eventItems"
               icon="i-lucide-zap"
               placeholder="Event"
@@ -128,6 +127,7 @@ function openDetail(entry: LogEntryReadModel) {
             />
             <USelect
               v-model="process"
+              aria-label="Process"
               :items="processItems"
               icon="i-lucide-server"
               placeholder="Process"
@@ -135,6 +135,7 @@ function openDetail(entry: LogEntryReadModel) {
             />
             <USelect
               v-model="sinceWindow"
+              aria-label="Since"
               :items="SINCE_ITEMS"
               icon="i-lucide-clock"
               placeholder="Since"
@@ -142,12 +143,14 @@ function openDetail(entry: LogEntryReadModel) {
             />
             <UInput
               v-model="category"
+              aria-label="Category"
               icon="i-lucide-folder"
               placeholder="Category…"
               class="w-56"
             />
             <UInput
               v-model="searchInput"
+              aria-label="Search message"
               icon="i-lucide-search"
               placeholder="Search message…"
               class="w-64"

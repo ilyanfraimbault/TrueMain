@@ -28,7 +28,7 @@ const descriptionId = useId()
       <!-- The ::before widens the tap target past the 16 px glyph. -->
       <button
         type="button"
-        class="relative inline-flex size-4 items-center justify-center rounded-full text-dimmed outline-none transition-colors before:absolute before:-inset-2 before:content-[''] hover:text-default focus-visible:ring-2 focus-visible:ring-primary/50 data-[state=open]:text-default"
+        class="relative inline-flex size-4 items-center justify-center rounded-full text-dimmed transition-colors before:absolute before:-inset-2 before:content-[''] hover:text-default focus-ring data-[state=open]:text-default"
         :aria-label="`About ${props.subject}`"
         :aria-describedby="descriptionId"
       >

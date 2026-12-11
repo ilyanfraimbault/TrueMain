@@ -84,6 +84,7 @@ const previewTableMeta = {
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 items-start mb-3">
       <UTextarea
         v-model="raw"
+        aria-label="Riot IDs, one per line"
         :rows="8"
         :disabled="running"
         autoresize

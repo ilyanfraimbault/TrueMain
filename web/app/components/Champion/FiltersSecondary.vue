@@ -78,12 +78,13 @@ function onPatchChange(value: unknown) {
       :class="stacked ? '' : 'contents'"
     >
       <div class="flex items-center gap-1.5">
-        <span v-if="!stacked" class="text-xs text-dimmed">vs</span>
+        <span v-if="!stacked" class="text-xs text-dimmed" aria-hidden="true">vs</span>
         <!-- The picker owns its own clear affordance; a second one beside it
              would be two crosses for one action. -->
         <ChampionPicker
           :champions="opponentOptions"
           :champion-id="selectedOpponentId ?? null"
+          label="Opponent"
           placeholder="Any opponent"
           :trigger-class="stacked ? 'w-full' : 'w-44'"
           @update:champion-id="value => emit('update:opponentChampionId', value)"

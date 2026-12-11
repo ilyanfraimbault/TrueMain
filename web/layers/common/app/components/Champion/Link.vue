@@ -42,7 +42,7 @@ const to = computed(() => {
   <NuxtLink
     :to="to"
     :aria-label="name"
-    class="inline-flex shrink-0 overflow-hidden rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    class="inline-flex shrink-0 overflow-hidden rounded focus-ring"
   >
     <SkeletonImage
       :src="iconUrl"

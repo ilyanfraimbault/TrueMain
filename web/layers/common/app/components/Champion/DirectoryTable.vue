@@ -141,7 +141,7 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
           :to="destination(row.original)"
           :aria-label="linkLabel(row.original)"
           data-row-link
-          class="truncate rounded-sm font-semibold text-highlighted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          class="truncate rounded-sm font-semibold text-highlighted hover:text-primary focus-ring"
         >{{ row.original.name }}</NuxtLink>
       </div>
     </template>

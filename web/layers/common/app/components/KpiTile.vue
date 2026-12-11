@@ -40,7 +40,7 @@ const tone = computed(() => {
         :text="reference.hint"
       >
         <span
-          class="inline-flex shrink-0 items-center gap-1 rounded-sm text-[11px] font-medium tabular-nums text-muted outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          class="inline-flex shrink-0 items-center gap-1 rounded-sm text-[11px] font-medium tabular-nums text-muted focus-ring"
           data-testid="kpi-reference"
           tabindex="0"
           :aria-label="reference.hint"
@@ -68,7 +68,7 @@ const tone = computed(() => {
         :disabled="!hint"
       >
         <span
-          class="inline-flex items-center gap-1 rounded-sm text-xs font-semibold tabular-nums text-default outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          class="inline-flex items-center gap-1 rounded-sm text-xs font-semibold tabular-nums text-default focus-ring"
           :tabindex="hint ? 0 : undefined"
           :aria-label="hint ? `${delta.text}, ${hint}` : undefined"
         >

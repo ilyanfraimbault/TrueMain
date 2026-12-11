@@ -596,3 +596,15 @@ read as modern and the other pages of both apps did not. Option A was chosen ove
   name a 5.5rem floor and bringing spells and runes, CS and KP, damage, then items back as it widens — the games
   drawer and the app's narrow window get the same tiers. Page rows from `sm` up are unchanged; a scoreboard
   narrower than 40rem drops its items column rather than the names.
+- **One focus ring** (2026-12-10, #2752). The UI audit of 2026-12-07 found two focus styles side by side — the
+  hand-drawn `ring-2 ring-primary` and Nuxt UI's own 3px outline at 25 % of the control's colour — and several
+  under 3:1 against the page: that halo on every ghost and neutral control, `ring-primary/60` on the KPI tiles,
+  `ring-warning/40` on `WarningDot`, rows on `surface-hover` whose focus only raised the fill. Hand-drawn controls
+  now take `focus-ring` (a solid 2px `--ui-primary` outline, 2px out; `focus-ring-inset` 2px in for a row flush
+  with a card or clipped by `overflow-hidden`; `focus-ring-within` for a box whose focused child is hidden, the
+  position strip's radios), and `surface-hover` draws it on focus by itself. An outline, never `ring-*`: it
+  keeps the box-shadow slot `keycap` and the inset rings share, and it survives forced-colors mode. Nuxt UI's
+  halo is not restyled component by component: one unlayered `[data-slot]:focus-visible { outline-color:
+  var(--ui-primary) }` in `theme.css` outranks every layered utility and makes it solid rose gold, on the site and
+  the desktop app alike. It only colours an outline something already draws, and only on Nuxt UI's parts: the draft
+  card keeps its neutral white focus, which must not read as the player's ring. The admin keeps Nuxt UI's stock focus.

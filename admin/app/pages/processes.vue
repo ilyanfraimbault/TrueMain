@@ -29,6 +29,14 @@ function parseView(raw: unknown): ProcessesView {
   return typeof raw === 'string' && TAB_VIEWS.has(raw) ? raw as ProcessesView : 'runs'
 }
 const view = ref<ProcessesView>(parseView(route.query.view))
+// A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys, like the rest
+// of the portal, where hand-switched buttons announced nothing.
+const VIEW_TABS: { value: ProcessesView, label: string, icon: string }[] = [
+  { value: 'runs', label: 'Runs', icon: 'i-lucide-activity' },
+  { value: 'riot-api', label: 'Riot API', icon: 'i-lucide-gauge' },
+  { value: 'scrapers', label: 'Scrapers', icon: 'i-lucide-bot' },
+  { value: 'performance', label: 'Performance', icon: 'i-lucide-timer' },
+]
 watch(view, (value) => {
   router.replace({
     query: { ...route.query, view: value === 'runs' ? undefined : value },
@@ -244,36 +252,14 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
       <!-- Tab switch: the runs table vs the Riot API usage panel (#1410). -->
       <UDashboardToolbar>
         <template #left>
-          <div class="flex items-center gap-1">
-            <UButton
-              :color="view === 'runs' ? 'primary' : 'neutral'"
-              :variant="view === 'runs' ? 'solid' : 'ghost'"
-              icon="i-lucide-activity"
-              label="Runs"
-              @click="void (view = 'runs')"
-            />
-            <UButton
-              :color="view === 'riot-api' ? 'primary' : 'neutral'"
-              :variant="view === 'riot-api' ? 'solid' : 'ghost'"
-              icon="i-lucide-gauge"
-              label="Riot API"
-              @click="void (view = 'riot-api')"
-            />
-            <UButton
-              :color="view === 'scrapers' ? 'primary' : 'neutral'"
-              :variant="view === 'scrapers' ? 'solid' : 'ghost'"
-              icon="i-lucide-bot"
-              label="Scrapers"
-              @click="void (view = 'scrapers')"
-            />
-            <UButton
-              :color="view === 'performance' ? 'primary' : 'neutral'"
-              :variant="view === 'performance' ? 'solid' : 'ghost'"
-              icon="i-lucide-timer"
-              label="Performance"
-              @click="void (view = 'performance')"
-            />
-          </div>
+          <UTabs
+            :model-value="view"
+            :items="VIEW_TABS"
+            :content="false"
+            variant="pill"
+            size="sm"
+            @update:model-value="value => view = value as ProcessesView"
+          />
         </template>
       </UDashboardToolbar>
 
@@ -282,12 +268,14 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
         <template #left>
           <UInput
             v-model="processName"
+            aria-label="Process name"
             icon="i-lucide-search"
             placeholder="Process name…"
             class="w-56"
           />
           <USelect
             v-model="status"
+            aria-label="Status"
             :items="statusItems"
             icon="i-lucide-check-circle"
             placeholder="Status"
@@ -295,6 +283,7 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
           />
           <USelect
             v-model="sinceWindow"
+            aria-label="Since"
             :items="SINCE_ITEMS"
             icon="i-lucide-clock"
             placeholder="Since"

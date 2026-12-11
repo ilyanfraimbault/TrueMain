@@ -103,7 +103,7 @@ const rows = computed(() =>
             <NuxtLink
               :to="{ path: pathFor(row.championId), query: { position: row.position } }"
               :aria-label="row.label"
-              class="grid flex-1 grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem] items-center gap-3 px-4 py-2 transition-colors hover:bg-accented focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem_7rem]"
+              class="grid flex-1 grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem] items-center gap-3 px-4 py-2 transition-colors hover:bg-accented focus-ring focus-ring-inset sm:grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem_7rem]"
             >
               <span class="text-sm tabular-nums text-dimmed">{{ index + 1 }}</span>
               <span class="flex min-w-0 items-center gap-2.5">
