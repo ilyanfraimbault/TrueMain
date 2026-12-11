@@ -24,21 +24,20 @@ const filterChampionId = useRouteQueryChampionId()
 
 // Filter mutations always reset the page back to 1 — staying on, say,
 // page 5 after switching to "MID only" risks landing on an out-of-range
-// page since the total just shrank (see useRouteFilterSetter).
-const setQueryFilter = useRouteFilterSetter()
+// page since the total just shrank.
+const patchRouteQuery = usePatchRouteQuery()
 
 async function setFilterPosition(next: ChampionPosition | null) {
-  await setQueryFilter('position', next)
+  await patchRouteQuery({ position: next }, { resetPage: true })
 }
 
 async function setFilterChampionId(next: number | null) {
-  await setQueryFilter('championId', next ? String(next) : null)
+  await patchRouteQuery({ championId: next ? String(next) : null }, { resetPage: true })
 }
 
 // The filtered empty history's way out (#2723, "An empty slice keeps its filters").
-const setQueryFilters = useRouteFiltersSetter()
 async function clearMatchFilters() {
-  await setQueryFilters({ position: null, championId: null })
+  await patchRouteQuery({ position: null, championId: null }, { resetPage: true })
 }
 
 // ─── Profile fetch ─────────────────────────────────────────────────────────
