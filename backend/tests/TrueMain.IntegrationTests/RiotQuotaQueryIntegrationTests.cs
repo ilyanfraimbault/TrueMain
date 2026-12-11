@@ -163,8 +163,6 @@ public sealed class RiotQuotaQueryIntegrationTests : IAsyncLifetime
         {
             ConnectionString = _mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            RiotApiCallsCollection = MongoFixture.RiotApiCallsCollection,
-            ProcessRunsCollection = MongoFixture.ProcessRunsCollection,
             Enabled = true
         }));
 

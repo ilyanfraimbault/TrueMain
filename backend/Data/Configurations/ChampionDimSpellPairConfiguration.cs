@@ -19,11 +19,5 @@ public sealed class ChampionDimSpellPairConfiguration : IEntityTypeConfiguration
             table => table.HasCheckConstraint(
                 ChampionDimensionCanonicalKeys.SpellPairCanonicalCheckName,
                 ChampionDimensionCanonicalKeys.SpellPairCanonicalCheck));
-
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.Spell1Id).IsRequired();
-        entity.Property(e => e.Spell2Id).IsRequired();
     }
 }

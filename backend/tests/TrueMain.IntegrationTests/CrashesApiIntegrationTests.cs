@@ -372,9 +372,6 @@ public sealed class CrashesApiIntegrationTests : IAsyncLifetime
             [
                 new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
                 new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:LogsCollection", MongoFixture.LogsCollection),
-                new KeyValuePair<string, string?>("MongoLogging:AuditCollection", MongoFixture.AuditCollection),
-                new KeyValuePair<string, string?>("MongoLogging:CrashesCollection", MongoFixture.CrashesCollection),
                 new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
                 new KeyValuePair<string, string?>(
                     "MongoLogging:CrashFilePath",

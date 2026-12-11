@@ -12,19 +12,17 @@ namespace Data.Ops.Mongo;
 internal sealed class HealthAlertStore(MongoLogContext context, IOptions<MongoLoggingOptions> options)
     : IHealthAlertStore
 {
-    private const int DuplicateKeyCode = 11000;
-
     private readonly MongoLoggingOptions _options = options.Value;
 
-    private int _indexesEnsured;
+    private readonly EnsureOnce _indexes = new();
 
     public bool IsActive => context.IsActive;
 
     private IMongoCollection<HealthAlertStateDocument> States =>
-        field ??= context.Database.GetCollection<HealthAlertStateDocument>(_options.HealthAlertStateCollection);
+        field ??= context.Database.GetCollection<HealthAlertStateDocument>(MongoCollections.HealthAlertState);
 
     private IMongoCollection<HealthAlertDocument> Alerts =>
-        field ??= context.Database.GetCollection<HealthAlertDocument>(_options.HealthAlertsCollection);
+        field ??= context.Database.GetCollection<HealthAlertDocument>(MongoCollections.HealthAlerts);
 
     public async Task<HealthAlertStateDocument?> GetStateAsync(CancellationToken ct)
     {
@@ -62,7 +60,7 @@ internal sealed class HealthAlertStore(MongoLogContext context, IOptions<MongoLo
                 ct);
             return result.IsAcknowledged;
         }
-        catch (MongoWriteException ex) when (ex.WriteError?.Code == DuplicateKeyCode)
+        catch (MongoWriteException ex) when (ex.WriteError?.Code == MongoIndexes.DuplicateKeyCode)
         {
             state.Version = expectedVersion;
             return false;
@@ -78,7 +76,7 @@ internal sealed class HealthAlertStore(MongoLogContext context, IOptions<MongoLo
             return;
         }
 
-        await EnsureIndexesAsync(ct);
+        await _indexes.RunAsync(EnsureIndexesAsync, ct);
         await Alerts.InsertOneAsync(alert, options: null, ct);
     }
 
@@ -101,13 +99,7 @@ internal sealed class HealthAlertStore(MongoLogContext context, IOptions<MongoLo
 
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {
-        if (Volatile.Read(ref _indexesEnsured) != 0)
-        {
-            return;
-        }
-
         // The newest-first read leads on sentAtUtc, which the TTL index covers.
         await MongoIndexes.ReconcileTtlAsync(Alerts, doc => doc.SentAtUtc, _options.HealthAlertsRetention, ct);
-        Volatile.Write(ref _indexesEnsured, 1);
     }
 }

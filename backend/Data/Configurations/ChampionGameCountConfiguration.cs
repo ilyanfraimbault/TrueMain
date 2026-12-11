@@ -15,12 +15,8 @@ public sealed class ChampionGameCountConfiguration : IEntityTypeConfiguration<Ch
         // prefix range of this key.
         entity.HasKey(e => new { e.QueueId, e.Patch, e.PlatformId, e.TeamPosition, e.ChampionId });
 
-        entity.Property(e => e.PlatformId).IsRequired().HasMaxLength(8);
-        entity.Property(e => e.Patch).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.QueueId).IsRequired();
-        entity.Property(e => e.TeamPosition).IsRequired().HasMaxLength(32);
-        entity.Property(e => e.ChampionId).IsRequired();
-        entity.Property(e => e.Games).IsRequired();
-        entity.Property(e => e.RefreshedAtUtc).IsRequired();
+        entity.Property(e => e.PlatformId).HasMaxLength(8);
+        entity.Property(e => e.Patch).IsPatch();
+        entity.Property(e => e.TeamPosition).IsLane(32);
     }
 }

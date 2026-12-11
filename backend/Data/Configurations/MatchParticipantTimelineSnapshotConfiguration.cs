@@ -15,14 +15,7 @@ public sealed class MatchParticipantTimelineSnapshotConfiguration : IEntityTypeC
         entity.HasKey(e => new { e.MatchId, e.ParticipantId, e.IntervalMinute });
 
         entity.Property(e => e.MatchId)
-            .IsRequired()
             .HasMaxLength(32);
-
-        entity.Property(e => e.ParticipantId)
-            .IsRequired();
-
-        entity.Property(e => e.IntervalMinute)
-            .IsRequired();
 
         // Hard FK to matches so a half-ingested match cannot leave orphan
         // snapshot rows, and a Match delete cascades to its snapshots.

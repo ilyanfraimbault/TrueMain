@@ -17,17 +17,7 @@ public sealed class MatchBanConfiguration : IEntityTypeConfiguration<MatchBan>
         entity.HasKey(e => new { e.MatchId, e.TeamId, e.PickTurn });
 
         entity.Property(e => e.MatchId)
-            .IsRequired()
             .HasMaxLength(32);
-
-        entity.Property(e => e.TeamId)
-            .IsRequired();
-
-        entity.Property(e => e.PickTurn)
-            .IsRequired();
-
-        entity.Property(e => e.ChampionId)
-            .IsRequired();
 
         // Hard FK to matches, shadow-side only (no navigation, as with every other
         // match child table) so a match delete cascades its bans away and retention

@@ -12,13 +12,9 @@ internal sealed class DbStorageSnapshotStore(MongoLogContext context) : IDbStora
 {
     private static readonly BulkWriteOptions UnorderedBulk = new() { IsOrdered = false };
 
-    // The other Mongo collections create their indexes once, from their sink's
-    // startup. This store has no sink to hang that off — it is called directly by an
-    // ingestor step — so it ensures them on first write instead. The flag is only set
-    // after a success, so a transient Mongo failure retries next run rather than
-    // leaving the collection unindexed forever; two concurrent first-writers both
-    // ensuring is harmless, CreateMany is idempotent.
-    private int _indexesEnsured;
+    // Called directly by an ingestor step, with no sink startup to hang index creation
+    // off, so the indexes are ensured on first write.
+    private readonly EnsureOnce _indexes = new();
 
     public async Task<int> UpsertDayAsync(
         DateTime snapshotDateUtc,
@@ -37,11 +33,7 @@ internal sealed class DbStorageSnapshotStore(MongoLogContext context) : IDbStora
             return 0;
         }
 
-        if (Volatile.Read(ref _indexesEnsured) == 0)
-        {
-            await context.EnsureDbTableSizeSnapshotIndexesAsync(ct);
-            Volatile.Write(ref _indexesEnsured, 1);
-        }
+        await _indexes.RunAsync(EnsureIndexesAsync, ct);
 
         var day = DateTime.SpecifyKind(snapshotDateUtc.Date, DateTimeKind.Utc);
         var capturedAtUtc = snapshotDateUtc;
@@ -104,5 +96,49 @@ internal sealed class DbStorageSnapshotStore(MongoLogContext context) : IDbStora
                 doc.IndexBytes,
                 doc.DatabaseBytes))
             .ToList();
+    }
+
+    /// <summary>
+    /// Creates the supporting indexes for the <c>db_table_size_snapshots</c>
+    /// collection idempotently (#925): a unique
+    /// <c>(snapshotDateUtc, engine, tableName)</c> compound so the day-keyed upsert
+    /// targets exactly one document per object per day, a descending
+    /// <c>snapshotDateUtc</c> index for the window scan every read performs, and the
+    /// reconciled TTL index enforcing
+    /// <see cref="MongoLoggingOptions.DbTableSizeSnapshotsRetention"/>. Called on the
+    /// snapshot step's first run; safe to re-run.
+    /// </summary>
+    private async Task EnsureIndexesAsync(CancellationToken ct)
+    {
+        await MongoLegacyCleanup.RetirePreEngineTableSnapshotsAsync(context.DbTableSizeSnapshots, ct);
+
+        var models = new List<CreateIndexModel<DbTableSizeSnapshotDocument>>
+        {
+            // The upsert key: one document per object per day. Unique, so two ingestor
+            // containers running the pipeline concurrently cannot split a day into
+            // duplicate documents and double every derived per-day delta.
+            new(Builders<DbTableSizeSnapshotDocument>.IndexKeys
+                    .Ascending(doc => doc.SnapshotDateUtc)
+                    .Ascending(doc => doc.Engine)
+                    .Ascending(doc => doc.TableName),
+                new CreateIndexOptions { Name = "ux_date_engine_table", Unique = true }),
+            // Every read is "the last N days", so the window lower bound is served
+            // descending, newest first.
+            new(Builders<DbTableSizeSnapshotDocument>.IndexKeys.Descending(doc => doc.SnapshotDateUtc),
+                new CreateIndexOptions { Name = "ix_snapshot_date_desc" }),
+            // Back the per-table series: one table's history within the window.
+            new(Builders<DbTableSizeSnapshotDocument>.IndexKeys
+                    .Ascending(doc => doc.TableName)
+                    .Descending(doc => doc.SnapshotDateUtc),
+                new CreateIndexOptions { Name = "ix_table_snapshot_date" })
+        };
+
+        await context.DbTableSizeSnapshots.Indexes.CreateManyAsync(models, ct);
+
+        await MongoIndexes.ReconcileTtlAsync(
+            context.DbTableSizeSnapshots,
+            doc => doc.SnapshotDateUtc,
+            context.Options.DbTableSizeSnapshotsRetention,
+            ct);
     }
 }
