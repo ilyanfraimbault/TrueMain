@@ -185,6 +185,7 @@ Last verified against `develop` on 2026-09-02.
 - Game-entity hover cards open above their icon, flipping below only when they must (2026-09-25) — #1698
 - A champion page builds only what is on screen: hidden build tabs and unreached tooltips wait (2026-09-15) — #1585
 - An explanation opens for touch and the keyboard: hover cards with `enable-touch` for figures, `InfoHint` click popovers for definitions, never a `title` alone (2026-12-09) — #2726
+- A single choice among few options is a `URadioGroup` (one stop, arrows), a long band of marks a roving tabindex; a filter, sort or page change on a list is announced by a `role="status"` line (2026-12-10) — #2752
 - A skeleton is the real component in `pending` mode, not a drawing of it
 - Icon slots are rendered from the ids, never gated on a resolved static lookup
 - Champion-page icons are slow because of browser queue depth, not the image proxy — measure the split before "optimising" it — #680, #997
@@ -234,6 +235,7 @@ Last verified against `develop` on 2026-09-02.
 - The player-scoped champion page is the profile's page (`PagePlayerProfile`) on the champion's splash, no longer the champion banner (2026-10-13, revises #2026) — #2043
 - One rank emblem (`RankEmblem`) on every row, one rank label in title case (`formatRank`: `Diamond II · 42 LP`); the truemains table and the champion page's rows share their columns (2026-10-13) — #2025, #2028
 - A qualifier beside a figure or a title (thin sample, retired count, standard-build fallback) is a small warning-coloured dot (`WarningDot`) whose tooltip states the fact only, never a warning triangle (2026-10-13)
+- Focus is one solid 2px rose-gold outline (`focus-ring` utilities); Nuxt UI's 25 % halo is recoloured solid rose gold by one unlayered `[data-slot]` rule (2026-12-10) — #2752
 
 ## Aggregates, retention and the schema — [`decisions/data-aggregation.md`](decisions/data-aggregation.md)
 
@@ -369,7 +371,7 @@ Last verified against `develop` on 2026-09-02.
 - Preprod and prod both apply migrations out-of-band, as a discrete CI step before the images roll — not at startup — #208, #246, #1058
 - An incomplete prod deployment configuration fails the release run; it is never a green skip — #1228
 - The deploy preflight rejects `INGESTOR_JOB_MODE=Full` when the compose file runs an aggregate lane — #1493
-- A deploy job proves the environment moved; the API acknowledgement is not evidence — #1394, #1365, #1374
+- A deploy job proves the environment moved; the API acknowledgement is not evidence, and an API outage fails as "state unknown", never as a pass — #1394, #1365, #1374, #2762
 - The deploy pre-pulls the images over the CI key (forced command `migrate` | `pull <tag>`) before Docker Manager recreates anything (2026-10-05) — #1089
 - Both deploy pipelines serialise at workflow level, not per job — #1228
 - Integration tests run on pushes to `develop`/`master`, not only on pull requests — #1228

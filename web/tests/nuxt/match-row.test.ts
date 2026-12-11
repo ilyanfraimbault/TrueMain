@@ -146,6 +146,16 @@ describe('MatchRow', () => {
     await toggle.trigger('keydown', { key: 'Enter' })
     expect(toggle.attributes('aria-expanded')).toBe('true')
   })
+
+  it('names the toggle by the game and points it at its panel', async () => {
+    const wrapper = await mountInApp(MatchRow, { ...props, nameTag: 'Vexsmith-2104' })
+
+    const toggle = wrapper.get('[role="button"]')
+    expect(toggle.attributes('aria-label')).toBe('Game details: Victory as Garen, 7/2/5')
+    const panelId = toggle.attributes('aria-controls')
+    expect(panelId).toBeTruthy()
+    expect(wrapper.find(`[id="${panelId}"]`).exists()).toBe(true)
+  })
 })
 
 describe('MatchHistoryList', () => {

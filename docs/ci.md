@@ -569,7 +569,24 @@ not-ready and polled through, which is what lets a slow roll pass.
 An API error is fatal rather than an empty container list: "the API did not
 answer" and "the project runs nothing" are different facts, and reading the
 first as the second is how a check reports a deploy that never happened as
-merely slow.
+merely slow. A failed read is polled through like a not-ready one, but when
+the window ends on a read the API did not answer, the step does not report a
+rollout that did not take effect: the error and the step summary say the API
+has been unavailable for N seconds and that the state of the project is
+unknown, with the last state read before the outage if there was one. The
+step still fails. A deploy run once answered `500 "[VPS:9999] Request failed"`
+to every read of a ten-minute window while the host had rolled and every
+container ran the new release (#2762); calling that a pass would make the
+check worthless the day the API is down *and* the deploy failed.
+
+So `Tag preprod release` keeps depending on the verified rollout. Hanging it
+on the redeploy step alone would tag on `hostinger/deploy-on-vps`'s word,
+which is exactly the signal this check exists not to trust. An outage leaves
+the deploy untagged until the failed jobs are rerun once the API answers.
+
+The only independent read Hostinger documents is per project
+(`GET …/docker/{project}/containers`); whether it answers while the project
+list fails is not known, so the check does not rely on it yet (#2763).
 
 The wait is ten minutes at fifteen-second intervals, which is why the deploy
 job's own timeout is larger than the migration's.
@@ -649,9 +666,13 @@ changes something: `edge-drift.sh` asks the Docker Manager API for the project
 list and the compose file the edge project holds, and deploys when the project
 is missing, when a container of it is not running, or when the file differs
 from the repository's at the deployed commit — never because the API failed to
-answer. `verify-edge-running.sh` then polls until every edge container runs:
+answer. Each read that does not get a 200 is retried after 10, 20 and 30
+seconds (`RETRY_DELAYS`), since a single 500 used to fail the edge job outright
+(#2762); when all four fail, the step fails and says the API is unavailable
+and the edge state unknown, without deciding anything. `verify-edge-running.sh` then polls until every edge container runs:
 the edge builds no image of ours, so `verify-rollout.sh` has nothing to assert
-on it. Both scripts are pinned by `*.test.sh` in the `deploy-scripts` job.
+on it, and it reports a window that ends with the API silent as an outage the
+same way `verify-rollout.sh` does. Both scripts are pinned by `*.test.sh` in the `deploy-scripts` job.
 
 The maintenance page is duplicated in the two edge files, because each deploy
 reads one file; the `compose-config` job fails when the two copies differ.

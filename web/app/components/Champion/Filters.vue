@@ -70,7 +70,7 @@ const triggerLabel = computed(() => {
     :class="{ 'max-sm:w-full': collapsible }"
   >
     <RolePicker
-      :class="{ 'max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center': collapsible }"
+      :fill="collapsible"
       :position="selectedPosition"
       :hide-all="!allPositions"
       @update:position="value => emit('update:position', value)"

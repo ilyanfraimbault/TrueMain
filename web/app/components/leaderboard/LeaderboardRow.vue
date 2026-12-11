@@ -64,7 +64,7 @@ const main = computed(() => mainBuild(props.row))
     <NuxtLink
       :to="profileHref"
       :aria-label="profileAriaLabel"
-      class="absolute inset-0 z-[1] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      class="absolute inset-0 z-[1] rounded-lg focus-ring"
     />
     <!-- Narrow rows (the champion page's sidebar) get the tighter slot: every
          pixel the ordinal gives back goes to the Riot ID, which is the column

@@ -53,6 +53,9 @@ const TABS: { value: Tab, label: string, icon: string }[] = [
   { value: 'Homonyms', label: 'Homonyms', icon: 'i-lucide-copy' },
 ]
 
+// A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys.
+const tabItems = computed(() => TABS.map(item => ({ ...item, label: label(item.value, item.label) })))
+
 function label(value: Tab, text: string) {
   if (value === 'Homonyms') {
     return homonyms.value ? `${text} · ${homonyms.value.total}` : text
@@ -98,17 +101,14 @@ function refresh() {
 
       <UDashboardToolbar>
         <template #left>
-          <div class="flex items-center gap-1">
-            <UButton
-              v-for="item in TABS"
-              :key="item.value"
-              :color="tab === item.value ? 'primary' : 'neutral'"
-              :variant="tab === item.value ? 'solid' : 'ghost'"
-              :icon="item.icon"
-              :label="label(item.value, item.label)"
-              @click="tab = item.value"
-            />
-          </div>
+          <UTabs
+            :model-value="tab"
+            :items="tabItems"
+            :content="false"
+            variant="pill"
+            size="sm"
+            @update:model-value="value => tab = value as Tab"
+          />
         </template>
       </UDashboardToolbar>
     </template>

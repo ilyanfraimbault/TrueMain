@@ -31,6 +31,12 @@ const props = withDefaults(
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
     /** Lock the picker: no dropdown, no clear button (read-only display). */
     disabled?: boolean
+    /**
+     * What the picker chooses, for its accessible name: `Opponent` reads
+     * "Opponent: Ahri" (#2752). The trigger otherwise announces only its value
+     * or placeholder, and a visible "vs" beside it is not associated.
+     */
+    label?: string
   }>(),
   { clearable: true },
 )
@@ -72,6 +78,10 @@ const iconSizeClass = computed(() => {
 const triggerAvatar = computed(() =>
   selectedChampion.value ? { src: selectedChampion.value.iconUrl } : undefined)
 
+const triggerLabel = computed(() => props.label
+  ? `${props.label}: ${selectedChampion.value?.label ?? props.placeholder ?? 'Any champion'}`
+  : undefined)
+
 const showClear = computed(() => props.clearable && !props.disabled && props.championId !== null)
 
 function onChange(value: { value: number } | undefined) {
@@ -95,6 +105,7 @@ function clear(event: Event) {
       :avatar="triggerAvatar"
       :size="size"
       :disabled="disabled"
+      :aria-label="triggerLabel"
       searchable
       searchable-placeholder="Search champion…"
       class="w-full"
@@ -124,8 +135,8 @@ function clear(event: Event) {
     <button
       v-if="showClear"
       type="button"
-      class="absolute inset-y-0 end-7 inline-flex items-center px-1 text-dimmed transition-colors hover:text-default focus:outline-none focus-visible:text-default"
-      aria-label="Clear champion filter"
+      class="absolute inset-y-0 end-7 inline-flex items-center px-1 text-dimmed transition-colors hover:text-default rounded-sm focus-ring focus-visible:text-default"
+      :aria-label="label ? `Clear the ${label.toLowerCase()}` : 'Clear champion filter'"
       @click.stop="clear"
     >
       <UIcon name="i-lucide-x" class="size-4" />

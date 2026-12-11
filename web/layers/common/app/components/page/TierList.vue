@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { groupedEntryCount } from '#common/utils/champion-list-status'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 import { championDisplayName } from '#shared/utils/champion-name'
 // The tier list, as the site and the desktop app both render it (#1732): each
@@ -129,6 +130,10 @@ await tierListFetch
         :api-patch="apiPatch"
       />
     </PageHeader>
+
+    <!-- Outside the branches below: a live region has to stay mounted for a
+         change of its text to be read, and the skeleton replaces them all. -->
+    <ChampionListStatus :total="error || isPending ? null : groupedEntryCount(tierGroups)" />
 
     <FetchErrorAlert
       v-if="error"

@@ -105,6 +105,7 @@ const days = computed(() => groupMatchesByDay(props.matches))
     <div v-if="!empty && total > pageSize" class="flex justify-center pt-2">
       <UPagination
         v-model:page="page"
+        aria-label="Match history pages"
         :total="total"
         :items-per-page="pageSize"
         :sibling-count="1"

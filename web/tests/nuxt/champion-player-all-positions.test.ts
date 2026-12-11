@@ -145,7 +145,7 @@ describe('player champion page — all positions', () => {
   it('offers the All positions button only when asked to', async () => {
     const props = { selectedPatch: '16.20', selectedPosition: null, patchOptions: [] }
     const hidden = await mountInApp(ChampionFilters, props)
-    expect(hidden.find('button[aria-label="All positions"]').exists()).toBe(false)
+    expect(hidden.find('img[alt="All positions"]').exists()).toBe(false)
 
     const picked: unknown[] = []
     const shown = await mountInApp(ChampionFilters, {
@@ -153,7 +153,7 @@ describe('player champion page — all positions', () => {
       allPositions: true,
       'onUpdate:position': (value: unknown) => picked.push(value),
     })
-    await shown.find('button[aria-label="All positions"]').trigger('click')
+    await shown.get('[role="radio"][value="any"]').trigger('click')
     expect(picked).toEqual([null])
   })
 })

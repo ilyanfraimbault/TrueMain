@@ -23,7 +23,7 @@ defineEmits<{ toggle: [] }>()
       :aria-label="label"
       :title="label"
       :disabled="disabled"
-      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-primary/10 focus-ring disabled:cursor-not-allowed disabled:opacity-50"
       :class="active ? 'text-primary' : 'text-muted hover:text-primary'"
       @click.stop.prevent="$emit('toggle')"
     >

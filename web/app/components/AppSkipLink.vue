@@ -22,7 +22,7 @@ function skip(event: MouseEvent) {
 <template>
   <a
     :href="`#${MAIN_CONTENT_ID}`"
-    class="fixed top-3 left-3 z-[100] -translate-y-[calc(100%+1rem)] rounded-md bg-primary px-3 py-2 text-sm font-medium text-inverted shadow-lg transition-transform duration-150 focus:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+    class="fixed top-3 left-3 z-[100] -translate-y-[calc(100%+1rem)] rounded-md bg-primary px-3 py-2 text-sm font-medium text-inverted shadow-lg transition-transform duration-150 focus:translate-y-0 focus-ring motion-reduce:transition-none"
     @click="skip"
   >
     Skip to content
