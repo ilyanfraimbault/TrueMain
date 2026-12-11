@@ -43,7 +43,7 @@ export function useNextItemPanel(game: Ref<GameState>) {
   const decision = computed(() => (bootsDue.value ? answer.value?.boots ?? null : answer.value?.build ?? null))
   const top = computed<NextItemCandidate | null>(() => {
     const step = kitStep.value
-    if (step) return { itemId: step.itemId, share: 0, baseShare: 0, games: 0, wins: 0, reasons: [] }
+    if (step) return { itemId: step.itemId, share: 0, baseShare: 0, games: 0, wins: 0, reasons: [], route: [], routeGames: 0 }
     return decision.value?.candidates[0] ?? null
   })
   const runnersUp = computed(() => (fromKit.value ? [] : decision.value?.candidates.slice(1, 3) ?? []))

@@ -1,10 +1,6 @@
+import type { ItemClassesResponse } from '#shared/contract/api'
 import type { ItemClassMap } from '~/utils/kit-items'
 import { useKeyedRead } from '~/composables/useKeyedRead'
-
-interface ItemClassesResponse {
-  patch: string
-  items: { itemId: number, classes: string[] }[]
-}
 
 /**
  * The in-game shop's class of every item (Fighter, Marksman, …), read from the
