@@ -21,6 +21,9 @@ import type {
 import { getChampionSpellImageUrl, getSummonerSpellImageUrl } from '#shared/utils/ddragon'
 
 export const DDRAGON = 'https://ddragon.leagueoflegends.com/cdn'
+
+/** A champion's square icon, by its Data Dragon alias. */
+export const championIconUrl = (version: string, alias: string) => `${DDRAGON}/${version}/img/champion/${alias}.png`
 const COMMUNITY_DRAGON_BASE = 'https://raw.communitydragon.org'
 const COMMUNITY_DRAGON_PATH_SUFFIX = 'plugins/rcp-be-lol-game-data/global/default'
 const PATCH_FORMAT_RE = /^\d+\.\d+(?:\.\d+)?$/
@@ -32,7 +35,7 @@ function communityDragonVersion(patch?: string | null): string {
   return `${segments[0]}.${segments[1]}`
 }
 
-export function communityDragonPrefix(patch?: string | null): string {
+function communityDragonPrefix(patch?: string | null): string {
   return `${COMMUNITY_DRAGON_BASE}/${communityDragonVersion(patch)}/${COMMUNITY_DRAGON_PATH_SUFFIX}`
 }
 
@@ -221,7 +224,7 @@ export function toChampionStatic(
   )
   return {
     championName: name,
-    championIconUrl: `${DDRAGON}/${patch}/img/champion/${alias}.png`,
+    championIconUrl: championIconUrl(patch, alias),
     championSpells,
     partype,
   }

@@ -159,7 +159,7 @@ export function formatClock(ms: number): string {
 }
 
 /** The moments that happen inside `[startMs, endMs]`, in order. */
-export function momentsIn(moments: Moment[], startMs: number, endMs: number): Moment[] {
+function momentsIn(moments: Moment[], startMs: number, endMs: number): Moment[] {
   return moments.filter(moment => moment.videoMs >= startMs && moment.videoMs <= endMs)
 }
 

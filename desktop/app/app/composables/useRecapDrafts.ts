@@ -16,7 +16,7 @@ export interface DraftClip {
 }
 
 /** Shorter than this is a slip of the mouse, not a clip — and the shell cuts on 1 s keyframes. */
-export const MIN_CLIP_MS = 2_000
+const MIN_CLIP_MS = 2_000
 /** "Set out" with no "in": the clip ends at the playhead and starts this far before it. */
 const OUT_ONLY_MS = 20_000
 

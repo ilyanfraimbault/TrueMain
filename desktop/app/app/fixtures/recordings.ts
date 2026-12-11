@@ -23,13 +23,13 @@ import { MARK_WINDOW_MS } from '~/utils/recording-moments'
  * page on the matching empty or unavailable state instead.
  */
 
-export const DEV_FOLDER = '/Users/player/Movies/TrueMain'
+const DEV_FOLDER = '/Users/player/Movies/TrueMain'
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 /** The size of an hour at a preset, from one bits-per-pixel constant — a stand-in for the shell's estimate. */
-export function devBytesPerHour(resolution: RecordingResolution, frameRate: RecordingFrameRate): number | null {
+function devBytesPerHour(resolution: RecordingResolution, frameRate: RecordingFrameRate): number | null {
   const height = { 'native': 0, '1440p': 1440, '1080p': 1080, '720p': 720 }[resolution]
   if (!height) return null
   return Math.round(((height * 16) / 9) * height * frameRate * 0.08 * 3600 / 8)

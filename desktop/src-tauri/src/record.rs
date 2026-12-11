@@ -6,17 +6,15 @@
 //! following it on every client event would be all cost and no news.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex};
 
 use lcu::detail::GameTimeline;
 use lcu::record::HistoryGame;
 use lcu::{GameDetail, LcuClient, PlayerGame, PlayerRecord, Scoreboard};
 use tokio::task::JoinSet;
 
-/// The client the supervisor is attached to, for commands that read it on
-/// demand. `None` whenever no client is — including a tape replay or the
-/// simulator, which stand in for the client's events but not for its API.
-pub type SharedClient = Arc<RwLock<Option<Arc<LcuClient>>>>;
+use crate::client::SharedClient;
+use crate::contract::CommandError;
 
 /// Full scoreboards and timelines already read, by game. A finished game never
 /// changes, so each is asked for once per launch: a refresh after a game only
@@ -38,14 +36,6 @@ const HISTORY_LENGTH: usize = 20;
 /// forwards these to Riot, so they are paced rather than fired twenty at a time.
 const GAMES_AT_ONCE: usize = 4;
 
-pub(crate) fn attached(client: &SharedClient) -> Result<Arc<LcuClient>, String> {
-    client
-        .read()
-        .expect("client lock poisoned")
-        .clone()
-        .ok_or_else(|| "the League client is not running".to_string())
-}
-
 /// The player's standing, profile background and latest games.
 ///
 /// Only the history is required: a failed ranked or profile read leaves its
@@ -56,8 +46,8 @@ pub(crate) fn attached(client: &SharedClient) -> Result<Arc<LcuClient>, String> 
 pub async fn player_record(
     client: tauri::State<'_, SharedClient>,
     cache: tauri::State<'_, GameCache>,
-) -> Result<PlayerRecord, String> {
-    let client = attached(&client)?;
+) -> Result<PlayerRecord, CommandError> {
+    let client = client.attached()?;
 
     let (ranked, profile, history) = tokio::join!(
         client.ranked_stats(),
@@ -91,8 +81,8 @@ pub async fn player_history(
     client: tauri::State<'_, SharedClient>,
     cache: tauri::State<'_, GameCache>,
     begin: usize,
-) -> Result<Vec<PlayerGame>, String> {
-    let client = attached(&client)?;
+) -> Result<Vec<PlayerGame>, CommandError> {
+    let client = client.attached()?;
     let history = client
         .match_history(begin, HISTORY_LENGTH)
         .await
@@ -139,8 +129,8 @@ pub async fn player_game(
     client: tauri::State<'_, SharedClient>,
     cache: tauri::State<'_, GameCache>,
     game_id: i64,
-) -> Result<GameDetail, String> {
-    let client = attached(&client)?;
+) -> Result<GameDetail, CommandError> {
+    let client = client.attached()?;
 
     let game = match cached(&cache.games, game_id) {
         Some(game) => game,

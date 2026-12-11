@@ -337,8 +337,6 @@ internal sealed class RiotApiMetricsSink(
     /// </summary>
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {
-        await MongoLegacyCleanup.RetireRiotApiCallRollupKeysAsync(context.RiotApiCallRollups, ct);
-
         var models = new List<CreateIndexModel<RiotApiCallRollupDocument>>
         {
             // The upsert key: one rollup per minute/endpoint/status/caller/route. Unique

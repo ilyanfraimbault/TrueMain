@@ -144,6 +144,13 @@ describe('provideChampSelectActions', () => {
     expect(toasts.map(toast => toast.title)).toEqual(['Your hover changed'])
   })
 
+  it('says an unknown failure as nothing sent, in the shell\'s words', async () => {
+    ipc.invoke.mockReset()
+    ipc.invoke.mockRejectedValue('the client went away')
+    const { api, toasts } = setup()
+    await api.lock()
+    expect(toasts).toEqual([expect.objectContaining({ title: 'Nothing was sent to the client', description: 'the client went away' })])
+  })
 })
 
 describe('DraftSuggestions — the selected card', () => {

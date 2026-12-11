@@ -8,6 +8,7 @@
 mod api;
 mod champselect;
 mod channels;
+mod client;
 mod contract;
 mod game;
 mod itemsets;
@@ -32,8 +33,10 @@ use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 use api::{ApiClient, ReplacedReads, SharedReads};
+use client::SharedClient;
+use contract::CommandError;
 use game::SharedGame;
-use record::{GameCache, SharedClient};
+use record::GameCache;
 use shell_state::{AppState, AppView};
 use supervisor::SharedState;
 
@@ -53,7 +56,7 @@ fn current_state(shared: tauri::State<'_, SharedState>) -> AppView {
 /// production. The webview names the path only; the host is the shell's.
 #[tauri::command]
 #[specta::specta]
-fn open_on_site(app: tauri::AppHandle, path: String) -> Result<(), String> {
+fn open_on_site(app: tauri::AppHandle, path: String) -> Result<(), CommandError> {
     use tauri_plugin_shell::ShellExt;
 
     let url = site::page(&site::base(), &path)
@@ -63,25 +66,21 @@ fn open_on_site(app: tauri::AppHandle, path: String) -> Result<(), String> {
     // which this one call does not justify adding; it has no scope to check
     // from Rust, so the path rule above is the whole guard.
     #[allow(deprecated)]
-    app.shell()
-        .open(url, None)
-        .map_err(|error| error.to_string())
+    Ok(app.shell().open(url, None)?)
 }
 
 /// Open a known player's channel in the player's browser — Twitch, YouTube or X,
 /// nothing else (`channels.rs`).
 #[tauri::command]
 #[specta::specta]
-fn open_channel(app: tauri::AppHandle, url: String) -> Result<(), String> {
+fn open_channel(app: tauri::AppHandle, url: String) -> Result<(), CommandError> {
     use tauri_plugin_shell::ShellExt;
 
     let channel = channels::channel_url(&url)
         .ok_or_else(|| format!("{url} is not a channel the app opens"))?;
     // Deprecated opener, as in `open_on_site`: the host rule above is the guard.
     #[allow(deprecated)]
-    app.shell()
-        .open(channel, None)
-        .map_err(|error| error.to_string())
+    Ok(app.shell().open(channel, None)?)
 }
 
 pub fn run() {
