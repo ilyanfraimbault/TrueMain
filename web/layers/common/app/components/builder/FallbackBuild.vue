@@ -152,8 +152,8 @@ const itemContextIndex = computed(() => indexItemContext(itemContext.value?.item
         :rune-tree="runeTree"
       />
       <ChampionBuildPanelBuildTree
-        :item-context="itemContextIndex"
         v-if="build.buildTree.length > 0"
+        :item-context="itemContextIndex"
         :tree="build.buildTree"
         :first-item-id="build.firstItemId"
         :item-path="build.core.itemPath?.itemIds ?? []"

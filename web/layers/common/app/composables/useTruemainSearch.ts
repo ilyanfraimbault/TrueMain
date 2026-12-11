@@ -1,5 +1,5 @@
 import { useDebounceFn } from '@vueuse/core'
-import type { SearchPlayerReadModel, SearchResponse, SearchResultReadModel } from '#shared/contract/api'
+import type { SearchPlayerReadModel, SearchResultReadModel } from '#shared/contract/api'
 
 /**
  * Below this many characters the backend won't search, so neither do we.
