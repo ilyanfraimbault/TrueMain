@@ -12,7 +12,7 @@ public sealed class Worker(
     ILogger<Worker> logger,
     IServiceScopeFactory scopeFactory,
     IOptions<JobOptions> jobOptions,
-    IIterationContext iterationContext,
+    IterationContext iterationContext,
     ProcessRunner runner,
     IHostApplicationLifetime applicationLifetime,
     IngestorMetrics metrics,

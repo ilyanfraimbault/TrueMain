@@ -39,7 +39,7 @@ namespace Ingestor.FetchWorkers;
 /// </remarks>
 public sealed class MatchFetchWorkerPool(
     IServiceScopeFactory scopeFactory,
-    IIterationContext iterationContext,
+    IterationContext iterationContext,
     ProcessRunner runner,
     IRiotRateLimiter rateLimiter,
     IngestionBackpressure backpressure,

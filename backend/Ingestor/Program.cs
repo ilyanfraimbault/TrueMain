@@ -50,7 +50,6 @@ builder.Services.AddSingleton<IHostResourceProbe, HostResourceProbe>();
 builder.Services.AddSingleton<IngestionBackpressure>();
 
 builder.Services.AddScoped<IMainStatsCalculator, MainStatsCalculator>();
-builder.Services.AddScoped<IMainDemotionPolicy, MainDemotionPolicy>();
 builder.Services.AddScoped<IChampionCoverageProvider, ChampionCoverageProvider>();
 // Static game data (CommunityDragon item metadata, Data Dragon champion statics and item
 // stats) rides one client behind the standard resilience handler (#251, #1449, #1750):
@@ -67,13 +66,13 @@ builder.Services.AddStaticGameData(provider => provider.GetRequiredService<IHttp
 builder.Services.AddScoped<ChampionPatternSourceRowReader>();
 builder.Services.AddScoped<ChampionPatternAggregateBuilder>();
 builder.Services.AddScoped<ChampionPatternAggregatePersister>();
-builder.Services.AddScoped<IChampionDimensionResolver, ChampionDimensionResolver>();
+builder.Services.AddScoped<ChampionDimensionResolver>();
 
 // The iteration id is set by the Worker per pass and read by the recorder, both
 // singletons; the AsyncLocal inside keeps the value isolated to each pass's flow.
-builder.Services.AddSingleton<IIterationContext, IterationContext>();
+builder.Services.AddSingleton<IterationContext>();
 builder.Services.AddSingleton<IProcessRunRecorder, ProcessRunRecorder>();
-// Same shape as IIterationContext, but carries the running process's name for
+// Same shape as IterationContext, but carries the running process's name for
 // RiotApiMetricsHandler to attribute Riot API consumption per caller (#1035).
 builder.Services.AddSingleton<ICallerContext, CallerContext>();
 builder.Services.AddIngestorProcesses();

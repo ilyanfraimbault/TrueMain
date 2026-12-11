@@ -14,7 +14,6 @@ public sealed class MainAnalysisProcess(
     ILogger<MainAnalysisProcess> logger,
     IDataSessionFactory sessionFactory,
     IMainStatsCalculator mainStatsCalculator,
-    IMainDemotionPolicy mainDemotionPolicy,
     IChampionCoverageProvider coverageProvider,
     TimeProvider timeProvider,
     IOptions<MainAnalysisOptions> analysisOptions) : IIngestorProcess
@@ -222,7 +221,7 @@ public sealed class MainAnalysisProcess(
         var newStatsByChampion = newStats.ToDictionary(stat => stat.ChampionId);
         ApplyStatsDelta(session, existingStats, newStats, summary);
 
-        var shouldDemote = mainDemotionPolicy.ShouldDemote(
+        var shouldDemote = MainDemotionPolicy.ShouldDemote(
             existingStats,
             newStatsByChampion,
             options.CriticalPlayRateThreshold);

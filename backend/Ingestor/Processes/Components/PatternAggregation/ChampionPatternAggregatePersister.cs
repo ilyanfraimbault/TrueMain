@@ -6,7 +6,7 @@ namespace Ingestor.Processes.Components.PatternAggregation;
 
 public sealed class ChampionPatternAggregatePersister(
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
-    IChampionDimensionResolver dimensionResolver)
+    ChampionDimensionResolver dimensionResolver)
 {
     /// <summary>
     /// Fills the light per-patch record from the scopes if it is still empty — once, before

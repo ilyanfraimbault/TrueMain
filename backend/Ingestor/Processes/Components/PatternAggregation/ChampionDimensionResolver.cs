@@ -7,8 +7,14 @@ using Npgsql;
 namespace Ingestor.Processes.Components.PatternAggregation;
 
 /// <summary>
+/// Phase 6.2 — get-or-create the 5 deduplicated dimension rows for a batch
+/// of patterns. Returns content → ID lookups so the persister can stamp
+/// FKs on each <see cref="ChampionAggregatePattern"/> row.
+///
+/// <para>
 /// Get-or-create for each dimension: load the existing rows that match any requested
 /// content, insert the missing ones, return content → ID dictionaries.
+/// </para>
 ///
 /// <para>
 /// The three dimensions whose identity the schema enforces canonically — rune pages,
@@ -27,7 +33,7 @@ namespace Ingestor.Processes.Components.PatternAggregation;
 /// </para>
 /// </summary>
 public sealed class ChampionDimensionResolver(
-    IDbContextFactory<TrueMainDbContext> dbContextFactory) : IChampionDimensionResolver
+    IDbContextFactory<TrueMainDbContext> dbContextFactory)
 {
     public async Task<DimensionResolution> ResolveAsync(
         IReadOnlyCollection<PatternIntent> patterns,
@@ -337,3 +343,10 @@ public sealed class ChampionDimensionResolver(
     private static string ToJsonArray(IReadOnlyList<int> items)
         => "[" + string.Join(",", items.Select(item => item.ToString(CultureInfo.InvariantCulture))) + "]";
 }
+
+public sealed record DimensionResolution(
+    IReadOnlyDictionary<BuildDimensionContent, Guid> Builds,
+    IReadOnlyDictionary<RunePageDimensionContent, Guid> RunePages,
+    IReadOnlyDictionary<string, Guid> SkillOrders,
+    IReadOnlyDictionary<SpellPairDimensionContent, Guid> SpellPairs,
+    IReadOnlyDictionary<string, Guid> StarterItems);
