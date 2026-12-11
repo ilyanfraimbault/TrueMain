@@ -1,4 +1,4 @@
-namespace Ingestor.Processes.Common;
+namespace Ingestor.Options;
 
 /// <summary>
 /// Normalizes configured platform identifiers into a clean, deduplicated list.

@@ -3,7 +3,7 @@ using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
 
-namespace Ingestor.Processes.Components.PaceSampling;
+namespace Ingestor.Processes.Components.MatchIngestion;
 
 /// <summary>
 /// The Riot calls the pace sampler (#1912) may still spend this run: the per-run cap, bounded by

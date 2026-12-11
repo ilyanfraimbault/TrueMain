@@ -1,7 +1,6 @@
 using Data.Configuration;
-using Ingestor.Options;
 
-namespace Ingestor.Configuration;
+namespace Ingestor.Options;
 
 /// <summary>
 /// The Ingestor's half of the effective-configuration allow-list (#1034): the pipeline

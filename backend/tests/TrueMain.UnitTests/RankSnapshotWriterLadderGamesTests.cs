@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Core.Lol.Ranking;
 using Data.Entities;
 using Ingestor.Persistence;
-using Ingestor.Ranking;
 using NSubstitute;
 
 namespace TrueMain.UnitTests;
