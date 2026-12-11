@@ -28,7 +28,7 @@ public sealed class ItemClassesController(IItemClassProvider classes) : Controll
     {
         if (patch is not null && !PatchVersion.TryParse(patch, out _))
         {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid patch", detail: $"'{patch}' is not a patch.");
+            return ValidationProblem($"'{patch}' is not a patch.");
         }
 
         // An outage stays a 500, as when the provider threw: the editor has nothing to show

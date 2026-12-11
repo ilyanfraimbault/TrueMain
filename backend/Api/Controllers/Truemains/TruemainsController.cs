@@ -50,12 +50,7 @@ public sealed class TruemainsController(
     {
         if (!TruemainLookupRequest.TryParse(platformId, player, out var request, out var error))
         {
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Invalid lookup",
-                Detail = error,
-                Status = StatusCodes.Status400BadRequest,
-            });
+            return ValidationProblem(error);
         }
 
         return Ok(await lookupQueryService.LookupAsync(request, ct));

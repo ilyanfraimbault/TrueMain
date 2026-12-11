@@ -1,5 +1,6 @@
 using Core.Lol.Identifiers;
 using Microsoft.AspNetCore.Mvc;
+using TrueMain.Http;
 using TrueMain.ReadModels.Ladder;
 using TrueMain.Services.Ladder;
 
@@ -28,12 +29,7 @@ public sealed class LadderController(IApexCutoffsQueryService apexCutoffsQuerySe
     {
         if (!PlatformId.TryParse(platformId, out var platform))
         {
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Invalid platform",
-                Detail = $"Unknown platform id '{platformId}'.",
-                Status = StatusCodes.Status400BadRequest,
-            });
+            return ValidationProblem(PlatformParameter.InvalidMessage(nameof(platformId), platformId));
         }
 
         return Ok(await apexCutoffsQueryService.GetAsync(platform, days, ct));

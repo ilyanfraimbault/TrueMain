@@ -69,16 +69,10 @@ internal static class PositionParameter
 
     /// <summary>
     /// The 400 of the desktop's POST routes (draft, bans, next item) when the player's own lane
-    /// is not a position. Its title and capitalised detail predate the shared
-    /// <see cref="InvalidMessage"/>; kept so the wire does not change under a refactor.
+    /// is not a position: the same validation problem as a bad <c>position</c> query parameter.
     /// </summary>
-    public static BadRequestObjectResult UnknownPosition(this ControllerBase controller)
-        => controller.BadRequest(new ProblemDetails
-        {
-            Title = "Unknown position",
-            Detail = "Position must be one of TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY.",
-            Status = StatusCodes.Status400BadRequest,
-        });
+    public static ActionResult UnknownPosition(this ControllerBase controller)
+        => controller.ValidationProblem(InvalidMessage);
 
     /// <summary>
     /// Whether <paramref name="position"/> is the explicit <see cref="LanePositions.AllPositions"/>
