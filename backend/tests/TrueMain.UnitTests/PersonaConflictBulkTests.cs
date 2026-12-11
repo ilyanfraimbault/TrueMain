@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Data.Entities;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Conflicts;
 
 namespace TrueMain.UnitTests;
 

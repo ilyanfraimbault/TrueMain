@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using TrueMain.Options;
 using TrueMain.ReadModels.Truemains;
 using TrueMain.RequestLogging;
+using TrueMain.Requests.Truemains;
 using TrueMain.Services.Truemains.Identity;
 
 namespace TrueMain.Services.Truemains.Lookup;

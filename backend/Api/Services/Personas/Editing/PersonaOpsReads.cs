@@ -2,7 +2,7 @@ using Data;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Editing;
 
 /// <summary>
 /// Known players in full for the admin's queues — the account and channel conflicts and the homonyms

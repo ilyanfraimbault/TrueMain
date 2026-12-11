@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.Requests.Ops;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Editing;
 
 namespace TrueMain.UnitTests;
 

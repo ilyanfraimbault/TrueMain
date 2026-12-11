@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
-using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Conflicts;
 
 namespace TrueMain.Controllers.Ops;
 

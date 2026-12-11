@@ -4,7 +4,7 @@ using Data.Logging.Mongo;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Editing;
 
 public interface IPersonaRemovalService
 {

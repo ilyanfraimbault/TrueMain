@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using TrueMain.Configuration;
+using TrueMain.Options;
 
 namespace TrueMain.Services.Champions.Warmup;
 

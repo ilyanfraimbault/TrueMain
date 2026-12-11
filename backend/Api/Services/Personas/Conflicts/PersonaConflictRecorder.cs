@@ -2,7 +2,7 @@ using Data;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
 /// The intake's memory of what it refused (#2253): a claim on an account another persona holds is

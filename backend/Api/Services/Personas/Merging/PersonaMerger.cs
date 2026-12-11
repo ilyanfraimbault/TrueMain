@@ -1,8 +1,10 @@
 using Data;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Homonyms;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Merging;
 
 /// <summary>
 /// Folds one persona into another (#2253, #2271): the merged persona's accounts, links, exclusions

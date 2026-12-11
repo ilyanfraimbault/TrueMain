@@ -17,6 +17,9 @@ using TrueMain.Requests.Ops;
 using TrueMain.Services;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Editing;
+using TrueMain.Services.Personas.Merging;
 
 namespace TrueMain.IntegrationTests;
 

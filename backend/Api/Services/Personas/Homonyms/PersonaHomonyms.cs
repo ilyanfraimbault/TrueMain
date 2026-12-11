@@ -1,4 +1,4 @@
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Homonyms;
 
 /// <summary>
 /// What makes two personas homonyms (#2271): the same name once lowercased, spaces, dots, dashes and

@@ -1,6 +1,6 @@
 using Data.Entities;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
 /// How sure a conflict's answer is (#2277), from the links the two known players list. A social

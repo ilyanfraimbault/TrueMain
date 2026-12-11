@@ -2,9 +2,10 @@ using Data;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Personas.Conflicts;
 using TrueMain.Services.Sql;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Editing;
 
 public interface IPersonaAdminQueryService
 {

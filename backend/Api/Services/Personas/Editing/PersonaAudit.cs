@@ -1,6 +1,6 @@
 using Data.Logging.Mongo;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Editing;
 
 /// <summary>
 /// The audit trail of the operator's edits of known players (#2019), one event per action, like

@@ -2,9 +2,10 @@ using Data;
 using Data.Configurations;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Personas.Editing;
 using TrueMain.Services.Sql;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Homonyms;
 
 public interface IPersonaHomonymQueryService
 {

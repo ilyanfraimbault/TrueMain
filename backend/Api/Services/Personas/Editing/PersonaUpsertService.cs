@@ -8,8 +8,10 @@ using TrueMain.ReadModels.Ops;
 using TrueMain.RequestLogging;
 using TrueMain.Requests.Ops;
 using TrueMain.Services.Ops.Accounts;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Merging;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Editing;
 
 public interface IPersonaUpsertService
 {

@@ -4,7 +4,7 @@ using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
 using TrueMain.Services;
-using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Editing;
 
 namespace TrueMain.Controllers.Ops;
 

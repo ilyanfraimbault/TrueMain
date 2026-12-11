@@ -3,8 +3,10 @@ using Data.Logging.Mongo;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Homonyms;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Merging;
 
 public interface IPersonaAutoMergeService
 {

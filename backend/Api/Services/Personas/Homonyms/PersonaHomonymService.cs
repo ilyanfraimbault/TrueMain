@@ -4,8 +4,10 @@ using Data.Logging.Mongo;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
+using TrueMain.Services.Personas.Editing;
+using TrueMain.Services.Personas.Merging;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Homonyms;
 
 public interface IPersonaHomonymService
 {

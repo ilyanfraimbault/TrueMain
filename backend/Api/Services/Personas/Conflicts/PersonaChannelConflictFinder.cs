@@ -1,8 +1,9 @@
 using Data;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
+using TrueMain.Services.Personas.Homonyms;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
 /// Channel conflicts (#2286): two live known players listing the same social channel — the strongest

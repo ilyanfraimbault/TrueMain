@@ -1,7 +1,8 @@
 using Data;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Personas.Editing;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Conflicts;
 
 public interface IPersonaChannelConflictQueryService
 {

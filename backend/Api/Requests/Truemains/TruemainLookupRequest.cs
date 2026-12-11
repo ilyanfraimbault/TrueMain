@@ -1,6 +1,6 @@
 using TrueMain.Services.Truemains.Identity;
 
-namespace TrueMain.Services.Truemains.Lookup;
+namespace TrueMain.Requests.Truemains;
 
 /// <summary>
 /// One player asked about: a Riot ID, lowered, and the champion they are on.

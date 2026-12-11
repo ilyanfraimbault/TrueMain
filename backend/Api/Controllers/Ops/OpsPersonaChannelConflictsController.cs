@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services;
-using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Conflicts;
 
 namespace TrueMain.Controllers.Ops;
 

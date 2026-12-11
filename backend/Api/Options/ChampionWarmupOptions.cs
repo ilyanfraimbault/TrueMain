@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using TrueMain.Configuration;
 
-namespace TrueMain.Services.Champions.Warmup;
+namespace TrueMain.Options;
 
 /// <summary>The champion cache warm-up (#2425), bound from <c>ChampionWarmup:*</c>.</summary>
 public sealed class ChampionWarmupOptions : IApiOptions, IValidatableObject

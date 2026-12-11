@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Conflicts;
 
 public interface IPersonaConflictBulkResolutionService
 {

@@ -1,4 +1,4 @@
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Merging;
 
 /// <summary>
 /// Runs the same-name conflict sweep (<see cref="PersonaAutoMergeService"/>) once, shortly after the

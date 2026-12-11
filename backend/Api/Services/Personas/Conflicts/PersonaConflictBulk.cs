@@ -1,7 +1,7 @@
 using Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace TrueMain.Services.Personas;
+namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
 /// The rules of the bulk resolution of the most certain conflicts (#2295), shared by its preview

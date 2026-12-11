@@ -3,7 +3,7 @@ using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Homonyms;
 
 namespace TrueMain.Services.Ops.Navigation;
 

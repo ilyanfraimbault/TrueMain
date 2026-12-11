@@ -1,5 +1,9 @@
 using TrueMain.Configuration;
 using TrueMain.Options;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Editing;
+using TrueMain.Services.Personas.Homonyms;
+using TrueMain.Services.Personas.Merging;
 using TrueMain.Services.Personas.Pictures;
 
 namespace TrueMain.Services.Personas;
