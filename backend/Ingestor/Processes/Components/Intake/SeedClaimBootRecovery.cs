@@ -1,7 +1,7 @@
 using Data.Ops.Mongo;
 using Data.Pipeline;
 
-namespace Ingestor.Processes.Components.ManualSeed;
+namespace Ingestor.Processes.Components.Intake;
 
 /// <summary>
 /// Returns to <c>Pending</c> the seed requests the previous incarnation left <c>Resolving</c>

@@ -14,7 +14,6 @@ public sealed class MainAnalysisProcess(
     ILogger<MainAnalysisProcess> logger,
     IDataSessionFactory sessionFactory,
     IMainStatsCalculator mainStatsCalculator,
-    IMainDemotionPolicy mainDemotionPolicy,
     IChampionCoverageProvider coverageProvider,
     TimeProvider timeProvider,
     IOptions<MainAnalysisOptions> analysisOptions) : IIngestorProcess
@@ -26,20 +25,11 @@ public sealed class MainAnalysisProcess(
         var accounts = await LoadEligibleAccountsAsync(options, nowUtc, ct);
         if (accounts.Count == 0)
         {
-            logger.LogInformation("No accounts eligible for main analysis.");
             return new NoWorkSummary("No accounts eligible for main analysis.", 0);
         }
 
         var coverage = await LoadCoverageAsync(ct);
         var summary = await AnalyzeAccountsInBatchesAsync(accounts, options, coverage, nowUtc, ct);
-        logger.LogInformation(
-            "Main analysis summary: accountsProcessed={Accounts}, statsUpserted={Upserted}, statsRemoved={Removed}, "
-            + "sampleRetired={Retired}, sampleRestored={Restored}.",
-            summary.Processed,
-            summary.TotalStatsUpserted,
-            summary.TotalStatsRemoved,
-            summary.SampleRetired,
-            summary.SampleRestored);
 
         return BuildSuccessPayload(summary);
     }
@@ -231,7 +221,7 @@ public sealed class MainAnalysisProcess(
         var newStatsByChampion = newStats.ToDictionary(stat => stat.ChampionId);
         ApplyStatsDelta(session, existingStats, newStats, summary);
 
-        var shouldDemote = mainDemotionPolicy.ShouldDemote(
+        var shouldDemote = MainDemotionPolicy.ShouldDemote(
             existingStats,
             newStatsByChampion,
             options.CriticalPlayRateThreshold);
@@ -387,7 +377,9 @@ public sealed class MainAnalysisProcess(
             summary.Processed,
             summary.TotalStatsUpserted,
             summary.TotalStatsRemoved,
-            summary.DemotedAccounts);
+            summary.DemotedAccounts,
+            summary.SampleRetired,
+            summary.SampleRestored);
     }
 
     private sealed class AnalysisSummary

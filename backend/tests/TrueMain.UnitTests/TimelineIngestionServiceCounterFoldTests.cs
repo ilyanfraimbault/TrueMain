@@ -24,6 +24,7 @@ public sealed class TimelineIngestionServiceCounterFoldTests
         var session = BuildSession();
         var service = new TimelineIngestionService(
             Substitute.For<IRiotMatchClient>(),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var plan = await PrepareAsync(session, "KR_1", "KR_2", "KR_3");
@@ -55,7 +56,7 @@ public sealed class TimelineIngestionServiceCounterFoldTests
             .GetTimelineAsync(Arg.Any<string>(), Arg.Any<RegionalRoute>(), Arg.Any<CancellationToken>())
             .Returns(new MatchTimelineDto());
 
-        var preparing = new TimelineIngestionService(client, NullLogger<TimelineIngestionService>.Instance);
+        var preparing = new TimelineIngestionService(client, TimeProvider.System, NullLogger<TimelineIngestionService>.Instance);
         return await preparing.PrepareAsync(session, RegionalRoute.Asia, [], matchIds, CancellationToken.None);
     }
 

@@ -9,17 +9,6 @@ public sealed class ChampionDimBuildConfiguration : IEntityTypeConfiguration<Cha
     public void Configure(EntityTypeBuilder<ChampionDimBuild> entity)
     {
         entity.ToTable("champion_dim_builds");
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.BootsItemId).IsRequired();
-        entity.Property(e => e.BuildItem0).IsRequired();
-        entity.Property(e => e.BuildItem1).IsRequired();
-        entity.Property(e => e.BuildItem2).IsRequired();
-        entity.Property(e => e.BuildItem3).IsRequired();
-        entity.Property(e => e.BuildItem4).IsRequired();
-        entity.Property(e => e.BuildItem5).IsRequired();
-        entity.Property(e => e.BuildItem6).IsRequired();
 
         // UNIQUE on the full content tuple is what makes this a deduplicated
         // reference: the get-or-create path can use INSERT ... ON CONFLICT

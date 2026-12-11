@@ -193,8 +193,6 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
             {
                 ConnectionString = _mongo.ConnectionString,
                 Database = MongoFixture.DatabaseName,
-                LogsCollection = MongoFixture.LogsCollection,
-                AuditCollection = MongoFixture.AuditCollection,
                 Enabled = true,
                 LogsRetention = retention
             }));
@@ -359,8 +357,6 @@ file static class MongoLoggingTestHostExtensions
         {
             options.ConnectionString = mongo.ConnectionString;
             options.Database = MongoFixture.DatabaseName;
-            options.LogsCollection = MongoFixture.LogsCollection;
-            options.AuditCollection = MongoFixture.AuditCollection;
             options.Enabled = true;
             options.MinimumLevel = LogLevel.Warning;
             options.FlushInterval = TimeSpan.FromMilliseconds(100);

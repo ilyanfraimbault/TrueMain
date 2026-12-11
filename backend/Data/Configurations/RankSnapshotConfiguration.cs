@@ -10,33 +10,19 @@ public sealed class RankSnapshotConfiguration : IEntityTypeConfiguration<RankSna
     {
         entity.ToTable("rank_snapshots");
 
-        entity.HasKey(e => e.Id);
         entity.Property(e => e.Id)
             .ValueGeneratedOnAdd();
 
-        entity.Property(e => e.RiotAccountId)
-            .IsRequired();
-
         entity.Property(e => e.CapturedAtUtc)
-            .IsRequired()
             .HasDefaultValueSql("now()");
 
         entity.Property(e => e.Tier)
-            .IsRequired()
             .HasMaxLength(16)
             .HasConversion<RankTierConverter>();
 
         entity.Property(e => e.Division)
-            .IsRequired()
             .HasMaxLength(4)
             .HasConversion<RankDivisionConverter>();
-
-        entity.Property(e => e.LeaguePoints)
-            .IsRequired();
-
-        entity.Property(e => e.Wins);
-
-        entity.Property(e => e.Losses);
 
         entity.HasOne(e => e.RiotAccount)
             .WithMany()

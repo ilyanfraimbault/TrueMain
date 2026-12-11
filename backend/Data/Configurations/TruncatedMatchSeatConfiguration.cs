@@ -12,12 +12,12 @@ public sealed class TruncatedMatchSeatConfiguration : IEntityTypeConfiguration<T
 
         entity.HasKey(e => new { e.MatchId, e.ParticipantId });
 
-        entity.Property(e => e.MatchId).IsRequired().HasMaxLength(32);
-        entity.Property(e => e.PlatformId).IsRequired().HasMaxLength(8);
-        entity.Property(e => e.Patch).IsRequired().HasMaxLength(32);
-        entity.Property(e => e.EloBracket).IsRequired().HasMaxLength(20);
-        entity.Property(e => e.TeamPosition).IsRequired().HasMaxLength(32);
-        entity.Property(e => e.SkillOrderKey).IsRequired().HasMaxLength(64);
+        entity.Property(e => e.MatchId).HasMaxLength(32);
+        entity.Property(e => e.PlatformId).HasMaxLength(8);
+        entity.Property(e => e.Patch).IsPatch(32);
+        entity.Property(e => e.EloBracket).IsEloBracket();
+        entity.Property(e => e.TeamPosition).IsLane(32);
+        entity.Property(e => e.SkillOrderKey).HasMaxLength(64);
 
         // The matchup and draft reads seek a champion at a position on a patch, then join
         // the opponent's seat of the same match.

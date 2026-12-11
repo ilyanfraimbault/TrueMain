@@ -363,7 +363,7 @@ Source: #2132, #1427, #1631.
 elo band, game-length bucket) games and wins of the champion cohort — folded once per match by
 `ChampionScalingAggregationProcess` on the incremental pattern (its own `ScalingAggregated` flag, the shared
 `AdditiveUpsert`, retention drops a stale patch's rows with the others). The bucket edges live once, in
-`Data/Aggregation/ChampionScalingBuckets.cs`. `GET /champions/{id}/item-timings` was deleted end to end instead of
+`Ingestor/Processes/Components/IncrementalFolds/ChampionScalingBuckets.cs`. `GET /champions/{id}/item-timings` was deleted end to end instead of
 being pre-aggregated: no client had called it since power spikes replaced the panel (#628); the `ItemEvents` it read
 stay, they feed builds and the item-context fold.
 

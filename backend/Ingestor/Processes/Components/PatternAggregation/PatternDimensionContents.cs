@@ -3,7 +3,7 @@ namespace Ingestor.Processes.Components.PatternAggregation;
 /// <summary>
 /// Value-equality wrappers for the content of each Phase 6 dimension. Used
 /// as dictionary keys and as the natural-key tuples that
-/// <see cref="IChampionDimensionResolver"/> resolves to dim row IDs.
+/// <see cref="ChampionDimensionResolver"/> resolves to dim row IDs.
 /// </summary>
 public sealed record BuildDimensionContent(
     int BootsItemId,
@@ -61,7 +61,7 @@ public sealed record SpellPairDimensionContent(
 /// the aggregation pipeline from
 /// <see cref="ChampionPatternAggregateBuilder"/> to
 /// <see cref="ChampionPatternAggregatePersister"/>; the persister resolves
-/// dim contents to FK IDs via <see cref="IChampionDimensionResolver"/>
+/// dim contents to FK IDs via <see cref="ChampionDimensionResolver"/>
 /// before insertion.
 /// </summary>
 public sealed record PatternIntent(

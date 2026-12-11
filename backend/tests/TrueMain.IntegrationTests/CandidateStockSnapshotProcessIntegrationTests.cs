@@ -101,7 +101,6 @@ public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixtur
     }
 
     private CandidateStockSnapshotProcess BuildProcess(ICandidateStockSnapshotStore store) => new(
-        NullLogger<CandidateStockSnapshotProcess>.Instance,
         new TestDbContextFactory(postgres),
         store,
         TimeProvider.System);
@@ -111,7 +110,6 @@ public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixtur
         {
             ConnectionString = mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            CandidateStockSnapshotsCollection = MongoFixture.CandidateStockSnapshotsCollection,
             Enabled = true
         }));
 

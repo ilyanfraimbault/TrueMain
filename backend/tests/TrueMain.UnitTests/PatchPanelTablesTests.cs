@@ -60,7 +60,7 @@ public sealed class PatchPanelTablesTests
         foreach (var (name, upsert) in upserts)
         {
             var tableName = (string)upsert.GetType().GetProperty("Table", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(upsert)!;
-            var columns = (IReadOnlyList<(string Name, string SqlType, bool Additive)>)upsert.GetType()
+            var columns = (IReadOnlyList<(string Name, string SqlType, bool IsKey)>)upsert.GetType()
                 .GetProperty("Columns", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(upsert)!;
 
             tables.Should().ContainKey(tableName, name);
@@ -72,7 +72,7 @@ public sealed class PatchPanelTablesTests
                 SqlFamily(stored!.StoreType).Should().Be(SqlFamily(column.SqlType), $"{name} declares {tableName}.{column.Name} as {column.SqlType}");
             }
 
-            var keys = columns.Where(column => !column.Additive).Select(column => column.Name).ToHashSet();
+            var keys = columns.Where(column => column.IsKey).Select(column => column.Name).ToHashSet();
             table.Indexes.Cast<ITableIndex>().Where(index => index.IsUnique).Select(index => index.Columns.Select(c => c.Name).ToHashSet())
                 .Concat(table.UniqueConstraints.Select(constraint => constraint.Columns.Select(c => c.Name).ToHashSet()))
                 .Should().Contain(unique => unique.SetEquals(keys), $"{name}'s ON CONFLICT needs a unique key on ({string.Join(", ", keys)})");

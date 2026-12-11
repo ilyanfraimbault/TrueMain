@@ -12,7 +12,6 @@ public sealed class ChampionBuildPurgedPatchConfiguration : IEntityTypeConfigura
 
         entity.HasKey(e => e.Patch);
 
-        entity.Property(e => e.Patch).IsRequired().HasMaxLength(32);
-        entity.Property(e => e.PurgedAtUtc).IsRequired();
+        entity.Property(e => e.Patch).IsPatch(32);
     }
 }

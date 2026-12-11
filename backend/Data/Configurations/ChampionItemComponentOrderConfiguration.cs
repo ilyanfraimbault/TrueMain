@@ -11,18 +11,8 @@ public sealed class ChampionItemComponentOrderConfiguration : IEntityTypeConfigu
     {
         entity.ToTable("champion_item_component_orders");
 
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.ChampionId).IsRequired();
-        entity.Property(e => e.Position).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.Patch).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.ItemId).IsRequired();
-        entity.Property(e => e.ComponentId).IsRequired();
-        entity.Property(e => e.Occurrence).IsRequired();
-        entity.Property(e => e.Rank).IsRequired();
-        entity.Property(e => e.Games).IsRequired();
-        entity.Property(e => e.AggregatedAtUtc).IsRequired();
+        entity.Property(e => e.Position).IsLane();
+        entity.Property(e => e.Patch).IsPatch();
 
         // The ON CONFLICT target of the additive upsert, and the read's access path: the API
         // loads one champion at one position over the few newest patches, so champion and

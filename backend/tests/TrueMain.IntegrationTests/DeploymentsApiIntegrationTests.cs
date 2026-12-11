@@ -156,9 +156,6 @@ public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
         {
             new("MongoLogging:ConnectionString", _mongo.ConnectionString),
             new("MongoLogging:Database", MongoFixture.DatabaseName),
-            new("MongoLogging:LogsCollection", MongoFixture.LogsCollection),
-            new("MongoLogging:AuditCollection", MongoFixture.AuditCollection),
-            new("MongoLogging:ProcessBootsCollection", MongoFixture.ProcessBootsCollection),
             new("MongoLogging:MinimumLevel", "None"),
             new("AppVersion", version)
         };

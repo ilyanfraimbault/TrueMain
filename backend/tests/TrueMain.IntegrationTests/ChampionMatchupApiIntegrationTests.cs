@@ -1261,7 +1261,6 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     private async Task RunAggregationAsync()
     {
         var process = new ChampionMatchupLeadAggregationProcess(
-            NullLogger<ChampionMatchupLeadAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new MatchupLeadAggregationOptions()),
             new TestDbContextFactory(_fixture),
