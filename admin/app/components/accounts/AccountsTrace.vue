@@ -123,6 +123,7 @@ useQueryValue('riotId', (riotId) => {
       <div class="flex flex-wrap items-center gap-2">
         <UInput
           v-model="riotIdInput"
+          aria-label="Riot ID"
           icon="i-lucide-search"
           placeholder="Name#TAG"
           class="w-full sm:w-80"
@@ -131,6 +132,7 @@ useQueryValue('riotId', (riotId) => {
         />
         <USelect
           v-model="regionInput"
+          aria-label="Region"
           :items="REGION_ITEMS"
           icon="i-lucide-globe"
           placeholder="Region"

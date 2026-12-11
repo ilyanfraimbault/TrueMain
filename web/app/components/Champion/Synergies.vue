@@ -109,6 +109,7 @@ watch(() => [props.championId, props.position], () => {
       <RolePicker
         :position="partnerPosition"
         :exclude="position"
+        label="Partner position"
         @update:position="value => (partnerPosition = value)"
       />
     </template>

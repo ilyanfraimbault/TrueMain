@@ -69,17 +69,14 @@ const panel = ref<AccountsPanel | null>(null)
 
       <UDashboardToolbar>
         <template #left>
-          <div class="flex items-center gap-1">
-            <UButton
-              v-for="tab in TABS"
-              :key="tab.value"
-              :color="view === tab.value ? 'primary' : 'neutral'"
-              :variant="view === tab.value ? 'solid' : 'ghost'"
-              :icon="tab.icon"
-              :label="tab.label"
-              @click="view = tab.value"
-            />
-          </div>
+          <UTabs
+            :model-value="view"
+            :items="TABS"
+            :content="false"
+            variant="pill"
+            size="sm"
+            @update:model-value="value => view = value as AccountsView"
+          />
         </template>
       </UDashboardToolbar>
     </template>

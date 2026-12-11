@@ -43,7 +43,7 @@ const ariaLabel = computed(() => (props.activeChampion
   <div v-if="variant === 'field'" class="relative">
     <button
       type="button"
-      class="group keycap flex w-full items-center border bg-muted text-left transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      class="group keycap flex w-full items-center border bg-muted text-left transition-colors hover:border-primary/50 focus-ring"
       :class="[SIZE_CLASS[size], activeChampion ? 'border-primary/50 pr-12' : 'border-default']"
       :aria-label="ariaLabel"
       @click="emit('open')"

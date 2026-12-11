@@ -6,6 +6,7 @@ import { isLoadingStatus } from '#common/utils/async-data'
 import { championDisplayName } from '~~/shared/utils/champion-name'
 import { RESULT_SPREAD_WASH } from '#common/utils/result-tone'
 import { formatPercentage } from '~~/shared/utils/ddragon'
+import { rovingIndex } from '#common/utils/roving-index'
 import {
   beeswarmRows,
   buildMatchupSpread,
@@ -147,6 +148,24 @@ function onStripClick(event: MouseEvent) {
 useEventListener(strip, 'pointerdown', notePointer, { capture: true })
 useEventListener(strip, 'click', onStripClick, { capture: true })
 
+// One Tab stop for the whole band (#2752): some forty icons in a row each took
+// one before the synergies. A roving tabindex keeps the band as drawn — the
+// arrows walk the opponents in axis order, hardest to easiest, Home and End
+// jump to the ends — and Tab leaves it at once. The stop stays on the last icon
+// visited, and goes back to the first when the opponents change.
+const focusIndex = ref(0)
+watch(() => spread.value.points, () => { focusIndex.value = 0 })
+
+function onStripKeydown(event: KeyboardEvent) {
+  const modified = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+  const next = rovingIndex(focusIndex.value, event.key, layout.value.marks.length, modified)
+  if (next === null) return
+  event.preventDefault()
+  focusIndex.value = next
+  strip.value?.querySelectorAll<HTMLElement>('[data-opponent-id]')[next]?.focus()
+}
+useEventListener(strip, 'keydown', onStripKeydown)
+
 const NuxtLinkComponent = resolveComponent('NuxtLink')
 </script>
 
@@ -173,18 +192,21 @@ const NuxtLinkComponent = resolveComponent('NuxtLink')
     >
       <div class="absolute inset-y-2 left-1/2 w-px bg-accented" aria-hidden="true" />
       <UTooltip
-        v-for="mark in layout.marks"
+        v-for="(mark, index) in layout.marks"
         :key="mark.point.entry.opponentChampionId"
         :text="rateLabel(mark.point)"
       >
         <component
           :is="matchupToolLink(mark.point.entry.opponentChampionId) ? NuxtLinkComponent : 'div'"
           :to="matchupToolLink(mark.point.entry.opponentChampionId)"
+          :role="matchupToolLink(mark.point.entry.opponentChampionId) ? undefined : 'img'"
           :aria-label="accessibleLabel(mark.point)"
+          :tabindex="index === focusIndex ? 0 : -1"
           :data-opponent-id="mark.point.entry.opponentChampionId"
-          class="absolute rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="focus-ring absolute rounded"
           :class="{ 'outline-2 outline-offset-2 outline-primary': selectedId === mark.point.entry.opponentChampionId }"
           :style="{ left: `${mark.left}px`, top: `${mark.top}px`, width: `${ICON}px`, height: `${ICON}px` }"
+          @focus="focusIndex = index"
         >
           <SkeletonImage
             v-if="championById.get(mark.point.entry.opponentChampionId)?.iconUrl"

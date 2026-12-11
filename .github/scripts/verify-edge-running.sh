@@ -34,12 +34,15 @@ fetch_projects() {
   body="$(curl -sS --max-time 30 -w '\n%{http_code}' \
     -H "Authorization: Bearer ${HOSTINGER_API_KEY:?HOSTINGER_API_KEY is required}" \
     -H 'Accept: application/json' \
-    "${API_ROOT}/virtual-machines/${VM_ID:?VM_ID is required}/docker")" || return 1
+    "${API_ROOT}/virtual-machines/${VM_ID:?VM_ID is required}/docker")" || {
+    echo "no answer from the Hostinger API when asked what ${PROJECT_NAME} is running" >&2
+    return 1
+  }
 
   status="$(printf '%s' "$body" | tail -n1)"
   body="$(printf '%s' "$body" | sed '$d')"
   if [ "$status" != "200" ]; then
-    echo "::error::the Hostinger API answered ${status} when asked what ${PROJECT_NAME} is running" >&2
+    echo "the Hostinger API answered ${status} when asked what ${PROJECT_NAME} is running: ${body}" >&2
     return 1
   fi
   printf '%s' "$body"
@@ -58,23 +61,47 @@ problems_of() {
   ' <<< "$1"
 }
 
+# Same split as verify-rollout.sh: a window that ends with the API silent says
+# the state is unknown rather than that the edge is down, and still fails.
+report_outage() {
+  local down=$(( $(date +%s) - outage_started )) message
+  message="the Hostinger API has been unavailable for ${down}s (${failed_reads} read(s) in a row failed), so the state of ${PROJECT_NAME} is unknown: this is an API outage, not an edge that failed to start. Rerun the job once the API answers."
+  echo "::error::${message}"
+  if [ -n "$1" ]; then
+    echo "Last state read before the outage began, ${down}s ago:"
+    printf '  %s\n' "$1"
+  fi
+  echo "Edge ${PROJECT_NAME} unverified: ${message}" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
 deadline=$(( $(date +%s) + TIMEOUT_SECONDS ))
 attempt=0
+failed_reads=0
+outage_started=0
+last_problems=""
 
 while :; do
   attempt=$(( attempt + 1 ))
 
   if projects="$(fetch_projects)"; then
+    failed_reads=0
     problems="$(problems_of "$projects")"
     if [ -z "$problems" ]; then
       echo "Attempt ${attempt}: every container of ${PROJECT_NAME} is running."
       exit 0
     fi
+    last_problems="$problems"
   else
+    [ "$failed_reads" -gt 0 ] || outage_started="$(date +%s)"
+    failed_reads=$(( failed_reads + 1 ))
     problems="the API did not answer"
   fi
 
   if [ "$(date +%s)" -ge "$deadline" ]; then
+    if [ "$failed_reads" -gt 0 ]; then
+      report_outage "$last_problems"
+      exit 1
+    fi
     echo "::error::${PROJECT_NAME} is not running after ${TIMEOUT_SECONDS}s"
     while IFS= read -r problem; do
       [ -n "$problem" ] && echo "::error::${problem}"

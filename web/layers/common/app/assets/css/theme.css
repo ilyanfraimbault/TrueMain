@@ -460,6 +460,53 @@ html {
     background-color: var(--ui-bg-accented);
     border-color: var(--ui-border-accented);
   }
+
+  /* A raised fill alone is not a focus indicator: the step from surface to
+     accented is far under 3:1, so a focused row also takes the ring. */
+  @variant focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: -2px;
+  }
+}
+
+/*
+ * ─── Focus ring ────────────────────────────────────────────────────────────
+ * The one focus indicator of the controls drawn by hand (#2752): a solid 2px
+ * rose-gold outline, offset 2px out, or 2px in with `focus-ring-inset` for a row
+ * flush with a card's edge or clipped by `overflow-hidden`. `focus-ring-within`
+ * draws it on a box whose focused descendant is visually hidden — the position
+ * strip's radios. An outline, never a `ring-*`: it follows the radius without
+ * taking the box-shadow slot `keycap` and the inset rings share, and it shows
+ * in forced-colors mode, where box shadows are dropped.
+ *
+ * Nuxt UI's own controls draw a 3px halo at 25 % of their colour — under 3:1
+ * against the page on a ghost button or the neutral ones. The unlayered rule
+ * below beats every layered utility, so that halo comes out solid rose gold:
+ * one focus colour on the site and the app. It only colours an outline
+ * something already draws, and only on Nuxt UI's parts (`data-slot`): a
+ * control drawn by hand keeps the focus it chose — the draft card's neutral
+ * white, which must not read as the player's rose-gold ring.
+ */
+@utility focus-ring {
+  @variant focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: var(--focus-ring-offset, 2px);
+  }
+}
+
+@utility focus-ring-within {
+  @variant has-focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: var(--focus-ring-offset, 2px);
+  }
+}
+
+@utility focus-ring-inset {
+  --focus-ring-offset: -2px;
+}
+
+[data-slot]:focus-visible {
+  outline-color: var(--ui-primary);
 }
 
 /*

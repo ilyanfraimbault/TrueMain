@@ -172,6 +172,7 @@ await leaderboardReady
 
     <div v-if="!leaderboardInitialLoading && total > pageSize" class="flex justify-center pt-2">
       <UPagination
+        aria-label="Leaderboard pages"
         :page="currentPage"
         :total="total"
         :items-per-page="pageSize"
