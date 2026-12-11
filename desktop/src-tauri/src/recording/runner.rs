@@ -110,24 +110,64 @@ pub async fn run(
     }
 }
 
+/// A game whose capture started: what closing and finalising it read.
+struct Recording {
+    client: Arc<LcuClient>,
+    game: GameInfo,
+    settings: game_recording::RecordingSettings,
+    root: PathBuf,
+    session: SharedSession,
+    dir: PathBuf,
+    id: String,
+}
+
 async fn record_game(
     app: &AppHandle,
     recorder: &SharedRecorder,
     helper: &Path,
     phases: &mut watch::Receiver<GameflowPhase>,
 ) -> Result<Done, String> {
+    let Some((recording, live)) = begin_game(app, recorder, helper, phases).await? else {
+        return Ok(Done::Running);
+    };
+    follow(&recording.session, &live, phases).await;
+    // The game is over: the mark key marks nothing more, and the status says
+    // it is being processed from this very step.
+    recorder.finish_recording();
+    emit_status(app, recorder);
+    // From here on a failure is logged, never returned: an error would read as
+    // a game still running and skip the next one, which may already have begun.
+    let done = if phases.borrow().is_game_running() {
+        Done::Running
+    } else {
+        Done::Ended
+    };
+    if close_game(app, recorder, helper, &recording, done).await {
+        finalise_game(app, recorder, helper, recording, phases).await;
+    }
+    Ok(done)
+}
+
+/// Start capturing the game the phase just entered — `None` when this one is
+/// not to be recorded: recording off or not for its queue, or no client to
+/// read it from (a tape or the simulator stands in for the client's events but
+/// not its API, and there is no game window to capture behind them).
+async fn begin_game(
+    app: &AppHandle,
+    recorder: &SharedRecorder,
+    helper: &Path,
+    phases: &watch::Receiver<GameflowPhase>,
+) -> Result<Option<(Recording, LiveClient)>, String> {
     let settings = recorder.settings();
     if !settings.enabled {
-        return Ok(Done::Running);
+        return Ok(None);
     }
-    // A tape or the simulator stands in for the client's events but not its
-    // API — and there is no game window to capture behind them.
     let Some(client) = app.state::<SharedClient>().current() else {
-        return Ok(Done::Running);
+        return Ok(None);
     };
     let game = game_info(&client).await.ok_or("the client named no game")?;
     if !settings.records(game.queue_id) {
-        return Ok(Done::Running);
+        return Ok(None);
     }
     if recorder.status().availability != Availability::Ready {
         emit_status(app, recorder);
@@ -153,24 +193,32 @@ async fn record_game(
     });
     emit_status(app, recorder);
     emit_library(app);
-
-    follow(&session, &live, phases).await;
-    // The game is over: the mark key marks nothing more, and the status says
-    // it is being processed from this very step.
-    recorder.finish_recording();
-    emit_status(app, recorder);
-    // From here on a failure is logged, never returned: an error would read as
-    // a game still running and skip the next one, which may already have begun.
-    let done = if phases.borrow().is_game_running() {
-        Done::Running
-    } else {
-        Done::Ended
+    let recording = Recording {
+        client,
+        game,
+        settings,
+        root,
+        session,
+        dir,
+        id,
     };
+    Ok(Some((recording, live)))
+}
 
+/// Close the video and open the recap on it, with the marked moments cut.
+/// False when there is nothing more to do with the game: the stop itself
+/// failed, or the video held its loading screen alone and was deleted.
+async fn close_game(
+    app: &AppHandle,
+    recorder: &SharedRecorder,
+    helper: &Path,
+    recording: &Recording,
+    done: Done,
+) -> bool {
     let stopped = {
-        let session = session.clone();
-        let root = root.clone();
-        let settings = settings.clone();
+        let session = recording.session.clone();
+        let root = recording.root.clone();
+        let settings = recording.settings.clone();
         tokio::task::spawn_blocking(move || {
             lock(&session).on_phase(GameflowPhase::EndOfGame, None, &settings, &root, now_ms())
         })
@@ -184,24 +232,38 @@ async fn record_game(
         Err(error) => {
             tracing::warn!(%error, "stopping the recording failed; keeping what was written");
             emit_library(app);
-            return Ok(done);
+            return false;
         }
     }
-    if done == Done::Ended && loading_only(&dir) {
+    if done == Done::Ended && loading_only(&recording.dir) {
         tracing::info!("the game closed on its loading screen; its recording is not kept");
-        if let Err(error) = RecordingDir::new(dir).delete() {
+        if let Err(error) = RecordingDir::new(recording.dir.clone()).delete() {
             tracing::warn!(%error, "could not delete the loading-screen recording");
         }
         emit_library(app);
-        return Ok(done);
+        return false;
     }
-    emit_recap(app, id.clone());
-    thumbnail(helper, &dir).await;
+    emit_recap(app, recording.id.clone());
+    thumbnail(helper, &recording.dir).await;
     emit_library(app);
-    cut_marks(app, recorder, helper, &dir).await;
+    cut_marks(app, recorder, helper, &recording.dir).await;
+    true
+}
 
-    let (history, timeline, scoreboard) = wait_for_history(&client, game.game_id, phases).await;
+/// Finalise the recording once the match history has the game — its timeline
+/// gives the definitive highlights and the objectives — then cut the plays the
+/// player chose as clips.
+async fn finalise_game(
+    app: &AppHandle,
+    recorder: &SharedRecorder,
+    helper: &Path,
+    recording: Recording,
+    phases: &watch::Receiver<GameflowPhase>,
+) {
+    let (history, timeline, scoreboard) =
+        wait_for_history(&recording.client, recording.game.game_id, phases).await;
     let budget = recorder.games_budget();
+    let (session, root) = (recording.session, recording.root);
     let finalised = tokio::task::spawn_blocking(move || {
         lock(&session).finalise(
             GameOutcome {
@@ -225,10 +287,9 @@ async fn record_game(
         Ok(Err(error)) => tracing::warn!(%error, "the recording was not finalised"),
         Err(error) => tracing::warn!(%error, "finalising the recording failed"),
     }
-    thumbnail(helper, &dir).await;
+    thumbnail(helper, &recording.dir).await;
     emit_library(app);
-    cut_auto_clips(app, recorder, helper, &dir).await;
-    Ok(done)
+    cut_auto_clips(app, recorder, helper, &recording.dir).await;
 }
 
 /// The clips of the plays the player chose to clip automatically, once the
