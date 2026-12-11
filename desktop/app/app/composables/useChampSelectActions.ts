@@ -3,6 +3,7 @@ import type { Choices, Refusal } from '~/generated/shell'
 import type { DraftState, TeamSlot } from '~/types/lcu'
 import { positionLabel } from '#shared/utils/positions'
 import { shell } from '~/utils/shell'
+import { useActionToast } from '#common/composables/useActionToast'
 
 /** The two writes the app makes to champion select — on a click, never on its own. */
 export type ChampSelectKind = 'pick' | 'ban'
@@ -47,7 +48,7 @@ export function useChampSelectActions() {
 }
 
 function create(draft: Ref<DraftState>) {
-  const toast = useToast()
+  const toast = useActionToast()
   const { nameOf } = useChampionStatics()
 
   const choices = ref<Choices>({ writable: false, pickable: null, bannable: null })
@@ -115,10 +116,9 @@ function create(draft: Ref<DraftState>) {
 
   function refused(error: unknown, championId: number) {
     const message = String(error)
-    const known = REFUSALS[message as Refusal]
-    toast.add(known
-      ? { ...known(nameOf(championId)), icon: 'i-lucide-triangle-alert', color: 'warning' }
-      : { title: 'Nothing was sent to the client', description: message, icon: 'i-lucide-circle-x', color: 'error' })
+    const known = REFUSALS[message as Refusal]?.(nameOf(championId))
+    if (known) toast.warning(known.title, known.description)
+    else toast.failure('Nothing was sent to the client', message)
   }
 
   /** One write, from one click: no queue, no retry. `say` tells a refusal; a hover stays silent. */

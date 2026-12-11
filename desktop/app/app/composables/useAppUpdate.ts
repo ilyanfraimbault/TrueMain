@@ -1,6 +1,7 @@
 import type { Update } from '@tauri-apps/plugin-updater'
 import { isChampSelect, isGameRunning } from '~/utils/gameflow'
 import { shellEvents } from '~/utils/shell'
+import { useActionToast } from '#common/composables/useActionToast'
 
 /**
  * The app updates itself. Each build asks its own site's update feed
@@ -51,6 +52,7 @@ let stopDeferring: (() => void) | null = null
 
 export function useAppUpdate() {
   const toast = useToast()
+  const { failure } = useActionToast()
   const { state, ready: stateReady } = useLcuState()
   /** Champion select or a game — a reconnect included — runs: no restart is offered. */
   const busy = computed(() => state.value.connected && (isChampSelect(state.value.phase) || isGameRunning(state.value.phase)))
@@ -79,7 +81,7 @@ export function useAppUpdate() {
       stalled.value = false
       installing.value = false
       toast.remove('app-update')
-      toast.add({ title: 'The update could not be installed', description: 'It will be offered again at the next launch.', color: 'error', icon: 'i-lucide-circle-alert' })
+      failure('The update could not be installed', 'It will be offered again at the next launch.')
     }
   }
 

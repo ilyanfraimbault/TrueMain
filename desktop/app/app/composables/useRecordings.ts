@@ -11,6 +11,7 @@ import { fakeShell, shell, shellEvents } from '~/utils/shell'
 import { oncePerWindow } from '~/composables/useShellValue'
 import type { LibraryRef } from '~/utils/recording-selection'
 import { runEach } from '~/utils/recording-selection'
+import { useActionToast } from '#common/composables/useActionToast'
 
 /** The shell's recording commands (`src-tauri/src/recording`). */
 export type RecordingCommand = Extract<ShellCommand,
@@ -48,7 +49,7 @@ export function useRecordings() {
   const status = useState<RecordingStatus | null>('recordings-status', () => null)
   const loadState = useState<'idle' | 'pending' | 'ready' | 'error'>('recordings-load', () => 'idle')
   const fileApiReady = useState<boolean>('recordings-file-api', () => false)
-  const toast = useToast()
+  const toast = useActionToast()
   const router = useRouter()
 
   async function refreshLibrary() {
@@ -140,7 +141,7 @@ export function useRecordings() {
       return answer
     }
     catch (error) {
-      toast.add({ title: failure, description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.failure(failure, String(error))
       return undefined
     }
   }
@@ -172,7 +173,7 @@ export function useRecordings() {
     await refreshLibrary()
     if (failed.length) {
       const title = failed.length === items.length ? `Nothing could be ${done}` : `${failed.length} of ${items.length} could not be ${done}`
-      toast.add({ title, description: reason, color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.failure(title, reason)
     }
     return failed
   }
@@ -187,7 +188,7 @@ export function useRecordings() {
       await recordingCall('revealRecordingFile', path)
     }
     catch (error) {
-      toast.add({ title: 'The file could not be shown', description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.failure('The file could not be shown', String(error))
     }
   }
 
@@ -206,7 +207,7 @@ export function useRecordings() {
         await Promise.all([refreshLibrary(), refreshStatus()])
       }
       catch (error) {
-        toast.add({ title: 'The settings could not be saved', description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
+        toast.failure('The settings could not be saved', String(error))
         if (request === settingsRequest) settings.value = await recordingCall('recordingSettings').catch(() => settings.value)
       }
     })
@@ -218,7 +219,7 @@ export function useRecordings() {
       status.value = await recordingCall('requestCapturePermission')
     }
     catch (error) {
-      toast.add({ title: 'Screen Recording could not be requested', description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.failure('Screen Recording could not be requested', String(error))
     }
   }
 
