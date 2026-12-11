@@ -48,8 +48,7 @@ public interface ITruemainsLeaderboardQueryService
     /// the ranking column.
     /// </summary>
     Task<LeaderboardResponse> GetAsync(
-        int page,
-        int pageSize,
+        PageRequest paging,
         string? region,
         string? position,
         int? championId,
@@ -95,8 +94,7 @@ public sealed class TruemainsLeaderboardQueryService(
     private readonly LeaderboardRanking ranking = new(db, dbFactory, mainAnalysisOptions, readCache);
 
     public async Task<LeaderboardResponse> GetAsync(
-        int page,
-        int pageSize,
+        PageRequest paging,
         string? region,
         string? position,
         int? championId,
@@ -106,9 +104,7 @@ public sealed class TruemainsLeaderboardQueryService(
     {
         var normalizedPosition = LanePositions.Normalize(position);
         var championFilter = championId is > 0 ? championId : null;
-        var clampedPageSize = pageSize <= 0 ? DefaultPageSize : Math.Min(pageSize, MaxPageSize);
-        var clampedPage = Math.Max(page, 1);
-        var offset = (clampedPage - 1) * clampedPageSize;
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
         // Region narrowing: an explicit ?region= picks one of the three
         // exposed pills, anything else falls back to "every platform the
@@ -120,26 +116,26 @@ public sealed class TruemainsLeaderboardQueryService(
 
         if (platforms.Length == 0)
         {
-            return Empty(clampedPage, clampedPageSize);
+            return Empty(effective);
         }
 
         var minGames = Math.Max(0, options.Value.MinRankedGames);
         var filter = new LeaderboardFilter(platforms, championFilter, normalizedPosition, minGames, otpOnly);
 
         // The assembled response is cached on the request shape (see ResponseCacheTtl).
-        var cacheKey = $"truemains:leaderboard:{filter.Key}:{sort}:{clampedPage}:{clampedPageSize}";
+        var cacheKey = $"truemains:leaderboard:{filter.Key}:{sort}:{effective.Page}:{effective.PageSize}";
 
         // Every request that missed the same page and filters together shares
         // one computation instead of each running the count, the page and six
         // hydration queries (#1570): a champion page asks for its mains card on
         // every view, and under load those misses arrived together.
-        var shape = new ResponseShape(filter, sort, clampedPage, clampedPageSize, offset, region);
+        var shape = new ResponseShape(filter, sort, effective, region);
         return await cache.GetOrComputeAsync(cacheKey, ResponseCacheTtl, token => ComputeResponseAsync(shape, token), ct);
     }
 
     private async Task<LeaderboardResponse> ComputeResponseAsync(ResponseShape shape, CancellationToken ct)
     {
-        var (filter, sort, clampedPage, clampedPageSize, offset, region) = shape;
+        var (filter, sort, paging, region) = shape;
         var (platforms, championFilter, normalizedPosition, minGames, otpOnly) = filter;
         var totalSw = Stopwatch.StartNew();
 
@@ -152,13 +148,13 @@ public sealed class TruemainsLeaderboardQueryService(
         {
             LeaderboardSort.Dedication => ranking.RankByDedicationAsync(filter, ct),
             _ when LeaderboardStatLines.Serves(sort) => ranking.RankByStatAsync(filter, sort, RankedQueueId, ct),
-            _ => ranking.RankByScoreAsync(filter, offset, ct),
+            _ => ranking.RankByScoreAsync(filter, paging.Skip, ct),
         });
 
         var total = rankingResult.Total;
         if (total == 0)
         {
-            var empty = Empty(clampedPage, clampedPageSize);
+            var empty = Empty(paging);
             // Cached like any answer — a filter that yields nothing still pays for
             // the Count SQL on every visit, and those are the same requests an
             // attacker / overzealous client would replay.
@@ -168,15 +164,15 @@ public sealed class TruemainsLeaderboardQueryService(
             totalSw.Stop();
             logger.LogInformation(
                 "{Surface} page={Page} pageSize={PageSize} region={Region} position={Position} championId={ChampionId} minGames={MinGames} otpOnly={OtpOnly} sort={Sort} rows=0 total=0 countMs={CountMs:F1} elapsed={ElapsedMs}ms result=empty",
-                Surface, clampedPage, clampedPageSize, LogValue.SingleLine(region) ?? "all", LogValue.SingleLine(normalizedPosition) ?? "any",
+                Surface, paging.Page, paging.PageSize, LogValue.SingleLine(region) ?? "all", LogValue.SingleLine(normalizedPosition) ?? "any",
                 championFilter, minGames, otpOnly, sort,
                 countMs, totalSw.ElapsedMilliseconds);
             return empty;
         }
 
         var (pageRows, pageMs) = await TimedAsync(() => rankingResult.OrderedAccountIds is { } orderedIds
-            ? LeaderboardEligibility.FetchPageByAccountIdsAsync(db, orderedIds.Skip(offset).Take(clampedPageSize).ToArray(), ct)
-            : LeaderboardEligibility.FetchPageAsync(db, filter, offset, clampedPageSize, ct));
+            ? LeaderboardEligibility.FetchPageByAccountIdsAsync(db, orderedIds.Skip(paging.Skip).Take(paging.PageSize).ToArray(), ct)
+            : LeaderboardEligibility.FetchPageAsync(db, filter, paging.Skip, paging.PageSize, ct));
         if (pageRows.Count == 0)
         {
             // The caller asked for a page past the end. Return an empty slice
@@ -185,14 +181,14 @@ public sealed class TruemainsLeaderboardQueryService(
             var pastEnd = new LeaderboardResponse
             {
                 Rows = Array.Empty<LeaderboardRowReadModel>(),
-                Page = clampedPage,
-                PageSize = clampedPageSize,
+                Page = paging.Page,
+                PageSize = paging.PageSize,
                 Total = total,
             };
             totalSw.Stop();
             logger.LogInformation(
                 "{Surface} page={Page} pageSize={PageSize} region={Region} position={Position} championId={ChampionId} minGames={MinGames} otpOnly={OtpOnly} sort={Sort} rows=0 total={Total} countMs={CountMs:F1} pageMs={PageMs:F1} elapsed={ElapsedMs}ms result=past_end",
-                Surface, clampedPage, clampedPageSize, LogValue.SingleLine(region) ?? "all", LogValue.SingleLine(normalizedPosition) ?? "any",
+                Surface, paging.Page, paging.PageSize, LogValue.SingleLine(region) ?? "all", LogValue.SingleLine(normalizedPosition) ?? "any",
                 championFilter, minGames, otpOnly, sort,
                 total, countMs, pageMs, totalSw.ElapsedMilliseconds);
             return pastEnd;
@@ -270,7 +266,7 @@ public sealed class TruemainsLeaderboardQueryService(
 
         var rows = pageRows
             .Select((row, index) => LeaderboardPageHydration.BuildRow(
-                rank: offset + 1 + index,
+                rank: paging.Skip + 1 + index,
                 row,
                 topChampionsByPuuid.GetValueOrDefault(row.Puuid),
                 buildsByPuuidChampion,
@@ -286,15 +282,15 @@ public sealed class TruemainsLeaderboardQueryService(
         var response = new LeaderboardResponse
         {
             Rows = rows,
-            Page = clampedPage,
-            PageSize = clampedPageSize,
+            Page = paging.Page,
+            PageSize = paging.PageSize,
             Total = total,
         };
 
         totalSw.Stop();
         logger.LogInformation(
             "{Surface} page={Page} pageSize={PageSize} region={Region} position={Position} championId={ChampionId} minGames={MinGames} otpOnly={OtpOnly} sort={Sort} rows={Rows} total={Total} countMs={CountMs:F1} pageMs={PageMs:F1} topChampMs={TopChampMs:F1} statsMs={StatsMs:F1} ranksMs={RanksMs:F1} buildsContinuationMs={BuildsContinuationMs:F1} positionsMs={PositionsMs:F1} dedicationMs={DedicationMs:F1} elapsed={ElapsedMs}ms result=miss",
-            Surface, clampedPage, clampedPageSize, LogValue.SingleLine(region) ?? "all", normalizedPosition ?? "any", championFilter, minGames, otpOnly, sort,
+            Surface, paging.Page, paging.PageSize, LogValue.SingleLine(region) ?? "all", normalizedPosition ?? "any", championFilter, minGames, otpOnly, sort,
             rows.Count, total, countMs, pageMs, topChampMs, statsMs, ranksMs, buildsContinuationMs, positionsMs, dedicationMs, totalSw.ElapsedMilliseconds);
 
         return response;
@@ -322,19 +318,17 @@ public sealed class TruemainsLeaderboardQueryService(
         return (result, sw.Elapsed.TotalMilliseconds);
     }
 
-    private static LeaderboardResponse Empty(int page, int pageSize) => new()
+    private static LeaderboardResponse Empty(Paging paging) => new()
     {
         Rows = Array.Empty<LeaderboardRowReadModel>(),
-        Page = page,
-        PageSize = pageSize,
+        Page = paging.Page,
+        PageSize = paging.PageSize,
         Total = 0,
     };
 
     private sealed record ResponseShape(
         LeaderboardFilter Filter,
         LeaderboardSort Sort,
-        int Page,
-        int PageSize,
-        int Offset,
+        Paging Paging,
         string? Region);
 }

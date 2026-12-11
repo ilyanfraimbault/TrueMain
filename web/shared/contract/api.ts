@@ -89,10 +89,8 @@ export interface paths {
                     /** @description The search term: a partial game name, or a full `Name#TAG` Riot id. */
                     q?: string;
                     /**
-                     * @description Maximum results to return. Omitted or `0` means "use the default":
-                     *     the service treats `limit &lt;= 0` as its default page size — the
-                     *     same 0-as-sentinel convention `GET /truemains` uses for
-                     *     `pageSize` — and clamps values above its cap down to it.
+                     * @description Maximum results to return. Omitted or `0` means "use the default",
+                     *     and values above the cap are clamped down to it.
                      */
                     limit?: number;
                 };
@@ -8187,7 +8185,7 @@ export interface components {
              */
             pageSize: number;
             /**
-             * Format: int32
+             * Format: int64
              * @description Lines the filters keep, across every page.
              */
             total: number;
@@ -9171,14 +9169,14 @@ export interface components {
              */
             pageSize: number;
             /**
-             * Format: int32
+             * Format: int64
              * @description Selected games across all pages — the recommendation's sample.
              */
             total: number;
             /**
              * Format: int32
              * @description Selected games past match retention (#2368): they count in the recommendation but keep
-             *     nothing to list, so they are outside int CompositionBuildGamesResponse.Total and the pages.
+             *     nothing to list, so they are outside long CompositionBuildGamesResponse.Total and the pages.
              */
             truncatedGames: number;
             /**
@@ -10816,7 +10814,7 @@ export interface components {
              */
             pageSize: number;
             /**
-             * Format: int32
+             * Format: int64
              * @description Total rows across all pages for the active filter — drives the page-count UI.
              */
             total: number;
@@ -11398,7 +11396,7 @@ export interface components {
             duplicateChampion: boolean;
         };
         /**
-         * @description Paged response shape. int MatchSummariesResponse.Total is the count of matches
+         * @description Paged response shape. long MatchSummariesResponse.Total is the count of matches
          *     available for the player across all pages — the frontend uses it to
          *     drive a classic page-number pagination control instead of a cursor.
          */
@@ -11415,7 +11413,7 @@ export interface components {
              */
             pageSize: number;
             /**
-             * Format: int32
+             * Format: int64
              * @description Total matches for the player across all pages.
              */
             total: number;

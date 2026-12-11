@@ -12,7 +12,7 @@ public interface IPersonaConflictQueryService
     /// A page of conflicts with the table's open/resolved counts: the open queue most certain first
     /// (#2277), anything else most recently seen first.
     /// </summary>
-    Task<PersonaConflictsReadModel> GetPageAsync(PersonaConflictFilter filter, int? page, int? pageSize, CancellationToken ct);
+    Task<PersonaConflictsReadModel> GetPageAsync(PersonaConflictFilter filter, PageRequest paging, CancellationToken ct);
 
     /// <summary>
     /// The open conflicts a bulk merge at <paramref name="minScore"/> would settle (#2295), most
@@ -39,20 +39,19 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db) : IPersona
     private const int MaxPageSize = 100;
 
     public async Task<PersonaConflictsReadModel> GetPageAsync(
-        PersonaConflictFilter filter, int? page, int? pageSize, CancellationToken ct)
+        PersonaConflictFilter filter, PageRequest paging, CancellationToken ct)
     {
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
         var query = Filter(db.PersonaAccountConflicts.AsNoTracking(), filter);
         var total = await query.LongCountAsync(ct);
-        var skip = (effectivePage - 1) * effectivePageSize;
+        var skip = effective.Skip;
         List<PersonaConflictReadModel> rows;
         if (filter.Status == PersonaConflictStatus.Open)
         {
             // The queue to settle reads most certain first (#2277).
             var ranked = await RankOpenAsync(query, ct);
-            rows = await ProjectRankedAsync(query, ranked.Skip(skip).Take(effectivePageSize).ToList(), ct);
+            rows = await ProjectRankedAsync(query, ranked.Skip(skip).Take(effective.PageSize).ToList(), ct);
         }
         else
         {
@@ -60,7 +59,7 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db) : IPersona
                     .OrderByDescending(c => c.LastSeenAtUtc)
                     .ThenBy(c => c.Id)
                     .Skip(skip)
-                    .Take(effectivePageSize))
+                    .Take(effective.PageSize))
                 .ToListAsync(ct);
             var evidence = await EvidenceAsync(rows.Select(c => (c.Id, c.Claimant.Id, c.Owner.Id)), ct);
             rows = rows.Select(c => WithEvidence(c, evidence[c.Id])).ToList();
@@ -76,8 +75,8 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db) : IPersona
         {
             Conflicts = rows,
             Total = total,
-            Page = effectivePage,
-            PageSize = effectivePageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
             Open = counts.FirstOrDefault(c => c.Status == PersonaConflictStatus.Open)?.Count ?? 0,
             Resolved = counts.FirstOrDefault(c => c.Status == PersonaConflictStatus.Resolved)?.Count ?? 0,
         };

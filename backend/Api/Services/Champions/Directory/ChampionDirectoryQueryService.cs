@@ -12,8 +12,7 @@ public sealed record ChampionDirectoryRequest(
     int? ChampionId,
     ChampionDirectorySort Sort,
     bool Descending,
-    int Page,
-    int PageSize);
+    Paging Paging);
 
 public interface IChampionDirectoryQueryService
 {
@@ -51,17 +50,14 @@ public sealed class ChampionDirectoryQueryService(
             token => ComputeOrderingAsync(request, token),
             ct);
 
-        // In longs: a hand-typed page near int.MaxValue would overflow the offset.
-        var offset = (long)(request.Page - 1) * request.PageSize;
-        var rows = offset >= ordered.Count
-            ? Array.Empty<ChampionSummaryReadModel>()
-            : ordered.Skip((int)offset).Take(request.PageSize).ToArray();
+        var paging = request.Paging;
+        var rows = ordered.Skip(paging.Skip).Take(paging.Take).ToArray();
 
         return new ChampionDirectoryPageReadModel
         {
             Rows = rows,
-            Page = request.Page,
-            PageSize = request.PageSize,
+            Page = paging.Page,
+            PageSize = paging.PageSize,
             Total = ordered.Count,
             PatchVersion = patchVersion,
         };

@@ -24,15 +24,13 @@ public interface IIncompleteMatchesQueryService
     /// Only consider matches whose <c>GameStartTimeUtc</c> is at least this many
     /// hours old; null means no age floor.
     /// </param>
-    /// <param name="page">1-based page index (clamped to ≥ 1).</param>
-    /// <param name="pageSize">Per-issue sample size (clamped to a safe range).</param>
+    /// <param name="paging">The page asked for; normalised against this listing's default and cap.</param>
     /// <param name="ct">Request cancellation token.</param>
     Task<IncompleteMatchesReadModel> GetIncompleteMatchesAsync(
         string? issue,
         int? queueId,
         int? minAgeHours,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct);
 
     /// <summary>
@@ -55,7 +53,6 @@ public interface IIncompleteMatchesQueryService
 public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProvider clock) : IIncompleteMatchesQueryService
 {
     private const int DefaultPageSize = 25;
-    private const int MinPageSize = 1;
     private const int MaxPageSize = 100;
 
     // Upper bound on flagged matches materialised per request. Unlike a raw
@@ -69,14 +66,10 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProv
         string? issue,
         int? queueId,
         int? minAgeHours,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
-        // Upper bound keeps `(page - 1) * pageSize` within int range even at the
-        // maximum page size, mirroring ProcessRunsQueryService.
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, MinPageSize, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
         var issueFilter = MatchDataQualityRules.ParseIssue(issue);
         var flagged = await FlagAsync(issueFilter, queueId, minAgeHours, ct);
 
@@ -85,14 +78,14 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProv
 
         // One group per issue type that's both in scope (matches the filter) and
         // actually has flagged matches, newest-first, sampled to the page size.
-        var groups = BuildGroups(flagged, issueFilter, effectivePage, effectivePageSize);
+        var groups = BuildGroups(flagged, issueFilter, effective.Page, effective.PageSize);
 
         return new IncompleteMatchesReadModel
         {
             Groups = groups,
             Total = total,
-            Page = effectivePage,
-            PageSize = effectivePageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
             StaleTimelineThresholdHours = MatchDataQualityRules.StaleTimelineThresholdHours
         };
     }

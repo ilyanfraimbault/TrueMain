@@ -36,6 +36,6 @@ public sealed class LadderController(IApexCutoffsQueryService apexCutoffsQuerySe
             });
         }
 
-        return Ok(await apexCutoffsQueryService.GetAsync(platform, days ?? 0, ct));
+        return Ok(await apexCutoffsQueryService.GetAsync(platform, days, ct));
     }
 }

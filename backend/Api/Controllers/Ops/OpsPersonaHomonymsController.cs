@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Personas;
 
 namespace TrueMain.Controllers.Ops;
@@ -38,7 +39,7 @@ public sealed class OpsPersonaHomonymsController(
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
         CancellationToken ct = default) =>
-        Ok(await homonymQueryService.GetPageAsync(search, page, pageSize, ct));
+        Ok(await homonymQueryService.GetPageAsync(search, new PageRequest(page, pageSize), ct));
 
     /// <summary>Merges known players into the one kept: their slugs redirect to it. 409 when one is no longer live.</summary>
     [HttpPost("personas/homonyms/merge")]

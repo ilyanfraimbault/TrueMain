@@ -20,8 +20,7 @@ public interface IMatchSummariesQueryService
     /// </summary>
     Task<MatchSummariesResponse?> GetAsync(
         string nameTag,
-        int page,
-        int pageSize,
+        PageRequest paging,
         string? position,
         int? championId,
         CancellationToken ct);
@@ -47,8 +46,7 @@ public sealed class MatchSummariesQueryService(
 
     public async Task<MatchSummariesResponse?> GetAsync(
         string nameTag,
-        int page,
-        int pageSize,
+        PageRequest paging,
         string? position,
         int? championId,
         CancellationToken ct)
@@ -67,8 +65,7 @@ public sealed class MatchSummariesQueryService(
             return null;
         }
 
-        var clampedPageSize = pageSize <= 0 ? DefaultPageSize : Math.Min(pageSize, MaxPageSize);
-        var clampedPage = page < 1 ? 1 : page;
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
         // Total first so the frontend can render the pagination control even
         // when it lands directly on a deep page via the URL. Filtered to the
@@ -111,8 +108,8 @@ public sealed class MatchSummariesQueryService(
             return new MatchSummariesResponse
             {
                 Matches = Array.Empty<MatchSummaryReadModel>(),
-                Page = clampedPage,
-                PageSize = clampedPageSize,
+                Page = effective.Page,
+                PageSize = effective.PageSize,
                 Total = 0,
             };
         }
@@ -127,12 +124,12 @@ public sealed class MatchSummariesQueryService(
         // would save nothing but the top-N sort. The id tie-break makes the
         // ordering unique, so two matches sharing a start time can never repeat
         // or vanish between pages.
-        var skip = (clampedPage - 1) * clampedPageSize;
+        var skip = effective.Skip;
         var pageKeys = await matchesQuery
             .OrderByDescending(m => m.GameStartTimeUtc)
             .ThenByDescending(m => m.Id)
             .Skip(skip)
-            .Take(clampedPageSize)
+            .Take(effective.PageSize)
             .Select(m => new
             {
                 MatchId = m.Id,
@@ -168,13 +165,13 @@ public sealed class MatchSummariesQueryService(
         // The page's rest, past the live games. A page past the last one comes back empty with
         // the real total, so the frontend's pagination control still resolves to a valid range.
         matches.AddRange(await ReadTruncatedPageAsync(
-            truncatedSeats, Math.Max(0, skip - liveTotal), clampedPageSize - pageKeys.Count, ct));
+            truncatedSeats, Math.Max(0, skip - liveTotal), effective.PageSize - pageKeys.Count, ct));
 
         return new MatchSummariesResponse
         {
             Matches = matches,
-            Page = clampedPage,
-            PageSize = clampedPageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
             Total = total,
         };
     }

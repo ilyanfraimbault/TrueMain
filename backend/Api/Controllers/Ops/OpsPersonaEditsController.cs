@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Personas;
 
 namespace TrueMain.Controllers.Ops;
@@ -48,7 +49,7 @@ public sealed class OpsPersonaEditsController(
         }
 
         var filter = new PersonaListFilter(viewFilter ?? PersonaListView.All, sourceFilter, search);
-        return Ok(await queryService.GetPageAsync(filter, page, pageSize, ct));
+        return Ok(await queryService.GetPageAsync(filter, new PageRequest(page, pageSize), ct));
     }
 
     /// <summary>One known player in full: accounts and links with their source, exclusions, open conflicts.</summary>

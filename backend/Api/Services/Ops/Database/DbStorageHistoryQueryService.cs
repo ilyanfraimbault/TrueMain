@@ -32,10 +32,7 @@ public sealed class DbStorageHistoryQueryService(
     public async Task<DbStorageHistoryReadModel> GetAsync(int? windowDays, CancellationToken ct)
     {
         var settings = options.Value;
-        var days = Math.Clamp(
-            windowDays is > 0 ? windowDays.Value : settings.DefaultWindowDays,
-            1,
-            MaxWindowDays);
+        var days = WindowDays.Resolve(windowDays, settings.DefaultWindowDays, MaxWindowDays);
         var since = timeProvider.GetUtcNow().UtcDateTime.Date.AddDays(-days);
 
         var points = await store.GetHistoryAsync(since, ct);

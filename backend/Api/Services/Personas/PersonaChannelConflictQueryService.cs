@@ -9,7 +9,7 @@ public interface IPersonaChannelConflictQueryService
     /// A page of channel conflicts, the most channels in common first, then by name;
     /// <paramref name="search"/> matches either persona's name or slug.
     /// </summary>
-    Task<PersonaChannelConflictsReadModel> GetPageAsync(string? search, int? page, int? pageSize, CancellationToken ct);
+    Task<PersonaChannelConflictsReadModel> GetPageAsync(string? search, PageRequest paging, CancellationToken ct);
 }
 
 /// <summary>
@@ -24,10 +24,9 @@ public sealed class PersonaChannelConflictQueryService(TrueMainDbContext db, Per
     private const int MaxPageSize = 100;
 
     public async Task<PersonaChannelConflictsReadModel> GetPageAsync(
-        string? search, int? page, int? pageSize, CancellationToken ct)
+        string? search, PageRequest paging, CancellationToken ct)
     {
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
         var term = search?.Trim() ?? string.Empty;
 
         var matching = (await finder.FindAsync(ct))
@@ -37,7 +36,7 @@ public sealed class PersonaChannelConflictQueryService(TrueMainDbContext db, Per
             .ThenBy(c => c.Older.Slug, StringComparer.Ordinal)
             .ThenBy(c => c.Newer.Slug, StringComparer.Ordinal)
             .ToList();
-        var pageRows = matching.Skip((effectivePage - 1) * effectivePageSize).Take(effectivePageSize).ToList();
+        var pageRows = matching.Skip(effective.Skip).Take(effective.PageSize).ToList();
         var personas = await PersonaOpsReads.LoadAsync(db, pageRows.SelectMany(c => new[] { c.Older.Id, c.Newer.Id }).Distinct().ToList(), ct);
 
         return new PersonaChannelConflictsReadModel
@@ -53,8 +52,8 @@ public sealed class PersonaChannelConflictQueryService(TrueMainDbContext db, Per
                 })
                 .ToList(),
             Total = matching.Count,
-            Page = effectivePage,
-            PageSize = effectivePageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
         };
     }
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Champions;
 using TrueMain.Requests.Champions;
+using TrueMain.Services;
 using TrueMain.Services.Champions.Directory;
 
 namespace TrueMain.Controllers.Champions;
@@ -22,6 +23,7 @@ public sealed class ChampionDirectoryController(
     private const int DefaultOverviewLimit = 8;
     private const int MaxOverviewLimit = 20;
     private const int DefaultDirectoryPageSize = 50;
+    private const int MaxDirectoryPageSize = 100;
 
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ChampionSummaryReadModel>), StatusCodes.Status200OK)]
@@ -80,8 +82,7 @@ public sealed class ChampionDirectoryController(
             ChampionId: query.ChampionId,
             Sort: sort,
             Descending: ChampionDirectoryOrdering.IsDescending(query.Order),
-            Page: query.Page ?? 1,
-            PageSize: query.PageSize ?? DefaultDirectoryPageSize);
+            Paging: new PageRequest(query.Page, query.PageSize).Normalize(DefaultDirectoryPageSize, MaxDirectoryPageSize));
 
         return Ok(await directoryQueryService.GetPageAsync(request, ct));
     }

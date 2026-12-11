@@ -16,7 +16,7 @@ public interface IRankHistoryQueryService
     /// list is a valid response when the account exists but has no
     /// snapshots in the window.
     /// </summary>
-    Task<RankHistoryReadModel?> GetAsync(string nameTag, int days, CancellationToken ct);
+    Task<RankHistoryReadModel?> GetAsync(string nameTag, int? days, CancellationToken ct);
 }
 
 public sealed class RankHistoryQueryService(
@@ -31,7 +31,7 @@ public sealed class RankHistoryQueryService(
     private const int MaxDays = 730;
     private const int DefaultDays = 90;
 
-    public async Task<RankHistoryReadModel?> GetAsync(string nameTag, int days, CancellationToken ct)
+    public async Task<RankHistoryReadModel?> GetAsync(string nameTag, int? days, CancellationToken ct)
     {
         var account = await resolver.ResolveAsync(nameTag, ct);
         if (account is null)
@@ -39,7 +39,7 @@ public sealed class RankHistoryQueryService(
             return null;
         }
 
-        var clamped = Math.Clamp(days <= 0 ? DefaultDays : days, 1, MaxDays);
+        var clamped = WindowDays.Resolve(days, DefaultDays, MaxDays);
         var fromUtc = clock.GetUtcNow().UtcDateTime.AddDays(-clamped);
 
         var entries = await db.RankSnapshots

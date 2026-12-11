@@ -21,8 +21,7 @@ public interface ICompositionRecommendationQueryService
     /// </summary>
     Task<CompositionBuildGamesResponse> GetGamesAsync(
         CompositionSearchCriteria criteria,
-        int page,
-        int pageSize,
+        PageRequest paging,
         CancellationToken ct);
 }
 
@@ -110,25 +109,21 @@ public sealed class CompositionRecommendationQueryService(
 
     public async Task<CompositionBuildGamesResponse> GetGamesAsync(
         CompositionSearchCriteria criteria,
-        int page,
-        int pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
         var bracketToken = EloBracket.ResolveToken(criteria.EloBracket);
         var matches = await GetMatchesAsync(criteria, bracketToken, ct);
 
-        var clampedPageSize = pageSize <= 0
-            ? DefaultGamesPageSize
-            : Math.Min(pageSize, MaxGamesPageSize);
-        var clampedPage = page < 1 ? 1 : page;
+        var effective = paging.Normalize(DefaultGamesPageSize, MaxGamesPageSize);
 
         // The selection order IS the answer here — mains first, then
         // similarity, recency breaking ties — so the page is a plain slice of
         // it, never re-sorted. A truncated game has no row to list (#2368).
         var listable = matches.Matches.Where(match => !match.IsTruncated).ToList();
         var slice = listable
-            .Skip((clampedPage - 1) * clampedPageSize)
-            .Take(clampedPageSize)
+            .Skip(effective.Skip)
+            .Take(effective.PageSize)
             .ToList();
 
         return new CompositionBuildGamesResponse
@@ -136,8 +131,8 @@ public sealed class CompositionRecommendationQueryService(
             ChampionId = criteria.ChampionId,
             Position = criteria.Position,
             Patch = matches.Patch,
-            Page = clampedPage,
-            PageSize = clampedPageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
             Total = listable.Count,
             TruncatedGames = matches.Matches.Count - listable.Count,
             MaxPossibleScore = matches.MaxPossibleScore,

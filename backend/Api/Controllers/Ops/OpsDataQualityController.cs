@@ -75,7 +75,7 @@ public sealed class OpsDataQualityController(
         CancellationToken ct = default)
     {
         var readModel = await incompleteMatchesQueryService.GetIncompleteMatchesAsync(
-            issue, queue, minAgeHours, page, pageSize, ct);
+            issue, queue, minAgeHours, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 

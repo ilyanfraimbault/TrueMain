@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Personas;
 
 namespace TrueMain.Controllers.Ops;
@@ -24,5 +25,5 @@ public sealed class OpsPersonaChannelConflictsController(IPersonaChannelConflict
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
         CancellationToken ct = default) =>
-        Ok(await queryService.GetPageAsync(search, page, pageSize, ct));
+        Ok(await queryService.GetPageAsync(search, new PageRequest(page, pageSize), ct));
 }

@@ -9,7 +9,7 @@ namespace TrueMain.Services.Personas;
 public interface IPersonaAdminQueryService
 {
     /// <summary>A page of known players, most recently updated first.</summary>
-    Task<PersonasPageReadModel> GetPageAsync(PersonaListFilter filter, int? page, int? pageSize, CancellationToken ct);
+    Task<PersonasPageReadModel> GetPageAsync(PersonaListFilter filter, PageRequest paging, CancellationToken ct);
 
     /// <summary>One known player in full; null when unknown.</summary>
     Task<PersonaAdminDetailReadModel?> GetAsync(Guid id, CancellationToken ct);
@@ -45,10 +45,9 @@ public sealed class PersonaAdminQueryService(TrueMainDbContext db, PersonaChanne
     private const int MaxPageSize = 100;
 
     public async Task<PersonasPageReadModel> GetPageAsync(
-        PersonaListFilter filter, int? page, int? pageSize, CancellationToken ct)
+        PersonaListFilter filter, PageRequest paging, CancellationToken ct)
     {
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
         var channelConflicts = await channelFinder.FindAsync(ct);
         var query = Filter(filter, channelConflicts);
@@ -57,8 +56,8 @@ public sealed class PersonaAdminQueryService(TrueMainDbContext db, PersonaChanne
         var rows = await query
             .OrderByDescending(p => p.UpdatedAtUtc)
             .ThenBy(p => p.Slug)
-            .Skip((effectivePage - 1) * effectivePageSize)
-            .Take(effectivePageSize)
+            .Skip(effective.Skip)
+            .Take(effective.PageSize)
             .Select(p => new PersonaListRowReadModel
             {
                 Id = p.Id,
@@ -82,8 +81,8 @@ public sealed class PersonaAdminQueryService(TrueMainDbContext db, PersonaChanne
                 .Select(r => r with { OpenConflicts = r.OpenConflicts + channelConflicts.Count(c => c.Involves(r.Id)) })
                 .ToList(),
             Total = total,
-            Page = effectivePage,
-            PageSize = effectivePageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
         };
     }
 

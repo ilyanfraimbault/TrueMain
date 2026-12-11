@@ -17,7 +17,7 @@ public interface ISearchQueryService
     /// match, then the highest-ranked accounts, surface first. Returns an empty
     /// list when the query is too short to search or nothing matches.
     /// </summary>
-    Task<SearchResponse> SearchAsync(string? query, int limit, CancellationToken ct);
+    Task<SearchResponse> SearchAsync(string? query, int? limit, CancellationToken ct);
 }
 
 public sealed class SearchQueryService(
@@ -52,7 +52,7 @@ public sealed class SearchQueryService(
     // than rebuilding the array on every search.
     private static readonly string[] ExposedPlatforms = RegionFilterParser.AllExposedPlatforms().ToArray();
 
-    public async Task<SearchResponse> SearchAsync(string? query, int limit, CancellationToken ct)
+    public async Task<SearchResponse> SearchAsync(string? query, int? limit, CancellationToken ct)
     {
         var parsed = ParseQuery(query);
         if (parsed is null)
@@ -67,7 +67,7 @@ public sealed class SearchQueryService(
         }
 
         var (name, tag) = parsed.Value;
-        var clampedLimit = limit <= 0 ? DefaultLimit : Math.Min(limit, MaxLimit);
+        var clampedLimit = limit is > 0 ? Math.Min(limit.Value, MaxLimit) : DefaultLimit;
 
         // Mirror the leaderboard population: only ranked main accounts on the
         // exposed regions are "truemains", so search is a faster path into the

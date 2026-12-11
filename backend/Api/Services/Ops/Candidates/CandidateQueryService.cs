@@ -33,15 +33,13 @@ public interface ICandidateQueryService
     /// Free-text search: matches the joined Riot ID (gameName/tagLine), the PUUID,
     /// or — when the term is numeric — the champion id. Null/blank means no search.
     /// </param>
-    /// <param name="page">1-based page index (clamped to ≥ 1).</param>
-    /// <param name="pageSize">Rows per page (clamped to a safe range).</param>
+    /// <param name="paging">The page asked for; normalised against this listing's default and cap.</param>
     /// <param name="ct">Request cancellation token.</param>
     Task<CandidatesReadModel> GetCandidatesAsync(
         string? status,
         string? platformId,
         string? search,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct);
 
     /// <summary>
@@ -71,7 +69,6 @@ public sealed class CandidateQueryService(
     ISeedRequestStore seedRequestStore) : ICandidateQueryService
 {
     private const int DefaultPageSize = 25;
-    private const int MinPageSize = 1;
     private const int MaxPageSize = 100;
 
     /// <summary>
@@ -84,14 +81,10 @@ public sealed class CandidateQueryService(
         string? status,
         string? platformId,
         string? search,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
-        // Upper bound keeps `(page - 1) * pageSize` within int range even at the
-        // maximum page size, mirroring ProcessRunsQueryService.
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, MinPageSize, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
         // Filters run on main_candidates alone, so the default list (no search)
         // never touches riot_accounts until the 25 rows of the page are known: the
@@ -128,8 +121,8 @@ public sealed class CandidateQueryService(
         // breaks ties so paging is stable when rows share a score + time. Offset
         // rather than keyset on purpose (#1635): the operator pages by number.
         var pageOfCandidates = InListOrder(candidates)
-            .Skip((effectivePage - 1) * effectivePageSize)
-            .Take(effectivePageSize);
+            .Skip(effective.Skip)
+            .Take(effective.PageSize);
 
         // Left-join the page to its RiotAccount on PUUID. A candidate is surfaced
         // from mastery before the account is upserted, so the account (and thus
@@ -164,8 +157,8 @@ public sealed class CandidateQueryService(
             Candidates = rows,
             Total = totalCapped ? TotalCap : counted,
             TotalCapped = totalCapped,
-            Page = effectivePage,
-            PageSize = effectivePageSize
+            Page = effective.Page,
+            PageSize = effective.PageSize
         };
     }
 

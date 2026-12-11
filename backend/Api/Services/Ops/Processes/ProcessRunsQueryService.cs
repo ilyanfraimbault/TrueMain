@@ -11,8 +11,7 @@ public interface IProcessRunsQueryService
         string? status,
         DateTime? since,
         int? limit,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct);
 
     /// <summary>
@@ -26,7 +25,6 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunB
     : IProcessRunsQueryService
 {
     private const int DefaultPageSize = 100;
-    private const int MinPageSize = 1;
     private const int MaxPageSize = 500;
 
     public async Task<ProcessRunsReadModel> GetAsync(
@@ -34,27 +32,21 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunB
         string? status,
         DateTime? since,
         int? limit,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
-        // Paging mirrors /ops/logs: 1-based `page` (clamped to >= 1) and
-        // `pageSize` (clamped to [1, 500], default 100). The legacy `limit` param
+        // `pageSize` defaults to 100 and is capped at 500. The legacy `limit` param
         // predates paging and meant "the N most recent runs"; that is exactly
         // page 1 with pageSize=N, so it is honoured as the page size when
         // `pageSize` is absent and superseded by `pageSize` when both are sent.
-        // The upper bound keeps `(page - 1) * pageSize` within int range even at
-        // the maximum page size; pages that deep are far beyond any real data and
-        // simply return an empty slice.
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? limit ?? DefaultPageSize, MinPageSize, MaxPageSize);
+        var effective = (paging with { PageSize = paging.PageSize ?? limit }).Normalize(DefaultPageSize, MaxPageSize);
         // No default time lower bound: the panel always shows the last N runs, even when
         // nothing ran recently. `since` narrows the list only when the caller sends it.
         var normalizedProcessName = string.IsNullOrWhiteSpace(processName) ? null : processName.Trim();
         var statusFilter = ParseStatus(status);
 
         var pageResult = await store.QueryRunsAsync(
-            normalizedProcessName, statusFilter, since, effectivePage, effectivePageSize, ct);
+            normalizedProcessName, statusFilter, since, effective.Page, effective.PageSize, ct);
 
         // Age stale-heartbeat Running rows out to Abandoned in memory (the store
         // returns raw statuses), so a run whose host died surfaces as Abandoned
@@ -67,8 +59,8 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunB
         {
             Runs = runs,
             Total = pageResult.Total,
-            Page = effectivePage,
-            PageSize = effectivePageSize
+            Page = effective.Page,
+            PageSize = effective.PageSize
         };
     }
 

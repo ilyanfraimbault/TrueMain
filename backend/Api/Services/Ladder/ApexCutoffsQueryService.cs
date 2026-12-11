@@ -13,7 +13,7 @@ public interface IApexCutoffsQueryService
     /// The platform's Grandmaster / Challenger cutoffs over the last <paramref name="days"/>
     /// days. An empty list is a valid answer: nothing was measured in the window.
     /// </summary>
-    Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int days, CancellationToken ct);
+    Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int? days, CancellationToken ct);
 }
 
 public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache cache, TimeProvider clock) : IApexCutoffsQueryService
@@ -26,9 +26,9 @@ public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache c
     // platform and window per quarter hour is plenty.
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(15);
 
-    public Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int days, CancellationToken ct)
+    public Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int? days, CancellationToken ct)
     {
-        var clamped = Math.Clamp(days <= 0 ? DefaultDays : days, 1, MaxDays);
+        var clamped = WindowDays.Resolve(days, DefaultDays, MaxDays);
         return cache.GetOrComputeAsync(
             $"{nameof(ApexCutoffsQueryService)}:{platform.Value}:{clamped}",
             Ttl,

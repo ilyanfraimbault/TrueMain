@@ -12,7 +12,7 @@ public interface IPersonaHomonymQueryService
     /// A page of homonym groups, the ones sharing a link first (the likeliest duplicates), then in name
     /// order; <paramref name="search"/> matches a name or slug.
     /// </summary>
-    Task<PersonaHomonymsReadModel> GetPageAsync(string? search, int? page, int? pageSize, CancellationToken ct);
+    Task<PersonaHomonymsReadModel> GetPageAsync(string? search, PageRequest paging, CancellationToken ct);
 
     /// <summary>How many homonym groups wait for the operator: the queue's total, unfiltered (#2294).</summary>
     Task<long> CountPendingAsync(CancellationToken ct);
@@ -92,10 +92,9 @@ public sealed class PersonaHomonymQueryService(TrueMainDbContext db) : IPersonaH
 
     private static readonly string MembersSql = $$"""SELECT "Id", key AS "Key" FROM ({{LiveSql}}) live WHERE key = ANY({0})""";
 
-    public async Task<PersonaHomonymsReadModel> GetPageAsync(string? search, int? page, int? pageSize, CancellationToken ct)
+    public async Task<PersonaHomonymsReadModel> GetPageAsync(string? search, PageRequest paging, CancellationToken ct)
     {
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
         var pattern = string.IsNullOrWhiteSpace(search) ? string.Empty : $"%{LikeEscaping.Escape(search.Trim())}%";
 
         var keys = db.Database.SqlQueryRaw<GroupKey>(GroupKeysSql, pattern);
@@ -103,8 +102,8 @@ public sealed class PersonaHomonymQueryService(TrueMainDbContext db) : IPersonaH
         var pageKeys = await keys
             .OrderByDescending(k => k.SharesALink)
             .ThenBy(k => k.Key)
-            .Skip((effectivePage - 1) * effectivePageSize)
-            .Take(effectivePageSize)
+            .Skip(effective.Skip)
+            .Take(effective.PageSize)
             .Select(k => k.Key)
             .ToListAsync(ct);
 
@@ -112,8 +111,8 @@ public sealed class PersonaHomonymQueryService(TrueMainDbContext db) : IPersonaH
         {
             Groups = pageKeys.Count == 0 ? [] : await LoadGroupsAsync(pageKeys, ct),
             Total = total,
-            Page = effectivePage,
-            PageSize = effectivePageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
         };
     }
 

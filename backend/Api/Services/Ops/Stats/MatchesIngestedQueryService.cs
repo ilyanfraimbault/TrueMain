@@ -49,7 +49,7 @@ public sealed class MatchesIngestedQueryService(
         int? windowDays,
         CancellationToken ct)
     {
-        var days = Math.Clamp(windowDays is > 0 ? windowDays.Value : DefaultWindowDays, 1, MaxWindowDays);
+        var days = WindowDays.Resolve(windowDays, DefaultWindowDays, MaxWindowDays);
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         var since = nowUtc.Date.AddDays(-days);
 

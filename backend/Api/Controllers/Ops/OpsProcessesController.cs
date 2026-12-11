@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.Controllers.Ops;
@@ -45,7 +46,7 @@ public sealed class OpsProcessesController(
         CancellationToken ct = default)
     {
         var readModel = await processRunsQueryService.GetAsync(
-            processName, status, since, limit, page, pageSize, ct);
+            processName, status, since, limit, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 
@@ -106,7 +107,7 @@ public sealed class OpsProcessesController(
         [FromQuery] string? lane,
         CancellationToken ct = default)
     {
-        var readModel = await processIterationsQueryService.GetAsync(page, pageSize, finishedOnly ?? false, lane, ct);
+        var readModel = await processIterationsQueryService.GetAsync(new PageRequest(page, pageSize), finishedOnly ?? false, lane, ct);
         return Ok(readModel);
     }
 

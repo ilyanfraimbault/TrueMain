@@ -84,7 +84,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "Maximum results to return. Omitted or `0` means \"use the default\":\nthe service treats `limit &lt;= 0` as its default page size — the\nsame 0-as-sentinel convention `GET /truemains` uses for\n`pageSize` — and clamps values above its cap down to it.",
+            "description": "Maximum results to return. Omitted or `0` means \"use the default\",\nand values above the cap are clamped down to it.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -9207,7 +9207,7 @@
           "total": {
             "type": "integer",
             "description": "Lines the filters keep, across every page.",
-            "format": "int32"
+            "format": "int64"
           },
           "patchVersion": {
             "type": "string",
@@ -10502,11 +10502,11 @@
           "total": {
             "type": "integer",
             "description": "Selected games across all pages — the recommendation's sample.",
-            "format": "int32"
+            "format": "int64"
           },
           "truncatedGames": {
             "type": "integer",
-            "description": "Selected games past match retention (#2368): they count in the recommendation but keep\nnothing to list, so they are outside int CompositionBuildGamesResponse.Total and the pages.",
+            "description": "Selected games past match retention (#2368): they count in the recommendation but keep\nnothing to list, so they are outside long CompositionBuildGamesResponse.Total and the pages.",
             "format": "int32"
           },
           "maxPossibleScore": {
@@ -13886,7 +13886,7 @@
           "total": {
             "type": "integer",
             "description": "Total rows across all pages for the active filter — drives the page-count UI.",
-            "format": "int32"
+            "format": "int64"
           }
         },
         "description": "Paged response shape for `GET /truemains`. Mirrors\nMatchSummariesResponse so the frontend's pagination controls\nbehave identically across leaderboard and match-history pages."
@@ -15063,10 +15063,10 @@
           "total": {
             "type": "integer",
             "description": "Total matches for the player across all pages.",
-            "format": "int32"
+            "format": "int64"
           }
         },
-        "description": "Paged response shape. int MatchSummariesResponse.Total is the count of matches\navailable for the player across all pages — the frontend uses it to\ndrive a classic page-number pagination control instead of a cursor."
+        "description": "Paged response shape. long MatchSummariesResponse.Total is the count of matches\navailable for the player across all pages — the frontend uses it to\ndrive a classic page-number pagination control instead of a cursor."
       },
       "MatchSummaryParticipantReadModel": {
         "required": [

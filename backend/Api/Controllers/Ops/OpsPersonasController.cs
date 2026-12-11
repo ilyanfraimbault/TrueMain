@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Personas;
 
 namespace TrueMain.Controllers.Ops;
@@ -82,7 +83,7 @@ public sealed class OpsPersonasController(
         }
 
         var filter = new PersonaConflictFilter(statusFilter, sourceFilter, platformId, search);
-        return Ok(await conflictQueryService.GetPageAsync(filter, page, pageSize, ct));
+        return Ok(await conflictQueryService.GetPageAsync(filter, new PageRequest(page, pageSize), ct));
     }
 
     /// <summary>One conflict with both personas in full — every account and link, with its source.</summary>

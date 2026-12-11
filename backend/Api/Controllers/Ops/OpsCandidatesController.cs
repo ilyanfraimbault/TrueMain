@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Candidates;
 using TrueMain.Services.Ops.Processes;
 
@@ -45,7 +46,7 @@ public sealed class OpsCandidatesController(
         CancellationToken ct = default)
     {
         var readModel = await candidateQueryService.GetCandidatesAsync(
-            status, region, search, page, pageSize, ct);
+            status, region, search, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 

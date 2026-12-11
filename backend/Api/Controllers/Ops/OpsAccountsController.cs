@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Accounts;
 
 namespace TrueMain.Controllers.Ops;
@@ -167,7 +168,7 @@ public sealed class OpsAccountsController(
         }
 
         var readModel = await seedRequestQueryService.GetPageAsync(
-            status, search, platformId, page, pageSize, ct);
+            status, search, platformId, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 

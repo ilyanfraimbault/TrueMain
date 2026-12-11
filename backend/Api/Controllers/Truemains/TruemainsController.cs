@@ -4,6 +4,7 @@ using TrueMain.Http;
 using TrueMain.ReadModels.Champions;
 using TrueMain.ReadModels.Truemains;
 using TrueMain.Requests.Truemains;
+using TrueMain.Services;
 using TrueMain.Services.Truemains.Identity;
 using TrueMain.Services.Truemains.Leaderboard;
 using TrueMain.Services.Truemains.Lookup;
@@ -69,10 +70,8 @@ public sealed class TruemainsController(
     /// </summary>
     /// <param name="q">The search term: a partial game name, or a full <c>Name#TAG</c> Riot id.</param>
     /// <param name="limit">
-    /// Maximum results to return. Omitted or <c>0</c> means "use the default":
-    /// the service treats <c>limit &lt;= 0</c> as its default page size — the
-    /// same 0-as-sentinel convention <c>GET /truemains</c> uses for
-    /// <c>pageSize</c> — and clamps values above its cap down to it.
+    /// Maximum results to return. Omitted or <c>0</c> means "use the default",
+    /// and values above the cap are clamped down to it.
     /// </param>
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("search")]
@@ -82,10 +81,7 @@ public sealed class TruemainsController(
         [FromQuery] int? limit,
         CancellationToken ct = default)
     {
-        // An omitted limit maps to 0, which the service reads as "use the
-        // default" (it clamps limit <= 0 to DefaultLimit) — same 0-as-sentinel
-        // convention the leaderboard endpoint uses for pageSize.
-        var response = await searchQueryService.SearchAsync(q, limit ?? 0, ct);
+        var response = await searchQueryService.SearchAsync(q, limit, ct);
         return Ok(response);
     }
 
@@ -102,8 +98,7 @@ public sealed class TruemainsController(
         var sort = query.ParsedSort;
 
         var response = await leaderboardQueryService.GetAsync(
-            query.Page ?? 1,
-            query.PageSize ?? 0,
+            new PageRequest(query.Page, query.PageSize),
             query.Region,
             query.Position,
             query.ChampionId,
@@ -245,7 +240,7 @@ public sealed class TruemainsController(
         [FromQuery] int? days,
         CancellationToken ct = default)
     {
-        var response = await rankHistoryQueryService.GetAsync(nameTag, days ?? 0, ct);
+        var response = await rankHistoryQueryService.GetAsync(nameTag, days, ct);
         return response is null ? NotFound() : Ok(response);
     }
 
@@ -287,8 +282,7 @@ public sealed class TruemainsController(
     {
         var response = await matchSummariesQueryService.GetAsync(
             nameTag,
-            page ?? 1,
-            pageSize ?? 0,
+            new PageRequest(page, pageSize),
             position,
             championId,
             ct);

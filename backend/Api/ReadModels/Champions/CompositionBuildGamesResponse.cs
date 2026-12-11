@@ -26,7 +26,7 @@ public sealed record CompositionBuildGamesResponse
     public required int PageSize { get; init; }
 
     /// <summary>Selected games across all pages — the recommendation's sample.</summary>
-    public required int Total { get; init; }
+    public required long Total { get; init; }
 
     /// <summary>
     /// Selected games past match retention (#2368): they count in the recommendation but keep

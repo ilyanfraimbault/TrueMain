@@ -35,7 +35,7 @@ public sealed class DesktopUsageQueryService(
 
     public async Task<DesktopUsageReadModel> GetAsync(int? windowDays, CancellationToken ct)
     {
-        var days = Math.Clamp(windowDays is > 0 ? windowDays.Value : DefaultWindowDays, 1, MaxWindowDays);
+        var days = WindowDays.Resolve(windowDays, DefaultWindowDays, MaxWindowDays);
         var today = timeProvider.GetUtcNow().UtcDateTime.Date;
         var since = today.AddDays(-(Math.Max(days, ActiveSpanDays) - 1));
 
