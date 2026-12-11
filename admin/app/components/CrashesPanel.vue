@@ -6,7 +6,6 @@
 // snapshot, and the log lines captured just before it); the whole report is
 // copyable as text, and a checkbox selection can be copied as JSON.
 import type { TableColumn } from '@nuxt/ui'
-import type { CrashSource } from '~~/shared/types/ops/crashes'
 import type { CrashReportReadModel } from '#site-shared/contract/api'
 import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
 
@@ -26,7 +25,7 @@ const processItems = computed(() => [
 ])
 const sourceItems = computed(() => [
   { label: 'All sources', value: ALL },
-  ...(data.value?.sources ?? []).map(name => ({ label: crashSourceLabel(name as CrashSource), value: name })),
+  ...(data.value?.sources ?? []).map(name => ({ label: crashSourceMeta(name).label, value: name })),
 ])
 
 // --- Row selection (#722) ------------------------------------------------------
@@ -173,11 +172,9 @@ function openDetail(entry: CrashReportReadModel) {
         </template>
         <template #source-cell="{ row }">
           <UBadge
-            :color="crashSourceColor(row.original.source)"
-            :icon="crashSourceIcon(row.original.source)"
+            v-bind="crashSourceMeta(row.original.source)"
             variant="subtle"
             size="sm"
-            :label="crashSourceLabel(row.original.source)"
           />
         </template>
         <template #explanation-cell="{ row }">
@@ -220,7 +217,7 @@ function openDetail(entry: CrashReportReadModel) {
     <!-- Crash detail slide-over -->
     <USlideover
       v-model:open="detailOpen"
-      :title="selectedEntry ? crashSourceLabel(selectedEntry.source) : 'Crash'"
+      :title="selectedEntry ? crashSourceMeta(selectedEntry.source).label : 'Crash'"
       :description="selectedEntry
         ? `${selectedEntry.processName} · ${formatDateTime(selectedEntry.timestampUtc)}`
         : ''"

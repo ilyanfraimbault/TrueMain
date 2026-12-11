@@ -14,11 +14,9 @@ defineProps<{ entry: CrashReportReadModel }>()
     <div class="flex items-center gap-2">
       <CopyButton :text="crashToText(entry)" label="Copy report" />
       <UBadge
-        :color="crashSourceColor(entry.source)"
-        :icon="crashSourceIcon(entry.source)"
+        v-bind="crashSourceMeta(entry.source)"
         variant="subtle"
         size="sm"
-        :label="crashSourceLabel(entry.source)"
       />
     </div>
 
@@ -180,7 +178,7 @@ defineProps<{ entry: CrashReportReadModel }>()
           <span class="text-dimmed whitespace-nowrap tabular-nums">
             {{ formatDateTime(t.timestampUtc) }}
           </span>
-          <UBadge :color="levelColor(t.level)" variant="subtle" size="sm" :label="t.level" />
+          <UBadge :color="levelMeta(t.level).color" variant="subtle" size="sm" :label="t.level" />
           <span class="text-muted break-all">{{ t.message }}</span>
         </div>
       </div>

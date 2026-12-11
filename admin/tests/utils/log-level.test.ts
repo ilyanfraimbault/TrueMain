@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LOG_LEVEL, LOG_LEVELS, parseLevelQuery } from '~/utils/log-level'
+import { crashSourceMeta } from '~/utils/crashes'
+import { DEFAULT_LOG_LEVEL, LOG_LEVELS, levelMeta, parseLevelQuery } from '~/utils/log-level'
 
 // The Logs page opens on Warning and above (#1415), so `parseLevelQuery` decides
 // what the operator sees on first paint: an explicit `?level=` must win — the
@@ -35,5 +36,25 @@ describe('parseLevelQuery', () => {
 
   it('reads the first value of a repeated query param', () => {
     expect(parseLevelQuery(['Critical', 'Trace'])).toBe('Critical')
+  })
+})
+
+// One `{ color, icon, label }` table per vocabulary: every value dressed, and a value the
+// client does not know yet — an inherited object key included — reads muted, never as a
+// success or a failure.
+describe('status meta tables', () => {
+  it('dresses every log level by severity', () => {
+    expect(LOG_LEVELS.map(level => levelMeta(level).color))
+      .toEqual(['neutral', 'neutral', 'success', 'warning', 'error', 'error'])
+    expect(levelMeta('Critical').icon).toBe('i-lucide-octagon-alert')
+    expect(levelMeta('Verbose')).toEqual(levelMeta('Debug'))
+    expect(levelMeta('constructor')).toEqual(levelMeta('Debug'))
+  })
+
+  it('words a crash source, and lets an unknown one read as itself', () => {
+    expect(crashSourceMeta('UncleanShutdown')).toEqual({ color: 'error', icon: 'i-lucide-skull', label: 'Unclean shutdown' })
+    expect(crashSourceMeta('TaskSchedulerUnobserved').color).toBe('warning')
+    expect(crashSourceMeta('NewSource')).toEqual({ color: 'neutral', icon: 'i-lucide-bug', label: 'NewSource' })
+    expect(crashSourceMeta('toString').label).toBe('toString')
   })
 })

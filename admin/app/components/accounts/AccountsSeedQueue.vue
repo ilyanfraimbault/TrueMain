@@ -145,8 +145,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
         </template>
         <template #status-cell="{ row }">
           <UBadge
-            :color="seedStatusColor(row.original.status)"
-            :icon="seedStatusIcon(row.original.status)"
+            v-bind="seedStatusMeta(row.original.status)"
             variant="subtle"
             size="sm"
             :label="row.original.status"

@@ -4,7 +4,7 @@
 import type { ProcessRunReadModel, ProcessRunsReadModel } from '#site-shared/contract/api'
 import type { ScraperProcess } from '~~/shared/utils/scraper-runs'
 import { formatDateTime, formatElapsed, formatTimeAgo } from '~~/shared/utils/format'
-import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
+import { processStatusColor, processStatusIcon, processStatusMeta } from '~~/shared/utils/pipeline-health'
 import { formatRunArg, parseScraperSummary } from '~~/shared/utils/scraper-runs'
 import { humanizeKey } from '~~/shared/utils/process-summary'
 import { useIntervalFn } from '@vueuse/core'
@@ -69,8 +69,7 @@ function runDuration(run: ProcessRunReadModel): string {
         </div>
         <UBadge
           v-if="latest"
-          :color="processStatusColor(latest.status)"
-          :icon="processStatusIcon(latest.status)"
+          v-bind="processStatusMeta(latest.status)"
           :ui="statusBadgeUi(latest.status)"
           variant="subtle"
           :label="latest.status"

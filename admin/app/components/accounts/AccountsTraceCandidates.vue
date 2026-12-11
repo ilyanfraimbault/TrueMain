@@ -100,10 +100,9 @@ const candidatesEmptyNote = 'No main_candidates row exists for this account. Not
         </template>
         <template #status-cell="{ row }">
           <UBadge
-            :color="candidateStatusColor(row.original.status)"
+            v-bind="candidateStatusMeta(row.original.status)"
             variant="subtle"
             size="sm"
-            :icon="candidateStatusIcon(row.original.status)"
             :label="row.original.status"
           />
         </template>
@@ -131,10 +130,9 @@ const candidatesEmptyNote = 'No main_candidates row exists for this account. Not
       <PanelTitle variant="label" title="Manual seed request" class="mb-2" />
       <div class="flex flex-wrap items-center gap-2 mb-2">
         <UBadge
-          :color="seedStatusColor(seedRequest.status)"
+          v-bind="seedStatusMeta(seedRequest.status)"
           variant="subtle"
           size="sm"
-          :icon="seedStatusIcon(seedRequest.status)"
           :label="seedRequest.status"
         />
         <span class="font-mono text-xs text-muted">{{ seedRequest.platformId }}</span>

@@ -85,8 +85,7 @@ const tableMeta = {
       </template>
       <template #level-cell="{ row }">
         <UBadge
-          :color="levelColor(row.original.level)"
-          :icon="levelIcon(row.original.level)"
+          v-bind="levelMeta(row.original.level)"
           variant="subtle"
           size="sm"
           :label="row.original.level"

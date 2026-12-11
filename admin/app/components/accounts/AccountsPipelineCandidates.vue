@@ -159,10 +159,9 @@ defineExpose({ refresh, pending })
       </template>
       <template #status-cell="{ row }">
         <UBadge
-          :color="candidateStatusColor(row.original.status)"
+          v-bind="candidateStatusMeta(row.original.status)"
           variant="subtle"
           size="sm"
-          :icon="candidateStatusIcon(row.original.status)"
           :label="row.original.status"
         />
       </template>

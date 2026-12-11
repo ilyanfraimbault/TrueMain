@@ -16,7 +16,7 @@ const candidateBuckets = computed(() => {
   if (!c) {
     return []
   }
-  return CANDIDATE_STATUSES.map(status => ({ label: status, count: c[status], color: candidateStatusColor(status) }))
+  return CANDIDATE_STATUSES.map(status => ({ label: status, count: c[status], color: candidateStatusMeta(status).color }))
 })
 
 const candidatesTotal = computed(() =>

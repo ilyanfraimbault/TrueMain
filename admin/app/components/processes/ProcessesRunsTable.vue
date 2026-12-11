@@ -6,7 +6,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
 import { formatCountOf, formatDateTime, formatElapsed } from '~~/shared/utils/format'
-import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
+import { processStatusMeta } from '~~/shared/utils/pipeline-health'
 import { flaggedCounters } from '~~/shared/utils/process-baseline'
 import { humanizeKey } from '~~/shared/utils/process-summary'
 
@@ -120,8 +120,7 @@ const tableMeta = {
       </template>
       <template #status-cell="{ row }">
         <UBadge
-          :color="processStatusColor(row.original.status)"
-          :icon="processStatusIcon(row.original.status)"
+          v-bind="processStatusMeta(row.original.status)"
           :ui="statusBadgeUi(row.original.status)"
           variant="subtle"
           size="sm"

@@ -29,8 +29,7 @@ const statusColor = computed(() => {
         </dt>
         <dd>
           <UBadge
-            :color="levelColor(entry.level)"
-            :icon="levelIcon(entry.level)"
+            v-bind="levelMeta(entry.level)"
             variant="subtle"
             size="sm"
             :label="entry.level"
