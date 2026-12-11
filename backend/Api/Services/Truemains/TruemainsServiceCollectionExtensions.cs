@@ -52,18 +52,18 @@ public static class TruemainsServiceCollectionExtensions
         // Shared by the truemain match feed and the composition provenance drawer (#940),
         // so a game renders as the same row on both.
         services.AddScoped<MatchSummaryHydrator>();
-        services.AddScoped<IMatchSummariesQueryService, MatchSummariesQueryService>();
-        services.AddScoped<IMatchDetailQueryService, MatchDetailQueryService>();
-        services.AddScoped<IProfileQueryService, ProfileQueryService>();
-        services.AddScoped<IPlayerChampionBuildsQueryService, PlayerChampionBuildsQueryService>();
-        services.AddScoped<IPlayerChampionMatchupQueryService, PlayerChampionMatchupQueryService>();
-        services.AddScoped<IPlayerChampionPerformanceQueryService, PlayerChampionPerformanceQueryService>();
-        services.AddScoped<IRankHistoryQueryService, RankHistoryQueryService>();
-        services.AddScoped<ITruemainActivityQueryService, TruemainActivityQueryService>();
-        services.AddScoped<ITruemainsLeaderboardQueryService, TruemainsLeaderboardQueryService>();
-        services.AddScoped<ISearchQueryService, SearchQueryService>();
-        services.AddScoped<ITruemainLookupQueryService, TruemainLookupQueryService>();
-        services.AddScoped<IApexCutoffsQueryService, ApexCutoffsQueryService>();
+        services.AddScoped<MatchSummariesQueryService>();
+        services.AddScoped<MatchDetailQueryService>();
+        services.AddScoped<ProfileQueryService>();
+        services.AddScoped<PlayerChampionBuildsQueryService>();
+        services.AddScoped<PlayerChampionMatchupQueryService>();
+        services.AddScoped<PlayerChampionPerformanceQueryService>();
+        services.AddScoped<RankHistoryQueryService>();
+        services.AddScoped<TruemainActivityQueryService>();
+        services.AddScoped<TruemainsLeaderboardQueryService>();
+        services.AddScoped<SearchQueryService>();
+        services.AddScoped<TruemainLookupQueryService>();
+        services.AddScoped<ApexCutoffsQueryService>();
         return services;
     }
 }

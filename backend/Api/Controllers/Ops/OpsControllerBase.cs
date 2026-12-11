@@ -6,8 +6,9 @@ namespace TrueMain.Controllers.Ops;
 
 /// <summary>
 /// Shared shape of every controller under the <c>/ops</c> prefix: attribute routing, the route
-/// prefix, the API-key scheme that guards all of it, and the throttling response any of them
-/// can return. Abstract, so MVC never discovers it as a controller of its own.
+/// prefix, the API-key scheme that guards all of it, and the two responses any of them can return:
+/// the 401 of a missing or wrong key and the throttling 429. Abstract, so MVC never discovers it
+/// as a controller of its own.
 /// </summary>
 /// <remarks>
 /// Carrying the authorization attribute here rather than on each controller is the point: an
@@ -18,5 +19,6 @@ namespace TrueMain.Controllers.Ops;
 [ApiController]
 [Route("ops")]
 [Authorize(AuthenticationSchemes = ApiKeyAuthenticationDefaults.Scheme)]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
 public abstract class OpsControllerBase : ControllerBase;

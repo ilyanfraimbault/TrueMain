@@ -18,7 +18,11 @@ namespace TrueMain.Services.Truemains.PlayerChampions;
 /// <c>TeamPosition</c>, opposite <c>TeamId</c>, same match): the matchup aggregate carries no
 /// account dimension.
 /// </summary>
-public interface IPlayerChampionMatchupQueryService
+public sealed class PlayerChampionMatchupQueryService(
+    TruemainAccountResolver resolver,
+    TrueMainDbContext db,
+    IOptions<MainAnalysisOptions> options,
+    IChampionReadCache cache)
 {
     /// <summary>
     /// Returns the player's lane matchups in <paramref name="scope"/>: its lane, or
@@ -28,19 +32,6 @@ public interface IPlayerChampionMatchupQueryService
     /// controller maps that to 404. <paramref name="opponentChampionId"/> narrows to one
     /// head-to-head.
     /// </summary>
-    Task<ChampionMatchupsResponse?> GetAsync(
-        string nameTag,
-        ChampionScope scope,
-        int? opponentChampionId,
-        CancellationToken ct);
-}
-
-public sealed class PlayerChampionMatchupQueryService(
-    TruemainAccountResolver resolver,
-    TrueMainDbContext db,
-    IOptions<MainAnalysisOptions> options,
-    IChampionReadCache cache) : IPlayerChampionMatchupQueryService
-{
     public async Task<ChampionMatchupsResponse?> GetAsync(
         string nameTag,
         ChampionScope scope,

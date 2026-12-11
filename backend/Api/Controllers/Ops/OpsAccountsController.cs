@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Accounts;
 
 namespace TrueMain.Controllers.Ops;
@@ -16,9 +17,9 @@ namespace TrueMain.Controllers.Ops;
 /// </summary>
 public sealed class OpsAccountsController(
     ISeedRequestService seedRequestService,
-    ISeedRequestQueryService seedRequestQueryService,
-    IAccountExplorerQueryService accountExplorerQueryService,
-    IAccountFreshnessQueryService accountFreshnessQueryService) : OpsControllerBase
+    SeedRequestQueryService seedRequestQueryService,
+    AccountExplorerQueryService accountExplorerQueryService,
+    AccountFreshnessQueryService accountFreshnessQueryService) : OpsControllerBase
 {
     /// <summary>
     /// Bulk counterpart to <c>GET accounts/{nameTag}</c>: for each Riot ID, whether we already
@@ -36,8 +37,7 @@ public sealed class OpsAccountsController(
     /// </summary>
     [HttpPost("accounts/freshness")]
     [ProducesResponseType(typeof(AccountFreshnessResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AccountFreshnessResponse>> GetAccountFreshnessAsync(
         [FromBody] AccountFreshnessRequest request,
         CancellationToken ct = default)
@@ -88,35 +88,28 @@ public sealed class OpsAccountsController(
     /// </summary>
     [HttpPost("accounts/seed")]
     [ProducesResponseType(typeof(SeedRequestAcceptedResponse), StatusCodes.Status202Accepted)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<SeedRequestAcceptedResponse>> SeedAccountAsync(
         [FromBody] SeedAccountRequest request,
         CancellationToken ct = default)
     {
-        var result = await seedRequestService.CreateAsync(
+        var outcome = await seedRequestService.CreateAsync(
             new SeedRequestInput(request.GameName, request.TagLine, request.PlatformId),
             ct);
-
-        if (!result.IsValid)
-        {
-            return ValidationProblem(result.ValidationError!);
-        }
 
         // 202 whether the row was freshly created or an existing unprocessed one
         // was returned (idempotency): in both cases the work is accepted and
         // pending, and the caller polls GET /ops/accounts/seed/{id} for progress.
-        return Accepted(new SeedRequestAcceptedResponse
+        return outcome.ToActionResult(this, result => Accepted(new SeedRequestAcceptedResponse
         {
             Id = result.Id,
             Status = result.Status,
             Created = result.Created
-        });
+        }));
     }
 
     [HttpGet("accounts/seed/{id:guid}")]
     [ProducesResponseType(typeof(SeedRequestReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SeedRequestReadModel>> GetSeedRequestAsync(Guid id, CancellationToken ct = default)
     {
@@ -147,8 +140,7 @@ public sealed class OpsAccountsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("accounts/seed")]
     [ProducesResponseType(typeof(SeedRequestsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<SeedRequestsReadModel>> GetSeedRequestsAsync(
         [FromQuery] string? status,
         [FromQuery] string? search,
@@ -167,7 +159,7 @@ public sealed class OpsAccountsController(
         }
 
         var readModel = await seedRequestQueryService.GetPageAsync(
-            status, search, platformId, page, pageSize, ct);
+            status, search, platformId, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 
@@ -197,8 +189,7 @@ public sealed class OpsAccountsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("accounts/{nameTag}")]
     [ProducesResponseType(typeof(AccountExplorerReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AccountExplorerReadModel>> GetAccountExplorerAsync(
         string nameTag,
         [FromQuery] string? region,

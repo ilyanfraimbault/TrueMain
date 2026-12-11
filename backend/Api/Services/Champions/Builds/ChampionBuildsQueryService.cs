@@ -11,7 +11,11 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Builds;
 
-public interface IChampionBuildsQueryService
+public sealed class ChampionBuildsQueryService(
+    TrueMainDbContext db,
+    IOptions<MainAnalysisOptions> options,
+    IOptions<ChampionsListOptions> championsListOptions,
+    IChampionReadCache cache)
 {
     /// <summary>
     /// Returns the top builds for a champion at a given patch + position,
@@ -41,19 +45,6 @@ public interface IChampionBuildsQueryService
     /// total absence of aggregated data yields <see langword="null"/> (404).
     /// </param>
     /// <param name="ct">Cancellation token.</param>
-    Task<ChampionResponse?> GetAsync(
-        ChampionScope scope,
-        ChampionBuildsScope? player = null,
-        CancellationToken ct = default);
-}
-
-public sealed class ChampionBuildsQueryService(
-    TrueMainDbContext db,
-    IOptions<MainAnalysisOptions> options,
-    IOptions<ChampionsListOptions> championsListOptions,
-    IChampionReadCache cache)
-    : IChampionBuildsQueryService
-{
     public Task<ChampionResponse?> GetAsync(
         ChampionScope scope,
         ChampionBuildsScope? player = null,
@@ -63,38 +54,28 @@ public sealed class ChampionBuildsQueryService(
         // mounts. The player narrowing is part of the key because it narrows the rows.
         => cache.GetOrComputeAsync(
             $"champions:builds:{scope.CacheToken()}:{player?.CacheToken() ?? "default"}",
-            token => ComputeAsync(
-                scope.ChampionId,
-                scope.Patch,
-                scope.Position,
-                player,
-                scope.EloBracket,
-                scope.Population == ChampionPopulation.Truemains,
-                token),
+            token => ComputeAsync(scope, player, token),
             ct);
 
     private async Task<ChampionResponse?> ComputeAsync(
-        int championId,
-        string? patch,
-        string? position,
-        ChampionBuildsScope? scope,
-        string? eloBracket,
-        bool truemainsOnly,
+        ChampionScope scope,
+        ChampionBuildsScope? player,
         CancellationToken ct)
     {
+        var truemainsOnly = scope.Population == ChampionPopulation.Truemains;
         // A blank / ALL filter resolves to null (every tier); a bare tier to a
         // single bucket; a TIER_PLUS filter to that tier and the ones above it;
         // an unrecognised value to an empty, non-null set (matches nothing,
         // never every tier). The loader reads exactly this set.
-        var bracketFilter = EloBracket.ResolveFilterOrEmpty(eloBracket);
-        var resolvedBracket = EloBracket.Normalize(eloBracket) ?? EloBracket.All;
+        var bracketFilter = EloBracket.ResolveFilterOrEmpty(scope.EloBracket);
+        var resolvedBracket = scope.EloBracket ?? EloBracket.All;
         var isAllBracket = bracketFilter is null;
 
         var scopes = await ChampionScopeLoader.LoadAsync(
-            db, (int)options.Value.QueueId, championId, patch, position, ct,
-            riotAccountId: scope?.RiotAccountId,
-            platformId: scope?.PlatformId,
-            minGames: scope?.MinGames,
+            db, (int)options.Value.QueueId, scope.ChampionId, scope.Patch, scope.Position, ct,
+            riotAccountId: player?.RiotAccountId,
+            platformId: player?.PlatformId,
+            minGames: player?.MinGames,
             eloBrackets: bracketFilter,
             truemainsOnly: truemainsOnly,
             defaultPatchMinGames: championsListOptions.Value.MinDefaultPatchGames);
@@ -112,15 +93,15 @@ public sealed class ChampionBuildsQueryService(
         // patch + position. For the ALL bracket the slice already spans them, so
         // coverage is 1; for a narrow bracket we re-sum the scope totals without
         // the bracket filter (cheap — scope rows only, no pattern join).
-        var allPositions = string.Equals(position, LanePositions.AllPositions, StringComparison.Ordinal);
+        var allPositions = string.Equals(scope.Position, LanePositions.AllPositions, StringComparison.Ordinal);
         var allBracketGames = isAllBracket
             ? totalGames
             : await CountAllBracketGamesAsync(
-                scopes[0], allPositions, scope?.RiotAccountId, scope?.PlatformId, truemainsOnly, ct);
+                scopes[0], allPositions, player?.RiotAccountId, player?.PlatformId, truemainsOnly, ct);
         var coverage = RateMath.Rate(totalGames, allBracketGames);
 
         // A champion the profile lists as a main must never dead-end on click:
-        // the min-games floor (scope.MinGames) now only *prefers* a patch with
+        // the min-games floor (player.MinGames) now only *prefers* a patch with
         // enough games (see ChampionScopeLoader) — it no longer gates. Whatever
         // aggregate the player actually has renders, flagged low-confidence via
         // MinSampleMet when the sample is thin, rather than 404-ing as if they
@@ -132,7 +113,7 @@ public sealed class ChampionBuildsQueryService(
 
         ChampionResponse BuildResponse(IReadOnlyList<ChampionBuildReadModel> builds) => new()
         {
-            ChampionId = championId,
+            ChampionId = scope.ChampionId,
             Patch = resolvedPatch,
             Position = resolvedPosition,
             EloBracket = resolvedBracket,

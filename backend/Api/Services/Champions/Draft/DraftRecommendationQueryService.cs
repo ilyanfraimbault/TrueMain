@@ -6,11 +6,6 @@ using TrueMain.Services.Champions.Synergies;
 
 namespace TrueMain.Services.Champions.Draft;
 
-public interface IDraftRecommendationQueryService
-{
-    Task<DraftRecommendationResponse> GetAsync(DraftCriteria criteria, CancellationToken ct);
-}
-
 /// <summary>
 /// Answers one champion-select state: where the enemies are, who we face, and
 /// which of our champions reads best against it.
@@ -61,7 +56,6 @@ public sealed class DraftRecommendationQueryService(
     IDraftEnemyReader enemyReader,
     IDraftTeamFitReader teamFitReader,
     IChampionReadCache cache)
-    : IDraftRecommendationQueryService
 {
     public async Task<DraftRecommendationResponse> GetAsync(
         DraftCriteria criteria,

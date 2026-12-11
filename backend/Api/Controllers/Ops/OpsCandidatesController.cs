@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Candidates;
 using TrueMain.Services.Ops.Processes;
 
@@ -12,10 +13,10 @@ namespace TrueMain.Controllers.Ops;
 /// is why they share a controller and a filter vocabulary.
 /// </summary>
 public sealed class OpsCandidatesController(
-    ICandidateQueryService candidateQueryService,
-    ICandidateFunnelQueryService candidateFunnelQueryService,
-    ICandidateStockQueryService candidateStockQueryService,
-    ICandidateQueueLatencyQueryService candidateQueueLatencyQueryService) : OpsControllerBase
+    CandidateQueryService candidateQueryService,
+    CandidateFunnelQueryService candidateFunnelQueryService,
+    CandidateStockQueryService candidateStockQueryService,
+    CandidateQueueLatencyQueryService candidateQueueLatencyQueryService) : OpsControllerBase
 {
     /// <summary>
     /// Lists main candidates (the ingestion pipeline: New → Scored → Queued →
@@ -35,7 +36,6 @@ public sealed class OpsCandidatesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("candidates")]
     [ProducesResponseType(typeof(CandidatesReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<CandidatesReadModel>> GetCandidatesAsync(
         [FromQuery] string? status,
         [FromQuery] string? region,
@@ -45,7 +45,7 @@ public sealed class OpsCandidatesController(
         CancellationToken ct = default)
     {
         var readModel = await candidateQueryService.GetCandidatesAsync(
-            status, region, search, page, pageSize, ct);
+            status, region, search, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 
@@ -62,8 +62,7 @@ public sealed class OpsCandidatesController(
     /// </remarks>
     [HttpGet("candidates/funnel")]
     [ProducesResponseType(typeof(CandidateFunnelReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CandidateFunnelReadModel>> GetCandidateFunnelAsync(
         [FromQuery] string? granularity,
         [FromQuery] int? windowDays,
@@ -91,8 +90,7 @@ public sealed class OpsCandidatesController(
     /// </remarks>
     [HttpGet("candidates/stock")]
     [ProducesResponseType(typeof(CandidateStockReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CandidateStockReadModel>> GetCandidateStockAsync(
         [FromQuery] string? granularity,
         [FromQuery] int? windowDays,
@@ -118,7 +116,6 @@ public sealed class OpsCandidatesController(
     /// </remarks>
     [HttpGet("candidates/queue-latency")]
     [ProducesResponseType(typeof(CandidateQueueLatencyReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<CandidateQueueLatencyReadModel>> GetCandidateQueueLatencyAsync(CancellationToken ct = default)
     {
         var readModel = await candidateQueueLatencyQueryService.GetAsync(ct);
@@ -133,7 +130,6 @@ public sealed class OpsCandidatesController(
     /// </summary>
     [HttpGet("candidates/{id:guid}")]
     [ProducesResponseType(typeof(CandidateDetailReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CandidateDetailReadModel>> GetCandidateAsync(Guid id, CancellationToken ct = default)
     {

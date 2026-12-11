@@ -4,11 +4,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Candidates;
 
-public interface ICandidateQueueLatencyQueryService
-{
-    Task<CandidateQueueLatencyReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// The queue-latency snapshot behind the candidate funnel (#1024). See
 /// <see cref="CandidateQueueLatencyReadModel"/> for why this is a snapshot over retained
@@ -16,7 +11,6 @@ public interface ICandidateQueueLatencyQueryService
 /// deliberately reads a different source.
 /// </summary>
 public sealed class CandidateQueueLatencyQueryService(TrueMainDbContext db, TimeProvider timeProvider)
-    : ICandidateQueueLatencyQueryService
 {
     public async Task<CandidateQueueLatencyReadModel> GetAsync(CancellationToken ct)
     {

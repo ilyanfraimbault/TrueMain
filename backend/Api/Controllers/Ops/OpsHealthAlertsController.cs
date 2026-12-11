@@ -15,7 +15,6 @@ public sealed class OpsHealthAlertsController(IHealthAlertsQueryService querySer
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("health-alerts")]
     [ProducesResponseType(typeof(HealthAlertsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<HealthAlertsReadModel>> GetHealthAlertsAsync(
         [FromQuery] int? limit,
         CancellationToken ct = default)

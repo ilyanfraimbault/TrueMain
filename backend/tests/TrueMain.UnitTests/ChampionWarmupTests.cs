@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using TrueMain.Options;
 using TrueMain.Services;
 using TrueMain.Services.Champions.Scopes;
 using TrueMain.Services.Champions.Warmup;

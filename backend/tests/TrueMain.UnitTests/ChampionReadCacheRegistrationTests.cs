@@ -66,8 +66,8 @@ public sealed class ChampionReadCacheRegistrationTests
     [Fact]
     public void TheControllersReallyDoExposeTheChampionReads()
     {
-        // Guards the guard: if the controllers stopped taking their reads by interface —
-        // resolving them from IServiceProvider, say — or if the namespace scan below stopped
+        // Guards the guard: if the controllers stopped taking their reads in their
+        // constructors — resolving them from IServiceProvider, say — or if the namespace scan below stopped
         // matching anything, the two theories above would quietly shrink to nothing and pass
         // for ever.
         ChampionQueryServiceImplementations().Should().HaveCountGreaterThan(10);
@@ -91,8 +91,8 @@ public sealed class ChampionReadCacheRegistrationTests
 
     /// <summary>
     /// The concrete champion query services those controllers depend on, found through their
-    /// constructors: every interface under <c>TrueMain.Services.Champions</c> they ask for,
-    /// mapped to the single implementation of it in that namespace tree.
+    /// constructors: every service under <c>TrueMain.Services.Champions</c> they ask for, an
+    /// interface mapped to the single implementation of it in that namespace tree.
     /// </summary>
     private static IReadOnlyList<Type> ChampionQueryServiceImplementations()
     {
@@ -108,11 +108,11 @@ public sealed class ChampionReadCacheRegistrationTests
         return ChampionControllers()
             .SelectMany(controller => controller.GetConstructors().Single().GetParameters())
             .Select(parameter => parameter.ParameterType)
-            .Where(type => type.IsInterface
-                && IsUnder(type, championsRoot)
-                && type != typeof(IChampionReadCache))
+            .Where(type => IsUnder(type, championsRoot) && type != typeof(IChampionReadCache))
             .Distinct()
-            .Select(contract => candidates.Single(candidate => contract.IsAssignableFrom(candidate)))
+            .Select(dependency => dependency.IsInterface
+                ? candidates.Single(candidate => dependency.IsAssignableFrom(candidate))
+                : dependency)
             .ToList();
     }
 

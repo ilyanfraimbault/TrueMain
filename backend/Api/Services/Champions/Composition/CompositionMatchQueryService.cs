@@ -74,43 +74,13 @@ public sealed class CompositionMatchQueryService(
 
         var bands = EloBracket.ResolveFilterOrEmpty(criteria.EloBracket);
 
-        var participants = db.MatchParticipants
-            .AsNoTracking()
-            .Where(p => p.ChampionId == criteria.ChampionId && p.TeamPosition == criteria.Position);
-        if (bands is not null)
-        {
-            participants = participants.Where(p => bands.Contains(p.EloBracket));
-        }
-
-        // One player's games only (#1987): their draft build, the matchup rules below unchanged.
-        if (criteria.Puuid is { } puuid)
-        {
-            participants = participants.Where(p => p.Puuid == puuid);
-        }
-
         // The role opponent, when pinned, is a hard requirement (#563 rev): a build only
         // transfers between games of the same matchup, so a candidate without it is
         // excluded rather than merely out-scored. Since #1659 the exclusion happens in
         // SQL, which is what makes the request affordable.
         var matchupRequested = criteria.Enemies.TryGetValue(criteria.Position, out var roleOpponentId);
 
-        var candidates = matchupRequested
-            ? MatchupParticipantQuery.Facing(
-                db, participants, roleOpponentId, criteria.Position, queueId, normalizedPatch)
-            : participants.Join(
-                ChampionCohort.Games(db, queueId, normalizedPatch),
-                p => p.MatchId,
-                m => m.Id,
-                (p, m) => new MatchupParticipantRow
-                {
-                    MatchId = p.MatchId,
-                    ParticipantId = p.ParticipantId,
-                    TeamId = p.TeamId,
-                    Win = p.Win,
-                    Puuid = p.Puuid,
-                    GameStartTimeUtc = m.GameStartTimeUtc,
-                    GameVersion = m.GameVersion,
-                });
+        var candidates = LiveCandidates(criteria, matchupRequested, roleOpponentId, queueId, normalizedPatch, bands);
 
         // Newest first, bounded by the guardrail. Patches are chronological, so recency
         // ordering already fills from the current patch before reaching into the previous
@@ -145,12 +115,7 @@ public sealed class CompositionMatchQueryService(
         // champion is bounded (served by the partial IsMain index) and lets the
         // selection prefer games actually piloted by a main over incidental
         // games by non-mains, per-Puuid, in memory.
-        var mainPuuids = (await db.MainChampionStats
-                .AsNoTracking()
-                .Where(s => s.ChampionId == criteria.ChampionId && s.IsMain && s.IsActive)
-                .Select(s => s.Puuid)
-                .ToListAsync(ct))
-            .ToHashSet(StringComparer.Ordinal);
+        var mainPuuids = await LoadMainPuuidsAsync(criteria.ChampionId, ct);
 
         var maxScore = CompositionSimilarityScorer.MaxScore(criteria, weights);
         var liveCandidates = rows.Select(r => (r.MatchId, r.ParticipantId)).Distinct().Count();
@@ -204,18 +169,7 @@ public sealed class CompositionMatchQueryService(
         // similarity within each tier, recency breaking ties. The provenance drawer
         // (#940) pages this very order, so it stays deterministic whether or not the
         // selection is truncated below.
-        scored.AddRange(truncated.Select(seat => new CompositionMatchRef
-        {
-            MatchId = seat.MatchId,
-            ParticipantId = seat.ParticipantId,
-            Score = seat.Score,
-            Win = seat.Win,
-            GameStartTimeUtc = seat.GameStartTimeUtc,
-            Puuid = string.Empty,
-            IsTruemain = seat.IsTruemain,
-            IsCurrentPatch = currentPatch is not null && seat.Patch == currentPatch,
-            IsTruncated = true,
-        }));
+        scored.AddRange(truncated.Select(seat => seat.ToMatchRef(currentPatch)));
 
         var ranked = scored
             .OrderByDescending(m => m.IsTruemain)
@@ -232,12 +186,73 @@ public sealed class CompositionMatchQueryService(
             ? ranked.ToList()
             : ranked.Take(options.TopK).ToList();
 
+        return BuildResult(criteria, normalizedPatch, scored.Count, selected, maxScore, matchupRequested);
+    }
+
+    /// <summary>The live seats of the champion at the position, on the request's filters, joined to their match.</summary>
+    private IQueryable<MatchupParticipantRow> LiveCandidates(
+        CompositionSearchCriteria criteria,
+        bool matchupRequested,
+        int roleOpponentId,
+        int queueId,
+        string? normalizedPatch,
+        IReadOnlyList<string>? bands)
+    {
+        var participants = db.MatchParticipants
+            .AsNoTracking()
+            .Where(p => p.ChampionId == criteria.ChampionId && p.TeamPosition == criteria.Position);
+        if (bands is not null)
+        {
+            participants = participants.Where(p => bands.Contains(p.EloBracket));
+        }
+
+        // One player's games only (#1987): their draft build, the matchup rules below unchanged.
+        if (criteria.Puuid is { } puuid)
+        {
+            participants = participants.Where(p => p.Puuid == puuid);
+        }
+
+        return matchupRequested
+            ? MatchupParticipantQuery.Facing(
+                db, participants, roleOpponentId, criteria.Position, queueId, normalizedPatch)
+            : participants.Join(
+                ChampionCohort.Games(db, queueId, normalizedPatch),
+                p => p.MatchId,
+                m => m.Id,
+                (p, m) => new MatchupParticipantRow
+                {
+                    MatchId = p.MatchId,
+                    ParticipantId = p.ParticipantId,
+                    TeamId = p.TeamId,
+                    Win = p.Win,
+                    Puuid = p.Puuid,
+                    GameStartTimeUtc = m.GameStartTimeUtc,
+                    GameVersion = m.GameVersion,
+                });
+    }
+
+    private async Task<HashSet<string>> LoadMainPuuidsAsync(int championId, CancellationToken ct)
+        => (await db.MainChampionStats
+                .AsNoTracking()
+                .Where(s => s.ChampionId == championId && s.IsMain && s.IsActive)
+                .Select(s => s.Puuid)
+                .ToListAsync(ct))
+            .ToHashSet(StringComparer.Ordinal);
+
+    private static CompositionMatchesResult BuildResult(
+        CompositionSearchCriteria criteria,
+        string? normalizedPatch,
+        int candidatePoolSize,
+        List<CompositionMatchRef> selected,
+        int maxScore,
+        bool matchupRequested)
+    {
         return new CompositionMatchesResult
         {
             ChampionId = criteria.ChampionId,
             Position = criteria.Position,
             Patch = normalizedPatch,
-            CandidatePoolSize = scored.Count,
+            CandidatePoolSize = candidatePoolSize,
             TruemainGameCount = selected.Count(m => m.IsTruemain),
             MaxPossibleScore = maxScore,
             MeanSimilarity = maxScore == 0 || selected.Count == 0
@@ -249,11 +264,6 @@ public sealed class CompositionMatchQueryService(
         };
     }
 
-    /// <summary>
-    /// Highest <c>major.minor</c> among the candidates' game versions, or null when none
-    /// parses. Compared as versions, never as strings — <c>16.9</c> sorts after
-    /// <c>16.10</c> alphabetically, which would hand the older patch the heavier vote.
-    /// </summary>
     /// <summary>A truncated seat of the pool, scored against the draft from its match's other seats.</summary>
     private sealed record TruncatedCandidate(
         string MatchId,
@@ -262,7 +272,21 @@ public sealed class CompositionMatchQueryService(
         bool Win,
         DateTime GameStartTimeUtc,
         string Patch,
-        bool IsTruemain);
+        bool IsTruemain)
+    {
+        public CompositionMatchRef ToMatchRef(string? currentPatch) => new()
+        {
+            MatchId = MatchId,
+            ParticipantId = ParticipantId,
+            Score = Score,
+            Win = Win,
+            GameStartTimeUtc = GameStartTimeUtc,
+            Puuid = string.Empty,
+            IsTruemain = IsTruemain,
+            IsCurrentPatch = currentPatch is not null && Patch == currentPatch,
+            IsTruncated = true,
+        };
+    }
 
     /// <summary>
     /// The newest truncated seats of the champion at the position, on the same filters as the
@@ -330,6 +354,11 @@ public sealed class CompositionMatchQueryService(
             seat.RiotAccountId is { } accountId && mainAccounts.Contains(accountId)))];
     }
 
+    /// <summary>
+    /// Highest <c>major.minor</c> among the candidates' game versions, or null when none
+    /// parses. Compared as versions, never as strings — <c>16.9</c> sorts after
+    /// <c>16.10</c> alphabetically, which would hand the older patch the heavier vote.
+    /// </summary>
     private static string? NewestPatch(IEnumerable<string> gameVersions)
     {
         PatchVersion? newest = null;

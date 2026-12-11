@@ -29,7 +29,7 @@ public sealed class ChampionSynergiesController(
     /// </summary>
     [HttpGet("{championId:int}/synergies")]
     [ProducesResponseType(typeof(ChampionSynergiesResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionSynergiesResponse>> GetChampionSynergiesAsync(
         int championId,
         [FromQuery] string? position,
@@ -64,7 +64,7 @@ public sealed class ChampionSynergiesController(
     /// </summary>
     [HttpGet("{championId:int}/synergies/trios")]
     [ProducesResponseType(typeof(ChampionTrioSynergiesResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionTrioSynergiesResponse>> GetChampionTrioSynergiesAsync(
         int championId,
         [FromQuery] string? position,
