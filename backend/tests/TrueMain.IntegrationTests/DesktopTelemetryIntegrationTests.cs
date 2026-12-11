@@ -103,9 +103,6 @@ public sealed class DesktopTelemetryIntegrationTests(PostgresFixture postgres, M
             [
                 new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
                 new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:DesktopUsageCollection", MongoFixture.DesktopUsageCollection),
-                new KeyValuePair<string, string?>(
-                    "MongoLogging:DesktopDownloadsCollection", MongoFixture.DesktopDownloadsCollection),
                 new KeyValuePair<string, string?>("LogIngest:ApiKey", IngestKey)
             ]);
 
@@ -126,14 +123,9 @@ public sealed class DesktopTelemetryIntegrationTests(PostgresFixture postgres, M
         {
             ConnectionString = mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            DesktopUsageCollection = MongoFixture.DesktopUsageCollection,
             Enabled = true
         }));
-        var store = new DesktopTelemetryStore(context, Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
-        {
-            DesktopUsageCollection = MongoFixture.DesktopUsageCollection,
-            DesktopDownloadsCollection = MongoFixture.DesktopDownloadsCollection
-        }));
+        var store = new DesktopTelemetryStore(context, Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions()));
         return await store.GetUsageAsync(DateTime.UtcNow.Date.AddDays(-1), CancellationToken.None);
     }
 }

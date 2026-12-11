@@ -12,8 +12,7 @@ public sealed class PaceSampledMatchConfiguration : IEntityTypeConfiguration<Pac
 
         entity.HasKey(e => e.MatchId);
         entity.Property(e => e.MatchId).HasMaxLength(64);
-        entity.Property(e => e.Tier).IsRequired().HasMaxLength(20).HasConversion<RankTierConverter>();
-        entity.Property(e => e.SampledAtUtc).IsRequired();
+        entity.Property(e => e.Tier).HasMaxLength(20).HasConversion<RankTierConverter>();
 
         // The prune deletes by age.
         entity.HasIndex(e => e.SampledAtUtc);
