@@ -7,25 +7,6 @@ using TrueMain.Services.Truemains.Identity;
 
 namespace TrueMain.Services.Truemains.Matches;
 
-public interface IMatchSummariesQueryService
-{
-    /// <summary>
-    /// Returns the page of matches for the player identified by
-    /// <paramref name="nameTag"/> (<c>gameName-tagLine</c>), ordered by game
-    /// start time descending. Page numbers are 1-indexed; values outside the
-    /// valid range are clamped. Optional <paramref name="position"/> and
-    /// <paramref name="championId"/> filters narrow the feed to matches
-    /// where the player played that lane / champion. Returns <c>null</c>
-    /// when the name tag is malformed or no Riot account matches.
-    /// </summary>
-    Task<MatchSummariesResponse?> GetAsync(
-        string nameTag,
-        PageRequest paging,
-        string? position,
-        int? championId,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Read path for the truemain match-history feed
 /// (<c>GET /truemains/{nameTag}/matches</c>): resolves the account, pages the
@@ -38,12 +19,21 @@ public sealed class MatchSummariesQueryService(
     TrueMainDbContext db,
     TruemainAccountResolver resolver,
     MatchSummaryHydrator hydrator,
-    ILogger<MatchSummariesQueryService> logger) : IMatchSummariesQueryService
+    ILogger<MatchSummariesQueryService> logger)
 {
     private const int DefaultPageSize = 20;
     private const int MaxPageSize = 50;
     private const string Surface = "match-summaries";
 
+    /// <summary>
+    /// Returns the page of matches for the player identified by
+    /// <paramref name="nameTag"/> (<c>gameName-tagLine</c>), ordered by game
+    /// start time descending. Page numbers are 1-indexed; values outside the
+    /// valid range are clamped. Optional <paramref name="position"/> and
+    /// <paramref name="championId"/> filters narrow the feed to matches
+    /// where the player played that lane / champion. Returns <c>null</c>
+    /// when the name tag is malformed or no Riot account matches.
+    /// </summary>
     public async Task<MatchSummariesResponse?> GetAsync(
         string nameTag,
         PageRequest paging,

@@ -13,7 +13,7 @@ namespace TrueMain.Controllers.Ops;
 /// the admin Processes page. A script whose host dies stops heartbeating and its run reads as
 /// Abandoned after two minutes. Reading goes through <c>GET /ops/process-runs</c>.
 /// </summary>
-public sealed class OpsExternalRunsController(IExternalProcessRunService service) : OpsControllerBase
+public sealed class OpsExternalRunsController(ExternalProcessRunService service) : OpsControllerBase
 {
     /// <summary>Starts a run of an external process. 400 for a name the API does not accept.</summary>
     [HttpPost("process-runs")]

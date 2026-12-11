@@ -7,15 +7,6 @@ using TrueMain.Services.Sql;
 
 namespace TrueMain.Services.Personas.Editing;
 
-public interface IPersonaAdminQueryService
-{
-    /// <summary>A page of known players, most recently updated first.</summary>
-    Task<PersonasPageReadModel> GetPageAsync(PersonaListFilter filter, PageRequest paging, CancellationToken ct);
-
-    /// <summary>One known player in full; null when unknown.</summary>
-    Task<PersonaAdminDetailReadModel?> GetAsync(Guid id, CancellationToken ct);
-}
-
 /// <summary>Which known players the admin list shows.</summary>
 public enum PersonaListView
 {
@@ -40,11 +31,11 @@ public sealed record PersonaListFilter(PersonaListView View, PersonaSource? Sour
 
 /// <summary>Read side of the admin's known-players list and edit panel (#2019).</summary>
 public sealed class PersonaAdminQueryService(TrueMainDbContext db, PersonaChannelConflictFinder channelFinder)
-    : IPersonaAdminQueryService
 {
     public const int DefaultPageSize = 25;
     private const int MaxPageSize = 100;
 
+    /// <summary>A page of known players, most recently updated first.</summary>
     public async Task<PersonasPageReadModel> GetPageAsync(
         PersonaListFilter filter, PageRequest paging, CancellationToken ct)
     {
@@ -87,6 +78,7 @@ public sealed class PersonaAdminQueryService(TrueMainDbContext db, PersonaChanne
         };
     }
 
+    /// <summary>One known player in full; null when unknown.</summary>
     public async Task<PersonaAdminDetailReadModel?> GetAsync(Guid id, CancellationToken ct)
     {
         var persona = await db.Personas

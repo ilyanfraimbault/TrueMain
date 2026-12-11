@@ -13,7 +13,7 @@ namespace TrueMain.Controllers.Champions;
 /// generalised the rule it set.
 /// </summary>
 public sealed class ChampionItemContextController(
-    IChampionItemContextQueryService itemContextQueryService) : ChampionsControllerBase
+    ChampionItemContextQueryService itemContextQueryService) : ChampionsControllerBase
 {
     /// <summary>
     /// The situational build context of a champion at a position (#1450): for every item

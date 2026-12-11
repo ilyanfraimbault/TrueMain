@@ -8,21 +8,6 @@ using TrueMain.Services.Truemains.PlayerChampions;
 
 namespace TrueMain.Services.Truemains.Matches;
 
-public interface IMatchDetailQueryService
-{
-    /// <summary>
-    /// Loads the full detail payload for a single match — all 10 participants
-    /// with their build order, skill order, rune page and timeline-derived
-    /// laning stats. <paramref name="nameTag"/> (<c>gameName-tagLine</c>) is
-    /// validated and must resolve to a tracked account, but only scopes the
-    /// route; the response covers every participant.
-    ///
-    /// Returns <c>null</c> when the name tag is malformed, no Riot account
-    /// matches, or the match id is unknown / not one this account played in.
-    /// </summary>
-    Task<MatchDetailReadModel?> GetAsync(string nameTag, string matchId, CancellationToken ct);
-}
-
 /// <summary>
 /// Read path for the single-match detail page
 /// (<c>GET /truemains/{nameTag}/matches/{matchId}</c>). Loads the match header,
@@ -41,7 +26,7 @@ public interface IMatchDetailQueryService
 /// </summary>
 public sealed class MatchDetailQueryService(
     TrueMainDbContext db,
-    TruemainAccountResolver resolver) : IMatchDetailQueryService
+    TruemainAccountResolver resolver)
 {
     /// <summary>
     /// Half-width of the window the nearest rank snapshot is looked up in. Snapshots are
@@ -53,6 +38,16 @@ public sealed class MatchDetailQueryService(
     /// </summary>
     private static readonly TimeSpan RankSnapshotWindow = TimeSpan.FromDays(14);
 
+    /// <summary>
+    /// Loads the full detail payload for a single match — all 10 participants
+    /// with their build order, skill order, rune page and timeline-derived
+    /// laning stats. <paramref name="nameTag"/> (<c>gameName-tagLine</c>) is
+    /// validated and must resolve to a tracked account, but only scopes the
+    /// route; the response covers every participant.
+    ///
+    /// Returns <c>null</c> when the name tag is malformed, no Riot account
+    /// matches, or the match id is unknown / not one this account played in.
+    /// </summary>
     public async Task<MatchDetailReadModel?> GetAsync(string nameTag, string matchId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(matchId))

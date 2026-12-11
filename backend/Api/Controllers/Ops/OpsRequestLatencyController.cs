@@ -8,7 +8,7 @@ namespace TrueMain.Controllers.Ops;
 /// How fast the ops API itself answers (#2307): the latency the Api measured on every ops
 /// route, so a slow admin read shows up on a panel instead of being found by hand.
 /// </summary>
-public sealed class OpsRequestLatencyController(IRequestLatencyQueryService queryService) : OpsControllerBase
+public sealed class OpsRequestLatencyController(RequestLatencyQueryService queryService) : OpsControllerBase
 {
     /// <summary>
     /// Per ops route over the window: request count, p50/p95 (estimated from fixed buckets),

@@ -7,25 +7,13 @@ using TrueMain.Services.Sql;
 
 namespace TrueMain.Services.Personas.Homonyms;
 
-public interface IPersonaHomonymQueryService
-{
-    /// <summary>
-    /// A page of homonym groups, the ones sharing a link first (the likeliest duplicates), then in name
-    /// order; <paramref name="search"/> matches a name or slug.
-    /// </summary>
-    Task<PersonaHomonymsReadModel> GetPageAsync(string? search, PageRequest paging, CancellationToken ct);
-
-    /// <summary>How many homonym groups wait for the operator: the queue's total, unfiltered (#2294).</summary>
-    Task<long> CountPendingAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// Read side of the admin's homonyms queue (#2271): the duplicates a conflict cannot reveal, two
 /// sources publishing one person under two slugs with no account in common — and the true
 /// homonyms Leaguepedia lists, which only the operator can tell apart. Grouped by
 /// <see cref="PersonaHomonyms"/>'s name key over the live personas.
 /// </summary>
-public sealed class PersonaHomonymQueryService(TrueMainDbContext db) : IPersonaHomonymQueryService
+public sealed class PersonaHomonymQueryService(TrueMainDbContext db)
 {
     public const int DefaultPageSize = 25;
     private const int MaxPageSize = 100;
@@ -93,6 +81,10 @@ public sealed class PersonaHomonymQueryService(TrueMainDbContext db) : IPersonaH
 
     private static readonly string MembersSql = $$"""SELECT "Id", key AS "Key" FROM ({{LiveSql}}) live WHERE key = ANY({0})""";
 
+    /// <summary>
+    /// A page of homonym groups, the ones sharing a link first (the likeliest duplicates), then in name
+    /// order; <paramref name="search"/> matches a name or slug.
+    /// </summary>
     public async Task<PersonaHomonymsReadModel> GetPageAsync(string? search, PageRequest paging, CancellationToken ct)
     {
         var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
@@ -117,6 +109,7 @@ public sealed class PersonaHomonymQueryService(TrueMainDbContext db) : IPersonaH
         };
     }
 
+    /// <summary>How many homonym groups wait for the operator: the queue's total, unfiltered (#2294).</summary>
     public Task<long> CountPendingAsync(CancellationToken ct) =>
         db.Database.SqlQueryRaw<long>(PendingCountSql).SingleAsync(ct);
 

@@ -14,7 +14,7 @@ namespace TrueMain.Controllers.Champions;
 /// champions, their lanes, the items held — which does not fit a query string and changes on
 /// every purchase.
 /// </remarks>
-public sealed class ChampionNextItemController(INextItemQueryService nextItem) : ChampionsControllerBase
+public sealed class ChampionNextItemController(NextItemQueryService nextItem) : ChampionsControllerBase
 {
     /// <summary>
     /// Rank the items this game's champion could complete next, from where its build stands

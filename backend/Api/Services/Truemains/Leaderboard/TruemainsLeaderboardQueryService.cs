@@ -35,28 +35,6 @@ public enum LeaderboardSort
     WinRate = 4,
 }
 
-public interface ITruemainsLeaderboardQueryService
-{
-    /// <summary>
-    /// Returns a paged slice of the truemains leaderboard. The list is
-    /// restricted to accounts on the regions the leaderboard exposes
-    /// (<c>europe</c> / <c>americas</c> / <c>korea</c>) and to those that
-    /// have at least one rank snapshot — unranked accounts are out of scope
-    /// for V1. Optional filters narrow by region, dominant role of a main
-    /// champion, a specific champion id, and/or (<paramref name="otpOnly"/>)
-    /// one-trick-pony status on a main champion. <paramref name="sort"/> picks
-    /// the ranking column.
-    /// </summary>
-    Task<LeaderboardResponse> GetAsync(
-        PageRequest paging,
-        string? region,
-        string? position,
-        int? championId,
-        bool otpOnly,
-        LeaderboardSort sort,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Orchestrates one leaderboard request: response cache and coalescing, the
 /// ranking phase (<see cref="LeaderboardRanking"/>, over
@@ -72,7 +50,7 @@ public sealed class TruemainsLeaderboardQueryService(
     IMemoryCache cache,
     IChampionReadCache readCache,
     ILogger<TruemainsLeaderboardQueryService> logger,
-    TimeProvider clock) : ITruemainsLeaderboardQueryService
+    TimeProvider clock)
 {
     internal const string Surface = "truemain-leaderboard";
 
@@ -93,6 +71,16 @@ public sealed class TruemainsLeaderboardQueryService(
 
     private readonly LeaderboardRanking ranking = new(db, dbFactory, mainAnalysisOptions, readCache);
 
+    /// <summary>
+    /// Returns a paged slice of the truemains leaderboard. The list is
+    /// restricted to accounts on the regions the leaderboard exposes
+    /// (<c>europe</c> / <c>americas</c> / <c>korea</c>) and to those that
+    /// have at least one rank snapshot — unranked accounts are out of scope
+    /// for V1. Optional filters narrow by region, dominant role of a main
+    /// champion, a specific champion id, and/or (<paramref name="otpOnly"/>)
+    /// one-trick-pony status on a main champion. <paramref name="sort"/> picks
+    /// the ranking column.
+    /// </summary>
     public async Task<LeaderboardResponse> GetAsync(
         PageRequest paging,
         string? region,

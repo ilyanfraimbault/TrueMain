@@ -16,22 +16,22 @@ public static class PersonaServiceCollectionExtensions
 {
     public static IServiceCollection AddTrueMainPersonas(this IServiceCollection services)
     {
-        services.AddScoped<IPersonaQueryService, PersonaQueryService>();
+        services.AddScoped<PersonaQueryService>();
         services.AddScoped<PersonaConflictRecorder>();
         services.AddScoped<IPersonaUpsertService, PersonaUpsertService>();
-        services.AddScoped<IPersonaConflictQueryService, PersonaConflictQueryService>();
+        services.AddScoped<PersonaConflictQueryService>();
         services.AddScoped<PersonaMerger>();
-        services.AddScoped<IPersonaConflictResolutionService, PersonaConflictResolutionService>();
-        services.AddScoped<IPersonaConflictBulkResolutionService, PersonaConflictBulkResolutionService>();
+        services.AddScoped<PersonaConflictResolutionService>();
+        services.AddScoped<PersonaConflictBulkResolutionService>();
         services.AddScoped<PersonaChannelConflictFinder>();
-        services.AddScoped<IPersonaChannelConflictQueryService, PersonaChannelConflictQueryService>();
+        services.AddScoped<PersonaChannelConflictQueryService>();
         services.AddScoped<IPersonaAutoMergeService, PersonaAutoMergeService>();
         services.AddHostedService<PersonaAutoMergeStartupSweep>();
-        services.AddScoped<IPersonaHomonymQueryService, PersonaHomonymQueryService>();
-        services.AddScoped<IPersonaHomonymService, PersonaHomonymService>();
+        services.AddScoped<PersonaHomonymQueryService>();
+        services.AddScoped<PersonaHomonymService>();
         services.AddScoped<PersonaAudit>();
-        services.AddScoped<IPersonaAdminQueryService, PersonaAdminQueryService>();
-        services.AddScoped<IPersonaEditService, PersonaEditService>();
+        services.AddScoped<PersonaAdminQueryService>();
+        services.AddScoped<PersonaEditService>();
         services.AddScoped<IPersonaRemovalService, PersonaRemovalService>();
         services.AddPersonaPictures();
         return services;

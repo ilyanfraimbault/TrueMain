@@ -18,17 +18,17 @@ namespace TrueMain.Controllers.Truemains;
 [Route("truemains")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
 public sealed class TruemainsController(
-    IMatchSummariesQueryService matchSummariesQueryService,
-    IMatchDetailQueryService matchDetailQueryService,
-    IProfileQueryService profileQueryService,
-    IPlayerChampionBuildsQueryService playerChampionBuildsQueryService,
-    IPlayerChampionMatchupQueryService playerChampionMatchupQueryService,
-    IPlayerChampionPerformanceQueryService playerChampionPerformanceQueryService,
-    IRankHistoryQueryService rankHistoryQueryService,
-    ITruemainActivityQueryService activityQueryService,
-    ITruemainsLeaderboardQueryService leaderboardQueryService,
-    ISearchQueryService searchQueryService,
-    ITruemainLookupQueryService lookupQueryService) : ControllerBase
+    MatchSummariesQueryService matchSummariesQueryService,
+    MatchDetailQueryService matchDetailQueryService,
+    ProfileQueryService profileQueryService,
+    PlayerChampionBuildsQueryService playerChampionBuildsQueryService,
+    PlayerChampionMatchupQueryService playerChampionMatchupQueryService,
+    PlayerChampionPerformanceQueryService playerChampionPerformanceQueryService,
+    RankHistoryQueryService rankHistoryQueryService,
+    TruemainActivityQueryService activityQueryService,
+    TruemainsLeaderboardQueryService leaderboardQueryService,
+    SearchQueryService searchQueryService,
+    TruemainLookupQueryService lookupQueryService) : ControllerBase
 {
     /// <summary>
     /// Which players of one game are true mains of the champion they are on —

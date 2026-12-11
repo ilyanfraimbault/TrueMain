@@ -15,8 +15,8 @@ namespace TrueMain.Controllers.Benchmarks;
 [Route("benchmarks")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
 public sealed class PaceBenchmarkController(
-    IPaceBenchmarkQueryService paceBenchmarks,
-    IFormBenchmarkQueryService formBenchmarks) : ControllerBase
+    PaceBenchmarkQueryService paceBenchmarks,
+    FormBenchmarkQueryService formBenchmarks) : ControllerBase
 {
     /// <summary>
     /// Per tier and whole minute, the quartiles of a laner's cumulative CS and gold earned at

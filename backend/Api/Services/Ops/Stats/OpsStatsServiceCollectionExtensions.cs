@@ -15,17 +15,17 @@ public static class OpsStatsServiceCollectionExtensions
     {
         services.AddMainAnalysisOptions();
         services.AddScoped<IChampionStatsQueryService, ChampionStatsQueryService>();
-        services.AddScoped<IMatchesOverTimeQueryService, MatchesOverTimeQueryService>();
-        services.AddScoped<IMatchesIngestedQueryService, MatchesIngestedQueryService>();
+        services.AddScoped<MatchesOverTimeQueryService>();
+        services.AddScoped<MatchesIngestedQueryService>();
         // Callers get the cached, single-flighted payload; only its reader reaches the
         // measurement itself (#2303).
         services.AddWarmCachedRead<AggregationStatsQueryService, AggregationsReadModel>(
             CockpitPayloads.AggregationStats,
             (inner, ct) => inner.GetAsync(ct),
             ownerAwaitsToCompletion: true);
-        services.AddScoped<IRiotApiUsageQueryService, RiotApiUsageQueryService>();
-        services.AddScoped<IRiotQuotaQueryService, RiotQuotaQueryService>();
-        services.AddScoped<IIngestorMetricsQueryService, IngestorMetricsQueryService>();
+        services.AddScoped<RiotApiUsageQueryService>();
+        services.AddScoped<RiotQuotaQueryService>();
+        services.AddScoped<IngestorMetricsQueryService>();
         return services;
     }
 }

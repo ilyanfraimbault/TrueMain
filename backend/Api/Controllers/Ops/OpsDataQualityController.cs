@@ -13,8 +13,8 @@ namespace TrueMain.Controllers.Ops;
 public sealed class OpsDataQualityController(
     WarmCachedRead<DataQualityDetectorsReadModel> dataQualityDetectors,
     DataQualityDetectorsQueryService dataQualityDetectorsQueryService,
-    IIncompleteMatchesQueryService incompleteMatchesQueryService,
-    IMatchDataQualityDetailQueryService matchDataQualityDetailQueryService) : OpsControllerBase
+    IncompleteMatchesQueryService incompleteMatchesQueryService,
+    MatchDataQualityDetailQueryService matchDataQualityDetailQueryService) : OpsControllerBase
 {
     /// <summary>
     /// The automated anomaly detectors (#924): one card per detector with its

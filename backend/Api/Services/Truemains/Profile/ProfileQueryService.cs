@@ -13,23 +13,12 @@ using TrueMain.Services.Truemains.Leaderboard;
 
 namespace TrueMain.Services.Truemains.Profile;
 
-public interface IProfileQueryService
-{
-    /// <summary>
-    /// Returns the truemain profile payload for <paramref name="nameTag"/>
-    /// (<c>gameName-tagLine</c>). Returns <c>null</c> when the name tag is
-    /// malformed or no Riot account matches — the controller maps that to
-    /// 404.
-    /// </summary>
-    Task<ProfileReadModel?> GetAsync(string nameTag, CancellationToken ct);
-}
-
 public sealed class ProfileQueryService(
     TruemainAccountResolver resolver,
     IDbContextFactory<TrueMainDbContext> dbFactory,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     ILogger<ProfileQueryService> logger,
-    TimeProvider clock) : IProfileQueryService
+    TimeProvider clock)
 {
     // Shared with the leaderboard so both views derive a player's mains from the
     // same top-N slice (see MainChampionsPolicy / #521).
@@ -55,6 +44,12 @@ public sealed class ProfileQueryService(
         DateTime CalculatedAtUtc,
         List<PositionStat> PositionBreakdown);
 
+    /// <summary>
+    /// Returns the truemain profile payload for <paramref name="nameTag"/>
+    /// (<c>gameName-tagLine</c>). Returns <c>null</c> when the name tag is
+    /// malformed or no Riot account matches — the controller maps that to
+    /// 404.
+    /// </summary>
     public async Task<ProfileReadModel?> GetAsync(string nameTag, CancellationToken ct)
     {
         var account = await resolver.ResolveAsync(nameTag, ct);

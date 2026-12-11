@@ -5,11 +5,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Database;
 
-public interface IDbStorageHistoryQueryService
-{
-    Task<DbStorageHistoryReadModel> GetAsync(int? windowDays, CancellationToken ct);
-}
-
 /// <summary>
 /// Shapes the daily storage snapshots (#925) into the admin panel's charts and
 /// forecast. A thin adapter over <see cref="IDbStorageSnapshotStore"/>, on the same
@@ -20,7 +15,7 @@ public interface IDbStorageHistoryQueryService
 public sealed class DbStorageHistoryQueryService(
     IDbStorageSnapshotStore store,
     IOptions<StorageHistoryOptions> options,
-    TimeProvider timeProvider) : IDbStorageHistoryQueryService
+    TimeProvider timeProvider)
 {
     // Hard ceiling on the requested window, mirroring RankHistoryQueryService. Two
     // reasons: the retention TTL means there is nothing older than a year to read

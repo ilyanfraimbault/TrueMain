@@ -11,9 +11,9 @@ namespace TrueMain.Controllers.Ops;
 /// starts from.
 /// </summary>
 public sealed class OpsDiagnosticsController(
-    ILogsQueryService logsQueryService,
-    ICrashesQueryService crashesQueryService,
-    IAuditEventsQueryService auditEventsQueryService) : OpsControllerBase
+    LogsQueryService logsQueryService,
+    CrashesQueryService crashesQueryService,
+    AuditEventsQueryService auditEventsQueryService) : OpsControllerBase
 {
     /// <summary>
     /// One page of persisted diagnostic logs, newest-first. <paramref name="level"/>

@@ -15,8 +15,8 @@ namespace TrueMain.Controllers.Ops;
 /// <c>POST /ops/personas/batch</c> and is audited.
 /// </summary>
 public sealed class OpsPersonaEditsController(
-    IPersonaAdminQueryService queryService,
-    IPersonaEditService editService,
+    PersonaAdminQueryService queryService,
+    PersonaEditService editService,
     IPersonaRemovalService removalService) : OpsControllerBase
 {
     /// <summary>Known players, most recently updated first, paged.</summary>

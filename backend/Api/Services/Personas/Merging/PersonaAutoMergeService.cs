@@ -29,9 +29,9 @@ public interface IPersonaAutoMergeService
 /// </summary>
 public sealed class PersonaAutoMergeService(
     TrueMainDbContext db,
-    IPersonaConflictResolutionService resolution,
+    PersonaConflictResolutionService resolution,
     PersonaChannelConflictFinder channelConflicts,
-    IPersonaHomonymService homonyms,
+    PersonaHomonymService homonyms,
     ILogger<PersonaAutoMergeService> logger) : IPersonaAutoMergeService
 {
     /// <summary>A sweep's bound: a merge is a handful of statements, and the intake waits on it.</summary>

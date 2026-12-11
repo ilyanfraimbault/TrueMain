@@ -15,8 +15,8 @@ namespace TrueMain.Controllers.Champions;
 /// query string, and it changes on every pick so there is nothing to bookmark.
 /// </remarks>
 public sealed class ChampionDraftController(
-    IDraftRecommendationQueryService draft,
-    IDraftBanQueryService bans)
+    DraftRecommendationQueryService draft,
+    DraftBanQueryService bans)
     : ChampionsControllerBase
 {
     /// <summary>

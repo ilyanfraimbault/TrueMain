@@ -205,6 +205,12 @@ inconsistent: `IDbStorageHistoryQueryService`, `IAccountFreshnessQueryService` a
 `IChampionAggregationStamp` were colocated and nobody had objected. 44 of the 53 moved into their
 implementation, interface first, then the class.
 
+**Amended (2026-12-11, #2766): an interface exists only where something substitutes it** — a test
+fake, a decorator, several implementations, or a public seam over an internal class. The 70
+single-implementation interfaces nothing substituted were removed: the service is registered and injected
+as its concrete class, and the member documentation that lived on the interface moved onto the class.
+A new read service starts as a class; the interface comes with the first fake or second implementation.
+
 **The exception is stated, bounded and shrinking.** Nine services are already over the 500-line
 limit and recorded in `.github/file-size-baseline.txt`, which ratchets a baselined file *down* only
 — colocating an interface there would add lines to a file that is only allowed to lose them, and

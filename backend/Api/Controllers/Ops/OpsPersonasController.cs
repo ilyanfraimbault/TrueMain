@@ -17,8 +17,8 @@ namespace TrueMain.Controllers.Ops;
 /// </summary>
 public sealed class OpsPersonasController(
     IPersonaUpsertService personaUpsertService,
-    IPersonaConflictQueryService conflictQueryService,
-    IPersonaConflictResolutionService conflictResolutionService) : OpsControllerBase
+    PersonaConflictQueryService conflictQueryService,
+    PersonaConflictResolutionService conflictResolutionService) : OpsControllerBase
 {
     /// <summary>
     /// Upserts up to <see cref="PersonaBatchRequest.BatchLimit"/> personas, each keyed on its slug,

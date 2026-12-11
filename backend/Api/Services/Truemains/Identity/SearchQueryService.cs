@@ -7,22 +7,9 @@ using TrueMain.Services.Truemains.Leaderboard;
 
 namespace TrueMain.Services.Truemains.Identity;
 
-public interface ISearchQueryService
-{
-    /// <summary>
-    /// Looks up truemains by Riot id. The query is matched case-insensitively
-    /// against <c>GameName</c> as a substring (trigram index), optionally
-    /// narrowed by a tag line when the caller passes <c>Name#TAG</c>. Results
-    /// are capped at <paramref name="limit"/> and ordered so an exact name
-    /// match, then the highest-ranked accounts, surface first. Returns an empty
-    /// list when the query is too short to search or nothing matches.
-    /// </summary>
-    Task<SearchResponse> SearchAsync(string? query, int? limit, CancellationToken ct);
-}
-
 public sealed class SearchQueryService(
     TrueMainDbContext db,
-    ILogger<SearchQueryService> logger) : ISearchQueryService
+    ILogger<SearchQueryService> logger)
 {
     private const int DefaultLimit = 10;
     private const int MaxLimit = 25;
@@ -52,6 +39,14 @@ public sealed class SearchQueryService(
     // than rebuilding the array on every search.
     private static readonly string[] ExposedPlatforms = RegionFilterParser.AllExposedPlatforms().ToArray();
 
+    /// <summary>
+    /// Looks up truemains by Riot id. The query is matched case-insensitively
+    /// against <c>GameName</c> as a substring (trigram index), optionally
+    /// narrowed by a tag line when the caller passes <c>Name#TAG</c>. Results
+    /// are capped at <paramref name="limit"/> and ordered so an exact name
+    /// match, then the highest-ranked accounts, surface first. Returns an empty
+    /// list when the query is too short to search or nothing matches.
+    /// </summary>
     public async Task<SearchResponse> SearchAsync(string? query, int? limit, CancellationToken ct)
     {
         var parsed = ParseQuery(query);

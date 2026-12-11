@@ -7,12 +7,6 @@ using TrueMain.Services.Personas.Homonyms;
 
 namespace TrueMain.Services.Ops.Navigation;
 
-public interface INavSummaryQueryService
-{
-    /// <summary>The sidebar's counts and health verdict (#2294).</summary>
-    Task<NavSummaryReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// The admin sidebar's badges (#2294). Every open admin tab asks once a minute, so both halves
 /// of the read are kept light.
@@ -33,9 +27,9 @@ public interface INavSummaryQueryService
 /// </summary>
 public sealed class NavSummaryQueryService(
     TrueMainDbContext db,
-    IPersonaHomonymQueryService homonyms,
+    PersonaHomonymQueryService homonyms,
     IMemoryCache cache,
-    TimeProvider clock) : INavSummaryQueryService
+    TimeProvider clock)
 {
     internal const string CountsCacheKey = "ops:nav-summary:counts";
 
@@ -47,6 +41,7 @@ public sealed class NavSummaryQueryService(
     /// </summary>
     internal static readonly TimeSpan HealthMaxAge = CockpitCacheRefresher.IdleWindow;
 
+    /// <summary>The sidebar's counts and health verdict (#2294).</summary>
     public async Task<NavSummaryReadModel> GetAsync(CancellationToken ct)
     {
         var counts = await GetCountsAsync(ct);

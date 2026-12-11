@@ -14,17 +14,6 @@ public sealed record ChampionDirectoryRequest(
     bool Descending,
     Paging Paging);
 
-public interface IChampionDirectoryQueryService
-{
-    /// <summary>
-    /// One page of the champion directory: the lines of
-    /// <see cref="IChampionSummariesQueryService.GetAllSummariesAsync"/> narrowed to the
-    /// requested lane and champion, ordered by <see cref="ChampionDirectoryOrdering"/>,
-    /// sliced to the page. A page past the end is empty and still carries the real total.
-    /// </summary>
-    Task<ChampionDirectoryPageReadModel> GetPageAsync(ChampionDirectoryRequest request, CancellationToken ct);
-}
-
 /// <summary>
 /// The paged directory behind <c>GET /champions/directory</c> (#1734). Owns no SQL: it
 /// reads the same cached summaries as <c>GET /champions</c>, the tier list and the
@@ -40,8 +29,14 @@ public interface IChampionDirectoryQueryService
 /// </summary>
 public sealed class ChampionDirectoryQueryService(
     IChampionSummariesQueryService summariesQueryService,
-    IChampionReadCache cache) : IChampionDirectoryQueryService
+    IChampionReadCache cache)
 {
+    /// <summary>
+    /// One page of the champion directory: the lines of
+    /// <see cref="IChampionSummariesQueryService.GetAllSummariesAsync"/> narrowed to the
+    /// requested lane and champion, ordered by <see cref="ChampionDirectoryOrdering"/>,
+    /// sliced to the page. A page past the end is empty and still carries the real total.
+    /// </summary>
     public async Task<ChampionDirectoryPageReadModel> GetPageAsync(
         ChampionDirectoryRequest request, CancellationToken ct)
     {

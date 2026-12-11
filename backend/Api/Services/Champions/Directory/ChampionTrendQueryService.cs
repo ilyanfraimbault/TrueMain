@@ -9,8 +9,21 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Directory;
 
-public interface IChampionTrendQueryService
+public sealed class ChampionTrendQueryService(
+    TrueMainDbContext db,
+    IOptions<MainAnalysisOptions> options,
+    IChampionReadCache cache,
+    ILogger<ChampionTrendQueryService> logger)
 {
+    // Trend window: the chart reads at a glance, so cap it at the five most
+    // recent patches that carry data. Fewer patches simply render a shorter
+    // line — the take happens after ordering by release so we always keep the
+    // newest end of the history. This window is deliberately cross-patch: the
+    // endpoint takes no patch filter, so the page's active patch never scopes
+    // the series.
+    private const int MaxPatches = 5;
+    private const string Surface = "champions-trend";
+
     /// <summary>
     /// Builds the per-patch winrate / pickrate series for a champion on a
     /// single position, spanning up to the five most recent patches that have
@@ -26,25 +39,6 @@ public interface IChampionTrendQueryService
     /// Returns an empty series (not null) when the champion has no record, so the
     /// caller can render a "not enough data" state without a 404.
     /// </summary>
-    Task<ChampionTrendReadModel> GetTrendAsync(ChampionScope scope, CancellationToken ct);
-}
-
-public sealed class ChampionTrendQueryService(
-    TrueMainDbContext db,
-    IOptions<MainAnalysisOptions> options,
-    IChampionReadCache cache,
-    ILogger<ChampionTrendQueryService> logger)
-    : IChampionTrendQueryService
-{
-    // Trend window: the chart reads at a glance, so cap it at the five most
-    // recent patches that carry data. Fewer patches simply render a shorter
-    // line — the take happens after ordering by release so we always keep the
-    // newest end of the history. This window is deliberately cross-patch: the
-    // endpoint takes no patch filter, so the page's active patch never scopes
-    // the series.
-    private const int MaxPatches = 5;
-    private const string Surface = "champions-trend";
-
     public Task<ChampionTrendReadModel> GetTrendAsync(ChampionScope scope, CancellationToken ct)
         => cache.GetOrComputeAsync(
             $"champions:trend:{scope.CacheToken()}",

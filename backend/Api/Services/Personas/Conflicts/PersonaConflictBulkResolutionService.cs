@@ -7,15 +7,6 @@ using TrueMain.Requests.Ops;
 
 namespace TrueMain.Services.Personas.Conflicts;
 
-public interface IPersonaConflictBulkResolutionService
-{
-    /// <summary>
-    /// Merges each previewed conflict that still qualifies into its older known player, one at a
-    /// time through the single resolution (so each is audited like one), and reports every id.
-    /// </summary>
-    Task<CommandOutcome<PersonaConflictBulkResolveResponse>> ResolveAsync(PersonaConflictBulkResolveRequest request, CancellationToken ct);
-}
-
 /// <summary>
 /// The bulk side of the conflict queue (#2295). The operator confirms an explicit list; each id is
 /// checked again here — still open, still free of a differing channel, still at the floor — because
@@ -24,8 +15,12 @@ public interface IPersonaConflictBulkResolutionService
 /// </summary>
 public sealed class PersonaConflictBulkResolutionService(
     TrueMainDbContext db,
-    IPersonaConflictResolutionService resolution) : IPersonaConflictBulkResolutionService
+    PersonaConflictResolutionService resolution)
 {
+    /// <summary>
+    /// Merges each previewed conflict that still qualifies into its older known player, one at a
+    /// time through the single resolution (so each is audited like one), and reports every id.
+    /// </summary>
     public async Task<CommandOutcome<PersonaConflictBulkResolveResponse>> ResolveAsync(PersonaConflictBulkResolveRequest request, CancellationToken ct)
     {
         var ids = (request.Ids ?? []).Distinct().ToList();

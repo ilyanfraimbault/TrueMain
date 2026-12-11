@@ -16,10 +16,10 @@ namespace TrueMain.Controllers.Champions;
 /// </summary>
 public sealed class ChampionDirectoryController(
     IChampionSummariesQueryService summariesQueryService,
-    IChampionTierListQueryService tierListQueryService,
-    IChampionOverviewQueryService overviewQueryService,
-    IChampionTrendQueryService trendQueryService,
-    IChampionDirectoryQueryService directoryQueryService) : ChampionsControllerBase
+    ChampionTierListQueryService tierListQueryService,
+    ChampionOverviewQueryService overviewQueryService,
+    ChampionTrendQueryService trendQueryService,
+    ChampionDirectoryQueryService directoryQueryService) : ChampionsControllerBase
 {
     private const int DefaultOverviewLimit = 8;
     private const int MaxOverviewLimit = 20;

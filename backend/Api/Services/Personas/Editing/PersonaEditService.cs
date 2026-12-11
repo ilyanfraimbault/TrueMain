@@ -7,27 +7,6 @@ using TrueMain.Requests.Ops;
 
 namespace TrueMain.Services.Personas.Editing;
 
-public interface IPersonaEditService
-{
-    /// <summary>Adds a known player by hand, every row with the source <c>manual</c>.</summary>
-    Task<CommandOutcome<PersonaEditedResponse>> CreateAsync(PersonaCreateRequest request, CancellationToken ct);
-
-    /// <summary>Sets the operator's name for the person, which the sources then no longer overwrite.</summary>
-    Task<CommandOutcome<PersonaEditedResponse>> RenameAsync(Guid id, PersonaRenameRequest request, CancellationToken ct);
-
-    /// <summary>Adds a link by hand, lifting a removal of the same URL.</summary>
-    Task<CommandOutcome<PersonaEditedResponse>> AddLinkAsync(Guid id, PersonaLinkEntry request, CancellationToken ct);
-
-    /// <summary>Removes a link; the sources can no longer add it back.</summary>
-    Task<CommandOutcome<PersonaEditedResponse>> RemoveLinkAsync(Guid id, Guid linkId, CancellationToken ct);
-
-    /// <summary>Adds an account by hand through the intake's own rules, lifting the persona's exclusion of it.</summary>
-    Task<CommandOutcome<PersonaEditedResponse>> AddAccountAsync(Guid id, PersonaAccountEntry request, CancellationToken ct);
-
-    /// <summary>Unlinks an account; the persona's sources can no longer link it back.</summary>
-    Task<CommandOutcome<PersonaEditedResponse>> UnlinkAccountAsync(Guid id, Guid accountId, CancellationToken ct);
-}
-
 /// <summary>
 /// The operator's edits of a known player from the admin (#2019). Each one is written where the
 /// weekly scrapers cannot undo it — an unlinked account becomes an exclusion, a removed link a
@@ -39,10 +18,11 @@ public sealed class PersonaEditService(
     TrueMainDbContext db,
     IPersonaUpsertService upsertService,
     PersonaAudit audit,
-    TimeProvider clock) : IPersonaEditService
+    TimeProvider clock)
 {
     private const string ManualSource = nameof(PersonaSource.Manual);
 
+    /// <summary>Adds a known player by hand, every row with the source <c>manual</c>.</summary>
     public async Task<CommandOutcome<PersonaEditedResponse>> CreateAsync(PersonaCreateRequest request, CancellationToken ct)
     {
         var slug = request.Slug?.Trim() ?? string.Empty;
@@ -85,6 +65,7 @@ public sealed class PersonaEditService(
         return Ok(id, slug, result.Accounts);
     }
 
+    /// <summary>Sets the operator's name for the person, which the sources then no longer overwrite.</summary>
     public async Task<CommandOutcome<PersonaEditedResponse>> RenameAsync(Guid id, PersonaRenameRequest request, CancellationToken ct)
     {
         var name = request.DisplayName?.Trim() ?? string.Empty;
@@ -108,6 +89,7 @@ public sealed class PersonaEditService(
         return Ok(id, persona.Slug);
     }
 
+    /// <summary>Adds a link by hand, lifting a removal of the same URL.</summary>
     public async Task<CommandOutcome<PersonaEditedResponse>> AddLinkAsync(Guid id, PersonaLinkEntry request, CancellationToken ct)
     {
         if (ParseLink(request) is not { } link)
@@ -137,6 +119,7 @@ public sealed class PersonaEditService(
         return Ok(id, persona.Slug);
     }
 
+    /// <summary>Removes a link; the sources can no longer add it back.</summary>
     public async Task<CommandOutcome<PersonaEditedResponse>> RemoveLinkAsync(Guid id, Guid linkId, CancellationToken ct)
     {
         var persona = await db.Personas.FirstOrDefaultAsync(p => p.Id == id, ct);
@@ -165,6 +148,7 @@ public sealed class PersonaEditService(
         return Ok(id, persona.Slug);
     }
 
+    /// <summary>Adds an account by hand through the intake's own rules, lifting the persona's exclusion of it.</summary>
     public async Task<CommandOutcome<PersonaEditedResponse>> AddAccountAsync(Guid id, PersonaAccountEntry request, CancellationToken ct)
     {
         var persona = await db.Personas.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
@@ -220,6 +204,7 @@ public sealed class PersonaEditService(
         return Ok(id, persona.Slug, result.Accounts);
     }
 
+    /// <summary>Unlinks an account; the persona's sources can no longer link it back.</summary>
     public async Task<CommandOutcome<PersonaEditedResponse>> UnlinkAccountAsync(Guid id, Guid accountId, CancellationToken ct)
     {
         var persona = await db.Personas.FirstOrDefaultAsync(p => p.Id == id, ct);

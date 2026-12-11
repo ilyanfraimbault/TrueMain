@@ -17,8 +17,8 @@ public static class DataQualityServiceCollectionExtensions
         services.AddMainAnalysisOptions();
         services.TryAddSingleton(typeof(Measurements<>));
         services.AddApiOptions<DataQualityDetectorOptions>();
-        services.AddScoped<IIncompleteMatchesQueryService, IncompleteMatchesQueryService>();
-        services.AddScoped<IMatchDataQualityDetailQueryService, MatchDataQualityDetailQueryService>();
+        services.AddScoped<IncompleteMatchesQueryService>();
+        services.AddScoped<MatchDataQualityDetailQueryService>();
         services.AddWarmCachedRead<DataQualityDetectorsQueryService, DataQualityDetectorsReadModel>(
             CockpitPayloads.DataQualityDetectors,
             (inner, ct) => inner.GetDetectorsAsync(ct),

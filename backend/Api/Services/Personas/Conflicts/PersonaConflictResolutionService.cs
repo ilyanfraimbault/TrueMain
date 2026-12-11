@@ -8,16 +8,6 @@ using TrueMain.Services.Personas.Merging;
 
 namespace TrueMain.Services.Personas.Conflicts;
 
-public interface IPersonaConflictResolutionService
-{
-    /// <summary>Settles one open conflict with the operator's action, in one transaction, and audits it.</summary>
-    Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(Guid id, PersonaConflictResolveRequest request, CancellationToken ct);
-
-    /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the same-name merge (#2271).</summary>
-    Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(
-        Guid id, PersonaConflictResolveRequest request, string actor, CancellationToken ct);
-}
-
 /// <summary>
 /// The operator's side of the persona conflict queue (#2253). Every action leaves the two unique
 /// rules of <c>persona_accounts</c> intact (one persona per tracked account, one per Riot ID) and
@@ -29,12 +19,14 @@ public sealed class PersonaConflictResolutionService(
     PersonaMerger merger,
     IAuditLog auditLog,
     ILogger<PersonaConflictResolutionService> logger,
-    TimeProvider clock) : IPersonaConflictResolutionService
+    TimeProvider clock)
 {
+    /// <summary>Settles one open conflict with the operator's action, in one transaction, and audits it.</summary>
     public Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(
         Guid id, PersonaConflictResolveRequest request, CancellationToken ct) =>
         ResolveAsync(id, request, AuditActors.Operator, ct);
 
+    /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the same-name merge (#2271).</summary>
     public async Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(
         Guid id, PersonaConflictResolveRequest request, string actor, CancellationToken ct)
     {

@@ -11,7 +11,11 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Builds;
 
-public interface IChampionBuildsQueryService
+public sealed class ChampionBuildsQueryService(
+    TrueMainDbContext db,
+    IOptions<MainAnalysisOptions> options,
+    IOptions<ChampionsListOptions> championsListOptions,
+    IChampionReadCache cache)
 {
     /// <summary>
     /// Returns the top builds for a champion at a given patch + position,
@@ -41,19 +45,6 @@ public interface IChampionBuildsQueryService
     /// total absence of aggregated data yields <see langword="null"/> (404).
     /// </param>
     /// <param name="ct">Cancellation token.</param>
-    Task<ChampionResponse?> GetAsync(
-        ChampionScope scope,
-        ChampionBuildsScope? player = null,
-        CancellationToken ct = default);
-}
-
-public sealed class ChampionBuildsQueryService(
-    TrueMainDbContext db,
-    IOptions<MainAnalysisOptions> options,
-    IOptions<ChampionsListOptions> championsListOptions,
-    IChampionReadCache cache)
-    : IChampionBuildsQueryService
-{
     public Task<ChampionResponse?> GetAsync(
         ChampionScope scope,
         ChampionBuildsScope? player = null,

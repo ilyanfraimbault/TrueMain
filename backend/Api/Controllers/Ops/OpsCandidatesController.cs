@@ -13,10 +13,10 @@ namespace TrueMain.Controllers.Ops;
 /// is why they share a controller and a filter vocabulary.
 /// </summary>
 public sealed class OpsCandidatesController(
-    ICandidateQueryService candidateQueryService,
-    ICandidateFunnelQueryService candidateFunnelQueryService,
-    ICandidateStockQueryService candidateStockQueryService,
-    ICandidateQueueLatencyQueryService candidateQueueLatencyQueryService) : OpsControllerBase
+    CandidateQueryService candidateQueryService,
+    CandidateFunnelQueryService candidateFunnelQueryService,
+    CandidateStockQueryService candidateStockQueryService,
+    CandidateQueueLatencyQueryService candidateQueueLatencyQueryService) : OpsControllerBase
 {
     /// <summary>
     /// Lists main candidates (the ingestion pipeline: New → Scored → Queued →

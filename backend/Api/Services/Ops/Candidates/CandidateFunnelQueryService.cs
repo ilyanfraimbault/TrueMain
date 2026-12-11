@@ -8,14 +8,6 @@ using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.Services.Ops.Candidates;
 
-public interface ICandidateFunnelQueryService
-{
-    Task<CandidateFunnelReadModel> GetAsync(
-        IngestionTimeGranularity granularity,
-        int? windowDays,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Buckets the recorded run summaries of the six processes that move a candidate into
 /// one funnel series (#1024). See <see cref="CandidateFunnelReadModel"/> for why the
@@ -31,7 +23,7 @@ public interface ICandidateFunnelQueryService
 public sealed class CandidateFunnelQueryService(
     IProcessRunStore store,
     IOptions<MongoLoggingOptions> mongoOptions,
-    TimeProvider timeProvider) : ICandidateFunnelQueryService
+    TimeProvider timeProvider)
 {
     /// <summary>
     /// Every process that moves a candidate between statuses. <c>MatchDataRetention</c>

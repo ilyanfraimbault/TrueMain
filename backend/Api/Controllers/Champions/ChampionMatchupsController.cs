@@ -12,7 +12,7 @@ namespace TrueMain.Controllers.Champions;
 /// has nothing to scope.
 /// </summary>
 public sealed class ChampionMatchupsController(
-    IChampionMatchupQueryService matchupQueryService) : ChampionsControllerBase
+    ChampionMatchupQueryService matchupQueryService) : ChampionsControllerBase
 {
     /// <summary>
     /// Lane matchups for a champion at a position: every lane opponent it met

@@ -9,35 +9,22 @@ using TrueMain.Services.Personas.Merging;
 
 namespace TrueMain.Services.Personas.Homonyms;
 
-public interface IPersonaHomonymService
-{
-    /// <summary>Merges known players the operator recognised as one person into the one kept, in one transaction.</summary>
-    Task<CommandOutcome<PersonaHomonymMergeResponse>> MergeAsync(PersonaHomonymMergeRequest request, CancellationToken ct);
-
-    /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the channel merge (#2286).</summary>
-    Task<CommandOutcome<PersonaHomonymMergeResponse>> MergeAsync(
-        PersonaHomonymMergeRequest request, string actor, CancellationToken ct);
-
-    /// <summary>Marks every pair among the given known players as different people.</summary>
-    Task<CommandOutcome<PersonaHomonymDistinctResponse>> MarkDistinctAsync(
-        PersonaHomonymDistinctRequest request, CancellationToken ct);
-}
-
 /// <summary>
 /// The operator's side of the homonyms queue (#2271): same-name known players are either one person
 /// — merged with <see cref="PersonaMerger"/>, like a conflict's merge — or different people, which
 /// <c>persona_distinct_pairs</c> remembers so the queue does not ask again. Both are audited.
 /// </summary>
 public sealed class PersonaHomonymService(TrueMainDbContext db, PersonaMerger merger, PersonaAudit audit)
-    : IPersonaHomonymService
 {
     /// <summary>More than any group the queue shows; a guard against a runaway request.</summary>
     public const int MaxPersonas = 20;
 
+    /// <summary>Merges known players the operator recognised as one person into the one kept, in one transaction.</summary>
     public Task<CommandOutcome<PersonaHomonymMergeResponse>> MergeAsync(
         PersonaHomonymMergeRequest request, CancellationToken ct) =>
         MergeAsync(request, AuditActors.Operator, ct);
 
+    /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the channel merge (#2286).</summary>
     public async Task<CommandOutcome<PersonaHomonymMergeResponse>> MergeAsync(
         PersonaHomonymMergeRequest request, string actor, CancellationToken ct)
     {
@@ -85,6 +72,7 @@ public sealed class PersonaHomonymService(TrueMainDbContext db, PersonaMerger me
         return outcome;
     }
 
+    /// <summary>Marks every pair among the given known players as different people.</summary>
     public async Task<CommandOutcome<PersonaHomonymDistinctResponse>> MarkDistinctAsync(
         PersonaHomonymDistinctRequest request, CancellationToken ct)
     {

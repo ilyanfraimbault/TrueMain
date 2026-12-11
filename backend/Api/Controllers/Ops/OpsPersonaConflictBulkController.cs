@@ -12,8 +12,8 @@ namespace TrueMain.Controllers.Ops;
 /// audited like a single resolution.
 /// </summary>
 public sealed class OpsPersonaConflictBulkController(
-    IPersonaConflictQueryService conflictQueryService,
-    IPersonaConflictBulkResolutionService bulkResolutionService) : OpsControllerBase
+    PersonaConflictQueryService conflictQueryService,
+    PersonaConflictBulkResolutionService bulkResolutionService) : OpsControllerBase
 {
     /// <summary>
     /// The open conflicts a bulk merge at <paramref name="minScore"/> would settle: a shared social

@@ -6,17 +6,6 @@ using TrueMain.Requests.Ops;
 
 namespace TrueMain.Services.Ops.Processes;
 
-public interface IExternalProcessRunService
-{
-    Task<CommandOutcome<ExternalProcessRunStartedResponse>> StartAsync(ExternalProcessRunStartRequest request, CancellationToken ct);
-
-    /// <summary>Heartbeats a Running run; answers its id.</summary>
-    Task<CommandOutcome<Guid>> HeartbeatAsync(Guid id, ExternalProcessRunHeartbeatRequest request, CancellationToken ct);
-
-    /// <summary>Finishes a Running run; answers its id.</summary>
-    Task<CommandOutcome<Guid>> FinishAsync(Guid id, ExternalProcessRunFinishRequest request, CancellationToken ct);
-}
-
 /// <summary>
 /// The write side of the ops scripts' runs (#2119). They land in <c>process_runs</c> next to the
 /// Ingestor's, so the admin Processes page lists, filters, details and ages them out to
@@ -27,7 +16,7 @@ public interface IExternalProcessRunService
 public sealed class ExternalProcessRunService(
     IProcessRunStore runStore,
     IExternalProcessRunStore externalRunStore,
-    TimeProvider timeProvider) : IExternalProcessRunService
+    TimeProvider timeProvider)
 {
     /// <summary>The ops scripts that report their runs, kept outside the repo.</summary>
     public static readonly IReadOnlyList<string> ExternalProcessNames = ["PersonaScraper", "OtpSeeder"];
@@ -75,6 +64,7 @@ public sealed class ExternalProcessRunService(
         return CommandOutcome.Ok(new ExternalProcessRunStartedResponse { Id = run.Id, ProcessName = name, StartedAtUtc = now });
     }
 
+    /// <summary>Heartbeats a Running run; answers its id.</summary>
     public async Task<CommandOutcome<Guid>> HeartbeatAsync(
         Guid id, ExternalProcessRunHeartbeatRequest request, CancellationToken ct)
     {
@@ -95,6 +85,7 @@ public sealed class ExternalProcessRunService(
             : NotRunning(run);
     }
 
+    /// <summary>Finishes a Running run; answers its id.</summary>
     public async Task<CommandOutcome<Guid>> FinishAsync(
         Guid id, ExternalProcessRunFinishRequest request, CancellationToken ct)
     {

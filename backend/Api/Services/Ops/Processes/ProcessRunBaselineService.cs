@@ -11,16 +11,9 @@ namespace TrueMain.Services.Ops.Processes;
 /// for <see cref="ProcessRunBaselinePolicy.CacheTtl"/> since the history moves with
 /// every new run.
 /// </summary>
-public interface IProcessRunBaselineService
+public sealed class ProcessRunBaselineService(IProcessRunStore store, IMemoryCache cache)
 {
     /// <summary>The read models of <paramref name="runs"/>, in order, with their baselines.</summary>
-    Task<IReadOnlyList<ProcessRunReadModel>> AttachAsync(
-        IReadOnlyList<ProcessRunDocument> runs, DateTime now, CancellationToken ct);
-}
-
-public sealed class ProcessRunBaselineService(IProcessRunStore store, IMemoryCache cache)
-    : IProcessRunBaselineService
-{
     public async Task<IReadOnlyList<ProcessRunReadModel>> AttachAsync(
         IReadOnlyList<ProcessRunDocument> runs, DateTime now, CancellationToken ct)
     {

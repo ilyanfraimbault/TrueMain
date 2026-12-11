@@ -9,7 +9,7 @@ namespace TrueMain.Controllers.Ops;
 /// Known players listing the same social channel (#2286): the conflicts no account reveals. Settled
 /// with the homonyms actions — merge, or mark as different people — which make them leave the list.
 /// </summary>
-public sealed class OpsPersonaChannelConflictsController(IPersonaChannelConflictQueryService queryService)
+public sealed class OpsPersonaChannelConflictsController(PersonaChannelConflictQueryService queryService)
     : OpsControllerBase
 {
     /// <summary>Open channel conflicts, the most channels in common first, paged.</summary>

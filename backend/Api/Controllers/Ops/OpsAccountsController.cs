@@ -17,9 +17,9 @@ namespace TrueMain.Controllers.Ops;
 /// </summary>
 public sealed class OpsAccountsController(
     ISeedRequestService seedRequestService,
-    ISeedRequestQueryService seedRequestQueryService,
-    IAccountExplorerQueryService accountExplorerQueryService,
-    IAccountFreshnessQueryService accountFreshnessQueryService) : OpsControllerBase
+    SeedRequestQueryService seedRequestQueryService,
+    AccountExplorerQueryService accountExplorerQueryService,
+    AccountFreshnessQueryService accountFreshnessQueryService) : OpsControllerBase
 {
     /// <summary>
     /// Bulk counterpart to <c>GET accounts/{nameTag}</c>: for each Riot ID, whether we already

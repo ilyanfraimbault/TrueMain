@@ -11,26 +11,6 @@ using TrueMain.Services.Truemains.Identity;
 
 namespace TrueMain.Services.Truemains.PlayerChampions;
 
-public interface IPlayerChampionPerformanceQueryService
-{
-    /// <summary>
-    /// Aggregates TrueMain's per-match performance score over one player's
-    /// recent ranked games on one champion. Null only when the name tag is
-    /// malformed or the account is unknown — a known player with no games on
-    /// the champion is a 200 carrying zero counts.
-    /// </summary>
-    /// <param name="nameTag">The player's Riot id in <c>Name-TAG</c> route form.</param>
-    /// <param name="scope">
-    /// The champion to scope the sample to, its lane (every lane when the scope has none) and
-    /// its patch (every patch when null).
-    /// </param>
-    /// <param name="ct">Request cancellation token.</param>
-    Task<PlayerChampionPerformanceResponse?> GetAsync(
-        string nameTag,
-        ChampionScope scope,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Aggregates TrueMain's per-match performance score over one player's recent
 /// ranked games on one champion, for the player-scoped champion page.
@@ -55,7 +35,6 @@ public sealed class PlayerChampionPerformanceQueryService(
     IOptions<MainAnalysisOptions> options,
     IOptions<ChampionsListOptions> championsOptions,
     IMemoryCache cache)
-    : IPlayerChampionPerformanceQueryService
 {
     /// <summary>
     /// Most recent ranked games on the champion the panel grades. Twenty is the
@@ -74,6 +53,18 @@ public sealed class PlayerChampionPerformanceQueryService(
 
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
 
+    /// <summary>
+    /// Aggregates TrueMain's per-match performance score over one player's
+    /// recent ranked games on one champion. Null only when the name tag is
+    /// malformed or the account is unknown — a known player with no games on
+    /// the champion is a 200 carrying zero counts.
+    /// </summary>
+    /// <param name="nameTag">The player's Riot id in <c>Name-TAG</c> route form.</param>
+    /// <param name="scope">
+    /// The champion to scope the sample to, its lane (every lane when the scope has none) and
+    /// its patch (every patch when null).
+    /// </param>
+    /// <param name="ct">Request cancellation token.</param>
     public async Task<PlayerChampionPerformanceResponse?> GetAsync(
         string nameTag,
         ChampionScope scope,

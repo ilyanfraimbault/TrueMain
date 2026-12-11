@@ -6,18 +6,6 @@ using TrueMain.Services.Truemains.Leaderboard;
 
 namespace TrueMain.Services.Personas;
 
-public interface IPersonaQueryService
-{
-    /// <summary>The persona behind <paramref name="slug"/>, or null when none — the controller's 404.</summary>
-    Task<PersonaReadModel?> GetAsync(string slug, CancellationToken ct);
-
-    /// <summary>
-    /// Every known player with at least one tracked account — the pages worth advertising to a
-    /// crawler (#2018). A person whose accounts are all untracked has a page of bare Riot IDs.
-    /// </summary>
-    Task<PersonaDirectoryResponse> ListAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// Read side of <c>GET /players/{slug}</c> (#2016): the person, their links, and each tracked
 /// account with the same rank and top-mains cells the leaderboard computes — through the
@@ -25,8 +13,12 @@ public interface IPersonaQueryService
 /// it last played. An account a source lists but TrueMain does not track has no profile to open,
 /// so the page leaves it out; the ops intake keeps it, to link once it is ingested.
 /// </summary>
-public sealed class PersonaQueryService(TrueMainDbContext db) : IPersonaQueryService
+public sealed class PersonaQueryService(TrueMainDbContext db)
 {
+    /// <summary>
+    /// Every known player with at least one tracked account — the pages worth advertising to a
+    /// crawler (#2018). A person whose accounts are all untracked has a page of bare Riot IDs.
+    /// </summary>
     public async Task<PersonaDirectoryResponse> ListAsync(CancellationToken ct)
     {
         var players = await db.Personas
@@ -39,6 +31,7 @@ public sealed class PersonaQueryService(TrueMainDbContext db) : IPersonaQuerySer
         return new PersonaDirectoryResponse { Players = players };
     }
 
+    /// <summary>The persona behind <paramref name="slug"/>, or null when none — the controller's 404.</summary>
     public async Task<PersonaReadModel?> GetAsync(string slug, CancellationToken ct)
     {
         var key = slug.Trim().ToLowerInvariant();

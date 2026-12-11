@@ -6,12 +6,23 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.DataQuality;
 
 /// <summary>
-/// Read path for the admin data-quality panel's incomplete-matches list: matches with
-/// incomplete/inconsistent data, grouped by the check they trip (queue-scoped, see
-/// <see cref="MatchDataQualityRules"/>). Read-only diagnostics — no repair.
+/// Lists the matches the data-quality checks flag. The per-match facts (participant
+/// count, per-team position/champion shape) are computed in the database; the (cheap,
+/// fixed-size) rule evaluation runs in memory over the candidate window so each check
+/// stays independently listable.
 /// </summary>
-public interface IIncompleteMatchesQueryService
+public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProvider clock)
 {
+    private const int DefaultPageSize = 25;
+    private const int MaxPageSize = 100;
+
+    // Upper bound on flagged matches materialised per request. Unlike a raw
+    // newest-first window, this caps the set *after* the rule predicates have run
+    // in the database, so it bounds how many genuinely-broken matches we load
+    // (not how far back we look). Old stuck matches stay reachable because the
+    // staleness/shape predicates filter before this Take.
+    private const int CandidateScanLimit = 5000;
+
     /// <summary>
     /// Flagged matches grouped by issue type, paged and filterable.
     /// </summary>
@@ -26,42 +37,6 @@ public interface IIncompleteMatchesQueryService
     /// </param>
     /// <param name="paging">The page asked for; normalised against this listing's default and cap.</param>
     /// <param name="ct">Request cancellation token.</param>
-    Task<IncompleteMatchesReadModel> GetIncompleteMatchesAsync(
-        string? issue,
-        int? queueId,
-        int? minAgeHours,
-        PageRequest paging,
-        CancellationToken ct);
-
-    /// <summary>
-    /// How many matches each check flags under the same filters, without the rows: what the
-    /// panel lists its groups and totals from.
-    /// </summary>
-    Task<IncompleteMatchCountsReadModel> GetCountsAsync(
-        string? issue,
-        int? queueId,
-        int? minAgeHours,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Lists the matches the data-quality checks flag. The per-match facts (participant
-/// count, per-team position/champion shape) are computed in the database; the (cheap,
-/// fixed-size) rule evaluation runs in memory over the candidate window so each check
-/// stays independently listable.
-/// </summary>
-public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProvider clock) : IIncompleteMatchesQueryService
-{
-    private const int DefaultPageSize = 25;
-    private const int MaxPageSize = 100;
-
-    // Upper bound on flagged matches materialised per request. Unlike a raw
-    // newest-first window, this caps the set *after* the rule predicates have run
-    // in the database, so it bounds how many genuinely-broken matches we load
-    // (not how far back we look). Old stuck matches stay reachable because the
-    // staleness/shape predicates filter before this Take.
-    private const int CandidateScanLimit = 5000;
-
     public async Task<IncompleteMatchesReadModel> GetIncompleteMatchesAsync(
         string? issue,
         int? queueId,
@@ -90,6 +65,10 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProv
         };
     }
 
+    /// <summary>
+    /// How many matches each check flags under the same filters, without the rows: what the
+    /// panel lists its groups and totals from.
+    /// </summary>
     public async Task<IncompleteMatchCountsReadModel> GetCountsAsync(
         string? issue,
         int? queueId,

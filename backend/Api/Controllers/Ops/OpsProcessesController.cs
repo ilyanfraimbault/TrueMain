@@ -11,8 +11,8 @@ namespace TrueMain.Controllers.Ops;
 /// longer iterating.
 /// </summary>
 public sealed class OpsProcessesController(
-    IProcessRunsQueryService processRunsQueryService,
-    IProcessIterationsQueryService processIterationsQueryService) : OpsControllerBase
+    ProcessRunsQueryService processRunsQueryService,
+    ProcessIterationsQueryService processIterationsQueryService) : OpsControllerBase
 {
     /// <summary>
     /// One page of recorded process runs, newest first, plus the per-process

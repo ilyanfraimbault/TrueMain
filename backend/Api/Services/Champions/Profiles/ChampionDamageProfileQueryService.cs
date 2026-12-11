@@ -9,11 +9,6 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Profiles;
 
-public interface IChampionDamageProfileQueryService
-{
-    Task<ChampionDamageProfilesResponse> GetAsync(string? patch, CancellationToken ct);
-}
-
 /// <summary>
 /// Every champion's measured damage profile (#1905) — physical / magic / true shares, the
 /// per-game weight a team bar needs, and the split by build archetype — for the desktop
@@ -42,7 +37,7 @@ public interface IChampionDamageProfileQueryService
 public sealed class ChampionDamageProfileQueryService(
     TrueMainDbContext db,
     IChampionReadCache cache,
-    IChampionStaticsProvider statics) : IChampionDamageProfileQueryService
+    IChampionStaticsProvider statics)
 {
     public Task<ChampionDamageProfilesResponse> GetAsync(string? patch, CancellationToken ct)
     {

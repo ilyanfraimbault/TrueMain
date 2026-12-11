@@ -7,24 +7,6 @@ using TrueMain.Services.Sql;
 
 namespace TrueMain.Services.Personas.Conflicts;
 
-public interface IPersonaConflictQueryService
-{
-    /// <summary>
-    /// A page of conflicts with the table's open/resolved counts: the open queue most certain first
-    /// (#2277), anything else most recently seen first.
-    /// </summary>
-    Task<PersonaConflictsReadModel> GetPageAsync(PersonaConflictFilter filter, PageRequest paging, CancellationToken ct);
-
-    /// <summary>
-    /// The open conflicts a bulk merge at <paramref name="minScore"/> would settle (#2295), most
-    /// certain first, at most <see cref="PersonaConflictBulk.BatchLimit"/>, each with the side it keeps.
-    /// </summary>
-    Task<PersonaConflictBulkPreviewReadModel> GetBulkPreviewAsync(int minScore, CancellationToken ct);
-
-    /// <summary>One conflict and both personas in full; null when unknown.</summary>
-    Task<PersonaConflictDetailReadModel?> GetAsync(Guid id, CancellationToken ct);
-}
-
 /// <summary>Filters of the conflict queue; every one is optional.</summary>
 /// <param name="Status">Open or Resolved; null for both.</param>
 /// <param name="Source">The source of the claim.</param>
@@ -34,11 +16,15 @@ public sealed record PersonaConflictFilter(
     PersonaConflictStatus? Status, PersonaSource? Source, string? PlatformId, string? Search);
 
 /// <summary>Read side of the admin's persona conflict queue (#2253).</summary>
-public sealed class PersonaConflictQueryService(TrueMainDbContext db) : IPersonaConflictQueryService
+public sealed class PersonaConflictQueryService(TrueMainDbContext db)
 {
     public const int DefaultPageSize = 25;
     private const int MaxPageSize = 100;
 
+    /// <summary>
+    /// A page of conflicts with the table's open/resolved counts: the open queue most certain first
+    /// (#2277), anything else most recently seen first.
+    /// </summary>
     public async Task<PersonaConflictsReadModel> GetPageAsync(
         PersonaConflictFilter filter, PageRequest paging, CancellationToken ct)
     {
@@ -83,6 +69,10 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db) : IPersona
         };
     }
 
+    /// <summary>
+    /// The open conflicts a bulk merge at <paramref name="minScore"/> would settle (#2295), most
+    /// certain first, at most <see cref="PersonaConflictBulk.BatchLimit"/>, each with the side it keeps.
+    /// </summary>
     public async Task<PersonaConflictBulkPreviewReadModel> GetBulkPreviewAsync(int minScore, CancellationToken ct)
     {
         var query = db.PersonaAccountConflicts.AsNoTracking().Where(c => c.Status == PersonaConflictStatus.Open);
@@ -134,6 +124,7 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db) : IPersona
         return ranked.Where(c => byId.ContainsKey(c.Id)).Select(c => WithEvidence(byId[c.Id], c.Evidence)).ToList();
     }
 
+    /// <summary>One conflict and both personas in full; null when unknown.</summary>
     public async Task<PersonaConflictDetailReadModel?> GetAsync(Guid id, CancellationToken ct)
     {
         var conflict = await Project(db.PersonaAccountConflicts.AsNoTracking().Where(c => c.Id == id))

@@ -14,12 +14,12 @@ namespace TrueMain.Controllers.Ops;
 /// </summary>
 public sealed class OpsStatsController(
     IChampionStatsQueryService championStatsQueryService,
-    IMatchesOverTimeQueryService matchesOverTimeQueryService,
-    IMatchesIngestedQueryService matchesIngestedQueryService,
+    MatchesOverTimeQueryService matchesOverTimeQueryService,
+    MatchesIngestedQueryService matchesIngestedQueryService,
     WarmCachedRead<AggregationsReadModel> aggregationStatsQueryService,
-    IRiotApiUsageQueryService riotApiUsageQueryService,
-    IRiotQuotaQueryService riotQuotaQueryService,
-    IIngestorMetricsQueryService ingestorMetricsQueryService) : OpsControllerBase
+    RiotApiUsageQueryService riotApiUsageQueryService,
+    RiotQuotaQueryService riotQuotaQueryService,
+    IngestorMetricsQueryService ingestorMetricsQueryService) : OpsControllerBase
 {
     [HttpGet("stats/champions")]
     [ProducesResponseType(typeof(IReadOnlyList<ChampionStatRow>), StatusCodes.Status200OK)]

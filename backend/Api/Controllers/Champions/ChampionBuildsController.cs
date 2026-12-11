@@ -14,8 +14,8 @@ namespace TrueMain.Controllers.Champions;
 /// page, not two.
 /// </summary>
 public sealed class ChampionBuildsController(
-    IChampionBuildsQueryService buildsQueryService,
-    IChampionMatchupBuildsQueryService matchupBuildsQueryService) : ChampionsControllerBase
+    ChampionBuildsQueryService buildsQueryService,
+    ChampionMatchupBuildsQueryService matchupBuildsQueryService) : ChampionsControllerBase
 {
     [HttpGet("{championId:int}")]
     [ProducesResponseType(typeof(ChampionResponse), StatusCodes.Status200OK)]

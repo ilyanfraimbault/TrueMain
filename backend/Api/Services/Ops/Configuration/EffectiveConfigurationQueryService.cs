@@ -4,11 +4,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Configuration;
 
-public interface IEffectiveConfigurationQueryService
-{
-    Task<EffectiveConfigurationOverviewReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// Serves the admin configuration page (#1034) by combining two different kinds of
 /// snapshot: the Api's own, built live from its container on every request, and the
@@ -22,7 +17,7 @@ public sealed class EffectiveConfigurationQueryService(
     IConfiguration configuration,
     IHostEnvironment environment,
     IEffectiveConfigurationStore store,
-    TimeProvider timeProvider) : IEffectiveConfigurationQueryService
+    TimeProvider timeProvider)
 {
     public async Task<EffectiveConfigurationOverviewReadModel> GetAsync(CancellationToken ct)
     {

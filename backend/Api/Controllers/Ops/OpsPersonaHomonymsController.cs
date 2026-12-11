@@ -15,8 +15,8 @@ namespace TrueMain.Controllers.Ops;
 /// </summary>
 public sealed class OpsPersonaHomonymsController(
     IPersonaAutoMergeService autoMergeService,
-    IPersonaHomonymQueryService homonymQueryService,
-    IPersonaHomonymService homonymService) : OpsControllerBase
+    PersonaHomonymQueryService homonymQueryService,
+    PersonaHomonymService homonymService) : OpsControllerBase
 {
     /// <summary>
     /// Settles as merges the open conflicts whose two known players have the same name, into the

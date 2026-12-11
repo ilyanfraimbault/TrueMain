@@ -12,7 +12,7 @@ namespace TrueMain.Controllers.Desktop;
 [ApiController]
 [Route("desktop/telemetry")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-public sealed class DesktopTelemetryController(IDesktopTelemetryService telemetry) : ControllerBase
+public sealed class DesktopTelemetryController(DesktopTelemetryService telemetry) : ControllerBase
 {
     /// <summary>A batch is a few dozen counters; anything near this is not one.</summary>
     public const long MaxBodyBytes = 16_384;

@@ -10,7 +10,7 @@ namespace TrueMain.Controllers.Champions;
 /// timeline side of a match, scoped by champion + position + scope.
 /// </summary>
 public sealed class ChampionProgressionController(
-    IChampionScalingQueryService scalingQueryService) : ChampionsControllerBase
+    ChampionScalingQueryService scalingQueryService) : ChampionsControllerBase
 {
     /// <summary>
     /// How a champion's win rate scales with game length at a position: win rate

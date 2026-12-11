@@ -5,28 +5,7 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Processes;
 
-public interface IProcessIterationsQueryService
-{
-    /// <summary>
-    /// Returns a page of pipeline iterations (newest first), each carrying its
-    /// ordered process runs. Only iteration-stamped runs are grouped; un-grouped
-    /// historical rows are excluded. When <paramref name="finishedOnly"/> is true,
-    /// the in-flight iteration (one with a genuinely Running run) is excluded from
-    /// both the page and the total, so a "completed history" list paginates
-    /// correctly. <paramref name="lane"/> (<c>fetch</c> or <c>aggregate</c>, case-insensitive)
-    /// keeps only the passes that ran that lane; anything else applies no lane filter.
-    /// </summary>
-    Task<ProcessIterationsReadModel> GetAsync(PageRequest paging, bool finishedOnly, string? lane, CancellationToken ct);
-
-    /// <summary>
-    /// The newest pass of each pipeline lane, newest first, each listed once: a <c>Full</c> pass
-    /// that is the newest of both lanes appears a single time. A lane that never ran adds nothing.
-    /// </summary>
-    Task<IReadOnlyList<ProcessIterationReadModel>> GetLatestPerLaneAsync(CancellationToken ct);
-}
-
-public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProcessRunBaselineService baselines, TimeProvider clock)
-    : IProcessIterationsQueryService
+public sealed class ProcessIterationsQueryService(IProcessRunStore store, ProcessRunBaselineService baselines, TimeProvider clock)
 {
     private const int DefaultPageSize = 10;
     private const int MaxPageSize = 50;
@@ -36,6 +15,10 @@ public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProce
     private static readonly string[] FetchLaneModes = ModeNames(PipelineLane.Fetch);
     private static readonly string[] AggregateLaneModes = ModeNames(PipelineLane.Aggregate);
 
+    /// <summary>
+    /// The newest pass of each pipeline lane, newest first, each listed once: a <c>Full</c> pass
+    /// that is the newest of both lanes appears a single time. A lane that never ran adds nothing.
+    /// </summary>
     public async Task<IReadOnlyList<ProcessIterationReadModel>> GetLatestPerLaneAsync(CancellationToken ct)
     {
         var latest = new List<ProcessIterationReadModel>();
@@ -53,6 +36,15 @@ public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProce
         ];
     }
 
+    /// <summary>
+    /// Returns a page of pipeline iterations (newest first), each carrying its
+    /// ordered process runs. Only iteration-stamped runs are grouped; un-grouped
+    /// historical rows are excluded. When <paramref name="finishedOnly"/> is true,
+    /// the in-flight iteration (one with a genuinely Running run) is excluded from
+    /// both the page and the total, so a "completed history" list paginates
+    /// correctly. <paramref name="lane"/> (<c>fetch</c> or <c>aggregate</c>, case-insensitive)
+    /// keeps only the passes that ran that lane; anything else applies no lane filter.
+    /// </summary>
     public async Task<ProcessIterationsReadModel> GetAsync(
         PageRequest paging, bool finishedOnly, string? lane, CancellationToken ct)
     {

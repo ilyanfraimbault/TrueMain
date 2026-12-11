@@ -15,27 +15,6 @@ using TrueMain.Services.Sql;
 namespace TrueMain.Services.Champions.Matchups;
 
 /// <summary>
-/// The champion page scoped to one lane opponent (#923). Returns the same
-/// <see cref="ChampionResponse"/> shape as the aggregate-backed path, so selecting an
-/// opponent narrows the data without changing what the page can render.
-/// </summary>
-public interface IChampionMatchupBuildsQueryService
-{
-    /// <summary>
-    /// Builds, variations, core and item tree recomputed from the games where the
-    /// champion faced its lane opponent. A null patch resolves the newest patch the
-    /// matchup was played on, within what <c>match_participants</c> still holds.
-    /// </summary>
-    /// <param name="matchup">The champion side, the shared lane and the opponent.</param>
-    /// <param name="ct">Request cancellation token.</param>
-    /// <returns>
-    /// Null when the retained window holds no game of this matchup — distinct from a
-    /// response with zero builds, so the caller can say "no data for this matchup".
-    /// </returns>
-    Task<ChampionResponse?> GetAsync(LaneMatchupScope matchup, CancellationToken ct);
-}
-
-/// <summary>
 /// The champion page scoped to one lane opponent (#923): every build section recomputed
 /// from the games where this champion actually faced that opponent.
 ///
@@ -61,7 +40,7 @@ public sealed class ChampionMatchupBuildsQueryService(
     ParticipantBuildFactsLoader factsLoader,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     IChampionReadCache cache,
-    ILogger<ChampionMatchupBuildsQueryService> logger) : IChampionMatchupBuildsQueryService
+    ILogger<ChampionMatchupBuildsQueryService> logger)
 {
     /// <summary>
     /// Newest games folded for one matchup. Above the measured maximum (1 562) with room
@@ -70,6 +49,17 @@ public sealed class ChampionMatchupBuildsQueryService(
     /// </summary>
     private const int MaxMatchupGames = 2_000;
 
+    /// <summary>
+    /// Builds, variations, core and item tree recomputed from the games where the
+    /// champion faced its lane opponent. A null patch resolves the newest patch the
+    /// matchup was played on, within what <c>match_participants</c> still holds.
+    /// </summary>
+    /// <param name="matchup">The champion side, the shared lane and the opponent.</param>
+    /// <param name="ct">Request cancellation token.</param>
+    /// <returns>
+    /// Null when the retained window holds no game of this matchup — distinct from a
+    /// response with zero builds, so the caller can say "no data for this matchup".
+    /// </returns>
     public Task<ChampionResponse?> GetAsync(LaneMatchupScope matchup, CancellationToken ct)
         => cache.GetOrComputeAsync(
             $"champions:matchup-builds:{matchup.CacheToken()}",

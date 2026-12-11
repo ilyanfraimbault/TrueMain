@@ -7,16 +7,7 @@ using TrueMain.ReadModels.Ladder;
 
 namespace TrueMain.Services.Ladder;
 
-public interface IApexCutoffsQueryService
-{
-    /// <summary>
-    /// The platform's Grandmaster / Challenger cutoffs over the last <paramref name="days"/>
-    /// days. An empty list is a valid answer: nothing was measured in the window.
-    /// </summary>
-    Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int? days, CancellationToken ct);
-}
-
-public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache cache, TimeProvider clock) : IApexCutoffsQueryService
+public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache cache, TimeProvider clock)
 {
     // The same window bounds as the rank history the cutoffs are drawn against.
     private const int MaxDays = 730;
@@ -26,6 +17,10 @@ public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache c
     // platform and window per quarter hour is plenty.
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// The platform's Grandmaster / Challenger cutoffs over the last <paramref name="days"/>
+    /// days. An empty list is a valid answer: nothing was measured in the window.
+    /// </summary>
     public Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int? days, CancellationToken ct)
     {
         var clamped = WindowDays.Resolve(days, DefaultDays, MaxDays);

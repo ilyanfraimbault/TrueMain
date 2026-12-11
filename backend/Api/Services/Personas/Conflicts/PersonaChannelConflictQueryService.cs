@@ -4,26 +4,20 @@ using TrueMain.Services.Personas.Editing;
 
 namespace TrueMain.Services.Personas.Conflicts;
 
-public interface IPersonaChannelConflictQueryService
-{
-    /// <summary>
-    /// A page of channel conflicts, the most channels in common first, then by name;
-    /// <paramref name="search"/> matches either persona's name or slug.
-    /// </summary>
-    Task<PersonaChannelConflictsReadModel> GetPageAsync(string? search, PageRequest paging, CancellationToken ct);
-}
-
 /// <summary>
 /// Read side of the channel conflicts (#2286), from <see cref="PersonaChannelConflictFinder"/>: ranked
 /// and paged in memory — the open ones are a few hundred at most — then both personas of the page
 /// loaded in full, for the admin to compare them without a second request.
 /// </summary>
 public sealed class PersonaChannelConflictQueryService(TrueMainDbContext db, PersonaChannelConflictFinder finder)
-    : IPersonaChannelConflictQueryService
 {
     public const int DefaultPageSize = 25;
     private const int MaxPageSize = 100;
 
+    /// <summary>
+    /// A page of channel conflicts, the most channels in common first, then by name;
+    /// <paramref name="search"/> matches either persona's name or slug.
+    /// </summary>
     public async Task<PersonaChannelConflictsReadModel> GetPageAsync(
         string? search, PageRequest paging, CancellationToken ct)
     {

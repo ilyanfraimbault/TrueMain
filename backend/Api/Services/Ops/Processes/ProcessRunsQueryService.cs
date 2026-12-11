@@ -4,25 +4,7 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Processes;
 
-public interface IProcessRunsQueryService
-{
-    Task<ProcessRunsReadModel> GetAsync(
-        string? processName,
-        string? status,
-        DateTime? since,
-        int? limit,
-        PageRequest paging,
-        CancellationToken ct);
-
-    /// <summary>
-    /// Per-process health over the window that starts at <paramref name="since"/> (unbounded when
-    /// null), with the verdict a panel colours by.
-    /// </summary>
-    Task<IReadOnlyList<ProcessRunRollupReadModel>> GetRollupAsync(string? processName, DateTime? since, CancellationToken ct);
-}
-
-public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunBaselineService baselines, TimeProvider clock)
-    : IProcessRunsQueryService
+public sealed class ProcessRunsQueryService(IProcessRunStore store, ProcessRunBaselineService baselines, TimeProvider clock)
 {
     private const int DefaultPageSize = 100;
     private const int MaxPageSize = 500;
@@ -70,6 +52,10 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, IProcessRunB
     /// </summary>
     public const double DegradedFailureRate = 0.25;
 
+    /// <summary>
+    /// Per-process health over the window that starts at <paramref name="since"/> (unbounded when
+    /// null), with the verdict a panel colours by.
+    /// </summary>
     public async Task<IReadOnlyList<ProcessRunRollupReadModel>> GetRollupAsync(
         string? processName, DateTime? since, CancellationToken ct)
     {

@@ -10,8 +10,8 @@ namespace TrueMain.Controllers.Ops;
 /// together and kept apart from the pipeline's own counters.
 /// </summary>
 public sealed class OpsDatabaseController(
-    ITableStatsQueryService tableStatsQueryService,
-    IDbStorageHistoryQueryService dbStorageHistoryQueryService) : OpsControllerBase
+    TableStatsQueryService tableStatsQueryService,
+    DbStorageHistoryQueryService dbStorageHistoryQueryService) : OpsControllerBase
 {
     [HttpGet("db/tables")]
     [ProducesResponseType(typeof(IReadOnlyList<TableStatRow>), StatusCodes.Status200OK)]

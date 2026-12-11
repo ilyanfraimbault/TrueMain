@@ -12,16 +12,6 @@ using TrueMain.Services.Truemains.Identity;
 
 namespace TrueMain.Services.Truemains.Lookup;
 
-public interface ITruemainLookupQueryService
-{
-    /// <summary>
-    /// Which of the players of one game are true mains of the champion they are
-    /// on (#1910). A player who is not, or whom TrueMain does not track, is
-    /// absent from the answer.
-    /// </summary>
-    Task<TruemainLookupResponse> LookupAsync(TruemainLookupRequest request, CancellationToken ct);
-}
-
 /// <summary>
 /// The desktop app's true-main mark on the loading screen and the Game page:
 /// up to ten (Riot ID, champion) pairs answered in one SQL round trip.
@@ -53,7 +43,7 @@ public sealed class TruemainLookupQueryService(
     IOptions<TruemainsLeaderboardOptions> leaderboardOptions,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     IMemoryCache cache,
-    ILogger<TruemainLookupQueryService> logger) : ITruemainLookupQueryService
+    ILogger<TruemainLookupQueryService> logger)
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
 
@@ -62,6 +52,11 @@ public sealed class TruemainLookupQueryService(
 
     private static readonly TruemainLookupResponse Empty = new();
 
+    /// <summary>
+    /// Which of the players of one game are true mains of the champion they are
+    /// on (#1910). A player who is not, or whom TrueMain does not track, is
+    /// absent from the answer.
+    /// </summary>
     public async Task<TruemainLookupResponse> LookupAsync(TruemainLookupRequest request, CancellationToken ct)
     {
         // A platform the leaderboard does not show has no true mains to mark.

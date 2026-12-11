@@ -5,12 +5,26 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Accounts;
 
 /// <summary>
-/// Read path for the "seed by Riot ID" intake: a single request by id, and the
-/// paged queue backing the admin panel's list.
+/// Reads seed requests for the admin "seed by Riot ID" panel, from the Mongo
+/// admin store. The optional <c>status</c> filter on the list is an exact match
+/// on the <c>SeedRequestStatus</c> name (case-insensitive); an unrecognised value
+/// is ignored (no status filter applied) rather than erroring — unlike the region
+/// filter, which the controller rejects, because that one is an exact match whose
+/// typo would read as an empty region rather than as a bad request.
 /// </summary>
-public interface ISeedRequestQueryService
+public sealed class SeedRequestQueryService(ISeedRequestStore store)
 {
-    Task<SeedRequestReadModel?> GetByIdAsync(Guid id, CancellationToken ct);
+    // Mirrors CandidateQueryService so the two lists on the Candidates page page
+    // identically.
+    private const int DefaultPageSize = 25;
+    private const int MaxPageSize = 100;
+
+    public async Task<SeedRequestReadModel?> GetByIdAsync(Guid id, CancellationToken ct)
+    {
+        var document = await store.GetByIdAsync(id, ct);
+
+        return document is null ? null : ToReadModel(document);
+    }
 
     /// <summary>
     /// One page of seed requests, newest-first, with the total matching the same
@@ -33,36 +47,6 @@ public interface ISeedRequestQueryService
     /// </param>
     /// <param name="paging">The page asked for; normalised against this listing's default and cap.</param>
     /// <param name="ct">Request cancellation token.</param>
-    Task<SeedRequestsReadModel> GetPageAsync(
-        string? status,
-        string? search,
-        string? region,
-        PageRequest paging,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Reads seed requests for the admin "seed by Riot ID" panel, from the Mongo
-/// admin store. The optional <c>status</c> filter on the list is an exact match
-/// on the <c>SeedRequestStatus</c> name (case-insensitive); an unrecognised value
-/// is ignored (no status filter applied) rather than erroring — unlike the region
-/// filter, which the controller rejects, because that one is an exact match whose
-/// typo would read as an empty region rather than as a bad request.
-/// </summary>
-public sealed class SeedRequestQueryService(ISeedRequestStore store) : ISeedRequestQueryService
-{
-    // Mirrors CandidateQueryService so the two lists on the Candidates page page
-    // identically.
-    private const int DefaultPageSize = 25;
-    private const int MaxPageSize = 100;
-
-    public async Task<SeedRequestReadModel?> GetByIdAsync(Guid id, CancellationToken ct)
-    {
-        var document = await store.GetByIdAsync(id, ct);
-
-        return document is null ? null : ToReadModel(document);
-    }
-
     public async Task<SeedRequestsReadModel> GetPageAsync(
         string? status,
         string? search,

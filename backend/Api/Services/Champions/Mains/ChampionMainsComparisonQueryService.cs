@@ -12,7 +12,28 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Mains;
 
-public interface IChampionMainsComparisonQueryService
+/// <summary>
+/// Head-to-head between one Riot account and a champion's mains (issue #528):
+/// win rate, KDA, CS/min and gold for both sides over the same queue, patch and
+/// lane scope.
+///
+/// The lookup is deliberately database-only. The account must already exist in
+/// <c>riot_accounts</c> — there is no on-demand Riot fetch, so an untracked
+/// player resolves to <see cref="ChampionComparisonStatus.UnknownAccount"/> and
+/// the caller renders an honest empty state.
+///
+/// Both columns are computed live from <c>match_participants</c>: CS and gold
+/// exist nowhere in the aggregate schema, so there is no pre-aggregated source
+/// to read. Retention hard-deletes participants beyond the last few patches,
+/// which scopes an unpinned comparison to the games still held — the same
+/// window every other live champion panel reads.
+/// </summary>
+public sealed class ChampionMainsComparisonQueryService(
+    TrueMainDbContext db,
+    TruemainAccountResolver resolver,
+    IOptions<MainAnalysisOptions> options,
+    IOptions<ChampionsListOptions> championsOptions,
+    IChampionReadCache cache)
 {
     /// <summary>
     /// Compares one Riot account's games on a champion against the champion's
@@ -37,37 +58,6 @@ public interface IChampionMainsComparisonQueryService
     /// when it has one (every position otherwise) and to its patch (every patch still held
     /// when null).
     /// </summary>
-    Task<ChampionMainsComparisonResponse> GetAsync(
-        ChampionScope scope,
-        string? account,
-        string? target,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Head-to-head between one Riot account and a champion's mains (issue #528):
-/// win rate, KDA, CS/min and gold for both sides over the same queue, patch and
-/// lane scope.
-///
-/// The lookup is deliberately database-only. The account must already exist in
-/// <c>riot_accounts</c> — there is no on-demand Riot fetch, so an untracked
-/// player resolves to <see cref="ChampionComparisonStatus.UnknownAccount"/> and
-/// the caller renders an honest empty state.
-///
-/// Both columns are computed live from <c>match_participants</c>: CS and gold
-/// exist nowhere in the aggregate schema, so there is no pre-aggregated source
-/// to read. Retention hard-deletes participants beyond the last few patches,
-/// which scopes an unpinned comparison to the games still held — the same
-/// window every other live champion panel reads.
-/// </summary>
-public sealed class ChampionMainsComparisonQueryService(
-    TrueMainDbContext db,
-    TruemainAccountResolver resolver,
-    IOptions<MainAnalysisOptions> options,
-    IOptions<ChampionsListOptions> championsOptions,
-    IChampionReadCache cache)
-    : IChampionMainsComparisonQueryService
-{
     public async Task<ChampionMainsComparisonResponse> GetAsync(
         ChampionScope scope,
         string? account,

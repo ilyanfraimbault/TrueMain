@@ -5,7 +5,7 @@ using TrueMain.Services.Ops.Desktop;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>The desktop app's downloads and usage (#1805), for the admin portal's Desktop app page.</summary>
-public sealed class OpsDesktopController(IDesktopUsageQueryService desktopUsage) : OpsControllerBase
+public sealed class OpsDesktopController(DesktopUsageQueryService desktopUsage) : OpsControllerBase
 {
     /// <summary>
     /// Downloads and usage over the last <paramref name="windowDays"/> UTC days, today included

@@ -9,7 +9,7 @@ namespace TrueMain.Controllers.Ladder;
 [ApiController]
 [Route("ladder")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-public sealed class LadderController(IApexCutoffsQueryService apexCutoffsQueryService) : ControllerBase
+public sealed class LadderController(ApexCutoffsQueryService apexCutoffsQueryService) : ControllerBase
 {
     /// <summary>
     /// The region's Grandmaster and Challenger thresholds, one entry per measured UTC day

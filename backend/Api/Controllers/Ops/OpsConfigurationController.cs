@@ -10,7 +10,7 @@ namespace TrueMain.Controllers.Ops;
 /// ops read that describes the running processes rather than the data they produced.
 /// </summary>
 public sealed class OpsConfigurationController(
-    IEffectiveConfigurationQueryService effectiveConfigurationQueryService) : OpsControllerBase
+    EffectiveConfigurationQueryService effectiveConfigurationQueryService) : OpsControllerBase
 {
     /// <summary>
     /// What every host is actually running with (#1034): the Api's own options, read live

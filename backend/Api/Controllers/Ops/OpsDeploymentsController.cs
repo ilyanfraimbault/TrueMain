@@ -8,7 +8,7 @@ namespace TrueMain.Controllers.Ops;
 /// When each backend process changed version (#2297), so a chart can say whether a change in
 /// its series started with a deploy.
 /// </summary>
-public sealed class OpsDeploymentsController(IDeploymentsQueryService queryService) : OpsControllerBase
+public sealed class OpsDeploymentsController(DeploymentsQueryService queryService) : OpsControllerBase
 {
     /// <summary>
     /// The version changes of every Api and Ingestor container in the window, oldest first. A

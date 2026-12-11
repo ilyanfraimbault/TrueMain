@@ -6,11 +6,6 @@ using TrueMain.Services.Desktop;
 
 namespace TrueMain.Services.Ops.Desktop;
 
-public interface IDesktopUsageQueryService
-{
-    Task<DesktopUsageReadModel> GetAsync(int? windowDays, CancellationToken ct);
-}
-
 /// <summary>
 /// Shapes the desktop telemetry (#1805) for the admin page. The store returns the raw days and
 /// this does the arithmetic in memory, like <c>CandidateStockQueryService</c>: a document is
@@ -20,7 +15,7 @@ public interface IDesktopUsageQueryService
 public sealed class DesktopUsageQueryService(
     IDesktopTelemetryStore store,
     IOptions<MongoLoggingOptions> mongoOptions,
-    TimeProvider timeProvider) : IDesktopUsageQueryService
+    TimeProvider timeProvider)
 {
     internal const int DefaultWindowDays = 30;
 

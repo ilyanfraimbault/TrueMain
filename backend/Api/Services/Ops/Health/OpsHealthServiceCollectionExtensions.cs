@@ -30,7 +30,7 @@ public static class OpsHealthServiceCollectionExtensions
             CockpitPayloads.PipelineHealth,
             (inner, ct) => inner.GetAsync(ct),
             ownerAwaitsToCompletion: true);
-        services.AddScoped<IRegionBalanceQueryService, RegionBalanceQueryService>();
+        services.AddScoped<RegionBalanceQueryService>();
         // The Overview owns its contexts (one per parallel read, from the factory), so no
         // request scope has to outlive its pass.
         services.AddWarmCachedRead<OverviewQueryService, OverviewReadModel>(
