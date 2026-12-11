@@ -3,7 +3,6 @@ using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.Health;
 using TrueMain.Services.Personas;
 
 namespace TrueMain.Services.Ops.Navigation;
@@ -53,7 +52,7 @@ public sealed class NavSummaryQueryService(
     public async Task<NavSummaryReadModel> GetAsync(CancellationToken ct)
     {
         var counts = await GetCountsAsync(ct);
-        var health = CurrentHealth(CachedPipelineHealthQueryService.Payload.PeekValue(cache), Clock.GetUtcNow().UtcDateTime);
+        var health = CurrentHealth(CockpitPayloads.PipelineHealth.PeekValue(cache), Clock.GetUtcNow().UtcDateTime);
 
         return new NavSummaryReadModel
         {

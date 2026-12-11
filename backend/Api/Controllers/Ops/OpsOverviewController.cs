@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.Health;
+using TrueMain.Services;
 
 namespace TrueMain.Controllers.Ops;
 
@@ -10,8 +10,8 @@ namespace TrueMain.Controllers.Ops;
 /// filter, which is what separates them from the scoped reads on the other ops controllers.
 /// </summary>
 public sealed class OpsOverviewController(
-    IPipelineHealthQueryService pipelineHealthQueryService,
-    IOverviewQueryService overviewQueryService) : OpsControllerBase
+    WarmCachedRead<PipelineHealthReadModel> pipelineHealthQueryService,
+    WarmCachedRead<OverviewReadModel> overviewQueryService) : OpsControllerBase
 {
     [HttpGet("pipeline-health")]
     [ProducesResponseType(typeof(PipelineHealthReadModel), StatusCodes.Status200OK)]

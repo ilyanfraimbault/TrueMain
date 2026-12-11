@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.DataQuality;
 
 namespace TrueMain.Controllers.Ops;
@@ -10,7 +11,8 @@ namespace TrueMain.Controllers.Ops;
 /// because a detector firing is only actionable next to the row it fired on.
 /// </summary>
 public sealed class OpsDataQualityController(
-    IDataQualityDetectorsQueryService dataQualityDetectorsQueryService,
+    WarmCachedRead<DataQualityDetectorsReadModel> dataQualityDetectors,
+    DataQualityDetectorsQueryService dataQualityDetectorsQueryService,
     IIncompleteMatchesQueryService incompleteMatchesQueryService,
     IMatchDataQualityDetailQueryService matchDataQualityDetailQueryService) : OpsControllerBase
 {
@@ -26,7 +28,7 @@ public sealed class OpsDataQualityController(
     public async Task<ActionResult<DataQualityDetectorsReadModel>> GetDataQualityDetectorsAsync(
         CancellationToken ct = default)
     {
-        var readModel = await dataQualityDetectorsQueryService.GetDetectorsAsync(ct);
+        var readModel = await dataQualityDetectors.GetAsync(ct);
         return Ok(readModel);
     }
 

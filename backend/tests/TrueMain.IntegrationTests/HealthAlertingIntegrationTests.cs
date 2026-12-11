@@ -11,6 +11,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Ops;
 using TrueMain.Services.Ops.Alerting;
 using TrueMain.Services.Ops.Health;
 
@@ -133,7 +134,7 @@ public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, Mong
     /// <summary>One alerter pass on a recomputed verdict — the cached one is fresh for 30 s, longer than this test.</summary>
     private static Task<HealthAlertDocument?> EvaluateFreshAsync(AlertingFactory factory, PipelineHealthAlerter alerter)
     {
-        factory.Services.GetRequiredService<IMemoryCache>().Remove(CachedPipelineHealthQueryService.Payload.Key);
+        factory.Services.GetRequiredService<IMemoryCache>().Remove(CockpitPayloads.PipelineHealth.Key);
         return alerter.EvaluateOnceAsync(CancellationToken.None);
     }
 

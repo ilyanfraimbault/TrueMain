@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Processes;
 using TrueMain.Services.Ops.Stats;
 
@@ -15,7 +16,7 @@ public sealed class OpsStatsController(
     IChampionStatsQueryService championStatsQueryService,
     IMatchesOverTimeQueryService matchesOverTimeQueryService,
     IMatchesIngestedQueryService matchesIngestedQueryService,
-    IAggregationStatsQueryService aggregationStatsQueryService,
+    WarmCachedRead<AggregationsReadModel> aggregationStatsQueryService,
     IRiotApiUsageQueryService riotApiUsageQueryService,
     IRiotQuotaQueryService riotQuotaQueryService,
     IIngestorMetricsQueryService ingestorMetricsQueryService) : OpsControllerBase

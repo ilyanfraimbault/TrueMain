@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.Coverage;
+using TrueMain.Services;
 
 namespace TrueMain.Controllers.Ops;
 
@@ -10,7 +10,7 @@ namespace TrueMain.Controllers.Ops;
 /// from "a fold is stuck".
 /// </summary>
 public sealed class OpsPatchCoverageController(
-    IPatchCoverageQueryService patchCoverageQueryService) : OpsControllerBase
+    WarmCachedRead<PatchCoverageReadModel> patchCoverageQueryService) : OpsControllerBase
 {
     /// <summary>
     /// Whether the patches the public surfaces read are actually servable (#1033): per

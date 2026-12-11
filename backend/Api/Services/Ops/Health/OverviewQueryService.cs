@@ -7,11 +7,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Health;
 
-public interface IOverviewQueryService
-{
-    Task<OverviewReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
 /// The admin Overview's counters (<c>GET /ops/stats/overview</c>). No statement on this path
 /// scans <c>match_participants</c> or counts <c>matches</c> row by row (#2301): the exact
@@ -34,7 +29,7 @@ public interface IOverviewQueryService
 /// </summary>
 public sealed class OverviewQueryService(
     IDbContextFactory<TrueMainDbContext> dbFactory,
-    Measurements<OverviewQueryService> measurements) : IOverviewQueryService
+    Measurements<OverviewQueryService> measurements)
 {
     internal const string EstimatesUnavailable = "The planner estimates could not be read.";
 
