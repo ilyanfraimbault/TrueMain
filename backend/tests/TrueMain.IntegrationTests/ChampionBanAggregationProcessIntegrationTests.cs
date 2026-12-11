@@ -203,7 +203,6 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
 
     private ChampionBanAggregationProcess CreateProcess(BanAggregationOptions? options = null)
         => new(
-            NullLogger<ChampionBanAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(options ?? new BanAggregationOptions()),
             new TestDbContextFactory(_fixture),

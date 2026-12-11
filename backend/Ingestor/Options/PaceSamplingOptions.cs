@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
@@ -6,9 +7,24 @@ namespace Ingestor.Options;
 /// The low-tier pace sampler (#1912): how many Riot calls it may spend reading games of the
 /// tiers TrueMain does not otherwise ingest, folded into the pace benchmark and never stored.
 /// </summary>
-public class PaceSamplingOptions
+public class PaceSamplingOptions : IIngestorOptions
 {
     public const string SectionName = "PaceSampling";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(PaceSamplingOptions),
+        Title = "Pace sampling",
+        Description =
+            "Reads games of the tiers TrueMain does not ingest into the desktop overlay's pace "
+            + "benchmark, without storing them: tiers sampled, the per-run and per-day Riot call "
+            + "caps every call counts against, how ladder pages and seeds are drawn, and how far "
+            + "back a seed's games are read."
+    };
 
     /// <summary>
     /// Optional narrowing override of the shared <c>Platforms:Active</c> list, with the same

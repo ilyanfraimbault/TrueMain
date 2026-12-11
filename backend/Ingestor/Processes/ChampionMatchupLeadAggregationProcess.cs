@@ -89,7 +89,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.MatchupLeadAggregationOnly)]
 public sealed class ChampionMatchupLeadAggregationProcess(
-    ILogger<ChampionMatchupLeadAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<MatchupLeadAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -147,15 +146,6 @@ public sealed class ChampionMatchupLeadAggregationProcess(
                 rows += written.Rows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion matchup aggregation summary: matches={Matches}, batches={Batches}, "
-            + "judgedLanes={JudgedLanes}, rows={Rows}, threshold={Threshold}.",
-            processedMatches,
-            batches,
-            judgedLanes,
-            rows,
-            goldLeadThreshold);
 
         return new MatchupAggregationSummary(
             processedMatches, batches, judgedLanes, rows, goldLeadThreshold);
@@ -264,15 +254,12 @@ public sealed class ChampionMatchupLeadAggregationProcess(
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await MatchupsUpsert.ExecuteAsync(db, matchups, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.MatchupLeadAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.MatchupLeadAggregated,
+            token => MatchupsUpsert.ExecuteAsync(db, matchups, aggregatedAtUtc, token),
+            ct);
 
         return new WrittenRows(judgedLanes, matchups.Count);
     }

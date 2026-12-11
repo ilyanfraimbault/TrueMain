@@ -7,12 +7,14 @@ namespace Ingestor.Options;
 /// Batch sizing, floors and verdict rules for <c>ChampionItemContextAggregationProcess</c>
 /// (#1450) — the fold behind the situational build context.
 /// </summary>
-public class ItemContextAggregationOptions
+public class ItemContextAggregationOptions : MatchFoldOptions, IIngestorOptions
 {
     public const string SectionName = "ItemContextAggregation";
 
+    static string IIngestorOptions.Section => SectionName;
+
     /// <summary>
-    /// Pending matches folded per transaction. Each one loads ten slim participant rows plus the
+    /// A smaller batch than its siblings': each match loads ten slim participant rows plus the
     /// item timelines of its cohort members and, since the in-game axes (#1750), of the five
     /// enemies each of them faced — five timelines more per match with a member on one side.
     /// </summary>
@@ -20,12 +22,10 @@ public class ItemContextAggregationOptions
     /// Unchanged by #1750 pending a measurement: re-size it from the fold duration and memory a
     /// preprod re-fold records, not from an estimate.
     /// </remarks>
-    [Range(1, int.MaxValue)]
-    public int MatchBatchSize { get; set; } = 300;
-
-    /// <summary>Upper bound on matches folded in one run; 0 means no cap.</summary>
-    [Range(0, int.MaxValue)]
-    public int MaxMatchesPerRun { get; set; } = 20000;
+    public ItemContextAggregationOptions()
+    {
+        MatchBatchSize = 300;
+    }
 
     /// <summary>The bands each draft axis is cut into.</summary>
     public DraftAxisThresholds Axes { get; set; } = new();

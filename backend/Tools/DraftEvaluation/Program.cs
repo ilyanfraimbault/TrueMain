@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Lol.Draft;
 using Core.Lol.Synergy;
 using DraftEvaluation;
+using NextItemEvaluation;
 
 // Offline back-test of the draft suggestions (#1906). Reads the matchup and synergy
 // aggregates of the training patches, then replays the test patch's games: for every
@@ -179,7 +180,7 @@ internal sealed class OpponentData
     public static OpponentData Load(string pairs, string baselines)
     {
         var data = new OpponentData();
-        foreach (var r in Csv.Rows(pairs))
+        foreach (var r in CsvRows.DataRecords(pairs))
         {
             // Our lane's opponent is the matchup table's; it is left out here.
             if (r[1] == r[3])
@@ -187,16 +188,16 @@ internal sealed class OpponentData
                 continue;
             }
 
-            var key = (Csv.Int(r[0]), r[1], Csv.Int(r[2]));
+            var key = (CsvRows.Int(r[0]), r[1], CsvRows.Int(r[2]));
             var sum = data._pairs.GetValueOrDefault(key);
-            data._pairs[key] = (sum.Games + Csv.Int(r[4]), sum.Wins + Csv.Int(r[5]));
+            data._pairs[key] = (sum.Games + CsvRows.Int(r[4]), sum.Wins + CsvRows.Int(r[5]));
         }
 
         long cohortGames = 0, cohortWins = 0;
-        foreach (var r in Csv.Rows(baselines))
+        foreach (var r in CsvRows.DataRecords(baselines))
         {
-            var key = (Csv.Int(r[1]), r[2]);
-            var value = (Games: (long)Csv.Int(r[3]), Wins: (long)Csv.Int(r[4]));
+            var key = (CsvRows.Int(r[1]), r[2]);
+            var value = (Games: (long)CsvRows.Int(r[3]), Wins: (long)CsvRows.Int(r[4]));
             if (r[0] == "SELF")
             {
                 data._self[key] = value;
@@ -254,8 +255,8 @@ internal sealed class EvaluationData
     {
         var data = new EvaluationData();
 
-        var rows = Csv.Rows(matchups)
-            .Select(r => (Champion: Csv.Int(r[0]), Position: r[1], Opponent: Csv.Int(r[2]), Games: Csv.Int(r[3]), Wins: Csv.Int(r[4])))
+        var rows = CsvRows.DataRecords(matchups)
+            .Select(r => (Champion: CsvRows.Int(r[0]), Position: r[1], Opponent: CsvRows.Int(r[2]), Games: CsvRows.Int(r[3]), Wins: CsvRows.Int(r[4])))
             .ToList();
         foreach (var group in rows.GroupBy(r => (r.Champion, r.Position)))
         {
@@ -269,10 +270,10 @@ internal sealed class EvaluationData
         }
 
         long cohortGames = 0, cohortWins = 0;
-        foreach (var r in Csv.Rows(baselines))
+        foreach (var r in CsvRows.DataRecords(baselines))
         {
-            var key = (Csv.Int(r[1]), r[2]);
-            var value = (Csv.Int(r[3]), Csv.Int(r[4]));
+            var key = (CsvRows.Int(r[1]), r[2]);
+            var value = (CsvRows.Int(r[3]), CsvRows.Int(r[4]));
             if (r[0] == "SELF")
             {
                 data._self[key] = value;
@@ -295,9 +296,9 @@ internal sealed class EvaluationData
 
         data._cohortRate = cohortGames == 0 ? 0.5 : (double)cohortWins / cohortGames;
 
-        foreach (var r in Csv.Rows(synergy))
+        foreach (var r in CsvRows.DataRecords(synergy))
         {
-            data._pairs[(Csv.Int(r[0]), r[1], Csv.Int(r[2]), r[3])] = (Csv.Int(r[4]), Csv.Int(r[5]));
+            data._pairs[(CsvRows.Int(r[0]), r[1], CsvRows.Int(r[2]), r[3])] = (CsvRows.Int(r[4]), CsvRows.Int(r[5]));
         }
 
         return data;
@@ -362,8 +363,8 @@ internal sealed record Roster(IReadOnlyList<Seat> Seats)
     private static readonly HashSet<string> Lanes = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
 
     public static List<Roster> Load(string path)
-        => Csv.Rows(path)
-            .Select(r => (Match: r[0], Seat: new Seat(Csv.Int(r[1]), Csv.Int(r[2]), r[3], Csv.Bool(r[4]), Csv.Bool(r[5]))))
+        => CsvRows.DataRecords(path)
+            .Select(r => (Match: r[0], Seat: new Seat(CsvRows.Int(r[1]), CsvRows.Int(r[2]), r[3], CsvRows.Bool(r[4]), CsvRows.Bool(r[5]))))
             .GroupBy(r => r.Match)
             .Select(group => new Roster(group.Select(r => r.Seat).ToList()))
             .ToList();
@@ -416,15 +417,4 @@ internal static class Auc
 
         return (rankSum - (positives * (positives + 1) / 2d)) / (positives * (double)negatives);
     }
-}
-
-internal static class Csv
-{
-    /// <summary>The data rows of a header-first CSV of plain fields (ids, lanes, counts, booleans).</summary>
-    public static IEnumerable<string[]> Rows(string path)
-        => System.IO.File.ReadLines(path).Skip(1).Where(line => line.Length > 0).Select(line => line.Split(','));
-
-    public static int Int(string value) => int.Parse(value, CultureInfo.InvariantCulture);
-
-    public static bool Bool(string value) => value is "t" or "true" or "True";
 }

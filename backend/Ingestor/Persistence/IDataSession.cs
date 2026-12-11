@@ -14,7 +14,7 @@ public interface IDataSession : IAsyncDisposable
     ILadderSyncCursorRepository LadderSyncCursors { get; }
     IApexCutoffSnapshotRepository ApexCutoffSnapshots { get; }
     IPaceBenchmarkStatRepository PaceBenchmarkStats { get; }
-    IPaceSampledMatchRepository PaceSampledMatches { get; }
+    PaceSampledMatchRepository PaceSampledMatches { get; }
     IFormBenchmarkStatRepository FormBenchmarkStats { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);

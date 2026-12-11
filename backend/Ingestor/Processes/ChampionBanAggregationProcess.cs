@@ -52,7 +52,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.BanAggregationOnly)]
 public sealed class ChampionBanAggregationProcess(
-    ILogger<ChampionBanAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<BanAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -96,14 +95,6 @@ public sealed class ChampionBanAggregationProcess(
                 scopeRows += written.ScopeRows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion ban aggregation summary: matches={Matches}, batches={Batches}, "
-            + "banRows={BanRows}, scopeRows={ScopeRows}.",
-            processedMatches,
-            batches,
-            banRows,
-            scopeRows);
 
         return new BanAggregationSummary(processedMatches, batches, banRows, scopeRows);
     }
@@ -181,16 +172,16 @@ public sealed class ChampionBanAggregationProcess(
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await BanStatsUpsert.ExecuteAsync(db, bans, aggregatedAtUtc, ct);
-        await ScopeTotalsUpsert.ExecuteAsync(db, totals, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.BansAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.BansAggregated,
+            async token =>
+            {
+                await BanStatsUpsert.ExecuteAsync(db, bans, aggregatedAtUtc, token);
+                await ScopeTotalsUpsert.ExecuteAsync(db, totals, aggregatedAtUtc, token);
+            },
+            ct);
 
         return new WrittenRows(bans.Count, totals.Count);
     }

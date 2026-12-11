@@ -1,10 +1,26 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
-public class DiscoveryOptions
+public class DiscoveryOptions : IIngestorOptions
 {
     public const string SectionName = "Discovery";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(DiscoveryOptions),
+        Title = "Discovery",
+        Description =
+            "How the apex-ladder crawl finds new accounts to track: tiers scraped, how many "
+            + "per platform per run, the sliding-window offset that keeps a saturated ladder "
+            + "from re-scanning its own top, and the profile-sync freshness below which the "
+            + "per-entry summoner-v4 and champion-mastery calls are skipped as redundant."
+    };
 
     /// <summary>
     /// Optional narrowing override of the shared <c>Platforms:Active</c> list (#496). Left empty

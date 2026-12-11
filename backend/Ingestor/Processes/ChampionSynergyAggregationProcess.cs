@@ -56,184 +56,40 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.SynergyAggregationOnly)]
 public sealed class ChampionSynergyAggregationProcess(
-    ILogger<ChampionSynergyAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<SynergyAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
     TimeProvider timeProvider) : IIngestorProcess
 {
-    private static readonly AdditiveUpsert<KeyValuePair<SynergyKey, Accumulator>> PairsUpsert =
-        new AdditiveUpsert<KeyValuePair<SynergyKey, Accumulator>>("champion_synergy_stats")
-            .Key("ChampionId", "integer", r => r.Key.ChampionId)
-            .Key("TeamPosition", "text", r => r.Key.TeamPosition)
-            .Key("PartnerChampionId", "integer", r => r.Key.PartnerChampionId)
-            .Key("PartnerPosition", "text", r => r.Key.PartnerPosition)
-            .Key("Patch", "text", r => r.Key.Patch)
-            .Key("elo_bracket", "text", r => r.Key.EloBracket)
-            .Sum("Games", "integer", r => r.Value.Games)
-            .Sum("Wins", "integer", r => r.Value.Wins);
+    private static readonly AdditiveUpsert<KeyValuePair<ChampionPairKey, PairCounter>> PairsUpsert =
+        ChampionPairFold.PairsUpsert("champion_synergy_stats", "Partner", "elo_bracket");
 
-    private static readonly AdditiveUpsert<KeyValuePair<BaselineKey, Accumulator>> BaselinesUpsert =
-        new AdditiveUpsert<KeyValuePair<BaselineKey, Accumulator>>("champion_synergy_baseline_stats")
-            .Key("ChampionId", "integer", r => r.Key.ChampionId)
-            .Key("TeamPosition", "text", r => r.Key.TeamPosition)
-            .Key("Side", "text", r => r.Key.Side)
-            .Key("Patch", "text", r => r.Key.Patch)
-            .Key("elo_bracket", "text", r => r.Key.EloBracket)
-            .Sum("Games", "integer", r => r.Value.Games)
-            .Sum("Wins", "integer", r => r.Value.Wins);
+    private static readonly AdditiveUpsert<KeyValuePair<ChampionPairBaselineKey, PairCounter>> BaselinesUpsert =
+        ChampionPairFold.BaselinesUpsert("champion_synergy_baseline_stats", "elo_bracket");
+
+    // IX_matches_synergy_pending keeps the selection an index scan.
+    private static readonly ChampionPairFold Fold = new(
+        m => m.SynergyAggregated,
+        // Same team, different lane. Comparing positions rather than identities is what
+        // excludes the tracked seat from its own partner list, and it also makes
+        // duplicate-position dirty data (the admin data-quality "duplicateChampion" case)
+        // degrade to three partners instead of pairing a player with themselves.
+        (self, partner) => partner.TeamId == self.TeamId && partner.TeamPosition != self.TeamPosition,
+        SynergyBaselineSide.Self,
+        SynergyBaselineSide.Ally,
+        PairsUpsert,
+        BaselinesUpsert);
+
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
-        var queueId = (int)analysisOptions.Value.QueueId;
-        var batchSize = options.Value.MatchBatchSize;
-        var maxPerRun = options.Value.MaxMatchesPerRun;
-        var aggregatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-
-        var pairRows = 0;
-        var baselineRows = 0;
-
-        // IX_matches_synergy_pending keeps the selection an index scan. It covered the
-        // whole table on day one (the flag shipped false everywhere) and shrinks to the
-        // pending tail as the backfill drains.
-        var (processedMatches, batches) = await IncrementalMatchFold.RunAsync(
+        var result = await Fold.RunAsync(
             dbContextFactory,
-            queueId,
-            m => !m.SynergyAggregated,
-            batchSize,
-            maxPerRun,
-            async (db, matchIds, token) =>
-            {
-                var written = await ProcessBatchAsync(db, matchIds, aggregatedAtUtc, token);
-                pairRows += written.PairRows;
-                baselineRows += written.BaselineRows;
-            },
+            (int)analysisOptions.Value.QueueId,
+            options.Value.MatchBatchSize,
+            options.Value.MaxMatchesPerRun,
+            timeProvider.GetUtcNow().UtcDateTime,
             ct);
 
-        logger.LogInformation(
-            "Champion synergy aggregation summary: matches={Matches}, batches={Batches}, "
-            + "pairRows={PairRows}, baselineRows={BaselineRows}.",
-            processedMatches,
-            batches,
-            pairRows,
-            baselineRows);
-
-        return new SynergyAggregationSummary(processedMatches, batches, pairRows, baselineRows);
-    }
-
-    private static async Task<WrittenRows> ProcessBatchAsync(
-        TrueMainDbContext db,
-        List<string> matchIds,
-        DateTime aggregatedAtUtc,
-        CancellationToken ct)
-    {
-        var batch = await PairFoldBatch.LoadAsync(db, matchIds, ct);
-        var cohort = batch.Cohort;
-
-        var pairs = new Dictionary<SynergyKey, Accumulator>();
-        var baselines = new Dictionary<BaselineKey, Accumulator>();
-
-        foreach (var (matchId, patch, parts) in batch.Matches())
-        {
-            foreach (var self in parts)
-            {
-                // The queried side, and only it: a main of this champion, in a game
-                // that lasted. The ally rows below are emitted from this seat, so the
-                // partner side keeps taking whoever shared the game.
-                if (!cohort.Includes(matchId, self.ParticipantId))
-                {
-                    continue;
-                }
-
-                Add(
-                    baselines,
-                    new BaselineKey(self.ChampionId, self.TeamPosition, SynergyBaselineSide.Self, patch, self.EloBracket),
-                    self.Win);
-
-                foreach (var ally in parts)
-                {
-                    // Same team, different lane. Comparing positions rather than
-                    // identities is what excludes `self` from its own partner list,
-                    // and it also makes duplicate-position dirty data (the admin
-                    // data-quality "duplicateChampion" case) degrade to three
-                    // partners instead of pairing a player with themselves.
-                    if (ally.TeamId != self.TeamId || ally.TeamPosition == self.TeamPosition)
-                    {
-                        continue;
-                    }
-
-                    // Both rows are keyed on the tracked player's elo band, not the
-                    // ally's: the whole slice is "what a tracked player at this rank
-                    // experienced", so a rank-filtered read must select the same
-                    // games on the pair table and on the baseline it divides by.
-                    Add(
-                        pairs,
-                        new SynergyKey(
-                            self.ChampionId,
-                            self.TeamPosition,
-                            ally.ChampionId,
-                            ally.TeamPosition,
-                            patch,
-                            self.EloBracket),
-                        self.Win);
-
-                    Add(
-                        baselines,
-                        new BaselineKey(ally.ChampionId, ally.TeamPosition, SynergyBaselineSide.Ally, patch, self.EloBracket),
-                        self.Win);
-                }
-            }
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await PairsUpsert.ExecuteAsync(db, pairs, aggregatedAtUtc, ct);
-        await BaselinesUpsert.ExecuteAsync(db, baselines, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.SynergyAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
-
-        return new WrittenRows(pairs.Count, baselines.Count);
-    }
-
-    private static void Add<TKey>(Dictionary<TKey, Accumulator> target, TKey key, bool win)
-        where TKey : notnull
-    {
-        if (!target.TryGetValue(key, out var accumulator))
-        {
-            accumulator = new Accumulator();
-            target[key] = accumulator;
-        }
-
-        accumulator.Games++;
-        if (win)
-        {
-            accumulator.Wins++;
-        }
-    }
-
-    private readonly record struct SynergyKey(
-        int ChampionId,
-        string TeamPosition,
-        int PartnerChampionId,
-        string PartnerPosition,
-        string Patch,
-        string EloBracket);
-
-    private readonly record struct BaselineKey(
-        int ChampionId,
-        string TeamPosition,
-        string Side,
-        string Patch,
-        string EloBracket);
-
-    private readonly record struct WrittenRows(int PairRows, int BaselineRows);
-
-    private sealed class Accumulator
-    {
-        public int Games;
-        public int Wins;
+        return new SynergyAggregationSummary(result.Matches, result.Batches, result.PairRows, result.BaselineRows);
     }
 }

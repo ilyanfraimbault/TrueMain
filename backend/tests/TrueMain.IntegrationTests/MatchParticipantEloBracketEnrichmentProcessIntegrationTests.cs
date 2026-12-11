@@ -179,7 +179,6 @@ public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests 
     private async Task RunEnrichmentAsync()
     {
         var process = new MatchParticipantEloBracketEnrichmentProcess(
-            NullLogger<MatchParticipantEloBracketEnrichmentProcess>.Instance,
             new TestDbContextFactory(_fixture));
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
     }
