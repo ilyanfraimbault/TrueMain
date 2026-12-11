@@ -48,6 +48,16 @@ internal static class CsvRows
         }
     }
 
+    /// <summary>The data records of a header-first export, blank lines skipped.</summary>
+    public static IEnumerable<List<string>> DataRecords(string path)
+        => Records(path).Skip(1).Where(record => record.Count > 1 || record[0].Length > 0);
+
+    /// <summary>An integer field.</summary>
+    public static int Int(string value) => int.Parse(value, CultureInfo.InvariantCulture);
+
+    /// <summary>A boolean field, as Postgres exports it (<c>t</c>/<c>f</c>) or as .NET writes it.</summary>
+    public static bool Bool(string value) => value is "t" or "true" or "True";
+
     private static object? Convert(string value, Type type)
     {
         var target = Nullable.GetUnderlyingType(type) ?? type;
@@ -64,7 +74,7 @@ internal static class CsvRows
 
         if (target == typeof(bool))
         {
-            return value is "t" or "true" or "True";
+            return Bool(value);
         }
 
         if (target == typeof(Guid))
