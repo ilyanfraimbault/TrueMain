@@ -27,7 +27,7 @@ function settings(change: Partial<OverlaySettings> = {}): OverlaySettings {
 beforeEach(() => {
   for (const [name, value] of Object.entries({ ref, computed, reactive, onMounted, onBeforeUnmount, useTemplateRef })) vi.stubGlobal(name, value)
   vi.stubGlobal('useStaticData', () => ({ items: ref({}) }))
-  vi.stubGlobal('useChampionStatics', () => ({ champions: ref(new Map()), portraitOf: () => null, patch: ref('') }))
+  vi.stubGlobal('useChampionStatics', () => ({ portraitOfAlias: () => null }))
 })
 afterEach(() => vi.unstubAllGlobals())
 

@@ -16,7 +16,7 @@ const SETTLE_MS = 600
  * dropped rather than waited for.
  */
 export function useNextItem(game: Ref<GameState | null>) {
-  const { champions } = useChampionStatics()
+  const { champions, idOfAlias } = useChampionStatics()
 
   const answer = ref<NextItemResponse | null>(null)
   const pending = ref(false)
@@ -26,13 +26,6 @@ export function useNextItem(game: Ref<GameState | null>) {
   const order = useState<number[]>('next-item-order', () => [])
   /** The game the order belongs to: who we are, on what, and the latest game time it saw. */
   const orderOf = useState<{ owner: string, gameTime: number } | null>('next-item-order-of', () => null)
-
-  const idByAlias = computed(() => {
-    const map = new Map<string, number>()
-    for (const champion of champions.value.values()) map.set(champion.alias.toLowerCase(), champion.id)
-    return map
-  })
-  const championIdOf = (alias: string) => idByAlias.value.get(alias.toLowerCase()) ?? null
 
   // A new game starts a new order. The same player on the same champion twice
   // in a row is the common case, so the owner alone cannot tell two games
@@ -56,7 +49,7 @@ export function useNextItem(game: Ref<GameState | null>) {
 
   async function ask() {
     const current = game.value
-    const request = current ? nextItemRequest(current, order.value, championIdOf) : null
+    const request = current ? nextItemRequest(current, order.value, idOfAlias) : null
     if (!request) {
       answer.value = null
       return
@@ -81,7 +74,7 @@ export function useNextItem(game: Ref<GameState | null>) {
   }
 
   watch(
-    () => (game.value ? `${nextItemSignature(game.value)}#${idByAlias.value.size}` : ''),
+    () => (game.value ? `${nextItemSignature(game.value)}#${champions.value.size}` : ''),
     (signature, previous) => {
       if (!signature || signature === previous) return
       clearTimeout(settle)
