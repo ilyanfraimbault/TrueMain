@@ -17,8 +17,6 @@ namespace Data.Metrics.Mongo;
 internal sealed class RequestLatencyStore(MongoLogContext context, IOptions<MongoLoggingOptions> options)
     : IRequestLatencyStore
 {
-    private const int DuplicateKeyCode = 11000;
-
     private static readonly BulkWriteOptions UnorderedBulk = new() { IsOrdered = false };
     private static readonly UpdateDefinitionBuilder<RequestLatencyRollupDocument> Update =
         Builders<RequestLatencyRollupDocument>.Update;
@@ -27,7 +25,7 @@ internal sealed class RequestLatencyStore(MongoLogContext context, IOptions<Mong
 
     private readonly MongoLoggingOptions _options = options.Value;
 
-    private int _indexesEnsured;
+    private readonly EnsureOnce _indexes = new();
 
     private IMongoCollection<RequestLatencyRollupDocument> Rollups =>
         field ??= context.Database.GetCollection<RequestLatencyRollupDocument>(MongoCollections.RequestLatencyRollups);
@@ -41,7 +39,7 @@ internal sealed class RequestLatencyStore(MongoLogContext context, IOptions<Mong
             return 0;
         }
 
-        await EnsureIndexesAsync(ct);
+        await _indexes.RunAsync(EnsureIndexesAsync, ct);
 
         var writes = rollups.Select(ToUpsert).ToList();
         try
@@ -49,7 +47,7 @@ internal sealed class RequestLatencyStore(MongoLogContext context, IOptions<Mong
             await Rollups.BulkWriteAsync(writes, UnorderedBulk, ct);
         }
         catch (MongoBulkWriteException<RequestLatencyRollupDocument> ex)
-            when (ex.WriteErrors.All(error => error.Code == DuplicateKeyCode))
+            when (ex.WriteErrors.All(error => error.Code == MongoIndexes.DuplicateKeyCode))
         {
             // Two flushes inserted the same minute at once (a rolling deploy runs two Api
             // containers for a moment). Retried once: the upsert now finds the document.
@@ -185,11 +183,6 @@ internal sealed class RequestLatencyStore(MongoLogContext context, IOptions<Mong
 
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {
-        if (Volatile.Read(ref _indexesEnsured) != 0)
-        {
-            return;
-        }
-
         var models = new List<CreateIndexModel<RequestLatencyRollupDocument>>
         {
             // The upsert key; unique so two Api containers cannot split one minute in two.
@@ -204,7 +197,5 @@ internal sealed class RequestLatencyStore(MongoLogContext context, IOptions<Mong
         // The window scan and the oldest-bucket lookup both lead on bucketStartUtc, which the
         // TTL index (and the unique key's prefix) already covers.
         await MongoIndexes.ReconcileTtlAsync(Rollups, doc => doc.BucketStartUtc, _options.RequestLatencyRetention, ct);
-
-        Volatile.Write(ref _indexesEnsured, 1);
     }
 }

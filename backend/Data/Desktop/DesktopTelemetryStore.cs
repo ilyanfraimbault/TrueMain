@@ -17,14 +17,9 @@ namespace Data.Desktop;
 internal sealed class DesktopTelemetryStore(MongoLogContext context, IOptions<MongoLoggingOptions> options)
     : IDesktopTelemetryStore
 {
-    private const int DuplicateKeyCode = 11000;
-
     private readonly MongoLoggingOptions _options = options.Value;
 
-    // Ensured on first use and flagged only after a success, as in DbStorageSnapshotStore:
-    // a transient failure retries on the next request instead of leaving the collection
-    // unindexed, and two first requests both ensuring is harmless.
-    private int _indexesEnsured;
+    private readonly EnsureOnce _indexes = new();
 
     private IMongoCollection<DesktopUsageDayDocument> Usage =>
         field ??= context.Database.GetCollection<DesktopUsageDayDocument>(MongoCollections.DesktopUsageDays);
@@ -41,7 +36,7 @@ internal sealed class DesktopTelemetryStore(MongoLogContext context, IOptions<Mo
             return false;
         }
 
-        await EnsureIndexesAsync(ct);
+        await _indexes.RunAsync(EnsureIndexesAsync, ct);
 
         var day = Day(receivedAtUtc);
         var filter = Builders<DesktopUsageDayDocument>.Filter.And(
@@ -94,7 +89,7 @@ internal sealed class DesktopTelemetryStore(MongoLogContext context, IOptions<Mo
             return false;
         }
 
-        await EnsureIndexesAsync(ct);
+        await _indexes.RunAsync(EnsureIndexesAsync, ct);
 
         var filter = Builders<DesktopDownloadDayDocument>.Filter.And(
             Builders<DesktopDownloadDayDocument>.Filter.Eq(doc => doc.DayUtc, Day(atUtc)),
@@ -165,7 +160,7 @@ internal sealed class DesktopTelemetryStore(MongoLogContext context, IOptions<Mo
         {
             await collection.UpdateOneAsync(filter, update, upsert, ct);
         }
-        catch (MongoWriteException ex) when (ex.WriteError?.Code == DuplicateKeyCode)
+        catch (MongoWriteException ex) when (ex.WriteError?.Code == MongoIndexes.DuplicateKeyCode)
         {
             await collection.UpdateOneAsync(filter, update, upsert, ct);
         }
@@ -173,11 +168,6 @@ internal sealed class DesktopTelemetryStore(MongoLogContext context, IOptions<Mo
 
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {
-        if (Volatile.Read(ref _indexesEnsured) != 0)
-        {
-            return;
-        }
-
         // The upsert key, unique so a race cannot split an install's day into two documents
         // that the read would then count as two active installs. Its day prefix also serves
         // the window scan every read performs.
@@ -199,8 +189,6 @@ internal sealed class DesktopTelemetryStore(MongoLogContext context, IOptions<Mo
                 new CreateIndexOptions { Name = "ux_day_platform_version", Unique = true }),
             cancellationToken: ct);
         await MongoIndexes.ReconcileTtlAsync(Downloads, doc => doc.DayUtc, _options.DesktopDownloadsRetention, ct);
-
-        Volatile.Write(ref _indexesEnsured, 1);
     }
 
     private static bool IsFieldName(string key) =>

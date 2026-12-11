@@ -22,7 +22,7 @@ internal sealed class ProcessBootStore(MongoLogContext context, IOptions<MongoLo
 
     private readonly MongoLoggingOptions _options = options.Value;
 
-    private int _indexesEnsured;
+    private readonly EnsureOnce _indexes = new();
 
     private IMongoCollection<ProcessBootDocument> Boots =>
         field ??= context.Database.GetCollection<ProcessBootDocument>(MongoCollections.ProcessBoots);
@@ -36,7 +36,7 @@ internal sealed class ProcessBootStore(MongoLogContext context, IOptions<MongoLo
             return null;
         }
 
-        await EnsureIndexesAsync(ct);
+        await _indexes.RunAsync(EnsureIndexesAsync, ct);
 
         string? previousVersion = null;
         var versionChanged = false;
@@ -126,11 +126,6 @@ internal sealed class ProcessBootStore(MongoLogContext context, IOptions<MongoLo
 
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {
-        if (Volatile.Read(ref _indexesEnsured) != 0)
-        {
-            return;
-        }
-
         var keys = Builders<ProcessBootDocument>.IndexKeys;
         var models = new List<CreateIndexModel<ProcessBootDocument>>
         {
@@ -143,8 +138,6 @@ internal sealed class ProcessBootStore(MongoLogContext context, IOptions<MongoLo
         };
         await Boots.Indexes.CreateManyAsync(models, ct);
         await EnsureRestartsTtlAsync(ct);
-
-        Volatile.Write(ref _indexesEnsured, 1);
     }
 
     /// <summary>

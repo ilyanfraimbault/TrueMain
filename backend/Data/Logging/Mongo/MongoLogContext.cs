@@ -18,8 +18,9 @@ namespace Data.Logging.Mongo;
 /// The client is created lazily and only when logging
 /// <see cref="MongoLoggingOptions.IsActive"/>; when inactive
 /// <see cref="IsActive"/> is false and the collection accessors throw, so callers
-/// must gate on it (the sink/audit writer do). Each collection's index bootstrap
-/// lives in <c>MongoLogContext.Indexes.cs</c>.
+/// must gate on it (the sink/audit writer do). The logging collections' index bootstrap
+/// lives in <c>MongoLogContext.Indexes.cs</c>; every other collection's is in the store that
+/// writes it.
 /// </remarks>
 public sealed partial class MongoLogContext : IDisposable
 {
