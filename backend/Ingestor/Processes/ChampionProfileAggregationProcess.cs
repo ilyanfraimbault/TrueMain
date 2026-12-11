@@ -1,4 +1,3 @@
-using Core.Lol.Patches;
 using Core.Options;
 using Data;
 using Data.Aggregation;
@@ -7,6 +6,7 @@ using Data.Entities;
 using Data.Pipeline;
 using Data.Statics;
 using Ingestor.Options;
+using Ingestor.Processes.Components.IncrementalFolds;
 using Ingestor.Processes.Components.ProfileAggregation;
 using Ingestor.Processes.Summaries;
 using Microsoft.EntityFrameworkCore;
@@ -59,18 +59,11 @@ public sealed class ChampionProfileAggregationProcess(
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
     TimeProvider timeProvider) : IIngestorProcess
 {
-    private const int EarlyMinute = 10;
-    private const int LaneMinute = 15;
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
-        var queueId = (int)analysisOptions.Value.QueueId;
-        var batchSize = options.Value.MatchBatchSize;
-        var maxPerRun = options.Value.MaxMatchesPerRun;
         var rangedThreshold = options.Value.RangedAttackRangeThreshold;
         var aggregatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
-        var processedMatches = 0;
-        var batches = 0;
         var participants = 0;
         var rows = 0;
 
@@ -80,236 +73,54 @@ public sealed class ChampionProfileAggregationProcess(
         // rather than one per match, since the provider does not remember a failed load.
         var rangedByPatch = new Dictionary<string, IReadOnlyDictionary<int, bool>?>(StringComparer.Ordinal);
 
-        while (maxPerRun == 0 || processedMatches < maxPerRun)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            var take = maxPerRun == 0 ? batchSize : Math.Min(batchSize, maxPerRun - processedMatches);
-
-            await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-
-            // TimelineIngested for the same reason the matchup fold gates on it: the lane
-            // leads read the 10/15-minute snapshots, and flagging a match whose timeline
-            // has not arrived would lose its lanes for good. IX_matches_profile_pending
-            // keeps this an index scan once the initial backlog is drained.
-            var matchIds = await db.Matches
-                .AsNoTracking()
-                .Where(m => m.QueueId == queueId && !m.ProfileAggregated && m.TimelineIngested)
-                .OrderBy(m => m.Id)
-                .Take(take)
-                .Select(m => m.Id)
-                .ToListAsync(ct);
-
-            if (matchIds.Count == 0)
+        // TimelineIngested for the same reason the matchup fold gates on it: the lane
+        // leads read the 10/15-minute snapshots, and flagging a match whose timeline
+        // has not arrived would lose its lanes for good. IX_matches_profile_pending
+        // keeps this an index scan once the initial backlog is drained.
+        var (processedMatches, batches) = await IncrementalMatchFold.RunAsync(
+            dbContextFactory,
+            (int)analysisOptions.Value.QueueId,
+            m => !m.ProfileAggregated && m.TimelineIngested,
+            options.Value.MatchBatchSize,
+            options.Value.MaxMatchesPerRun,
+            async (db, matchIds, token) =>
             {
-                break;
-            }
+                var batch = await ChampionProfileBatch.LoadAsync(db, matchIds, token);
+                var fold = await FoldAsync(batch, rangedByPatch, rangedThreshold, token);
+                await IncrementalMatchFold.CommitBatchAsync(
+                    db,
+                    matchIds,
+                    m => m.ProfileAggregated,
+                    async write =>
+                    {
+                        await ChampionProfileUpsert.WriteAsync(db, fold.Profiles, aggregatedAtUtc, write);
+                        await ChampionDamageProfileUpsert.WriteAsync(db, fold.DamageProfiles, aggregatedAtUtc, write);
+                    },
+                    token);
 
-            var written = await ProcessBatchAsync(
-                db, matchIds, rangedByPatch, rangedThreshold, aggregatedAtUtc, ct);
-
-            processedMatches += matchIds.Count;
-            participants += written.Participants;
-            rows += written.Rows;
-            batches++;
-
-            if (matchIds.Count < take)
-            {
-                break;
-            }
-        }
+                participants += fold.Participants;
+                rows += fold.Profiles.Count;
+            },
+            ct);
 
         return new ChampionProfileAggregationSummary(processedMatches, batches, participants, rows);
     }
 
-    private async Task<WrittenRows> ProcessBatchAsync(
-        TrueMainDbContext db,
-        List<string> matchIds,
+    private async Task<ChampionProfileFold> FoldAsync(
+        ChampionProfileBatch batch,
         Dictionary<string, IReadOnlyDictionary<int, bool>?> rangedByPatch,
         int rangedThreshold,
-        DateTime aggregatedAtUtc,
         CancellationToken ct)
     {
-        var matches = await db.Matches
-            .AsNoTracking()
-            .Where(m => matchIds.Contains(m.Id))
-            .Select(m => new { m.Id, m.GameVersion, m.GameDurationSeconds, m.EndedInEarlySurrender })
-            .ToDictionaryAsync(m => m.Id, ct);
-
-        // Slim projection on purpose: never the ItemEvents/SkillEvents jsonb. The final
-        // inventory (Item0..5) is what the archetypes read; the context fields are the
-        // #1448 columns, nullable so an unmeasured row can be told from a zero.
-        var participants = await db.MatchParticipants
-            .AsNoTracking()
-            .Where(p => matchIds.Contains(p.MatchId))
-            .Select(p => new ParticipantRow(
-                p.MatchId,
-                p.ParticipantId,
-                p.ChampionId,
-                p.TeamId,
-                p.TeamPosition,
-                p.Win,
-                p.Item0, p.Item1, p.Item2, p.Item3, p.Item4, p.Item5, p.RoleBoundItemId,
-                p.PhysicalDamageDealtToChampions,
-                p.MagicDamageDealtToChampions,
-                p.TrueDamageDealtToChampions,
-                p.TotalHeal,
-                p.TotalHealsOnTeammates,
-                p.TotalDamageShieldedOnTeammates,
-                p.TimeCCingOthers,
-                p.TotalTimeCCDealt,
-                p.TotalDamageTaken,
-                p.DamageSelfMitigated))
-            .ToListAsync(ct);
-
-        var participantsByMatch = participants
-            .GroupBy(p => p.MatchId)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        // Only the matches with at least one measured participant need their snapshots:
-        // the pre-#1448 backlog folds to nothing and must not pay for a snapshot load.
-        var measuredMatchIds = participantsByMatch
-            .Where(kv => kv.Value.Any(p => p.HasContext))
-            .Select(kv => kv.Key)
-            .ToList();
-
-        var readings = measuredMatchIds.Count == 0
-            ? new Dictionary<(string MatchId, int ParticipantId, int Minute), Reading>()
-            : await db.MatchParticipantTimelineSnapshots
-                .AsNoTracking()
-                .Where(s => measuredMatchIds.Contains(s.MatchId)
-                    && (s.IntervalMinute == EarlyMinute || s.IntervalMinute == LaneMinute))
-                .Select(s => new { s.MatchId, s.ParticipantId, s.IntervalMinute, s.TotalGold, s.Xp, s.Kills })
-                .ToDictionaryAsync(
-                    s => (s.MatchId, s.ParticipantId, s.IntervalMinute),
-                    s => new Reading(s.TotalGold, s.Xp, s.Kills),
-                    ct);
-
-        var profiles = new Dictionary<ProfileKey, ProfileAccumulator>();
-        var damageProfiles = new Dictionary<DamageProfileKey, DamageProfileAccumulator>();
-        var folded = 0;
-
-        foreach (var matchId in measuredMatchIds)
+        var fold = new ChampionProfileFold();
+        foreach (var (matchId, match, patch, seats) in batch.FoldableMatches())
         {
-            var match = matches[matchId];
-            var patch = PatchVersion.Normalize(match.GameVersion);
-            if (string.IsNullOrEmpty(patch) || ChampionCohort.IsRemake(match.GameDurationSeconds, match.EndedInEarlySurrender))
-            {
-                continue;
-            }
-
             var itemMetadata = (await itemMetadataProvider.GetItemsAsync(match.GameVersion, ct)).Require("Item metadata");
             var ranged = await GetRangedAsync(rangedByPatch, patch, match.GameVersion, rangedThreshold, ct);
-
-            var parts = participantsByMatch[matchId];
-            foreach (var self in parts)
-            {
-                if (!self.HasContext || !ChampionCohort.IsCanonicalPosition(self.TeamPosition))
-                {
-                    continue;
-                }
-
-                var key = new ProfileKey(self.ChampionId, self.TeamPosition, patch);
-                if (!profiles.TryGetValue(key, out var acc))
-                {
-                    acc = new ProfileAccumulator();
-                    profiles[key] = acc;
-                }
-
-                folded++;
-                acc.Games++;
-                if (self.Win)
-                {
-                    acc.Wins++;
-                }
-
-                acc.GameDurationSecondsSum += match.GameDurationSeconds;
-                acc.PhysicalDamageSum += self.PhysicalDamage!.Value;
-                acc.MagicDamageSum += self.MagicDamage!.Value;
-                acc.TrueDamageSum += self.TrueDamage!.Value;
-                acc.TotalHealSum += self.TotalHeal!.Value;
-                acc.HealsOnTeammatesSum += self.HealsOnTeammates!.Value;
-                acc.DamageShieldedSum += self.DamageShielded!.Value;
-                acc.TimeCCingOthersSum += self.TimeCCingOthers!.Value;
-                acc.TotalTimeCCDealtSum += self.TotalTimeCCDealt!.Value;
-                acc.DamageTakenSum += self.DamageTaken!.Value;
-                acc.DamageSelfMitigatedSum += self.DamageSelfMitigated!.Value;
-
-                // The frontline share needs every teammate's damage taken. All ten rows of
-                // a match are ingested together, so this only fails on a mixed match, but
-                // the gate is kept explicit rather than assumed.
-                var teammates = parts.Where(p => p.TeamId == self.TeamId).ToList();
-                if (teammates.All(p => p.DamageTaken.HasValue))
-                {
-                    acc.TeamDamageTakenGames++;
-                    acc.TeamDamageTakenSum += teammates.Sum(p => (long)p.DamageTaken!.Value);
-                }
-
-                var opponent = parts.FirstOrDefault(other =>
-                    other.TeamPosition == self.TeamPosition && other.TeamId != self.TeamId);
-                if (opponent is not null)
-                {
-                    if (readings.TryGetValue((matchId, self.ParticipantId, EarlyMinute), out var self10)
-                        && readings.TryGetValue((matchId, opponent.ParticipantId, EarlyMinute), out var opp10))
-                    {
-                        acc.LaneGamesAt10++;
-                        acc.GoldLeadAt10Sum += self10.TotalGold - opp10.TotalGold;
-                        acc.XpLeadAt10Sum += self10.Xp - opp10.Xp;
-                        acc.KillsBy10Sum += self10.Kills;
-                    }
-
-                    if (readings.TryGetValue((matchId, self.ParticipantId, LaneMinute), out var self15)
-                        && readings.TryGetValue((matchId, opponent.ParticipantId, LaneMinute), out var opp15))
-                    {
-                        acc.LaneGamesAt15++;
-                        acc.GoldLeadAt15Sum += self15.TotalGold - opp15.TotalGold;
-                        acc.XpLeadAt15Sum += self15.Xp - opp15.Xp;
-                    }
-                }
-
-                acc.ItemGames++;
-                var inventory = FinalInventory.Of(
-                    self.Item0, self.Item1, self.Item2, self.Item3, self.Item4, self.Item5, self.RoleBoundItemId);
-                var archetypes = ItemArchetypes.ClassifyInventory(inventory, itemMetadata);
-                acc.CritGames += archetypes.HasFlag(ItemArchetype.Crit) ? 1 : 0;
-                acc.ArmorPenetrationGames += archetypes.HasFlag(ItemArchetype.ArmorPenetration) ? 1 : 0;
-                acc.OnHitGames += archetypes.HasFlag(ItemArchetype.OnHit) ? 1 : 0;
-                acc.AbilityPowerGames += archetypes.HasFlag(ItemArchetype.AbilityPower) ? 1 : 0;
-                acc.TankGames += archetypes.HasFlag(ItemArchetype.Tank) ? 1 : 0;
-
-                // The same damage, filed under the one archetype the build leaned on (#1905).
-                var damageKey = new DamageProfileKey(
-                    self.ChampionId, self.TeamPosition, patch, ItemArchetypes.Dominant(inventory, itemMetadata));
-                if (!damageProfiles.TryGetValue(damageKey, out var damage))
-                {
-                    damage = new DamageProfileAccumulator();
-                    damageProfiles[damageKey] = damage;
-                }
-
-                damage.Games++;
-                damage.PhysicalDamageSum += self.PhysicalDamage!.Value;
-                damage.MagicDamageSum += self.MagicDamage!.Value;
-                damage.TrueDamageSum += self.TrueDamage!.Value;
-
-                if (ranged is not null && ranged.TryGetValue(self.ChampionId, out var isRanged))
-                {
-                    acc.IsRanged = isRanged;
-                }
-            }
+            fold.AddMatch(matchId, match, patch, seats, batch.Readings, itemMetadata, ranged);
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await ChampionProfileUpsert.WriteAsync(db, profiles, aggregatedAtUtc, ct);
-        await ChampionDamageProfileUpsert.WriteAsync(db, damageProfiles, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.ProfileAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
-
-        return new WrittenRows(folded, profiles.Count);
+        return fold;
     }
 
     private async Task<IReadOnlyDictionary<int, bool>?> GetRangedAsync(
@@ -332,39 +143,4 @@ public sealed class ChampionProfileAggregationProcess(
         cache[patch] = ranged;
         return ranged;
     }
-
-    private sealed record ParticipantRow(
-        string MatchId,
-        int ParticipantId,
-        int ChampionId,
-        int TeamId,
-        string TeamPosition,
-        bool Win,
-        int Item0, int Item1, int Item2, int Item3, int Item4, int Item5, int? RoleBoundItemId,
-        int? PhysicalDamage,
-        int? MagicDamage,
-        int? TrueDamage,
-        int? TotalHeal,
-        int? HealsOnTeammates,
-        int? DamageShielded,
-        int? TimeCCingOthers,
-        int? TotalTimeCCDealt,
-        int? DamageTaken,
-        int? DamageSelfMitigated)
-    {
-        /// <summary>
-        /// Whether every #1448 field is present. Riot sends them together, so a row is
-        /// measured or it is not; a partial row is treated as unmeasured rather than
-        /// folding some sums and not others under one Games count.
-        /// </summary>
-        public bool HasContext =>
-            PhysicalDamage.HasValue && MagicDamage.HasValue && TrueDamage.HasValue
-            && TotalHeal.HasValue && HealsOnTeammates.HasValue && DamageShielded.HasValue
-            && TimeCCingOthers.HasValue && TotalTimeCCDealt.HasValue
-            && DamageTaken.HasValue && DamageSelfMitigated.HasValue;
-    }
-
-    private readonly record struct Reading(int TotalGold, int Xp, int Kills);
-
-    private readonly record struct WrittenRows(int Participants, int Rows);
 }

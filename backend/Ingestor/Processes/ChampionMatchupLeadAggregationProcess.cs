@@ -254,15 +254,12 @@ public sealed class ChampionMatchupLeadAggregationProcess(
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await MatchupsUpsert.ExecuteAsync(db, matchups, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.MatchupLeadAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.MatchupLeadAggregated,
+            token => MatchupsUpsert.ExecuteAsync(db, matchups, aggregatedAtUtc, token),
+            ct);
 
         return new WrittenRows(judgedLanes, matchups.Count);
     }

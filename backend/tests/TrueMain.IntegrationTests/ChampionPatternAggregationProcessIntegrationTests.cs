@@ -356,7 +356,6 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         }
 
         await new MatchParticipantEloBracketEnrichmentProcess(
-            NullLogger<MatchParticipantEloBracketEnrichmentProcess>.Instance,
             new TestDbContextFactory(_fixture)).RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 

@@ -172,16 +172,16 @@ public sealed class ChampionBanAggregationProcess(
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await BanStatsUpsert.ExecuteAsync(db, bans, aggregatedAtUtc, ct);
-        await ScopeTotalsUpsert.ExecuteAsync(db, totals, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.BansAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.BansAggregated,
+            async token =>
+            {
+                await BanStatsUpsert.ExecuteAsync(db, bans, aggregatedAtUtc, token);
+                await ScopeTotalsUpsert.ExecuteAsync(db, totals, aggregatedAtUtc, token);
+            },
+            ct);
 
         return new WrittenRows(bans.Count, totals.Count);
     }

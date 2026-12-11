@@ -145,15 +145,12 @@ public sealed class ChampionScalingAggregationProcess(
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await ScalingUpsert.ExecuteAsync(db, scaling, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.ScalingAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.ScalingAggregated,
+            token => ScalingUpsert.ExecuteAsync(db, scaling, aggregatedAtUtc, token),
+            ct);
 
         return new WrittenRows(folded, scaling.Count);
     }
