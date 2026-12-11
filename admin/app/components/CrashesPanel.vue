@@ -19,12 +19,7 @@ const search = refDebounced(searchInput, 300)
 const page = ref(1)
 const pageSize = 25
 
-// Freeze `since` when the window changes, not on every filters recompute — otherwise
-// paging would re-sample Date.now() and drift the window forward between pages.
-const sinceFrom = ref<string | undefined>(undefined)
-watch(sinceWindow, (w) => {
-  sinceFrom.value = w === ALL ? undefined : sinceToIso(w)
-}, { immediate: true })
+const sinceFrom = frozenSince(sinceWindow)
 
 const filters = computed(() => ({
   process: processFilter.value === ALL ? undefined : processFilter.value,

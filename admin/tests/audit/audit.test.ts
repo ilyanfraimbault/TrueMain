@@ -5,6 +5,7 @@ import { defineComponent, h, ref } from 'vue'
 import AuditEventList from '~~/app/components/audit/AuditEventList.vue'
 import KnownPlayersHistory from '~~/app/components/known-players/KnownPlayersHistory.vue'
 import { useAuditList } from '~~/app/composables/useAuditList'
+import { frozenSince } from '~~/app/utils/time-windows'
 import AuditPage from '~~/app/pages/audit.vue'
 import { auditChips, auditTarget } from '~~/shared/utils/audit'
 
@@ -143,7 +144,7 @@ describe('useAuditList and the Audit page', () => {
     vi.stubGlobal('useRouter', () => ({ replace }))
     vi.stubGlobal('refDebounced', (source: unknown) => source)
     vi.stubGlobal('ALL', 'all')
-    vi.stubGlobal('sinceToIso', () => '2026-10-25T00:00:00.000Z')
+    vi.stubGlobal('frozenSince', frozenSince)
     vi.stubGlobal('useAuditEvents', (filters: { value: Record<string, unknown> }) => {
       lastFilters = filters
       return { data: ref(response([event()], 120)), pending: ref(false), error: ref(null), refresh: vi.fn() }
@@ -152,7 +153,13 @@ describe('useAuditList and the Audit page', () => {
     vi.stubGlobal('SINCE_ITEMS', [])
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('starts on the linked target and builds the filters the endpoint reads', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-26T00:00:00.000Z'))
     const list = useAuditList()
     expect(list.hasActiveFilters.value).toBe(true)
     expect(lastFilters.value).toMatchObject({ targetType: 'Persona', targetId: 'p1', page: 1, pageSize: 50 })
@@ -173,6 +180,21 @@ describe('useAuditList and the Audit page', () => {
     expect(list.hasActiveFilters.value).toBe(false)
     expect(replace).toHaveBeenCalledWith({ query: {} })
     expect(lastFilters.value).toMatchObject({ action: undefined, targetId: undefined, since: undefined, search: undefined })
+  })
+
+  it('keeps the window it sampled while paging, so a page is not a new window', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-26T00:00:00.000Z'))
+    const list = useAuditList()
+    list.sinceWindow.value = '24h'
+    expect(lastFilters.value.since).toBe('2026-10-25T00:00:00.000Z')
+
+    vi.setSystemTime(new Date('2026-10-26T00:05:00.000Z'))
+    list.page.value = 2
+    expect(lastFilters.value).toMatchObject({ page: 2, since: '2026-10-25T00:00:00.000Z' })
+
+    list.sinceWindow.value = '1h'
+    expect(lastFilters.value.since).toBe('2026-10-25T23:05:00.000Z')
   })
 
   it('renders the trail with its count, the target filter and the pager', async () => {

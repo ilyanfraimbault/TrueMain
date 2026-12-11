@@ -16,6 +16,7 @@ export function useAuditList() {
   const targetType = ref<string>(queryText(route.query.targetType) ?? ALL)
   const targetId = ref<string | undefined>(queryText(route.query.targetId))
   const sinceWindow = ref<SinceWindow>(ALL)
+  const since = frozenSince(sinceWindow)
   const searchInput = ref('')
   const search = refDebounced(searchInput, 300)
   const page = ref(1)
@@ -26,7 +27,7 @@ export function useAuditList() {
     actor: actor.value === ALL ? undefined : actor.value,
     targetType: targetType.value === ALL ? undefined : targetType.value,
     targetId: targetId.value,
-    since: sinceWindow.value === ALL ? undefined : sinceToIso(sinceWindow.value),
+    since: since.value,
     search: search.value.trim() || undefined,
     page: page.value,
     pageSize,

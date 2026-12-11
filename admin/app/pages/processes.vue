@@ -67,6 +67,7 @@ const processName = ref('')
 const status = ref<'all' | ProcessRunStatus>(ALL)
 // Relative window -> ISO `since`. "All" omits the param.
 const sinceWindow = ref<SinceWindow>(ALL)
+const since = frozenSince(sinceWindow)
 
 const statusItems = [
   { label: 'All statuses', value: ALL },
@@ -85,9 +86,7 @@ const pageSize = 50
 const filters = computed(() => ({
   processName: processName.value.trim() || undefined,
   status: status.value === ALL ? undefined : status.value,
-  since: sinceWindow.value === ALL
-    ? undefined
-    : sinceToIso(sinceWindow.value),
+  since: since.value,
   page: page.value,
   pageSize,
 }))
@@ -112,7 +111,7 @@ const { data, pending, error, refresh } = useProcessRuns(filters)
 // `status` is not a rollup filter: the rollup covers the process and the window only.
 const rollupFilters = computed(() => ({
   processName: processName.value.trim() || undefined,
-  since: sinceWindow.value === ALL ? undefined : sinceToIso(sinceWindow.value),
+  since: since.value,
 }))
 const {
   data: rollupData,

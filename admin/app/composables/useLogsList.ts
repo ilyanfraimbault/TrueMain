@@ -30,6 +30,7 @@ export function useLogsList() {
   const category = ref('')
   // Relative window -> ISO `since`. "All" omits the param.
   const sinceWindow = ref<SinceWindow>(ALL)
+  const since = frozenSince(sinceWindow)
   // Raw search input; debounced before it hits the query so typing doesn't fire a
   // request per keystroke.
   const searchInput = ref('')
@@ -61,9 +62,7 @@ export function useLogsList() {
   const filters = computed(() => ({
     level: level.value === ALL ? undefined : level.value,
     category: category.value.trim() || undefined,
-    since: sinceWindow.value === ALL
-      ? undefined
-      : sinceToIso(sinceWindow.value),
+    since: since.value,
     search: search.value.trim() || undefined,
     eventType: eventType.value === ALL ? undefined : eventType.value,
     process: process.value === ALL ? undefined : process.value,
