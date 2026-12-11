@@ -20,15 +20,5 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 export const CHAMPION_STATIC_LIST_KEY = 'champion-static-list'
 
 export function useChampionStaticList() {
-  const nuxtApp = useNuxtApp()
-  const apiFetch = useApiFetch()
-  return useLazyAsyncData<ChampionStaticListItem[]>(
-    CHAMPION_STATIC_LIST_KEY,
-    async (_nuxtApp, { signal }) => {
-      const data = await apiFetch<ChampionStaticListItem[]>('/static/champions', { signal })
-      markStaticFetched(CHAMPION_STATIC_LIST_KEY, nuxtApp)
-      return data
-    },
-    { getCachedData: key => getStaticCachedData(key, nuxtApp) },
-  )
+  return useStaticFetch<ChampionStaticListItem[]>(CHAMPION_STATIC_LIST_KEY, '/static/champions')
 }

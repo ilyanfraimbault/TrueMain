@@ -24,7 +24,7 @@ export function useBuildResolvers(
   return { perk, perkStyle, item }
 }
 
-/** Key prefix of the rune-tree lookup, shared with the prefetch plugin. */
+/** Key prefix of the rune-tree lookup. */
 export const RUNE_TREE_KEY_PREFIX = 'rune-tree'
 
 /** Key segment standing in for a patch that hasn't resolved yet. */
@@ -35,13 +35,12 @@ export const UNRESOLVED_PATCH_KEY_SEGMENT = 'latest'
  * {@link UNRESOLVED_PATCH_KEY_SEGMENT} standing in for a patch nobody has
  * resolved yet.
  *
- * Exported because `plugins/static-prefetch.client.ts` warms these entries
- * before any page mounts, so it has to write the exact key `useStaticFetch`
- * will later read. The two diverged silently once (#1231): the plugin kept
- * writing `rune-tree` after the composable's key gained its `-{patch}` suffix,
- * so the warm-up was dead weight and every page refetched the tree anyway.
- * Building the key in one place is what makes that drift impossible rather
- * than merely unlikely.
+ * Built in one place because the boot prefetch warms these entries before any
+ * page mounts, and has to warm the exact key the pages read. The two diverged
+ * silently once (#1231): the plugin kept writing `rune-tree` after the
+ * composable's key gained its `-{patch}` suffix, so the warm-up was dead weight
+ * and every page refetched the tree anyway. The plugin now calls the
+ * composables themselves.
  */
 export function staticFetchKey(
   keyPrefix: string,
@@ -51,7 +50,7 @@ export function staticFetchKey(
   return `${keyPrefix}-${patch || unresolvedKeySegment}`
 }
 
-interface StaticFetchOptions {
+interface PatchStaticFetchOptions {
   /**
    * Defer the first fetch until the caller triggers `execute` (used by the
    * champion list, which waits for the patch to resolve so it doesn't issue
@@ -79,12 +78,8 @@ interface StaticFetchOptions {
 }
 
 /**
- * Shared factory for the patch-keyed static lookups below. Each fetch is
- * TTL-cached (see static-cache.ts) under a canonical `{prefix}-{patch}` key, so
- * every page that needs the same static payload dedupes against the same Nuxt
- * cache entry across navigations. The key is captured before the network round
- * trip so `markStaticFetched` can't stamp a different key if the patch changes
- * mid-flight.
+ * The patch-keyed static lookups below: `useStaticFetch` under a canonical
+ * `{prefix}-{patch}` key, the patch sent as `?patch=` once it is known.
  *
  * `options.server` decides whether the fetch also runs during SSR. When it
  * does, `useLazyAsyncData` serialises the result into the Nuxt payload and the
@@ -94,33 +89,20 @@ interface StaticFetchOptions {
  * the client's initial hydration always agree on the payload. Subsequent
  * client-side remounts keep deduping through the TTL cache exactly as before.
  */
-function useStaticFetch<T>(
+function usePatchStaticFetch<T>(
   keyPrefix: string,
   endpoint: string,
   patch: MaybeRefOrGetter<string | null | undefined>,
-  options: StaticFetchOptions = {},
+  options: PatchStaticFetchOptions = {},
 ) {
-  const nuxtApp = useNuxtApp()
   const patchRef = computed(() => toValue(patch) || null)
-  const keyRef = computed(() => staticFetchKey(keyPrefix, patchRef.value, options.unresolvedKeySegment))
-  const apiFetch = useApiFetch()
-
-  return useLazyAsyncData<T>(
-    () => keyRef.value,
-    async (_nuxtApp, { signal }) => {
-      const key = keyRef.value
-      const data = await apiFetch<T>(endpoint, {
-        query: patchRef.value ? { patch: patchRef.value } : {},
-        signal,
-      })
-      markStaticFetched(key, nuxtApp)
-      return data
-    },
+  return usePatchStaticFetch<T>(
+    () => staticFetchKey(keyPrefix, patchRef.value, options.unresolvedKeySegment),
+    endpoint,
     {
-      watch: [patchRef],
-      immediate: options.immediate ?? true,
+      query: () => (patchRef.value ? { patch: patchRef.value } : {}),
+      immediate: options.immediate,
       server: options.server ?? false,
-      getCachedData: key => getStaticCachedData(key, nuxtApp),
     },
   )
 }
@@ -135,9 +117,9 @@ function useStaticFetch<T>(
  */
 export function useStaticRuneTree(
   patch: MaybeRefOrGetter<string | null | undefined>,
-  options: StaticFetchOptions = {},
+  options: PatchStaticFetchOptions = {},
 ) {
-  return useStaticFetch<RuneTreeResponse>(RUNE_TREE_KEY_PREFIX, '/static/rune-tree', patch, { server: true, ...options })
+  return usePatchStaticFetch<RuneTreeResponse>(RUNE_TREE_KEY_PREFIX, '/static/rune-tree', patch, { server: true, ...options })
 }
 
 /**
@@ -155,9 +137,9 @@ export function useStaticRuneTree(
  */
 export function useStaticItems(
   patch: MaybeRefOrGetter<string | null | undefined>,
-  options: StaticFetchOptions = {},
+  options: PatchStaticFetchOptions = {},
 ) {
-  return useStaticFetch<Record<number, StaticItemData>>('static-items', '/static/items', patch, options)
+  return usePatchStaticFetch<Record<number, StaticItemData>>('static-items', '/static/items', patch, options)
 }
 
 /**
@@ -169,9 +151,9 @@ export function useStaticItems(
  */
 export function useStaticSummonerSpells(
   patch: MaybeRefOrGetter<string | null | undefined>,
-  options: StaticFetchOptions = {},
+  options: PatchStaticFetchOptions = {},
 ) {
-  return useStaticFetch<Record<number, StaticSummonerSpellData>>('static-summoners', '/static/summoner-spells', patch, { server: true, ...options })
+  return usePatchStaticFetch<Record<number, StaticSummonerSpellData>>('static-summoners', '/static/summoner-spells', patch, { server: true, ...options })
 }
 
 /**
