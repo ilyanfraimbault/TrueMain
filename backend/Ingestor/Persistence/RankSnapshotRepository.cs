@@ -82,13 +82,6 @@ public sealed class RankSnapshotRepository(TrueMainDbContext db) : IRankSnapshot
     public void Update(RankSnapshot snapshot)
         => db.RankSnapshots.Update(snapshot);
 
-    public Task<RankSnapshot?> GetLatestAsync(Guid riotAccountId, CancellationToken ct)
-        => db.RankSnapshots
-            .AsNoTracking()
-            .Where(s => s.RiotAccountId == riotAccountId)
-            .OrderByDescending(s => s.CapturedAtUtc)
-            .FirstOrDefaultAsync(ct);
-
     public async Task<Dictionary<Guid, RankSnapshot>> GetLatestForAccountsAsync(
         IReadOnlyCollection<Guid> riotAccountIds,
         CancellationToken ct)
@@ -133,17 +126,4 @@ public sealed class RankSnapshotRepository(TrueMainDbContext db) : IRankSnapshot
                 group => group.Key,
                 group => group.Select(capture => (capture.CapturedAtUtc, (string?)capture.Tier.ToRiotName())).ToList());
     }
-
-    public Task<List<RankSnapshot>> GetHistoryAsync(
-        Guid riotAccountId,
-        DateTime fromUtc,
-        DateTime toUtc,
-        CancellationToken ct)
-        => db.RankSnapshots
-            .AsNoTracking()
-            .Where(s => s.RiotAccountId == riotAccountId
-                        && s.CapturedAtUtc >= fromUtc
-                        && s.CapturedAtUtc <= toUtc)
-            .OrderBy(s => s.CapturedAtUtc)
-            .ToListAsync(ct);
 }
