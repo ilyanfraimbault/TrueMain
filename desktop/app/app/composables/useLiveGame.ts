@@ -7,7 +7,7 @@ import { shell, shellEvents } from '~/utils/shell'
  * `crates/live-client/src/game.rs`, which keeps Rust's copy of the game and
  * this one equal: every change carries the new value, never a delta.
  */
-export function applyGameChanges(game: GameState, changes: GameChange[]): GameState {
+function applyGameChanges(game: GameState, changes: GameChange[]): GameState {
   const players = game.players.map(player => ({ ...player }))
   let gold = game.gold
   let objectives = game.objectives

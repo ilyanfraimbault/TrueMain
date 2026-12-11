@@ -52,7 +52,7 @@ export const gameItem = (game: GameRecording): LibraryItem => ({
   video: { kind: 'local' },
 })
 
-export const clipItem = (clip: Clip): LibraryItem => ({
+const clipItem = (clip: Clip): LibraryItem => ({
   kind: 'clip',
   id: clip.id,
   gameId: clip.gameId,

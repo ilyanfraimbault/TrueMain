@@ -30,7 +30,7 @@ export function cloneKit(kit: Kit): Kit {
 }
 
 /** The rune page of a build, without its measured figures. */
-export function kitRunesOf(page: KitRunePage): KitRunePage {
+function kitRunesOf(page: KitRunePage): KitRunePage {
   return {
     primaryStyleId: page.primaryStyleId,
     primaryKeystoneId: page.primaryKeystoneId,

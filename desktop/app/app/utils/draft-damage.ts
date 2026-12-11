@@ -50,7 +50,7 @@ export function dominant(team: TeamDamage): { kind: DamageKind, share: number } 
 }
 
 /** How many measured allies a note needs: one ally's damage type is not "your team". */
-export const NOTE_MIN_ALLIES = 2
+const NOTE_MIN_ALLIES = 2
 
 export interface DamageNote {
   /** The damage the pick adds. */
@@ -97,8 +97,8 @@ interface SlotCandidates {
  * branch *and* a quarter more often than usual. Below that the shift is the
  * model's noise, and "21% vs 20%" read as a recommendation is worse than none.
  */
-export const PUSH_MIN_GAIN = 0.05
-export const PUSH_MIN_RATIO = 1.25
+const PUSH_MIN_GAIN = 0.05
+const PUSH_MIN_RATIO = 1.25
 
 /**
  * The situations the draft advice may give as a reason: what the enemy team

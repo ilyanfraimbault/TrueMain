@@ -42,7 +42,7 @@ const POLL_INTERVAL_MS = 15 * 60 * 1000
 // How long the launch check waits for the shell's first state before treating the phase as unknown.
 const STATE_WAIT_MS = 10 * 1000
 // A healthy install restarts the app in about ten seconds.
-export const INSTALL_DEADLINE_MS = 30 * 1000
+const INSTALL_DEADLINE_MS = 30 * 1000
 
 // The downloaded build waiting for a restart. Not reactive state: it is a
 // handle on the shell's side, and the app has a single window for its life.

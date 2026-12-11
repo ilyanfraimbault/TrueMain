@@ -7,7 +7,7 @@ import type { StaticItemData } from '#shared/types/static-data'
 
 export type KitItemGroup = 'legendary' | 'boots' | 'component' | 'starter'
 
-export const KIT_ITEM_GROUPS: { group: KitItemGroup, label: string }[] = [
+const KIT_ITEM_GROUPS: { group: KitItemGroup, label: string }[] = [
   { group: 'legendary', label: 'Legendary' },
   { group: 'boots', label: 'Boots' },
   { group: 'component', label: 'Components' },
