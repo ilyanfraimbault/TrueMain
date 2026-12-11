@@ -225,7 +225,7 @@ describe('the rune import', () => {
 describe('the app state', () => {
   it('follows the shell from mount', async () => {
     ipc.invoke.mockResolvedValue({ connected: true, phase: 'Lobby', riotId: 'A#B', profileIconId: 1, summonerLevel: 30, championPool: [], draft: null })
-    // `useLcuState` is where `insideTauri` lives: it reads the shell's own marker.
+    // The shell's own marker (`insideTauri`, `utils/shell.ts`).
     Object.assign(window, { __TAURI_INTERNALS__: {} })
     const { useLcuState } = await import('~/composables/useLcuState')
     const lcu = useLcuState()

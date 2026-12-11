@@ -1,4 +1,5 @@
 import type { ChampionResponse } from '#shared/contract/api'
+import { fetchErrorStatus } from '#common/utils/errors'
 import { useKeyedRead } from '~/composables/useKeyedRead'
 
 /** A true main's builds on one champion: `undefined` while unasked, `null` when they have none to show. */
@@ -18,8 +19,7 @@ export function useTruemainBuild() {
 
   const keyOf = (nameTag: string, championId: number, position: string) => `${nameTag}:${championId}:${position}`
 
-  const notFound = (cause: unknown) =>
-    (cause as { statusCode?: number } | null)?.statusCode === 404 || /answered 404 /.test(String(cause))
+  const notFound = (cause: unknown) => fetchErrorStatus(cause) === 404
 
   async function ask(nameTag: string, championId: number, position: string | null) {
     return await apiGet<ChampionResponse>(`/truemains/${encodeURIComponent(nameTag)}/champions/${championId}`, { position })

@@ -45,7 +45,6 @@ export function useNextItem(game: Ref<GameState | null>) {
 
   let generation = 0
   let settle: ReturnType<typeof setTimeout> | undefined
-  let controller: AbortController | undefined
 
   async function ask() {
     const current = game.value
@@ -55,11 +54,9 @@ export function useNextItem(game: Ref<GameState | null>) {
       return
     }
     const mine = ++generation
-    controller?.abort()
-    controller = new AbortController()
     pending.value = true
     try {
-      const response = await apiPost<NextItemResponse>(`/champions/${request.championId}/next-item`, request.body, {}, { signal: controller.signal, background: true })
+      const response = await apiPost<NextItemResponse>(`/champions/${request.championId}/next-item`, request.body, {}, { background: true })
       if (mine !== generation) return
       answer.value = response
       failed.value = false
@@ -85,7 +82,7 @@ export function useNextItem(game: Ref<GameState | null>) {
 
   onScopeDispose(() => {
     clearTimeout(settle)
-    controller?.abort()
+    generation++
   })
 
   return { answer, pending, failed, order }

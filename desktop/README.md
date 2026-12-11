@@ -30,7 +30,7 @@ Tracking issue: **#1671**.
   (`POST /champions/{id}/composition-build`), fed every locked pick of both teams
   on its lane, next to the champion's lane builds and its best true mains. It
   re-asks on every lock, and a lock landing while a request is out aborts that
-  request (in Rust, and through the fetch signal in a browser) rather than
+  request (in Rust; in a browser its answer is dropped) rather than
   queueing behind it. A matchup never recorded falls back to the lane's
   standard build, labelled as such.
 - **Reads any champion's build**: clicking a pick shows that champion's build
