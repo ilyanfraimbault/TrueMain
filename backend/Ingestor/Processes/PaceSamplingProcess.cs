@@ -73,7 +73,7 @@ public sealed class PaceSamplingProcess(
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var options = paceSamplingOptions.Value;
-        var platforms = PlatformNormalizer.Normalize(options.Platforms);
+        var platforms = PlatformNormalizer.Resolve(options.Platforms);
         var tiers = options.TierScope
             .Where(tier => !string.IsNullOrWhiteSpace(tier))
             .Select(tier => tier.Trim().ToUpperInvariant())
@@ -105,8 +105,7 @@ public sealed class PaceSamplingProcess(
             nowUtc - options.MatchLookback - TimeSpan.FromDays(1), ct);
 
         var slots = platforms
-            .Where(platform => PlatformId.TryParse(platform, out _))
-            .SelectMany(platform => tiers.Select(tier => (Platform: PlatformId.Parse(platform), Tier: tier)))
+            .SelectMany(platform => tiers.Select(tier => (Platform: platform, Tier: tier)))
             .OrderBy(_ => Random.Shared.Next())
             .ToList();
 
