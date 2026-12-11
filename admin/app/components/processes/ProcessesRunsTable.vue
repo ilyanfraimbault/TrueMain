@@ -14,9 +14,7 @@ defineProps<{
   runs: ProcessRunReadModel[]
   total: number
   pending: boolean
-  /** The page the server actually served (its clamp wins over the model). */
-  serverPage: number
-  serverPageSize: number
+  pageSize: number
   hasActiveFilters: boolean
   /** True when no time window is selected. */
   allTime: boolean
@@ -198,23 +196,5 @@ const tableMeta = {
     </UTable>
   </UCard>
 
-  <!-- Server-side pagination: total/page/pageSize come from the response. -->
-  <div
-    v-if="total > serverPageSize"
-    class="flex items-center justify-between gap-2 mt-4"
-  >
-    <p class="text-xs text-muted tabular-nums">
-      Page {{ serverPage.toLocaleString('en-US') }} of
-      {{ Math.max(1, Math.ceil(total / serverPageSize)).toLocaleString('en-US') }}
-    </p>
-    <UPagination
-      v-model:page="page"
-      :total="total"
-      :items-per-page="serverPageSize"
-      :sibling-count="1"
-      active-color="primary"
-      variant="subtle"
-      :disabled="pending"
-    />
-  </div>
+  <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="mt-4" />
 </template>

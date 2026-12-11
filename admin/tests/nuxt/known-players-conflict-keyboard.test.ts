@@ -1,12 +1,33 @@
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import KnownPlayersConflictActions from '~~/app/components/known-players/KnownPlayersConflictActions.vue'
-import KnownPlayersConflictCompare from '~~/app/components/known-players/KnownPlayersConflictCompare.vue'
-import KnownPlayersConflictList from '~~/app/components/known-players/KnownPlayersConflictList.vue'
-import KnownPlayersConflicts from '~~/app/components/known-players/KnownPlayersConflicts.vue'
-import KnownPlayersShortcutsHelp from '~~/app/components/known-players/KnownPlayersShortcutsHelp.vue'
-import { conflict, persona } from './fixtures'
+import KnownPlayersConflictActions from '~/components/known-players/KnownPlayersConflictActions.vue'
+import KnownPlayersConflictCompare from '~/components/known-players/KnownPlayersConflictCompare.vue'
+import KnownPlayersConflictList from '~/components/known-players/KnownPlayersConflictList.vue'
+import KnownPlayersConflicts from '~/components/known-players/KnownPlayersConflicts.vue'
+import KnownPlayersShortcutsHelp from '~/components/known-players/KnownPlayersShortcutsHelp.vue'
+import { conflict, persona } from '../known-players/fixtures'
+
+// The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
+// import no test stands in for keeps its real implementation.
+const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>())
+function stubImport(name: string, value: unknown) {
+  stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
+}
+mockNuxtImport('getPersonaConflict', original => (...args: never[]) => (stubbed.get('getPersonaConflict') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('resolvePersonaConflict', original => (...args: never[]) => (stubbed.get('resolvePersonaConflict') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useRouter', original => (...args: never[]) => (stubbed.get('useRouter') ?? original as (...args: never[]) => unknown)(...args))
+// The retired read helpers, reached through the one ops client by their path.
+const OPS_READS: Record<string, string> = { '/personas/conflicts': 'usePersonaConflicts' }
+const idle = () => ({ data: ref(null), pending: ref(false), refreshing: ref(false), error: ref(null), refresh: () => {} })
+mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_READS[path] ?? '') ?? idle)(query))
+afterEach(() => {
+  stubbed.clear()
+})
 
 // The real `defineShortcuts` listens on window; the Nuxt UI components are stand-ins.
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
@@ -50,19 +71,18 @@ function setup() {
     data.value = { ...data.value, conflicts: data.value.conflicts.filter(c => c.id !== id) }
     return Promise.resolve({ id, resolution: 'Kept', holderSlug: 'peng', mergedSlug: null, alsoResolved: 0 })
   })
-  vi.stubGlobal('usePersonaConflicts', () => ({ data, pending: ref(false), error: ref(null), refresh: vi.fn() }))
-  vi.stubGlobal('getPersonaConflict', getPersonaConflict)
-  vi.stubGlobal('resolvePersonaConflict', resolvePersonaConflict)
-  vi.stubGlobal('useActionToast', () => ({ success: vi.fn(), warning: vi.fn(), failure: vi.fn() }))
-  vi.stubGlobal('useRoute', () => ({ query: { status: 'open' } }))
-  vi.stubGlobal('useRouter', () => ({ replace: vi.fn() }))
-  vi.stubGlobal('refDebounced', (source: unknown) => source)
-  vi.stubGlobal('ALL', 'all')
+  stubImport('usePersonaConflicts', () => ({ data, pending: ref(false), error: ref(null), refresh: vi.fn() }))
+  stubImport('getPersonaConflict', getPersonaConflict)
+  stubImport('resolvePersonaConflict', resolvePersonaConflict)
+  stubImport('useActionToast', () => ({ success: vi.fn(), warning: vi.fn(), failure: vi.fn() }))
+  stubImport('useRoute', () => ({ query: { status: 'open' } }))
+  stubImport('useRouter', () => ({ replace: vi.fn() }))
+  stubImport('refDebounced', (source: unknown) => source)
 
   const wrapper = mount(KnownPlayersConflicts, {
     attachTo: document.body,
     props: { status: 'Open' },
-    global: { components: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare, KnownPlayersShortcutsHelp } },
+    global: { stubs: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare, KnownPlayersShortcutsHelp } },
   })
   return { wrapper, getPersonaConflict, resolvePersonaConflict }
 }

@@ -1,16 +1,38 @@
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { PersonaHomonymGroupReadModel } from '#site-shared/contract/api'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import KnownPlayersConflictActions from '~~/app/components/known-players/KnownPlayersConflictActions.vue'
-import KnownPlayersConflictList from '~~/app/components/known-players/KnownPlayersConflictList.vue'
-import KnownPlayersConflicts from '~~/app/components/known-players/KnownPlayersConflicts.vue'
-import KnownPlayersHomonymGroup from '~~/app/components/known-players/KnownPlayersHomonymGroup.vue'
-import KnownPlayersHomonymRow from '~~/app/components/known-players/KnownPlayersHomonymRow.vue'
-import KnownPlayersHomonyms from '~~/app/components/known-players/KnownPlayersHomonyms.vue'
-import KnownPlayersConflictCompare from '~~/app/components/known-players/KnownPlayersConflictCompare.vue'
+import KnownPlayersConflictActions from '~/components/known-players/KnownPlayersConflictActions.vue'
+import KnownPlayersConflictList from '~/components/known-players/KnownPlayersConflictList.vue'
+import KnownPlayersConflicts from '~/components/known-players/KnownPlayersConflicts.vue'
+import KnownPlayersHomonymGroup from '~/components/known-players/KnownPlayersHomonymGroup.vue'
+import KnownPlayersHomonymRow from '~/components/known-players/KnownPlayersHomonymRow.vue'
+import KnownPlayersHomonyms from '~/components/known-players/KnownPlayersHomonyms.vue'
+import KnownPlayersConflictCompare from '~/components/known-players/KnownPlayersConflictCompare.vue'
 import { autoMergedMessage, linkHandle, linkKey, markedDistinct, markedMessage, mergedMessage } from '~~/shared/utils/persona-homonyms'
-import { conflict, persona } from './fixtures'
+import { conflict, persona } from '../known-players/fixtures'
+
+// The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
+// import no test stands in for keeps its real implementation.
+const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>())
+function stubImport(name: string, value: unknown) {
+  stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
+}
+mockNuxtImport('autoMergePersonaConflicts', original => (...args: never[]) => (stubbed.get('autoMergePersonaConflicts') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('markPersonaHomonymsDistinct', original => (...args: never[]) => (stubbed.get('markPersonaHomonymsDistinct') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('mergePersonaHomonyms', original => (...args: never[]) => (stubbed.get('mergePersonaHomonyms') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useRouter', original => (...args: never[]) => (stubbed.get('useRouter') ?? original as (...args: never[]) => unknown)(...args))
+// The retired read helpers, reached through the one ops client by their path.
+const OPS_READS: Record<string, string> = { '/personas/conflicts': 'usePersonaConflicts', '/personas/homonyms': 'usePersonaHomonyms' }
+const idle = () => ({ data: ref(null), pending: ref(false), refreshing: ref(false), error: ref(null), refresh: () => {} })
+mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_READS[path] ?? '') ?? idle)(query))
+afterEach(() => {
+  stubbed.clear()
+})
 
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
   props: ['label', 'title', 'description'],
@@ -46,9 +68,6 @@ function group(over: Partial<PersonaHomonymGroupReadModel> = {}): PersonaHomonym
   }
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 describe('persona-homonyms utils', () => {
   it('words the automatic merge', () => {
@@ -94,7 +113,7 @@ describe('persona-homonyms utils', () => {
 describe('KnownPlayersHomonymGroup', () => {
   const mountGroup = (props: { group: PersonaHomonymGroupReadModel, busy?: boolean }) => mount(KnownPlayersHomonymGroup, {
     props: { busy: false, ...props },
-    global: { components: { ...ui, KnownPlayersHomonymRow } },
+    global: { stubs: { ...ui, KnownPlayersHomonymRow } },
   })
 
   it('keeps the oldest by default and merges the others after a confirmation', async () => {
@@ -156,22 +175,22 @@ describe('KnownPlayersHomonyms', () => {
   function stubQueue(data: unknown) {
     const refresh = vi.fn()
     const toast = { success: vi.fn(), warning: vi.fn(), failure: vi.fn() }
-    vi.stubGlobal('usePersonaHomonyms', () => ({ data: ref(data), pending: ref(false), error: ref(null), refresh }))
-    vi.stubGlobal('useActionToast', () => toast)
-    vi.stubGlobal('refDebounced', (source: unknown) => source)
+    stubImport('usePersonaHomonyms', () => ({ data: ref(data), pending: ref(false), error: ref(null), refresh }))
+    stubImport('useActionToast', () => toast)
+    stubImport('refDebounced', (source: unknown) => source)
     return { refresh, toast }
   }
 
   const mountQueue = () => mount(KnownPlayersHomonyms, {
-    global: { components: { ...ui, KnownPlayersHomonymGroup, KnownPlayersHomonymRow } },
+    global: { stubs: { ...ui, KnownPlayersHomonymGroup, KnownPlayersHomonymRow } },
   })
 
   it('merges a group and marks one as different people', async () => {
     const { refresh, toast } = stubQueue({ groups: [group()], total: 1, page: 1, pageSize: 10 })
     const merge = vi.fn().mockResolvedValue({ keptSlug: 'rain', mergedSlugs: ['rain-dpm'], alsoResolved: 0 })
     const mark = vi.fn().mockResolvedValue({ marked: 3 })
-    vi.stubGlobal('mergePersonaHomonyms', merge)
-    vi.stubGlobal('markPersonaHomonymsDistinct', mark)
+    stubImport('mergePersonaHomonyms', merge)
+    stubImport('markPersonaHomonymsDistinct', mark)
 
     const wrapper = mountQueue()
     expect(wrapper.text()).toContain('1 name')
@@ -190,7 +209,7 @@ describe('KnownPlayersHomonyms', () => {
 
   it('reports a refused action and an empty queue', async () => {
     const { toast } = stubQueue({ groups: [group()], total: 1, page: 1, pageSize: 10 })
-    vi.stubGlobal('mergePersonaHomonyms', vi.fn().mockRejectedValue({ data: { detail: 'A known player was merged meanwhile.' } }))
+    stubImport('mergePersonaHomonyms', vi.fn().mockRejectedValue({ data: { detail: 'A known player was merged meanwhile.' } }))
     const wrapper = mountQueue()
     wrapper.findComponent(KnownPlayersHomonymGroup).vm.$emit('merge', { keepId: 'p1', mergeIds: ['p2'] })
     await flushPromises()
@@ -206,22 +225,21 @@ describe('KnownPlayersConflicts auto-merge', () => {
     const refresh = vi.fn()
     const toast = { success: vi.fn(), warning: vi.fn(), failure: vi.fn() }
     const autoMerge = vi.fn().mockResolvedValue({ merged: 2, alsoResolved: 0, skipped: 0 })
-    vi.stubGlobal('usePersonaConflicts', () => ({
+    stubImport('usePersonaConflicts', () => ({
       data: ref({ conflicts: [conflict()], total: 1, page: 1, pageSize: 25, open: 1, resolved: 0 }),
       pending: ref(false),
       error: ref(null),
       refresh,
     }))
-    vi.stubGlobal('autoMergePersonaConflicts', autoMerge)
-    vi.stubGlobal('useActionToast', () => toast)
-    vi.stubGlobal('useRoute', () => ({ query: {} }))
-    vi.stubGlobal('useRouter', () => ({ replace: vi.fn() }))
-    vi.stubGlobal('refDebounced', (source: unknown) => source)
-    vi.stubGlobal('ALL', 'all')
+    stubImport('autoMergePersonaConflicts', autoMerge)
+    stubImport('useActionToast', () => toast)
+    stubImport('useRoute', () => ({ query: {} }))
+    stubImport('useRouter', () => ({ replace: vi.fn() }))
+    stubImport('refDebounced', (source: unknown) => source)
 
     const wrapper = mount(KnownPlayersConflicts, {
       props: { status: 'Open' },
-      global: { components: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare } },
+      global: { stubs: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare } },
     })
     await wrapper.get('[data-action="auto-merge"]').trigger('click')
     await flushPromises()

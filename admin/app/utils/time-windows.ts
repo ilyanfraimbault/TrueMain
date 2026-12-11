@@ -1,5 +1,5 @@
-import type { Ref } from 'vue'
-import { ref, watch } from 'vue'
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import { ref, toValue, watch } from 'vue'
 import { ALL } from './filters'
 
 // Relative time-window filtering shared by the logs/processes/crashes panels:
@@ -42,9 +42,9 @@ export function sinceToIso(windowKey: TimeWindowKey): string {
  * every recompute, so each page click slid the window forward and became a new
  * ops-cache key.
  */
-export function frozenSince(window: Ref<SinceWindow>): Readonly<Ref<string | undefined>> {
+export function frozenSince(window: MaybeRefOrGetter<SinceWindow>): Readonly<Ref<string | undefined>> {
   const since = ref<string | undefined>()
-  watch(window, (value) => {
+  watch(() => toValue(window), (value) => {
     since.value = value === ALL ? undefined : sinceToIso(value)
   }, { immediate: true, flush: 'sync' })
   return since

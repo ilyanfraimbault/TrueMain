@@ -27,23 +27,14 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: [matchId: string] }>()
 
-// This card's own page; reset to 1 whenever the shared filters change so a
-// narrower filter can't strand the card on a now-out-of-range page.
-const page = ref(1)
-watch(
-  () => props.baseFilters,
-  () => { page.value = 1 },
-  { deep: true },
-)
-
-const filters = computed<OpsQueryOf<'/data-quality/incomplete-matches'>>(() => ({
-  ...props.baseFilters,
-  issue: props.issueType,
-  page: page.value,
+// This card's own page, back to 1 whenever the shared filters change so a narrower
+// filter can't strand the card on a now-out-of-range page.
+const { page, data, pending } = usePagedList({
+  defaults: {},
   pageSize: props.pageSize,
-}))
-
-const { data, pending } = useIncompleteMatches(filters)
+  external: () => ({ ...props.baseFilters, issue: props.issueType }),
+  fetch: query => useOps('/data-quality/incomplete-matches', query),
+})
 
 // The single-issue response carries exactly this group (or none, if a filter
 // pushed the count to zero between the overview fetch and this one).
@@ -133,16 +124,6 @@ const columns: TableColumn<FlaggedMatchReadModel>[] = [
 
     <!-- Independent paginator: only shown when this group spans >1 page, so a
          group that fits on one page never offers an empty second page. -->
-    <div v-if="liveCount > pageSize" class="flex items-center justify-end pt-3">
-      <UPagination
-        v-model:page="page"
-        :total="liveCount"
-        :items-per-page="pageSize"
-        :sibling-count="1"
-        active-color="primary"
-        variant="subtle"
-        :disabled="pending"
-      />
-    </div>
+    <ServerPagination v-model:page="page" :total="liveCount" :page-size="pageSize" :pending="pending" class="pt-3" />
   </div>
 </template>

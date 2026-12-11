@@ -1,8 +1,6 @@
 <script setup lang="ts">
 // Logs panel — server-paginated application logs from `GET /api/ops/logs`.
-// The filters, the fetch and the row selection live in `useLogsList`; the
-// endpoint paginates, so UPagination is driven off the response's
-// `total`/`page`/`pageSize`. Each row's full detail + exception stack is
+// The filters, the fetch and the row selection live in `useLogsList`. Each row's full detail + exception stack is
 // inspectable in a slide-over; rows are checkbox-selectable and the selection
 // can be copied as JSON (#722, `LogsTable`).
 import type { LogEntryReadModel } from '#site-shared/contract/api'
@@ -31,14 +29,9 @@ watch(() => route.query.view, (v) => {
 })
 
 const {
-  level,
-  eventType,
-  process,
-  exceptionsOnly,
-  category,
-  sinceWindow,
-  searchInput,
+  filters,
   page,
+  pageSize,
   levelItems,
   eventItems,
   processItems,
@@ -50,8 +43,6 @@ const {
   refresh,
   entries,
   total,
-  serverPage,
-  serverPageSize,
   rowSelection,
   selectedEntries,
   selectionJson,
@@ -110,7 +101,7 @@ function openDetail(entry: LogEntryReadModel) {
         <template #default>
           <div class="flex flex-wrap items-center gap-2 w-full">
             <USelect
-              v-model="level"
+              v-model="filters.level"
               aria-label="Level"
               :items="levelItems"
               icon="i-lucide-bar-chart-3"
@@ -118,7 +109,7 @@ function openDetail(entry: LogEntryReadModel) {
               class="w-40"
             />
             <USelect
-              v-model="eventType"
+              v-model="filters.eventType"
               aria-label="Event"
               :items="eventItems"
               icon="i-lucide-zap"
@@ -126,7 +117,7 @@ function openDetail(entry: LogEntryReadModel) {
               class="w-52"
             />
             <USelect
-              v-model="process"
+              v-model="filters.process"
               aria-label="Process"
               :items="processItems"
               icon="i-lucide-server"
@@ -134,7 +125,7 @@ function openDetail(entry: LogEntryReadModel) {
               class="w-40"
             />
             <USelect
-              v-model="sinceWindow"
+              v-model="filters.since"
               aria-label="Since"
               :items="SINCE_ITEMS"
               icon="i-lucide-clock"
@@ -142,21 +133,21 @@ function openDetail(entry: LogEntryReadModel) {
               class="w-44"
             />
             <UInput
-              v-model="category"
+              v-model="filters.category"
               aria-label="Category"
               icon="i-lucide-folder"
               placeholder="Category…"
               class="w-56"
             />
             <UInput
-              v-model="searchInput"
+              v-model="filters.search"
               aria-label="Search message"
               icon="i-lucide-search"
               placeholder="Search message…"
               class="w-64"
             />
             <USwitch
-              v-model="exceptionsOnly"
+              v-model="filters.hasException"
               label="Exceptions only"
               size="sm"
             />
@@ -184,8 +175,8 @@ function openDetail(entry: LogEntryReadModel) {
         />
 
         <!-- Hint: level is a minimum threshold, not an exact match. -->
-        <p v-if="level !== ALL" class="text-xs text-dimmed">
-          Showing <span class="font-medium">{{ level }}</span> and above.
+        <p v-if="filters.level !== ALL" class="text-xs text-dimmed">
+          Showing <span class="font-medium">{{ filters.level }}</span> and above.
         </p>
 
         <LogsTable
@@ -193,32 +184,14 @@ function openDetail(entry: LogEntryReadModel) {
           :entries="entries"
           :pending="pending"
           :total="total"
-          :level="level"
+          :level="filters.level"
           :selected-count="selectedEntries.length"
           :selection-json="selectionJson"
           @select="openDetail"
           @show-all-levels="showAllLevels"
         />
 
-        <!-- Server-side pagination: total/page/pageSize come from the response. -->
-        <div
-          v-if="total > serverPageSize"
-          class="flex items-center justify-between gap-2"
-        >
-          <p class="text-xs text-muted tabular-nums">
-            Page {{ serverPage.toLocaleString('en-US') }} of
-            {{ Math.max(1, Math.ceil(total / serverPageSize)).toLocaleString('en-US') }}
-          </p>
-          <UPagination
-            v-model:page="page"
-            :total="total"
-            :items-per-page="serverPageSize"
-            :sibling-count="1"
-            active-color="primary"
-            variant="subtle"
-            :disabled="pending"
-          />
-        </div>
+        <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" />
 
         <!-- Entry detail slide-over -->
         <USlideover

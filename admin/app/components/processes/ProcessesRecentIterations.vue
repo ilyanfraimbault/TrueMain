@@ -19,8 +19,6 @@ defineProps<{
   error: unknown
   total: number
   pageSize: number
-  /** The page the server actually served (its clamp wins over the model). */
-  serverPage: number
 }>()
 
 const page = defineModel<number>('page', { required: true })
@@ -104,24 +102,6 @@ function setExpanded(id: string, value: boolean) {
       />
     </div>
 
-    <!-- Iteration pagination -->
-    <div
-      v-if="total > pageSize"
-      class="flex items-center justify-between gap-2 mt-4"
-    >
-      <p class="text-xs text-muted tabular-nums">
-        Page {{ serverPage.toLocaleString('en-US') }} of
-        {{ Math.max(1, Math.ceil(total / pageSize)).toLocaleString('en-US') }}
-      </p>
-      <UPagination
-        v-model:page="page"
-        :total="total"
-        :items-per-page="pageSize"
-        :sibling-count="1"
-        active-color="primary"
-        variant="subtle"
-        :disabled="pending"
-      />
-    </div>
+    <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="mt-4" />
   </div>
 </template>

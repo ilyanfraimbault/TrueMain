@@ -21,16 +21,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{ total: [count: number] }>()
 
-const page = ref(1)
-const pageSize = 25
-watch(() => props.search, () => {
-  page.value = 1
+const { page, pageSize, data, pending, error, refresh, total } = usePagedList({
+  defaults: {},
+  pageSize: 25,
+  external: () => ({ search: props.search }),
+  fetch: query => useOps('/personas/channel-conflicts', query),
 })
-
-const filters = computed(() => ({ search: props.search || undefined, page: page.value, pageSize }))
-const { data, pending, error, refresh } = usePersonaChannelConflicts(filters)
 const conflicts = computed(() => data.value?.conflicts ?? [])
-const total = computed(() => data.value?.total ?? 0)
 watch(total, count => emit('total', count), { immediate: true })
 watch(() => props.stamp, () => refresh())
 
@@ -150,9 +147,7 @@ function distinct() {
         </p>
       </div>
 
-      <div v-if="total > pageSize" class="flex justify-end border-t border-default px-4 py-3">
-        <UPagination v-model:page="page" :total="total" :items-per-page="pageSize" :sibling-count="1" active-color="primary" variant="subtle" :disabled="pending" show-edges />
-      </div>
+      <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="border-t border-default px-4 py-3" />
     </UCard>
 
     <USlideover

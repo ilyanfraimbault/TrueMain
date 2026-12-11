@@ -1,5 +1,3 @@
-import type { OpsQueryOf } from './useOps'
-
 /**
  * The Audit page's filters and the paged `GET /api/ops/audit-events` they drive
  * (#2288). `?targetType=&targetId=` narrows it to one entity — a link from
@@ -10,33 +8,20 @@ export function useAuditList() {
   const router = useRouter()
   const queryText = (raw: unknown) => (typeof raw === 'string' && raw.trim() ? raw.trim() : undefined)
 
-  const action = ref<string>(ALL)
-  const actor = ref<string>(ALL)
-  const targetType = ref<string>(queryText(route.query.targetType) ?? ALL)
-  const targetId = ref<string | undefined>(queryText(route.query.targetId))
-  const sinceWindow = ref<SinceWindow>(ALL)
-  const since = frozenSince(sinceWindow)
-  const searchInput = ref('')
-  const search = refDebounced(searchInput, 300)
-  const page = ref(1)
-  const pageSize = 50
-
-  const filters = computed<OpsQueryOf<'/audit-events'>>(() => ({
-    action: action.value === ALL ? undefined : action.value,
-    actor: actor.value === ALL ? undefined : actor.value,
-    targetType: targetType.value === ALL ? undefined : targetType.value,
-    targetId: targetId.value,
-    since: since.value,
-    search: search.value.trim() || undefined,
-    page: page.value,
-    pageSize,
-  }))
-
-  watch([action, actor, targetType, targetId, sinceWindow, search], () => {
-    page.value = 1
+  const list = usePagedList({
+    defaults: {
+      action: ALL as string,
+      actor: ALL as string,
+      targetType: ALL as string,
+      targetId: undefined as string | undefined,
+      since: ALL as SinceWindow,
+      search: '',
+    },
+    initial: { targetType: queryText(route.query.targetType) ?? ALL, targetId: queryText(route.query.targetId) },
+    pageSize: 50,
+    fetch: query => useOps('/audit-events', query),
   })
-
-  const { data, pending, refreshing, error, refresh } = useAuditEvents(filters)
+  const { data, filters } = list
 
   const all = (label: string) => ({ label, value: ALL })
   const actionItems = computed(() => [
@@ -49,46 +34,24 @@ export function useAuditList() {
     ...(data.value?.targetTypes ?? []).map(t => ({ label: t, value: t })),
   ])
 
-  const hasActiveFilters = computed(() => Boolean(
-    action.value !== ALL || actor.value !== ALL || targetType.value !== ALL || targetId.value
-    || sinceWindow.value !== ALL || searchInput.value.trim(),
-  ))
-
   function clearTarget() {
-    targetId.value = undefined
+    filters.targetId = undefined
     const { targetId: _id, targetType: _type, ...rest } = route.query
     router.replace({ query: rest })
   }
 
   function resetFilters() {
-    action.value = ALL
-    actor.value = ALL
-    targetType.value = ALL
-    sinceWindow.value = ALL
-    searchInput.value = ''
+    list.resetFilters()
     clearTarget()
   }
 
   return {
-    action,
-    actor,
-    targetType,
-    targetId,
-    sinceWindow,
-    searchInput,
-    page,
+    ...list,
     actionItems,
     actorItems,
     targetTypeItems,
-    hasActiveFilters,
     clearTarget,
     resetFilters,
-    pending,
-    refreshing,
-    error,
-    refresh,
     entries: computed(() => data.value?.entries ?? []),
-    total: computed(() => data.value?.total ?? 0),
-    serverPageSize: computed(() => data.value?.pageSize ?? pageSize),
   }
 }

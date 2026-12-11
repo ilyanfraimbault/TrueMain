@@ -1,16 +1,42 @@
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import KnownPlayersAccountsPanel from '~~/app/components/known-players/KnownPlayersAccountsPanel.vue'
-import KnownPlayersCreate from '~~/app/components/known-players/KnownPlayersCreate.vue'
-import KnownPlayersDecisions from '~~/app/components/known-players/KnownPlayersDecisions.vue'
-import KnownPlayersDirectory from '~~/app/components/known-players/KnownPlayersDirectory.vue'
-import KnownPlayersEditor from '~~/app/components/known-players/KnownPlayersEditor.vue'
-import KnownPlayersLinksPanel from '~~/app/components/known-players/KnownPlayersLinksPanel.vue'
-import KnownPlayersList from '~~/app/components/known-players/KnownPlayersList.vue'
-import KnownPlayersRemoval from '~~/app/components/known-players/KnownPlayersRemoval.vue'
-import { useQueryValue } from '~~/app/composables/useQueryValue'
-import { detail, row } from './known-players-edit-fixtures'
+import KnownPlayersAccountsPanel from '~/components/known-players/KnownPlayersAccountsPanel.vue'
+import KnownPlayersCreate from '~/components/known-players/KnownPlayersCreate.vue'
+import KnownPlayersDecisions from '~/components/known-players/KnownPlayersDecisions.vue'
+import KnownPlayersDirectory from '~/components/known-players/KnownPlayersDirectory.vue'
+import KnownPlayersEditor from '~/components/known-players/KnownPlayersEditor.vue'
+import KnownPlayersLinksPanel from '~/components/known-players/KnownPlayersLinksPanel.vue'
+import KnownPlayersList from '~/components/known-players/KnownPlayersList.vue'
+import KnownPlayersRemoval from '~/components/known-players/KnownPlayersRemoval.vue'
+import { detail, row } from '../known-players/known-players-edit-fixtures'
+
+// The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
+// import no test stands in for keeps its real implementation.
+const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>())
+function stubImport(name: string, value: unknown) {
+  stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
+}
+mockNuxtImport('addPersonaAccount', original => (...args: never[]) => (stubbed.get('addPersonaAccount') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('addPersonaLink', original => (...args: never[]) => (stubbed.get('addPersonaLink') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('createPersona', original => (...args: never[]) => (stubbed.get('createPersona') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('getPersona', original => (...args: never[]) => (stubbed.get('getPersona') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('removePersona', original => (...args: never[]) => (stubbed.get('removePersona') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('removePersonaLink', original => (...args: never[]) => (stubbed.get('removePersonaLink') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('renamePersona', original => (...args: never[]) => (stubbed.get('renamePersona') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('unlinkPersonaAccount', original => (...args: never[]) => (stubbed.get('unlinkPersonaAccount') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useRouter', original => (...args: never[]) => (stubbed.get('useRouter') ?? original as (...args: never[]) => unknown)(...args))
+// The retired read helpers, reached through the one ops client by their path.
+const OPS_READS: Record<string, string> = { '/personas': 'usePersonas' }
+const idle = () => ({ data: ref(null), pending: ref(false), refreshing: ref(false), error: ref(null), refresh: () => {} })
+mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_READS[path] ?? '') ?? idle)(query))
+afterEach(() => {
+  stubbed.clear()
+})
 
 // Nuxt UI is auto-imported in the app; here stand-ins render the props a test reads.
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
@@ -77,7 +103,7 @@ const ui = {
   UFormField,
 }
 
-const global = { components: ui }
+const global = { stubs: ui }
 const button = (wrapper: ReturnType<typeof mount>, selector: string) => wrapper.find(`button${selector}`)
 
 describe('KnownPlayersList', () => {
@@ -236,15 +262,12 @@ const api = {
 beforeEach(() => {
   for (const [name, fn] of Object.entries(api)) {
     fn.mockReset()
-    vi.stubGlobal(name, fn)
+    stubImport(name, fn)
   }
   Object.values(toast).forEach(fn => fn.mockReset())
-  vi.stubGlobal('useActionToast', () => toast)
+  stubImport('useActionToast', () => toast)
 })
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 const editorGlobal = {
   components: { ...ui, KnownPlayersAccountsPanel, KnownPlayersLinksPanel, KnownPlayersDecisions, KnownPlayersRemoval },
@@ -423,16 +446,14 @@ describe('KnownPlayersDirectory', () => {
       error: ref(null),
       refresh,
     }))
-    vi.stubGlobal('usePersonas', usePersonas)
-    vi.stubGlobal('useRoute', () => ({ get query() { return query.value } }))
-    vi.stubGlobal('useRouter', () => ({ replace }))
-    vi.stubGlobal('refDebounced', (source: unknown) => source)
-    vi.stubGlobal('useQueryValue', useQueryValue)
-    vi.stubGlobal('ALL', 'all')
+    stubImport('usePersonas', usePersonas)
+    stubImport('useRoute', () => ({ get query() { return query.value } }))
+    stubImport('useRouter', () => ({ replace }))
+    stubImport('refDebounced', (source: unknown) => source)
     api.getPersona.mockResolvedValue(detail())
 
     const wrapper = mount(KnownPlayersDirectory, {
-      global: { components: { ...editorGlobal.components, KnownPlayersList, KnownPlayersEditor, KnownPlayersCreate } },
+      global: { stubs: { ...editorGlobal.components, KnownPlayersList, KnownPlayersEditor, KnownPlayersCreate } },
     })
     await flushPromises()
     expect(wrapper.text()).toContain('30 players')

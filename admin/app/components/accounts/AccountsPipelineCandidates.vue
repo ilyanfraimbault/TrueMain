@@ -21,51 +21,27 @@ const candidateStatusItems = [
   ...CANDIDATE_STATUSES.map(status => ({ label: status, value: status })),
 ]
 
-const candidateStatus = ref<'all' | MainCandidateStatus>(ALL)
-const candidateRegion = ref<string>(ALL)
-const candidateSearch = ref('')
-// Debounce the search so we don't fire a request per keystroke.
-const candidateSearchDebounced = refDebounced(candidateSearch, 300)
-const candidatePage = ref(1)
-const candidatePageSize = 25
-
-// Reset to page 1 whenever a filter narrows/widens the result set.
-watch([candidateStatus, candidateRegion, candidateSearchDebounced], () => {
-  candidatePage.value = 1
+const {
+  filters,
+  page,
+  pageSize,
+  hasActiveFilters,
+  resetFilters,
+  data,
+  pending,
+  error,
+  refresh,
+  total,
+} = usePagedList({
+  defaults: { status: ALL as 'all' | MainCandidateStatus, region: ALL as string, search: '' },
+  pageSize: 25,
+  fetch: query => useOps('/candidates', query),
 })
 
-const candidateFilters = computed(() => ({
-  status: candidateStatus.value === ALL ? undefined : candidateStatus.value,
-  region: candidateRegion.value === ALL ? undefined : candidateRegion.value,
-  search: candidateSearchDebounced.value.trim() || undefined,
-  page: candidatePage.value,
-  pageSize: candidatePageSize,
-}))
-
-const hasCandidateFilters = computed(() =>
-  candidateStatus.value !== ALL
-  || candidateRegion.value !== ALL
-  || Boolean(candidateSearch.value.trim()),
-)
-function resetCandidateFilters() {
-  candidateStatus.value = ALL
-  candidateRegion.value = ALL
-  candidateSearch.value = ''
-}
-
-const {
-  data: candidateData,
-  pending: candidatePending,
-  error: candidateError,
-  refresh: refreshCandidates,
-} = useCandidates(candidateFilters)
-
-const candidateRows = computed<CandidateRowReadModel[]>(() => candidateData.value?.candidates ?? [])
-const candidateTotal = computed(() => candidateData.value?.total ?? 0)
+const rows = computed<CandidateRowReadModel[]>(() => data.value?.candidates ?? [])
 // A wide filter's total is counted up to a cap (#2304): the badge and the page
 // count then read as lower bounds, and the pager stops at the capped page.
-const candidateTotalCapped = computed(() => candidateData.value?.totalCapped ?? false)
-const candidatePageCount = computed(() => Math.max(1, Math.ceil(candidateTotal.value / candidatePageSize)))
+const totalCapped = computed(() => data.value?.totalCapped ?? false)
 
 const candidateColumns: TableColumn<CandidateRowReadModel>[] = [
   { accessorKey: 'championId', header: 'Champion' },
@@ -77,7 +53,7 @@ const candidateColumns: TableColumn<CandidateRowReadModel>[] = [
   { accessorKey: 'validatedAtUtc', header: 'Validated' },
 ]
 
-defineExpose({ refresh: refreshCandidates, pending: candidatePending })
+defineExpose({ refresh, pending })
 </script>
 
 <template>
@@ -90,25 +66,25 @@ defineExpose({ refresh: refreshCandidates, pending: candidatePending })
             subtitle="Main-candidate ingestion pipeline · New → Scored → Queued → Processing → Validated."
           />
           <UBadge
-            v-if="!candidatePending"
+            v-if="!pending"
             color="neutral"
             variant="subtle"
-            :label="`${formatCappedCount(candidateTotal, candidateTotalCapped)} total`"
+            :label="`${formatCappedCount(total, totalCapped)} total`"
           />
         </div>
 
         <!-- Candidate filters -->
         <div class="flex flex-wrap items-center gap-2">
           <UInput
-            v-model="candidateSearch"
+            v-model="filters.search"
             aria-label="Search candidates"
             icon="i-lucide-search"
             placeholder="Riot ID, PUUID or champion id"
             class="w-full sm:w-80"
-            :loading="candidatePending"
+            :loading="pending"
           />
           <USelect
-            v-model="candidateStatus"
+            v-model="filters.status"
             aria-label="Status"
             :items="candidateStatusItems"
             icon="i-lucide-filter"
@@ -116,7 +92,7 @@ defineExpose({ refresh: refreshCandidates, pending: candidatePending })
             class="w-44"
           />
           <USelect
-            v-model="candidateRegion"
+            v-model="filters.region"
             aria-label="Region"
             :items="REGION_ITEMS"
             icon="i-lucide-globe"
@@ -124,28 +100,28 @@ defineExpose({ refresh: refreshCandidates, pending: candidatePending })
             class="w-40"
           />
           <UButton
-            v-if="hasCandidateFilters"
+            v-if="hasActiveFilters"
             icon="i-lucide-x"
             color="neutral"
             variant="ghost"
             label="Clear"
-            @click="resetCandidateFilters"
+            @click="resetFilters"
           />
         </div>
       </div>
     </template>
 
     <FetchErrorAlert
-      v-if="candidateError"
-      :error="candidateError"
+      v-if="error"
+      :error="error"
       title="Failed to load candidates"
       class="m-4"
     />
 
     <UTable
-      :data="candidateRows"
+      :data="rows"
       :columns="candidateColumns"
-      :loading="candidatePending"
+      :loading="pending"
       loading-color="primary"
       :ui="{ tr: 'cursor-pointer hover:bg-elevated/40', td: 'py-2' }"
       @select="(_event, row) => $emit('select', row.original.id)"
@@ -211,25 +187,13 @@ defineExpose({ refresh: refreshCandidates, pending: candidatePending })
       </template>
     </UTable>
 
-    <!-- Pager -->
-    <div
-      v-if="candidateTotal > candidatePageSize"
-      class="flex items-center justify-between gap-2 border-t border-default px-4 py-3"
-    >
-      <p class="text-xs text-muted tabular-nums">
-        Page {{ candidatePage.toLocaleString('en-US') }} of
-        {{ formatCappedCount(candidatePageCount, candidateTotalCapped) }}
-      </p>
-      <UPagination
-        v-model:page="candidatePage"
-        :total="candidateTotal"
-        :items-per-page="candidatePageSize"
-        :sibling-count="1"
-        active-color="primary"
-        variant="subtle"
-        :disabled="candidatePending"
-        show-edges
-      />
-    </div>
+    <ServerPagination
+      v-model:page="page"
+      :total="total"
+      :page-size="pageSize"
+      :pending="pending"
+      :capped="totalCapped"
+      class="border-t border-default px-4 py-3"
+    />
   </UCard>
 </template>

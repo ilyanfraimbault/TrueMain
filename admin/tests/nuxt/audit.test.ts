@@ -109,6 +109,7 @@ describe('the Audit page', () => {
     expect(wrapper.text()).toContain('120 actions')
     expect(wrapper.find('[data-target-filter]').text()).toContain('p1')
     expect(wrapper.findAll('[data-event]')).toHaveLength(1)
+    expect(wrapper.text()).toContain('Page 1 of 3')
   })
 
   it('drops the target and every filter on Clear', async () => {
@@ -125,8 +126,8 @@ describe('the Audit page', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-10-26T00:00:00.000Z'))
     const wrapper = await mountPage()
-    const vm = wrapper.vm as unknown as { sinceWindow: string, page: number }
-    vm.sinceWindow = '24h'
+    const vm = wrapper.vm as unknown as { filters: { since: string }, page: number }
+    vm.filters.since = '24h'
     await flushPromises()
     expect(lastQuery()).toMatchObject({ since: '2026-10-25T00:00:00.000Z', page: '1' })
 

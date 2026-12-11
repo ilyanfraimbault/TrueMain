@@ -20,25 +20,13 @@ import { PERSONA_SOURCES } from '~~/shared/utils/known-players'
 const sourceItems = [{ label: 'All sources', value: ALL }, ...PERSONA_SOURCES.map(s => ({ label: s, value: s }))]
 
 const status = defineModel<PersonaConflictStatus>('status', { required: true })
-const sourceFilter = ref<string>(ALL)
-const searchFilter = ref('')
-const searchDebounced = refDebounced(searchFilter, 300)
-const page = ref(1)
-const pageSize = 25
-
-watch([status, sourceFilter, searchDebounced], () => {
-  page.value = 1
+const { filters, filterQuery, page, pageSize, hasActiveFilters, resetFilters, data, pending, error, refresh: refreshAccounts, total } = usePagedList({
+  defaults: { source: ALL as string, search: '' },
+  pageSize: 25,
+  external: () => ({ status: status.value }),
+  fetch: query => useOps('/personas/conflicts', query),
 })
-
-const filters = computed(() => ({
-  status: status.value,
-  source: sourceFilter.value === ALL ? undefined : sourceFilter.value,
-  search: searchDebounced.value.trim() || undefined,
-  page: page.value,
-  pageSize,
-}))
-
-const { data, pending, error, refresh: refreshAccounts } = usePersonaConflicts(filters)
+const search = computed(() => (filterQuery.value.search as string | undefined) ?? '')
 // The channel conflicts below reload when this stamp moves, and report their count for the tab.
 const channelStamp = ref(0)
 const channelTotal = ref(0)
@@ -48,9 +36,7 @@ function refresh() {
   channelStamp.value++
 }
 const conflicts = computed(() => data.value?.conflicts ?? [])
-const total = computed(() => data.value?.total ?? 0)
-const hasFilters = computed(() => sourceFilter.value !== ALL || Boolean(searchFilter.value.trim()))
-const emptyText = computed(() => hasFilters.value
+const emptyText = computed(() => hasActiveFilters.value
   ? 'No conflict matches these filters.'
   : status.value === 'Open' ? 'No open conflict: every account has one known player.' : 'Nothing resolved yet.')
 
@@ -169,9 +155,9 @@ defineExpose({
 <template>
   <section>
     <div class="flex flex-wrap items-center gap-2 mb-3">
-      <UInput v-model="searchFilter" aria-label="Search conflicts" icon="i-lucide-search" placeholder="Player or Riot ID" class="w-full sm:w-64" :loading="pending" />
-      <USelect v-model="sourceFilter" aria-label="Source" :items="sourceItems" icon="i-lucide-database" class="w-48" />
-      <UButton v-if="hasFilters" icon="i-lucide-x" color="neutral" variant="ghost" label="Clear" @click="sourceFilter = ALL; searchFilter = ''" />
+      <UInput v-model="filters.search" aria-label="Search conflicts" icon="i-lucide-search" placeholder="Player or Riot ID" class="w-full sm:w-64" :loading="pending" />
+      <USelect v-model="filters.source" aria-label="Source" :items="sourceItems" icon="i-lucide-database" class="w-48" />
+      <UButton v-if="hasActiveFilters" icon="i-lucide-x" color="neutral" variant="ghost" label="Clear" @click="resetFilters" />
       <UButton
         v-if="status === 'Open'"
         data-action="bulk-resolve"
@@ -226,14 +212,12 @@ defineExpose({
 
       <KnownPlayersConflictList :conflicts="conflicts" :pending="pending" :empty-text="emptyText" :selected-id="selectedId" @open="open" />
 
-      <div v-if="total > pageSize" class="flex justify-end border-t border-default px-4 py-3">
-        <UPagination v-model:page="page" :total="total" :items-per-page="pageSize" :sibling-count="1" active-color="primary" variant="subtle" :disabled="pending" show-edges />
-      </div>
+      <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="border-t border-default px-4 py-3" />
     </UCard>
 
     <KnownPlayersChannelConflicts
       v-show="status === 'Open'"
-      :search="searchDebounced.trim()"
+      :search="search"
       :stamp="channelStamp"
       class="mt-4"
       @total="channelTotal = $event"

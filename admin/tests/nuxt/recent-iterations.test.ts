@@ -55,6 +55,7 @@ function run(processName: string, startedAtUtc: string, durationMs: number, over
     jobMode: 'FetchLane',
     lastHeartbeatAtUtc: null,
     summary: null,
+    baseline: null,
     ...overrides,
   }
 }
@@ -190,7 +191,7 @@ describe('ProcessesIterationSteps', () => {
 })
 
 describe('ProcessesRecentIterations', () => {
-  const base = { iterations: [fetchPass], pending: false, error: null, total: 1, pageSize: 8, serverPage: 1, page: 1, lane: 'all' as const }
+  const base = { iterations: [fetchPass], pending: false, error: null, total: 1, pageSize: 8, page: 1, lane: 'all' as const }
 
   it('says why the list is empty, per lane', () => {
     const all = mount(ProcessesRecentIterations, { props: { ...base, iterations: [] }, global })
