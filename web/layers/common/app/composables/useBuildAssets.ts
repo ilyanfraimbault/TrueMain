@@ -100,7 +100,7 @@ function usePatchStaticFetch<T>(
     () => staticFetchKey(keyPrefix, patchRef.value, options.unresolvedKeySegment),
     endpoint,
     {
-      query: () => (patchRef.value ? { patch: patchRef.value } : {}),
+      query: (): Record<string, string> => (patchRef.value ? { patch: patchRef.value } : {}),
       immediate: options.immediate,
       server: options.server ?? false,
     },
