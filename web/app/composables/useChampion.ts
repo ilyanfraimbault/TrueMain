@@ -54,7 +54,7 @@ export function useChampion(
     ? globalKey('', f.position ?? '', f.eloBracket ?? '', String(f.opponentChampionId), f.truemainsOnly)
     : globalKey('', '', f.eloBracket ?? '', '', f.truemainsOnly)
 
-  const apiFetch = useApiFetch()
+  const apiGet = useApiGet()
 
   const result = useAsyncData<ChampionResponse | null>(
     () => keyOf(filters.value),
@@ -65,10 +65,11 @@ export function useChampion(
 
       if (current.kind === 'player') {
         try {
-          return await apiFetch<ChampionResponse>(
-            `/truemains/${encodeURIComponent(current.nameTag)}/champions/${id}`,
-            { query: { patch: f.patch, position: f.position }, signal },
-          )
+          return await apiGet('/truemains/{nameTag}/champions/{championId}', {
+            params: { nameTag: current.nameTag, championId: id },
+            query: { patch: f.patch, position: f.position },
+            signal,
+          })
         }
         catch (error: unknown) {
           // An unknown player or a champion below the min-games floor is an
@@ -84,7 +85,7 @@ export function useChampion(
       // flips to this one and `getCachedData` reuses the stash (no refetch).
       const fallbackKey = fallbackKeyOf(f)
       const outcome = await resolveGlobalChampion(
-        query => apiFetch<ChampionResponse>(`/champions/${id}`, { query, signal }),
+        query => apiGet('/champions/{championId}', { params: { championId: id }, query, signal }),
         f,
       )
       if (outcome.fallbackData !== null) nuxtApp.static.data[fallbackKey] = outcome.fallbackData

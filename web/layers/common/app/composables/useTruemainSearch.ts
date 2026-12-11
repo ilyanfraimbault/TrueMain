@@ -49,7 +49,7 @@ type SearchStatus = 'idle' | 'pending' | 'success' | 'error'
  * mains of the champion on screen).
  */
 export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { limit?: number } = {}) {
-  const apiFetch = useApiFetch()
+  const apiGet = useApiGet()
   const results = ref<SearchResultReadModel[]>([])
   // Known players the same term names (#2018), answered by the same request.
   const players = ref<SearchPlayerReadModel[]>([])
@@ -74,7 +74,7 @@ export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { lim
     const { signal } = controller
     status.value = 'pending'
     try {
-      const data = await apiFetch<SearchResponse>('/truemains/search', {
+      const data = await apiGet('/truemains/search', {
         query: options.limit ? { q: query, limit: options.limit } : { q: query },
         signal,
       })

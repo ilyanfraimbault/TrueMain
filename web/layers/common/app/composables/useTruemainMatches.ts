@@ -46,7 +46,7 @@ export function useTruemainMatches(
   const matches = ref<MatchSummaryReadModel[]>([])
   const total = ref(0)
   const pageSize = ref(options.pageSize ?? 20)
-  const apiFetch = useApiFetch()
+  const apiGet = useApiGet()
 
   const { state, isLoading, isInitialLoading, notFound, error, execute, ready } = useTruemainFetch<MatchSummariesResponse>(nameTag, {
     enabled: options.enabled,
@@ -59,13 +59,7 @@ export function useTruemainMatches(
       if (positionRef.value) query.position = positionRef.value
       if (championIdRef.value) query.championId = championIdRef.value
 
-      return apiFetch<MatchSummariesResponse | null>(
-        `/truemains/${encodeURIComponent(tag)}/matches`,
-        {
-          query,
-          signal,
-        },
-      )
+      return apiGet('/truemains/{nameTag}/matches', { params: { nameTag: tag }, query, signal })
     },
     // Anything missing the matches array we treat as not-found.
     validate: (response): response is MatchSummariesResponse =>

@@ -13,14 +13,11 @@ import type { TruemainActivityReadModel } from '#shared/contract/api'
  * different snapshots of the same afternoon.
  */
 export function useTruemainActivity(nameTag: MaybeRefOrGetter<string>) {
-  const apiFetch = useApiFetch()
+  const apiGet = useApiGet()
   const data = ref<TruemainActivityReadModel | null>(null)
 
   const { isLoading, isInitialLoading, notFound, error, ready } = useTruemainFetch<TruemainActivityReadModel>(nameTag, {
-    request: (tag, signal) => apiFetch<TruemainActivityReadModel | null>(
-      `/truemains/${encodeURIComponent(tag)}/activity`,
-      { signal },
-    ),
+    request: (tag, signal) => apiGet('/truemains/{nameTag}/activity', { params: { nameTag: tag }, signal }),
     // A real payload always carries every window, each with a bucket array.
     validate: (response): response is TruemainActivityReadModel =>
       Boolean(

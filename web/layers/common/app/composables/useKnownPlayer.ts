@@ -13,15 +13,12 @@ export function useKnownPlayer() {
   const route = useRoute()
   const slug = computed(() => parseRouteParam(route.params.slug).toLowerCase())
 
-  const apiFetch = useApiFetch()
+  const apiGet = useApiGet()
   const read = useAsyncData<PersonaReadModel | null>(
     () => `player-${slug.value}`,
     async (_nuxtApp, { signal }) => {
       try {
-        const response = await apiFetch<PersonaReadModel | null>(
-          `/players/${encodeURIComponent(slug.value)}`,
-          { signal },
-        )
+        const response: PersonaReadModel | null = await apiGet('/players/{slug}', { params: { slug: slug.value }, signal })
         return response && typeof response === 'object' && response.displayName ? response : null
       }
       catch (err) {
