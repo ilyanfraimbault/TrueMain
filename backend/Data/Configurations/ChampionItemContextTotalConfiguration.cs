@@ -10,11 +10,7 @@ public sealed class ChampionItemContextTotalConfiguration : IEntityTypeConfigura
     {
         entity.ToTable("champion_item_context_totals");
 
-        entity.Property(e => e.Position).IsLane();
-        entity.Property(e => e.Patch).IsPatch();
-        entity.Property(e => e.Slot).HasConversion<string>().HasMaxLength(16);
-        entity.Property(e => e.Axis).HasConversion<string>().HasMaxLength(32);
-        entity.Property(e => e.Bucket).HasConversion<string>().HasMaxLength(8);
+        entity.HasItemContextGrain();
 
         entity.HasIndex(e => new
         {

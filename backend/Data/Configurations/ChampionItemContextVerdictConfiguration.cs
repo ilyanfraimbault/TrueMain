@@ -10,9 +10,7 @@ public sealed class ChampionItemContextVerdictConfiguration : IEntityTypeConfigu
     {
         entity.ToTable("champion_item_context_verdicts");
 
-        entity.Property(e => e.Position).IsLane();
-        entity.Property(e => e.Patch).IsPatch();
-        entity.Property(e => e.Slot).HasConversion<string>().HasMaxLength(16);
+        entity.HasItemContextGrain(withAxis: false);
         entity.Property(e => e.Class).HasConversion<string>().HasMaxLength(16);
         entity.Property(e => e.PatchWindow).HasDefaultValue(1);
 

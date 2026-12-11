@@ -17,11 +17,7 @@ public sealed class ChampionItemContextStatConfiguration : IEntityTypeConfigurat
     {
         entity.ToTable("champion_item_context_stats");
 
-        entity.Property(e => e.Position).IsLane();
-        entity.Property(e => e.Patch).IsPatch();
-        entity.Property(e => e.Slot).HasConversion<string>().HasMaxLength(16);
-        entity.Property(e => e.Axis).HasConversion<string>().HasMaxLength(32);
-        entity.Property(e => e.Bucket).HasConversion<string>().HasMaxLength(8);
+        entity.HasItemContextGrain();
 
         // Natural key on the grain and the ON CONFLICT target of the additive upsert.
         // Patch, champion and position lead because every consumer — the verdict builder

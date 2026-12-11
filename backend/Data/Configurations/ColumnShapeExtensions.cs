@@ -25,6 +25,24 @@ internal static class ColumnShapeExtensions
     /// naming exception, kept on the tables that already have it and never copied to a new
     /// one (<c>decisions/backend-conventions.md</c>).
     /// </summary>
+    /// <summary>
+    /// The item-context grain shared by its stats, totals, verdicts and next-item terms: the
+    /// lane, the patch and the item slot, plus the axis and its bucket where the table has them.
+    /// The enum columns are stored as text (<c>decisions/backend-conventions.md</c>).
+    /// </summary>
+    public static void HasItemContextGrain<TEntity>(this EntityTypeBuilder<TEntity> entity, bool withAxis = true)
+        where TEntity : class
+    {
+        entity.Property<string>("Position").IsLane();
+        entity.Property<string>("Patch").IsPatch();
+        entity.Property("Slot").HasConversion<string>().HasMaxLength(16);
+        if (withAxis)
+        {
+            entity.Property("Axis").HasConversion<string>().HasMaxLength(32);
+            entity.Property("Bucket").HasConversion<string>().HasMaxLength(8);
+        }
+    }
+
     public static PropertyBuilder<TProperty> IsLegacyEloBracket<TProperty>(this PropertyBuilder<TProperty> property)
         => property.IsEloBracket().HasColumnName("elo_bracket");
 }

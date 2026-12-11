@@ -14,11 +14,7 @@ public sealed class ChampionNextItemTermConfiguration : IEntityTypeConfiguration
     {
         entity.ToTable("champion_next_item_terms");
 
-        entity.Property(e => e.Position).IsLane();
-        entity.Property(e => e.Patch).IsPatch();
-        entity.Property(e => e.Slot).HasConversion<string>().HasMaxLength(16);
-        entity.Property(e => e.Axis).HasConversion<string>().HasMaxLength(32);
-        entity.Property(e => e.Bucket).HasConversion<string>().HasMaxLength(8);
+        entity.HasItemContextGrain();
         entity.Property(e => e.PatchWindow).HasDefaultValue(1);
 
         // The read loads one champion's whole model at one position on one patch, so the
