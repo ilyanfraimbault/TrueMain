@@ -96,7 +96,7 @@ function usePatchStaticFetch<T>(
   options: PatchStaticFetchOptions = {},
 ) {
   const patchRef = computed(() => toValue(patch) || null)
-  return usePatchStaticFetch<T>(
+  return useStaticFetch<T>(
     () => staticFetchKey(keyPrefix, patchRef.value, options.unresolvedKeySegment),
     endpoint,
     {

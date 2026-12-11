@@ -33,7 +33,7 @@ export function useStaticFetch<T>(
   const apiFetch = useApiFetch()
 
   return useLazyAsyncData<T>(
-    key,
+    () => toValue(key),
     async (_nuxtApp, { signal }) => {
       const fetchedKey = toValue(key)
       const data = await apiFetch<T>(toValue(endpoint), { query: options.query?.(), signal })
