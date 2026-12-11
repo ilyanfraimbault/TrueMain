@@ -17,12 +17,18 @@
 // Output is premultiplied additive-over-transparent (colour scaled to its
 // luminance-derived alpha) so only the light composites onto the page surface.
 
+import { usePreferredReducedMotion } from '@vueuse/core'
 import { BACKDROP_FRAGMENT_SHADER, BACKDROP_VERTEX_SHADER } from '~/utils/backdrop-shaders'
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 
 // Set by onMounted once WebGL is up; null when it never was (nothing to tear down).
 let teardown: (() => void) | null = null
+// Set alongside it: re-decides between the live loop and a parked frame.
+let syncMotion: (() => void) | null = null
+
+const reducedMotion = usePreferredReducedMotion()
+watch(reducedMotion, () => syncMotion?.())
 
 const FRAME_INTERVAL_MS = 1000 / 24
 // Everything is soft gradients + grain; capped so 4K/retina doesn't
@@ -164,7 +170,6 @@ onMounted(() => {
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
   }
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let rafId = 0
   let lastFrameAt = 0
   // Time fed to the shader is measured from the first frame, not the page's
@@ -185,7 +190,7 @@ onMounted(() => {
   // too small to be worth the continuous fill cost. `document.hidden` is a
   // separate, transient park handled by start()/onVisibilityChange.
   function motionOff() {
-    return reducedMotion.matches || window.innerWidth < SMALL_VIEWPORT_MAX
+    return reducedMotion.value === 'reduce' || window.innerWidth < SMALL_VIEWPORT_MAX
   }
 
   function start() {
@@ -199,7 +204,7 @@ onMounted(() => {
     rafId = 0
   }
 
-  function syncMotion() {
+  syncMotion = () => {
     if (motionOff()) {
       stop()
       draw(STATIC_FRAME_SECONDS)
@@ -240,7 +245,6 @@ onMounted(() => {
   }
   document.addEventListener('visibilitychange', onVisibilityChange)
   canvas.addEventListener('webglcontextlost', onContextLost)
-  reducedMotion.addEventListener('change', syncMotion)
   window.addEventListener('pointermove', onPointerMove, { passive: true })
 
   syncMotion()
@@ -249,7 +253,7 @@ onMounted(() => {
     stop()
     document.removeEventListener('visibilitychange', onVisibilityChange)
     canvas.removeEventListener('webglcontextlost', onContextLost)
-    reducedMotion.removeEventListener('change', syncMotion)
+    syncMotion = null
     window.removeEventListener('pointermove', onPointerMove)
     resizeObserver.disconnect()
     gl.getExtension('WEBGL_lose_context')?.loseContext()

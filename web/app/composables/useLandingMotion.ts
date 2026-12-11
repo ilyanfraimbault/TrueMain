@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import { usePreferredReducedMotion } from '@vueuse/core'
 
 /**
  * The motion primitives of `/download`'s drawn app scenes (#2072). Every scene is
@@ -6,19 +7,6 @@ import type { Ref } from 'vue'
  * `prefers-reduced-motion: reduce`, sees — and only once mounted, in a browser that
  * allows motion, rewinds to its first beat and plays while it is on screen.
  */
-
-/** Whether the visitor asked for less motion; false on the server and until mounted. */
-function useReducedMotion(): Ref<boolean> {
-  const reduced = ref(false)
-  onMounted(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    reduced.value = query.matches
-    const update = (event: MediaQueryListEvent) => (reduced.value = event.matches)
-    query.addEventListener('change', update)
-    onBeforeUnmount(() => query.removeEventListener('change', update))
-  })
-  return reduced
-}
 
 /**
  * Whether `target` is within `rootMargin` of the viewport right now (both ways,
@@ -52,7 +40,8 @@ const STAGE = '-30% 0px -30% 0px'
  * does not restart it, and it plays again from the top when it is back.
  */
 export function useSceneBeats(target: Ref<HTMLElement | null | undefined>, beats: readonly number[], options: { loop?: boolean } = {}) {
-  const reduced = useReducedMotion()
+  const motion = usePreferredReducedMotion()
+  const reduced = computed(() => motion.value === 'reduce')
   const { inView: staged, observed } = useInView(target, STAGE)
   const { inView: onScreen } = useInView(target)
   const mounted = ref(false)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useElementSize } from '@vueuse/core'
 import type { AxisCluster, AxisEvent } from '#common/utils/timeline-events'
 import { AXIS_CLUSTER_PX, axisRows, clusterAxisEvents, clusterNear } from '#common/utils/timeline-events'
 import { formatGameClock } from '#common/utils/win-probability-swing'
@@ -21,15 +22,7 @@ const props = defineProps<{
 
 /** The track's width, px: how many ms one dot covers at the current size. */
 const track = ref<HTMLElement | null>(null)
-const trackWidth = ref(0)
-let resizeObserver: ResizeObserver | null = null
-onMounted(() => {
-  trackWidth.value = track.value?.getBoundingClientRect().width ?? 0
-  if (typeof ResizeObserver === 'undefined' || !track.value) return
-  resizeObserver = new ResizeObserver(([entry]) => { trackWidth.value = entry?.contentRect.width ?? 0 })
-  resizeObserver.observe(track.value)
-})
-onBeforeUnmount(() => resizeObserver?.disconnect())
+const { width: trackWidth } = useElementSize(track)
 
 const duration = computed(() => Math.max(1, props.durationMs))
 const gapMs = computed(() => (trackWidth.value ? (AXIS_CLUSTER_PX * duration.value) / trackWidth.value : 0))
