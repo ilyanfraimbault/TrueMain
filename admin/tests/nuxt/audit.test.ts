@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AuditEventList from '~/components/audit/AuditEventList.vue'
 import KnownPlayersHistory from '~/components/known-players/KnownPlayersHistory.vue'
 import AuditPage from '~/pages/audit.vue'
+import { emitModel } from './page-stubs'
 
 // The operator-action trail (#2288) in the running app: the timeline, the known-player
 // History and the Audit page's filters, read through the real ops client.
@@ -135,5 +136,19 @@ describe('the Audit page', () => {
     vm.page = 2
     await flushPromises()
     expect(lastQuery()).toMatchObject({ since: '2026-10-25T00:00:00.000Z', page: '2' })
+  })
+
+  it('sends every toolbar filter and pages through the trail', async () => {
+    const wrapper = await mountPage()
+    await emitModel(wrapper, 'USelect', 'rename_persona', 'Action')
+    await emitModel(wrapper, 'USelect', 'auto', 'Actor')
+    await emitModel(wrapper, 'USelect', 'SeedRequest', 'Target')
+    await emitModel(wrapper, 'USelect', '7d', 'Since')
+    await emitModel(wrapper, 'UInput', 'caps', 'Search details')
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ action: 'rename_persona', actor: 'auto', targetType: 'SeedRequest', search: 'caps', page: '1' }))
+    expect(lastQuery()?.since).toBeTypeOf('string')
+
+    await emitModel(wrapper, 'UPagination', 2, 0, 'page')
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ page: '2' }))
   })
 })
