@@ -70,7 +70,7 @@ different questions and the panel needs both. Which lane a step belongs to is st
 from the process name (`laneForProcess`) and draws one branch per lane — an iteration then renders its own
 lane instead of painting the other lane's twelve steps as phantom "Not run" chips. What the name cannot
 answer is what the pass *intended* to run: a deliberate `MatchDataRetentionOnly` and an aggregate lane that
-has only reached its first step contain exactly the same thing. So `IIterationContext` carries the mode, the
+has only reached its first step contain exactly the same thing. So `IterationContext` carries the mode, the
 recorder stamps it on every `process_runs` document, and the panel narrows a single-process pass to the step
 that ran rather than surrounding it with skipped chips — #1362.
 

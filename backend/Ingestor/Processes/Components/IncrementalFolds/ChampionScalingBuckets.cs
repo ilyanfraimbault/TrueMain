@@ -1,8 +1,8 @@
 using Data;
-using Microsoft.EntityFrameworkCore;
 using Data.Aggregation;
+using Microsoft.EntityFrameworkCore;
 
-namespace Ingestor.Processes.Components.ScalingAggregation;
+namespace Ingestor.Processes.Components.IncrementalFolds;
 
 /// <summary>
 /// The game-length buckets of the scaling panel (#1368): under 20 minutes, then five-minute

@@ -265,8 +265,9 @@ public sealed class ProcessRunSummaryJsonTests
             });
 
         yield return (
-            new MainAnalysisSummary(100, 250, 12, 3),
-            new { accountsProcessed = 100, statsUpserted = 250, statsRemoved = 12, demotedAccounts = 3 });
+            new MainAnalysisSummary(100, 250, 12, 3, 5, 2),
+            // sampleRetired and sampleRestored appended by #2767: they used to be on the log line only.
+            new { accountsProcessed = 100, statsUpserted = 250, statsRemoved = 12, demotedAccounts = 3, sampleRetired = 5, sampleRestored = 2 });
 
         yield return (
             new ChampionPatternAggregationSummary(9000, 45, 300, 2, 168, 1200, 980),

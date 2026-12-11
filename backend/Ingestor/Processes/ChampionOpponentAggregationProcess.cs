@@ -36,176 +36,36 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.OpponentAggregationOnly)]
 public sealed class ChampionOpponentAggregationProcess(
-    ILogger<ChampionOpponentAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<OpponentAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
     TimeProvider timeProvider) : IIngestorProcess
 {
-    private static readonly AdditiveUpsert<KeyValuePair<OpponentKey, Accumulator>> PairsUpsert =
-        new AdditiveUpsert<KeyValuePair<OpponentKey, Accumulator>>("champion_opponent_stats")
-            .Key("ChampionId", "integer", r => r.Key.ChampionId)
-            .Key("TeamPosition", "text", r => r.Key.TeamPosition)
-            .Key("OpponentChampionId", "integer", r => r.Key.OpponentChampionId)
-            .Key("OpponentPosition", "text", r => r.Key.OpponentPosition)
-            .Key("Patch", "text", r => r.Key.Patch)
-            .Key("EloBracket", "text", r => r.Key.EloBracket)
-            .Sum("Games", "integer", r => r.Value.Games)
-            .Sum("Wins", "integer", r => r.Value.Wins);
+    private static readonly AdditiveUpsert<KeyValuePair<ChampionPairKey, PairCounter>> PairsUpsert =
+        ChampionPairFold.PairsUpsert("champion_opponent_stats", "Opponent", "EloBracket");
 
-    private static readonly AdditiveUpsert<KeyValuePair<BaselineKey, Accumulator>> BaselinesUpsert =
-        new AdditiveUpsert<KeyValuePair<BaselineKey, Accumulator>>("champion_opponent_baseline_stats")
-            .Key("ChampionId", "integer", r => r.Key.ChampionId)
-            .Key("TeamPosition", "text", r => r.Key.TeamPosition)
-            .Key("Side", "text", r => r.Key.Side)
-            .Key("Patch", "text", r => r.Key.Patch)
-            .Key("EloBracket", "text", r => r.Key.EloBracket)
-            .Sum("Games", "integer", r => r.Value.Games)
-            .Sum("Wins", "integer", r => r.Value.Wins);
+    private static readonly AdditiveUpsert<KeyValuePair<ChampionPairBaselineKey, PairCounter>> BaselinesUpsert =
+        ChampionPairFold.BaselinesUpsert("champion_opponent_baseline_stats", "EloBracket");
+
+    // IX_matches_opponent_pending keeps the selection an index scan.
+    private static readonly ChampionPairFold Fold = new(
+        m => m.OpponentAggregated,
+        (self, partner) => partner.TeamId != self.TeamId,
+        OpponentBaselineSide.Self,
+        OpponentBaselineSide.Enemy,
+        PairsUpsert,
+        BaselinesUpsert);
+
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
-        var queueId = (int)analysisOptions.Value.QueueId;
-        var batchSize = options.Value.MatchBatchSize;
-        var maxPerRun = options.Value.MaxMatchesPerRun;
-        var aggregatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-
-        var pairRows = 0;
-        var baselineRows = 0;
-
-        // IX_matches_opponent_pending keeps the selection an index scan: the whole
-        // retained table on day one, the pending tail once the backlog has drained.
-        var (processedMatches, batches) = await IncrementalMatchFold.RunAsync(
+        var result = await Fold.RunAsync(
             dbContextFactory,
-            queueId,
-            m => !m.OpponentAggregated,
-            batchSize,
-            maxPerRun,
-            async (db, matchIds, token) =>
-            {
-                var written = await ProcessBatchAsync(db, matchIds, aggregatedAtUtc, token);
-                pairRows += written.PairRows;
-                baselineRows += written.BaselineRows;
-            },
+            (int)analysisOptions.Value.QueueId,
+            options.Value.MatchBatchSize,
+            options.Value.MaxMatchesPerRun,
+            timeProvider.GetUtcNow().UtcDateTime,
             ct);
 
-        logger.LogInformation(
-            "Champion opponent aggregation summary: matches={Matches}, batches={Batches}, "
-            + "pairRows={PairRows}, baselineRows={BaselineRows}.",
-            processedMatches,
-            batches,
-            pairRows,
-            baselineRows);
-
-        return new OpponentAggregationSummary(processedMatches, batches, pairRows, baselineRows);
-    }
-
-    private static async Task<WrittenRows> ProcessBatchAsync(
-        TrueMainDbContext db,
-        List<string> matchIds,
-        DateTime aggregatedAtUtc,
-        CancellationToken ct)
-    {
-        var batch = await PairFoldBatch.LoadAsync(db, matchIds, ct);
-        var cohort = batch.Cohort;
-
-        var pairs = new Dictionary<OpponentKey, Accumulator>();
-        var baselines = new Dictionary<BaselineKey, Accumulator>();
-
-        foreach (var (matchId, patch, parts) in batch.Matches())
-        {
-            foreach (var self in parts)
-            {
-                // The queried side, and only it: a main of this champion, in a game
-                // that lasted. The enemy rows below are emitted from this seat, so the
-                // enemy side keeps taking whoever played.
-                if (!cohort.Includes(matchId, self.ParticipantId))
-                {
-                    continue;
-                }
-
-                Add(
-                    baselines,
-                    new BaselineKey(self.ChampionId, self.TeamPosition, OpponentBaselineSide.Self, patch, self.EloBracket),
-                    self.Win);
-
-                foreach (var enemy in parts)
-                {
-                    if (enemy.TeamId == self.TeamId)
-                    {
-                        continue;
-                    }
-
-                    // Keyed on the tracked player's elo band, pair and baseline alike, so a
-                    // rank-filtered read selects the same games on both — the synergy rule.
-                    Add(
-                        pairs,
-                        new OpponentKey(
-                            self.ChampionId,
-                            self.TeamPosition,
-                            enemy.ChampionId,
-                            enemy.TeamPosition,
-                            patch,
-                            self.EloBracket),
-                        self.Win);
-
-                    Add(
-                        baselines,
-                        new BaselineKey(enemy.ChampionId, enemy.TeamPosition, OpponentBaselineSide.Enemy, patch, self.EloBracket),
-                        self.Win);
-                }
-            }
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await PairsUpsert.ExecuteAsync(db, pairs, aggregatedAtUtc, ct);
-        await BaselinesUpsert.ExecuteAsync(db, baselines, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.OpponentAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
-
-        return new WrittenRows(pairs.Count, baselines.Count);
-    }
-
-    private static void Add<TKey>(Dictionary<TKey, Accumulator> target, TKey key, bool win)
-        where TKey : notnull
-    {
-        if (!target.TryGetValue(key, out var accumulator))
-        {
-            accumulator = new Accumulator();
-            target[key] = accumulator;
-        }
-
-        accumulator.Games++;
-        if (win)
-        {
-            accumulator.Wins++;
-        }
-    }
-
-    private readonly record struct OpponentKey(
-        int ChampionId,
-        string TeamPosition,
-        int OpponentChampionId,
-        string OpponentPosition,
-        string Patch,
-        string EloBracket);
-
-    private readonly record struct BaselineKey(
-        int ChampionId,
-        string TeamPosition,
-        string Side,
-        string Patch,
-        string EloBracket);
-
-    private readonly record struct WrittenRows(int PairRows, int BaselineRows);
-
-    private sealed class Accumulator
-    {
-        public int Games;
-        public int Wins;
+        return new OpponentAggregationSummary(result.Matches, result.Batches, result.PairRows, result.BaselineRows);
     }
 }

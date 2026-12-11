@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 using Data.Pipeline;
 
 namespace Ingestor.Options;
@@ -12,9 +13,24 @@ namespace Ingestor.Options;
 /// What each worker fetches per account is <see cref="MatchIngestionOptions"/>'s business, the
 /// same as under <see cref="JobMode.FetchLane"/>: these options only say how often it claims.
 /// </remarks>
-public class MatchFetchWorkersOptions
+public class MatchFetchWorkersOptions : IIngestorOptions
 {
     public const string SectionName = "MatchFetchWorkers";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(MatchFetchWorkersOptions),
+        Title = "Match-fetch workers",
+        Description =
+            "The permanent per-region match-fetch workers of the FetchWorkers mode: the staged "
+            + "target rates each holds its Riot calls to and the stage it runs at, the accounts it "
+            + "claims at a time, and how long it waits after a claim that found nothing or a batch "
+            + "that failed."
+    };
 
     /// <summary>
     /// The target rates the throughput is raised through, one stage at a time (#1459): the

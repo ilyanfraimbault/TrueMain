@@ -7,12 +7,10 @@ using Data.Aggregation;
 using Data.Entities;
 using Data.Ops.Mongo;
 using Data.Pipeline;
-using Ingestor.Persistence;
 using Ingestor.Options;
-using Ingestor.Processes.Common;
+using Ingestor.Persistence;
 using Ingestor.Processes.Components;
 using Ingestor.Processes.Components.MatchIngestion;
-using Ingestor.Processes.Components.PaceSampling;
 using Ingestor.Processes.Summaries;
 using Ingestor.Riot;
 using Microsoft.Extensions.Options;
@@ -75,7 +73,7 @@ public sealed class PaceSamplingProcess(
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var options = paceSamplingOptions.Value;
-        var platforms = PlatformNormalizer.Normalize(options.Platforms);
+        var platforms = PlatformNormalizer.Resolve(options.Platforms);
         var tiers = options.TierScope
             .Where(tier => !string.IsNullOrWhiteSpace(tier))
             .Select(tier => tier.Trim().ToUpperInvariant())
@@ -107,8 +105,7 @@ public sealed class PaceSamplingProcess(
             nowUtc - options.MatchLookback - TimeSpan.FromDays(1), ct);
 
         var slots = platforms
-            .Where(platform => PlatformId.TryParse(platform, out _))
-            .SelectMany(platform => tiers.Select(tier => (Platform: PlatformId.Parse(platform), Tier: tier)))
+            .SelectMany(platform => tiers.Select(tier => (Platform: platform, Tier: tier)))
             .OrderBy(_ => Random.Shared.Next())
             .ToList();
 
@@ -131,15 +128,6 @@ public sealed class PaceSamplingProcess(
         }
 
         var summary = run.ToSummary();
-        logger.LogInformation(
-            "Pace sampling summary: riotCalls={RiotCalls}, ladderPages={LadderPages}, sampled={Sampled}, known={Known}, unusable={Unusable}, failedCalls={Failed}, ledgerPruned={Pruned}.",
-            summary.RiotCalls,
-            summary.LadderPages,
-            summary.MatchesSampled,
-            summary.MatchesAlreadyKnown,
-            summary.MatchesUnusable,
-            summary.FailedCalls,
-            summary.LedgerPruned);
 
         if (summary.FailedCalls > 0 && summary.FailedCalls == summary.RiotCalls)
         {

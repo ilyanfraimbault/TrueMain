@@ -43,7 +43,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.CandidateStockSnapshotOnly)]
 public sealed class CandidateStockSnapshotProcess(
-    ILogger<CandidateStockSnapshotProcess> logger,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
     ICandidateStockSnapshotStore store,
     TimeProvider timeProvider) : IIngestorProcess
@@ -70,13 +69,6 @@ public sealed class CandidateStockSnapshotProcess(
         var written = await store.UpsertHourAsync(nowUtc, samples, ct);
 
         var total = samples.Sum(sample => sample.Count);
-
-        logger.LogInformation(
-            "Candidate stock snapshot summary: platforms={Platforms}, series={Series}, written={Written}, candidates={Candidates}.",
-            samples.Select(sample => sample.PlatformId).Distinct(StringComparer.Ordinal).Count(),
-            samples.Count,
-            written,
-            total);
 
         return new CandidateStockSnapshotSummary(
             samples.Select(sample => sample.PlatformId).Distinct(StringComparer.Ordinal).Count(),

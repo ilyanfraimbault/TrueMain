@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
@@ -21,9 +22,24 @@ namespace Ingestor.Options;
 /// clamped by hand without reasoning about the derivation.
 /// </para>
 /// </summary>
-public class IntakeOptions
+public class IntakeOptions : IIngestorOptions
 {
     public const string SectionName = "Intake";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(IntakeOptions),
+        Title = "Intake sizing",
+        Description =
+            "Sizes the candidate funnel to what the match-ingest claim can absorb: the "
+            + "headroom the promotion queue may carry ahead of the claim, the per-platform "
+            + "queue-depth cap and the batches retention demotes it with, and how far the "
+            + "established-main share swings with the coverage deficit."
+    };
 
     /// <summary>
     /// How many cycles of claim capacity the queue is allowed to hold ahead of itself.

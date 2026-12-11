@@ -17,7 +17,7 @@ namespace Ingestor.Processes;
 /// budgeted to it (#1035). The run itself is recorded by <see cref="RecordedProcess{TInner}"/>.
 /// </para>
 /// <para>
-/// A failure is logged and counted (#260) and returned as <see cref="StepRun.Failed"/>: one
+/// A failure is counted (#260) — <see cref="RecordedProcess{TInner}"/> logs it — and returned as <see cref="StepRun.Failed"/>: one
 /// failing step must not stop the steps after it (#443) nor end a worker. A shutdown is not a
 /// failure (#255) and propagates untouched. A step with no registered process is a wiring
 /// fault, thrown before anything runs.
@@ -26,8 +26,7 @@ namespace Ingestor.Processes;
 public sealed class ProcessRunner(
     IServiceScopeFactory scopeFactory,
     ICallerContext callerContext,
-    IngestorMetrics metrics,
-    ILogger<ProcessRunner> logger)
+    IngestorMetrics metrics)
 {
     /// <summary>
     /// Runs <paramref name="step"/> over <paramref name="input"/> for a host running
@@ -61,10 +60,9 @@ public sealed class ProcessRunner(
         }
         catch (Exception ex)
         {
-            // The decorator has already recorded the Failed run. A log line alone is not
-            // alertable, so the failure is counted too — per step, which is where a dead Riot
+            // The decorator has already recorded and logged the Failed run. A log line alone is
+            // not alertable, so the failure is counted too — per step, which is where a dead Riot
             // key or schema drift surfaces (#260).
-            logger.LogError(ex, "Process {ProcessName} failed (Job:Mode {Mode}).", step.Name, hostMode);
             metrics.RecordRunFailure(step.Name, hostMode);
             return StepRun.Failed(ex);
         }

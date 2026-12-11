@@ -130,7 +130,7 @@ public sealed partial class RiotAccountRepository
         //   3. UpdatedAtUtc ASCENDING (final tiebreaker, prevents starvation).
         // The score is the denormalised riot_accounts."Score" column, kept in
         // lock-step with each account's latest rank by the rank ingestion writer
-        // (Ingestor.Ranking.RankSnapshotWriter -> Core.Lol.Ranking.RankScore —
+        // (Ingestor.Persistence.RankSnapshotWriter -> Core.Lol.Ranking.RankScore —
         // the single source of truth for the CASE coefficients). The Data layer
         // only reads it, so there is no Data -> Api/Core dependency and no inline
         // score CASE here.

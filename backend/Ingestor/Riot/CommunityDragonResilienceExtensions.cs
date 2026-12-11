@@ -1,9 +1,8 @@
 using Ingestor.Options;
-using Ingestor.Riot;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 
-namespace Ingestor.BuildFacts;
+namespace Ingestor.Riot;
 
 /// <summary>
 /// Registers the standard HTTP resilience handler for the CommunityDragon typed client.

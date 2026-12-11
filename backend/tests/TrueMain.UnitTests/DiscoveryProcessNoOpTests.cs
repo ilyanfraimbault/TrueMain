@@ -1,11 +1,10 @@
 using Core.Lol.Identifiers;
 using Data.Entities;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
-using Ingestor.Processes.Summaries;
 using Ingestor.Processes.Components.Discovery;
-using Ingestor.Ranking;
+using Ingestor.Processes.Summaries;
 using Ingestor.Riot;
 using Ingestor.Services;
 using Microsoft.Extensions.Logging.Abstractions;

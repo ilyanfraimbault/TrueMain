@@ -142,15 +142,6 @@ public sealed class ChampionPatternAggregationProcess(
             await sourceRowReader.MarkAggregatedAsync(step, ct);
         }
 
-        logger.LogInformation(
-            "Champion pattern aggregation summary: matches={Matches}, slices={Slices}, sourceRows={SourceRows}, "
-            + "scopes={ScopeCount}, patterns={PatternCount}.",
-            matchIds.Count,
-            rebuilt.Count,
-            totalSourceRows,
-            totalScopes,
-            totalPatterns);
-
         return new ChampionPatternAggregationSummary(
             totalSourceRows,
             totalScopes,
