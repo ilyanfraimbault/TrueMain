@@ -104,8 +104,6 @@ public sealed class TruemainsLeaderboardQueryService(
         LeaderboardSort sort,
         CancellationToken ct)
     {
-        var totalSw = Stopwatch.StartNew();
-
         var normalizedPosition = LanePositions.Normalize(position);
         var championFilter = championId is > 0 ? championId : null;
         var clampedPageSize = pageSize <= 0 ? DefaultPageSize : Math.Min(pageSize, MaxPageSize);
@@ -130,18 +128,8 @@ public sealed class TruemainsLeaderboardQueryService(
 
         // The assembled response is cached on the request shape (see ResponseCacheTtl).
         var cacheKey = $"truemains:leaderboard:{filter.Key}:{sort}:{clampedPage}:{clampedPageSize}";
-        if (cache.TryGetValue<LeaderboardResponse>(cacheKey, out var cached) && cached is not null)
-        {
-            totalSw.Stop();
-            logger.LogInformation(
-                "{Surface} page={Page} pageSize={PageSize} region={Region} position={Position} championId={ChampionId} minGames={MinGames} otpOnly={OtpOnly} sort={Sort} rows={Rows} total={Total} elapsed={ElapsedMs}ms result=cache_hit",
-                Surface, clampedPage, clampedPageSize, LogValue.SingleLine(region) ?? "all", LogValue.SingleLine(normalizedPosition) ?? "any",
-                championFilter, minGames, otpOnly, sort,
-                cached.Rows.Count, cached.Total, totalSw.ElapsedMilliseconds);
-            return cached;
-        }
 
-        // Miss. Every request that missed the same page and filters together shares
+        // Every request that missed the same page and filters together shares
         // one computation instead of each running the count, the page and six
         // hydration queries (#1570): a champion page asks for its mains card on
         // every view, and under load those misses arrived together.
@@ -306,7 +294,7 @@ public sealed class TruemainsLeaderboardQueryService(
         totalSw.Stop();
         logger.LogInformation(
             "{Surface} page={Page} pageSize={PageSize} region={Region} position={Position} championId={ChampionId} minGames={MinGames} otpOnly={OtpOnly} sort={Sort} rows={Rows} total={Total} countMs={CountMs:F1} pageMs={PageMs:F1} topChampMs={TopChampMs:F1} statsMs={StatsMs:F1} ranksMs={RanksMs:F1} buildsContinuationMs={BuildsContinuationMs:F1} positionsMs={PositionsMs:F1} dedicationMs={DedicationMs:F1} elapsed={ElapsedMs}ms result=miss",
-            Surface, clampedPage, clampedPageSize, region ?? "all", normalizedPosition ?? "any", championFilter, minGames, otpOnly, sort,
+            Surface, clampedPage, clampedPageSize, LogValue.SingleLine(region) ?? "all", normalizedPosition ?? "any", championFilter, minGames, otpOnly, sort,
             rows.Count, total, countMs, pageMs, topChampMs, statsMs, ranksMs, buildsContinuationMs, positionsMs, dedicationMs, totalSw.ElapsedMilliseconds);
 
         return response;
