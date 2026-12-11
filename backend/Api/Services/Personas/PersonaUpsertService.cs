@@ -382,7 +382,7 @@ public sealed partial class PersonaUpsertService(
         }
 
         var seed = await seedRequestService.CreateAsync(new SeedRequestInput(gameName, tagLine, platform), ct);
-        return result with { Status = seed.IsValid ? AccountStatus.Seeded : AccountStatus.Pending };
+        return result with { Status = seed.IsOk ? AccountStatus.Seeded : AccountStatus.Pending };
     }
 
     /// <summary>

@@ -16,18 +16,16 @@ namespace TrueMain.Services.Ops.Accounts;
 /// </summary>
 public interface ISeedRequestService
 {
-    Task<SeedRequestCreateResult> CreateAsync(SeedRequestInput input, CancellationToken ct);
+    Task<CommandOutcome<SeedRequestCreateResult>> CreateAsync(SeedRequestInput input, CancellationToken ct);
 }
 
 /// <summary>Raw request body for <c>POST /ops/accounts/seed</c>.</summary>
 public sealed record SeedRequestInput(string? GameName, string? TagLine, string? PlatformId);
 
 /// <summary>
-/// Outcome of recording a seed request. <see cref="Id"/>/<see cref="Status"/>
-/// form the 202 body. <see cref="ValidationError"/> is non-null only when the
-/// input was rejected (the controller maps it to a 400); <see cref="Created"/>
-/// is false when an existing unprocessed request was returned instead of a new
-/// row (idempotency), which the controller surfaces verbatim — still a 202.
+/// A recorded seed request. <see cref="Id"/>/<see cref="Status"/> form the 202 body;
+/// <see cref="Created"/> is false when an existing unprocessed request was returned instead
+/// of a new row (idempotency), which the controller surfaces verbatim — still a 202.
 /// </summary>
 public sealed record SeedRequestCreateResult
 {
@@ -36,12 +34,6 @@ public sealed record SeedRequestCreateResult
     public SeedRequestStatus Status { get; init; }
 
     public bool Created { get; init; }
-
-    public string? ValidationError { get; init; }
-
-    public bool IsValid => ValidationError is null;
-
-    public static SeedRequestCreateResult Invalid(string error) => new() { ValidationError = error };
 }
 
 /// <summary>
@@ -75,7 +67,7 @@ public sealed class SeedRequestService(
     /// </summary>
     internal static bool IsTrackedPlatform(string platform) => TrackedPlatforms.Contains(platform);
 
-    public async Task<SeedRequestCreateResult> CreateAsync(SeedRequestInput input, CancellationToken ct)
+    public async Task<CommandOutcome<SeedRequestCreateResult>> CreateAsync(SeedRequestInput input, CancellationToken ct)
     {
         var gameName = input.GameName?.Trim();
         var tagLine = input.TagLine?.Trim()?.TrimStart('#');
@@ -83,19 +75,19 @@ public sealed class SeedRequestService(
 
         if (string.IsNullOrWhiteSpace(gameName))
         {
-            return SeedRequestCreateResult.Invalid("gameName is required.");
+            return CommandOutcome.Invalid("gameName is required.");
         }
 
         if (string.IsNullOrWhiteSpace(tagLine))
         {
-            return SeedRequestCreateResult.Invalid("tagLine is required.");
+            return CommandOutcome.Invalid("tagLine is required.");
         }
 
         // Validate the platform against the real PlatformRoute set so a bad shard
         // never reaches the Ingestor (which would otherwise throw on ToRegional()).
         if (!PlatformId.TryParse(platformRaw, out var platformId))
         {
-            return SeedRequestCreateResult.Invalid(
+            return CommandOutcome.Invalid(
                 $"platformId '{input.PlatformId}' is not a known platform route (e.g. EUW1, KR, NA1).");
         }
 
@@ -117,12 +109,12 @@ public sealed class SeedRequestService(
 
         if (existing is not null)
         {
-            return new SeedRequestCreateResult
+            return CommandOutcome.Ok(new SeedRequestCreateResult
             {
                 Id = existing.Id,
                 Status = existing.Status,
                 Created = false
-            };
+            });
         }
 
         var seedRequest = new SeedRequestDocument
@@ -165,11 +157,11 @@ public sealed class SeedRequestService(
             logger,
             ct);
 
-        return new SeedRequestCreateResult
+        return CommandOutcome.Ok(new SeedRequestCreateResult
         {
             Id = seedRequest.Id,
             Status = seedRequest.Status,
             Created = true
-        };
+        });
     }
 }

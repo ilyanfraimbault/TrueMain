@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
 using TrueMain.Services.Ops.Processes;
@@ -24,9 +25,7 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
         CancellationToken ct = default)
     {
         var outcome = await service.StartAsync(request, ct);
-        return outcome.Result == ExternalProcessRunResult.Ok
-            ? StatusCode(StatusCodes.Status201Created, outcome.Started)
-            : ToProblem(outcome);
+        return outcome.ToActionResult(this, started => StatusCode(StatusCodes.Status201Created, started));
     }
 
     /// <summary>
@@ -45,7 +44,7 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
         CancellationToken ct = default)
     {
         var outcome = await service.HeartbeatAsync(id, request ?? new ExternalProcessRunHeartbeatRequest(), ct);
-        return outcome.Result == ExternalProcessRunResult.Ok ? NoContent() : ToProblem(outcome);
+        return outcome.ToActionResult(this, _ => NoContent());
     }
 
     /// <summary>
@@ -64,13 +63,6 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
         CancellationToken ct = default)
     {
         var outcome = await service.FinishAsync(id, request, ct);
-        return outcome.Result == ExternalProcessRunResult.Ok ? NoContent() : ToProblem(outcome);
+        return outcome.ToActionResult(this, _ => NoContent());
     }
-
-    private ActionResult ToProblem(ExternalProcessRunOutcome outcome) => outcome.Result switch
-    {
-        ExternalProcessRunResult.Invalid => ValidationProblem(outcome.Error),
-        ExternalProcessRunResult.NotRunning => Problem(outcome.Error, statusCode: StatusCodes.Status409Conflict),
-        _ => Problem("No run of an external process has this id.", statusCode: StatusCodes.Status404NotFound),
-    };
 }

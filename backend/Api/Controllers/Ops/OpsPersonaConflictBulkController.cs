@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
 using TrueMain.Services.Personas;
@@ -48,6 +49,6 @@ public sealed class OpsPersonaConflictBulkController(
         [FromBody] PersonaConflictBulkResolveRequest request, CancellationToken ct = default)
     {
         var outcome = await bulkResolutionService.ResolveAsync(request, ct);
-        return outcome.Response is { } response ? Ok(response) : ValidationProblem(outcome.Error);
+        return outcome.ToActionResult(this);
     }
 }

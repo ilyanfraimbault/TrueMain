@@ -14,6 +14,7 @@ using TrueMain.ReadModels.Ops;
 using TrueMain.ReadModels.Personas;
 using TrueMain.ReadModels.Truemains;
 using TrueMain.Requests.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Personas;
 
@@ -292,7 +293,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
             await using var rival = _fixture.CreateDbContext();
             rival.Personas.Add(new Persona { Slug = "contested", DisplayName = "Rival", Source = PersonaSource.Manual });
             await rival.SaveChangesAsync();
-            return new SeedRequestCreateResult { Created = true };
+            return CommandOutcome.Ok(new SeedRequestCreateResult { Created = true });
         });
         var logger = new CapturingLogger<PersonaUpsertService>();
         await using var db = _fixture.CreateDbContext();

@@ -95,24 +95,19 @@ public sealed class OpsAccountsController(
         [FromBody] SeedAccountRequest request,
         CancellationToken ct = default)
     {
-        var result = await seedRequestService.CreateAsync(
+        var outcome = await seedRequestService.CreateAsync(
             new SeedRequestInput(request.GameName, request.TagLine, request.PlatformId),
             ct);
-
-        if (!result.IsValid)
-        {
-            return ValidationProblem(result.ValidationError!);
-        }
 
         // 202 whether the row was freshly created or an existing unprocessed one
         // was returned (idempotency): in both cases the work is accepted and
         // pending, and the caller polls GET /ops/accounts/seed/{id} for progress.
-        return Accepted(new SeedRequestAcceptedResponse
+        return outcome.ToActionResult(this, result => Accepted(new SeedRequestAcceptedResponse
         {
             Id = result.Id,
             Status = result.Status,
             Created = result.Created
-        });
+        }));
     }
 
     [HttpGet("accounts/seed/{id:guid}")]

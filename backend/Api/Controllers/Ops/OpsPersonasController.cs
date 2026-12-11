@@ -115,12 +115,6 @@ public sealed class OpsPersonasController(
         CancellationToken ct = default)
     {
         var outcome = await conflictResolutionService.ResolveAsync(id, request, ct);
-        return outcome.Result switch
-        {
-            PersonaConflictResolveResult.Ok => Ok(outcome.Resolved),
-            PersonaConflictResolveResult.Invalid => ValidationProblem(outcome.Error),
-            PersonaConflictResolveResult.NotOpen => Problem(outcome.Error, statusCode: StatusCodes.Status409Conflict),
-            _ => NotFound(),
-        };
+        return outcome.ToActionResult(this);
     }
 }

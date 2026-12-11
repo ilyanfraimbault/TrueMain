@@ -10,35 +10,23 @@ namespace TrueMain.Services.Personas;
 public interface IPersonaEditService
 {
     /// <summary>Adds a known player by hand, every row with the source <c>manual</c>.</summary>
-    Task<PersonaEditOutcome> CreateAsync(PersonaCreateRequest request, CancellationToken ct);
+    Task<CommandOutcome<PersonaEditedResponse>> CreateAsync(PersonaCreateRequest request, CancellationToken ct);
 
     /// <summary>Sets the operator's name for the person, which the sources then no longer overwrite.</summary>
-    Task<PersonaEditOutcome> RenameAsync(Guid id, PersonaRenameRequest request, CancellationToken ct);
+    Task<CommandOutcome<PersonaEditedResponse>> RenameAsync(Guid id, PersonaRenameRequest request, CancellationToken ct);
 
     /// <summary>Adds a link by hand, lifting a removal of the same URL.</summary>
-    Task<PersonaEditOutcome> AddLinkAsync(Guid id, PersonaLinkEntry request, CancellationToken ct);
+    Task<CommandOutcome<PersonaEditedResponse>> AddLinkAsync(Guid id, PersonaLinkEntry request, CancellationToken ct);
 
     /// <summary>Removes a link; the sources can no longer add it back.</summary>
-    Task<PersonaEditOutcome> RemoveLinkAsync(Guid id, Guid linkId, CancellationToken ct);
+    Task<CommandOutcome<PersonaEditedResponse>> RemoveLinkAsync(Guid id, Guid linkId, CancellationToken ct);
 
     /// <summary>Adds an account by hand through the intake's own rules, lifting the persona's exclusion of it.</summary>
-    Task<PersonaEditOutcome> AddAccountAsync(Guid id, PersonaAccountEntry request, CancellationToken ct);
+    Task<CommandOutcome<PersonaEditedResponse>> AddAccountAsync(Guid id, PersonaAccountEntry request, CancellationToken ct);
 
     /// <summary>Unlinks an account; the persona's sources can no longer link it back.</summary>
-    Task<PersonaEditOutcome> UnlinkAccountAsync(Guid id, Guid accountId, CancellationToken ct);
+    Task<CommandOutcome<PersonaEditedResponse>> UnlinkAccountAsync(Guid id, Guid accountId, CancellationToken ct);
 }
-
-public enum PersonaEditResult
-{
-    Ok,
-    NotFound,
-    Invalid,
-
-    /// <summary>The slug or link already exists, or the persona was merged or removed meanwhile.</summary>
-    Conflict,
-}
-
-public sealed record PersonaEditOutcome(PersonaEditResult Result, string? Error = null, PersonaEditedResponse? Edited = null);
 
 /// <summary>
 /// The operator's edits of a known player from the admin (#2019). Each one is written where the
@@ -55,18 +43,17 @@ public sealed class PersonaEditService(
 {
     private const string ManualSource = nameof(PersonaSource.Manual);
 
-    public async Task<PersonaEditOutcome> CreateAsync(PersonaCreateRequest request, CancellationToken ct)
+    public async Task<CommandOutcome<PersonaEditedResponse>> CreateAsync(PersonaCreateRequest request, CancellationToken ct)
     {
         var slug = request.Slug?.Trim() ?? string.Empty;
         if (PersonaUpsertService.Validate(slug, request.DisplayName?.Trim() ?? string.Empty, ManualSource, out _) is { } invalid)
         {
-            return new PersonaEditOutcome(PersonaEditResult.Invalid, invalid);
+            return CommandOutcome.Invalid(invalid);
         }
 
         if (await db.Personas.AsNoTracking().AnyAsync(p => p.Slug == slug, ct))
         {
-            return new PersonaEditOutcome(
-                PersonaEditResult.Conflict, $"The slug '{slug}' is already used by a known player, live, merged or removed.");
+            return CommandOutcome.Conflict($"The slug '{slug}' is already used by a known player, live, merged or removed.");
         }
 
         if ((request.Links ?? []).FirstOrDefault(l => ParseLink(l) is null) is { } badLink)
@@ -88,7 +75,7 @@ public sealed class PersonaEditService(
         if (result.Error is { } error)
         {
             // Validated above: what is left is a concurrent writer that took the slug or an account.
-            return new PersonaEditOutcome(PersonaEditResult.Conflict, error);
+            return CommandOutcome.Conflict(error);
         }
 
         // The operator's name from now on: the sources no longer overwrite it.
@@ -98,12 +85,12 @@ public sealed class PersonaEditService(
         return Ok(id, slug, result.Accounts);
     }
 
-    public async Task<PersonaEditOutcome> RenameAsync(Guid id, PersonaRenameRequest request, CancellationToken ct)
+    public async Task<CommandOutcome<PersonaEditedResponse>> RenameAsync(Guid id, PersonaRenameRequest request, CancellationToken ct)
     {
         var name = request.DisplayName?.Trim() ?? string.Empty;
         if (name.Length is 0 or > Data.Configurations.PersonaConfiguration.DisplayNameMaxLength)
         {
-            return new PersonaEditOutcome(PersonaEditResult.Invalid, "displayName is required and at most 64 characters.");
+            return CommandOutcome.Invalid("displayName is required and at most 64 characters.");
         }
 
         var persona = await db.Personas.FirstOrDefaultAsync(p => p.Id == id, ct);
@@ -121,7 +108,7 @@ public sealed class PersonaEditService(
         return Ok(id, persona.Slug);
     }
 
-    public async Task<PersonaEditOutcome> AddLinkAsync(Guid id, PersonaLinkEntry request, CancellationToken ct)
+    public async Task<CommandOutcome<PersonaEditedResponse>> AddLinkAsync(Guid id, PersonaLinkEntry request, CancellationToken ct)
     {
         if (ParseLink(request) is not { } link)
         {
@@ -136,7 +123,7 @@ public sealed class PersonaEditService(
 
         if (persona!.Links.Any(l => string.Equals(l.Url, link.Url, StringComparison.OrdinalIgnoreCase)))
         {
-            return new PersonaEditOutcome(PersonaEditResult.Conflict, "This link is already listed.");
+            return CommandOutcome.Conflict("This link is already listed.");
         }
 
         var urlLower = link.Url.ToLowerInvariant();
@@ -150,7 +137,7 @@ public sealed class PersonaEditService(
         return Ok(id, persona.Slug);
     }
 
-    public async Task<PersonaEditOutcome> RemoveLinkAsync(Guid id, Guid linkId, CancellationToken ct)
+    public async Task<CommandOutcome<PersonaEditedResponse>> RemoveLinkAsync(Guid id, Guid linkId, CancellationToken ct)
     {
         var persona = await db.Personas.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (NotLive(persona) is { } refused)
@@ -161,7 +148,7 @@ public sealed class PersonaEditService(
         var link = await db.PersonaLinks.FirstOrDefaultAsync(l => l.Id == linkId && l.PersonaId == id, ct);
         if (link is null)
         {
-            return new PersonaEditOutcome(PersonaEditResult.NotFound);
+            return CommandOutcome.NotFound();
         }
 
         var urlLower = link.Url.ToLowerInvariant();
@@ -178,7 +165,7 @@ public sealed class PersonaEditService(
         return Ok(id, persona.Slug);
     }
 
-    public async Task<PersonaEditOutcome> AddAccountAsync(Guid id, PersonaAccountEntry request, CancellationToken ct)
+    public async Task<CommandOutcome<PersonaEditedResponse>> AddAccountAsync(Guid id, PersonaAccountEntry request, CancellationToken ct)
     {
         var persona = await db.Personas.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
         if (NotLive(persona) is { } refused)
@@ -215,7 +202,7 @@ public sealed class PersonaEditService(
             ct);
         if (result.Error is { } error)
         {
-            return new PersonaEditOutcome(PersonaEditResult.Conflict, error);
+            return CommandOutcome.Conflict(error);
         }
 
         var account = result.Accounts.Single();
@@ -233,7 +220,7 @@ public sealed class PersonaEditService(
         return Ok(id, persona.Slug, result.Accounts);
     }
 
-    public async Task<PersonaEditOutcome> UnlinkAccountAsync(Guid id, Guid accountId, CancellationToken ct)
+    public async Task<CommandOutcome<PersonaEditedResponse>> UnlinkAccountAsync(Guid id, Guid accountId, CancellationToken ct)
     {
         var persona = await db.Personas.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (NotLive(persona) is { } refused)
@@ -244,7 +231,7 @@ public sealed class PersonaEditService(
         var row = await db.PersonaAccounts.FirstOrDefaultAsync(a => a.Id == accountId && a.PersonaId == id, ct);
         if (row is null)
         {
-            return new PersonaEditOutcome(PersonaEditResult.NotFound);
+            return CommandOutcome.NotFound();
         }
 
         db.PersonaAccounts.Remove(row);
@@ -285,12 +272,11 @@ public sealed class PersonaEditService(
     }
 
     /// <summary>Refuses an edit of an unknown, merged or removed persona.</summary>
-    internal static PersonaEditOutcome? NotLive(Persona? persona) => persona switch
+    internal static CommandOutcome<PersonaEditedResponse>? NotLive(Persona? persona) => persona switch
     {
-        null => new PersonaEditOutcome(PersonaEditResult.NotFound),
-        { RemovedAtUtc: not null } => new PersonaEditOutcome(PersonaEditResult.Conflict, "This known player was removed."),
-        { MergedIntoPersonaId: not null } => new PersonaEditOutcome(
-            PersonaEditResult.Conflict, "This known player was merged into another; edit that one."),
+        null => CommandOutcome.NotFound(),
+        { RemovedAtUtc: not null } => CommandOutcome.Conflict("This known player was removed."),
+        { MergedIntoPersonaId: not null } => CommandOutcome.Conflict("This known player was merged into another; edit that one."),
         _ => null,
     };
 
@@ -301,11 +287,10 @@ public sealed class PersonaEditService(
             ? (kind, url)
             : null;
 
-    private static PersonaEditOutcome Invalid(PersonaLinkEntry link) => new(
-        PersonaEditResult.Invalid,
+    private static CommandFailure Invalid(PersonaLinkEntry link) => CommandOutcome.Invalid(
         $"The link {link.Kind} '{link.Url}' needs a kind among {string.Join(", ", Enum.GetNames<PersonaLinkKind>())} "
         + "and an absolute http(s) URL.");
 
-    private static PersonaEditOutcome Ok(Guid id, string slug, IReadOnlyList<PersonaAccountUpsertResult>? accounts = null) =>
-        new(PersonaEditResult.Ok, Edited: new PersonaEditedResponse { Id = id, Slug = slug, Accounts = accounts ?? [] });
+    private static CommandOutcome<PersonaEditedResponse> Ok(Guid id, string slug, IReadOnlyList<PersonaAccountUpsertResult>? accounts = null) =>
+        CommandOutcome.Ok(new PersonaEditedResponse { Id = id, Slug = slug, Accounts = accounts ?? [] });
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
 using TrueMain.Services;
@@ -49,7 +50,7 @@ public sealed class OpsPersonaHomonymsController(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaHomonymMergeResponse>> MergeAsync(
         [FromBody] PersonaHomonymMergeRequest request, CancellationToken ct = default) =>
-        Answer(await homonymService.MergeAsync(request, ct));
+        (await homonymService.MergeAsync(request, ct)).ToActionResult(this);
 
     /// <summary>Marks known players as different people: their group leaves the queue. 409 when one is no longer live.</summary>
     [HttpPost("personas/homonyms/distinct")]
@@ -59,13 +60,5 @@ public sealed class OpsPersonaHomonymsController(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaHomonymDistinctResponse>> MarkDistinctAsync(
         [FromBody] PersonaHomonymDistinctRequest request, CancellationToken ct = default) =>
-        Answer(await homonymService.MarkDistinctAsync(request, ct));
-
-    private ActionResult<T> Answer<T>(PersonaHomonymOutcome<T> outcome)
-        where T : class => outcome.Result switch
-        {
-            PersonaEditResult.Ok => Ok(outcome.Response),
-            PersonaEditResult.Invalid => ValidationProblem(outcome.Error),
-            _ => Problem(outcome.Error, statusCode: StatusCodes.Status409Conflict),
-        };
+        (await homonymService.MarkDistinctAsync(request, ct)).ToActionResult(this);
 }

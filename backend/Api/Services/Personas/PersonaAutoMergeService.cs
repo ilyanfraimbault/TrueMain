@@ -47,7 +47,7 @@ public sealed class PersonaAutoMergeService(
                 new PersonaConflictResolveRequest { Action = PersonaConflictAction.Merge, Keep = next.KeepClaimant ? PersonaConflictSide.Claimant : PersonaConflictSide.Owner },
                 AuditActors.Auto,
                 ct);
-            if (outcome.Resolved is { } resolved)
+            if (outcome.Value is { } resolved)
             {
                 merged++;
                 alsoResolved += resolved.AlsoResolved;
@@ -109,7 +109,7 @@ public sealed class PersonaAutoMergeService(
 
             var request = new PersonaHomonymMergeRequest { KeepId = group[0], MergeIds = group.Skip(1).ToList() };
             var outcome = await homonyms.MergeAsync(request, AuditActors.Auto, ct);
-            if (outcome.Response is { } response)
+            if (outcome.Value is { } response)
             {
                 merged += response.MergedSlugs.Count;
                 alsoResolved += response.AlsoResolved;

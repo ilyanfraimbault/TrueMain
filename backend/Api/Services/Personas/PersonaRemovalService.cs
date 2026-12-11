@@ -12,7 +12,7 @@ public interface IPersonaRemovalService
     /// Removes a known player: its page goes, and the scrapers can no longer recreate it. With
     /// <paramref name="takedown"/>, its Riot accounts are also barred from every other persona.
     /// </summary>
-    Task<PersonaEditOutcome> RemoveAsync(Guid id, bool takedown, CancellationToken ct);
+    Task<CommandOutcome<PersonaEditedResponse>> RemoveAsync(Guid id, bool takedown, CancellationToken ct);
 }
 
 /// <summary>
@@ -30,7 +30,7 @@ public interface IPersonaRemovalService
 /// </remarks>
 public sealed class PersonaRemovalService(TrueMainDbContext db, PersonaAudit audit, TimeProvider clock) : IPersonaRemovalService
 {
-    public async Task<PersonaEditOutcome> RemoveAsync(Guid id, bool takedown, CancellationToken ct)
+    public async Task<CommandOutcome<PersonaEditedResponse>> RemoveAsync(Guid id, bool takedown, CancellationToken ct)
     {
         var persona = await db.Personas
             .Include(p => p.Accounts)
@@ -97,7 +97,7 @@ public sealed class PersonaRemovalService(TrueMainDbContext db, PersonaAudit aud
                 ["accounts"] = accounts.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
             },
             ct);
-        return new PersonaEditOutcome(PersonaEditResult.Ok, Edited: new PersonaEditedResponse { Id = id, Slug = persona.Slug });
+        return CommandOutcome.Ok(new PersonaEditedResponse { Id = id, Slug = persona.Slug });
     }
 }
 

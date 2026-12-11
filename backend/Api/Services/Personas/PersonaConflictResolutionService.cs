@@ -10,25 +10,12 @@ namespace TrueMain.Services.Personas;
 public interface IPersonaConflictResolutionService
 {
     /// <summary>Settles one open conflict with the operator's action, in one transaction, and audits it.</summary>
-    Task<PersonaConflictResolveOutcome> ResolveAsync(Guid id, PersonaConflictResolveRequest request, CancellationToken ct);
+    Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(Guid id, PersonaConflictResolveRequest request, CancellationToken ct);
 
     /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the same-name merge (#2271).</summary>
-    Task<PersonaConflictResolveOutcome> ResolveAsync(
+    Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(
         Guid id, PersonaConflictResolveRequest request, string actor, CancellationToken ct);
 }
-
-public enum PersonaConflictResolveResult
-{
-    Ok,
-    NotFound,
-    Invalid,
-
-    /// <summary>Already resolved, or the account changed hands since: the operator should reload.</summary>
-    NotOpen,
-}
-
-public sealed record PersonaConflictResolveOutcome(
-    PersonaConflictResolveResult Result, string? Error = null, PersonaConflictResolvedResponse? Resolved = null);
 
 /// <summary>
 /// The operator's side of the persona conflict queue (#2253). Every action leaves the two unique
@@ -43,18 +30,16 @@ public sealed class PersonaConflictResolutionService(
     ILogger<PersonaConflictResolutionService> logger,
     TimeProvider clock) : IPersonaConflictResolutionService
 {
-    public Task<PersonaConflictResolveOutcome> ResolveAsync(
+    public Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(
         Guid id, PersonaConflictResolveRequest request, CancellationToken ct) =>
         ResolveAsync(id, request, AuditActors.Operator, ct);
 
-    public async Task<PersonaConflictResolveOutcome> ResolveAsync(
+    public async Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(
         Guid id, PersonaConflictResolveRequest request, string actor, CancellationToken ct)
     {
         if (Parse(request) is not { } action)
         {
-            return new PersonaConflictResolveOutcome(
-                PersonaConflictResolveResult.Invalid,
-                "action must be move, keep, detach or merge; a merge also names keep: claimant or owner.");
+            return CommandOutcome.Invalid("action must be move, keep, detach or merge; a merge also names keep: claimant or owner.");
         }
 
         // The API runs a retrying execution strategy: an explicit transaction must be one replayable unit.
@@ -67,12 +52,12 @@ public sealed class PersonaConflictResolutionService(
                 var conflict = await db.PersonaAccountConflicts.FirstOrDefaultAsync(c => c.Id == id, token);
                 if (conflict is null)
                 {
-                    return new PersonaConflictResolveOutcome(PersonaConflictResolveResult.NotFound);
+                    return CommandOutcome.NotFound();
                 }
 
                 if (conflict.Status != PersonaConflictStatus.Open)
                 {
-                    return new PersonaConflictResolveOutcome(PersonaConflictResolveResult.NotOpen, "This conflict is already resolved.");
+                    return CommandOutcome.Conflict("This conflict is already resolved.");
                 }
 
                 var result = action.Resolution switch
@@ -82,7 +67,7 @@ public sealed class PersonaConflictResolutionService(
                     PersonaConflictResolution.Detached => await DetachAsync(conflict, token),
                     _ => await MergeAsync(conflict, action.KeepClaimant, token),
                 };
-                if (result.Result != PersonaConflictResolveResult.Ok)
+                if (!result.IsOk)
                 {
                     return result;
                 }
@@ -93,7 +78,7 @@ public sealed class PersonaConflictResolutionService(
             },
             ct);
 
-        if (outcome.Resolved is { } resolved)
+        if (outcome.Value is { } resolved)
         {
             await AuditAsync(id, resolved, actor, ct);
         }
@@ -114,7 +99,7 @@ public sealed class PersonaConflictResolutionService(
     }
 
     /// <summary>The account goes to the claimant; the former holder may not claim it back.</summary>
-    private async Task<PersonaConflictResolveOutcome> MoveAsync(PersonaAccountConflict conflict, CancellationToken ct)
+    private async Task<CommandOutcome<PersonaConflictResolvedResponse>> MoveAsync(PersonaAccountConflict conflict, CancellationToken ct)
     {
         var ownerRow = await HeldRowAsync(conflict.OwnerPersonaId, conflict, ct);
         if (ownerRow is null && await HeldByAnotherAsync(conflict, ct))
@@ -159,7 +144,7 @@ public sealed class PersonaConflictResolutionService(
     }
 
     /// <summary>The account stays with its holder; the claimant may not claim it again.</summary>
-    private async Task<PersonaConflictResolveOutcome> KeepAsync(PersonaAccountConflict conflict, CancellationToken ct)
+    private async Task<CommandOutcome<PersonaConflictResolvedResponse>> KeepAsync(PersonaAccountConflict conflict, CancellationToken ct)
     {
         await DropUnresolvedClaimAsync(conflict, ct);
         await ExcludeAsync(conflict.ClaimantPersonaId, conflict, null, conflict.RiotAccountId, ct);
@@ -168,7 +153,7 @@ public sealed class PersonaConflictResolutionService(
     }
 
     /// <summary>The account belongs to neither: off the holder, barred for both.</summary>
-    private async Task<PersonaConflictResolveOutcome> DetachAsync(PersonaAccountConflict conflict, CancellationToken ct)
+    private async Task<CommandOutcome<PersonaConflictResolvedResponse>> DetachAsync(PersonaAccountConflict conflict, CancellationToken ct)
     {
         var ownerRow = await HeldRowAsync(conflict.OwnerPersonaId, conflict, ct);
         var accountId = ownerRow?.RiotAccountId ?? conflict.RiotAccountId;
@@ -185,7 +170,7 @@ public sealed class PersonaConflictResolutionService(
     }
 
     /// <summary>The two personas are one person: merged into the one the operator kept (<see cref="PersonaMerger"/>).</summary>
-    private async Task<PersonaConflictResolveOutcome> MergeAsync(
+    private async Task<CommandOutcome<PersonaConflictResolvedResponse>> MergeAsync(
         PersonaAccountConflict conflict, bool keepClaimant, CancellationToken ct)
     {
         var keptId = keepClaimant ? conflict.ClaimantPersonaId : conflict.OwnerPersonaId;
@@ -324,13 +309,13 @@ public sealed class PersonaConflictResolutionService(
     private Task<string?> SlugAsync(Guid personaId, CancellationToken ct) =>
         db.Personas.AsNoTracking().Where(p => p.Id == personaId).Select(p => p.Slug).FirstOrDefaultAsync(ct);
 
-    private static PersonaConflictResolveOutcome Stale() => new(
-        PersonaConflictResolveResult.NotOpen,
+    /// <summary>The account changed hands since the conflict was raised: the operator should reload.</summary>
+    private static CommandFailure Stale() => CommandOutcome.Conflict(
         "The account or one of the personas changed since this conflict was raised; reload it.");
 
-    private static PersonaConflictResolveOutcome Ok(
+    private static CommandOutcome<PersonaConflictResolvedResponse> Ok(
         PersonaAccountConflict conflict, PersonaConflictResolution resolution, string? holderSlug, string? mergedSlug, int alsoResolved) =>
-        new(PersonaConflictResolveResult.Ok, Resolved: new PersonaConflictResolvedResponse
+        CommandOutcome.Ok(new PersonaConflictResolvedResponse
         {
             Id = conflict.Id,
             Resolution = resolution,

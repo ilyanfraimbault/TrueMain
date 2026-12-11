@@ -13,10 +13,8 @@ public interface IPersonaConflictBulkResolutionService
     /// Merges each previewed conflict that still qualifies into its older known player, one at a
     /// time through the single resolution (so each is audited like one), and reports every id.
     /// </summary>
-    Task<PersonaConflictBulkOutcome> ResolveAsync(PersonaConflictBulkResolveRequest request, CancellationToken ct);
+    Task<CommandOutcome<PersonaConflictBulkResolveResponse>> ResolveAsync(PersonaConflictBulkResolveRequest request, CancellationToken ct);
 }
-
-public sealed record PersonaConflictBulkOutcome(string? Error, PersonaConflictBulkResolveResponse? Response);
 
 /// <summary>
 /// The bulk side of the conflict queue (#2295). The operator confirms an explicit list; each id is
@@ -28,24 +26,24 @@ public sealed class PersonaConflictBulkResolutionService(
     TrueMainDbContext db,
     IPersonaConflictResolutionService resolution) : IPersonaConflictBulkResolutionService
 {
-    public async Task<PersonaConflictBulkOutcome> ResolveAsync(PersonaConflictBulkResolveRequest request, CancellationToken ct)
+    public async Task<CommandOutcome<PersonaConflictBulkResolveResponse>> ResolveAsync(PersonaConflictBulkResolveRequest request, CancellationToken ct)
     {
         var ids = (request.Ids ?? []).Distinct().ToList();
         if (ids.Count == 0)
         {
-            return new PersonaConflictBulkOutcome("ids must name at least one conflict.", null);
+            return CommandOutcome.Invalid("ids must name at least one conflict.");
         }
 
         if (ids.Count > PersonaConflictBulk.BatchLimit)
         {
-            return new PersonaConflictBulkOutcome(
-                $"ids holds {ids.Count} conflicts; at most {PersonaConflictBulk.BatchLimit} per bulk resolution.", null);
+            return CommandOutcome.Invalid(
+                $"ids holds {ids.Count} conflicts; at most {PersonaConflictBulk.BatchLimit} per bulk resolution.");
         }
 
         if (request.MinScore is not { } floor || floor < PersonaConflictBulk.MinimumFloor)
         {
-            return new PersonaConflictBulkOutcome(
-                $"minScore must be at least {PersonaConflictBulk.MinimumFloor} (one shared social channel).", null);
+            return CommandOutcome.Invalid(
+                $"minScore must be at least {PersonaConflictBulk.MinimumFloor} (one shared social channel).");
         }
 
         var outcomes = new List<PersonaConflictBulkOutcomeReadModel>(ids.Count);
@@ -55,7 +53,7 @@ public sealed class PersonaConflictBulkResolutionService(
         }
 
         var resolved = outcomes.Count(o => o.Resolution is not null);
-        return new PersonaConflictBulkOutcome(null, new PersonaConflictBulkResolveResponse
+        return CommandOutcome.Ok(new PersonaConflictBulkResolveResponse
         {
             Resolved = resolved,
             Skipped = outcomes.Count - resolved,
@@ -107,15 +105,15 @@ public sealed class PersonaConflictBulkResolutionService(
             new PersonaConflictResolveRequest { Action = PersonaConflictAction.Merge, Keep = keepClaimant ? PersonaConflictSide.Claimant : PersonaConflictSide.Owner },
             AuditActors.Operator,
             ct);
-        return outcome.Result switch
+        return outcome.Status switch
         {
-            PersonaConflictResolveResult.Ok => new PersonaConflictBulkOutcomeReadModel
+            CommandStatus.Ok => new PersonaConflictBulkOutcomeReadModel
             {
                 Id = id,
                 Status = PersonaConflictBulkStatus.Resolved,
-                Resolution = outcome.Resolved,
+                Resolution = outcome.Value,
             },
-            PersonaConflictResolveResult.NotFound => Skipped(id, PersonaConflictBulkSkipReason.NotFound),
+            CommandStatus.NotFound => Skipped(id, PersonaConflictBulkSkipReason.NotFound),
             _ => Skipped(id, PersonaConflictBulkSkipReason.Changed),
         };
     }
