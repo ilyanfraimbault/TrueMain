@@ -250,7 +250,7 @@ public sealed class MatchSummaryHydrator(
         // Grade all ten participants with the real scorer, then rank the
         // match. MVP / ACE and the placement are read off that ranking — the
         // row and the detail panel therefore always tell the same story.
-        var placements = MatchPerformanceRanker.Rank(ScoreMatch(
+        var placements = MatchScoring.Rank(BuildMatchInputs(
             partList, match.GameDurationSeconds, matchMarks));
 
         var selfPlacement = placements[self.ParticipantId];
@@ -326,13 +326,13 @@ public sealed class MatchSummaryHydrator(
     }
 
     /// <summary>
-    /// Grades every participant of one match through the shared input builder,
-    /// so this feed and the detail page score the same game identically.
+    /// The scoring inputs of every participant of one match, through the shared input
+    /// builder, so this feed and the detail page score the same game identically.
     /// </summary>
     /// <param name="partList">All participants of the match.</param>
     /// <param name="durationSeconds">Game length in seconds; 0 disables the per-minute components.</param>
     /// <param name="marks">Timeline marks of the match, keyed by (participant, minute).</param>
-    private static IEnumerable<MatchPerformanceEntry> ScoreMatch(
+    private static IReadOnlyList<(ScoredParticipant Participant, PerformanceScoreInput Input)> BuildMatchInputs(
         List<ParticipantRow> partList,
         int durationSeconds,
         IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark> marks)
@@ -352,17 +352,7 @@ public sealed class MatchSummaryHydrator(
                 p.VisionScore))
             .ToList();
 
-        return PerformanceInputs
-            .BuildMatchInputs(scored, durationSeconds, marks)
-            .Select(built => new MatchPerformanceEntry
-            {
-                ParticipantId = built.Participant.ParticipantId,
-                Win = built.Participant.Win,
-                Score = PerformanceScore.Compute(built.Input),
-                Kills = built.Participant.Kills,
-                Deaths = built.Participant.Deaths,
-                Assists = built.Participant.Assists,
-            });
+        return PerformanceInputs.BuildMatchInputs(scored, durationSeconds, marks);
     }
 
     private sealed record MatchRow(

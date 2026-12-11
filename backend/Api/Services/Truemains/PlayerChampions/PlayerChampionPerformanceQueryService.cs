@@ -234,17 +234,7 @@ public sealed class PlayerChampionPerformanceQueryService(
                 durationByMatch.GetValueOrDefault(group.Key),
                 marksByMatch.TryGetValue(group.Key, out var mm) ? mm : PerformanceInputs.NoMarks);
 
-            var entries = built.Select(b => new MatchPerformanceEntry
-            {
-                ParticipantId = b.Participant.ParticipantId,
-                Win = b.Participant.Win,
-                Score = PerformanceScore.Compute(b.Input),
-                Kills = b.Participant.Kills,
-                Deaths = b.Participant.Deaths,
-                Assists = b.Participant.Assists,
-            }).ToList();
-
-            var placements = MatchPerformanceRanker.Rank(entries);
+            var placements = MatchScoring.Rank(built);
             var selfInput = built.First(b => b.Participant.ParticipantId == self.Participant.ParticipantId).Input;
             var selfPlacement = placements[self.Participant.ParticipantId];
 

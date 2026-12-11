@@ -86,20 +86,7 @@ internal static class MatchDetailHydrator
 
         // Performance score for all 10 participants, then the match-wide
         // placement (1..10) and the MVP / ACE accolades derived from it.
-        var scoreByParticipant = scoringInputs.ToDictionary(
-            built => built.Participant.ParticipantId,
-            built => PerformanceScore.Compute(built.Input));
-
-        var placementByParticipant = MatchPerformanceRanker.Rank(participants
-            .Select(p => new MatchPerformanceEntry
-            {
-                ParticipantId = p.ParticipantId,
-                Win = p.Win,
-                Score = scoreByParticipant[p.ParticipantId],
-                Kills = p.Kills,
-                Deaths = p.Deaths,
-                Assists = p.Assists,
-            }));
+        var placementByParticipant = MatchScoring.Rank(scoringInputs);
 
         return participants
             .OrderBy(p => p.TeamId)
@@ -208,7 +195,7 @@ internal static class MatchDetailHydrator
                     DamagePerMin = PerMin(p.TotalDamageDealtToChampions, durationMinutes),
                     GoldPerMin = PerMin(p.GoldEarned, durationMinutes),
                     VisionPerMin = PerMin(p.VisionScore, durationMinutes),
-                    PerformanceScore = scoreByParticipant[p.ParticipantId],
+                    PerformanceScore = placementByParticipant[p.ParticipantId].Score,
                     Placement = placementByParticipant[p.ParticipantId].Placement,
                     IsMvp = placementByParticipant[p.ParticipantId].IsMvp,
                     IsAce = placementByParticipant[p.ParticipantId].IsAce,
