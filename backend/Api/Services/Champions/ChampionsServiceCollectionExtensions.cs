@@ -37,17 +37,17 @@ public static class ChampionsServiceCollectionExtensions
         services.AddScoped<IChampionReadCache, ChampionReadCache>();
 
         services.AddScoped<IChampionSummariesQueryService, ChampionSummariesQueryService>();
-        services.AddScoped<IChampionTierListQueryService, ChampionTierListQueryService>();
-        services.AddScoped<IChampionOverviewQueryService, ChampionOverviewQueryService>();
-        services.AddScoped<IChampionDirectoryQueryService, ChampionDirectoryQueryService>();
-        services.AddScoped<IChampionTrendQueryService, ChampionTrendQueryService>();
-        services.AddScoped<IChampionBuildsQueryService, ChampionBuildsQueryService>();
-        services.AddScoped<IChampionItemContextQueryService, ChampionItemContextQueryService>();
-        services.AddScoped<IChampionMatchupQueryService, ChampionMatchupQueryService>();
-        services.AddScoped<IChampionMatchupBuildsQueryService, ChampionMatchupBuildsQueryService>();
+        services.AddScoped<ChampionTierListQueryService>();
+        services.AddScoped<ChampionOverviewQueryService>();
+        services.AddScoped<ChampionDirectoryQueryService>();
+        services.AddScoped<ChampionTrendQueryService>();
+        services.AddScoped<ChampionBuildsQueryService>();
+        services.AddScoped<ChampionItemContextQueryService>();
+        services.AddScoped<ChampionMatchupQueryService>();
+        services.AddScoped<ChampionMatchupBuildsQueryService>();
         services.AddScoped<IChampionSynergyQueryService, ChampionSynergyQueryService>();
-        services.AddScoped<IChampionScalingQueryService, ChampionScalingQueryService>();
-        services.AddScoped<IChampionMainsComparisonQueryService, ChampionMainsComparisonQueryService>();
+        services.AddScoped<ChampionScalingQueryService>();
+        services.AddScoped<ChampionMainsComparisonQueryService>();
 
         // Shared by the composition recommendation (#921) and the matchup-scoped champion page
         // (#923) so a game means the same build to both.
@@ -61,16 +61,16 @@ public static class ChampionsServiceCollectionExtensions
         // The draft assistant (#1674, #1675). Its lane prior reads the ALLY synergy baselines
         // rather than the scope table, which only covers champions our population mains.
         services.AddScoped<ILanePriorQueryService, LanePriorQueryService>();
-        services.AddScoped<IDraftRecommendationQueryService, DraftRecommendationQueryService>();
+        services.AddScoped<DraftRecommendationQueryService>();
         services.AddScoped<IDraftPatchScopeResolver, DraftPatchScopeResolver>();
         services.AddScoped<IDraftLaneReader, DraftLaneReader>();
         services.AddScoped<IDraftEnemyReader, DraftEnemyReader>();
         services.AddScoped<IDraftTeamFitReader, DraftTeamFitReader>();
-        services.AddScoped<IDraftBanQueryService, DraftBanQueryService>();
+        services.AddScoped<DraftBanQueryService>();
 
-        services.AddScoped<INextItemQueryService, NextItemQueryService>();
-        services.AddScoped<IItemRouteQueryService, ItemRouteQueryService>();
-        services.AddScoped<IChampionDamageProfileQueryService, ChampionDamageProfileQueryService>();
+        services.AddScoped<NextItemQueryService>();
+        services.AddScoped<ItemRouteQueryService>();
+        services.AddScoped<ChampionDamageProfileQueryService>();
 
         services.AddStaticGameData();
         return services;

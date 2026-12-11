@@ -13,7 +13,7 @@ namespace TrueMain.Controllers.Champions;
 /// generalised the rule it set.
 /// </summary>
 public sealed class ChampionItemContextController(
-    IChampionItemContextQueryService itemContextQueryService) : ChampionsControllerBase
+    ChampionItemContextQueryService itemContextQueryService) : ChampionsControllerBase
 {
     /// <summary>
     /// The situational build context of a champion at a position (#1450): for every item
@@ -40,7 +40,7 @@ public sealed class ChampionItemContextController(
     /// </summary>
     [HttpGet("{championId:int}/item-context")]
     [ProducesResponseType(typeof(ChampionItemContextResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionItemContextResponse>> GetChampionItemContextAsync(
         int championId,
         [FromQuery] string? position,

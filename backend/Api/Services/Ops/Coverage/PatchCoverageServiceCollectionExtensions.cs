@@ -9,7 +9,7 @@ public static class PatchCoverageServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the query service behind <c>GET /ops/patch-coverage</c> (#1033). Callers get
-    /// the cached, single-flighted payload; only the decorator reaches the evaluation itself
+    /// the cached, single-flighted payload; only its reader reaches the evaluation itself
     /// (#2302), kept warm in the background while someone reads it (#2305).
     /// </summary>
     public static IServiceCollection AddTrueMainPatchCoverage(this IServiceCollection services)
@@ -19,10 +19,10 @@ public static class PatchCoverageServiceCollectionExtensions
         services.AddApiOptions<ChampionsListOptions>();
         services.AddApiOptions<DataQualityDetectorOptions>();
         services.AddApiOptions<PatchCoverageOptions>();
-        services.AddWarmCachedRead<IPatchCoverageQueryService, PatchCoverageQueryService, PatchCoverageReadModel>(
-            CachedPatchCoverageQueryService.Payload,
-            (inner, cache, clock) => new CachedPatchCoverageQueryService(inner, cache, clock),
-            inner => inner.GetAsync(CancellationToken.None));
+        services.AddWarmCachedRead<PatchCoverageQueryService, PatchCoverageReadModel>(
+            CockpitPayloads.PatchCoverage,
+            (inner, ct) => inner.GetAsync(ct),
+            ownerAwaitsToCompletion: true);
         return services;
     }
 }

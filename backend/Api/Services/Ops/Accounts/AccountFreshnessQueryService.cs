@@ -5,17 +5,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Accounts;
 
-public interface IAccountFreshnessQueryService
-{
-    /// <summary>
-    /// Answers "do we already track these Riot IDs, and how recently did we ingest them?" for a
-    /// whole batch, in one query.
-    /// </summary>
-    Task<IReadOnlyList<AccountFreshnessReadModel>> GetAsync(
-        IReadOnlyList<AccountFreshnessQuery> requested,
-        CancellationToken ct);
-}
-
 /// <summary>One Riot ID to look up.</summary>
 public sealed record AccountFreshnessQuery(string GameName, string TagLine, string PlatformId);
 
@@ -31,8 +20,12 @@ public sealed record AccountFreshnessQuery(string GameName, string TagLine, stri
 /// query it can actually afford.
 /// </para>
 /// </summary>
-public sealed class AccountFreshnessQueryService(TrueMainDbContext db) : IAccountFreshnessQueryService
+public sealed class AccountFreshnessQueryService(TrueMainDbContext db)
 {
+    /// <summary>
+    /// Answers "do we already track these Riot IDs, and how recently did we ingest them?" for a
+    /// whole batch, in one query.
+    /// </summary>
     public async Task<IReadOnlyList<AccountFreshnessReadModel>> GetAsync(
         IReadOnlyList<AccountFreshnessQuery> requested,
         CancellationToken ct)

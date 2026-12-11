@@ -8,7 +8,7 @@ namespace TrueMain.Controllers.Ops;
 /// When each backend process changed version (#2297), so a chart can say whether a change in
 /// its series started with a deploy.
 /// </summary>
-public sealed class OpsDeploymentsController(IDeploymentsQueryService queryService) : OpsControllerBase
+public sealed class OpsDeploymentsController(DeploymentsQueryService queryService) : OpsControllerBase
 {
     /// <summary>
     /// The version changes of every Api and Ingestor container in the window, oldest first. A
@@ -19,8 +19,7 @@ public sealed class OpsDeploymentsController(IDeploymentsQueryService queryServi
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("deployments")]
     [ProducesResponseType(typeof(DeploymentsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<DeploymentsReadModel>> GetDeploymentsAsync(
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,

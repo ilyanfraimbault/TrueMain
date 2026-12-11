@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
-import { safeRedirectPath } from '~~/shared/utils/login-redirect'
 
 // The global auth middleware already redirects an authenticated visitor away
 // from `/login`, so this page only ever renders for signed-out operators. It

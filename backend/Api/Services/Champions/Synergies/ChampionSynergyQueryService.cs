@@ -105,20 +105,18 @@ public sealed class ChampionSynergyQueryService(
         CancellationToken ct)
         => cache.GetOrComputeAsync(
             $"champions:synergies:{scope.CacheToken()}:{partnerPosition ?? "any"}",
-            token => ComputeSynergiesAsync(
-                scope.ChampionId, scope.RequiredPosition, scope.Patch, partnerPosition, scope.EloBracket, token),
+            token => ComputeSynergiesAsync(scope, partnerPosition, token),
             ct);
 
     private async Task<ChampionSynergiesResponse> ComputeSynergiesAsync(
-        int championId,
-        string position,
-        string? patch,
+        ChampionScope scope,
         string? partnerPosition,
-        string? eloBracket,
         CancellationToken ct)
     {
-        var normalizedPatch = PatchFilter.Normalize(patch);
-        var bands = EloBracket.ResolveFilterOrEmpty(eloBracket);
+        var championId = scope.ChampionId;
+        var position = scope.RequiredPosition;
+        var normalizedPatch = scope.Patch;
+        var bands = EloBracket.ResolveFilterOrEmpty(scope.EloBracket);
         var settings = championsOptions.Value;
         var minBaselineGames = settings.MinSynergyBaselineGames;
 
@@ -251,27 +249,19 @@ public sealed class ChampionSynergyQueryService(
         // no cache of its own before #1368.
         => cache.GetOrComputeAsync(
             $"champions:synergies-trio:{scope.CacheToken()}:{partnerChampionId}:{partnerPosition}",
-            token => ComputeTrioSynergiesAsync(
-                scope.ChampionId,
-                scope.RequiredPosition,
-                partnerChampionId,
-                partnerPosition,
-                scope.Patch,
-                scope.EloBracket,
-                token),
+            token => ComputeTrioSynergiesAsync(scope, partnerChampionId, partnerPosition, token),
             ct);
 
     private async Task<ChampionTrioSynergiesResponse> ComputeTrioSynergiesAsync(
-        int championId,
-        string position,
+        ChampionScope scope,
         int partnerChampionId,
         string partnerPosition,
-        string? patch,
-        string? eloBracket,
         CancellationToken ct)
     {
-        var normalizedPatch = PatchFilter.Normalize(patch);
-        var bands = EloBracket.ResolveFilterOrEmpty(eloBracket);
+        var championId = scope.ChampionId;
+        var position = scope.RequiredPosition;
+        var normalizedPatch = scope.Patch;
+        var bands = EloBracket.ResolveFilterOrEmpty(scope.EloBracket);
         var minGames = championsOptions.Value.MinSynergyTrioGames;
         var minBaselineGames = championsOptions.Value.MinSynergyBaselineGames;
 

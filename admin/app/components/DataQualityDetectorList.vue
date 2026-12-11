@@ -67,7 +67,7 @@ const listedDetectors = computed(
           :icon="showPassing ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
           :label="showPassing
             ? 'Hide passing checks'
-            : `Show ${passingDetectors.length} passing ${pluralize(passingDetectors.length, 'check', 'checks')}`"
+            : `Show ${formatCountOf(passingDetectors.length, 'passing check')}`"
           @click="void (showPassing = !showPassing)"
         />
       </div>

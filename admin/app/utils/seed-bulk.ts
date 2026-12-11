@@ -6,6 +6,7 @@ import type { SeedRequestStatus } from '#site-shared/contract/api'
 import type { TrackedRegion } from '~~/shared/utils/regions'
 import { parseTrackedRegion } from '~~/shared/utils/regions'
 import { riotIdError, splitRiotId } from '#site-shared/utils/riot-id'
+import { formatNumber } from '~~/shared/utils/format'
 
 // Per-row seeding outcome, kept separate from the parsed-row identity so a
 // re-parse (editing the textarea) doesn't wipe an in-flight/finished run until
@@ -146,9 +147,9 @@ export function rowsToSeed<T extends { key: string }>(
 
 /** The seed button's label: the batch it sends, out of what is left, and its confirmation. */
 export function seedButtonLabel({ batch, remaining, armed }: { batch: number, remaining: number, armed: boolean }): string {
-  const count = batch.toLocaleString('en-US')
+  const count = formatNumber(batch)
   if (armed) {
     return `Confirm: seed ${count}`
   }
-  return remaining > batch ? `Seed ${count} of ${remaining.toLocaleString('en-US')}` : `Seed all (${count})`
+  return remaining > batch ? `Seed ${count} of ${formatNumber(remaining)}` : `Seed all (${count})`
 }

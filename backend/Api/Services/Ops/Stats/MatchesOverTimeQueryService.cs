@@ -15,15 +15,7 @@ public enum MatchTimeGranularity
     Patch
 }
 
-public interface IMatchesOverTimeQueryService
-{
-    Task<IReadOnlyList<MatchTimeBucket>> GetAsync(
-        MatchTimeGranularity granularity,
-        string? region,
-        CancellationToken ct);
-}
-
-public sealed class MatchesOverTimeQueryService(TrueMainDbContext db) : IMatchesOverTimeQueryService
+public sealed class MatchesOverTimeQueryService(TrueMainDbContext db)
 {
     public async Task<IReadOnlyList<MatchTimeBucket>> GetAsync(
         MatchTimeGranularity granularity,

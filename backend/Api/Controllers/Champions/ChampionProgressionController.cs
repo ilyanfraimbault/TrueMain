@@ -10,7 +10,7 @@ namespace TrueMain.Controllers.Champions;
 /// timeline side of a match, scoped by champion + position + scope.
 /// </summary>
 public sealed class ChampionProgressionController(
-    IChampionScalingQueryService scalingQueryService) : ChampionsControllerBase
+    ChampionScalingQueryService scalingQueryService) : ChampionsControllerBase
 {
     /// <summary>
     /// How a champion's win rate scales with game length at a position: win rate
@@ -22,7 +22,7 @@ public sealed class ChampionProgressionController(
     /// </summary>
     [HttpGet("{championId:int}/scaling")]
     [ProducesResponseType(typeof(ChampionScalingResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionScalingResponse>> GetChampionScalingAsync(
         int championId,
         [FromQuery] string? position,

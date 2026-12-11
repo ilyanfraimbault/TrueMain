@@ -8,8 +8,6 @@
 // error, and a strip that blanked on every slow evaluation read as "nothing to report". A
 // kept verdict states its age and that the latest refresh failed, so it is never read as live.
 import type { PipelineHealthReadModel } from '#site-shared/contract/api'
-import { detectorStatusMeta } from '~~/shared/utils/detector-status'
-import { formatTimeAgo } from '~~/shared/utils/format'
 
 const props = defineProps<{
   health: PipelineHealthReadModel | null

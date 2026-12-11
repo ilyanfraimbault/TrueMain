@@ -4,7 +4,7 @@
 // card and the run slide-over; the steps timeline sits next to it, not in it.
 import type { ScraperResultTone, ScraperSummary } from '~~/shared/utils/scraper-runs'
 import { computed } from 'vue'
-import { formatNumber } from '~~/shared/utils/format'
+import { formatCountOf, formatNumber } from '~~/shared/utils/format'
 import { humanizeKey } from '~~/shared/utils/process-summary'
 import { formatRunArg } from '~~/shared/utils/scraper-runs'
 
@@ -70,7 +70,7 @@ function value(v: number | string): string {
 
     <div v-if="summary.errors.length" class="rounded-md border border-error/30 bg-error/5 p-3 space-y-3">
       <p class="text-xs uppercase text-error">
-        {{ formatNumber(errorTotal) }} error{{ errorTotal === 1 ? '' : 's' }} across {{ summary.errors.length }} source{{ summary.errors.length === 1 ? '' : 's' }}
+        {{ formatCountOf(errorTotal, 'error') }} across {{ formatCountOf(summary.errors.length, 'source') }}
       </p>
       <div v-for="source in summary.errors" :key="source.source" class="space-y-1">
         <p class="text-sm">

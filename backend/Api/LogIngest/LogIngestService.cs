@@ -4,11 +4,6 @@ using TrueMain.Requests.Internal;
 
 namespace TrueMain.LogIngest;
 
-public interface ILogIngestService
-{
-    LogIngestResult Ingest(LogIngestRequest request);
-}
-
 /// <summary>Entries queued, or the per-field errors that rejected the whole batch.</summary>
 public sealed record LogIngestResult(int Accepted, IReadOnlyDictionary<string, string> Errors);
 
@@ -17,7 +12,7 @@ public sealed record LogIngestResult(int Accepted, IReadOnlyDictionary<string, s
 /// (#1556). The shape is checked by model validation; what needs the catalog or the
 /// clock is checked here, and a batch with one bad entry is rejected whole.
 /// </summary>
-public sealed class LogIngestService(IForwardedLogWriter writer, TimeProvider timeProvider) : ILogIngestService
+public sealed class LogIngestService(IForwardedLogWriter writer, TimeProvider timeProvider)
 {
     /// <summary>Older than this, a reported timestamp is a stuck queue or a wrong clock; the row is stamped with the server's time.</summary>
     internal static readonly TimeSpan MaxReportedAge = TimeSpan.FromMinutes(10);

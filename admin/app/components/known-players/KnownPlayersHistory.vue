@@ -3,9 +3,6 @@
 // targeted it, newest first, from the same endpoint as the Audit page. `version`
 // moves after each edit the panel makes, so the new action shows up at once.
 import type { AuditEventsReadModel } from '#site-shared/contract/api'
-import { computed, watch } from 'vue'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
-import { panelPhase } from '~/composables/useLastGoodPayload'
 
 const props = defineProps<{ personaId: string, version: number }>()
 

@@ -3,7 +3,6 @@
 // humanized sizes. The page filters the rows by name before handing them over.
 import type { TableColumn } from '@nuxt/ui'
 import type { TableStatRow } from '#site-shared/contract/api'
-import { formatNumber, humanizeBytes } from '~~/shared/utils/format'
 
 defineProps<{
   rows: TableStatRow[]

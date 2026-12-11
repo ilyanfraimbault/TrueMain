@@ -8,14 +8,6 @@ using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.Services.Ops.Candidates;
 
-public interface ICandidateStockQueryService
-{
-    Task<CandidateStockReadModel> GetAsync(
-        IngestionTimeGranularity granularity,
-        int? windowDays,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Shapes the hourly candidate-stock snapshots (#1403) into the admin panel's level
 /// series. A thin adapter on the same lines as
@@ -25,7 +17,7 @@ public interface ICandidateStockQueryService
 public sealed class CandidateStockQueryService(
     ICandidateStockSnapshotStore store,
     IOptions<MongoLoggingOptions> mongoOptions,
-    TimeProvider timeProvider) : ICandidateStockQueryService
+    TimeProvider timeProvider)
 {
     private const int DefaultWindowDays = 7;
 
@@ -40,7 +32,7 @@ public sealed class CandidateStockQueryService(
         int? windowDays,
         CancellationToken ct)
     {
-        var days = Math.Clamp(windowDays is > 0 ? windowDays.Value : DefaultWindowDays, 1, MaxWindowDays);
+        var days = WindowDays.Resolve(windowDays, DefaultWindowDays, MaxWindowDays);
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         var since = nowUtc.Date.AddDays(-days);
 

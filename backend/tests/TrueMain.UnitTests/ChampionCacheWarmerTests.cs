@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.Options;
 using TrueMain.ReadModels.Champions;
 using TrueMain.Services.Champions.Directory;
 using TrueMain.Services.Champions.Scopes;

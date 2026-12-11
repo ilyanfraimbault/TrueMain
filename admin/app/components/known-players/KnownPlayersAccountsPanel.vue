@@ -4,9 +4,6 @@
 // no longer link it back), and the form that adds one by hand. Emits; the
 // container calls the API.
 import type { PersonaAccountEntry, PersonaAdminAccountReadModel } from '#site-shared/contract/api'
-import { computed, ref } from 'vue'
-import { ACCOUNT_PLATFORMS, accountInput, accountLabel } from '~~/shared/utils/known-players'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
 
 const props = defineProps<{
   accounts: PersonaAdminAccountReadModel[]

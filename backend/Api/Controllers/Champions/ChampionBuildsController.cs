@@ -14,12 +14,12 @@ namespace TrueMain.Controllers.Champions;
 /// page, not two.
 /// </summary>
 public sealed class ChampionBuildsController(
-    IChampionBuildsQueryService buildsQueryService,
-    IChampionMatchupBuildsQueryService matchupBuildsQueryService) : ChampionsControllerBase
+    ChampionBuildsQueryService buildsQueryService,
+    ChampionMatchupBuildsQueryService matchupBuildsQueryService) : ChampionsControllerBase
 {
     [HttpGet("{championId:int}")]
     [ProducesResponseType(typeof(ChampionResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ChampionResponse>> GetChampionAsync(
         int championId,

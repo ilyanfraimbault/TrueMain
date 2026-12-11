@@ -3,8 +3,6 @@
 // bins, a dot for a bin measured alone, and a faint line at the slow threshold. An idle bin
 // breaks the line — it was not fast, it was not called.
 import type { RouteLatencyPointReadModel } from '#site-shared/contract/api'
-import { computed } from 'vue'
-import { sparkline } from '~~/shared/utils/request-latency'
 
 const props = withDefaults(defineProps<{
   series: RouteLatencyPointReadModel[]

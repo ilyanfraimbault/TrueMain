@@ -4,11 +4,6 @@
 // instead of raw JSON. Split out of `pages/processes.vue` (#1436).
 import type { ProcessIterationReadModel } from '#site-shared/contract/api'
 import type { ChainLink } from '~~/shared/utils/pipeline-lanes'
-import { formatDateTime, formatElapsed } from '~~/shared/utils/format'
-import { processStatusColor, runTally } from '~~/shared/utils/pipeline-health'
-import { buildLaneBranches } from '~~/shared/utils/pipeline-lanes'
-import { hasSummary } from '~~/shared/utils/process-summary'
-import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 
 const props = defineProps<{
   iteration: ProcessIterationReadModel | null

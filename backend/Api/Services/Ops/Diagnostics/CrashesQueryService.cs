@@ -3,18 +3,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 
-public interface ICrashesQueryService
-{
-    Task<CrashesReadModel> GetAsync(
-        DateTime? since,
-        string? process,
-        string? source,
-        string? search,
-        int? page,
-        int? pageSize,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Reads persisted crash reports for the admin Crashes panel. Thin adapter over the
 /// Data-layer <see cref="ICrashQuery"/> (the Mongo filter semantics and paging live in
@@ -22,7 +10,7 @@ public interface ICrashesQueryService
 /// <see cref="CrashesReadModel"/> API contract and riding the static source/process
 /// catalogs on every response — mirrors <c>LogsQueryService</c>.
 /// </summary>
-public sealed class CrashesQueryService(ICrashQuery query) : ICrashesQueryService
+public sealed class CrashesQueryService(ICrashQuery query)
 {
     private static readonly IReadOnlyList<string> ProcessNames = Data.Logging.LogProcesses.CrashReportingProcessNames;
     private static readonly IReadOnlyList<string> SourceNames = Enum.GetNames<CrashSource>();

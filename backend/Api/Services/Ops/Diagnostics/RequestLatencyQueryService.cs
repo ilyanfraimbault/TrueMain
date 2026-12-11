@@ -6,15 +6,6 @@ using TrueMain.RequestLatency;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 
-public interface IRequestLatencyQueryService
-{
-    /// <summary>
-    /// Every ops route's latency over <paramref name="window"/> (<c>24h</c> or <c>7d</c>;
-    /// anything else is 24h, like <c>/ops/riot-usage</c>), slowest p95 first.
-    /// </summary>
-    Task<RequestLatencyReadModel> GetAsync(string? window, CancellationToken ct);
-}
-
 /// <summary>
 /// Reads the ops request-latency rollups (#2307). The store sums the minutes into bins per
 /// route; the percentiles, the window totals and the full sparkline grid are made here.
@@ -23,11 +14,15 @@ public sealed class RequestLatencyQueryService(
     IRequestLatencyStore store,
     RequestLatencyAccumulator accumulator,
     TimeProvider timeProvider,
-    IOptions<MongoLoggingOptions> mongoOptions) : IRequestLatencyQueryService
+    IOptions<MongoLoggingOptions> mongoOptions)
 {
     /// <summary>The p95 above which the panel calls a route slow: the epic's one-second target (#2300).</summary>
     internal const double SlowThresholdMs = 1_000;
 
+    /// <summary>
+    /// Every ops route's latency over <paramref name="window"/> (<c>24h</c> or <c>7d</c>;
+    /// anything else is 24h, like <c>/ops/riot-usage</c>), slowest p95 first.
+    /// </summary>
     public async Task<RequestLatencyReadModel> GetAsync(string? window, CancellationToken ct)
     {
         var (key, span, binHours) = ResolveWindow(window);
