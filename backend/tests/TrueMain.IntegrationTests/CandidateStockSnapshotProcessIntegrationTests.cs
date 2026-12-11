@@ -111,7 +111,6 @@ public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixtur
         {
             ConnectionString = mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            CandidateStockSnapshotsCollection = MongoFixture.CandidateStockSnapshotsCollection,
             Enabled = true
         }));
 

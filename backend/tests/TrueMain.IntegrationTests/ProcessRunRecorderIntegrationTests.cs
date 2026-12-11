@@ -332,7 +332,6 @@ public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
         {
             ConnectionString = _mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            ProcessRunsCollection = MongoFixture.ProcessRunsCollection,
             Enabled = true
         }));
 }

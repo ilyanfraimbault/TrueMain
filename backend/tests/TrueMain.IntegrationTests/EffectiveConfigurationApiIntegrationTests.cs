@@ -271,10 +271,6 @@ public sealed class EffectiveConfigurationApiIntegrationTests : IAsyncLifetime
             {
                 new("MongoLogging:ConnectionString", mongo.ConnectionString),
                 new("MongoLogging:Database", MongoFixture.DatabaseName),
-                new("MongoLogging:LogsCollection", MongoFixture.LogsCollection),
-                new("MongoLogging:AuditCollection", MongoFixture.AuditCollection),
-                new("MongoLogging:EffectiveConfigurationCollection",
-                    MongoFixture.EffectiveConfigurationCollection),
                 new("MongoLogging:MinimumLevel", "None")
             };
 

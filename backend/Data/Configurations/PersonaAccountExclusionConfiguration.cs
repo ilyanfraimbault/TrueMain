@@ -10,24 +10,19 @@ public sealed class PersonaAccountExclusionConfiguration : IEntityTypeConfigurat
     {
         entity.ToTable("persona_account_exclusions");
 
-        entity.HasKey(e => e.Id);
         entity.Property(e => e.Id)
             .ValueGeneratedOnAdd();
 
         entity.Property(e => e.GameName)
-            .IsRequired()
             .HasMaxLength(32);
 
         entity.Property(e => e.TagLine)
-            .IsRequired()
             .HasMaxLength(8);
 
         entity.Property(e => e.PlatformId)
-            .IsRequired()
             .HasMaxLength(8);
 
         entity.Property(e => e.CreatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
 
