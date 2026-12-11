@@ -63,8 +63,7 @@ public static class OptionsConfigurationExtensions
                 "RiotRateLimit:ReservedShares keys must be pipeline process names (Data.Pipeline.PipelineCatalog).")
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<MatchFetchWorkersOptions, MatchFetchWorkersOptionsValidator>(
-                configuration, MatchFetchWorkersOptions.SectionName)
+        services.AddOptionsWithValidator<MatchFetchWorkersOptions, MatchFetchWorkersOptionsValidator>(configuration)
             .PostConfigure(options =>
             {
                 if (options.RampStages.Count == 0)
@@ -82,12 +81,10 @@ public static class OptionsConfigurationExtensions
                 "MatchFetchWorkers:RampStage must name one of MatchFetchWorkers:RampStages (counted from 1).")
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<IngestionBackpressureOptions, IngestionBackpressureOptionsValidator>(
-                configuration, IngestionBackpressureOptions.SectionName)
+        services.AddOptionsWithValidator<IngestionBackpressureOptions, IngestionBackpressureOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<CommunityDragonOptions, CommunityDragonOptionsValidator>(
-                configuration, CommunityDragonOptions.SectionName)
+        services.AddOptionsWithValidator<CommunityDragonOptions, CommunityDragonOptionsValidator>(configuration)
             .Validate(
                 options => options.TotalRequestTimeoutSeconds > options.AttemptTimeoutSeconds,
                 "CommunityDragon:TotalRequestTimeoutSeconds must be > CommunityDragon:AttemptTimeoutSeconds.")
@@ -101,27 +98,27 @@ public static class OptionsConfigurationExtensions
                 "CommunityDragon:TotalRequestTimeoutSeconds must be >= CommunityDragon:MaxRetryAttempts + 1, so every attempt gets at least one second.")
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<DiscoveryOptions, DiscoveryOptionsValidator>(configuration, DiscoveryOptions.SectionName)
+        services.AddOptionsWithValidator<DiscoveryOptions, DiscoveryOptionsValidator>(configuration)
             .PostConfigure(options => options.Platforms = platformScope.Resolve(options.Platforms))
             .Validate(options => HasNonEmptyItems(options.TierScope), "Discovery:TierScope must contain at least one value.")
             .Validate(options => HasOnlyKnownTiers(options.TierScope), KnownTierScopeMessage)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<LadderSyncOptions, LadderSyncOptionsValidator>(configuration, LadderSyncOptions.SectionName)
+        services.AddOptionsWithValidator<LadderSyncOptions, LadderSyncOptionsValidator>(configuration)
             .PostConfigure(options => options.Platforms = platformScope.Resolve(options.Platforms))
             .Validate(options => HasNonEmptyItems(options.TierScope), "LadderSync:TierScope must contain at least one value.")
             .Validate(options => HasOnlyKnownLadderTiers(options.TierScope), KnownLadderTierScopeMessage)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<PaceSamplingOptions, PaceSamplingOptionsValidator>(configuration, PaceSamplingOptions.SectionName)
+        services.AddOptionsWithValidator<PaceSamplingOptions, PaceSamplingOptionsValidator>(configuration)
             .PostConfigure(options => options.Platforms = platformScope.Resolve(options.Platforms))
             .Validate(options => HasOnlyPagedTiers(options.TierScope), PagedTierScopeMessage)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<ManualSeedOptions, ManualSeedOptionsValidator>(configuration, ManualSeedOptions.SectionName)
+        services.AddOptionsWithValidator<ManualSeedOptions, ManualSeedOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<ScoringOptions, ScoringOptionsValidator>(configuration, ScoringOptions.SectionName)
+        services.AddOptionsWithValidator<ScoringOptions, ScoringOptionsValidator>(configuration)
             .Validate(options => options.RecencyWeight + options.RankWeight + options.PointsWeight + options.ScarcityWeight > 0,
                 "Scoring weights sum (recency + rank + points + scarcity) must be greater than 0.")
             // Cross-property: scarcity must not outweigh the combined merit signal, for any
@@ -130,21 +127,20 @@ public static class OptionsConfigurationExtensions
                 "Scoring:ScarcityWeight must not exceed recency + rank + points, so scarcity cannot outweigh the combined merit signal.")
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<HarvestOptions, HarvestOptionsValidator>(configuration, HarvestOptions.SectionName)
+        services.AddOptionsWithValidator<HarvestOptions, HarvestOptionsValidator>(configuration)
             .PostConfigure(options => options.Platforms = platformScope.Resolve(options.Platforms))
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<CoverageOptions, CoverageOptionsValidator>(configuration, CoverageOptions.SectionName)
+        services.AddOptionsWithValidator<CoverageOptions, CoverageOptionsValidator>(configuration)
             .ValidateOnStart();
 
         // MatchesPerAccount's upper bound (100) is Riot's own: the ids endpoint rejects a larger
         // count. The client clamps too, but a configured 500 silently ingesting 100 is worth failing on.
-        services.AddOptionsWithValidator<MatchIngestionOptions, MatchIngestionOptionsValidator>(
-                configuration, MatchIngestionOptions.SectionName)
+        services.AddOptionsWithValidator<MatchIngestionOptions, MatchIngestionOptionsValidator>(configuration)
             .PostConfigure(options => options.Platforms = platformScope.Resolve(options.Platforms))
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<MainActivityOptions, MainActivityOptionsValidator>(configuration, MainActivityOptions.SectionName)
+        services.AddOptionsWithValidator<MainActivityOptions, MainActivityOptionsValidator>(configuration)
             .ValidateOnStart();
 
         // PlayRateFloor's upper bound is exclusive: DedicationScore.Commitment divides by
@@ -160,51 +156,40 @@ public static class OptionsConfigurationExtensions
                 "MainAnalysis:PlayRateFloor must be >= CriticalPlayRateThreshold (otherwise extended-sample mains are demoted on the next cycle).")
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<AccountRefreshOptions, AccountRefreshOptionsValidator>(
-                configuration, AccountRefreshOptions.SectionName)
+        services.AddOptionsWithValidator<AccountRefreshOptions, AccountRefreshOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<MatchDataRetentionOptions, MatchDataRetentionOptionsValidator>(
-                configuration, MatchDataRetentionOptions.SectionName)
+        services.AddOptionsWithValidator<MatchDataRetentionOptions, MatchDataRetentionOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<CandidatePruningOptions, CandidatePruningOptionsValidator>(
-                configuration, CandidatePruningOptions.SectionName)
+        services.AddOptionsWithValidator<CandidatePruningOptions, CandidatePruningOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<IntakeOptions, IntakeOptionsValidator>(configuration, IntakeOptions.SectionName)
+        services.AddOptionsWithValidator<IntakeOptions, IntakeOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<MatchupLeadAggregationOptions, MatchupLeadAggregationOptionsValidator>(
-                configuration, MatchupLeadAggregationOptions.SectionName)
+        services.AddOptionsWithValidator<MatchupLeadAggregationOptions, MatchupLeadAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<PatternAggregationOptions, PatternAggregationOptionsValidator>(
-                configuration, PatternAggregationOptions.SectionName)
+        services.AddOptionsWithValidator<PatternAggregationOptions, PatternAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<SynergyAggregationOptions, SynergyAggregationOptionsValidator>(
-                configuration, SynergyAggregationOptions.SectionName)
+        services.AddOptionsWithValidator<SynergyAggregationOptions, SynergyAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<OpponentAggregationOptions, OpponentAggregationOptionsValidator>(
-                configuration, OpponentAggregationOptions.SectionName)
+        services.AddOptionsWithValidator<OpponentAggregationOptions, OpponentAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<ScalingAggregationOptions, ScalingAggregationOptionsValidator>(
-                configuration, ScalingAggregationOptions.SectionName)
+        services.AddOptionsWithValidator<ScalingAggregationOptions, ScalingAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<BanAggregationOptions, BanAggregationOptionsValidator>(
-                configuration, BanAggregationOptions.SectionName)
+        services.AddOptionsWithValidator<BanAggregationOptions, BanAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<ChampionProfileAggregationOptions, ChampionProfileAggregationOptionsValidator>(
-                configuration, ChampionProfileAggregationOptions.SectionName)
+        services.AddOptionsWithValidator<ChampionProfileAggregationOptions, ChampionProfileAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<ItemContextAggregationOptions, ItemContextAggregationOptionsValidator>(
-                configuration, ItemContextAggregationOptions.SectionName)
+        services.AddOptionsWithValidator<ItemContextAggregationOptions, ItemContextAggregationOptionsValidator>(configuration)
             .Validate(options => options.MinPickRate < options.CoreRate, "ItemContextAggregation:MinPickRate must be below CoreRate.")
             .ValidateOnStart();
 
@@ -218,6 +203,14 @@ public static class OptionsConfigurationExtensions
 
         return services;
     }
+
+    // Binds the options class's own section (IIngestorOptions.Section) and registers its
+    // source-generated validator.
+    private static OptionsBuilder<TOptions> AddOptionsWithValidator<TOptions, TValidator>(
+        this IServiceCollection services, IConfiguration configuration)
+        where TOptions : class, IIngestorOptions
+        where TValidator : class, IValidateOptions<TOptions>
+        => services.AddOptionsWithValidator<TOptions, TValidator>(configuration, TOptions.Section);
 
     // Binds the section and registers the options class's source-generated validator. The
     // TryAddEnumerable keeps a second call for the same pair from validating twice.

@@ -5,7 +5,6 @@ using Data.Entities;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Processes.Components.IncrementalFolds;
-using Ingestor.Processes.Components.ScalingAggregation;
 using Ingestor.Processes.Summaries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -38,7 +37,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.ScalingAggregationOnly)]
 public sealed class ChampionScalingAggregationProcess(
-    ILogger<ChampionScalingAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<ScalingAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -80,14 +78,6 @@ public sealed class ChampionScalingAggregationProcess(
                 rows += written.Rows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion scaling aggregation summary: matches={Matches}, batches={Batches}, "
-            + "participants={Participants}, rows={Rows}.",
-            processedMatches,
-            batches,
-            participants,
-            rows);
 
         return new ScalingAggregationSummary(processedMatches, batches, participants, rows);
     }
@@ -154,15 +144,12 @@ public sealed class ChampionScalingAggregationProcess(
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await ScalingUpsert.ExecuteAsync(db, scaling, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.ScalingAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.ScalingAggregated,
+            token => ScalingUpsert.ExecuteAsync(db, scaling, aggregatedAtUtc, token),
+            ct);
 
         return new WrittenRows(folded, scaling.Count);
     }

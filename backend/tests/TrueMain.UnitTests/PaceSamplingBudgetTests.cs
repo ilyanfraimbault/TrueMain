@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Data.Ops.Mongo;
 using Ingestor.Options;
-using Ingestor.Processes.Components.PaceSampling;
+using Ingestor.Processes.Components.MatchIngestion;
 using TrueMain.TestKit;
 
 namespace TrueMain.UnitTests;

@@ -4,12 +4,10 @@ using Core.Lol.Ranking;
 using Data.Entities;
 using Data.Ops.Mongo;
 using Data.Pipeline;
-using Ingestor.Persistence;
 using Ingestor.Options;
-using Ingestor.Processes.Common;
+using Ingestor.Persistence;
 using Ingestor.Processes.Components.LadderSync;
 using Ingestor.Processes.Summaries;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Options;
@@ -66,7 +64,7 @@ public sealed class LadderSyncProcess(
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var options = ladderSyncOptions.Value;
-        var platforms = PlatformNormalizer.Normalize(options.Platforms);
+        var platforms = PlatformNormalizer.Resolve(options.Platforms);
 
         if (platforms.Count == 0)
         {
@@ -105,16 +103,6 @@ public sealed class LadderSyncProcess(
         await buffer.FlushAsync(this, stats, ct);
 
         var summary = stats.ToSummary();
-        logger.LogInformation(
-            "Ladder sync summary: apexCalls={ApexCalls}, pagedCalls={PagedCalls}, entries={Entries}, matched={Matched}, inserted={Inserted}, updated={Updated}, unchanged={Unchanged}, failedCalls={FailedCalls}.",
-            summary.ApexCalls,
-            summary.PagedCalls,
-            summary.EntriesFetched,
-            summary.AccountsMatched,
-            summary.RankInserted,
-            summary.RankUpdated,
-            summary.RankUnchanged,
-            summary.FailedCalls);
 
         if (summary.FailedCalls > 0 && summary.ApexCalls == 0 && summary.PagedCalls == 0)
         {
@@ -137,20 +125,14 @@ public sealed class LadderSyncProcess(
     /// on every run.
     /// </summary>
     private async Task SyncApexTiersAsync(
-        IReadOnlyList<string> platforms,
+        IReadOnlyList<PlatformId> platforms,
         IReadOnlyList<string> apexTiers,
         EntryBuffer buffer,
         LadderSweepStats stats,
         CancellationToken ct)
     {
-        foreach (var platformString in platforms)
+        foreach (var platform in platforms)
         {
-            if (!PlatformId.TryParse(platformString, out var platform))
-            {
-                logger.LogWarning("Skipping unknown platform '{Platform}'.", platformString);
-                continue;
-            }
-
             foreach (var tier in apexTiers)
             {
                 ct.ThrowIfCancellationRequested();
@@ -172,10 +154,10 @@ public sealed class LadderSyncProcess(
                         // requested one when Riot omits it.
                         var resolvedTier = string.IsNullOrWhiteSpace(league.Tier) ? tier : league.Tier!;
                         stats.Count(resolvedTier);
-                        buffer.Add(platformString, entry.Puuid!, resolvedTier, entry.Rank!, entry.LeaguePoints, entry.Wins, entry.Losses);
+                        buffer.Add(platform.Value, entry.Puuid!, resolvedTier, entry.Rank!, entry.LeaguePoints, entry.Wins, entry.Losses);
                     }
 
-                    await ApexCutoffs.RecordAsync(sessionFactory, platformString, tier, league, timeProvider.GetUtcNow().UtcDateTime, ct);
+                    await ApexCutoffs.RecordAsync(sessionFactory, platform.Value, tier, league, timeProvider.GetUtcNow().UtcDateTime, ct);
                     await buffer.FlushIfFullAsync(this, stats, ct);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -187,7 +169,7 @@ public sealed class LadderSyncProcess(
                     // One tier or one platform hitting a wall must not cost the others their
                     // refresh; the next run re-reads the whole ladder anyway.
                     stats.FailedCalls++;
-                    logger.LogWarning(ex, "Failed to read the {Tier} ladder for {Platform}.", tier, platformString);
+                    logger.LogWarning(ex, "Failed to read the {Tier} ladder for {Platform}.", tier, platform.Value);
                 }
             }
         }
@@ -212,7 +194,7 @@ public sealed class LadderSyncProcess(
     /// one region (#1149/#1150).
     /// </remarks>
     private async Task SweepDivisionsAsync(
-        IReadOnlyList<string> platforms,
+        IReadOnlyList<PlatformId> platforms,
         IReadOnlyList<LadderSweepSlot> slots,
         int budget,
         EntryBuffer buffer,
@@ -227,19 +209,14 @@ public sealed class LadderSyncProcess(
         await using var cursorSession = await sessionFactory.CreateAsync(ct);
 
         var states = new List<PlatformSweepState>();
-        foreach (var platformString in platforms)
+        foreach (var platform in platforms)
         {
-            if (!PlatformId.TryParse(platformString, out var platform))
-            {
-                continue;
-            }
-
-            var cursor = await cursorSession.LadderSyncCursors.GetAsync(platformString, ct);
+            var cursor = await cursorSession.LadderSyncCursors.GetAsync(platform.Value, ct);
             var slotIndex = LadderSweepPlan.IndexOfOrStart(
                 slots,
                 cursor is null ? null : new LadderSweepSlot(cursor.Tier.ToRiotName(), cursor.Division.ToRiotName()));
 
-            states.Add(new PlatformSweepState(platformString, platform.Route, slotIndex, Math.Max(1, cursor?.Page ?? 1)));
+            states.Add(new PlatformSweepState(platform.Value, platform.Route, slotIndex, Math.Max(1, cursor?.Page ?? 1)));
         }
 
         var spent = 0;
