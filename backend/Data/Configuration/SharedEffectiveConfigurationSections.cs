@@ -45,8 +45,8 @@ public static class SharedEffectiveConfigurationSections
     /// <para>
     /// The only section in either catalog that both carries a secret and is worth exposing, and
     /// therefore the reason the include-list exists. The retention windows are what an operator
-    /// comes here for; <c>ConnectionString</c>, the database name, the collection names and the
-    /// crash-file path are all omitted.
+    /// comes here for; <c>ConnectionString</c>, the database name and the crash-file path are
+    /// all omitted.
     /// </para>
     /// </summary>
     public static EffectiveConfigurationSectionDescriptor MongoLogging { get; } = new()

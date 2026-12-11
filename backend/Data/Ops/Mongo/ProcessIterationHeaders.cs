@@ -23,7 +23,7 @@ internal sealed class ProcessIterationHeaders(MongoLogContext context)
     private static readonly TimeSpan BackfillMargin = TimeSpan.FromDays(2);
 
     private IMongoCollection<ProcessIterationDocument> Headers =>
-        field ??= context.Database.GetCollection<ProcessIterationDocument>(context.Options.ProcessIterationsCollection);
+        field ??= context.Database.GetCollection<ProcessIterationDocument>(MongoCollections.ProcessIterations);
 
     /// <summary>
     /// Header indexes (newest-first, and per mode for the lane filter), the TTL shared with
@@ -118,7 +118,7 @@ internal sealed class ProcessIterationHeaders(MongoLogContext context)
             }),
             new("$merge", new BsonDocument
             {
-                { "into", context.Options.ProcessIterationsCollection },
+                { "into", MongoCollections.ProcessIterations },
                 { "on", "_id" },
                 { "whenMatched", "keepExisting" },
                 { "whenNotMatched", "insert" }

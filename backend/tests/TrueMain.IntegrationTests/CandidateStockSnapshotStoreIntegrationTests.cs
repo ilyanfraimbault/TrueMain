@@ -85,7 +85,6 @@ public sealed class CandidateStockSnapshotStoreIntegrationTests(MongoFixture mon
         {
             ConnectionString = mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            CandidateStockSnapshotsCollection = MongoFixture.CandidateStockSnapshotsCollection,
             Enabled = true
         }));
 }

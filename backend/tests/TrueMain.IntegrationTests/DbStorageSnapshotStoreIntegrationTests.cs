@@ -149,7 +149,6 @@ public sealed class DbStorageSnapshotStoreIntegrationTests : IAsyncLifetime
         {
             ConnectionString = _mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            DbTableSizeSnapshotsCollection = MongoFixture.DbTableSizeSnapshotsCollection,
             Enabled = true
         }));
 }

@@ -15,11 +15,8 @@ namespace Data.Ops.Mongo;
 /// </summary>
 internal sealed partial class ProcessRunStore(MongoLogContext context) : IProcessRunStore
 {
-    // Same first-use index bootstrap as DbStorageSnapshotStore: no sink to hang
-    // startup index creation off, so ensure lazily; the flag is only set after a
-    // success so a transient Mongo failure retries on the next call.
-    private int _indexesEnsured;
-    private int _headersBackfilled;
+    private readonly EnsureOnce _indexes = new();
+    private readonly EnsureOnce _headersBackfill = new();
     private readonly ProcessIterationHeaders _headers = new(context);
 
     public async Task<DateTime?> GetLastCompletedRunStartAsync(string processName, DateTime nowUtc, CancellationToken ct)
@@ -202,11 +199,7 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
 
         // Headers written before this host's first read — the history from before #2124 —
         // are built once per process; the check is two index reads, the build one $group.
-        if (Volatile.Read(ref _headersBackfilled) == 0)
-        {
-            await _headers.BackfillIfNeededAsync(ct);
-            Volatile.Write(ref _headersBackfilled, 1);
-        }
+        await _headersBackfill.RunAsync(_headers.BackfillIfNeededAsync, ct);
 
         return await _headers.QueryAsync(page, pageSize, finishedOnly, jobModes, freshHeartbeatCutoff, ct);
     }
@@ -361,15 +354,43 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
             ? value.ToUniversalTime()
             : null;
 
-    private async Task EnsureIndexesOnceAsync(CancellationToken ct)
-    {
-        if (Volatile.Read(ref _indexesEnsured) == 1)
-        {
-            return;
-        }
+    private Task EnsureIndexesOnceAsync(CancellationToken ct) => _indexes.RunAsync(EnsureIndexesAsync, ct);
 
-        await context.EnsureProcessRunIndexesAsync(ct);
+    /// <summary>
+    /// Creates the supporting indexes for the <c>process_runs</c> collection
+    /// idempotently: a descending <c>(startedAtUtc, _id)</c> compound for the
+    /// newest-first runs listing, an <c>(processName, startedAtUtc)</c> compound
+    /// for the per-process filters and cadence read, an <c>(processName,
+    /// finishedAtUtc)</c> compound for the latest-per-process picks, an
+    /// <c>iterationId</c> index (sparse — only iteration-stamped runs carry the
+    /// field) for the chain view, and the reconciled TTL index enforcing
+    /// <see cref="MongoLoggingOptions.ProcessRunsRetention"/>, then the iteration headers'
+    /// own. Called by the store's first-use bootstrap; safe to re-run.
+    /// </summary>
+    private async Task EnsureIndexesAsync(CancellationToken ct)
+    {
+        var models = new List<CreateIndexModel<ProcessRunDocument>>
+        {
+            new(Builders<ProcessRunDocument>.IndexKeys
+                    .Descending(doc => doc.StartedAtUtc)
+                    .Descending(doc => doc.Id),
+                new CreateIndexOptions { Name = "ix_started_desc" }),
+            new(Builders<ProcessRunDocument>.IndexKeys
+                    .Ascending(doc => doc.ProcessName)
+                    .Descending(doc => doc.StartedAtUtc),
+                new CreateIndexOptions { Name = "ix_process_started" }),
+            new(Builders<ProcessRunDocument>.IndexKeys
+                    .Ascending(doc => doc.ProcessName)
+                    .Descending(doc => doc.FinishedAtUtc),
+                new CreateIndexOptions { Name = "ix_process_finished" }),
+            new(Builders<ProcessRunDocument>.IndexKeys.Ascending(doc => doc.IterationId),
+                new CreateIndexOptions { Name = "ix_iteration", Sparse = true })
+        };
+
+        await context.ProcessRuns.Indexes.CreateManyAsync(models, ct);
+
+        await MongoIndexes.ReconcileTtlAsync(
+            context.ProcessRuns, doc => doc.StartedAtUtc, context.Options.ProcessRunsRetention, ct);
         await _headers.EnsureIndexesAsync(ct);
-        Volatile.Write(ref _indexesEnsured, 1);
     }
 }

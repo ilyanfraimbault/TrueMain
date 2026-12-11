@@ -207,7 +207,6 @@ public sealed class RiotApiMetricsSinkIntegrationTests : IAsyncLifetime
         {
             options.ConnectionString = _mongo.ConnectionString;
             options.Database = MongoFixture.DatabaseName;
-            options.RiotApiCallsCollection = MongoFixture.RiotApiCallsCollection;
             options.Enabled = true;
             options.FlushInterval = TimeSpan.FromMilliseconds(100);
         });

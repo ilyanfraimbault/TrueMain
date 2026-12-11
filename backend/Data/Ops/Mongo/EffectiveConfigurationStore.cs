@@ -11,11 +11,7 @@ namespace Data.Ops.Mongo;
 /// </summary>
 internal sealed class EffectiveConfigurationStore(MongoLogContext context) : IEffectiveConfigurationStore
 {
-    // Same bootstrap as DbStorageSnapshotStore: this store has no sink to hang index creation
-    // off, so it ensures them on first write. The flag is set only after a success, so a
-    // transient Mongo failure retries on the next boot rather than leaving the collection
-    // unindexed forever.
-    private int _indexesEnsured;
+    private readonly EnsureOnce _indexes = new();
 
     public async Task<bool> UpsertAsync(EffectiveConfigurationSnapshot snapshot, CancellationToken ct)
     {
@@ -26,11 +22,7 @@ internal sealed class EffectiveConfigurationStore(MongoLogContext context) : IEf
             return false;
         }
 
-        if (Volatile.Read(ref _indexesEnsured) == 0)
-        {
-            await context.EnsureEffectiveConfigurationIndexesAsync(ct);
-            Volatile.Write(ref _indexesEnsured, 1);
-        }
+        await _indexes.RunAsync(EnsureIndexesAsync, ct);
 
         var filter = Builders<EffectiveConfigurationDocument>.Filter
             .Eq(doc => doc.ProcessName, snapshot.ProcessName);
@@ -108,4 +100,22 @@ internal sealed class EffectiveConfigurationStore(MongoLogContext context) : IEf
                 }).ToList()
             }).ToList()
         };
+
+    /// <summary>
+    /// Creates the supporting index for the <c>effective_configuration</c> collection
+    /// idempotently (#1034): a unique ascending index on <c>processName</c>, which is the whole
+    /// key — the collection holds exactly one document per process and every boot overwrites
+    /// it. Unique so two overlapping ingestor containers during a redeploy cannot split a
+    /// process into duplicate snapshots that the page would then render twice. No TTL: this is
+    /// functional operator state, like <c>seed_requests</c>. Called by the store's first-use
+    /// bootstrap; safe to re-run.
+    /// </summary>
+    private async Task EnsureIndexesAsync(CancellationToken ct)
+    {
+        await context.EffectiveConfigurations.Indexes.CreateOneAsync(
+            new CreateIndexModel<EffectiveConfigurationDocument>(
+                Builders<EffectiveConfigurationDocument>.IndexKeys.Ascending(doc => doc.ProcessName),
+                new CreateIndexOptions { Name = "ux_process", Unique = true }),
+            cancellationToken: ct);
+    }
 }

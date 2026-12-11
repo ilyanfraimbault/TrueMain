@@ -15,14 +15,7 @@ public sealed class ParticipantPerkSelectionConfiguration : IEntityTypeConfigura
         entity.HasKey(e => new { e.MatchId, e.ParticipantId, e.PerkSelectionCatalogId });
 
         entity.Property(e => e.MatchId)
-            .IsRequired()
             .HasMaxLength(32);
-
-        entity.Property(e => e.ParticipantId)
-            .IsRequired();
-
-        entity.Property(e => e.PerkSelectionCatalogId)
-            .IsRequired();
 
         entity.HasOne(e => e.Catalog)
             .WithMany()
