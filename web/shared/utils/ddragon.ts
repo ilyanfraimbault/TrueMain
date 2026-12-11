@@ -69,6 +69,18 @@ export function toChampionSlug(ddragonId: string): string {
   return ddragonId.toLowerCase()
 }
 
+const DDRAGON_CDN = 'https://ddragon.leagueoflegends.com/cdn'
+
+/** A Data Dragon data file of a published version (`item.json` of `16.5.1`). */
+export function ddragonDataUrl(version: string, file: string): string {
+  return `${DDRAGON_CDN}/${version}/data/en_US/${file}`
+}
+
+/** A Data Dragon image of a published version, by its folder and file (`item`, `3157.png`). */
+export function ddragonImageUrl(version: string, folder: string, file: string): string {
+  return `${DDRAGON_CDN}/${version}/img/${folder}/${file}`
+}
+
 export function getSummonerSpellImageUrl(imageFileName: string, patch?: string | null): string | null {
   const normalizedPatch = normalizeDataDragonPatch(patch)
   if (!normalizedPatch) {
