@@ -30,7 +30,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.EloBracketEnrichmentOnly)]
 public sealed class MatchParticipantEloBracketEnrichmentProcess(
-    ILogger<MatchParticipantEloBracketEnrichmentProcess> logger,
     IDbContextFactory<TrueMainDbContext> dbContextFactory) : IIngestorProcess
 {
     // Bounds the working set per batch: only the (id, account, game-start) tuple
@@ -39,6 +38,7 @@ public sealed class MatchParticipantEloBracketEnrichmentProcess(
     // advances even through rows it deliberately leaves unenriched (accounts with
     // no snapshot yet) and terminates at the end of the set.
     private const int BatchSize = 5000;
+
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var totalStamped = 0;
@@ -52,109 +52,128 @@ public sealed class MatchParticipantEloBracketEnrichmentProcess(
 
             await using var db = await dbContextFactory.CreateDbContextAsync(ct);
 
-            // Unenriched tracked participants + their game start (every participant
-            // has a match via FK, so an inner join loses none), paged by a keyset
-            // cursor on Id. The cursor is essential now that a batch may leave some
-            // rows unenriched (accounts with no snapshot yet): without it a page
-            // full of such rows would be re-selected forever. No queue filter:
-            // stamping every tracked row — queue or not — drains the unenriched set
-            // and is harmless for the reads, which only touch the configured queue.
-            var pending = db.MatchParticipants
-                .AsNoTracking()
-                .Where(p => p.RiotAccountId != null && p.EloBracket == string.Empty);
-            if (afterId is { } cursor)
-            {
-                pending = pending.Where(p => p.Id > cursor);
-            }
-
-            var batch = await pending
-                .Join(
-                    db.Matches.AsNoTracking(),
-                    p => p.MatchId,
-                    m => m.Id,
-                    (p, m) => new { p.Id, AccountId = p.RiotAccountId!.Value, m.GameStartTimeUtc })
-                .OrderBy(row => row.Id)
-                .Take(BatchSize)
-                .ToListAsync(ct);
-
-            if (batch.Count == 0)
+            var page = await ReadPageAsync(db, afterId, ct);
+            if (page.Count == 0)
             {
                 break;
             }
 
-            var accountIds = batch.Select(row => row.AccountId).Distinct().ToList();
-            var snapshots = await db.RankSnapshots
-                .AsNoTracking()
-                .Where(snapshot => accountIds.Contains(snapshot.RiotAccountId))
-                .Select(snapshot => new { snapshot.RiotAccountId, snapshot.CapturedAtUtc, snapshot.Tier })
-                .ToListAsync(ct);
+            var (idsByBand, deferred) = await ResolveBandsAsync(db, page, ct);
+            await StampAsync(db, idsByBand, ct);
 
-            var snapshotsByAccount = snapshots
-                .GroupBy(snapshot => snapshot.RiotAccountId)
-                .ToDictionary(
-                    group => group.Key,
-                    group => (IReadOnlyCollection<(DateTime, string?)>)group
-                        .Select(snapshot => (snapshot.CapturedAtUtc, (string?)snapshot.Tier.ToRiotName()))
-                        .ToList());
-
-            // Resolve each row's band, then group ids by band so the writes are a
-            // handful of set-based UPDATEs (one per distinct band) instead of one
-            // per row. A row whose account has no snapshot yet is deferred (left
-            // empty) rather than stamped UNRANKED, so a later cycle re-evaluates it
-            // once AccountRefresh captures the first snapshot — it then self-heals
-            // to the real band, matching the aggregation. Once a snapshot exists the
-            // resolved band (a real tier or genuine UNRANKED) is final.
-            var idsByBand = new Dictionary<string, List<Guid>>(StringComparer.Ordinal);
-            var deferred = 0;
-            foreach (var row in batch)
-            {
-                if (!snapshotsByAccount.TryGetValue(row.AccountId, out var accountSnapshots))
-                {
-                    deferred++;
-                    continue;
-                }
-
-                var band = EloBracketResolver.FromNearestSnapshot(accountSnapshots, row.GameStartTimeUtc);
-                if (!idsByBand.TryGetValue(band, out var ids))
-                {
-                    ids = [];
-                    idsByBand[band] = ids;
-                }
-                ids.Add(row.Id);
-            }
-
-            foreach (var (band, ids) in idsByBand)
-            {
-                await db.MatchParticipants
-                    .Where(p => ids.Contains(p.Id))
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.EloBracket, band), ct);
-            }
-
-            // The pattern aggregation buckets a game by this stamp (#1367), and a row it
-            // already folded while the stamp was still empty sits under UNRANKED until its
-            // slice is rebuilt. Freshly ingested matches are pending anyway; this only
-            // re-queues the ones a late first snapshot just resolved.
-            await PatternAggregationInvalidation.InvalidateMatchesOfParticipantsAsync(
-                db, idsByBand.Values.SelectMany(ids => ids).ToList(), ct);
-
-            totalStamped += batch.Count - deferred;
+            totalStamped += page.Count - deferred;
             totalDeferred += deferred;
             batches++;
-            afterId = batch[^1].Id;
+            afterId = page[^1].Id;
 
             // A short page means we reached the end of the unenriched set for this
             // cycle — avoid a final empty round-trip.
-            if (batch.Count < BatchSize)
+            if (page.Count < BatchSize)
             {
                 break;
             }
         }
 
-        logger.LogInformation(
-            "Match participant elo-bracket enrichment: stamped={Stamped} rows, deferred={Deferred} " +
-            "(account not yet rank-synced) across {Batches} batch(es).",
-            totalStamped, totalDeferred, batches);
-
         return new EloBracketEnrichmentSummary(totalStamped, totalDeferred, batches);
     }
+
+    /// <summary>
+    /// The next page of unenriched tracked participants and their game start (every participant
+    /// has a match via FK, so an inner join loses none), paged by a keyset cursor on Id. The
+    /// cursor is essential now that a batch may leave some rows unenriched (accounts with no
+    /// snapshot yet): without it a page full of such rows would be re-selected forever. No queue
+    /// filter: stamping every tracked row — queue or not — drains the unenriched set and is
+    /// harmless for the reads, which only touch the configured queue.
+    /// </summary>
+    private static Task<List<PendingRow>> ReadPageAsync(TrueMainDbContext db, Guid? afterId, CancellationToken ct)
+    {
+        var pending = db.MatchParticipants
+            .AsNoTracking()
+            .Where(p => p.RiotAccountId != null && p.EloBracket == string.Empty);
+        if (afterId is { } cursor)
+        {
+            pending = pending.Where(p => p.Id > cursor);
+        }
+
+        return pending
+            .Join(
+                db.Matches.AsNoTracking(),
+                p => p.MatchId,
+                m => m.Id,
+                (p, m) => new { p.Id, AccountId = p.RiotAccountId!.Value, m.GameStartTimeUtc })
+            .OrderBy(row => row.Id)
+            .Take(BatchSize)
+            .Select(row => new PendingRow(row.Id, row.AccountId, row.GameStartTimeUtc))
+            .ToListAsync(ct);
+    }
+
+    /// <summary>
+    /// Resolves each row's band and groups the ids by band, so the writes are a handful of
+    /// set-based UPDATEs (one per distinct band) instead of one per row. A row whose account has
+    /// no snapshot yet is deferred (left empty) rather than stamped UNRANKED, so a later cycle
+    /// re-evaluates it once AccountRefresh captures the first snapshot — it then self-heals to the
+    /// real band, matching the aggregation. Once a snapshot exists the resolved band (a real tier
+    /// or genuine UNRANKED) is final.
+    /// </summary>
+    private static async Task<(Dictionary<string, List<Guid>> IdsByBand, int Deferred)> ResolveBandsAsync(
+        TrueMainDbContext db,
+        List<PendingRow> page,
+        CancellationToken ct)
+    {
+        var accountIds = page.Select(row => row.AccountId).Distinct().ToList();
+        var snapshots = await db.RankSnapshots
+            .AsNoTracking()
+            .Where(snapshot => accountIds.Contains(snapshot.RiotAccountId))
+            .Select(snapshot => new { snapshot.RiotAccountId, snapshot.CapturedAtUtc, snapshot.Tier })
+            .ToListAsync(ct);
+
+        var snapshotsByAccount = snapshots
+            .GroupBy(snapshot => snapshot.RiotAccountId)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyCollection<(DateTime, string?)>)group
+                    .Select(snapshot => (snapshot.CapturedAtUtc, (string?)snapshot.Tier.ToRiotName()))
+                    .ToList());
+
+        var idsByBand = new Dictionary<string, List<Guid>>(StringComparer.Ordinal);
+        var deferred = 0;
+        foreach (var row in page)
+        {
+            if (!snapshotsByAccount.TryGetValue(row.AccountId, out var accountSnapshots))
+            {
+                deferred++;
+                continue;
+            }
+
+            var band = EloBracketResolver.FromNearestSnapshot(accountSnapshots, row.GameStartTimeUtc);
+            if (!idsByBand.TryGetValue(band, out var ids))
+            {
+                ids = [];
+                idsByBand[band] = ids;
+            }
+
+            ids.Add(row.Id);
+        }
+
+        return (idsByBand, deferred);
+    }
+
+    private static async Task StampAsync(TrueMainDbContext db, Dictionary<string, List<Guid>> idsByBand, CancellationToken ct)
+    {
+        foreach (var (band, ids) in idsByBand)
+        {
+            await db.MatchParticipants
+                .Where(p => ids.Contains(p.Id))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.EloBracket, band), ct);
+        }
+
+        // The pattern aggregation buckets a game by this stamp (#1367), and a row it
+        // already folded while the stamp was still empty sits under UNRANKED until its
+        // slice is rebuilt. Freshly ingested matches are pending anyway; this only
+        // re-queues the ones a late first snapshot just resolved.
+        await PatternAggregationInvalidation.InvalidateMatchesOfParticipantsAsync(
+            db, idsByBand.Values.SelectMany(ids => ids).ToList(), ct);
+    }
+
+    private sealed record PendingRow(Guid Id, Guid AccountId, DateTime GameStartTimeUtc);
 }

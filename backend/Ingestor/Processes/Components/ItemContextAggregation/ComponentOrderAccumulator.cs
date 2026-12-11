@@ -1,7 +1,6 @@
 using Data;
 using Data.BuildFacts;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Ingestor.Processes.Components.IncrementalFolds;
 
 namespace Ingestor.Processes.Components.ItemContextAggregation;
 
@@ -22,19 +21,16 @@ public readonly record struct ComponentOrderKey(
 /// </summary>
 public sealed class ComponentOrderAccumulator
 {
-    private const string Sql = """
-        INSERT INTO champion_item_component_orders
-            ("Id", "ChampionId", "Position", "Patch", "ItemId", "ComponentId", "Occurrence", "Rank",
-             "Games", "AggregatedAtUtc")
-        SELECT gen_random_uuid(), t.champ, t.position, t.patch, t.item, t.component, t.occurrence, t.rank,
-               t.games, @aggAt
-        FROM unnest(@champs::integer[], @positions::text[], @patches::text[], @items::integer[],
-                    @components::integer[], @occurrences::integer[], @ranks::integer[], @games::integer[])
-            AS t(champ, position, patch, item, component, occurrence, rank, games)
-        ON CONFLICT ("ChampionId", "Position", "Patch", "ItemId", "ComponentId", "Occurrence", "Rank") DO UPDATE SET
-            "Games" = champion_item_component_orders."Games" + EXCLUDED."Games",
-            "AggregatedAtUtc" = EXCLUDED."AggregatedAtUtc"
-        """;
+    private static readonly AdditiveUpsert<KeyValuePair<ComponentOrderKey, int>> Upsert =
+        new AdditiveUpsert<KeyValuePair<ComponentOrderKey, int>>("champion_item_component_orders")
+            .Key("ChampionId", "integer", r => r.Key.ChampionId)
+            .Key("Position", "text", r => r.Key.Position)
+            .Key("Patch", "text", r => r.Key.Patch)
+            .Key("ItemId", "integer", r => r.Key.ItemId)
+            .Key("ComponentId", "integer", r => r.Key.ComponentId)
+            .Key("Occurrence", "integer", r => r.Key.Occurrence)
+            .Key("Rank", "integer", r => r.Key.Rank)
+            .Sum("Games", "integer", r => r.Value);
 
     private readonly Dictionary<ComponentOrderKey, int> _games = [];
 
@@ -56,29 +52,12 @@ public sealed class ComponentOrderAccumulator
         }
     }
 
-    public async Task WriteAsync(TrueMainDbContext db, DateTime aggregatedAtUtc, CancellationToken ct)
+    /// <summary>The statement, for <c>AdditiveUpsertTests</c>.</summary>
+    internal static string Sql => Upsert.Sql;
+
+    public Task WriteAsync(TrueMainDbContext db, DateTime aggregatedAtUtc, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(db);
-
-        if (_games.Count == 0)
-        {
-            return;
-        }
-
-        var rows = _games.ToList();
-        await db.Database.ExecuteSqlRawAsync(
-            Sql,
-            [
-                new NpgsqlParameter("aggAt", aggregatedAtUtc),
-                new NpgsqlParameter("champs", rows.Select(r => r.Key.ChampionId).ToArray()),
-                new NpgsqlParameter("positions", rows.Select(r => r.Key.Position).ToArray()),
-                new NpgsqlParameter("patches", rows.Select(r => r.Key.Patch).ToArray()),
-                new NpgsqlParameter("items", rows.Select(r => r.Key.ItemId).ToArray()),
-                new NpgsqlParameter("components", rows.Select(r => r.Key.ComponentId).ToArray()),
-                new NpgsqlParameter("occurrences", rows.Select(r => r.Key.Occurrence).ToArray()),
-                new NpgsqlParameter("ranks", rows.Select(r => r.Key.Rank).ToArray()),
-                new NpgsqlParameter("games", rows.Select(r => r.Value).ToArray()),
-            ],
-            ct);
+        return Upsert.ExecuteAsync(db, _games, aggregatedAtUtc, ct);
     }
 }

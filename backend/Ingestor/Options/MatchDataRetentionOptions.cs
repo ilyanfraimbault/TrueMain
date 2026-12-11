@@ -1,10 +1,25 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
-public class MatchDataRetentionOptions
+public class MatchDataRetentionOptions : IIngestorOptions
 {
     public const string SectionName = "MatchDataRetention";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(MatchDataRetentionOptions),
+        Title = "Match data retention",
+        Description =
+            "How many patches of raw match data (and, separately, of frozen champion "
+            + "aggregates) are kept before retention deletes them, and the batch sizes that "
+            + "keep each deletion pass from blowing a single transaction's lock footprint."
+    };
 
     [Range(1, int.MaxValue)]
     public int RetainedPatchCount { get; set; } = 2;

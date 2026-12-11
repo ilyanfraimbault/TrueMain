@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
@@ -14,9 +15,23 @@ namespace Ingestor.Options;
 /// throughput, never correctness: a batch already claimed is fetched and written to the end,
 /// and only the next claim waits.
 /// </remarks>
-public class IngestionBackpressureOptions
+public class IngestionBackpressureOptions : IIngestorOptions
 {
     public const string SectionName = "IngestionBackpressure";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(IngestionBackpressureOptions),
+        Title = "Ingestion backpressure",
+        Description =
+            "The host memory and free-disk thresholds below which the match-fetch workers stop "
+            + "claiming until the resource recovers, the margin it must recover by, the disk "
+            + "watched and how often a held-back worker reads them again."
+    };
 
     /// <summary>Whether the workers check the host's resources before each claim.</summary>
     public bool Enabled { get; set; } = true;

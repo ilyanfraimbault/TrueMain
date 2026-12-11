@@ -1,7 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
-using Ingestor.BuildFacts;
 using Ingestor.Options;
+using Ingestor.Riot;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;

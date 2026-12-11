@@ -3,6 +3,7 @@ using Data.Pipeline;
 using Ingestor.Persistence;
 using Ingestor.Options;
 using Ingestor.Processes.Components.Coverage;
+using Ingestor.Processes.Components.IncrementalFolds;
 using Ingestor.Processes.Components.Intake;
 using Ingestor.Processes.Summaries;
 using Microsoft.Extensions.Options;
@@ -29,7 +30,6 @@ public sealed class ScoringProcess(
         var scoringResult = await ScoreCandidatesAsync(session, scoring, coverage, nowUtc, ct);
         if (scoringResult.TotalScored == 0)
         {
-            logger.LogInformation("No new candidates to score.");
             return new NoWorkSummary("No new candidates to score.", 0);
         }
 
@@ -63,8 +63,6 @@ public sealed class ScoringProcess(
         DateTime nowUtc,
         CancellationToken ct)
     {
-        var batchSize = Math.Max(1, scoring.BatchSize);
-        var maxPerRun = Math.Max(0, scoring.MaxCandidatesPerRun);
         var result = new ScoringResult();
 
         // Capped per run like the aggregation folds (0 = drain everything, the shipped
@@ -72,25 +70,23 @@ public sealed class ScoringProcess(
         // Scored candidates back to New, so an uncapped drain can spend a whole ingestor
         // tick scoring a backlog that is refilled on the next cycle anyway. What is left
         // is picked up by the next run.
-        while (maxPerRun == 0 || result.TotalScored < maxPerRun)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            var take = maxPerRun == 0 ? batchSize : Math.Min(batchSize, maxPerRun - result.TotalScored);
-            var scoredByPlatform = await ScoreCandidatesBatchAsync(session, scoring, coverage, nowUtc, take, ct);
-            if (scoredByPlatform.Count == 0)
+        await IncrementalMatchFold.DrainAsync(
+            Math.Max(1, scoring.BatchSize),
+            Math.Max(0, scoring.MaxCandidatesPerRun),
+            async (take, token) =>
             {
-                return result;
-            }
+                var scoredByPlatform = await ScoreCandidatesBatchAsync(session, scoring, coverage, nowUtc, take, token);
+                var scored = 0;
+                foreach (var (platformId, count) in scoredByPlatform)
+                {
+                    scored += count;
+                    result.ScoredByPlatform[platformId] = result.ScoredByPlatform.GetValueOrDefault(platformId) + count;
+                }
 
-            foreach (var (platformId, count) in scoredByPlatform)
-            {
-                result.TotalScored += count;
-                result.ScoredByPlatform[platformId] = result.ScoredByPlatform.TryGetValue(platformId, out var running)
-                    ? running + count
-                    : count;
-            }
-        }
+                result.TotalScored += scored;
+                return scored;
+            },
+            ct);
 
         return result;
     }
@@ -137,7 +133,7 @@ public sealed class ScoringProcess(
         return scoredByPlatform;
     }
 
-    private async Task<List<ScoringPlatformSummary>> PromoteTopCandidatesAsync(
+    private static async Task<List<ScoringPlatformSummary>> PromoteTopCandidatesAsync(
         IDataSession session,
         ChampionCoverageSnapshot coverage,
         int promotionCap,
@@ -164,12 +160,6 @@ public sealed class ScoringProcess(
                 coverage.SaturatedChampionIdsFor(platformId).ToList(),
                 ct);
             var scoredCount = scoredByPlatform[platformId];
-
-            logger.LogInformation(
-                "Scoring summary for {Platform}: scored={Scored}, queued={Queued}.",
-                platformId,
-                scoredCount,
-                queuedCandidates.Count);
 
             platformSummaries.Add(new ScoringPlatformSummary(platformId, scoredCount, queuedCandidates.Count));
         }

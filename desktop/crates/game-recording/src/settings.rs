@@ -17,6 +17,7 @@ use keys::{Chord, KeyCode};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use shell_state::files::write_json_atomic;
 
 use crate::auto_clips::AutoClipKind;
 use crate::marks::MarkLength;
@@ -331,13 +332,7 @@ impl RecordingSettings {
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let mut value = serde_json::to_value(self).map_err(io::Error::other)?;
         value["version"] = SETTINGS_VERSION.into();
-        let body = serde_json::to_string_pretty(&value).map_err(io::Error::other)?;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let temporary = path.with_extension("json.tmp");
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, path)
+        write_json_atomic(path, &value)
     }
 }
 

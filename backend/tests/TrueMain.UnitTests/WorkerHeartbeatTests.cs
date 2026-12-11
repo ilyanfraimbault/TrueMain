@@ -119,7 +119,7 @@ public sealed class WorkerHeartbeatTests : IDisposable
             workerScopeFactory,
             jobOptions,
             new IterationContext(),
-            new ProcessRunner(workerScopeFactory, new CallerContext(), workerMetrics, NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(workerScopeFactory, new CallerContext(), workerMetrics),
             Substitute.For<IHostApplicationLifetime>(),
             workerMetrics,
             time,

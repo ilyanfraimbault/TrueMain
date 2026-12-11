@@ -12,7 +12,7 @@ public sealed class Worker(
     ILogger<Worker> logger,
     IServiceScopeFactory scopeFactory,
     IOptions<JobOptions> jobOptions,
-    IIterationContext iterationContext,
+    IterationContext iterationContext,
     ProcessRunner runner,
     IHostApplicationLifetime applicationLifetime,
     IngestorMetrics metrics,
@@ -72,7 +72,7 @@ public sealed class Worker(
                 logger.LogInformation(
                     "Run completed. Waiting {DelayMinutes} minutes before next run.",
                     delayMinutes);
-                await Task.Delay(TimeSpan.FromMinutes(delayMinutes), stoppingToken);
+                await Task.Delay(TimeSpan.FromMinutes(delayMinutes), timeProvider, stoppingToken);
             } while (!stoppingToken.IsCancellationRequested);
         }
         finally

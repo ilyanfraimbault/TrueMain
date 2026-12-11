@@ -1,10 +1,24 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
-public class ScoringOptions
+public class ScoringOptions : IIngestorOptions
 {
     public const string SectionName = "Scoring";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(ScoringOptions),
+        Title = "Scoring",
+        Description =
+            "Ranks discovered candidates for the match-ingestion queue: the recency/rank/"
+            + "points/scarcity weight blend, and the batch size a scoring pass processes."
+    };
 
     [Range(1, int.MaxValue)]
     public int TopNPerPlatform { get; set; } = 200;

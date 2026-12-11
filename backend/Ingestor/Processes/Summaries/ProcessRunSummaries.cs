@@ -222,12 +222,18 @@ public sealed record AccountRefreshSummary(
     int RankFailed,
     int ProfileSkippedFresh) : IProcessRunSummary;
 
-/// <summary>Main analysis outcome.</summary>
+/// <summary>
+/// Main analysis outcome. <see cref="SampleRetired"/> / <see cref="SampleRestored"/> (#1216) are
+/// the stat rows flagged because their matches are gone and un-flagged because games came back;
+/// appended last so the pre-existing keys keep their wire order.
+/// </summary>
 public sealed record MainAnalysisSummary(
     int AccountsProcessed,
     int StatsUpserted,
     int StatsRemoved,
-    [property: JsonPropertyName(RunSummaryFields.MainAnalysis.DemotedAccounts)] int DemotedAccounts) : IProcessRunSummary;
+    [property: JsonPropertyName(RunSummaryFields.MainAnalysis.DemotedAccounts)] int DemotedAccounts,
+    int SampleRetired = 0,
+    int SampleRestored = 0) : IProcessRunSummary;
 
 /// <summary>Champion-mastery activity check outcome (#900).</summary>
 public sealed record MainActivitySummary(
