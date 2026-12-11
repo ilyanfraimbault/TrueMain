@@ -2,6 +2,7 @@ using Data;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Truemains;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Sql;
 using TrueMain.Services.Truemains.Leaderboard;
 
 namespace TrueMain.Services.Truemains.Identity;
@@ -43,7 +44,7 @@ public sealed class SearchQueryService(
     // Upper bound on the query length: the same cap NameTagParser applies to a
     // typed Riot ID, because the longest meaningful query here IS a full
     // "Name#TAG" — the DB caps GameName at 32 and TagLine at 8 — so anything
-    // longer is junk or abuse; reject it before it reaches EscapeLike / ILIKE.
+    // longer is junk or abuse; reject it before it reaches LikeEscaping / ILIKE.
     // Referenced rather than re-declared so the two can never drift apart.
     private const int MaxQueryLength = NameTagParser.MaxRiotIdLength;
 
@@ -80,14 +81,14 @@ public sealed class SearchQueryService(
         // match. The escape character is passed explicitly to ILike below:
         // EF's 2-arg form emits ESCAPE '' (escaping disabled), which would make
         // our '\' a literal and break the match, so we use the 3-arg overload.
-        var pattern = $"%{EscapeLike(name)}%";
+        var pattern = $"%{LikeEscaping.Escape(name)}%";
         var nameLower = name.ToLowerInvariant();
 
         var accounts = db.RiotAccounts
             .AsNoTracking()
             .Where(a => a.Score != null
                         && platforms.Contains(a.PlatformId)
-                        && EF.Functions.ILike(a.GameName, pattern, "\\")
+                        && EF.Functions.ILike(a.GameName, pattern, LikeEscaping.EscapeChar)
                         && db.MainChampionStats.Any(m =>
                             m.PlatformId == a.PlatformId && m.Puuid == a.Puuid && m.IsMain && m.IsActive));
 
@@ -231,12 +232,6 @@ public sealed class SearchQueryService(
         return name.Length < MinQueryLength ? null : (name, tag);
     }
 
-    // Escape the LIKE/ILIKE metacharacters so user input is matched literally;
-    // '\' first so the escapes we add aren't themselves escaped.
-    private static string EscapeLike(string input) => input
-        .Replace("\\", "\\\\")
-        .Replace("%", "\\%")
-        .Replace("_", "\\_");
 
     private async Task<Dictionary<string, List<int>>> FetchTopChampionIdsAsync(string[] puuids, CancellationToken ct)
     {

@@ -3,6 +3,13 @@ using Microsoft.Extensions.Caching.Memory;
 namespace TrueMain.Services;
 
 /// <summary>
+/// How long a failed read is not run again, and what the failure is remembered under when not the
+/// read's own key: a versioned read passes its unversioned key, so a read that failed is not
+/// retried just because the version moved on.
+/// </summary>
+internal readonly record struct ReadBackoff(TimeSpan Window, string? Key = null);
+
+/// <summary>
 /// The single way an API read writes to the shared response cache.
 /// </summary>
 /// <remarks>
@@ -16,13 +23,6 @@ namespace TrueMain.Services;
 /// cardinality, not payload bytes). A read whose value is not "roughly one
 /// response" passes its own <c>size</c> rather than open-coding the options.
 /// </remarks>
-/// <summary>
-/// How long a failed read is not run again, and what the failure is remembered under when not the
-/// read's own key: a versioned read passes its unversioned key, so a read that failed is not
-/// retried just because the version moved on.
-/// </summary>
-internal readonly record struct ReadBackoff(TimeSpan Window, string? Key = null);
-
 internal static class ApiCache
 {
     // Static because the reads are scoped: the point is to coalesce across concurrent

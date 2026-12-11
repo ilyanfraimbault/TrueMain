@@ -2,6 +2,7 @@ using Data;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Sql;
 
 namespace TrueMain.Services.Personas;
 
@@ -235,11 +236,11 @@ public sealed class PersonaAdminQueryService(TrueMainDbContext db, PersonaChanne
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             // 3-argument ILike: the 2-argument form emits ESCAPE '' and leaves the escaping inert.
-            var pattern = $"%{EscapeLike(filter.Search.Trim())}%";
+            var pattern = $"%{LikeEscaping.Escape(filter.Search.Trim())}%";
             query = query.Where(p =>
-                EF.Functions.ILike(p.Slug, pattern, "\\")
-                || EF.Functions.ILike(p.DisplayName, pattern, "\\")
-                || p.Accounts.Any(a => EF.Functions.ILike(a.GameName, pattern, "\\")));
+                EF.Functions.ILike(p.Slug, pattern, LikeEscaping.EscapeChar)
+                || EF.Functions.ILike(p.DisplayName, pattern, LikeEscaping.EscapeChar)
+                || p.Accounts.Any(a => EF.Functions.ILike(a.GameName, pattern, LikeEscaping.EscapeChar)));
         }
 
         return query;
@@ -248,8 +249,4 @@ public sealed class PersonaAdminQueryService(TrueMainDbContext db, PersonaChanne
     private static IQueryable<Persona> Live(IQueryable<Persona> query) =>
         query.Where(p => p.RemovedAtUtc == null && p.MergedIntoPersonaId == null);
 
-    private static string EscapeLike(string value) =>
-        value.Replace("\\", "\\\\", StringComparison.Ordinal)
-            .Replace("%", "\\%", StringComparison.Ordinal)
-            .Replace("_", "\\_", StringComparison.Ordinal);
 }

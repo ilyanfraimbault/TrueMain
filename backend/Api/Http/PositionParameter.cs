@@ -24,16 +24,6 @@ internal static class PositionParameter
         "position must be one of TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY.";
 
     /// <summary>
-    /// Normalises a team position to the canonical Riot upper-case form (<c>TOP</c> /
-    /// <c>JUNGLE</c> / <c>MIDDLE</c> / <c>BOTTOM</c> / <c>UTILITY</c>, <c>MID</c>/<c>BOT</c>
-    /// accepted as aliases). Returns <c>null</c>
-    /// for null / whitespace input or for any value that doesn't map to a recognised
-    /// position — the caller decides which of the two is an error.
-    /// </summary>
-    public static string? Normalize(string? raw)
-        => LanePositions.Normalize(raw);
-
-    /// <summary>
     /// Canonicalises a required <c>position</c>; a missing or unrecognised value yields a
     /// 400 <paramref name="problem"/>. Endpoints where position is optional call
     /// <see cref="TryNormalizeOptionalPosition"/> instead.
@@ -44,7 +34,7 @@ internal static class PositionParameter
         [NotNullWhen(true)] out string? normalizedPosition,
         [NotNullWhen(false)] out ActionResult? problem)
     {
-        normalizedPosition = Normalize(position);
+        normalizedPosition = LanePositions.Normalize(position);
         if (normalizedPosition is null)
         {
             problem = controller.ValidationProblem(InvalidMessage);

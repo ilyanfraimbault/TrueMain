@@ -2,6 +2,7 @@ using Data;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Sql;
 
 namespace TrueMain.Services.Personas;
 
@@ -187,23 +188,19 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db) : IPersona
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             // 3-argument ILike: the 2-argument form emits ESCAPE '' and leaves the escaping inert.
-            var pattern = $"%{EscapeLike(filter.Search.Trim())}%";
+            var pattern = $"%{LikeEscaping.Escape(filter.Search.Trim())}%";
             query = query.Where(c =>
-                EF.Functions.ILike(c.GameName, pattern, "\\")
-                || EF.Functions.ILike(c.TagLine, pattern, "\\")
-                || EF.Functions.ILike(c.Claimant!.Slug, pattern, "\\")
-                || EF.Functions.ILike(c.Claimant!.DisplayName, pattern, "\\")
-                || EF.Functions.ILike(c.Owner!.Slug, pattern, "\\")
-                || EF.Functions.ILike(c.Owner!.DisplayName, pattern, "\\"));
+                EF.Functions.ILike(c.GameName, pattern, LikeEscaping.EscapeChar)
+                || EF.Functions.ILike(c.TagLine, pattern, LikeEscaping.EscapeChar)
+                || EF.Functions.ILike(c.Claimant!.Slug, pattern, LikeEscaping.EscapeChar)
+                || EF.Functions.ILike(c.Claimant!.DisplayName, pattern, LikeEscaping.EscapeChar)
+                || EF.Functions.ILike(c.Owner!.Slug, pattern, LikeEscaping.EscapeChar)
+                || EF.Functions.ILike(c.Owner!.DisplayName, pattern, LikeEscaping.EscapeChar));
         }
 
         return query;
     }
 
-    internal static string EscapeLike(string value) =>
-        value.Replace("\\", "\\\\", StringComparison.Ordinal)
-            .Replace("%", "\\%", StringComparison.Ordinal)
-            .Replace("_", "\\_", StringComparison.Ordinal);
 
     private static IQueryable<PersonaConflictReadModel> Project(IQueryable<PersonaAccountConflict> query) =>
         query.Select(c => new PersonaConflictReadModel

@@ -2,6 +2,7 @@ using Data;
 using Data.Configurations;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Sql;
 
 namespace TrueMain.Services.Personas;
 
@@ -95,7 +96,7 @@ public sealed class PersonaHomonymQueryService(TrueMainDbContext db) : IPersonaH
     {
         var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
         var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
-        var pattern = string.IsNullOrWhiteSpace(search) ? string.Empty : $"%{PersonaConflictQueryService.EscapeLike(search.Trim())}%";
+        var pattern = string.IsNullOrWhiteSpace(search) ? string.Empty : $"%{LikeEscaping.Escape(search.Trim())}%";
 
         var keys = db.Database.SqlQueryRaw<GroupKey>(GroupKeysSql, pattern);
         var total = await keys.LongCountAsync(ct);
