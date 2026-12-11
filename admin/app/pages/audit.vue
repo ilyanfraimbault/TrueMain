@@ -53,7 +53,7 @@ const {
     <template #body>
       <FetchErrorAlert v-if="error" :error="error" title="Failed to load the audit trail" />
       <p class="text-xs text-dimmed tabular-nums">
-        {{ total.toLocaleString('en-US') }} {{ total === 1 ? 'action' : 'actions' }}
+        {{ formatCountOf(total, 'action') }}
       </p>
       <AuditEventList :events="entries" :pending="pending" empty-text="No operator action matches these filters." />
       <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" />

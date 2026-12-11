@@ -126,7 +126,7 @@ const ingestedBoundNote = computed(() => {
         :y-axis="['inserted']"
         :x-num-ticks="Math.min(ingestedChartData.length, 8)"
         :x-formatter="ingestedXFormatter"
-        :y-formatter="formatCount"
+        :y-formatter="formatNumber"
         :tooltip-title-formatter="labelTooltipTitle"
         :markers="ingestedMarkers"
         v-bind="timeBarProps()"

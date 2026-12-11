@@ -179,11 +179,6 @@ export function indexLabelFormatter<T>(
   }
 }
 
-// Compact integer formatter for y-axis ticks / counts (e.g. 12_400 -> "12,400").
-export function formatCount(value: number | Date): string {
-  return Number(value).toLocaleString('en-US')
-}
-
 // Tooltip title for the horizontal bar charts: the hovered datum's `label`.
 // Shared by every categorical bar chart so the formatter isn't copy-pasted per
 // page (champions, candidate pipeline, top champions).

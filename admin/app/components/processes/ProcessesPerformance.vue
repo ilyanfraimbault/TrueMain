@@ -7,7 +7,7 @@
 // like the Riot API and Scrapers tabs.
 import type { RequestLatencyWindow } from '~~/shared/types/ops/request-latency'
 import { computed, ref } from 'vue'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
+import { formatCountOf, formatDateTime, formatNumber } from '~~/shared/utils/format'
 import { countSlowRoutes, formatLatency } from '~~/shared/utils/request-latency'
 
 const WINDOW_ITEMS: { label: string, value: RequestLatencyWindow }[] = [
@@ -43,7 +43,7 @@ defineExpose({ refresh, pending: refreshing })
       v-if="latency && slowCount > 0"
       color="error"
       variant="subtle"
-      :label="`${slowCount} route${slowCount === 1 ? '' : 's'} with p95 over ${formatLatency(latency.slowThresholdMs)}`"
+      :label="`${formatCountOf(slowCount, 'route')} with p95 over ${formatLatency(latency.slowThresholdMs)}`"
     />
   </div>
 

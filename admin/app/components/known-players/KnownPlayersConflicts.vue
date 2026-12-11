@@ -11,7 +11,7 @@ import { useConflictTriage } from '~/composables/useConflictTriage'
 import { useKeyedFetch } from '~/composables/useKeyedFetch'
 import { keyedId } from '~/utils/keyed-fetch'
 import { computed, ref, watch } from 'vue'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
+import { formatCountOf, formatDateTime, formatNumber } from '~~/shared/utils/format'
 import { nextAfterResolve } from '~~/shared/utils/conflict-shortcuts'
 import { resolutionLabel, resolvedMessage, resolveErrorMessage, riotId } from '~~/shared/utils/persona-conflicts'
 import { autoMergedMessage } from '~~/shared/utils/persona-homonyms'
@@ -205,7 +205,7 @@ defineExpose({
                 <UKbd value="?" size="sm" />
               </template>
             </UButton>
-            <UBadge v-if="!pending" color="neutral" variant="subtle" :label="`${formatNumber(total)} ${total === 1 ? 'conflict' : 'conflicts'}`" />
+            <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'conflict')" />
           </div>
         </div>
       </template>

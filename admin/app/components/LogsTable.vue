@@ -5,7 +5,7 @@
 // selection state stay in `useLogsList`.
 import type { TableColumn } from '@nuxt/ui'
 import type { LogEntryReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
+import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
 
 defineProps<{
   entries: LogEntryReadModel[]
@@ -61,7 +61,7 @@ const tableMeta = {
             v-if="!pending"
             color="neutral"
             variant="subtle"
-            :label="`${total.toLocaleString('en-US')} ${total === 1 ? 'entry' : 'entries'}`"
+            :label="formatCountOf(total, 'entry', 'entries')"
           />
         </div>
       </div>

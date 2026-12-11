@@ -116,7 +116,7 @@ function note(id: string) {
       />
       <p class="text-xs text-muted">
         {{ armed ? 'Their accounts and links join the kept one; their pages redirect there.' : '' }}
-        {{ !armed && markedPairs > 0 ? `${markedPairs} pair${markedPairs === 1 ? '' : 's'} already marked as different people.` : '' }}
+        {{ !armed && markedPairs > 0 ? `${formatCountOf(markedPairs, 'pair')} already marked as different people.` : '' }}
       </p>
     </div>
   </section>

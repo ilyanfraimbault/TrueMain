@@ -72,7 +72,7 @@ function formatCallBucketLabel(iso: string): string {
       :y-axis="['calls', 'retries']"
       :x-num-ticks="Math.min(timeSeriesData.length, 8)"
       :x-formatter="timeSeriesXFormatter"
-      :y-formatter="formatCount"
+      :y-formatter="formatNumber"
       :tooltip-title-formatter="labelTooltipTitle"
       :markers="timeSeriesMarkers"
       v-bind="multiTimeBarProps()"

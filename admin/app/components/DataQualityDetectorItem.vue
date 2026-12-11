@@ -141,7 +141,7 @@ function describeThreshold(threshold: DataQualityThresholdReadModel): string {
          against, and where the numbers come from. -->
     <div v-if="expanded" class="mt-3 space-y-2 ps-5">
       <p v-if="detector.count !== null" class="text-xs text-muted">
-        {{ detector.count.toLocaleString('en-US') }} {{ detector.countLabel }}
+        {{ formatNumber(detector.count) }} {{ detector.countLabel }}
       </p>
       <ul v-if="detector.thresholds.length > 0" class="space-y-0.5">
         <li

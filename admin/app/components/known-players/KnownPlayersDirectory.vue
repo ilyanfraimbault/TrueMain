@@ -5,7 +5,7 @@
 // by hand. `?player=<id>` deep-links the panel.
 import type { PersonaListView } from '~~/shared/types/ops/known-players'
 import type { PersonaEditedResponse, PersonaListRowReadModel } from '#site-shared/contract/api'
-import { formatNumber } from '~~/shared/utils/format'
+import { formatCountOf } from '~~/shared/utils/format'
 import { accountOutcomeMessage, PERSONA_SOURCES, VIEW_ITEMS } from '~~/shared/utils/known-players'
 
 const route = useRoute()
@@ -76,7 +76,7 @@ defineExpose({ refresh, pending })
           <p class="text-sm font-medium text-highlighted">
             Known players
           </p>
-          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="`${formatNumber(total)} ${total === 1 ? 'player' : 'players'}`" />
+          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'player')" />
         </div>
       </template>
 

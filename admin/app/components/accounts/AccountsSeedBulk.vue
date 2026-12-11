@@ -160,7 +160,7 @@ const previewTableMeta = {
       />
       <span class="text-xs text-dimmed tabular-nums">
         Up to {{ BULK_SEED_CAP }} accounts per run<template v-if="remainingRows.length > batchRows.length && !running">
-          · {{ (remainingRows.length - batchRows.length).toLocaleString('en-US') }} left for the next one</template>
+          · {{ formatNumber(remainingRows.length - batchRows.length) }} left for the next one</template>
       </span>
     </div>
 
@@ -236,7 +236,7 @@ const previewTableMeta = {
         </template>
       </UTable>
       <p v-if="previewOverflow > 0" class="border-t border-default px-4 py-2 text-xs text-muted tabular-nums">
-        + {{ previewOverflow.toLocaleString('en-US') }} more not shown
+        + {{ formatNumber(previewOverflow) }} more not shown
       </p>
     </UCard>
   </section>

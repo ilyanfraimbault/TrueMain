@@ -167,7 +167,7 @@ const ratioLine = computed(() => {
       :hide-area="true"
       :x-num-ticks="Math.min(chartData.length, 8)"
       :x-formatter="xFormatter"
-      :y-formatter="formatCount"
+      :y-formatter="formatNumber"
     />
     <FetchErrorAlert
       v-if="error"

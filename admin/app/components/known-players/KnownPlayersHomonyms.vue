@@ -5,7 +5,7 @@
 // operator can tell, and the call holds: a merged page redirects, a group marked
 // as different people only comes back with a new known player of that name.
 import type { PersonaHomonymDistinctRequest, PersonaHomonymMergeRequest } from '#site-shared/contract/api'
-import { formatNumber } from '~~/shared/utils/format'
+import { formatCountOf } from '~~/shared/utils/format'
 import { resolveErrorMessage } from '~~/shared/utils/persona-conflicts'
 import { markedMessage, mergedMessage } from '~~/shared/utils/persona-homonyms'
 
@@ -61,7 +61,7 @@ defineExpose({ refresh, pending, total })
           <p class="text-sm font-medium text-highlighted">
             To review
           </p>
-          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="`${formatNumber(total)} ${total === 1 ? 'name' : 'names'}`" />
+          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'name')" />
         </div>
       </template>
 

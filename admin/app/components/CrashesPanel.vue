@@ -8,7 +8,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { CrashSource } from '~~/shared/types/ops/crashes'
 import type { CrashReportReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
+import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
 
 const { filters, page, pageSize, query, hasActiveFilters, resetFilters, data, pending, error, refresh, total } = usePagedList({
   defaults: { process: ALL as string, source: ALL as string, since: ALL as SinceWindow, search: '' },
@@ -146,7 +146,7 @@ function openDetail(entry: CrashReportReadModel) {
               v-if="!pending"
               color="neutral"
               variant="subtle"
-              :label="`${total.toLocaleString('en-US')} ${total === 1 ? 'crash' : 'crashes'}`"
+              :label="formatCountOf(total, 'crash', 'crashes')"
             />
           </div>
         </div>

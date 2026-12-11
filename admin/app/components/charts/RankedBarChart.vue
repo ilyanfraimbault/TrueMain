@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   color: CHART_PRIMARY,
   size: () => ({ min: 240, step: 30 }),
-  valueFormatter: formatCount,
+  valueFormatter: formatNumber,
   loading: false,
   emptyMessage: 'No data available',
 })

@@ -4,7 +4,7 @@
 // collection (`GET /api/ops/db/history`, fetched by the page), never a live
 // pg_catalog scan, so widening the window costs nothing on the database.
 import type { DbStorageHistoryReadModel } from '#site-shared/contract/api'
-import { formatDayLabel, formatPercentOrDash, humanizeBytes, humanizeBytesDelta } from '~~/shared/utils/format'
+import { formatDayLabel, formatNumber, formatPercentOrDash, humanizeBytes, humanizeBytesDelta } from '~~/shared/utils/format'
 
 const props = defineProps<{
   history: DbStorageHistoryReadModel | null | undefined
@@ -59,7 +59,6 @@ const rowsPerDayRows = computed(() =>
 )
 const hasRowsPerDay = computed(() => rowsPerDayRows.value.length > 1)
 const rowsPerDayCategories = { rows: { name: 'Rows added', color: CHART_PRIMARY } }
-const rowsPerDayValueFormatter = (tick: number | Date) => formatCount(Number(tick))
 const rowsPerDayLabelFormatter = computed(() =>
   indexLabelFormatter(rowsPerDayRows.value, row => row.label),
 )
@@ -113,7 +112,7 @@ const rowsPerDayLabelFormatter = computed(() =>
       :y-axis="['rows']"
       :x-num-ticks="Math.min(rowsPerDayRows.length, 8)"
       :x-formatter="rowsPerDayLabelFormatter"
-      :y-formatter="rowsPerDayValueFormatter"
+      :y-formatter="formatNumber"
       :tooltip-title-formatter="labelTooltipTitle"
       :markers="rowsPerDayMarkers"
       v-bind="timeBarProps()"
@@ -147,7 +146,7 @@ const rowsPerDayLabelFormatter = computed(() =>
             {{ humanizeBytesDelta(series.bytesPerDay, 1) }}/d
           </span>
           <span class="w-24 text-right text-muted">
-            {{ series.rowsPerDay >= 0 ? '+' : '' }}{{ formatCount(series.rowsPerDay) }} rows/d
+            {{ series.rowsPerDay >= 0 ? '+' : '' }}{{ formatNumber(series.rowsPerDay) }} rows/d
           </span>
           <span class="w-16 text-right text-muted">
             {{ formatPercentOrDash(series.growthRate, 0) }}

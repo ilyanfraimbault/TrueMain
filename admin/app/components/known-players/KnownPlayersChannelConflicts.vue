@@ -7,7 +7,7 @@
 // the list is derived from the links, not stored.
 import type { PersonaChannelConflictReadModel } from '#site-shared/contract/api'
 import { computed, ref, watch } from 'vue'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
+import { formatCountOf, formatDateTime } from '~~/shared/utils/format'
 import { resolveErrorMessage } from '~~/shared/utils/persona-conflicts'
 import { linkHandle, markedMessage, mergedMessage } from '~~/shared/utils/persona-homonyms'
 import { useArmedConfirm } from '~/composables/useArmedConfirm'
@@ -88,7 +88,7 @@ function distinct() {
           <p class="text-sm font-medium text-highlighted">
             Shared channels
           </p>
-          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="`${formatNumber(total)} ${total === 1 ? 'conflict' : 'conflicts'}`" />
+          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'conflict')" />
         </div>
       </template>
 
@@ -124,7 +124,7 @@ function distinct() {
                   {{ side.displayName }} <span class="font-mono text-xs text-dimmed">{{ side.slug }}</span>
                 </p>
                 <p class="text-xs text-muted">
-                  {{ side.source }} · {{ side.accounts.length }} {{ side.accounts.length === 1 ? 'account' : 'accounts' }}
+                  {{ side.source }} · {{ formatCountOf(side.accounts.length, 'account') }}
                 </p>
               </td>
               <td class="px-4 py-2">

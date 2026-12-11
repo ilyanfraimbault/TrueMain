@@ -4,7 +4,7 @@
 // API, one document per install and day. Read-only.
 import type { DesktopShareRow } from '~/utils/desktop-usage'
 import type { DesktopKeyUsage } from '#site-shared/contract/api'
-import { formatDate, formatNumber } from '~~/shared/utils/format'
+import { formatCountOf, formatDate, formatNumber } from '~~/shared/utils/format'
 
 const WINDOW_ITEMS = [
   { label: '7 days', value: 7 },
@@ -20,7 +20,7 @@ const measured = computed(() => Boolean(data.value?.earliestDayUtc))
 const OS_LABELS: Record<string, string> = { macos: 'macOS', windows: 'Windows', linux: 'Linux' }
 
 function installs(count: number): string {
-  return `${formatNumber(count)} ${count === 1 ? 'install' : 'installs'}`
+  return formatCountOf(count, 'install')
 }
 
 function minutes(total: number): string {
@@ -177,7 +177,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
               :y-axis="['active']"
               :x-num-ticks="Math.min(days.length, 6)"
               :x-formatter="dayXFormatter"
-              :y-formatter="formatCount"
+              :y-formatter="formatNumber"
               :tooltip-title-formatter="labelTooltipTitle"
               v-bind="timeBarProps()"
             />
@@ -192,7 +192,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
               :stacked="true"
               :x-num-ticks="Math.min(days.length, 6)"
               :x-formatter="dayXFormatter"
-              :y-formatter="formatCount"
+              :y-formatter="formatNumber"
               :tooltip-title-formatter="labelTooltipTitle"
               v-bind="multiTimeBarProps()"
             />

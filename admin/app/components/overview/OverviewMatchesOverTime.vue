@@ -87,7 +87,7 @@ const matchesTotal = computed(() =>
       :y-axis="['matches']"
       :x-num-ticks="Math.min(matchesChartData.length, 8)"
       :x-formatter="matchesXFormatter"
-      :y-formatter="formatCount"
+      :y-formatter="formatNumber"
       :tooltip-title-formatter="labelTooltipTitle"
       v-bind="timeBarProps()"
     />

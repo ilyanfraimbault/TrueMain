@@ -2,22 +2,21 @@
 // also merges the ones sharing a social channel, #2286) and of the homonyms queue's
 // two actions, and what a group's selection sends.
 import type { PersonaAutoMergeResponse, PersonaHomonymDistinctResponse, PersonaHomonymGroupReadModel, PersonaHomonymMergeResponse } from '#site-shared/contract/api'
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+import { formatCountOf, pluralize } from './format'
 
 export function autoMergedMessage(result: PersonaAutoMergeResponse): { title: string, description?: string } {
   const byChannel = result.mergedByChannel ?? 0
-  const left = result.skipped > 0 ? `${plural(result.skipped, 'conflict')} left open: changed meanwhile, or marked as different people.` : null
+  const left = result.skipped > 0 ? `${formatCountOf(result.skipped, 'conflict')} left open: changed meanwhile, or marked as different people.` : null
   if (result.merged === 0 && byChannel === 0) {
     return { title: 'Nothing same-name to merge', description: left ?? undefined }
   }
 
   const merged = [
-    result.merged > 0 ? `${plural(result.merged, 'same-name conflict')} merged` : null,
-    byChannel > 0 ? `${plural(byChannel, 'same-name player')} sharing a channel merged` : null,
+    result.merged > 0 ? `${formatCountOf(result.merged, 'same-name conflict')} merged` : null,
+    byChannel > 0 ? `${formatCountOf(byChannel, 'same-name player')} sharing a channel merged` : null,
   ].filter(Boolean)
   const details = [
-    result.alsoResolved > 0 ? `${plural(result.alsoResolved, 'other conflict')} settled with them.` : null,
+    result.alsoResolved > 0 ? `${formatCountOf(result.alsoResolved, 'other conflict')} settled with them.` : null,
     left,
   ].filter(Boolean)
   return {
@@ -28,10 +27,10 @@ export function autoMergedMessage(result: PersonaAutoMergeResponse): { title: st
 
 export function mergedMessage(result: PersonaHomonymMergeResponse): { title: string, description?: string } {
   const pages = result.mergedSlugs.map(slug => `/players/${slug}`).join(', ')
-  const also = result.alsoResolved > 0 ? ` ${plural(result.alsoResolved, 'open conflict')} settled with it.` : ''
+  const also = result.alsoResolved > 0 ? ` ${formatCountOf(result.alsoResolved, 'open conflict')} settled with it.` : ''
   return {
     title: `${result.mergedSlugs.join(', ')} merged into ${result.keptSlug}`,
-    description: `${pages} now ${result.mergedSlugs.length === 1 ? 'redirects' : 'redirect'}.${also}`,
+    description: `${pages} now ${pluralize(result.mergedSlugs.length, 'redirects', 'redirect')}.${also}`,
   }
 }
 

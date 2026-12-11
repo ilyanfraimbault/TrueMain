@@ -5,7 +5,7 @@
 // filters, the fetch and the page number.
 import type { TableColumn } from '@nuxt/ui'
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed, formatNumber } from '~~/shared/utils/format'
+import { formatCountOf, formatDateTime, formatElapsed } from '~~/shared/utils/format'
 import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
 import { flaggedCounters } from '~~/shared/utils/process-baseline'
 import { humanizeKey } from '~~/shared/utils/process-summary'
@@ -99,7 +99,7 @@ const tableMeta = {
           v-if="!pending"
           color="neutral"
           variant="subtle"
-          :label="`${formatNumber(total)} ${total === 1 ? 'run' : 'runs'}`"
+          :label="formatCountOf(total, 'run')"
         />
       </div>
     </template>

@@ -9,7 +9,7 @@ import type { RegionBalanceReadModel } from '#site-shared/contract/api'
 import { formatDateTime, formatNumber, formatPercentOrDash, formatTimeAgo } from '~~/shared/utils/format'
 import { chartedPlatforms, claimLabel, regionDailyRows } from '~~/shared/utils/region-balance'
 import { CHART_SERIES } from '~/utils/chart-palette'
-import { formatCount, indexLabelFormatter, labelTooltipTitle, multiTimeBarProps } from '~/utils/charts'
+import { indexLabelFormatter, labelTooltipTitle, multiTimeBarProps } from '~/utils/charts'
 
 const props = defineProps<{ balance: RegionBalanceReadModel }>()
 
@@ -167,7 +167,7 @@ const coverageKnown = computed(() => props.balance.targetMainsPerChampion !== nu
           :stacked="true"
           :x-num-ticks="Math.min(chartData.length, 7)"
           :x-formatter="xFormatter"
-          :y-formatter="formatCount"
+          :y-formatter="formatNumber"
           :tooltip-title-formatter="labelTooltipTitle"
           v-bind="multiTimeBarProps()"
         />

@@ -3,7 +3,7 @@
 // written during (#1555) — method and path, status, duration and the traceId the
 // client received in its ProblemDetails — then its message and exception stack.
 import type { LogEntryReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
+import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 
 const props = defineProps<{ entry: LogEntryReadModel }>()
 
@@ -116,7 +116,7 @@ const statusColor = computed(() => {
             Duration
           </dt>
           <dd class="tabular-nums">
-            {{ entry.durationMs.toLocaleString('en-US') }} ms
+            {{ formatNumber(entry.durationMs) }} ms
           </dd>
         </div>
         <div v-if="entry.traceId" class="col-span-2">

@@ -9,7 +9,7 @@ import type { IterationKindId } from '~~/shared/utils/iteration-timeline'
 // Nuxt's auto-imports, the way `ProcessSummaryView` is tested.
 import { computed, ref } from 'vue'
 import { chainLabel, outcomeBarClass, outcomeIcon, outcomeTextClass } from '~/utils/process-chain'
-import { formatClock, formatDayLabel, formatElapsed } from '~~/shared/utils/format'
+import { formatClock, formatCountOf, formatDayLabel, formatElapsed } from '~~/shared/utils/format'
 import { iterationKind, iterationSpan, statusCounts, timedRuns } from '~~/shared/utils/iteration-timeline'
 import { summaryRecap } from '~~/shared/utils/process-summary'
 import ProcessesIterationSteps from './ProcessesIterationSteps.vue'
@@ -48,7 +48,7 @@ const counts = computed(() => statusCounts(props.iteration.runs))
 const tallies = computed(() => RUN_TALLIES
   .map(({ status, verb, always }) => {
     const count = counts.value[status] ?? 0
-    return { status, count, always, text: `${count} ${count === 1 ? 'step' : 'steps'} ${verb}` }
+    return { status, count, always, text: `${formatCountOf(count, 'step')} ${verb}` }
   })
   .filter(tally => tally.always || tally.count > 0))
 
