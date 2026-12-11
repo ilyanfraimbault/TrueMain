@@ -18,7 +18,6 @@ public sealed class OpsRequestLatencyController(IRequestLatencyQueryService quer
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("request-latency")]
     [ProducesResponseType(typeof(RequestLatencyReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<RequestLatencyReadModel>> GetRequestLatencyAsync(
         [FromQuery] string? window,
         CancellationToken ct = default)

@@ -22,7 +22,7 @@ public sealed class ChampionProgressionController(
     /// </summary>
     [HttpGet("{championId:int}/scaling")]
     [ProducesResponseType(typeof(ChampionScalingResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionScalingResponse>> GetChampionScalingAsync(
         int championId,
         [FromQuery] string? position,

@@ -14,7 +14,6 @@ public sealed class OpsDesktopController(IDesktopUsageQueryService desktopUsage)
     /// </summary>
     [HttpGet("desktop/usage")]
     [ProducesResponseType(typeof(DesktopUsageReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<DesktopUsageReadModel>> GetUsageAsync(
         [FromQuery] int? windowDays,
         CancellationToken ct = default) =>

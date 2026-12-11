@@ -15,7 +15,6 @@ public sealed class OpsOverviewController(
 {
     [HttpGet("pipeline-health")]
     [ProducesResponseType(typeof(PipelineHealthReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PipelineHealthReadModel>> GetPipelineHealthAsync(CancellationToken ct = default)
     {
         var readModel = await pipelineHealthQueryService.GetAsync(ct);
@@ -24,7 +23,6 @@ public sealed class OpsOverviewController(
 
     [HttpGet("stats/overview")]
     [ProducesResponseType(typeof(OverviewReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<OverviewReadModel>> GetOverviewAsync(CancellationToken ct = default)
     {
         var readModel = await overviewQueryService.GetAsync(ct);

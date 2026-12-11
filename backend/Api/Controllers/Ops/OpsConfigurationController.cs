@@ -20,7 +20,6 @@ public sealed class OpsConfigurationController(
     /// </summary>
     [HttpGet("configuration")]
     [ProducesResponseType(typeof(EffectiveConfigurationOverviewReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<EffectiveConfigurationOverviewReadModel>> GetConfigurationAsync(
         CancellationToken ct = default)
     {

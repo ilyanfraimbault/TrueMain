@@ -21,7 +21,7 @@ public sealed class LadderController(IApexCutoffsQueryService apexCutoffsQuerySe
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("{platformId}/apex-cutoffs")]
     [ProducesResponseType(typeof(ApexCutoffsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ApexCutoffsReadModel>> GetApexCutoffsAsync(
         string platformId,
         [FromQuery] int? days,

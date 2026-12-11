@@ -36,7 +36,6 @@ public sealed class OpsCandidatesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("candidates")]
     [ProducesResponseType(typeof(CandidatesReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<CandidatesReadModel>> GetCandidatesAsync(
         [FromQuery] string? status,
         [FromQuery] string? region,
@@ -63,8 +62,7 @@ public sealed class OpsCandidatesController(
     /// </remarks>
     [HttpGet("candidates/funnel")]
     [ProducesResponseType(typeof(CandidateFunnelReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CandidateFunnelReadModel>> GetCandidateFunnelAsync(
         [FromQuery] string? granularity,
         [FromQuery] int? windowDays,
@@ -92,8 +90,7 @@ public sealed class OpsCandidatesController(
     /// </remarks>
     [HttpGet("candidates/stock")]
     [ProducesResponseType(typeof(CandidateStockReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CandidateStockReadModel>> GetCandidateStockAsync(
         [FromQuery] string? granularity,
         [FromQuery] int? windowDays,
@@ -119,7 +116,6 @@ public sealed class OpsCandidatesController(
     /// </remarks>
     [HttpGet("candidates/queue-latency")]
     [ProducesResponseType(typeof(CandidateQueueLatencyReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<CandidateQueueLatencyReadModel>> GetCandidateQueueLatencyAsync(CancellationToken ct = default)
     {
         var readModel = await candidateQueueLatencyQueryService.GetAsync(ct);
@@ -134,7 +130,6 @@ public sealed class OpsCandidatesController(
     /// </summary>
     [HttpGet("candidates/{id:guid}")]
     [ProducesResponseType(typeof(CandidateDetailReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CandidateDetailReadModel>> GetCandidateAsync(Guid id, CancellationToken ct = default)
     {

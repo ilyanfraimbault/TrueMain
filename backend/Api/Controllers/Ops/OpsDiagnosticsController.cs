@@ -26,7 +26,6 @@ public sealed class OpsDiagnosticsController(
     /// </summary>
     [HttpGet("logs")]
     [ProducesResponseType(typeof(LogsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<LogsReadModel>> GetLogsAsync(
         [FromQuery] string? level,
         [FromQuery] string? category,
@@ -55,7 +54,6 @@ public sealed class OpsDiagnosticsController(
     /// </summary>
     [HttpGet("crashes")]
     [ProducesResponseType(typeof(CrashesReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<CrashesReadModel>> GetCrashesAsync(
         [FromQuery] DateTime? since,
         [FromQuery] string? process,
@@ -77,7 +75,6 @@ public sealed class OpsDiagnosticsController(
     /// </summary>
     [HttpGet("audit-events")]
     [ProducesResponseType(typeof(AuditEventsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AuditEventsReadModel>> GetAuditEventsAsync(
         [FromQuery] string? action,
         [FromQuery] string? targetType,

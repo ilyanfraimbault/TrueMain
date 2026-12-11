@@ -21,7 +21,7 @@ public sealed class ItemClassesController(IItemClassProvider classes) : Controll
     /// <param name="ct">Cancellation token.</param>
     [HttpGet("classes")]
     [ProducesResponseType(typeof(ItemClassesResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ItemClassesResponse>> GetAsync(
         [FromQuery] string? patch,
         CancellationToken ct = default)

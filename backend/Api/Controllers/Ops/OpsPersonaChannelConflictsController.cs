@@ -19,7 +19,6 @@ public sealed class OpsPersonaChannelConflictsController(IPersonaChannelConflict
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("personas/channel-conflicts")]
     [ProducesResponseType(typeof(PersonaChannelConflictsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PersonaChannelConflictsReadModel>> GetAsync(
         [FromQuery] string? search,
         [FromQuery] int? page,

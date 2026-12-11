@@ -40,7 +40,7 @@ public sealed class ChampionItemContextController(
     /// </summary>
     [HttpGet("{championId:int}/item-context")]
     [ProducesResponseType(typeof(ChampionItemContextResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionItemContextResponse>> GetChampionItemContextAsync(
         int championId,
         [FromQuery] string? position,

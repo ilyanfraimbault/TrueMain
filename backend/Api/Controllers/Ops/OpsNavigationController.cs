@@ -12,7 +12,6 @@ public sealed class OpsNavigationController(INavSummaryQueryService navSummaryQu
 {
     [HttpGet("nav-summary")]
     [ProducesResponseType(typeof(NavSummaryReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<NavSummaryReadModel>> GetNavSummaryAsync(CancellationToken ct = default) =>
         Ok(await navSummaryQueryService.GetAsync(ct));
 }

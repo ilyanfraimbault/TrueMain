@@ -23,7 +23,6 @@ public sealed class OpsPersonaHomonymsController(
     /// </summary>
     [HttpPost("personas/conflicts/auto-merge")]
     [ProducesResponseType(typeof(PersonaAutoMergeResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PersonaAutoMergeResponse>> AutoMergeAsync(CancellationToken ct = default) =>
         Ok(await autoMergeService.MergeHomonymConflictsAsync(ct));
 
@@ -34,7 +33,6 @@ public sealed class OpsPersonaHomonymsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("personas/homonyms")]
     [ProducesResponseType(typeof(PersonaHomonymsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PersonaHomonymsReadModel>> GetHomonymsAsync(
         [FromQuery] string? search,
         [FromQuery] int? page,
@@ -45,8 +43,7 @@ public sealed class OpsPersonaHomonymsController(
     /// <summary>Merges known players into the one kept: their slugs redirect to it. 409 when one is no longer live.</summary>
     [HttpPost("personas/homonyms/merge")]
     [ProducesResponseType(typeof(PersonaHomonymMergeResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaHomonymMergeResponse>> MergeAsync(
         [FromBody] PersonaHomonymMergeRequest request, CancellationToken ct = default) =>
@@ -55,8 +52,7 @@ public sealed class OpsPersonaHomonymsController(
     /// <summary>Marks known players as different people: their group leaves the queue. 409 when one is no longer live.</summary>
     [HttpPost("personas/homonyms/distinct")]
     [ProducesResponseType(typeof(PersonaHomonymDistinctResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaHomonymDistinctResponse>> MarkDistinctAsync(
         [FromBody] PersonaHomonymDistinctRequest request, CancellationToken ct = default) =>

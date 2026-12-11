@@ -27,7 +27,7 @@ public sealed class ChampionDirectoryController(
 
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ChampionSummaryReadModel>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<ChampionSummaryReadModel>>> ListChampionsAsync(
         [FromQuery] string? patch,
         [FromQuery] string? eloBracket,
@@ -58,7 +58,7 @@ public sealed class ChampionDirectoryController(
     /// </summary>
     [HttpGet("directory")]
     [ProducesResponseType(typeof(ChampionDirectoryPageReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionDirectoryPageReadModel>> GetDirectoryPageAsync(
         [FromQuery] ChampionDirectoryQuery query,
         CancellationToken ct = default)
@@ -99,7 +99,7 @@ public sealed class ChampionDirectoryController(
     /// </summary>
     [HttpGet("tierlist")]
     [ProducesResponseType(typeof(ChampionTierListReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionTierListReadModel>> GetTierListAsync(
         [FromQuery] string? patch,
         [FromQuery] string? position,
@@ -157,7 +157,7 @@ public sealed class ChampionDirectoryController(
     /// </summary>
     [HttpGet("{championId:int}/trend")]
     [ProducesResponseType(typeof(ChampionTrendReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionTrendReadModel>> GetChampionTrendAsync(
         int championId,
         [FromQuery] string? position,

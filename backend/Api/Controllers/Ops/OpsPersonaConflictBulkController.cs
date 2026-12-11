@@ -23,8 +23,7 @@ public sealed class OpsPersonaConflictBulkController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("personas/conflicts/bulk-resolve/preview")]
     [ProducesResponseType(typeof(PersonaConflictBulkPreviewReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PersonaConflictBulkPreviewReadModel>> PreviewAsync(
         [FromQuery] int? minScore, CancellationToken ct = default)
     {
@@ -43,8 +42,7 @@ public sealed class OpsPersonaConflictBulkController(
     /// </summary>
     [HttpPost("personas/conflicts/bulk-resolve")]
     [ProducesResponseType(typeof(PersonaConflictBulkResolveResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PersonaConflictBulkResolveResponse>> ResolveAsync(
         [FromBody] PersonaConflictBulkResolveRequest request, CancellationToken ct = default)
     {

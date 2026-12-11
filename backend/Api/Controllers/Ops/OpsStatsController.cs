@@ -23,7 +23,6 @@ public sealed class OpsStatsController(
 {
     [HttpGet("stats/champions")]
     [ProducesResponseType(typeof(IReadOnlyList<ChampionStatRow>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<ChampionStatRow>>> GetChampionStatsAsync(
         [FromQuery] string? region,
         [FromQuery] string? patch,
@@ -47,8 +46,7 @@ public sealed class OpsStatsController(
     /// </summary>
     [HttpGet("stats/matches-over-time")]
     [ProducesResponseType(typeof(IReadOnlyList<MatchTimeBucket>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<MatchTimeBucket>>> GetMatchesOverTimeAsync(
         [FromQuery] string? granularity,
         [FromQuery] string? region,
@@ -79,8 +77,7 @@ public sealed class OpsStatsController(
     /// </remarks>
     [HttpGet("stats/matches-ingested")]
     [ProducesResponseType(typeof(MatchesIngestedReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<MatchesIngestedReadModel>> GetMatchesIngestedAsync(
         [FromQuery] string? granularity,
         [FromQuery] int? windowDays,
@@ -107,7 +104,6 @@ public sealed class OpsStatsController(
     /// </summary>
     [HttpGet("stats/aggregations")]
     [ProducesResponseType(typeof(AggregationsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AggregationsReadModel>> GetAggregationsAsync(CancellationToken ct = default)
     {
         var readModel = await aggregationStatsQueryService.GetAsync(ct);
@@ -124,7 +120,6 @@ public sealed class OpsStatsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("riot-usage")]
     [ProducesResponseType(typeof(RiotApiUsageReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<RiotApiUsageReadModel>> GetRiotApiUsageAsync(
         [FromQuery] string? window,
         [FromQuery] string? endpoint,
@@ -143,7 +138,6 @@ public sealed class OpsStatsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("riot-quota")]
     [ProducesResponseType(typeof(RiotQuotaReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<RiotQuotaReadModel>> GetRiotQuotaAsync(
         [FromQuery] string? window,
         CancellationToken ct = default)
@@ -158,7 +152,6 @@ public sealed class OpsStatsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("ingestor-metrics")]
     [ProducesResponseType(typeof(IngestorMetricsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IngestorMetricsReadModel>> GetIngestorMetricsAsync(
         [FromQuery] string? window,
         CancellationToken ct = default)

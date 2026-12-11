@@ -37,8 +37,7 @@ public sealed class OpsAccountsController(
     /// </summary>
     [HttpPost("accounts/freshness")]
     [ProducesResponseType(typeof(AccountFreshnessResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AccountFreshnessResponse>> GetAccountFreshnessAsync(
         [FromBody] AccountFreshnessRequest request,
         CancellationToken ct = default)
@@ -89,8 +88,7 @@ public sealed class OpsAccountsController(
     /// </summary>
     [HttpPost("accounts/seed")]
     [ProducesResponseType(typeof(SeedRequestAcceptedResponse), StatusCodes.Status202Accepted)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<SeedRequestAcceptedResponse>> SeedAccountAsync(
         [FromBody] SeedAccountRequest request,
         CancellationToken ct = default)
@@ -112,7 +110,6 @@ public sealed class OpsAccountsController(
 
     [HttpGet("accounts/seed/{id:guid}")]
     [ProducesResponseType(typeof(SeedRequestReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SeedRequestReadModel>> GetSeedRequestAsync(Guid id, CancellationToken ct = default)
     {
@@ -143,8 +140,7 @@ public sealed class OpsAccountsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("accounts/seed")]
     [ProducesResponseType(typeof(SeedRequestsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<SeedRequestsReadModel>> GetSeedRequestsAsync(
         [FromQuery] string? status,
         [FromQuery] string? search,
@@ -193,8 +189,7 @@ public sealed class OpsAccountsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("accounts/{nameTag}")]
     [ProducesResponseType(typeof(AccountExplorerReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AccountExplorerReadModel>> GetAccountExplorerAsync(
         string nameTag,
         [FromQuery] string? region,

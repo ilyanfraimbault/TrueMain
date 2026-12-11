@@ -18,8 +18,7 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
     /// <summary>Starts a run of an external process. 400 for a name the API does not accept.</summary>
     [HttpPost("process-runs")]
     [ProducesResponseType(typeof(ExternalProcessRunStartedResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ExternalProcessRunStartedResponse>> StartAsync(
         [FromBody] ExternalProcessRunStartRequest request,
         CancellationToken ct = default)
@@ -34,8 +33,7 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
     /// </summary>
     [HttpPost("process-runs/{id:guid}/heartbeat")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> HeartbeatAsync(
@@ -53,8 +51,7 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
     /// </summary>
     [HttpPost("process-runs/{id:guid}/finish")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> FinishAsync(

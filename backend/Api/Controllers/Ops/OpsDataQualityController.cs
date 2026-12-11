@@ -24,7 +24,6 @@ public sealed class OpsDataQualityController(
     /// </summary>
     [HttpGet("data-quality/detectors")]
     [ProducesResponseType(typeof(DataQualityDetectorsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<DataQualityDetectorsReadModel>> GetDataQualityDetectorsAsync(
         CancellationToken ct = default)
     {
@@ -40,7 +39,6 @@ public sealed class OpsDataQualityController(
     /// </summary>
     [HttpGet("data-quality/aggregate-freshness")]
     [ProducesResponseType(typeof(AggregateFreshnessReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AggregateFreshnessReadModel>> GetAggregateFreshnessAsync(
         CancellationToken ct = default)
     {
@@ -65,7 +63,6 @@ public sealed class OpsDataQualityController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("data-quality/incomplete-matches")]
     [ProducesResponseType(typeof(IncompleteMatchesReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IncompleteMatchesReadModel>> GetIncompleteMatchesAsync(
         [FromQuery] string? issue,
         [FromQuery] int? queue,
@@ -89,7 +86,6 @@ public sealed class OpsDataQualityController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("data-quality/incomplete-matches/counts")]
     [ProducesResponseType(typeof(IncompleteMatchCountsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IncompleteMatchCountsReadModel>> GetIncompleteMatchCountsAsync(
         [FromQuery] string? issue,
         [FromQuery] int? queue,
@@ -103,7 +99,6 @@ public sealed class OpsDataQualityController(
     /// </summary>
     [HttpGet("data-quality/match/{id}")]
     [ProducesResponseType(typeof(MatchDataQualityDetailReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MatchDataQualityDetailReadModel>> GetMatchDataQualityAsync(
         string id,

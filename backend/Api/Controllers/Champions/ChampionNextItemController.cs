@@ -22,7 +22,7 @@ public sealed class ChampionNextItemController(INextItemQueryService nextItem) :
     /// </summary>
     [HttpPost("{championId:int}/next-item")]
     [ProducesResponseType(typeof(ChampionNextItemResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionNextItemResponse>> PostAsync(
         int championId,
         [FromBody] NextItemRequest request,

@@ -19,8 +19,7 @@ public sealed class OpsDeploymentsController(IDeploymentsQueryService queryServi
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("deployments")]
     [ProducesResponseType(typeof(DeploymentsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<DeploymentsReadModel>> GetDeploymentsAsync(
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,

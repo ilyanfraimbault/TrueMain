@@ -42,7 +42,7 @@ public sealed class TruemainsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("lookup")]
     [ProducesResponseType(typeof(TruemainLookupResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<TruemainLookupResponse>> LookupAsync(
         [FromQuery] string? platformId,
         [FromQuery] string[]? player,
@@ -132,7 +132,7 @@ public sealed class TruemainsController(
     /// </summary>
     [HttpGet("{nameTag}/champions/{championId:int}")]
     [ProducesResponseType(typeof(ChampionResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ChampionResponse>> GetPlayerChampionAsync(
         string nameTag,
@@ -166,7 +166,7 @@ public sealed class TruemainsController(
     /// </summary>
     [HttpGet("{nameTag}/champions/{championId:int}/matchups")]
     [ProducesResponseType(typeof(ChampionMatchupsResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ChampionMatchupsResponse>> GetPlayerChampionMatchupsAsync(
         string nameTag,
@@ -205,7 +205,7 @@ public sealed class TruemainsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("{nameTag}/champions/{championId:int}/performance")]
     [ProducesResponseType(typeof(PlayerChampionPerformanceResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PlayerChampionPerformanceResponse>> GetPlayerChampionPerformanceAsync(
         string nameTag,

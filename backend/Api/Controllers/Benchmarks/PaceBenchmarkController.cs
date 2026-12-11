@@ -25,7 +25,7 @@ public sealed class PaceBenchmarkController(
     /// </summary>
     [HttpGet("pace")]
     [ProducesResponseType(typeof(PaceBenchmarkResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PaceBenchmarkResponse>> GetPaceAsync(
         [FromQuery] string? position,
         CancellationToken ct = default)
@@ -46,7 +46,7 @@ public sealed class PaceBenchmarkController(
     /// </summary>
     [HttpGet("form")]
     [ProducesResponseType(typeof(FormBenchmarkResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<FormBenchmarkResponse>> GetFormAsync(
         [FromQuery] string? position,
         CancellationToken ct = default)

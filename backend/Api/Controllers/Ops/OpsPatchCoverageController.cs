@@ -27,7 +27,6 @@ public sealed class OpsPatchCoverageController(
     /// </summary>
     [HttpGet("patch-coverage")]
     [ProducesResponseType(typeof(PatchCoverageReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PatchCoverageReadModel>> GetPatchCoverageAsync(CancellationToken ct = default)
     {
         var readModel = await patchCoverageQueryService.GetAsync(ct);
