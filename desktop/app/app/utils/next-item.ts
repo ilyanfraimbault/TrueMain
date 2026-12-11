@@ -1,73 +1,25 @@
 import type { StaticItemData } from '#shared/types/static-data'
-import type { BuildItemSetReadModel, CompositionBuildResponse, ItemContextAxis, NextItemOrderState } from '#shared/contract/api'
+import type {
+  BuildItemSetReadModel,
+  ChampionNextItemResponse,
+  CompositionBuildResponse,
+  NextItemCandidateReadModel,
+  NextItemOrderStepReadModel,
+  NextItemReasonReadModel,
+  NextItemRequest,
+  NextItemSlotReadModel,
+} from '#shared/contract/api'
 import type { CompositionBuildRequest } from '~/types/build'
 import type { GamePlayer, GameState } from '~/types/game'
-import type { ItemRouteStep } from '~/utils/build-path'
 
-/** `POST /champions/{id}/next-item` (#1749), as the app sends it. */
-export interface NextItemRequest {
-  position: string
-  /** Items held or completed, in the order they appeared in the inventory. */
-  items: number[]
-  allies: { championId: number, position: string | null }[]
-  /**
-   * In game, each enemy's inventory too (#1750): what they have built places
-   * the game on the in-game axes. Champion select sends none — no inventory
-   * is not an empty one.
-   */
-  enemies: { championId: number, position: string | null, items?: number[] }[]
-}
-
-export interface NextItemReason {
-  axis: ItemContextAxis
-  bucket: 'High' | 'Low'
-  /** Factor the situation applied to the item's share (1.4 = forty percent more often). */
-  factor: number
-}
-
-export interface NextItemCandidate {
-  itemId: number
-  /** Predicted share of the branch in this game. */
-  share: number
-  /** Share of the branch whatever the game. */
-  baseShare: number
-  games: number
-  wins: number
-  reasons: NextItemReason[]
-  /** Its components in the order the mains buy them (#2183); absent from an API that predates it. */
-  route?: ItemRouteStep[]
-  /** Games behind that order. */
-  routeGames?: number
-}
-
-export interface NextItemSlot {
-  parentItemId: number
-  /** False when the build left the mains' tree and the answer continues from its latest known item. */
-  onTree: boolean
-  branchGames: number
-  patchWindow: number
-  candidates: NextItemCandidate[]
-}
-
+/** `POST /champions/{id}/next-item` (#1749): the body, and the answer's parts by the names the app reads them under. */
+export type { NextItemRequest }
+export type NextItemReason = NextItemReasonReadModel
+export type NextItemCandidate = NextItemCandidateReadModel
+export type NextItemSlot = NextItemSlotReadModel
 /** One step of the build as a row (#2101): completed, the one to complete next, or still to come. */
-export interface NextItemOrderStep {
-  itemId: number
-  /** The boots, placed at the step the mains complete them at. */
-  isBoots: boolean
-  state: NextItemOrderState
-}
-
-export interface NextItemResponse {
-  championId: number
-  position: string
-  /** Null when the champion has no model at this lane. */
-  patch: string | null
-  build: NextItemSlot | null
-  boots: NextItemSlot | null
-  /** The whole build in order, the boots at their step; empty when the API predates it. */
-  order?: NextItemOrderStep[]
-  situation: Record<string, string>
-}
+export type NextItemOrderStep = NextItemOrderStepReadModel
+export type NextItemResponse = ChampionNextItemResponse
 
 /**
  * The game as the endpoint takes it, from our side. Null when the request

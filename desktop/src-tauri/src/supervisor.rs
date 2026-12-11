@@ -30,8 +30,8 @@ use tokio::sync::mpsc;
 
 use shell_state::{AppState, Screen};
 
+use crate::client::SharedClient;
 use crate::game::Poller;
-use crate::record::SharedClient;
 
 /// The app's state changed.
 #[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
@@ -382,14 +382,14 @@ struct Lent<'a>(&'a SharedClient);
 
 impl<'a> Lent<'a> {
     fn new(slot: &'a SharedClient, client: Arc<LcuClient>) -> Self {
-        *slot.write().expect("client lock poisoned") = Some(client);
+        slot.set(Some(client));
         Self(slot)
     }
 }
 
 impl Drop for Lent<'_> {
     fn drop(&mut self) {
-        *self.0.write().expect("client lock poisoned") = None;
+        self.0.set(None);
     }
 }
 

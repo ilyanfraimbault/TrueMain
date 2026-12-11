@@ -54,11 +54,9 @@ const mapName = computed(() => MAPS[props.game.mapNumber] ?? 'Live game')
 const left = computed<GameTeam>(() => leftTeam(props.game))
 const right = computed<GameTeam>(() => (left.value === 'ORDER' ? 'CHAOS' : 'ORDER'))
 
-const { champions } = useChampionStatics()
-/** Data Dragon ids by alias, without case, as `GamePlayerSide` reads them. */
-const idOfAlias = computed(() => new Map([...champions.value.values()].map(champion => [champion.alias.toLowerCase(), champion.id])))
+const { idOfAlias } = useChampionStatics()
 const lineOf = (player: GamePlayer | null) =>
-  player ? loadingLineOf(player, props.lines ?? [], alias => idOfAlias.value.get(alias.toLowerCase())) : null
+  player ? loadingLineOf(player, props.lines ?? [], alias => idOfAlias(alias) ?? undefined) : null
 const reading = computed(() => props.loadingStatus === 'reading')
 /** Each lane's edge, by position (#1863). */
 const edges = useLaneEdges(() => props.lines ?? [])

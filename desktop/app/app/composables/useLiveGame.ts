@@ -1,4 +1,5 @@
 import type { GameChange, GameState } from '~/types/game'
+import { oncePerWindow } from '~/composables/useShellValue'
 import { shell, shellEvents } from '~/utils/shell'
 
 /**
@@ -6,7 +7,7 @@ import { shell, shellEvents } from '~/utils/shell'
  * `crates/live-client/src/game.rs`, which keeps Rust's copy of the game and
  * this one equal: every change carries the new value, never a delta.
  */
-export function applyGameChanges(game: GameState, changes: GameChange[]): GameState {
+function applyGameChanges(game: GameState, changes: GameChange[]): GameState {
   const players = game.players.map(player => ({ ...player }))
   let gold = game.gold
   let objectives = game.objectives
@@ -62,17 +63,14 @@ export function useLiveGame() {
   const game = useState<GameState | null>('live-game', () => null)
   /** When `game.gameTime` was read, on this page's clock: the clock on screen runs from it. */
   const syncedAt = useState<number>('live-game-synced-at', () => Date.now())
-  const subscribed = useState<boolean>('live-game-subscribed', () => false)
 
   function set(next: GameState | null) {
     game.value = next
     syncedAt.value = Date.now()
   }
 
-  if (!subscribed.value) {
-    subscribed.value = true
-    onMounted(subscribe)
-  }
+  // From the first caller's mount (`app.vue`), for the window's life.
+  oncePerWindow('live-game', subscribe)
 
   async function subscribe() {
     // Bumped by every event: a read that an event overtook is older than what
@@ -84,11 +82,11 @@ export function useLiveGame() {
       if (at === epoch) set(read)
     }
 
-    const stopSnapshot = await shellEvents.gameSnapshot.listen((event) => {
+    await shellEvents.gameSnapshot.listen((event) => {
       epoch++
       set(event.payload)
     })
-    const stopUpdate = await shellEvents.gameUpdate.listen((event) => {
+    await shellEvents.gameUpdate.listen((event) => {
       const update = event.payload
       const current = game.value
       if (current && update.revision <= current.revision) return
@@ -98,10 +96,6 @@ export function useLiveGame() {
       }
       epoch++
       set({ ...applyGameChanges(current, update.changes), revision: update.revision, gameTime: update.gameTime })
-    })
-    onScopeDispose(() => {
-      stopSnapshot()
-      stopUpdate()
     })
 
     // After subscribing, so nothing lands between the read and the listeners.

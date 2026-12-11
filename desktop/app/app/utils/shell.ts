@@ -7,10 +7,21 @@ export type ShellCommand = keyof ShellCommands
 export type ShellAnswer<K extends ShellCommand> = Awaited<ReturnType<ShellCommands[K]>>
 
 /**
+ * Whether the shell is hosting us, rather than a plain browser.
+ *
+ * The test is on `__TAURI_INTERNALS__` rather than a try/catch around the
+ * first call, so a genuine failure inside Tauri still surfaces instead of
+ * looking like "not running under Tauri".
+ */
+export function insideTauri() {
+  return '__TAURI_INTERNALS__' in globalThis
+}
+
+/**
  * Whether the app runs on the dev server in a browser, with no shell: the
  * fake one answers instead (`dev-shell/`). Always false in a production build.
  */
-export const fakeShell = import.meta.dev === true && !('__TAURI_INTERNALS__' in globalThis)
+export const fakeShell = import.meta.dev === true && !insideTauri()
 
 /** An object whose methods load `load`'s on first call: the fake shell never reaches a production bundle. */
 export function later<T extends object>(load: () => Promise<T>): T {
@@ -36,15 +47,6 @@ export function shellFor(fake: boolean): { shell: ShellCommands, shellEvents: Sh
  * the real one inside the app, the fake one on the dev server.
  */
 export const { shell, shellEvents } = shellFor(fakeShell)
-
-/**
- * What a command that forwards a TrueMain API read answers, as the caller's
- * type: the shell passes the API's JSON through untouched, so its shape is the
- * API's contract, not the shell's.
- */
-export async function apiAnswer<T>(answer: Promise<unknown>): Promise<T> {
-  return await answer as T
-}
 
 interface ShellEvent<T> {
   listen: (handler: (event: { payload: T }) => void) => Promise<() => void>

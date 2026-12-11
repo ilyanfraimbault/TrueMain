@@ -6,6 +6,7 @@
 //! that run anywhere.
 
 pub use keys;
+pub mod files;
 pub mod kits;
 pub mod overlay;
 pub mod scoreboard;

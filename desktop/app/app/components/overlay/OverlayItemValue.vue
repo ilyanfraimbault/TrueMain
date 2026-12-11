@@ -13,15 +13,8 @@ import { itemGold, laneRows, leftTeam } from '~/utils/item-value'
 const props = withDefaults(defineProps<{ game: GameState, lanes?: boolean }>(), { lanes: true })
 
 const { items } = useStaticData()
-const { champions, portraitOf, patch } = useChampionStatics()
-
-const byAlias = computed(() => new Map([...champions.value.values()].map(champion => [champion.alias.toLowerCase(), champion.id])))
-function portrait(player: GamePlayer | null) {
-  if (!player) return null
-  const id = byAlias.value.get(player.champion.toLowerCase())
-  if (id !== undefined) return portraitOf(id)
-  return patch.value ? `https://ddragon.leagueoflegends.com/cdn/${patch.value}/img/champion/${player.champion}.png` : null
-}
+const { portraitOfAlias } = useChampionStatics()
+const portrait = (player: GamePlayer | null) => (player ? portraitOfAlias(player.champion) : null)
 
 const value = (player: GamePlayer | null) => (player ? itemGold(player, items.value) : 0)
 const left = computed(() => leftTeam(props.game))

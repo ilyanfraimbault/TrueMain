@@ -1,22 +1,9 @@
+import type { ChampionTierEntryReadModel, ChampionTierListReadModel } from '#shared/contract/api'
 import { apiGet } from '~/composables/useApi'
 import { useSessionRead } from '~/composables/useSessionRead'
 
 /** One `(champion, lane)` row of `GET /champions/tierlist`, with the tier it sits in. */
-export interface TierEntry {
-  championId: number
-  position: string
-  games: number
-  winRate: number
-  pickRate: number
-  banRate: number
-  tier: string
-}
-
-interface TierListResponse {
-  patchVersion: string
-  position: string | null
-  tiers: { tier: string, entries: Omit<TierEntry, 'tier'>[] }[]
-}
+export type TierEntry = ChampionTierEntryReadModel & { tier: string }
 
 const TIER_ORDER = ['S', 'A', 'B', 'C', 'D']
 
@@ -27,7 +14,7 @@ const TIER_ORDER = ['S', 'A', 'B', 'C', 'D']
  * pick card reads it.
  */
 export function useTierList() {
-  const { data, status, load } = useSessionRead('tierlist', () => apiGet<TierListResponse>('/champions/tierlist'))
+  const { data, status, load } = useSessionRead('tierlist', () => apiGet<ChampionTierListReadModel>('/champions/tierlist'))
   const entries = computed<TierEntry[]>(() => data.value?.tiers.flatMap(group => group.entries.map(entry => ({ ...entry, tier: group.tier }))) ?? [])
   const patch = computed(() => data.value?.patchVersion ?? '')
 

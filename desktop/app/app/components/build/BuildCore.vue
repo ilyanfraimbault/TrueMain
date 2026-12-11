@@ -16,7 +16,7 @@ import type { ChampionStaticData, RuneTreeResponse, StaticItemData, StaticSummon
  *
  * The runes carry the import button in their corner (#1678).
  */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   summonerSpells: BuildSummonerSpellsReadModel | null
   starterItems: BuildItemSetReadModel | null
   skillOrder: BuildSkillOrderReadModel | null
@@ -33,6 +33,8 @@ withDefaults(defineProps<{
   /** Names the page the import button pushes into the client; no button without it. */
   championName?: string | null
 }>(), { summonersPending: false, noRunesMessage: null, championName: null })
+
+const runeImport = useRuneImport()
 </script>
 
 <template>
@@ -56,7 +58,14 @@ withDefaults(defineProps<{
       <div class="relative w-full shrink-0 overflow-hidden @xl:w-[272px]">
         <ChampionCoreRunes v-if="runePage && runeTree" :page="runePage" :tree="runeTree" :size="36" :keystone-size="39" />
         <p v-else-if="!runePage && noRunesMessage" class="text-sm text-muted">{{ noRunesMessage }}</p>
-        <BuildRuneImport v-if="runePage && runeTree && championName !== null" :page="runePage" :champion="championName" class="absolute right-0 top-0" />
+        <ClientImportButton
+          v-if="runeImport.available.value && runePage && runeTree && championName !== null"
+          label="Import runes into the client"
+          :pending="runeImport.pending.value"
+          :done="runeImport.done.value"
+          class="absolute right-0 top-0"
+          @click="runeImport.importRunes(props.runePage!, props.championName!)"
+        />
       </div>
     </div>
   </div>
