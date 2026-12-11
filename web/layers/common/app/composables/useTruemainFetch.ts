@@ -1,6 +1,7 @@
 import type { WatchSource } from 'vue'
 import type { RemoteRead } from '#common/utils/remote-read'
 import { failed, isColdLoad, startLoading } from '#common/utils/remote-read'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 interface UseTruemainFetchOptions<TResponse> {
   /**
@@ -47,10 +48,9 @@ interface UseTruemainFetchOptions<TResponse> {
  * triggering a 404 round trip on the first tick. `enabled` holds the request
  * back entirely — that is how the favorites page bounds its fan-out (#872).
  *
- * Responses are gated on a monotonic request token, the same guard
- * `useCompositionBuild` / `useCompositionBuildGames` / `useTruemainSearch`
- * carry: only the newest request may write the refs, so a slow older response
- * can never land under newer inputs.
+ * Responses go through `useLatestRequest`, like `useCompositionBuild` /
+ * `useCompositionBuildGames`: only the newest request may write the refs, so a
+ * slow older response can never land under newer inputs.
  *
  * Must be called from a component `setup()`: on a server render or a
  * hydration the initial run hangs off `onMounted`, which is what makes
@@ -73,62 +73,49 @@ export function useTruemainFetch<TResponse>(
   const notFound = computed(() => state.value.kind === 'notFound')
   const error = computed(() => (state.value.kind === 'error' ? state.value.error : null))
 
-  // Monotonic request token — the pattern `useCompositionBuild` and
-  // `useTruemainSearch` already carry. Every consumer here refires on its own
-  // inputs (`useTruemainMatches` on page, position and championId), and
-  // `$fetch` resolutions are not ordered: on a slow link, stepping from page 3
-  // to page 4 can let page 3's response land last and write its rows under a
-  // pager reading 4. Bumped before *any* work — including the cleared path —
-  // so clearing also invalidates whatever is still in flight.
-  let requestSeq = 0
-  // The newest request's controller. The token above only stops a stale
-  // response from being *written*; aborting stops it from being *fetched* —
-  // stepping through pages or leaving the profile otherwise leaves every
-  // superseded request running to completion (#1712).
-  let controller: AbortController | null = null
-
-  function abortInFlight() {
-    controller?.abort()
-    controller = null
-  }
+  // Only the newest request may write the phase (`useLatestRequest`). Every
+  // consumer here refires on its own inputs (`useTruemainMatches` on page,
+  // position and championId), and `$fetch` resolutions are not ordered: on a
+  // slow link, stepping from page 3 to page 4 can let page 3's response land
+  // last and write its rows under a pager reading 4. Superseded on *any* run —
+  // including the cleared path — so clearing also invalidates whatever is still
+  // in flight, and aborted, so stepping through pages or leaving the profile no
+  // longer leaves every superseded request running to completion (#1712).
+  const latest = useLatestRequest()
 
   async function run(fresh: boolean) {
     // Gated: leave the phase untouched, so the consumer still reads
     // "initial loading" rather than a cleared — i.e. empty-looking — bundle.
     if (!enabledRef.value) return
 
-    const seq = ++requestSeq
-    abortInFlight()
-
-    if (!nameTagRef.value) {
+    const tag = nameTagRef.value
+    if (!tag) {
+      latest.cancel()
       options.onClear()
       state.value = { kind: 'cleared' }
       return
     }
 
     state.value = startLoading(state.value, { fresh })
-    controller = new AbortController()
-    try {
-      const response = await options.request(nameTagRef.value, controller.signal)
+    const outcome = await latest.run(signal => options.request(tag, signal))
+    // Superseded while in flight: a newer request owns the phase now.
+    if (!outcome.latest) return
 
-      // Superseded while in flight: a newer request owns the phase now.
-      if (seq !== requestSeq) return
-
-      if (!options.validate(response)) {
-        options.onClear()
-        state.value = { kind: 'notFound' }
-        return
-      }
-
-      options.onResponse(response)
-      state.value = { kind: 'ready', data: response }
-    }
-    catch (err) {
-      if (seq !== requestSeq) return
-      const next = failed(state.value, err)
+    if (!outcome.ok) {
+      const next = failed(state.value, outcome.error)
       if (next.kind === 'notFound') options.onClear()
       state.value = next
+      return
     }
+
+    if (!options.validate(outcome.value)) {
+      options.onClear()
+      state.value = { kind: 'notFound' }
+      return
+    }
+
+    options.onResponse(outcome.value)
+    state.value = { kind: 'ready', data: outcome.value }
   }
 
   /** Refetch, keeping the current answer on screen until the new one lands. */
@@ -175,12 +162,6 @@ export function useTruemainFetch<TResponse>(
   // `enabledRef` is watched too, so a gate opening after mount runs the fetch
   // mount skipped.
   watch([nameTagRef, enabledRef, ...(options.watch ?? [])], () => { void execute() })
-  // Bumping the token first makes the aborted request's rejection a stale one,
-  // so it never lands in `error`.
-  onScopeDispose(() => {
-    requestSeq++
-    abortInFlight()
-  })
 
   return {
     /** The phase itself, for a consumer that switches on it rather than on the flag views. */

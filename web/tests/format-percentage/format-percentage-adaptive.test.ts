@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPercentageAdaptive } from '../../shared/utils/ddragon'
+import { formatPercentageAdaptive } from '#shared/utils/percentages'
 
 /**
  * The item tooltip's slot popularity: a fringe item picked in 0.4% of builds is

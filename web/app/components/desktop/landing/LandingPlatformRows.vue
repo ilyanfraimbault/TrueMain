@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DesktopPlatform, DesktopRelease } from '~~/shared/types/desktop'
+import type { DesktopPlatform, DesktopRelease } from '#shared/types/desktop'
 
 /**
  * Both installers as rows at the foot of `/download` (#2072): what each runs

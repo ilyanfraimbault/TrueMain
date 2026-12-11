@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import type { DesktopPlatform } from '~~/shared/types/desktop'
+import type { DesktopPlatform } from '#shared/types/desktop'
 
 /**
  * User agents that follow a link without anyone downloading anything: crawlers,

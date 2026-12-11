@@ -3,7 +3,7 @@
 // truemains profile card (full-size, above the fold) and the rank emblem's
 // tooltip (compact, on hover) — see `ProfileRankedCard.vue` and
 // `RankEmblem.vue`.
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatLeaguePoints, formatRank } from '#shared/utils/ranks'
 import { tierColor } from '#common/utils/tiers'
 

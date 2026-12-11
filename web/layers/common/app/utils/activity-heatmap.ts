@@ -1,5 +1,5 @@
 import type { ActivityMode, TruemainActivityBucketReadModel, TruemainActivitySeriesReadModel } from '#shared/contract/api'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 
 /**
  * The activity heatmap's presentation rules (#927, reshaped in #1473). Pure

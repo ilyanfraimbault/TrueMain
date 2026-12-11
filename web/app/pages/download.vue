@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DesktopRelease } from '~~/shared/types/desktop'
+import type { DesktopRelease } from '#shared/types/desktop'
 
 // The desktop companion's landing page (#1719, #1725, #2072, #2707): one section
 // per moment of a game — champion select (its drawn scene, then the capture of the

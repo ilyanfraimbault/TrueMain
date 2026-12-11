@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 useSeoMeta({
   title: 'Charts playground',
   description: 'Visual review of the ChartsLineChart wrapper with mock data.',

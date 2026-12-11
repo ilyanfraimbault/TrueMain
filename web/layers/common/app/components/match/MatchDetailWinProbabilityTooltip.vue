@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatGameClock, formatSwingPoints } from '#common/utils/win-probability-swing'
 
 // What a hovered minute of the win-probability curve says: the clock and the

@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import type { ChampionBuildSummary } from '~~/shared/types/champion-build-summary'
+import type { ChampionBuildSummary } from '#shared/types/champion-build-summary'
 import type { ChampionMatchupsResponse, ChampionResponse } from '#shared/contract/api'
 import type {
   ChampionStaticData,
@@ -7,9 +7,9 @@ import type {
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
-import { resolveChampionBuildSummary } from '~~/shared/utils/champion-build-summary'
-import { resolveSummaryMatchups } from '~~/shared/utils/champion-matchup-summary'
+} from '#shared/types/static-data'
+import { resolveChampionBuildSummary } from '#shared/utils/champion-build-summary'
+import { resolveSummaryMatchups } from '#shared/utils/champion-matchup-summary'
 import { readChampionId, readChampionSliceQuery, type ChampionSliceQuery } from '~~/server/utils/champion-slice-query'
 import { defineCachedRead, readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
 

@@ -1,6 +1,5 @@
 import type { ChampionMainsComparisonResponse } from '#shared/contract/api'
 import type { ChampionPosition } from '#shared/utils/positions'
-import { fetchErrorStatus } from '#common/utils/errors'
 
 export interface UseChampionMainsComparisonOptions {
   /**
@@ -32,51 +31,23 @@ export function useChampionMainsComparison(
   riotId: MaybeRefOrGetter<string | null | undefined>,
   options: UseChampionMainsComparisonOptions = {},
 ) {
-  const championIdRef = computed(() => toValue(championId))
-  const riotIdRef = computed(() => {
-    const value = toValue(riotId)?.trim()
-    return value ? value : null
+  const slice = () => ({
+    account: toValue(riotId)?.trim() || null,
+    main: toValue(options.mainRiotId)?.trim() || null,
+    position: toValue(options.position) ?? null,
   })
-  const mainRiotIdRef = computed(() => {
-    const value = toValue(options.mainRiotId)?.trim()
-    return value ? value : null
+
+  return useApiRead((apiFetch, signal) => {
+    const query = slice()
+    if (!query.account) return null
+    return apiFetch<ChampionMainsComparisonResponse>(`/champions/${toValue(championId)}/mains-comparison`, { query: compactQuery(query), signal })
+  }, {
+    key: () => {
+      const { account, main, position } = slice()
+      return apiReadKey('champion-mains-comparison', [toValue(championId), account, main, position])
+    },
+    // A Riot ID the backend can't parse → the panel's own "use Name#TAG" hint,
+    // not an error toast. Anything else propagates.
+    nullOn: [400],
   })
-  const positionRef = computed(() => toValue(options.position) ?? null)
-
-  const apiFetch = useApiFetch()
-
-  return useLazyAsyncData<ChampionMainsComparisonResponse | null>(
-    () => [
-      'champion-mains-comparison',
-      championIdRef.value,
-      riotIdRef.value ?? '',
-      mainRiotIdRef.value ?? '',
-      positionRef.value ?? '',
-    ].join('-'),
-    async (_nuxtApp, { signal }) => {
-      const account = riotIdRef.value
-      if (!account) return null
-
-      const query: Record<string, string> = { account }
-      if (mainRiotIdRef.value) query.main = mainRiotIdRef.value
-      if (positionRef.value) query.position = positionRef.value
-
-      try {
-        return await apiFetch<ChampionMainsComparisonResponse>(
-          `/champions/${championIdRef.value}/mains-comparison`,
-          { query, signal },
-        )
-      }
-      catch (error: unknown) {
-        // A Riot ID the backend can't parse → the panel's own "use Name#TAG"
-        // hint, not an error toast. Anything else propagates.
-        if (fetchErrorStatus(error) === 400) return null
-        throw error
-      }
-    },
-    {
-      watch: [championIdRef, riotIdRef, mainRiotIdRef, positionRef],
-      server: false,
-    },
-  )
 }

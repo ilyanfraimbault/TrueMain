@@ -4,7 +4,7 @@
 import { Buffer } from 'node:buffer'
 import { createIPX, createIPXFetchHandler, ipxFSStorage } from 'ipx'
 import { describe, expect, it } from 'vitest'
-import { ipxRequestPath } from '~~/shared/utils/ipx'
+import { ipxRequestPath } from '#shared/utils/ipx'
 
 // The @nuxt/image 2.1.0 bump brought ipx 4, whose h3-native handler is gone; the
 // replacement is a fetch handler, and the h3 `useBase` wrapper that was supposed to

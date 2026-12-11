@@ -1,6 +1,6 @@
 import { ICON_FETCH_SIZE } from '#common/utils/icon-fetch'
-import { championSplashUrlFromIcon } from '~~/shared/utils/ddragon'
-import { IPX_SHAPES } from '~~/shared/utils/ipx'
+import { championSplashUrlFromIcon } from '#shared/utils/ddragon'
+import { IPX_SHAPES } from '#shared/utils/ipx'
 
 /**
  * Builds the canonical `/_ipx/…` URL for an icon: fixed {@link ICON_FETCH_SIZE}

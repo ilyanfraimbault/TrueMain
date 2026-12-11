@@ -38,12 +38,24 @@ function mountAxis(width: number) {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     left: 0, top: 0, width, height: 28, right: width, bottom: 28, x: 0, y: 0, toJSON: () => ({}),
   } as DOMRect)
+  // happy-dom never lays anything out: report the track's width on observe.
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(private readonly callback: ResizeObserverCallback) {}
+    observe() {
+      this.callback([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver)
+    }
+
+    disconnect() {}
+  })
   return mountSuspended(MatchDetailTimelineEventAxis, {
     props: { events: axisEvents(timeline, 100), durationMs: timeline.durationMs, minutes: [{ minute: 5, x: 30 }], champion },
   })
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('MatchDetailTimelineEventAxis', () => {
   it('draws our dots above the line in blue and theirs below in red, merged at the rendered width', async () => {

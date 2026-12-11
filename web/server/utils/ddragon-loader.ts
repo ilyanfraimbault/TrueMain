@@ -3,11 +3,11 @@ import type {
   StaticChampionSpellData,
   StaticPerkData,
   StaticPerkStyleData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 import {
   getChampionSpellImageUrl,
   normalizeDataDragonPatch,
-} from '~~/shared/utils/ddragon'
+} from '#shared/utils/ddragon'
 import { resolveDDragonVersion } from '~~/layers/nitro/server/utils/ddragon-patch'
 
 const COMMUNITY_DRAGON_BASE = 'https://raw.communitydragon.org'
