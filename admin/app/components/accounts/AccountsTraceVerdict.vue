@@ -4,7 +4,6 @@
 // Split out of `AccountsTrace.vue` (#1436).
 import type { BadgeColor } from '~~/shared/utils/badge-color'
 import type { AccountExplorerReadModel, AccountPipelineState } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 import { formatRiotId } from '#site-shared/utils/riot-id'
 
 const props = defineProps<{

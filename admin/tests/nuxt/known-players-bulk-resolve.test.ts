@@ -1,10 +1,24 @@
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { PersonaConflictBulkCandidateReadModel, PersonaConflictBulkPreviewReadModel } from '#site-shared/contract/api'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import KnownPlayersBulkResolve from '~~/app/components/known-players/KnownPlayersBulkResolve.vue'
+import KnownPlayersBulkResolve from '~/components/known-players/KnownPlayersBulkResolve.vue'
 import { bulkMergeLine, bulkResolvedMessage, skipReasonLabel } from '~~/shared/utils/persona-conflict-bulk'
-import { conflict } from './fixtures'
+import { conflict } from '../known-players/fixtures'
+
+// The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
+// import no test stands in for keeps its real implementation.
+const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>())
+function stubImport(name: string, value: unknown) {
+  stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
+}
+mockNuxtImport('bulkResolvePersonaConflicts', original => (...args: never[]) => (stubbed.get('bulkResolvePersonaConflicts') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('previewBulkResolve', original => (...args: never[]) => (stubbed.get('previewBulkResolve') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
+afterEach(() => {
+  stubbed.clear()
+})
 
 const stub = (tag: string) => defineComponent({
   props: ['label', 'title'],
@@ -31,9 +45,6 @@ function preview(conflicts: PersonaConflictBulkCandidateReadModel[], eligible = 
   return { minScore: 20, limit: 100, eligible, conflicts }
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 describe('persona-conflict-bulk', () => {
   it('names the merge from the side the preview keeps', () => {
@@ -62,10 +73,10 @@ describe('KnownPlayersBulkResolve', () => {
   function setup(previewAnswer: Promise<PersonaConflictBulkPreviewReadModel>, bulk = vi.fn()) {
     const toast = { success: vi.fn(), warning: vi.fn(), failure: vi.fn() }
     const previewBulkResolve = vi.fn().mockReturnValue(previewAnswer)
-    vi.stubGlobal('previewBulkResolve', previewBulkResolve)
-    vi.stubGlobal('bulkResolvePersonaConflicts', bulk)
-    vi.stubGlobal('useActionToast', () => toast)
-    const wrapper = mount(KnownPlayersBulkResolve, { props: { open: true }, global: { components: ui } })
+    stubImport('previewBulkResolve', previewBulkResolve)
+    stubImport('bulkResolvePersonaConflicts', bulk)
+    stubImport('useActionToast', () => toast)
+    const wrapper = mount(KnownPlayersBulkResolve, { props: { open: true }, global: { stubs: ui } })
     return { wrapper, toast, previewBulkResolve }
   }
 
@@ -111,7 +122,6 @@ describe('KnownPlayersBulkResolve', () => {
     await flushPromises()
     expect(empty.wrapper.find('[data-empty]').exists()).toBe(true)
     expect(empty.wrapper.find('[data-action="bulk-confirm"]').attributes('disabled')).toBeDefined()
-    vi.unstubAllGlobals()
 
     const bulk = vi.fn().mockRejectedValue({ data: { detail: 'minScore must be at least 10.' } })
     const failing = setup(Promise.resolve(preview([candidate()])), bulk)
@@ -132,10 +142,10 @@ describe('KnownPlayersBulkResolve', () => {
         })
       : Promise.resolve({ ...preview([candidate()]), minScore: floor }))
     const bulk = vi.fn().mockResolvedValue({ resolved: 1, skipped: 0, outcomes: [] })
-    vi.stubGlobal('previewBulkResolve', previewBulkResolve)
-    vi.stubGlobal('bulkResolvePersonaConflicts', bulk)
-    vi.stubGlobal('useActionToast', () => toast)
-    const wrapper = mount(KnownPlayersBulkResolve, { props: { open: true }, global: { components: ui } })
+    stubImport('previewBulkResolve', previewBulkResolve)
+    stubImport('bulkResolvePersonaConflicts', bulk)
+    stubImport('useActionToast', () => toast)
+    const wrapper = mount(KnownPlayersBulkResolve, { props: { open: true }, global: { stubs: ui } })
 
     // The operator moves the floor to 30 while the floor-20 preview is still loading…
     wrapper.findComponent(ui.USelect).vm.$emit('update:modelValue', 30)

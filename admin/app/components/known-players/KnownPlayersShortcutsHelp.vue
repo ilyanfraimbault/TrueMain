@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The `?` overlay of the open conflict queue (#2293): every key it answers, printed
 // from the same map the queue listens with.
-import { shortcutsIn } from '~~/shared/utils/conflict-shortcuts'
 
 const open = defineModel<boolean>('open', { required: true })
 

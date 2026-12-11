@@ -5,14 +5,6 @@
 // behind the panel catches up, and `removed` once the player is gone.
 import type { PersonaAccountEntry, PersonaAdminAccountReadModel, PersonaAdminDetailReadModel, PersonaAdminLinkReadModel, PersonaLinkEntry } from '#site-shared/contract/api'
 import type { PersonaEditAction, PersonaEditorMode } from '~/utils/persona-editor-mode'
-import { computed, ref, shallowRef, watch } from 'vue'
-import { formatDateTime } from '~~/shared/utils/format'
-import { accountOutcomeMessage, displayNameError, editErrorMessage } from '~~/shared/utils/known-players'
-import { knownPlayerPath } from '~~/shared/utils/site-link'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
-import { panelPhase } from '~/composables/useLastGoodPayload'
-import { keyedId, keyedValue } from '~/utils/keyed-fetch'
-import { modeFor, settleSaving, startSaving, VIEW_MODE } from '~/utils/persona-editor-mode'
 
 const props = defineProps<{ personaId: string }>()
 const emit = defineEmits<{ changed: [], removed: [] }>()

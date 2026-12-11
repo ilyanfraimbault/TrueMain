@@ -2,6 +2,7 @@
 // recent successful runs of its process and mode. The thresholds live in the API
 // (`ProcessRunBaselinePolicy`); the admin only reads `flagged`.
 import type { ProcessRunBaselineReadModel, ProcessRunMetricBaselineReadModel } from '#site-shared/contract/api'
+import { formatNumber } from './format'
 
 /** `+180%` / `−60%`, rounded to the percent; an em dash when the gap is undefined. */
 export function formatDeviation(deviation: number | null): string {
@@ -10,9 +11,9 @@ export function formatDeviation(deviation: number | null): string {
   }
   const percent = Math.round(deviation * 100)
   if (percent > 0) {
-    return `+${percent.toLocaleString('en-US')}%`
+    return `+${formatNumber(percent)}%`
   }
-  return percent < 0 ? `−${Math.abs(percent).toLocaleString('en-US')}%` : '0%'
+  return percent < 0 ? `−${formatNumber(Math.abs(percent))}%` : '0%'
 }
 
 /** The flagged metric, or null — the only case a badge is drawn. */

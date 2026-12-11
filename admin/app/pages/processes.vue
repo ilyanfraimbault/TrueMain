@@ -13,22 +13,14 @@ import type { ProcessIterationReadModel, ProcessRunReadModel, ProcessRunStatus }
 // lane, and drawing the canonical 20 steps every time painted the other lane's
 // dozen as phantom "Not run" chips. `pickCurrentLanes` owns that grouping; the
 // cards themselves live in `components/processes/` (#1436).
-import { pickCurrentLanes } from '~~/shared/utils/pipeline-lanes'
 import { processRunStatusValues } from '#site-shared/contract/api'
-import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 
 // --- Tabs (#1410) ------------------------------------------------------------
 // `runs` is the default and stays out of the URL; `/riot-api` redirects here with
 // `?view=riot-api`. `scrapers` (#2119) holds the ops scripts kept outside the repo;
 // `performance` (#2307) how fast the ops API answers the admin.
 type ProcessesView = 'runs' | 'riot-api' | 'scrapers' | 'performance'
-const TAB_VIEWS: ReadonlySet<string> = new Set(['riot-api', 'scrapers', 'performance'])
-const route = useRoute()
-const router = useRouter()
-function parseView(raw: unknown): ProcessesView {
-  return typeof raw === 'string' && TAB_VIEWS.has(raw) ? raw as ProcessesView : 'runs'
-}
-const view = ref<ProcessesView>(parseView(route.query.view))
+const view = useQueryTab<ProcessesView>('view', ['runs', 'riot-api', 'scrapers', 'performance'], 'runs')
 // A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys, like the rest
 // of the portal, where hand-switched buttons announced nothing.
 const VIEW_TABS: { value: ProcessesView, label: string, icon: string }[] = [
@@ -37,17 +29,6 @@ const VIEW_TABS: { value: ProcessesView, label: string, icon: string }[] = [
   { value: 'scrapers', label: 'Scrapers', icon: 'i-lucide-bot' },
   { value: 'performance', label: 'Performance', icon: 'i-lucide-timer' },
 ]
-watch(view, (value) => {
-  router.replace({
-    query: { ...route.query, view: value === 'runs' ? undefined : value },
-  })
-})
-// The ⌘K palette (#1415) links straight to the Riot API tab, and can do so while
-// /processes is already open — the component is reused, so setup doesn't re-run
-// and only the query changes.
-watch(() => route.query.view, (raw) => {
-  view.value = parseView(raw)
-})
 
 // The Riot API and Scrapers tabs own their fetches, and expose `refresh`/`pending`
 // so the single navbar button below drives whichever tab is open.
@@ -63,11 +44,6 @@ const activePanel = computed(() => ({
 })[view.value])
 
 // --- Filters -----------------------------------------------------------------
-const processName = ref('')
-const status = ref<'all' | ProcessRunStatus>(ALL)
-// Relative window -> ISO `since`. "All" omits the param.
-const sinceWindow = ref<SinceWindow>(ALL)
-
 const statusItems = [
   { label: 'All statuses', value: ALL },
   ...processRunStatusValues.map(status => ({ label: status, value: status })),
@@ -79,89 +55,63 @@ const statusItems = [
 // "0 runs" when nothing ran recently. The time-window select is purely an
 // OPTIONAL filter: "All time" omits `since`; the relative windows send their
 // computed `since`.
-const page = ref(1)
-const pageSize = 50
-
-const filters = computed(() => ({
-  processName: processName.value.trim() || undefined,
-  status: status.value === ALL ? undefined : status.value,
-  since: sinceWindow.value === ALL
-    ? undefined
-    : sinceToIso(sinceWindow.value),
-  page: page.value,
+const {
+  filters,
+  filterQuery,
+  page,
   pageSize,
-}))
-
-const hasActiveFilters = computed(() =>
-  Boolean(
-    processName.value.trim()
-    || status.value !== ALL
-    || sinceWindow.value !== ALL,
-  ),
-)
-function resetFilters() {
-  processName.value = ''
-  status.value = ALL
-  sinceWindow.value = ALL
-}
-
-const { data, pending, error, refresh } = useProcessRuns(filters)
+  hasActiveFilters,
+  resetFilters,
+  data,
+  pending,
+  error,
+  refresh,
+  total,
+} = usePagedList({
+  defaults: { processName: '', status: ALL as 'all' | ProcessRunStatus, since: ALL as SinceWindow },
+  pageSize: 50,
+  fetch: query => useOps('/process-runs', query),
+})
 
 // The rollup is live-refreshed and the runs table is not (#1411): re-ordering a page
 // under a reader's cursor is worse than showing it a page that is thirty seconds old.
 // `status` is not a rollup filter: the rollup covers the process and the window only.
-const rollupFilters = computed(() => ({
-  processName: processName.value.trim() || undefined,
-  since: sinceWindow.value === ALL ? undefined : sinceToIso(sinceWindow.value),
-}))
 const {
   data: rollupData,
   pending: rollupPending,
   refresh: refreshRollup,
-} = useProcessRollup(rollupFilters)
+} = useOps('/process-runs/rollup', () => ({
+  processName: filterQuery.value.processName as string | undefined,
+  since: filterQuery.value.since as string | undefined,
+}))
 
 const rollup = computed(() => rollupData.value ?? [])
 const runs = computed(() => data.value?.runs ?? [])
-const total = computed(() => data.value?.total ?? 0)
-// The page the server actually served (its clamp wins over our optimistic ref).
-const serverPage = computed(() => data.value?.page ?? page.value)
-const serverPageSize = computed(() => data.value?.pageSize ?? pageSize)
-
-// Any filter change must reset to the first page — otherwise a narrower filter
-// could leave us stranded on a now-out-of-range page.
-watch([processName, status, sinceWindow], () => {
-  page.value = 1
-})
 
 // --- Pipeline chain + iterations ---------------------------------------------
 // Recent iterations (one full pass of the chain each), newest first, with their
 // per-process runs. Paged independently of the runs table below.
-const iterationsPage = ref(1)
-const iterationsPageSize = 8
-// Filtered server-side so the pagination counts the lane's passes only.
-const iterationsLane = ref<string>('all')
-watch(iterationsLane, () => {
-  iterationsPage.value = 1
-})
 // `finishedOnly` makes the API exclude the in-flight pass from BOTH the page and
 // the total, so this list is purely completed history and its pagination stays
 // consistent (the running pass is shown by the pipeline chain above, fetched
 // separately). Filtering client-side instead would desync `total` from the rows.
-const iterationsFilters = computed(() => ({
-  page: iterationsPage.value,
-  pageSize: iterationsPageSize,
-  finishedOnly: true,
-  lane: iterationsLane.value === 'all' ? undefined : iterationsLane.value,
-}))
+// The lane is filtered server-side so the pagination counts the lane's passes only.
 const {
+  filters: iterationsFilters,
+  page: iterationsPage,
+  pageSize: iterationsPageSize,
   data: iterationsData,
   pending: iterationsPending,
   error: iterationsError,
-} = useProcessIterations(iterationsFilters)
+  total: iterationsTotal,
+} = usePagedList({
+  defaults: { lane: ALL as string },
+  pageSize: 8,
+  external: () => ({ finishedOnly: true }),
+  fetch: query => useOps('/process-iterations', query),
+})
 
 const finishedIterations = computed<ProcessIterationReadModel[]>(() => iterationsData.value?.iterations ?? [])
-const iterationsTotal = computed(() => iterationsData.value?.total ?? 0)
-const iterationsServerPage = computed(() => iterationsData.value?.page ?? iterationsPage.value)
 
 // The top "current" block shows the newest pass OF EACH LANE, whichever page of the
 // iterations list is open below: its own read, so paginating never moves it.
@@ -169,7 +119,7 @@ const {
   data: latestIterationData,
   error: latestIterationError,
   refresh: refreshLatestIterations,
-} = useLatestProcessIterations()
+} = useOps('/process-iterations/latest')
 const latestIterations = computed<ProcessIterationReadModel[]>(() => latestIterationData.value ?? [])
 
 // The live tree at the top: each lane shown at its own newest iteration. On a
@@ -225,30 +175,17 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
 </script>
 
 <template>
-  <UDashboardPanel id="processes">
-    <template #header>
-      <UDashboardNavbar title="Processes" icon="i-lucide-activity">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <LiveRefreshIndicator
-            v-if="view === 'runs'"
-            :last-updated-at="lastUpdatedAt"
-            :paused="livePaused"
-            @toggle="toggleLive"
-          />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="view === 'runs' ? pending : (activePanel?.pending ?? false)"
-            aria-label="Refresh"
-            @click="view === 'runs' ? refreshRuns() : activePanel?.refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="processes" title="Processes" icon="i-lucide-activity" :refreshing="view === 'runs' ? pending : (activePanel?.pending ?? false)" @refresh="view === 'runs' ? refreshRuns() : activePanel?.refresh()">
+    <template #right>
+      <LiveRefreshIndicator
+        v-if="view === 'runs'"
+        :last-updated-at="lastUpdatedAt"
+        :paused="livePaused"
+        @toggle="toggleLive"
+      />
+    </template>
 
+    <template #toolbar>
       <!-- Tab switch: the runs table vs the Riot API usage panel (#1410). -->
       <UDashboardToolbar>
         <template #left>
@@ -267,14 +204,14 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
       <UDashboardToolbar v-if="view === 'runs'">
         <template #left>
           <UInput
-            v-model="processName"
+            v-model="filters.processName"
             aria-label="Process name"
             icon="i-lucide-search"
             placeholder="Process name…"
             class="w-56"
           />
           <USelect
-            v-model="status"
+            v-model="filters.status"
             aria-label="Status"
             :items="statusItems"
             icon="i-lucide-check-circle"
@@ -282,7 +219,7 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
             class="w-44"
           />
           <USelect
-            v-model="sinceWindow"
+            v-model="filters.since"
             aria-label="Since"
             :items="SINCE_ITEMS"
             icon="i-lucide-clock"
@@ -310,7 +247,6 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
 
       <template v-else>
         <FetchErrorAlert
-          v-if="error"
           :error="error"
           title="Failed to load process runs"
           class="mb-6"
@@ -325,13 +261,12 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
 
         <ProcessesRecentIterations
           v-model:page="iterationsPage"
-          v-model:lane="iterationsLane"
+          v-model:lane="iterationsFilters.lane"
           :iterations="finishedIterations"
           :pending="iterationsPending"
           :error="iterationsError"
           :total="iterationsTotal"
           :page-size="iterationsPageSize"
-          :server-page="iterationsServerPage"
           @open-iteration="openIterationDetail"
           @open-run="openDetail"
         />
@@ -339,7 +274,7 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
         <ProcessesHealthGrid
           :rollup="rollup"
           :pending="rollupPending"
-          :all-time="sinceWindow === ALL"
+          :all-time="filters.since === ALL"
         />
 
         <ProcessesRunsTable
@@ -347,10 +282,9 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
           :runs="runs"
           :total="total"
           :pending="pending"
-          :server-page="serverPage"
-          :server-page-size="serverPageSize"
+          :page-size="pageSize"
           :has-active-filters="hasActiveFilters"
-          :all-time="sinceWindow === ALL"
+          :all-time="filters.since === ALL"
           @open-run="openDetail"
         />
 
@@ -358,5 +292,5 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
         <ProcessesIterationDetail v-model:open="iterationDetailOpen" :iteration="selectedIteration" />
       </template>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

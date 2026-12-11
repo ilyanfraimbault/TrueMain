@@ -3,9 +3,6 @@
 // route above the slow threshold is tinted and badged so the epic's (#2300) offenders stand
 // out at the top until they are fixed.
 import type { RequestLatencyReadModel } from '#site-shared/contract/api'
-import { computed } from 'vue'
-import { formatNumber } from '~~/shared/utils/format'
-import { formatLatency, isSlowRoute } from '~~/shared/utils/request-latency'
 
 const props = defineProps<{ latency: RequestLatencyReadModel }>()
 

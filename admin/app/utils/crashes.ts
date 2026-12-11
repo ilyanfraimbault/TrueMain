@@ -1,50 +1,21 @@
 // Crash-report presentation shared by the Crashes tab of `/logs` (`CrashesPanel.vue`)
 // and its detail slide-over (`CrashDetail.vue`), split out in #1436.
-import type { BadgeColor } from '~~/shared/utils/badge-color'
+import type { StatusMeta } from '~~/shared/utils/badge-color'
 import type { CrashReportReadModel } from '#site-shared/contract/api'
 import { formatElapsed, humanizeBytes } from '~~/shared/utils/format'
 
-export function crashSourceColor(s: string): BadgeColor {
-  switch (s) {
-    case 'UncleanShutdown':
-    case 'HostRun':
-    case 'AppDomainUnhandled':
-      return 'error'
-    case 'TaskSchedulerUnobserved':
-      return 'warning'
-    default:
-      return 'neutral'
-  }
+const CRASH_SOURCE_META: Record<string, Required<StatusMeta>> = {
+  UncleanShutdown: { color: 'error', icon: 'i-lucide-skull', label: 'Unclean shutdown' },
+  HostRun: { color: 'error', icon: 'i-lucide-circle-x', label: 'Host run' },
+  AppDomainUnhandled: { color: 'error', icon: 'i-lucide-octagon-alert', label: 'Unhandled exception' },
+  TaskSchedulerUnobserved: { color: 'warning', icon: 'i-lucide-triangle-alert', label: 'Unobserved task' },
 }
 
-export function crashSourceIcon(s: string): string {
-  switch (s) {
-    case 'UncleanShutdown':
-      return 'i-lucide-skull'
-    case 'HostRun':
-      return 'i-lucide-circle-x'
-    case 'AppDomainUnhandled':
-      return 'i-lucide-octagon-alert'
-    case 'TaskSchedulerUnobserved':
-      return 'i-lucide-triangle-alert'
-    default:
-      return 'i-lucide-bug'
-  }
-}
-
-export function crashSourceLabel(s: string): string {
-  switch (s) {
-    case 'UncleanShutdown':
-      return 'Unclean shutdown'
-    case 'HostRun':
-      return 'Host run'
-    case 'AppDomainUnhandled':
-      return 'Unhandled exception'
-    case 'TaskSchedulerUnobserved':
-      return 'Unobserved task'
-    default:
-      return s
-  }
+/** Colour, icon and wording of a crash source; a source added later reads as itself, muted. */
+export function crashSourceMeta(source: string): Required<StatusMeta> {
+  return Object.hasOwn(CRASH_SOURCE_META, source)
+    ? CRASH_SOURCE_META[source]!
+    : { color: 'neutral', icon: 'i-lucide-bug', label: source }
 }
 
 /** The last segment of a fully-qualified exception type, for a narrow table cell. */
@@ -55,7 +26,7 @@ export function shortExceptionType(full: string | null): string | null {
 /** A human-readable, copy-pasteable rendering of the whole report. */
 export function crashToText(c: CrashReportReadModel): string {
   const lines: string[] = []
-  lines.push(`Crash report — ${c.processName} — ${crashSourceLabel(c.source)}`)
+  lines.push(`Crash report — ${c.processName} — ${crashSourceMeta(c.source).label}`)
   if (c.explanation) {
     lines.push(`Reading:   ${c.explanation}`)
   }

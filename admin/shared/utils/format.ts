@@ -45,13 +45,22 @@ export function humanizeBytesDelta(bytes: number, digits = 1): string {
 /**
  * Format an integer with locale grouping (e.g. 1234567 -> "1,234,567").
  * `null`/`undefined`/non-finite render as an em dash so absent metrics read as
- * "no data" rather than "0".
+ * "no data" rather than "0". Takes a `Date` too, so it serves as a chart axis
+ * formatter, whose ticks are typed `number | Date`.
  */
-export function formatNumber(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return '—'
-  }
-  return Number(value).toLocaleString('en-US')
+export function formatNumber(value: number | Date | null | undefined): string {
+  const number = value === null || value === undefined ? Number.NaN : Number(value)
+  return Number.isFinite(number) ? number.toLocaleString('en-US') : '—'
+}
+
+/** `one` for a count of 1, `many` otherwise — the regular plural unless given. */
+export function pluralize(count: number, one: string, many = `${one}s`): string {
+  return count === 1 ? one : many
+}
+
+/** "1 match", "1,204 matches": the count, formatted, and its noun. */
+export function formatCountOf(count: number, one: string, many = `${one}s`): string {
+  return `${formatNumber(count)} ${pluralize(count, one, many)}`
 }
 
 /**

@@ -5,7 +5,6 @@
 // of `AccountsPipeline.vue` (#1436); owns its own fetches and exposes
 // `refresh`/`pending` so the hub's navbar button still covers them.
 import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
-import { formatElapsed, formatNumber } from '~~/shared/utils/format'
 
 // =============================================================================
 // Throughput (#1024) — the historical half of this page
@@ -41,7 +40,7 @@ const {
   pending: funnelPending,
   error: funnelError,
   refresh: refreshFunnel,
-} = useCandidateFunnel(funnelGranularity, funnelWindowDays)
+} = useOps('/candidates/funnel', () => ({ granularity: funnelGranularity.value, windowDays: funnelWindowDays.value }))
 
 // The funnel's LEVEL (#1403), drawn by <AccountsCandidateStock> under the flow charts.
 // Fetched here so the hub's refresh button and pending flag cover it too.
@@ -50,14 +49,14 @@ const {
   pending: stockPending,
   error: stockError,
   refresh: refreshStock,
-} = useCandidateStock(funnelGranularity, funnelWindowDays)
+} = useOps('/candidates/stock', () => ({ granularity: funnelGranularity.value, windowDays: funnelWindowDays.value }))
 
 const {
   data: latency,
   pending: latencyPending,
   error: latencyError,
   refresh: refreshLatency,
-} = useCandidateQueueLatency()
+} = useOps('/candidates/queue-latency')
 
 const funnelBuckets = computed(() => funnel.value?.buckets ?? [])
 
@@ -227,7 +226,7 @@ defineExpose({ refresh, pending })
             :stacked="true"
             :x-num-ticks="Math.min(intakeChartData.length, 6)"
             :x-formatter="intakeXFormatter"
-            :y-formatter="formatCount"
+            :y-formatter="formatNumber"
             :tooltip-title-formatter="labelTooltipTitle"
             :markers="funnelMarkers"
             v-bind="multiTimeBarProps()"
@@ -253,7 +252,7 @@ defineExpose({ refresh, pending })
             :y-axis="['scored', 'promoted']"
             :x-num-ticks="Math.min(progressChartData.length, 6)"
             :x-formatter="progressXFormatter"
-            :y-formatter="formatCount"
+            :y-formatter="formatNumber"
             :tooltip-title-formatter="labelTooltipTitle"
             :markers="funnelMarkers"
             v-bind="multiTimeBarProps()"

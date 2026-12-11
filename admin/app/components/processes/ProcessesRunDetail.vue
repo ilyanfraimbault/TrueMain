@@ -3,10 +3,6 @@
 // error and formatted summary, with the raw JSON as a collapsible fallback.
 // Split out of `pages/processes.vue` (#1436).
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed } from '~~/shared/utils/format'
-import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
-import { hasSummary } from '~~/shared/utils/process-summary'
-import { isScraperProcess, parseScraperSummary } from '~~/shared/utils/scraper-runs'
 
 const props = defineProps<{
   run: ProcessRunReadModel | null
@@ -42,8 +38,7 @@ const summaryHasContent = computed(() => hasSummary(shownSummary.value))
             </dt>
             <dd>
               <UBadge
-                :color="processStatusColor(run.status)"
-                :icon="processStatusIcon(run.status)"
+                v-bind="processStatusMeta(run.status)"
                 :ui="statusBadgeUi(run.status)"
                 variant="subtle"
                 size="sm"

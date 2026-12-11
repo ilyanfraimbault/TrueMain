@@ -50,7 +50,7 @@ import DeployMarkers from './DeployMarkers.vue'
 // land on the wrapping div.
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   // `data`, `height` and `yAxis` are declared rather than left to `$attrs`
   // because <NcBarChart> requires them: a fall-through attr does not satisfy a
   // required prop at the type level, so the build fails without them.
@@ -76,7 +76,14 @@ const props = defineProps<{
   tooltipTitleFormatter?: (row: any) => string | number
   /** Deploy markers (#2297), by row index, on a vertical time chart; see `DeployMarkers`. */
   markers?: readonly ChartMarker[]
-}>()
+  /** Draws a skeleton of the chart's height instead, like `<ChartsAreaChart>`. */
+  loading?: boolean
+  /** What an empty `data` reads, in a box of the chart's height. */
+  emptyMessage?: string
+}>(), {
+  loading: false,
+  emptyMessage: 'No data available',
+})
 
 // A horizontal chart reads first-at-top (#2728). Call sites hand their top-N in reading
 // order, largest first, but @unovis/ts puts index 0 at the BOTTOM of a horizontal chart's
@@ -206,7 +213,16 @@ function copySlotIntoTooltip() {
 </script>
 
 <template>
+  <USkeleton v-if="loading" class="w-full" :style="{ height: `${height}px` }" />
   <div
+    v-else-if="data.length === 0"
+    class="flex items-center justify-center px-4 text-center text-sm text-muted"
+    :style="{ height: `${height}px` }"
+  >
+    {{ emptyMessage }}
+  </div>
+  <div
+    v-else
     ref="chartRoot"
     class="relative"
     @mousemove.capture="replayMouseMove"
@@ -234,6 +250,6 @@ function copySlotIntoTooltip() {
         />
       </template>
     </NcBarChart>
-    <DeployMarkers v-if="markers?.length && data.length" :markers="markers" />
+    <DeployMarkers v-if="markers?.length" :markers="markers" />
   </div>
 </template>

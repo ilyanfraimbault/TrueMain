@@ -3,7 +3,6 @@
 // method rate limit Riot last reported, and the last call.
 import type { TableColumn } from '@nuxt/ui'
 import type { RiotApiEndpointUsageReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed, formatNumber } from '~~/shared/utils/format'
 
 defineProps<{
   endpoints: RiotApiEndpointUsageReadModel[]

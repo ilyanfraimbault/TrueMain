@@ -1,11 +1,26 @@
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { RequestLatencyReadModel, RouteLatencyPointReadModel, RouteLatencyReadModel } from '#site-shared/contract/api'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import ProcessesLatencySparkline from '~~/app/components/processes/ProcessesLatencySparkline.vue'
-import ProcessesPerformance from '~~/app/components/processes/ProcessesPerformance.vue'
-import ProcessesPerformanceTable from '~~/app/components/processes/ProcessesPerformanceTable.vue'
+import ProcessesLatencySparkline from '~/components/processes/ProcessesLatencySparkline.vue'
+import ProcessesPerformance from '~/components/processes/ProcessesPerformance.vue'
+import ProcessesPerformanceTable from '~/components/processes/ProcessesPerformanceTable.vue'
 import { countSlowRoutes, formatLatency, isSlowRoute, sparkline } from '~~/shared/utils/request-latency'
+
+// The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
+// import no test stands in for keeps its real implementation.
+const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>())
+function stubImport(name: string, value: unknown) {
+  stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
+}
+// The retired read helpers, reached through the one ops client by their path.
+const OPS_READS: Record<string, string> = { '/request-latency': 'useRequestLatency' }
+const idle = () => ({ data: ref(null), lastGood: ref(null), pending: ref(false), refreshing: ref(false), error: ref(null), refresh: () => {} })
+mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_READS[path] ?? '') ?? idle)(query))
+afterEach(() => {
+  stubbed.clear()
+})
 
 // Pins the Performance tab (#2307): how a duration reads, which routes are slow, that an idle
 // bin breaks the sparkline instead of reading as fast, and that the table keeps the API's
@@ -141,21 +156,16 @@ describe('ProcessesPerformance', () => {
   function stubFetch(data: unknown, options: { pending?: boolean, error?: unknown } = {}) {
     const refresh = vi.fn()
     const window = vi.fn()
-    vi.stubGlobal('useRequestLatency', (selected: unknown) => {
+    stubImport('useRequestLatency', (selected: unknown) => {
       window(selected)
-      return { data: ref(data), pending: ref(options.pending ?? false), refreshing: ref(options.pending ?? false), error: ref(options.error ?? null), refresh }
+      return { data: ref(data), lastGood: ref(data), pending: ref(options.pending ?? false), refreshing: ref(options.pending ?? false), error: ref(options.error ?? null), refresh }
     })
-    vi.stubGlobal('useLastGoodPayload', (payload: unknown) => payload)
     return { refresh, window }
   }
 
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it('counts the slow routes and draws the table', () => {
     const { refresh } = stubFetch(latency)
-    const wrapper = mount(ProcessesPerformance, { global: { components } })
+    const wrapper = mount(ProcessesPerformance, { global: { stubs: components } })
 
     expect(wrapper.text()).toContain('1 route with p95 over 1.00 s')
     expect(wrapper.text()).toContain('Ops request latency')
@@ -166,11 +176,11 @@ describe('ProcessesPerformance', () => {
 
   it('says when nothing was ever measured, and when part of the window was', () => {
     stubFetch({ ...latency, oldestRetainedUtc: null, routes: [] })
-    expect(mount(ProcessesPerformance, { global: { components } }).text())
+    expect(mount(ProcessesPerformance, { global: { stubs: components } }).text())
       .toContain('Nothing measured yet')
 
     stubFetch({ ...latency, oldestRetainedUtc: '2026-10-26T00:00:00Z', routes: [], droppedSinceStart: 12 })
-    const partial = mount(ProcessesPerformance, { global: { components } }).text()
+    const partial = mount(ProcessesPerformance, { global: { stubs: components } }).text()
     expect(partial).toContain('Measured since')
     expect(partial).toContain('No ops route was called in this window.')
     expect(partial).toContain('12 requests were measured but not persisted')
@@ -178,10 +188,10 @@ describe('ProcessesPerformance', () => {
 
   it('shows the skeleton while the first reading loads, and the error with the last reading', () => {
     stubFetch(null, { pending: true })
-    expect(mount(ProcessesPerformance, { global: { components } }).text()).toContain('loading')
+    expect(mount(ProcessesPerformance, { global: { stubs: components } }).text()).toContain('loading')
 
     stubFetch(latency, { error: new Error('boom') })
-    const failed = mount(ProcessesPerformance, { global: { components } }).text()
+    const failed = mount(ProcessesPerformance, { global: { stubs: components } }).text()
     expect(failed).toContain('Failed to load ops request latency')
     expect(failed).toContain('Showing the last successful reading')
   })

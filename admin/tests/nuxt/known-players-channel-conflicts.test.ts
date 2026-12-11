@@ -1,14 +1,35 @@
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { Ref } from 'vue'
 import type { PersonaChannelConflictReadModel } from '#site-shared/contract/api'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import KnownPlayersChannelConflicts from '~~/app/components/known-players/KnownPlayersChannelConflicts.vue'
-import KnownPlayersConflictActions from '~~/app/components/known-players/KnownPlayersConflictActions.vue'
-import KnownPlayersConflictCompare from '~~/app/components/known-players/KnownPlayersConflictCompare.vue'
-import KnownPlayersConflictList from '~~/app/components/known-players/KnownPlayersConflictList.vue'
-import KnownPlayersConflicts from '~~/app/components/known-players/KnownPlayersConflicts.vue'
-import { conflict, persona } from './fixtures'
+import KnownPlayersChannelConflicts from '~/components/known-players/KnownPlayersChannelConflicts.vue'
+import KnownPlayersConflictActions from '~/components/known-players/KnownPlayersConflictActions.vue'
+import KnownPlayersConflictCompare from '~/components/known-players/KnownPlayersConflictCompare.vue'
+import KnownPlayersConflictList from '~/components/known-players/KnownPlayersConflictList.vue'
+import KnownPlayersConflicts from '~/components/known-players/KnownPlayersConflicts.vue'
+import { conflict, persona } from '../known-players/fixtures'
+
+// The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
+// import no test stands in for keeps its real implementation.
+const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>())
+function stubImport(name: string, value: unknown) {
+  stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
+}
+mockNuxtImport('markPersonaHomonymsDistinct', original => (...args: never[]) => (stubbed.get('markPersonaHomonymsDistinct') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('mergePersonaHomonyms', original => (...args: never[]) => (stubbed.get('mergePersonaHomonyms') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
+mockNuxtImport('useRouter', original => (...args: never[]) => (stubbed.get('useRouter') ?? original as (...args: never[]) => unknown)(...args))
+// The retired read helpers, reached through the one ops client by their path.
+const OPS_READS: Record<string, string> = { '/personas/channel-conflicts': 'usePersonaChannelConflicts', '/personas/conflicts': 'usePersonaConflicts' }
+const idle = () => ({ data: ref(null), pending: ref(false), refreshing: ref(false), error: ref(null), refresh: () => {} })
+mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_READS[path] ?? '') ?? idle)(query))
+afterEach(() => {
+  stubbed.clear()
+})
 
 // Nuxt UI and the ops composables are auto-imported in the app; here they are stand-ins and globals.
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
@@ -47,27 +68,24 @@ function stubPanel(conflicts: PersonaChannelConflictReadModel[]) {
     error: ref(null),
     refresh,
   }))
-  vi.stubGlobal('usePersonaChannelConflicts', usePersonaChannelConflicts)
-  vi.stubGlobal('useActionToast', () => toast)
+  stubImport('usePersonaChannelConflicts', usePersonaChannelConflicts)
+  stubImport('useActionToast', () => toast)
   return { refresh, toast, usePersonaChannelConflicts }
 }
 
 function mountPanel(search?: string) {
   return mount(KnownPlayersChannelConflicts, {
     props: { search },
-    global: { components: { ...ui, KnownPlayersConflictCompare } },
+    global: { stubs: { ...ui, KnownPlayersConflictCompare } },
   })
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 describe('KnownPlayersChannelConflicts', () => {
   it('lists the pairs with their shared channels and merges after a confirmation', async () => {
     const { refresh, toast } = stubPanel([irelking])
     const mergePersonaHomonyms = vi.fn().mockResolvedValue({ keptSlug: 'irelking', mergedSlugs: ['kasumi'], alsoResolved: 0 })
-    vi.stubGlobal('mergePersonaHomonyms', mergePersonaHomonyms)
+    stubImport('mergePersonaHomonyms', mergePersonaHomonyms)
 
     const wrapper = mountPanel()
     expect(wrapper.findAll('[data-channel-row]')).toHaveLength(1)
@@ -93,8 +111,8 @@ describe('KnownPlayersChannelConflicts', () => {
     const { toast } = stubPanel([irelking])
     const mergePersonaHomonyms = vi.fn().mockRejectedValue({ data: { detail: 'A known player is unknown, or was merged or removed meanwhile; reload the group.' } })
     const markPersonaHomonymsDistinct = vi.fn().mockResolvedValue({ marked: 1 })
-    vi.stubGlobal('mergePersonaHomonyms', mergePersonaHomonyms)
-    vi.stubGlobal('markPersonaHomonymsDistinct', markPersonaHomonymsDistinct)
+    stubImport('mergePersonaHomonyms', mergePersonaHomonyms)
+    stubImport('markPersonaHomonymsDistinct', markPersonaHomonymsDistinct)
 
     const wrapper = mountPanel()
     await wrapper.find('[data-channel-row]').trigger('keydown', { key: 'Enter' })
@@ -122,20 +140,19 @@ describe('KnownPlayersChannelConflicts', () => {
 
   it('counts the channel conflicts in the open queue and reloads them with it', async () => {
     const { refresh } = stubPanel([irelking])
-    vi.stubGlobal('usePersonaConflicts', () => ({
+    stubImport('usePersonaConflicts', () => ({
       data: ref({ conflicts: [conflict()], total: 1, page: 1, pageSize: 25, open: 1, resolved: 4 }),
       pending: ref(false),
       error: ref(null),
       refresh: vi.fn(),
     }))
-    vi.stubGlobal('useRoute', () => ({ query: {} }))
-    vi.stubGlobal('useRouter', () => ({ replace: vi.fn() }))
-    vi.stubGlobal('refDebounced', (source: unknown) => source)
-    vi.stubGlobal('ALL', 'all')
+    stubImport('useRoute', () => ({ query: {} }))
+    stubImport('useRouter', () => ({ replace: vi.fn() }))
+    stubImport('refDebounced', (source: unknown) => source)
 
     const wrapper = mount(KnownPlayersConflicts, {
       props: { status: 'Open' },
-      global: { components: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare, KnownPlayersChannelConflicts } },
+      global: { stubs: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare, KnownPlayersChannelConflicts } },
     })
     await flushPromises()
 
