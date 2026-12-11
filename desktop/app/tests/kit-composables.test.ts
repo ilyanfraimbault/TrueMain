@@ -45,6 +45,7 @@ beforeEach(() => {
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('onScopeDispose', () => {})
+  vi.stubGlobal('onMounted', (run: () => unknown) => void run())
   vi.stubGlobal('useState', (key: string, init: () => unknown) => {
     if (!states.has(key)) states.set(key, ref(init()))
     return states.get(key)

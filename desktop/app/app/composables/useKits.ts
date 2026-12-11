@@ -1,6 +1,7 @@
 import type { Kit, KitStore } from '~/types/kit'
 import { activeKey, cloneKit, EMPTY_STORE, freeName, newKitId, readStore } from '~/utils/kit'
 import { follow, shell, shellEvents } from '~/utils/shell'
+import { oncePerWindow } from '~/composables/useShellValue'
 
 async function readBack(): Promise<KitStore> {
   return readStore(await shell.kitsGet())
@@ -22,20 +23,16 @@ async function write(store: KitStore): Promise<KitStore> {
  */
 export function useKits() {
   const store = useState<KitStore>('kits', () => ({ ...EMPTY_STORE }))
-  const loaded = useState<boolean>('kits-loaded', () => false)
   const error = useState<string | null>('kits-error', () => null)
 
-  if (!loaded.value && typeof window !== 'undefined') {
-    loaded.value = true
-    void (async () => {
-      try {
-        await follow(shellEvents.kitsChanged, readBack, next => (store.value = readStore(next)))
-      }
-      catch (cause) {
-        error.value = String(cause)
-      }
-    })()
-  }
+  oncePerWindow('kits', async () => {
+    try {
+      await follow(shellEvents.kitsChanged, readBack, next => (store.value = readStore(next)))
+    }
+    catch (cause) {
+      error.value = String(cause)
+    }
+  })
 
   async function commit(next: KitStore) {
     const before = store.value

@@ -8,6 +8,7 @@ import type { Chord } from '~/types/overlay'
 import { RECORDING_SCHEME } from '~/generated/shell'
 import type { ShellAnswer, ShellCommand, ShellCommands } from '~/utils/shell'
 import { fakeShell, shell, shellEvents } from '~/utils/shell'
+import { oncePerWindow } from '~/composables/useShellValue'
 import type { LibraryRef } from '~/utils/recording-selection'
 import { runEach } from '~/utils/recording-selection'
 
@@ -47,7 +48,6 @@ export function useRecordings() {
   const status = useState<RecordingStatus | null>('recordings-status', () => null)
   const loadState = useState<'idle' | 'pending' | 'ready' | 'error'>('recordings-load', () => 'idle')
   const fileApiReady = useState<boolean>('recordings-file-api', () => false)
-  const subscribed = useState<boolean>('recordings-subscribed', () => false)
   const toast = useToast()
   const router = useRouter()
 
@@ -88,10 +88,7 @@ export function useRecordings() {
     if (path === '/' || path === '/game') void router.push(`/recordings/${encodeURIComponent(id)}`)
   }
 
-  if (!subscribed.value) {
-    subscribed.value = true
-    onMounted(subscribe)
-  }
+  oncePerWindow('recordings', subscribe)
 
   async function subscribe() {
     if (fakeShell) {
@@ -107,8 +104,6 @@ export function useRecordings() {
       fileApiReady.value = true
     }
 
-    // Subscribed once, from app.vue, for the app's lifetime: there is no
-    // scope to tie them to after the awaits above, and nothing to unsubscribe.
     await Promise.all([
       shellEvents.recordingStatus.listen(event => (status.value = event.payload)),
       shellEvents.recordingLibrary.listen(() => void refreshLibrary()),
