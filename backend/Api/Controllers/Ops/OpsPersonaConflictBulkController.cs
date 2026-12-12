@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
-using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Conflicts;
 
 namespace TrueMain.Controllers.Ops;
 
@@ -11,8 +12,8 @@ namespace TrueMain.Controllers.Ops;
 /// audited like a single resolution.
 /// </summary>
 public sealed class OpsPersonaConflictBulkController(
-    IPersonaConflictQueryService conflictQueryService,
-    IPersonaConflictBulkResolutionService bulkResolutionService) : OpsControllerBase
+    PersonaConflictQueryService conflictQueryService,
+    PersonaConflictBulkResolutionService bulkResolutionService) : OpsControllerBase
 {
     /// <summary>
     /// The open conflicts a bulk merge at <paramref name="minScore"/> would settle: a shared social
@@ -22,8 +23,7 @@ public sealed class OpsPersonaConflictBulkController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("personas/conflicts/bulk-resolve/preview")]
     [ProducesResponseType(typeof(PersonaConflictBulkPreviewReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PersonaConflictBulkPreviewReadModel>> PreviewAsync(
         [FromQuery] int? minScore, CancellationToken ct = default)
     {
@@ -42,12 +42,11 @@ public sealed class OpsPersonaConflictBulkController(
     /// </summary>
     [HttpPost("personas/conflicts/bulk-resolve")]
     [ProducesResponseType(typeof(PersonaConflictBulkResolveResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PersonaConflictBulkResolveResponse>> ResolveAsync(
         [FromBody] PersonaConflictBulkResolveRequest request, CancellationToken ct = default)
     {
         var outcome = await bulkResolutionService.ResolveAsync(request, ct);
-        return outcome.Response is { } response ? Ok(response) : ValidationProblem(outcome.Error);
+        return outcome.ToActionResult(this);
     }
 }

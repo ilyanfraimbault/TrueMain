@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { ChampionComparisonSideReadModel } from '#shared/contract/api'
-import { formatCount } from '~~/shared/utils/counts'
-import { formatPercentage } from '~~/shared/utils/ddragon'
-import { formatPointDelta, formatSigned } from '~~/shared/utils/deltas'
-import { formatKdaRatio, KDA_DIGITS } from '~~/shared/utils/kda'
+import { formatCount } from '#shared/utils/counts'
+import { formatPercentage } from '#shared/utils/percentages'
+import { formatPointDelta, formatSigned } from '#shared/utils/deltas'
+import { formatKdaRatio, KDA_DIGITS } from '#shared/utils/kda'
 
 // The account-vs-mains comparison's figures: one column per side, the sample
 // behind each in its header, and the account's delta under its value.

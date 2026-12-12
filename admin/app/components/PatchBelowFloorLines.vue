@@ -21,7 +21,6 @@
 // own lane" is the answer.
 import type { PatchCoverageRowReadModel } from '#site-shared/contract/api'
 import { POSITION_BY_VALUE } from '#site-shared/utils/positions'
-import { formatNumber } from '~~/shared/utils/format'
 
 const { patch, floor } = defineProps<{
   patch: PatchCoverageRowReadModel

@@ -16,7 +16,7 @@ namespace TrueMain.Controllers.Internal;
 [ApiController]
 [Route("internal/desktop/downloads")]
 [Authorize(AuthenticationSchemes = LogIngestAuthenticationDefaults.Scheme)]
-public sealed class DesktopDownloadIngestController(IDesktopTelemetryService telemetry) : ControllerBase
+public sealed class DesktopDownloadIngestController(DesktopTelemetryService telemetry) : ControllerBase
 {
     [HttpPost]
     [RequestSizeLimit(DesktopTelemetryController.MaxBodyBytes)]

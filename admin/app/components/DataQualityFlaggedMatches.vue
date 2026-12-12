@@ -216,7 +216,7 @@ watch(
               class="ms-auto shrink-0"
               :color="item.meta.color"
               variant="subtle"
-              :label="`${item.group.count.toLocaleString('en-US')} ${pluralize(item.group.count, 'match', 'matches')}`"
+              :label="formatCountOf(item.group.count, 'match', 'matches')"
             />
           </span>
         </template>

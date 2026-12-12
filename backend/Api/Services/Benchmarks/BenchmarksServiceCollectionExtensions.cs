@@ -8,8 +8,8 @@ public static class BenchmarksServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddTrueMainBenchmarks(this IServiceCollection services)
     {
-        services.AddScoped<IPaceBenchmarkQueryService, PaceBenchmarkQueryService>();
-        services.AddScoped<IFormBenchmarkQueryService, FormBenchmarkQueryService>();
+        services.AddScoped<PaceBenchmarkQueryService>();
+        services.AddScoped<FormBenchmarkQueryService>();
         return services;
     }
 }

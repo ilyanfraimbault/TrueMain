@@ -176,7 +176,7 @@ public sealed class WorkerFailureMetricsTests
             scopeFactory,
             jobOptions,
             new IterationContext(),
-            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics, NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics),
             lifetime,
             workerMetrics,
             TimeProvider.System,

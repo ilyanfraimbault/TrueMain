@@ -165,5 +165,5 @@ public sealed record MatchSummariesResponse
     public int PageSize { get; init; }
 
     /// <summary>Total matches for the player across all pages.</summary>
-    public int Total { get; init; }
+    public long Total { get; init; }
 }

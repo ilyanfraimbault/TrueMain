@@ -1,5 +1,6 @@
 import type { MatchSummariesResponse } from '#shared/contract/api'
 import type { GameScore } from '~/utils/match-summary'
+import { useKeyedRead } from '~/composables/useKeyedRead'
 
 /** TrueMain's page size ceiling for a player's matches. */
 const MATCHES_PAGE = 50
@@ -14,34 +15,33 @@ const MATCHES_PAGE = 50
  */
 export function useTruemainScores(nameTag: MaybeRefOrGetter<string>) {
   const { record } = usePlayerRecord()
-  const scores = useState<Record<string, Record<string, GameScore>>>('truemain-scores', () => ({}))
+  const scores = useKeyedRead<Record<string, GameScore>>('truemain-scores')
 
-  watch(() => [toValue(nameTag), record.value?.platformId ?? null] as const, async ([tag, platformId]) => {
-    if (!tag || !platformId || scores.value[tag]) return
-    scores.value = { ...scores.value, [tag]: {} }
-    try {
-      const answer = await apiGet<MatchSummariesResponse>(
-        `/truemains/${encodeURIComponent(tag)}/matches`,
-        { pageSize: MATCHES_PAGE },
-        { background: true },
-      )
-      const prefix = `${platformId}_`
-      const byGame: Record<string, GameScore> = {}
-      for (const { matchId, self } of answer.matches) {
-        if (!matchId.startsWith(prefix)) continue
-        byGame[matchId.slice(prefix.length)] = {
-          performanceScore: self.performanceScore,
-          placement: self.placement,
-          isMvp: self.isMvp,
-          isAce: self.isAce,
-        }
-      }
-      scores.value = { ...scores.value, [tag]: byGame }
-    }
-    catch {
-      // Not tracked, or TrueMain unreachable: the client grades every game.
-    }
+  watch(() => [toValue(nameTag), record.value?.platformId ?? null] as const, ([tag, platformId]) => {
+    if (!tag || !platformId) return
+    void scores.load(tag, () => readScores(tag, platformId))
   }, { immediate: true })
 
-  return computed(() => scores.value[toValue(nameTag)] ?? {})
+  return computed(() => scores.answerOf(toValue(nameTag)) ?? {})
+}
+
+/** The latest page's scores on the player's platform; none for a player TrueMain does not track, or when it is unreachable. */
+async function readScores(tag: string, platformId: string): Promise<Record<string, GameScore>> {
+  const answer = await apiGet<MatchSummariesResponse>(
+    `/truemains/${encodeURIComponent(tag)}/matches`,
+    { pageSize: MATCHES_PAGE },
+    { background: true },
+  ).catch(() => null)
+  const prefix = `${platformId}_`
+  const byGame: Record<string, GameScore> = {}
+  for (const { matchId, self } of answer?.matches ?? []) {
+    if (!matchId.startsWith(prefix)) continue
+    byGame[matchId.slice(prefix.length)] = {
+      performanceScore: self.performanceScore,
+      placement: self.placement,
+      isMvp: self.isMvp,
+      isAce: self.isAce,
+    }
+  }
+  return byGame
 }

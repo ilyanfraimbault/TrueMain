@@ -79,7 +79,6 @@ public sealed class ChampionGameCountRefreshProcessIntegrationTests(PostgresFixt
 
     private ChampionGameCountRefreshProcess BuildProcess()
         => new(
-            NullLogger<ChampionGameCountRefreshProcess>.Instance,
             new TestDbContextFactory(postgres),
             TimeProvider.System);
 

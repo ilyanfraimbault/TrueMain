@@ -8,7 +8,7 @@ import type {
   SummaryEntity,
 } from '../../types/champion-build-summary'
 import { formatCount } from '../counts'
-import { formatPercentage } from '../ddragon'
+import { formatPercentage } from '../percentages'
 
 /**
  * How each lane is said in a sentence. Deliberately not `POSITION_OPTIONS`'s

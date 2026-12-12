@@ -9,9 +9,8 @@
 // the history's error alert sits at the top of the page, above every card that
 // reads it.
 import type { TableStatRow } from '#site-shared/contract/api'
-import { humanizeBytes } from '~~/shared/utils/format'
 
-const { data, pending, refreshing, error, refresh } = useDbTables()
+const { data, pending, refreshing, error, refresh } = useOps('/db/tables')
 
 // Client-side name filter — the dataset is small (one row per table) so
 // filtering in the browser is fine and avoids a round-trip.
@@ -31,28 +30,12 @@ const totalDbBytes = computed(() =>
 
 // --- Growth history + disk forecast (#925) -----------------------------------
 const windowDays = ref(90)
-const { data: history, pending: historyPending, error: historyError } = useDbStorageHistory(windowDays)
+const { data: history, pending: historyPending, error: historyError } = useOps('/db/history', () => ({ windowDays: windowDays.value }))
 </script>
 
 <template>
-  <UDashboardPanel id="database">
-    <template #header>
-      <UDashboardNavbar title="Database" icon="i-lucide-database">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="database" title="Database" icon="i-lucide-database" :refreshing="refreshing" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <UInput
@@ -76,13 +59,11 @@ const { data: history, pending: historyPending, error: historyError } = useDbSto
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load table sizes"
       />
 
       <FetchErrorAlert
-        v-if="historyError"
         :error="historyError"
         title="Failed to load storage history"
       />
@@ -98,5 +79,5 @@ const { data: history, pending: historyPending, error: historyError } = useDbSto
       <!-- Table list -->
       <DatabaseTablesTable :rows="rows" :pending="pending" />
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

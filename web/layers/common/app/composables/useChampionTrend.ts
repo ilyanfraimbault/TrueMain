@@ -1,5 +1,4 @@
 import type { ChampionTrendReadModel } from '#shared/contract/api'
-import { isLoadingStatus } from '#common/utils/async-data'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 
 /**
@@ -33,7 +32,7 @@ export function championTrendKey(
   eloBracket: string | undefined,
   everyone: boolean,
 ): string {
-  return ['champion-trend', championId, position ?? '', eloBracket ?? '', everyone ? 'everyone' : 'truemains'].join('-')
+  return apiReadKey('champion-trend', [championId, position, eloBracket, everyone ? 'everyone' : 'truemains'])
 }
 
 export function useChampionTrend(
@@ -45,36 +44,27 @@ export function useChampionTrend(
     truemainsOnly?: MaybeRefOrGetter<boolean | undefined>
   } = {},
 ) {
-  const championIdRef = computed(() => toValue(championId))
-  const positionRef = computed(() => toValue(position) || undefined)
-  const enabledRef = computed(() => toValue(enabled))
-  const eloBracketRef = computed(() => toValue(slice.eloBracket) || undefined)
-  // Mains only is the API's default, so only the wider population is sent.
-  const everyoneRef = computed(() => toValue(slice.truemainsOnly) === false)
+  const scope = () => ({
+    position: toValue(position) || undefined,
+    eloBracket: toValue(slice.eloBracket) || undefined,
+    // Mains only is the API's default, so only the wider population is sent.
+    everyone: toValue(slice.truemainsOnly) === false,
+  })
 
-  const apiFetch = useApiFetch()
-
-  const result = useLazyAsyncData<ChampionTrendReadModel>(
-    () => championTrendKey(championIdRef.value, positionRef.value, eloBracketRef.value, everyoneRef.value),
-    (_nuxtApp, { signal }) => {
-      // Hold an empty series until the gate opens so we never fire a throwaway
-      // request with a not-yet-resolved lane.
-      if (!enabledRef.value) {
-        return Promise.resolve({ championId: championIdRef.value, position: '', points: [] })
-      }
-      return apiFetch<ChampionTrendReadModel>(`/champions/${championIdRef.value}/trend`, {
-        query: championSliceQuery({
-          position: positionRef.value,
-          eloBracket: eloBracketRef.value,
-          truemainsOnly: !everyoneRef.value,
-        }),
-        signal,
-      })
+  return useApiRead((apiFetch, signal) => {
+    const { position, eloBracket, everyone } = scope()
+    return apiFetch<ChampionTrendReadModel>(`/champions/${toValue(championId)}/trend`, {
+      query: championSliceQuery({ position, eloBracket, truemainsOnly: !everyone }),
+      signal,
+    })
+  }, {
+    key: () => {
+      const { position, eloBracket, everyone } = scope()
+      return championTrendKey(toValue(championId), position, eloBracket, everyone)
     },
-    { watch: [championIdRef, positionRef, enabledRef, eloBracketRef, everyoneRef], server: false },
-  )
-
-  const pending = computed(() => !enabledRef.value || isLoadingStatus(result.status.value))
-
-  return { ...result, pending }
+    // Hold an empty series until the gate opens so we never fire a throwaway
+    // request with a not-yet-resolved lane.
+    gate: enabled,
+    default: (): ChampionTrendReadModel => ({ championId: toValue(championId), position: '', points: [] }),
+  })
 }

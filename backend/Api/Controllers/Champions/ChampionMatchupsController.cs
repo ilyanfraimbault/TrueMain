@@ -12,7 +12,7 @@ namespace TrueMain.Controllers.Champions;
 /// has nothing to scope.
 /// </summary>
 public sealed class ChampionMatchupsController(
-    IChampionMatchupQueryService matchupQueryService) : ChampionsControllerBase
+    ChampionMatchupQueryService matchupQueryService) : ChampionsControllerBase
 {
     /// <summary>
     /// Lane matchups for a champion at a position: every lane opponent it met
@@ -27,7 +27,7 @@ public sealed class ChampionMatchupsController(
     /// </summary>
     [HttpGet("{championId:int}/matchups")]
     [ProducesResponseType(typeof(ChampionMatchupsResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionMatchupsResponse>> GetChampionMatchupsAsync(
         int championId,
         [FromQuery] string? position,

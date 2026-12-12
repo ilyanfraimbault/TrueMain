@@ -7,14 +7,6 @@ using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.Services.Ops.Stats;
 
-public interface IMatchesIngestedQueryService
-{
-    Task<MatchesIngestedReadModel> GetAsync(
-        IngestionTimeGranularity granularity,
-        int? windowDays,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Buckets the recorded <c>MatchIngestion</c> run summaries into a throughput series
 /// (#1025). See <see cref="MatchesIngestedReadModel"/> for why the source is the run
@@ -31,7 +23,7 @@ public interface IMatchesIngestedQueryService
 public sealed class MatchesIngestedQueryService(
     IProcessRunStore store,
     IOptions<MongoLoggingOptions> mongoOptions,
-    TimeProvider timeProvider) : IMatchesIngestedQueryService
+    TimeProvider timeProvider)
 {
     /// <summary>The process whose summaries carry the ingestion counters.</summary>
     private static readonly string ProcessName = PipelineCatalog.MatchIngestion.Name;
@@ -49,7 +41,7 @@ public sealed class MatchesIngestedQueryService(
         int? windowDays,
         CancellationToken ct)
     {
-        var days = Math.Clamp(windowDays is > 0 ? windowDays.Value : DefaultWindowDays, 1, MaxWindowDays);
+        var days = WindowDays.Resolve(windowDays, DefaultWindowDays, MaxWindowDays);
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
         var since = nowUtc.Date.AddDays(-days);
 

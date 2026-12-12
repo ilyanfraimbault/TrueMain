@@ -9,25 +9,15 @@
 //
 // The verdict is computed server-side, not here: thresholds are a domain decision, and a
 // tile that judged a signal differently from the panel it links to would be lying.
-import { detectorStatusMeta } from '~~/shared/utils/detector-status'
-import { HIDDEN_VERDICT_REFRESH_MS, pageTitle } from '~/utils/page-title'
-import { formatDateTime, formatElapsed, formatNumber, formatPercent, formatTimeAgo } from '~~/shared/utils/format'
-import {
-  championDataLagLabel,
-  ingestionToAnalysisLabel,
-  processStatusColor,
-} from '~~/shared/utils/pipeline-health'
-
-const { data: fetched, pending, refreshing, error, refresh } = usePipelineHealth()
 
 // What the cockpit draws (#1427): the current payload, or the last good one when a refresh
 // failed — Nuxt resets `data` on error, and a slow evaluation timing out at the proxy used to
 // blank the verdict and every tile. The verdict carries its own evaluation time, printed
 // below, so a kept payload says how old it is rather than passing for live.
-const data = useLastGoodPayload(fetched, 'pipeline-health')
+const { lastGood: data, pending, refreshing, error, refresh } = useOps('/pipeline-health')
 
 // What the alerter sent (#2292): its own fetch, so a failing read costs the panel only.
-const { data: healthAlerts, pending: alertsPending, refresh: refreshAlerts } = useHealthAlerts()
+const { data: healthAlerts, pending: alertsPending, refresh: refreshAlerts } = useOps('/health-alerts')
 
 // The cockpit is read as live — it is the "is it on fire right now" page — so it
 // re-evaluates itself on a 30 s timer instead of waiting for a reload (#1411).
@@ -57,7 +47,7 @@ const gaps = computed(() => data.value?.gaps ?? null)
 // signal here would be a second threshold able to disagree with the panel it
 // links to. The #1031 rule stands — a tile links, it does not measure. Its own
 // fetch, too, so a failing riot-usage call costs the tile and nothing else.
-const { data: riotUsage, pending: riotPending } = useRiotUsage({ window: '24h' })
+const { data: riotUsage, pending: riotPending } = useOps('/riot-usage', { window: '24h' })
 const riotErrorRate = computed(() =>
   riotUsage.value ? formatPercent(riotUsage.value.errorRate, 1) : null,
 )
@@ -84,33 +74,17 @@ const visibleProcesses = computed(() =>
 </script>
 
 <template>
-  <UDashboardPanel id="health">
-    <template #header>
-      <UDashboardNavbar title="Health" icon="i-lucide-heart-pulse">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <LiveRefreshIndicator
-            :last-updated-at="lastUpdatedAt"
-            :paused="livePaused"
-            @toggle="toggleLive"
-          />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refreshNow()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="health" title="Health" icon="i-lucide-heart-pulse" :refreshing="refreshing" @refresh="refreshNow()">
+    <template #right>
+      <LiveRefreshIndicator
+        :last-updated-at="lastUpdatedAt"
+        :paused="livePaused"
+        @toggle="toggleLive"
+      />
     </template>
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         :title="data
           ? 'Refresh failed — showing the last verdict, evaluated ' + formatTimeAgo(data.evaluatedAtUtc)
@@ -361,5 +335,5 @@ const visibleProcesses = computed(() =>
         </UCard>
       </section>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

@@ -1,6 +1,5 @@
 import type { PlayerChampionPerformanceResponse } from '#shared/contract/api'
 import type { PositionFilter } from '#shared/utils/positions'
-import { fetchErrorStatus } from '#common/utils/errors'
 
 export interface UsePlayerChampionPerformanceOptions {
   /** Patch to pin; omitted means every patch. */
@@ -25,42 +24,20 @@ export function usePlayerChampionPerformance(
   championId: MaybeRefOrGetter<number>,
   options: UsePlayerChampionPerformanceOptions = {},
 ) {
-  const nameTagRef = computed(() => toValue(nameTag))
-  const championIdRef = computed(() => toValue(championId))
-  const patchRef = computed(() => toValue(options.patch) || undefined)
-  const positionRef = computed(() => toValue(options.position) || undefined)
+  const slice = () => ({
+    patch: toValue(options.patch) || undefined,
+    position: toValue(options.position) || undefined,
+  })
 
-  const apiFetch = useApiFetch()
-
-  return useLazyAsyncData<PlayerChampionPerformanceResponse | null>(
-    () => [
-      'player-champion-performance',
-      nameTagRef.value,
-      championIdRef.value,
-      patchRef.value ?? '',
-      positionRef.value ?? '',
-    ].join('-'),
-    async (_nuxtApp, { signal }) => {
-      if (!nameTagRef.value) return null
-
-      const query: Record<string, string> = {}
-      if (patchRef.value) query.patch = patchRef.value
-      if (positionRef.value) query.position = positionRef.value
-
-      try {
-        return await apiFetch<PlayerChampionPerformanceResponse>(
-          `/truemains/${encodeURIComponent(nameTagRef.value)}/champions/${championIdRef.value}/performance`,
-          { query, signal },
-        )
-      }
-      catch (error: unknown) {
-        if (fetchErrorStatus(error) === 404) return null
-        throw error
-      }
-    },
-    {
-      watch: [nameTagRef, championIdRef, patchRef, positionRef],
-      server: false,
-    },
-  )
+  return useApiRead((apiFetch, signal) => {
+    const tag = toValue(nameTag)
+    if (!tag) return null
+    return apiFetch<PlayerChampionPerformanceResponse>(
+      `/truemains/${encodeURIComponent(tag)}/champions/${toValue(championId)}/performance`,
+      { query: compactQuery(slice()), signal },
+    )
+  }, {
+    key: () => apiReadKey('player-champion-performance', [toValue(nameTag), toValue(championId), slice().patch, slice().position]),
+    nullOn: [404],
+  })
 }

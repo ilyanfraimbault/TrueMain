@@ -6,57 +6,15 @@
 // snapshot, and the log lines captured just before it); the whole report is
 // copyable as text, and a checkbox selection can be copied as JSON.
 import type { TableColumn } from '@nuxt/ui'
-import type { CrashSource } from '~~/shared/types/ops/crashes'
 import type { CrashReportReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
 
-const processFilter = ref<string>(ALL)
-const sourceFilter = ref<string>(ALL)
-const sinceWindow = ref<SinceWindow>(ALL)
-const searchInput = ref('')
-const search = refDebounced(searchInput, 300)
-
-const page = ref(1)
-const pageSize = 25
-
-// Freeze `since` when the window changes, not on every filters recompute — otherwise
-// paging would re-sample Date.now() and drift the window forward between pages.
-const sinceFrom = ref<string | undefined>(undefined)
-watch(sinceWindow, (w) => {
-  sinceFrom.value = w === ALL ? undefined : sinceToIso(w)
-}, { immediate: true })
-
-const filters = computed(() => ({
-  process: processFilter.value === ALL ? undefined : processFilter.value,
-  source: sourceFilter.value === ALL ? undefined : (sourceFilter.value as CrashSource),
-  since: sinceFrom.value,
-  search: search.value.trim() || undefined,
-  page: page.value,
-  pageSize,
-}))
-
-const hasActiveFilters = computed(() =>
-  Boolean(
-    processFilter.value !== ALL
-    || sourceFilter.value !== ALL
-    || sinceWindow.value !== ALL
-    || searchInput.value.trim(),
-  ),
-)
-function resetFilters() {
-  processFilter.value = ALL
-  sourceFilter.value = ALL
-  sinceWindow.value = ALL
-  searchInput.value = ''
-}
-
-const { data, pending, error, refresh } = useCrashes(filters)
+const { filters, page, pageSize, query, hasActiveFilters, resetFilters, data, pending, error, refresh, total } = usePagedList({
+  defaults: { process: ALL as string, source: ALL as string, since: ALL as SinceWindow, search: '' },
+  pageSize: 25,
+  fetch: query => useOps('/crashes', query),
+})
 
 const entries = computed(() => data.value?.entries ?? [])
-const total = computed(() => data.value?.total ?? 0)
-// The page the server actually served (its clamp wins over our optimistic ref).
-const serverPage = computed(() => data.value?.page ?? page.value)
-const serverPageSize = computed(() => data.value?.pageSize ?? pageSize)
 
 // Filter options ride on every response (static backend catalogs), so no extra
 // request is needed. Empty until the first response lands.
@@ -66,19 +24,14 @@ const processItems = computed(() => [
 ])
 const sourceItems = computed(() => [
   { label: 'All sources', value: ALL },
-  ...(data.value?.sources ?? []).map(name => ({ label: crashSourceLabel(name as CrashSource), value: name })),
+  ...(data.value?.sources ?? []).map(name => ({ label: crashSourceMeta(name).label, value: name })),
 ])
-
-// Any filter change must reset to the first page.
-watch([processFilter, sourceFilter, sinceWindow, search], () => {
-  page.value = 1
-})
 
 // --- Row selection (#722) ------------------------------------------------------
 // Checkbox multi-select keyed by report id; cleared whenever the visible set
 // changes (filter or page) so a hidden selection can't ride into the copied JSON.
 const rowSelection = ref<Record<string, boolean>>({})
-watch([filters], () => {
+watch(query, () => {
   rowSelection.value = {}
 })
 
@@ -119,7 +72,7 @@ function openDetail(entry: CrashReportReadModel) {
     <!-- Filters -->
     <div class="flex flex-wrap items-center gap-2 mb-4">
       <USelect
-        v-model="processFilter"
+        v-model="filters.process"
         aria-label="Process"
         :items="processItems"
         icon="i-lucide-server"
@@ -127,7 +80,7 @@ function openDetail(entry: CrashReportReadModel) {
         class="w-44"
       />
       <USelect
-        v-model="sourceFilter"
+        v-model="filters.source"
         aria-label="Source"
         :items="sourceItems"
         icon="i-lucide-zap"
@@ -135,7 +88,7 @@ function openDetail(entry: CrashReportReadModel) {
         class="w-52"
       />
       <USelect
-        v-model="sinceWindow"
+        v-model="filters.since"
         aria-label="Since"
         :items="SINCE_ITEMS"
         icon="i-lucide-clock"
@@ -143,7 +96,7 @@ function openDetail(entry: CrashReportReadModel) {
         class="w-44"
       />
       <UInput
-        v-model="searchInput"
+        v-model="filters.search"
         aria-label="Search message or stack"
         icon="i-lucide-search"
         placeholder="Search message / stack…"
@@ -169,7 +122,6 @@ function openDetail(entry: CrashReportReadModel) {
     </div>
 
     <FetchErrorAlert
-      v-if="error"
       :error="error"
       title="Failed to load crashes"
       class="mb-6"
@@ -191,7 +143,7 @@ function openDetail(entry: CrashReportReadModel) {
               v-if="!pending"
               color="neutral"
               variant="subtle"
-              :label="`${total.toLocaleString('en-US')} ${total === 1 ? 'crash' : 'crashes'}`"
+              :label="formatCountOf(total, 'crash', 'crashes')"
             />
           </div>
         </div>
@@ -218,11 +170,9 @@ function openDetail(entry: CrashReportReadModel) {
         </template>
         <template #source-cell="{ row }">
           <UBadge
-            :color="crashSourceColor(row.original.source)"
-            :icon="crashSourceIcon(row.original.source)"
+            v-bind="crashSourceMeta(row.original.source)"
             variant="subtle"
             size="sm"
-            :label="crashSourceLabel(row.original.source)"
           />
         </template>
         <template #explanation-cell="{ row }">
@@ -260,30 +210,12 @@ function openDetail(entry: CrashReportReadModel) {
       </UTable>
     </UCard>
 
-    <!-- Server-side pagination -->
-    <div
-      v-if="total > serverPageSize"
-      class="flex items-center justify-between gap-2 mt-4"
-    >
-      <p class="text-xs text-muted tabular-nums">
-        Page {{ serverPage.toLocaleString('en-US') }} of
-        {{ Math.max(1, Math.ceil(total / serverPageSize)).toLocaleString('en-US') }}
-      </p>
-      <UPagination
-        v-model:page="page"
-        :total="total"
-        :items-per-page="serverPageSize"
-        :sibling-count="1"
-        active-color="primary"
-        variant="subtle"
-        :disabled="pending"
-      />
-    </div>
+    <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="mt-4" />
 
     <!-- Crash detail slide-over -->
     <USlideover
       v-model:open="detailOpen"
-      :title="selectedEntry ? crashSourceLabel(selectedEntry.source) : 'Crash'"
+      :title="selectedEntry ? crashSourceMeta(selectedEntry.source).label : 'Crash'"
       :description="selectedEntry
         ? `${selectedEntry.processName} · ${formatDateTime(selectedEntry.timestampUtc)}`
         : ''"

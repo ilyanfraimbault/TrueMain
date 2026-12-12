@@ -3,7 +3,7 @@ import { isLoadingStatus } from '#common/utils/async-data'
 import { parseRouteParam } from '#common/utils/route-params'
 import type { ChampionScope } from '#common/utils/champion-scope'
 import { ALL_POSITIONS, type ChampionPosition, type PositionFilter } from '#shared/utils/positions'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 // Player-scoped mirror of pages/champions/[slug].vue: same static fetches,
 // loading bar and build tabs; the ONLY difference is that useChampion is given

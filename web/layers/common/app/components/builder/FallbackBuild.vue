@@ -143,12 +143,7 @@ const itemContextIndex = computed(() => indexItemContext(itemContext.value?.item
     >
       <ChampionBuildPanelCore
         :item-context="itemContextIndex"
-        :summoner-spells="build.core.summonerSpells"
-        :starter-items="build.core.starterItems"
-        :skill-order="build.core.skillOrder"
-        :boots="build.core.boots"
-        :item-path="build.core.itemPath"
-        :rune-page="build.core.runePage"
+        :core="build.core"
         :champion-static="championStatic"
         :items-map="itemsMap"
         :summoners-map="summonersMap ?? {}"
@@ -156,8 +151,8 @@ const itemContextIndex = computed(() => indexItemContext(itemContext.value?.item
         :rune-tree="runeTree"
       />
       <ChampionBuildPanelBuildTree
-        :item-context="itemContextIndex"
         v-if="build.buildTree.length > 0"
+        :item-context="itemContextIndex"
         :tree="build.buildTree"
         :first-item-id="build.firstItemId"
         :item-path="build.core.itemPath?.itemIds ?? []"

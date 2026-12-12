@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Core.Lol.Ranking;
 using Data.Entities;
-using Ingestor.Ranking;
+using Ingestor.Persistence;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.TestKit;
 

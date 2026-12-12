@@ -14,6 +14,8 @@ use std::sync::Mutex;
 use shell_state::kits::KitStore;
 use tauri::{AppHandle, Manager, State};
 
+use crate::contract::CommandError;
+
 const FILE: &str = "kits.json";
 
 /// What every window hears when the kits change.
@@ -55,7 +57,7 @@ pub fn kits_set(
     app: AppHandle,
     kits: State<'_, Kits>,
     store: crate::contract::Loose<KitStore>,
-) -> Result<KitStore, String> {
+) -> Result<KitStore, CommandError> {
     let store = KitStore::from_json(&store.json());
     // Held across the write, so two windows saving at once leave the file and
     // the memory on the same store.

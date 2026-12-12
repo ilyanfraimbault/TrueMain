@@ -4,7 +4,6 @@
 // the ranking reads at a glance and the exact number is still printed.
 
 import type { DesktopShareRow } from '~/utils/desktop-usage'
-import { formatNumber } from '~~/shared/utils/format'
 
 const props = defineProps<{
   title: string

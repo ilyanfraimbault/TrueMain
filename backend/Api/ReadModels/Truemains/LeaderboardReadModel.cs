@@ -140,5 +140,5 @@ public sealed record LeaderboardResponse
     public int PageSize { get; init; }
 
     /// <summary>Total rows across all pages for the active filter — drives the page-count UI.</summary>
-    public int Total { get; init; }
+    public long Total { get; init; }
 }

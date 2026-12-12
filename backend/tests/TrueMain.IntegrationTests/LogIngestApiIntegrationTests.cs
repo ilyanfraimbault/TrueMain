@@ -30,8 +30,6 @@ public sealed class LogIngestApiIntegrationTests : IAsyncLifetime
             [
                 new KeyValuePair<string, string?>("MongoLogging:ConnectionString", _mongo.ConnectionString),
                 new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:LogsCollection", MongoFixture.LogsCollection),
-                new KeyValuePair<string, string?>("MongoLogging:AuditCollection", MongoFixture.AuditCollection),
                 new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "Warning"),
                 new KeyValuePair<string, string?>("MongoLogging:FlushInterval", "00:00:00.100"),
                 new KeyValuePair<string, string?>("LogIngest:ApiKey", ingestKey)

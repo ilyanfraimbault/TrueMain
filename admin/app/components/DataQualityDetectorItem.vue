@@ -14,7 +14,6 @@
 import type { DataQualityDetectorReadModel, DataQualityDetectorRowReadModel, DataQualityThresholdReadModel, DetectorStatus } from '#site-shared/contract/api'
 // One dot, one colour, one word — the status vocabulary is shared with the health
 // cockpit's tiles (#1031) so the two panels cannot drift apart on what amber means.
-import { detectorStatusMeta, detectorValueClass } from '~~/shared/utils/detector-status'
 
 const props = defineProps<{
   detector: DataQualityDetectorReadModel
@@ -141,7 +140,7 @@ function describeThreshold(threshold: DataQualityThresholdReadModel): string {
          against, and where the numbers come from. -->
     <div v-if="expanded" class="mt-3 space-y-2 ps-5">
       <p v-if="detector.count !== null" class="text-xs text-muted">
-        {{ detector.count.toLocaleString('en-US') }} {{ detector.countLabel }}
+        {{ formatNumber(detector.count) }} {{ detector.countLabel }}
       </p>
       <ul v-if="detector.thresholds.length > 0" class="space-y-0.5">
         <li

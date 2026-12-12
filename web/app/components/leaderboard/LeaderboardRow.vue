@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LeaderboardRowReadModel } from '#shared/contract/api'
-import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '~~/shared/types/static-data'
-import { riotIdLabel, truemainNameTag, truemainProfilePath } from '~~/shared/utils/truemain-path'
+import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '#shared/types/static-data'
+import { riotIdLabel, truemainNameTag, truemainProfilePath } from '#shared/utils/truemain-path'
 import { isOneTrick } from '#common/utils/leaderboard-row'
 import { regionOf } from '#shared/utils/region'
 

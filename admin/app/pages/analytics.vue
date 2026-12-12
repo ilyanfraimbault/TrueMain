@@ -16,24 +16,17 @@ const embedUrl = computed(() => config.umamiShareUrl || config.umamiUrl)
 </script>
 
 <template>
-  <UDashboardPanel id="analytics" :ui="{ body: 'p-0 sm:p-0' }">
-    <template #header>
-      <UDashboardNavbar title="Analytics" icon="i-lucide-chart-line">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            v-if="umamiUrl"
-            icon="i-lucide-external-link"
-            color="neutral"
-            variant="ghost"
-            label="Open in Umami"
-            :to="umamiUrl"
-            target="_blank"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="analytics" :ui="{ body: 'p-0 sm:p-0' }" title="Analytics" icon="i-lucide-chart-line">
+    <template #right>
+      <UButton
+        v-if="umamiUrl"
+        icon="i-lucide-external-link"
+        color="neutral"
+        variant="ghost"
+        label="Open in Umami"
+        :to="umamiUrl"
+        target="_blank"
+      />
     </template>
 
     <template #body>
@@ -72,5 +65,5 @@ const embedUrl = computed(() => config.umamiShareUrl || config.umamiUrl)
         />
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

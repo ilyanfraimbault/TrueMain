@@ -12,7 +12,6 @@
 // (`ProcessesRiot*`, `ProcessesIngestorMeter`) only draw what they are handed.
 import type { RiotUsageWindow } from '~~/shared/types/ops/riot-usage'
 import type { RiotApiCallerUsageReadModel, RiotApiEndpointUsageReadModel, RiotApiStatusCountReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 
 const WINDOW_ITEMS: { label: string, value: RiotUsageWindow }[] = [
   { label: 'Last hour', value: '1h' },
@@ -33,19 +32,16 @@ const filters = computed(() => ({
   endpoint: endpoint.value.trim() || undefined,
 }))
 
-const { data, pending, error, refresh } = useRiotUsage(filters)
-// What the panel draws (#1426): the current payload, or the last good one for these
-// same filters when a re-fetch failed (Nuxt resets `data` on error). `null` = nothing
+// What the panel draws (#1426, `lastGood`): the current payload, or the last good one for
+// these same filters when a re-fetch failed (Nuxt resets `data` on error). `null` = nothing
 // measured, so the panel renders no figures instead of a fabricated quiet window.
-const usage = useLastGoodPayload(data, () => JSON.stringify(filters.value))
+const { lastGood: usage, pending, error, refresh } = useOps('/riot-usage', filters)
 // Per-host quota and lane duty cycle (#1458): window-scoped, never endpoint-filtered —
 // a host's budget is shared by every endpoint it serves.
-const { data: quotaData, pending: quotaPending, error: quotaError, refresh: refreshQuota } = useRiotQuota(selectedWindow)
-const quota = useLastGoodPayload(quotaData, () => selectedWindow.value)
+const { lastGood: quota, pending: quotaPending, error: quotaError, refresh: refreshQuota } = useOps('/riot-quota', () => ({ window: selectedWindow.value }))
 // The Ingestor's own meter (#1636): rate-limit waits and 429s as the limiter saw them, and
 // the run failures the worker swallowed. Window-scoped like the quota.
-const { data: meterData, pending: meterPending, error: meterError, refresh: refreshMeter } = useIngestorMetrics(selectedWindow)
-const meter = useLastGoodPayload(meterData, () => selectedWindow.value)
+const { lastGood: meter, pending: meterPending, error: meterError, refresh: refreshMeter } = useOps('/ingestor-metrics', () => ({ window: selectedWindow.value }))
 
 const endpoints = computed<RiotApiEndpointUsageReadModel[]>(() => usage.value?.endpoints ?? [])
 const statusCodes = computed<RiotApiStatusCountReadModel[]>(() => usage.value?.statusCodes ?? [])
@@ -93,7 +89,6 @@ defineExpose({
   </div>
 
   <FetchErrorAlert
-    v-if="error"
     :error="error"
     title="Failed to load Riot API usage"
     class="mb-6"
@@ -111,7 +106,6 @@ defineExpose({
     <ProcessesRiotApiSummary :usage="usage" />
 
     <FetchErrorAlert
-      v-if="quotaError"
       :error="quotaError"
       title="Failed to load the Riot quota per host"
       class="mb-6"
@@ -135,7 +129,6 @@ defineExpose({
 
     <!-- The Ingestor's own meter (#1636) -->
     <FetchErrorAlert
-      v-if="meterError"
       :error="meterError"
       title="Failed to load the Ingestor meter"
       class="mb-6"

@@ -302,7 +302,6 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
         int? maxMatchesPerRun = null,
         int? batchSize = null)
         => new(
-            NullLogger<ChampionItemContextAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new ItemContextAggregationOptions
             {

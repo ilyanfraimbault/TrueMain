@@ -43,7 +43,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.ChampionGameCountRefreshOnly)]
 public sealed class ChampionGameCountRefreshProcess(
-    ILogger<ChampionGameCountRefreshProcess> logger,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
     TimeProvider timeProvider) : ICadencedProcess
 {
@@ -96,13 +95,6 @@ public sealed class ChampionGameCountRefreshProcess(
         var slices = await LoadSlicesAsync(db, ct);
         var removed = previousSlices.Except(slices).Count();
         var games = await db.ChampionGameCounts.AsNoTracking().SumAsync(row => row.Games, ct);
-
-        logger.LogInformation(
-            "Champion game count refresh summary: slices={Slices}, removed={Removed}, rows={Rows}, games={Games}.",
-            slices.Count,
-            removed,
-            rows,
-            games);
 
         return new ChampionGameCountRefreshSummary(slices.Count, removed, rows, games);
     }

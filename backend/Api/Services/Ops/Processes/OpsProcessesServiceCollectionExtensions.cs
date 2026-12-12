@@ -10,12 +10,12 @@ public static class OpsProcessesServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddTrueMainOpsProcesses(this IServiceCollection services)
     {
-        services.AddScoped<IProcessRunBaselineService, ProcessRunBaselineService>();
-        services.AddScoped<IProcessRunsQueryService, ProcessRunsQueryService>();
-        services.AddScoped<IProcessIterationsQueryService, ProcessIterationsQueryService>();
-        services.AddScoped<IExternalProcessRunService, ExternalProcessRunService>();
+        services.AddScoped<ProcessRunBaselineService>();
+        services.AddScoped<ProcessRunsQueryService>();
+        services.AddScoped<ProcessIterationsQueryService>();
+        services.AddScoped<ExternalProcessRunService>();
         services.AddProcessBootRecorder();
-        services.AddScoped<IDeploymentsQueryService, DeploymentsQueryService>();
+        services.AddScoped<DeploymentsQueryService>();
         return services;
     }
 }

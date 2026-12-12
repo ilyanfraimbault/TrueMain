@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LeaderboardTopChampionReadModel } from '#shared/contract/api'
 import type { StaticItemData, StaticPerkData, StaticPerkStyleData } from '#shared/types/static-data'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 
 // The "this is what they main" cluster used on the truemains leaderboard and
 // the homepage teaser: champion icon + play rate + the player's keystone (with

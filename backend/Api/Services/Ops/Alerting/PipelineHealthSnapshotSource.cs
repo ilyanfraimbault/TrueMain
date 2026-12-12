@@ -30,7 +30,7 @@ internal sealed class WarmPipelineHealthSnapshotSource(
         // payload's single-flight awaits the pass to completion before this returns.
         await using var scope = scopeFactory.CreateAsyncScope();
         var uncached = scope.ServiceProvider.GetRequiredService<PipelineHealthQueryService>();
-        return await CachedPipelineHealthQueryService.Payload.GetUnreadAsync(
+        return await CockpitPayloads.PipelineHealth.GetUnreadAsync(
             cache,
             () => uncached.GetAsync(CancellationToken.None),
             clock);

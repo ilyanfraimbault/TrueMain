@@ -4,7 +4,6 @@
 // is meant to move. Each process's own share sits under its lane; they do not add up to
 // the lane's figure when two of them overlap.
 import type { LaneDutyCycleReadModel } from '#site-shared/contract/api'
-import { formatNumber, formatPercent } from '~~/shared/utils/format'
 
 defineProps<{ lanes: LaneDutyCycleReadModel[] }>()
 

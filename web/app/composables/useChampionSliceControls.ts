@@ -1,6 +1,6 @@
 import type { ChampionPosition } from '#shared/utils/positions'
 import { ELO_BRACKET_ALL, eloBracketLabel, normalizeEloBracket } from '#shared/utils/elo-brackets'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 type FilterState = ReturnType<typeof useChampionFilters>
 type ChampionData = ReturnType<typeof useChampion>['data']

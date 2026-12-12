@@ -1,8 +1,7 @@
 using Data.Logging;
 using Data.Pipeline;
-using Ingestor.Persistence;
 using Ingestor.Options;
-using Ingestor.Processes.Common;
+using Ingestor.Persistence;
 using Ingestor.Processes.Components.Coverage;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Processes.Components.Intake;

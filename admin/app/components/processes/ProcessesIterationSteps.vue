@@ -6,13 +6,6 @@
 import type { TimelineItem } from '@nuxt/ui'
 import type { ProcessIterationReadModel, ProcessRunReadModel } from '#site-shared/contract/api'
 import type { ChainLink, ChainOutcome } from '~~/shared/utils/pipeline-lanes'
-// Explicit imports so the component tests can mount it without Nuxt's auto-imports.
-import { computed } from 'vue'
-import { chainLabel, outcomeIcon, outcomeLabel } from '~/utils/process-chain'
-import { formatClock, formatElapsed } from '~~/shared/utils/format'
-import { buildLaneBranches } from '~~/shared/utils/pipeline-lanes'
-import { summaryRecap } from '~~/shared/utils/process-summary'
-import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 
 const props = defineProps<{
   iteration: ProcessIterationReadModel

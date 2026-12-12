@@ -1,4 +1,12 @@
-import type { BuildItemSetReadModel, BuildRunePageReadModel, BuildSkillOrderReadModel, BuildSummonerSpellsReadModel, BuildTreeNodeReadModel } from '#shared/contract/api'
+import type {
+  BuildItemSetReadModel,
+  BuildRunePageReadModel,
+  BuildSkillOrderReadModel,
+  BuildSummonerSpellsReadModel,
+  BuildTreeNodeReadModel,
+  CompositionBuildRequest as CompositionBuildBody,
+  CompositionSlotInput,
+} from '#shared/contract/api'
 
 /** The six blocks of the core view, whichever endpoint they came from. */
 export interface BuildCoreView {
@@ -28,21 +36,18 @@ export interface BuildOption {
   standard?: boolean
 }
 
-/**
- * The draft's `POST /champions/{id}/composition-build` body as the app builds it: every pick
- * seated, every field set — the contract's `CompositionBuildRequest` with nothing left optional.
- */
+/** A contract request with the fields `K` always set: the app fills what the contract leaves optional. */
+type Filled<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> }
 
 /** One known pick of the draft. */
-export interface CompositionSlot {
-  championId: number
-  position: string
-}
+export type CompositionSlot = Filled<CompositionSlotInput, 'championId' | 'position'>
 
-export interface CompositionBuildRequest {
-  position: string
+/**
+ * The draft's `POST /champions/{id}/composition-build` body as the app builds it: every pick
+ * seated, the lane set — the contract's request with those left optional filled. `player`, a
+ * Riot ID, samples only that player's games — a true main's own draft build (#1987).
+ */
+export type CompositionBuildRequest = Omit<Filled<CompositionBuildBody, 'position'>, 'allies' | 'enemies'> & {
   allies: CompositionSlot[]
   enemies: CompositionSlot[]
-  /** A Riot ID: only that player's games are sampled — a true main's own draft build (#1987). */
-  player?: string
 }

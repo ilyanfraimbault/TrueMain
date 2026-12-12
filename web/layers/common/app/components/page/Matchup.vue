@@ -4,7 +4,6 @@
 import { isChampionPosition } from '#shared/utils/positions'
 
 const route = useRoute()
-const router = useRouter()
 
 // ─── Draft state ─────────────────────────────────────────────────────────────
 
@@ -35,19 +34,16 @@ const {
 // Deep-link the matchup (champion, role, opponent) so a matchup is shareable.
 // The eight remaining slots stay ephemeral — a full draft in the URL is noise.
 //
-// Built from the current query rather than from scratch, the same way
-// `useChampionFilters.setFilter` and `useRouteFilterSetter` do: this watcher
-// owns exactly three keys and must not evict anything else the URL carries
-// (`utm_source`, `ref`, a future `?elo=`) on the first pick.
+// A patch of the current query: this watcher owns exactly three keys and must
+// not evict anything else the URL carries (`utm_source`, `ref`, a future
+// `?elo=`) on the first pick.
+const patchRouteQuery = usePatchRouteQuery()
 watch([playedChampionId, playedPosition, opponentChampionId], ([champion, position, opponent]) => {
-  const query = { ...route.query }
-  if (champion) query.champion = String(champion)
-  else delete query.champion
-  if (position) query.position = position
-  else delete query.position
-  if (opponent) query.opponent = String(opponent)
-  else delete query.opponent
-  void router.replace({ query })
+  void patchRouteQuery({
+    champion: champion ? String(champion) : null,
+    position: position ?? null,
+    opponent: opponent ? String(opponent) : null,
+  })
 })
 
 // ─── Reference data ──────────────────────────────────────────────────────────

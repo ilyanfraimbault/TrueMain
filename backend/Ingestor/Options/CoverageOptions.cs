@@ -1,10 +1,25 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
-public class CoverageOptions
+public class CoverageOptions : IIngestorOptions
 {
     public const string SectionName = "Coverage";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(CoverageOptions),
+        Title = "Coverage",
+        Description =
+            "The active mains per champion per region the pipeline aims for. Its distance from "
+            + "this target is the coverage deficit that splits each match-ingest claim across "
+            + "regions, and the health cockpit's region-balance panel reads it from here."
+    };
 
     /// <summary>
     /// Target number of active mains per champion <em>per region</em> (#1150 made the signal

@@ -1,7 +1,6 @@
 using Data;
 using Data.BuildFacts;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Ingestor.Processes.Components.IncrementalFolds;
 
 namespace Ingestor.Processes.Components.ProfileAggregation;
 
@@ -26,48 +25,25 @@ public sealed class DamageProfileAccumulator
 /// </summary>
 public static class ChampionDamageProfileUpsert
 {
-    private const string UpsertSql = """
-        INSERT INTO champion_damage_profile_stats
-            ("Id", "ChampionId", "Position", "Patch", "Archetype", "Games",
-             "PhysicalDamageToChampionsSum", "MagicDamageToChampionsSum", "TrueDamageToChampionsSum", "AggregatedAtUtc")
-        SELECT gen_random_uuid(), t.champ, t.position, t.patch, t.archetype, t.games, t.physical, t.magic, t.true_damage, @aggAt
-        FROM unnest(@champs::integer[], @positions::text[], @patches::text[], @archetypes::text[],
-                    @games::integer[], @physical::bigint[], @magic::bigint[], @trueDamage::bigint[])
-            AS t(champ, position, patch, archetype, games, physical, magic, true_damage)
-        ON CONFLICT ("Patch", "ChampionId", "Position", "Archetype") DO UPDATE SET
-            "Games" = champion_damage_profile_stats."Games" + EXCLUDED."Games",
-            "PhysicalDamageToChampionsSum" = champion_damage_profile_stats."PhysicalDamageToChampionsSum" + EXCLUDED."PhysicalDamageToChampionsSum",
-            "MagicDamageToChampionsSum" = champion_damage_profile_stats."MagicDamageToChampionsSum" + EXCLUDED."MagicDamageToChampionsSum",
-            "TrueDamageToChampionsSum" = champion_damage_profile_stats."TrueDamageToChampionsSum" + EXCLUDED."TrueDamageToChampionsSum",
-            "AggregatedAtUtc" = EXCLUDED."AggregatedAtUtc"
-        """;
+    private static readonly AdditiveUpsert<KeyValuePair<DamageProfileKey, DamageProfileAccumulator>> Upsert =
+        new AdditiveUpsert<KeyValuePair<DamageProfileKey, DamageProfileAccumulator>>("champion_damage_profile_stats")
+            .Key("ChampionId", "integer", r => r.Key.ChampionId)
+            .Key("Position", "text", r => r.Key.Position)
+            .Key("Patch", "text", r => r.Key.Patch)
+            // By name: the column is the enum's string conversion (see its configuration).
+            .Key("Archetype", "text", r => r.Key.Archetype.ToString())
+            .Sum("Games", "integer", r => r.Value.Games)
+            .Sum("PhysicalDamageToChampionsSum", "bigint", r => r.Value.PhysicalDamageSum)
+            .Sum("MagicDamageToChampionsSum", "bigint", r => r.Value.MagicDamageSum)
+            .Sum("TrueDamageToChampionsSum", "bigint", r => r.Value.TrueDamageSum);
 
-    public static async Task WriteAsync(
+    public static Task WriteAsync(
         TrueMainDbContext db,
         IReadOnlyDictionary<DamageProfileKey, DamageProfileAccumulator> profiles,
         DateTime aggregatedAtUtc,
         CancellationToken ct)
-    {
-        if (profiles.Count == 0)
-        {
-            return;
-        }
+        => Upsert.ExecuteAsync(db, profiles, aggregatedAtUtc, ct);
 
-        var rows = profiles.ToList();
-        var parameters = new List<NpgsqlParameter>
-        {
-            new("aggAt", aggregatedAtUtc),
-            new("champs", rows.Select(r => r.Key.ChampionId).ToArray()),
-            new("positions", rows.Select(r => r.Key.Position).ToArray()),
-            new("patches", rows.Select(r => r.Key.Patch).ToArray()),
-            // By name: the column is the enum's string conversion (see its configuration).
-            new("archetypes", rows.Select(r => r.Key.Archetype.ToString()).ToArray()),
-            new("games", rows.Select(r => r.Value.Games).ToArray()),
-            new("physical", rows.Select(r => r.Value.PhysicalDamageSum).ToArray()),
-            new("magic", rows.Select(r => r.Value.MagicDamageSum).ToArray()),
-            new("trueDamage", rows.Select(r => r.Value.TrueDamageSum).ToArray()),
-        };
-
-        await db.Database.ExecuteSqlRawAsync(UpsertSql, parameters, ct);
-    }
+    /// <summary>The statement, for <c>AdditiveUpsertTests</c>.</summary>
+    internal static string Sql => Upsert.Sql;
 }

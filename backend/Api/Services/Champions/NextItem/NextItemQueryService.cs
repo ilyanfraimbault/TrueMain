@@ -10,11 +10,6 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.NextItem;
 
-public interface INextItemQueryService
-{
-    Task<ChampionNextItemResponse> GetAsync(int championId, NextItemCriteria criteria, CancellationToken ct);
-}
-
 /// <summary>
 /// Answers "what do I complete next" for one live game (#1749), from the next-item model the
 /// item-context fold derives (<c>champion_next_item_terms</c>).
@@ -53,10 +48,10 @@ public interface INextItemQueryService
 public sealed class NextItemQueryService(
     TrueMainDbContext db,
     ILanePriorQueryService lanePriors,
-    IItemRouteQueryService routes,
+    ItemRouteQueryService routes,
     IChampionReadCache cache,
     IItemMetadataProvider itemMetadata,
-    IItemStatsProvider itemStats) : INextItemQueryService
+    IItemStatsProvider itemStats)
 {
     /// <summary>A team: the in-game team axes need every enemy's inventory, as the fold does.</summary>
     private const int TeamSize = 5;

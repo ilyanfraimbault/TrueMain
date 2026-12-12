@@ -5,10 +5,8 @@
 // and the ingestion backlogs that should sit at zero when the pipeline is
 // caught up.
 import type { AggregationFamilyKey, AggregationFamilyReadModel, AggregationRunReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed, formatNumber, formatTimeAgo } from '~~/shared/utils/format'
-import { processStatusColor } from '~~/shared/utils/pipeline-health'
 
-const { data, pending, refreshing, error, refresh } = useAggregations()
+const { data, pending, refreshing, error, refresh } = useOps('/stats/aggregations')
 
 const families = computed<AggregationFamilyReadModel[]>(() => data.value?.families ?? [])
 const backlog = computed(() => data.value?.backlog ?? null)
@@ -83,28 +81,9 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
 </script>
 
 <template>
-  <UDashboardPanel id="aggregation">
-    <template #header>
-      <UDashboardNavbar title="Aggregation" icon="i-lucide-combine">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
+  <AdminPage id="aggregation" title="Aggregation" icon="i-lucide-combine" :refreshing="refreshing" @refresh="refresh()">
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load aggregation stats"
         class="mb-6"
@@ -255,5 +234,5 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
         </UCard>
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

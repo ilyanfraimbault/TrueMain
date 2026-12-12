@@ -1,4 +1,4 @@
-import type { RuneTreeResponse, RuneTreeStyle } from '~~/shared/types/static-data'
+import type { RuneTreeResponse, RuneTreeStyle } from '#shared/types/static-data'
 import {
   buildPerkMap,
   buildPerkStyleMap,

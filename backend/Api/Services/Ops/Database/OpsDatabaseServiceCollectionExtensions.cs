@@ -9,8 +9,8 @@ public static class OpsDatabaseServiceCollectionExtensions
     public static IServiceCollection AddTrueMainOpsDatabase(this IServiceCollection services)
     {
         services.AddApiOptions<StorageHistoryOptions>();
-        services.AddScoped<ITableStatsQueryService, TableStatsQueryService>();
-        services.AddScoped<IDbStorageHistoryQueryService, DbStorageHistoryQueryService>();
+        services.AddScoped<TableStatsQueryService>();
+        services.AddScoped<DbStorageHistoryQueryService>();
         return services;
     }
 }

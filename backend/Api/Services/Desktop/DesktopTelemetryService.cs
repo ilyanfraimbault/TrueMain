@@ -4,27 +4,18 @@ using TrueMain.Requests.Internal;
 
 namespace TrueMain.Services.Desktop;
 
-public interface IDesktopTelemetryService
-{
-    /// <summary>Folds an app batch into its install's day; the errors that rejected it otherwise.</summary>
-    Task<IReadOnlyDictionary<string, string>> RecordUsageAsync(DesktopTelemetryRequest request, CancellationToken ct);
-
-    /// <summary>Counts one installer download; the errors that rejected it otherwise.</summary>
-    Task<IReadOnlyDictionary<string, string>> RecordDownloadAsync(DesktopDownloadRequest request, CancellationToken ct);
-}
-
 /// <summary>
 /// The write side of the desktop telemetry (#1805). Model validation checks the shape; this
 /// checks what needs the catalog, then hands the store a batch it can write as is.
 /// </summary>
 public sealed class DesktopTelemetryService(IDesktopTelemetryStore store, TimeProvider timeProvider)
-    : IDesktopTelemetryService
 {
     /// <summary>Views of one page, or uses of one feature, in a single batch of a few minutes.</summary>
     internal const int MaxCountPerKey = 500;
 
     private static readonly IReadOnlyDictionary<string, string> NoErrors = new Dictionary<string, string>();
 
+    /// <summary>Folds an app batch into its install's day; the errors that rejected it otherwise.</summary>
     public async Task<IReadOnlyDictionary<string, string>> RecordUsageAsync(
         DesktopTelemetryRequest request,
         CancellationToken ct)
@@ -61,6 +52,7 @@ public sealed class DesktopTelemetryService(IDesktopTelemetryStore store, TimePr
         return NoErrors;
     }
 
+    /// <summary>Counts one installer download; the errors that rejected it otherwise.</summary>
     public async Task<IReadOnlyDictionary<string, string>> RecordDownloadAsync(
         DesktopDownloadRequest request,
         CancellationToken ct)

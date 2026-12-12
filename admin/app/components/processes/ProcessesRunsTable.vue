@@ -5,18 +5,12 @@
 // filters, the fetch and the page number.
 import type { TableColumn } from '@nuxt/ui'
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed, formatNumber } from '~~/shared/utils/format'
-import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
-import { flaggedCounters } from '~~/shared/utils/process-baseline'
-import { humanizeKey } from '~~/shared/utils/process-summary'
 
 defineProps<{
   runs: ProcessRunReadModel[]
   total: number
   pending: boolean
-  /** The page the server actually served (its clamp wins over the model). */
-  serverPage: number
-  serverPageSize: number
+  pageSize: number
   hasActiveFilters: boolean
   /** True when no time window is selected. */
   allTime: boolean
@@ -101,7 +95,7 @@ const tableMeta = {
           v-if="!pending"
           color="neutral"
           variant="subtle"
-          :label="`${formatNumber(total)} ${total === 1 ? 'run' : 'runs'}`"
+          :label="formatCountOf(total, 'run')"
         />
       </div>
     </template>
@@ -122,8 +116,7 @@ const tableMeta = {
       </template>
       <template #status-cell="{ row }">
         <UBadge
-          :color="processStatusColor(row.original.status)"
-          :icon="processStatusIcon(row.original.status)"
+          v-bind="processStatusMeta(row.original.status)"
           :ui="statusBadgeUi(row.original.status)"
           variant="subtle"
           size="sm"
@@ -198,23 +191,5 @@ const tableMeta = {
     </UTable>
   </UCard>
 
-  <!-- Server-side pagination: total/page/pageSize come from the response. -->
-  <div
-    v-if="total > serverPageSize"
-    class="flex items-center justify-between gap-2 mt-4"
-  >
-    <p class="text-xs text-muted tabular-nums">
-      Page {{ serverPage.toLocaleString('en-US') }} of
-      {{ Math.max(1, Math.ceil(total / serverPageSize)).toLocaleString('en-US') }}
-    </p>
-    <UPagination
-      v-model:page="page"
-      :total="total"
-      :items-per-page="serverPageSize"
-      :sibling-count="1"
-      active-color="primary"
-      variant="subtle"
-      :disabled="pending"
-    />
-  </div>
+  <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="mt-4" />
 </template>

@@ -34,7 +34,11 @@ public static class AppVersion
     public static string? Resolve(IConfiguration configuration)
         => FromConfiguration(configuration) ?? ReadInformationalVersion();
 
-    private static string? ReadInformationalVersion()
+    /// <summary>
+    /// The entry assembly's informational version, trimmed of the SDK's source-revision suffix;
+    /// null when it has none.
+    /// </summary>
+    internal static string? ReadInformationalVersion()
     {
         var informational = Assembly.GetEntryAssembly()
             ?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()

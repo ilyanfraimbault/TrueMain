@@ -6,7 +6,7 @@ import type {
 import type { MatchDetail } from '#shared/types/match-detail'
 import { formatPointDelta } from '#shared/utils/deltas'
 import { buildWinProbability } from './win-probability-timeline'
-import { formatDuration } from './relativeTime'
+import { formatDuration } from './durations'
 
 /**
  * How the post-game curve's turning points read (#1911), shared by the desktop

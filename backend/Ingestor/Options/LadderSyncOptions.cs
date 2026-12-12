@@ -1,10 +1,26 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
-public class LadderSyncOptions
+public class LadderSyncOptions : IIngestorOptions
 {
     public const string SectionName = "LadderSync";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(LadderSyncOptions),
+        Title = "Ladder sync",
+        Description =
+            "Keeps stored ranks in step with the live ladder by reading the ladder instead of "
+            + "one account at a time: which tiers are swept, the per-run and per-day request "
+            + "budgets the paginated tiers below Master share, and the cadences that keep the "
+            + "sweep and the apex re-read from running on every iteration."
+    };
 
     /// <summary>
     /// Optional narrowing override of the shared <c>Platforms:Active</c> list, with the same

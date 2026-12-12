@@ -1,7 +1,7 @@
 import type { ProfileReadModel } from '#shared/contract/api'
-import type { TruemainIdentity } from '~~/shared/types/truemain-identity'
-import { truemainNameTag } from '~~/shared/utils/truemain-path'
-import { RIOT_ID_MAX_LENGTH } from '~~/shared/utils/riot-id'
+import type { TruemainIdentity } from '#shared/types/truemain-identity'
+import { truemainNameTag } from '#shared/utils/truemain-path'
+import { RIOT_ID_MAX_LENGTH } from '#shared/utils/riot-id'
 import { readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
 
 /**

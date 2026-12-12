@@ -9,23 +9,20 @@
 // verdict. The histograms and the top-champions chart own their requests
 // (`components/overview/`): they were never part of the manual refresh.
 
-import { HIDDEN_VERDICT_REFRESH_MS } from '~/utils/page-title'
 
-const { data: stats, pending, refreshing, error, refresh } = useOverviewStats()
+const { data: stats, pending, refreshing, error, refresh } = useOps('/stats/overview')
 
 // --- Health verdict strip (#1031) --------------------------------------------
 // One line: the cockpit's rolled-up verdict, linking to /health for the signals
 // behind it. The Overview remains the post-login landing page, so this is where
 // "is anything on fire?" gets answered without a click.
 const {
-  data: fetchedHealth,
+  lastGood: health,
   pending: healthPending,
   error: healthError,
   refresh: refreshHealth,
-} = usePipelineHealth()
-
-// The last good verdict survives a failed refresh (#1427), see HealthVerdictStrip.
-const health = useLastGoodPayload(fetchedHealth, 'pipeline-health')
+} = useOps('/pipeline-health')
+// `lastGood`: the last good verdict survives a failed refresh (#1427), see HealthVerdictStrip.
 // ...and in the tab title and favicon (#2296), so a background Overview tab says it.
 useVerdictTitle(() => health.value?.status)
 
@@ -48,33 +45,17 @@ async function refreshAll() {
 </script>
 
 <template>
-  <UDashboardPanel id="overview">
-    <template #header>
-      <UDashboardNavbar title="Overview" icon="i-lucide-layout-dashboard">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <LiveRefreshIndicator
-            :last-updated-at="lastUpdatedAt"
-            :paused="livePaused"
-            @toggle="toggleLive"
-          />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refreshAll()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="overview" title="Overview" icon="i-lucide-layout-dashboard" :refreshing="refreshing" @refresh="refreshAll()">
+    <template #right>
+      <LiveRefreshIndicator
+        :last-updated-at="lastUpdatedAt"
+        :paused="livePaused"
+        @toggle="toggleLive"
+      />
     </template>
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load overview stats"
       />
@@ -97,5 +78,5 @@ async function refreshAll() {
         <OverviewTopChampions />
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

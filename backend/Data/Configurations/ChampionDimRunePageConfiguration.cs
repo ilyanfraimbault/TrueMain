@@ -20,21 +20,6 @@ public sealed class ChampionDimRunePageConfiguration : IEntityTypeConfiguration<
                 ChampionDimensionCanonicalKeys.RunePageCanonicalCheckName,
                 ChampionDimensionCanonicalKeys.RunePageCanonicalCheck));
 
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.PrimaryStyleId).IsRequired();
-        entity.Property(e => e.PrimaryKeystoneId).IsRequired();
-        entity.Property(e => e.PrimaryPerk1Id).IsRequired();
-        entity.Property(e => e.PrimaryPerk2Id).IsRequired();
-        entity.Property(e => e.PrimaryPerk3Id).IsRequired();
-        entity.Property(e => e.SecondaryStyleId).IsRequired();
-        entity.Property(e => e.SecondaryPerk1Id).IsRequired();
-        entity.Property(e => e.SecondaryPerk2Id).IsRequired();
-        entity.Property(e => e.StatOffense).IsRequired();
-        entity.Property(e => e.StatFlex).IsRequired();
-        entity.Property(e => e.StatDefense).IsRequired();
-
         // Kept non-unique: the canonical UNIQUE index cannot serve an equality lookup on
         // the raw columns, and the resolver reads the dimension by keystone.
         entity.HasIndex(e => e.PrimaryKeystoneId);

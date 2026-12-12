@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MATCHUP_LEADERBOARD_SIZE, rankMatchups } from '~~/shared/utils/matchup-ranking'
+import { MATCHUP_LEADERBOARD_SIZE, rankMatchups } from '#shared/utils/matchup-ranking'
 
 /**
  * The matchup leaderboard's order (#1087), shared by the Matchups panel and the

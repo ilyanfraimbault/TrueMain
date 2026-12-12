@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createDiskCache, type DiskCache } from './disk-cache'
-import { SITE_PAGES, sitePageMatcher } from '~~/shared/utils/site-pages'
+import { SITE_PAGES, sitePageMatcher } from '#shared/utils/site-pages'
 
 /**
  * The rendered HTML of the pages everyone reads, shared by the workers (#2425). A render costs

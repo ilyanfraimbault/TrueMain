@@ -44,7 +44,57 @@ public sealed class MatchSummaryHydrator(
         var matchIds = keys.Select(k => k.MatchId).Distinct().ToList();
         var selfParticipantIds = keys.Select(k => k.ParticipantId).Distinct().ToList();
 
-        var matchRows = await db.Matches
+        var matchRows = await LoadMatchRowsAsync(matchIds, ct);
+        var participants = await LoadParticipantsAsync(matchIds, ct);
+        var accountsById = await LoadAccountNamesAsync(participants, ct);
+        var keystoneByKey = await LoadSelfKeystonesAsync(matchIds, selfParticipantIds, ct);
+        var marksByMatch = await LoadMarksByMatchAsync(matchIds, ct);
+
+        var participantsByMatch = participants
+            .GroupBy(p => p.MatchId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var summaries = new Dictionary<MatchSummaryKey, MatchSummaryReadModel>(keys.Count);
+        foreach (var key in keys)
+        {
+            if (summaries.ContainsKey(key))
+            {
+                continue;
+            }
+
+            if (!matchRows.TryGetValue(key.MatchId, out var match)
+                || !participantsByMatch.TryGetValue(key.MatchId, out var partList))
+            {
+                logger.LogWarning(
+                    "match-summary hydration has no participant rows match_id={MatchId}",
+                    key.MatchId);
+                continue;
+            }
+
+            var self = partList.FirstOrDefault(p => p.ParticipantId == key.ParticipantId);
+            if (self is null)
+            {
+                logger.LogWarning(
+                    "match-summary hydration missing self participant match_id={MatchId} participant_id={ParticipantId}",
+                    key.MatchId, key.ParticipantId);
+                continue;
+            }
+
+            summaries[key] = BuildSummary(
+                match,
+                self,
+                partList,
+                marksByMatch.TryGetValue(match.Id, out var mm) ? mm : PerformanceInputs.NoMarks,
+                keystoneByKey,
+                accountsById);
+        }
+
+        return summaries;
+    }
+
+    private async Task<Dictionary<string, MatchRow>> LoadMatchRowsAsync(List<string> matchIds, CancellationToken ct)
+    {
+        return await db.Matches
             .AsNoTracking()
             .Where(m => matchIds.Contains(m.Id))
             .Select(m => new MatchRow(
@@ -54,11 +104,14 @@ public sealed class MatchSummaryHydrator(
                 m.GameStartTimeUtc,
                 m.GameDurationSeconds))
             .ToDictionaryAsync(m => m.Id, ct);
+    }
 
+    private async Task<List<ParticipantRow>> LoadParticipantsAsync(List<string> matchIds, CancellationToken ct)
+    {
         // All participants across the requested matches — needed for self
         // stats, versus thumbnails, team kills (KP%) and MVP/ACE derivation.
         // One round trip.
-        var participants = await db.MatchParticipants
+        return await db.MatchParticipants
             .AsNoTracking()
             .Where(p => matchIds.Contains(p.MatchId))
             .Select(p => new ParticipantRow(
@@ -90,7 +143,11 @@ public sealed class MatchSummaryHydrator(
                 p.Summoner1Id,
                 p.Summoner2Id))
             .ToListAsync(ct);
+    }
 
+    private async Task<Dictionary<Guid, (string GameName, string? TagLine)>> LoadAccountNamesAsync(
+        List<ParticipantRow> participants, CancellationToken ct)
+    {
         // Riot account name+tag for the participants we can attribute. Only
         // the subset with a non-null RiotAccountId — others stay anonymous.
         var participantAccountIds = participants
@@ -99,14 +156,18 @@ public sealed class MatchSummaryHydrator(
             .Distinct()
             .ToList();
 
-        var accountsById = participantAccountIds.Count == 0
+        return participantAccountIds.Count == 0
             ? new Dictionary<Guid, (string GameName, string? TagLine)>()
             : await db.RiotAccounts
                 .AsNoTracking()
                 .Where(a => participantAccountIds.Contains(a.Id))
                 .Select(a => new { a.Id, a.GameName, a.TagLine })
                 .ToDictionaryAsync(a => a.Id, a => (a.GameName, a.TagLine), ct);
+    }
 
+    private async Task<Dictionary<(string MatchId, int ParticipantId, int StyleId), int>> LoadSelfKeystonesAsync(
+        List<string> matchIds, List<int> selfParticipantIds, CancellationToken ct)
+    {
         // Keystone for the SELF participants only: slot 0 of the primary tree.
         // The (matchId, participantId) filter is a rectangle, not the exact
         // set of pairs: any match in matchIds crossed with any id in
@@ -156,6 +217,12 @@ public sealed class MatchSummaryHydrator(
             .GroupBy(r => (r.MatchId, r.ParticipantId, r.StyleId))
             .ToDictionary(g => g.Key, g => g.OrderBy(r => r.PerkId).First().PerkId);
 
+        return keystoneByKey;
+    }
+
+    private async Task<Dictionary<string, IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>>> LoadMarksByMatchAsync(
+        List<string> matchIds, CancellationToken ct)
+    {
         // Timeline marks and early kill positions for the whole set, one round
         // trip each. They are the timeline half of the performance score's
         // inputs; both tables are indexed on (MatchId, ParticipantId), and the
@@ -190,46 +257,7 @@ public sealed class MatchSummaryHydrator(
                                 row.ParticipantId, row.IntervalMinute, row.Cs, row.TotalGold, row.Xp);
                         }));
 
-        var participantsByMatch = participants
-            .GroupBy(p => p.MatchId)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        var summaries = new Dictionary<MatchSummaryKey, MatchSummaryReadModel>(keys.Count);
-        foreach (var key in keys)
-        {
-            if (summaries.ContainsKey(key))
-            {
-                continue;
-            }
-
-            if (!matchRows.TryGetValue(key.MatchId, out var match)
-                || !participantsByMatch.TryGetValue(key.MatchId, out var partList))
-            {
-                logger.LogWarning(
-                    "match-summary hydration has no participant rows match_id={MatchId}",
-                    key.MatchId);
-                continue;
-            }
-
-            var self = partList.FirstOrDefault(p => p.ParticipantId == key.ParticipantId);
-            if (self is null)
-            {
-                logger.LogWarning(
-                    "match-summary hydration missing self participant match_id={MatchId} participant_id={ParticipantId}",
-                    key.MatchId, key.ParticipantId);
-                continue;
-            }
-
-            summaries[key] = BuildSummary(
-                match,
-                self,
-                partList,
-                marksByMatch.TryGetValue(match.Id, out var mm) ? mm : PerformanceInputs.NoMarks,
-                keystoneByKey,
-                accountsById);
-        }
-
-        return summaries;
+        return marksByMatch;
     }
 
     private static MatchSummaryReadModel BuildSummary(
@@ -250,7 +278,7 @@ public sealed class MatchSummaryHydrator(
         // Grade all ten participants with the real scorer, then rank the
         // match. MVP / ACE and the placement are read off that ranking — the
         // row and the detail panel therefore always tell the same story.
-        var placements = MatchPerformanceRanker.Rank(ScoreMatch(
+        var placements = MatchScoring.Rank(BuildMatchInputs(
             partList, match.GameDurationSeconds, matchMarks));
 
         var selfPlacement = placements[self.ParticipantId];
@@ -326,13 +354,13 @@ public sealed class MatchSummaryHydrator(
     }
 
     /// <summary>
-    /// Grades every participant of one match through the shared input builder,
-    /// so this feed and the detail page score the same game identically.
+    /// The scoring inputs of every participant of one match, through the shared input
+    /// builder, so this feed and the detail page score the same game identically.
     /// </summary>
     /// <param name="partList">All participants of the match.</param>
     /// <param name="durationSeconds">Game length in seconds; 0 disables the per-minute components.</param>
     /// <param name="marks">Timeline marks of the match, keyed by (participant, minute).</param>
-    private static IEnumerable<MatchPerformanceEntry> ScoreMatch(
+    private static IReadOnlyList<(ScoredParticipant Participant, PerformanceScoreInput Input)> BuildMatchInputs(
         List<ParticipantRow> partList,
         int durationSeconds,
         IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark> marks)
@@ -352,17 +380,7 @@ public sealed class MatchSummaryHydrator(
                 p.VisionScore))
             .ToList();
 
-        return PerformanceInputs
-            .BuildMatchInputs(scored, durationSeconds, marks)
-            .Select(built => new MatchPerformanceEntry
-            {
-                ParticipantId = built.Participant.ParticipantId,
-                Win = built.Participant.Win,
-                Score = PerformanceScore.Compute(built.Input),
-                Kills = built.Participant.Kills,
-                Deaths = built.Participant.Deaths,
-                Assists = built.Participant.Assists,
-            });
+        return PerformanceInputs.BuildMatchInputs(scored, durationSeconds, marks);
     }
 
     private sealed record MatchRow(

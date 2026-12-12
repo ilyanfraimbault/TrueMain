@@ -11,6 +11,9 @@ namespace Data.Logging.Mongo;
 /// </summary>
 internal static class MongoIndexes
 {
+    /// <summary>The server's <c>DuplicateKey</c> error: a write a unique index refused.</summary>
+    public const int DuplicateKeyCode = 11000;
+
     private const string TtlIndexName = "ttl_timestamp";
 
     /// <summary>

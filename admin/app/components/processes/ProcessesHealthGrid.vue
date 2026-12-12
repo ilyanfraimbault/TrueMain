@@ -3,8 +3,6 @@
 // status, last run, last success and failures in the window. Split out of
 // `pages/processes.vue` (#1436); the page owns the (live-refreshed) fetch.
 import type { DetectorStatus, ProcessRunRollupReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
-import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
 
 defineProps<{
   rollup: ProcessRunRollupReadModel[]
@@ -69,8 +67,7 @@ function failureRateLabel(proc: ProcessRunRollupReadModel): string {
             {{ proc.processName }}
           </p>
           <UBadge
-            :color="processStatusColor(proc.lastStatus)"
-            :icon="processStatusIcon(proc.lastStatus)"
+            v-bind="processStatusMeta(proc.lastStatus)"
             :ui="statusBadgeUi(proc.lastStatus)"
             variant="subtle"
             size="sm"

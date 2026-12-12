@@ -10,17 +10,10 @@ public sealed class ChampionOpponentBaselineStatConfiguration : IEntityTypeConfi
     {
         entity.ToTable("champion_opponent_baseline_stats");
 
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.ChampionId).IsRequired();
-        entity.Property(e => e.TeamPosition).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.Side).IsRequired().HasMaxLength(8);
-        entity.Property(e => e.Patch).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.EloBracket).IsRequired().HasMaxLength(20);
-        entity.Property(e => e.Games).IsRequired();
-        entity.Property(e => e.Wins).IsRequired();
-        entity.Property(e => e.AggregatedAtUtc).IsRequired();
+        entity.Property(e => e.TeamPosition).IsLane();
+        entity.Property(e => e.Side).HasMaxLength(8);
+        entity.Property(e => e.Patch).IsPatch();
+        entity.Property(e => e.EloBracket).IsEloBracket();
 
         entity.HasIndex(e => new { e.ChampionId, e.TeamPosition, e.Side, e.Patch, e.EloBracket })
             .IsUnique()

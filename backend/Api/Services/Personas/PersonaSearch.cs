@@ -2,6 +2,7 @@ using Data;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Personas;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.Services.Sql;
 using TrueMain.Services.Truemains.Leaderboard;
 
 namespace TrueMain.Services.Personas;
@@ -33,7 +34,7 @@ internal static class PersonaSearch
         // rank that orders them lives on their accounts, read in a second keyed query.
         var matches = await db.Personas
             .AsNoTracking()
-            .Where(p => EF.Functions.ILike(p.DisplayName, pattern, "\\") || EF.Functions.ILike(p.Slug, pattern, "\\"))
+            .Where(p => EF.Functions.ILike(p.DisplayName, pattern, LikeEscaping.EscapeChar) || EF.Functions.ILike(p.Slug, pattern, LikeEscaping.EscapeChar))
             // Their page lists tracked accounts only, so a person with none has no page to open.
             .Where(p => p.Accounts.Any(a => a.RiotAccountId != null))
             .OrderBy(p => p.Slug)

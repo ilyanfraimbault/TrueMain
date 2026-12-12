@@ -6,7 +6,7 @@ import type {
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 
 // One player's recent games on ONE champion, as rendered under the build on
 // the player-scoped champion page. The page owns the fetch, since the banner's
