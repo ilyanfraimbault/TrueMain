@@ -3,9 +3,6 @@
 // the target as a link to where it lives, and the context as chips. Shared by the
 // Audit page and the known-player History, which hides the target (it is the player).
 import type { AuditEventReadModel } from '#site-shared/contract/api'
-import { computed } from 'vue'
-import { auditChips, auditTarget } from '~~/shared/utils/audit'
-import { formatDateTime, formatTimeAgo } from '~~/shared/utils/format'
 
 const props = withDefaults(defineProps<{
   events: AuditEventReadModel[]

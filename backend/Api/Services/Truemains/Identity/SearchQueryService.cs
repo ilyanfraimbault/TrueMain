@@ -2,26 +2,14 @@ using Data;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Truemains;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Sql;
 using TrueMain.Services.Truemains.Leaderboard;
 
 namespace TrueMain.Services.Truemains.Identity;
 
-public interface ISearchQueryService
-{
-    /// <summary>
-    /// Looks up truemains by Riot id. The query is matched case-insensitively
-    /// against <c>GameName</c> as a substring (trigram index), optionally
-    /// narrowed by a tag line when the caller passes <c>Name#TAG</c>. Results
-    /// are capped at <paramref name="limit"/> and ordered so an exact name
-    /// match, then the highest-ranked accounts, surface first. Returns an empty
-    /// list when the query is too short to search or nothing matches.
-    /// </summary>
-    Task<SearchResponse> SearchAsync(string? query, int limit, CancellationToken ct);
-}
-
 public sealed class SearchQueryService(
     TrueMainDbContext db,
-    ILogger<SearchQueryService> logger) : ISearchQueryService
+    ILogger<SearchQueryService> logger)
 {
     private const int DefaultLimit = 10;
     private const int MaxLimit = 25;
@@ -43,7 +31,7 @@ public sealed class SearchQueryService(
     // Upper bound on the query length: the same cap NameTagParser applies to a
     // typed Riot ID, because the longest meaningful query here IS a full
     // "Name#TAG" — the DB caps GameName at 32 and TagLine at 8 — so anything
-    // longer is junk or abuse; reject it before it reaches EscapeLike / ILIKE.
+    // longer is junk or abuse; reject it before it reaches LikeEscaping / ILIKE.
     // Referenced rather than re-declared so the two can never drift apart.
     private const int MaxQueryLength = NameTagParser.MaxRiotIdLength;
 
@@ -51,7 +39,15 @@ public sealed class SearchQueryService(
     // than rebuilding the array on every search.
     private static readonly string[] ExposedPlatforms = RegionFilterParser.AllExposedPlatforms().ToArray();
 
-    public async Task<SearchResponse> SearchAsync(string? query, int limit, CancellationToken ct)
+    /// <summary>
+    /// Looks up truemains by Riot id. The query is matched case-insensitively
+    /// against <c>GameName</c> as a substring (trigram index), optionally
+    /// narrowed by a tag line when the caller passes <c>Name#TAG</c>. Results
+    /// are capped at <paramref name="limit"/> and ordered so an exact name
+    /// match, then the highest-ranked accounts, surface first. Returns an empty
+    /// list when the query is too short to search or nothing matches.
+    /// </summary>
+    public async Task<SearchResponse> SearchAsync(string? query, int? limit, CancellationToken ct)
     {
         var parsed = ParseQuery(query);
         if (parsed is null)
@@ -66,7 +62,7 @@ public sealed class SearchQueryService(
         }
 
         var (name, tag) = parsed.Value;
-        var clampedLimit = limit <= 0 ? DefaultLimit : Math.Min(limit, MaxLimit);
+        var clampedLimit = limit is > 0 ? Math.Min(limit.Value, MaxLimit) : DefaultLimit;
 
         // Mirror the leaderboard population: only ranked main accounts on the
         // exposed regions are "truemains", so search is a faster path into the
@@ -80,14 +76,14 @@ public sealed class SearchQueryService(
         // match. The escape character is passed explicitly to ILike below:
         // EF's 2-arg form emits ESCAPE '' (escaping disabled), which would make
         // our '\' a literal and break the match, so we use the 3-arg overload.
-        var pattern = $"%{EscapeLike(name)}%";
+        var pattern = $"%{LikeEscaping.Escape(name)}%";
         var nameLower = name.ToLowerInvariant();
 
         var accounts = db.RiotAccounts
             .AsNoTracking()
             .Where(a => a.Score != null
                         && platforms.Contains(a.PlatformId)
-                        && EF.Functions.ILike(a.GameName, pattern, "\\")
+                        && EF.Functions.ILike(a.GameName, pattern, LikeEscaping.EscapeChar)
                         && db.MainChampionStats.Any(m =>
                             m.PlatformId == a.PlatformId && m.Puuid == a.Puuid && m.IsMain && m.IsActive));
 
@@ -231,12 +227,6 @@ public sealed class SearchQueryService(
         return name.Length < MinQueryLength ? null : (name, tag);
     }
 
-    // Escape the LIKE/ILIKE metacharacters so user input is matched literally;
-    // '\' first so the escapes we add aren't themselves escaped.
-    private static string EscapeLike(string input) => input
-        .Replace("\\", "\\\\")
-        .Replace("%", "\\%")
-        .Replace("_", "\\_");
 
     private async Task<Dictionary<string, List<int>>> FetchTopChampionIdsAsync(string[] puuids, CancellationToken ct)
     {

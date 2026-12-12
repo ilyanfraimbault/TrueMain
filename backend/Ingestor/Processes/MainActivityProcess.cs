@@ -52,7 +52,6 @@ public sealed class MainActivityProcess(
         var accounts = await LoadAccountsDueForCheckAsync(options, nowUtc, ct);
         if (accounts.Count == 0)
         {
-            logger.LogInformation("No mains due for an activity check.");
             return new NoWorkSummary("No mains due for an activity check.", 0);
         }
 

@@ -13,7 +13,18 @@ const ratchet = [
 
 const demoted = rule => rule.startsWith('vuejs-accessibility/') || ratchet.includes(rule)
 
-export default withNuxt({ ignores: ['shared/contract/api.ts'] }, ...vueA11y.configs['flat/recommended']).onResolved((configs) => {
+// One alias for the site's `shared/` directory: `#shared/…` resolves the same from
+// the app, the layers, the server and the tests, where `~~/shared/…` names the
+// consuming app's root inside a layer.
+const sharedAlias = {
+  rules: {
+    'no-restricted-imports': ['error', {
+      patterns: [{ group: ['~~/shared/*', '~~/shared'], message: 'Import the site\'s shared/ directory through `#shared/…`.' }],
+    }],
+  },
+}
+
+export default withNuxt({ ignores: ['shared/contract/api.ts'] }, ...vueA11y.configs['flat/recommended'], sharedAlias).onResolved((configs) => {
   for (const { rules } of configs) {
     for (const [rule, entry] of Object.entries(rules ?? {})) {
       const [severity, ...options] = [entry].flat()

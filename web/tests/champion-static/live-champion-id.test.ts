@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALTERNATE_MODE_CHAMPION_ID_FLOOR, isLiveChampionId } from '~~/shared/utils/ddragon'
+import { ALTERNATE_MODE_CHAMPION_ID_FLOOR, isLiveChampionId } from '#shared/utils/ddragon'
 
 describe('isLiveChampionId', () => {
   it('keeps the real Riot champion id range', () => {

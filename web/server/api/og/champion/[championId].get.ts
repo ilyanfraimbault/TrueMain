@@ -1,7 +1,7 @@
 import type { ChampionSummaryReadModel } from '#shared/contract/api'
-import type { ChampionOgCard } from '~~/shared/types/og-card'
-import type { ChampionStaticData } from '~~/shared/types/static-data'
-import { selectChampionSummaryRow } from '~~/shared/utils/og-card'
+import type { ChampionOgCard } from '#shared/types/og-card'
+import type { ChampionStaticData } from '#shared/types/static-data'
+import { selectChampionSummaryRow } from '#shared/utils/og-card'
 import { readChampionId, readChampionSliceQuery, type ChampionSliceQuery } from '~~/server/utils/champion-slice-query'
 import { defineCachedRead, readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
 

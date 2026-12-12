@@ -29,6 +29,7 @@ public sealed class TimelineIngestionServiceFailureIsolationTests
         var session = BuildSession();
         var service = new TimelineIngestionService(
             new TruncatingRiotMatchClient(matchIds),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var plan = await service.PrepareAsync(
@@ -57,6 +58,7 @@ public sealed class TimelineIngestionServiceFailureIsolationTests
         var session = BuildSession();
         var service = new TimelineIngestionService(
             new TruncatingRiotMatchClient(matchIds),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var ingest = async () => await service.PrepareAsync(
@@ -84,6 +86,7 @@ public sealed class TimelineIngestionServiceFailureIsolationTests
         var session = BuildSession();
         var service = new TimelineIngestionService(
             new TruncatingRiotMatchClient(truncated),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var ingest = async () => await service.PrepareAsync(

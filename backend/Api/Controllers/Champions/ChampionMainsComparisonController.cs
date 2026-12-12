@@ -13,7 +13,7 @@ namespace TrueMain.Controllers.Champions;
 /// reason code).
 /// </summary>
 public sealed class ChampionMainsComparisonController(
-    IChampionMainsComparisonQueryService mainsComparisonQueryService) : ChampionsControllerBase
+    ChampionMainsComparisonQueryService mainsComparisonQueryService) : ChampionsControllerBase
 {
     /// <summary>
     /// Head-to-head between a Riot account and this champion's mains (issue

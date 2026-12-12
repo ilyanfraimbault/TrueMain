@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Core.Lol.Map;
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.Services.Champions.Composition;
@@ -96,7 +97,7 @@ internal static class CompositionBuildRequestMapper
                 return false;
             }
 
-            var position = PositionParameter.Normalize(slot.Position);
+            var position = LanePositions.Normalize(slot.Position);
             if (position is null)
             {
                 problem = controller.ValidationProblem(

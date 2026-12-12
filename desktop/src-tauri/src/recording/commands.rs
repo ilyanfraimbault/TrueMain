@@ -9,17 +9,13 @@ use game_recording::{RecordingSettings, StoredClip, StoredRecording};
 use shell_state::keys::Chord;
 use tauri::{AppHandle, State};
 
-use crate::contract::Loose;
+use crate::contract::{CommandError, Loose};
 use crate::overlay::{SharedOverlay, TriggerCheck};
 use crate::telemetry::{self, Feature};
 
 use super::cut::cut_clip;
 use super::views::{ClipView, GameView, LibraryView, SettingsView, WinProbabilityView};
 use super::{emit_library, emit_status, RecordingStatusView, SharedRecorder};
-
-fn text(error: impl std::fmt::Display) -> String {
-    error.to_string()
-}
 
 fn settings_view(recorder: &SharedRecorder, overlay: &SharedOverlay) -> SettingsView {
     let settings = recorder.settings();
@@ -47,9 +43,9 @@ fn mark_key_refusal(chord: &Chord, overlay: &SharedOverlay) -> Option<String> {
 pub fn recording_check_mark_key(
     overlay: State<'_, SharedOverlay>,
     chord: Loose<Chord>,
-) -> Result<TriggerCheck, String> {
-    let chord: Chord = serde_json::from_value(chord.into_value())
-        .map_err(|_| "a key this app does not know".to_string())?;
+) -> Result<TriggerCheck, CommandError> {
+    let chord: Chord =
+        serde_json::from_value(chord.into_value()).map_err(|_| "a key this app does not know")?;
     Ok(TriggerCheck {
         refusal: mark_key_refusal(&chord, &overlay),
         chord: Some(overlay.chord_view(&chord)),
@@ -66,23 +62,22 @@ pub fn set_recording_settings(
     recorder: State<'_, SharedRecorder>,
     overlay: State<'_, SharedOverlay>,
     settings: Loose<RecordingSettings>,
-) -> Result<SettingsView, String> {
+) -> Result<SettingsView, CommandError> {
     let settings = RecordingSettings::from_json(&settings.json());
     if let Some(reason) = settings
         .mark_key
         .and_then(|chord| mark_key_refusal(&chord, &overlay))
     {
-        return Err(reason);
+        return Err(reason.into());
     }
-    recorder.replace_settings(settings).map_err(text)?;
+    recorder.replace_settings(settings)?;
     let protect = recorder
         .activity()
         .folder()
         .map(|id| recorder.folder().join(id));
     let pruned = recorder
         .store()
-        .prune(recorder.games_budget(), protect.as_deref())
-        .map_err(text)?;
+        .prune(recorder.games_budget(), protect.as_deref())?;
     if !pruned.is_empty() {
         tracing::info!(
             count = pruned.len(),
@@ -97,11 +92,9 @@ pub fn set_recording_settings(
 #[specta::specta]
 pub async fn recording_status(
     recorder: State<'_, SharedRecorder>,
-) -> Result<RecordingStatusView, String> {
+) -> Result<RecordingStatusView, CommandError> {
     let recorder = recorder.inner().clone();
-    tokio::task::spawn_blocking(move || recorder.status())
-        .await
-        .map_err(text)
+    Ok(tokio::task::spawn_blocking(move || recorder.status()).await?)
 }
 
 #[tauri::command]
@@ -109,52 +102,53 @@ pub async fn recording_status(
 pub async fn request_capture_permission(
     app: AppHandle,
     recorder: State<'_, SharedRecorder>,
-) -> Result<RecordingStatusView, String> {
+) -> Result<RecordingStatusView, CommandError> {
     let recorder = recorder.inner().clone();
     let status = tokio::task::spawn_blocking(move || {
         recorder.request_permission()?;
         Ok::<_, String>((recorder.status(), recorder))
     })
-    .await
-    .map_err(text)??;
+    .await??;
     emit_status(&app, &status.1);
     Ok(status.0)
 }
 
-fn recordings(recorder: &SharedRecorder) -> Result<Vec<StoredRecording>, String> {
-    recorder.store().list().map_err(text)
+fn recordings(recorder: &SharedRecorder) -> Result<Vec<StoredRecording>, CommandError> {
+    Ok(recorder.store().list()?)
 }
 
-fn library(recorder: &SharedRecorder) -> Result<LibraryView, String> {
-    LibraryView::new(
+fn library(recorder: &SharedRecorder) -> Result<LibraryView, CommandError> {
+    Ok(LibraryView::new(
         &recordings(recorder)?,
         &recorder.clips(),
         &recorder.activity(),
         recorder.settings().budget_bytes,
         recorder.folder(),
-    )
-    .map_err(text)
+    )?)
 }
 
 #[tauri::command]
 #[specta::specta]
-pub async fn recording_library(recorder: State<'_, SharedRecorder>) -> Result<LibraryView, String> {
+pub async fn recording_library(
+    recorder: State<'_, SharedRecorder>,
+) -> Result<LibraryView, CommandError> {
     let recorder = recorder.inner().clone();
-    tokio::task::spawn_blocking(move || library(&recorder))
-        .await
-        .map_err(text)?
+    tokio::task::spawn_blocking(move || library(&recorder)).await?
 }
 
-fn find(recorder: &SharedRecorder, id: &str) -> Result<StoredRecording, String> {
+fn find(recorder: &SharedRecorder, id: &str) -> Result<StoredRecording, CommandError> {
     recordings(recorder)?
         .into_iter()
         .find(|recording| recording.dir.id() == id)
-        .ok_or_else(|| "this recording is no longer on disk".to_string())
+        .ok_or_else(|| "this recording is no longer on disk".into())
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn recording_get(recorder: State<'_, SharedRecorder>, id: String) -> Result<GameView, String> {
+pub fn recording_get(
+    recorder: State<'_, SharedRecorder>,
+    id: String,
+) -> Result<GameView, CommandError> {
     let recording = find(&recorder, &id)?;
     Ok(GameView::new(&recording, &recorder.activity()))
 }
@@ -166,7 +160,7 @@ pub fn recording_get(recorder: State<'_, SharedRecorder>, id: String) -> Result<
 pub fn recording_win_probability(
     recorder: State<'_, SharedRecorder>,
     id: String,
-) -> Result<Option<WinProbabilityView>, String> {
+) -> Result<Option<WinProbabilityView>, CommandError> {
     let recording = find(&recorder, &id)?;
     Ok(WinProbabilityView::new(&recording))
 }
@@ -179,12 +173,12 @@ pub fn recording_set_kept(
     recorder: State<'_, SharedRecorder>,
     id: String,
     kept: bool,
-) -> Result<GameView, String> {
+) -> Result<GameView, CommandError> {
     let recording = find(&recorder, &id)?;
-    let mut meta = recording.dir.read_meta().map_err(text)?;
+    let mut meta = recording.dir.read_meta()?;
     let newly_kept = kept && !meta.pinned;
     meta.pinned = kept;
-    recording.dir.write_meta(&meta).map_err(text)?;
+    recording.dir.write_meta(&meta)?;
     if newly_kept {
         telemetry::feature(&app, Feature::GameKept);
     }
@@ -200,23 +194,23 @@ pub fn recording_delete(
     app: AppHandle,
     recorder: State<'_, SharedRecorder>,
     id: String,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     if recorder.activity().records(&id) {
         return Err("this game is still being recorded".into());
     }
     let recording = find(&recorder, &id)?;
-    recording.dir.delete().map_err(text)?;
+    recording.dir.delete()?;
     telemetry::feature(&app, Feature::RecordingDeleted);
     emit_library(&app);
     Ok(())
 }
 
-pub(super) fn find_clip(recorder: &SharedRecorder, id: &str) -> Result<StoredClip, String> {
+pub(super) fn find_clip(recorder: &SharedRecorder, id: &str) -> Result<StoredClip, CommandError> {
     let dir = recorder
         .clips()
         .get(id)
-        .ok_or_else(|| "this clip is no longer on disk".to_string())?;
-    let meta = dir.read_meta().map_err(text)?;
+        .ok_or("this clip is no longer on disk")?;
+    let meta = dir.read_meta()?;
     let size_bytes = dir.size_bytes();
     Ok(StoredClip {
         dir,
@@ -225,7 +219,7 @@ pub(super) fn find_clip(recorder: &SharedRecorder, id: &str) -> Result<StoredCli
     })
 }
 
-pub(super) fn clip_view(recorder: &SharedRecorder, id: &str) -> Result<ClipView, String> {
+pub(super) fn clip_view(recorder: &SharedRecorder, id: &str) -> Result<ClipView, CommandError> {
     Ok(ClipView::new(
         &find_clip(recorder, id)?,
         &recordings(recorder)?,
@@ -247,7 +241,7 @@ pub async fn clip_save(
     end_ms: u64,
     title: String,
     replaces: Option<String>,
-) -> Result<ClipView, String> {
+) -> Result<ClipView, CommandError> {
     let recorder = recorder.inner().clone();
     let helper = recorder
         .helper()
@@ -263,7 +257,7 @@ pub async fn clip_save(
             .as_ref()
             .is_some_and(|old| old.meta.youtube_url.is_some())
         {
-            return Err("a clip published on YouTube keeps its range".to_string());
+            return Err("a clip published on YouTube keeps its range".into());
         }
         let id = cut_clip(
             &recorder,
@@ -278,7 +272,7 @@ pub async fn clip_save(
                 let clip = find_clip(&recorder, &id)?;
                 let mut meta = clip.meta;
                 meta.favorite = true;
-                clip.dir.write_meta(&meta).map_err(text)?;
+                clip.dir.write_meta(&meta)?;
             }
             if let Err(error) = old.dir.delete() {
                 tracing::warn!(%error, "the adjusted clip's previous cut stays");
@@ -286,8 +280,7 @@ pub async fn clip_save(
         }
         clip_view(&recorder, &id)
     })
-    .await
-    .map_err(text)??;
+    .await??;
     telemetry::feature(&app, Feature::ClipSaved);
     emit_library(&app);
     Ok(view)
@@ -301,7 +294,7 @@ pub fn clip_update(
     id: String,
     title: Option<String>,
     favorite: Option<bool>,
-) -> Result<ClipView, String> {
+) -> Result<ClipView, CommandError> {
     let clip = find_clip(&recorder, &id)?;
     let mut meta = clip.meta;
     if let Some(title) = title {
@@ -310,7 +303,7 @@ pub fn clip_update(
     if let Some(favorite) = favorite {
         meta.favorite = favorite;
     }
-    clip.dir.write_meta(&meta).map_err(text)?;
+    clip.dir.write_meta(&meta)?;
     emit_library(&app);
     clip_view(&recorder, &id)
 }
@@ -321,8 +314,8 @@ pub fn clip_delete(
     app: AppHandle,
     recorder: State<'_, SharedRecorder>,
     id: String,
-) -> Result<(), String> {
-    find_clip(&recorder, &id)?.dir.delete().map_err(text)?;
+) -> Result<(), CommandError> {
+    find_clip(&recorder, &id)?.dir.delete()?;
     emit_library(&app);
     Ok(())
 }
@@ -333,17 +326,17 @@ pub fn clip_delete(
 pub fn reveal_recording_file(
     recorder: State<'_, SharedRecorder>,
     path: PathBuf,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     // The folder exists once a game was recorded; before that, showing it
     // creates it rather than failing.
     let folder = recorder.folder();
-    std::fs::create_dir_all(&folder).map_err(text)?;
-    let folder = folder.canonicalize().map_err(text)?;
-    let path = path.canonicalize().map_err(text)?;
+    std::fs::create_dir_all(&folder)?;
+    let folder = folder.canonicalize()?;
+    let path = path.canonicalize()?;
     if !path.starts_with(&folder) {
         return Err("only the recordings folder can be shown".into());
     }
-    reveal(&path).map_err(text)
+    Ok(reveal(&path)?)
 }
 
 #[cfg(target_os = "macos")]

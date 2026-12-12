@@ -1,9 +1,9 @@
-import type { TruemainOgCard } from '~~/shared/types/og-card'
+import type { TruemainOgCard } from '#shared/types/og-card'
 import type { ProfileReadModel } from '#shared/contract/api'
-import type { ChampionStaticData } from '~~/shared/types/static-data'
-import { selectSignatureMain } from '~~/shared/utils/og-card'
-import { riotIdLabel } from '~~/shared/utils/truemain-path'
-import { RIOT_ID_MAX_LENGTH } from '~~/shared/utils/riot-id'
+import type { ChampionStaticData } from '#shared/types/static-data'
+import { selectSignatureMain } from '#shared/utils/og-card'
+import { riotIdLabel } from '#shared/utils/truemain-path'
+import { RIOT_ID_MAX_LENGTH } from '#shared/utils/riot-id'
 import { defineCachedRead, readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
 
 /**

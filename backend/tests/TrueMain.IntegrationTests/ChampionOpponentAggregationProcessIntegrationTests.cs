@@ -161,7 +161,6 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
 
     private ChampionOpponentAggregationProcess CreateProcess()
         => new(
-            NullLogger<ChampionOpponentAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new OpponentAggregationOptions()),
             new TestDbContextFactory(_fixture),

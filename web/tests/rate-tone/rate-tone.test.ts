@@ -5,7 +5,6 @@ import {
   banRateTone,
   PICK_RATE_HIGH,
   PICK_RATE_NOTABLE,
-  pickRateBand,
   pickRateTone,
   VARIATION_SHARE_DOMINANT,
   VARIATION_SHARE_LEADING,
@@ -91,16 +90,6 @@ describe('winRateBand', () => {
     expect(winRateBand(0.5)).toBe('mid')
     expect(winRateBand(null)).toBe('default')
     expect(winRateBand(undefined)).toBe('default')
-  })
-})
-
-describe('pickRateBand', () => {
-  it('is one-sided: presence or nothing, never bad', () => {
-    expect(pickRateBand(PICK_RATE_HIGH)).toBe('good')
-    expect(pickRateBand(PICK_RATE_NOTABLE)).toBe('good')
-    expect(pickRateBand(PICK_RATE_NOTABLE - 0.001)).toBe('default')
-    expect(pickRateBand(0)).toBe('default')
-    expect(pickRateBand(null)).toBe('default')
   })
 })
 

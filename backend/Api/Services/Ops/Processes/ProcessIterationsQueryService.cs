@@ -5,31 +5,9 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Processes;
 
-public interface IProcessIterationsQueryService
-{
-    /// <summary>
-    /// Returns a page of pipeline iterations (newest first), each carrying its
-    /// ordered process runs. Only iteration-stamped runs are grouped; un-grouped
-    /// historical rows are excluded. When <paramref name="finishedOnly"/> is true,
-    /// the in-flight iteration (one with a genuinely Running run) is excluded from
-    /// both the page and the total, so a "completed history" list paginates
-    /// correctly. <paramref name="lane"/> (<c>fetch</c> or <c>aggregate</c>, case-insensitive)
-    /// keeps only the passes that ran that lane; anything else applies no lane filter.
-    /// </summary>
-    Task<ProcessIterationsReadModel> GetAsync(int? page, int? pageSize, bool finishedOnly, string? lane, CancellationToken ct);
-
-    /// <summary>
-    /// The newest pass of each pipeline lane, newest first, each listed once: a <c>Full</c> pass
-    /// that is the newest of both lanes appears a single time. A lane that never ran adds nothing.
-    /// </summary>
-    Task<IReadOnlyList<ProcessIterationReadModel>> GetLatestPerLaneAsync(CancellationToken ct);
-}
-
-public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProcessRunBaselineService baselines)
-    : IProcessIterationsQueryService
+public sealed class ProcessIterationsQueryService(IProcessRunStore store, ProcessRunBaselineService baselines, TimeProvider clock)
 {
     private const int DefaultPageSize = 10;
-    private const int MinPageSize = 1;
     private const int MaxPageSize = 50;
 
     // The Job:Mode values a lane's passes are recorded under (#1362); a single-process pass belongs
@@ -37,12 +15,16 @@ public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProce
     private static readonly string[] FetchLaneModes = ModeNames(PipelineLane.Fetch);
     private static readonly string[] AggregateLaneModes = ModeNames(PipelineLane.Aggregate);
 
+    /// <summary>
+    /// The newest pass of each pipeline lane, newest first, each listed once: a <c>Full</c> pass
+    /// that is the newest of both lanes appears a single time. A lane that never ran adds nothing.
+    /// </summary>
     public async Task<IReadOnlyList<ProcessIterationReadModel>> GetLatestPerLaneAsync(CancellationToken ct)
     {
         var latest = new List<ProcessIterationReadModel>();
         foreach (var lane in PipelineCatalog.Lanes)
         {
-            var page = await GetAsync(page: 1, pageSize: 1, finishedOnly: false, lane.Id, ct);
+            var page = await GetAsync(new PageRequest(Page: 1, PageSize: 1), finishedOnly: false, lane.Id, ct);
             latest.AddRange(page.Iterations);
         }
 
@@ -54,16 +36,24 @@ public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProce
         ];
     }
 
+    /// <summary>
+    /// Returns a page of pipeline iterations (newest first), each carrying its
+    /// ordered process runs. Only iteration-stamped runs are grouped; un-grouped
+    /// historical rows are excluded. When <paramref name="finishedOnly"/> is true,
+    /// the in-flight iteration (one with a genuinely Running run) is excluded from
+    /// both the page and the total, so a "completed history" list paginates
+    /// correctly. <paramref name="lane"/> (<c>fetch</c> or <c>aggregate</c>, case-insensitive)
+    /// keeps only the passes that ran that lane; anything else applies no lane filter.
+    /// </summary>
     public async Task<ProcessIterationsReadModel> GetAsync(
-        int? page, int? pageSize, bool finishedOnly, string? lane, CancellationToken ct)
+        PageRequest paging, bool finishedOnly, string? lane, CancellationToken ct)
     {
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, MinPageSize, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
         // Capture "now" once, up front, so the finishedOnly store filter and the
         // in-memory effective-status mapping below judge staleness against the exact
         // same instant — capturing it twice could disagree by the query's duration.
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var freshCutoff = now - ProcessRunStaleness.Threshold;
 
         // One header per iteration, newest-first by the pass start, paged inside
@@ -72,7 +62,7 @@ public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProce
         // still-fresh heartbeat — the same staleness rule the read mapping uses)
         // from BOTH the page and the total.
         var headerPage = await store.QueryIterationsAsync(
-            effectivePage, effectivePageSize, finishedOnly, JobModesForLane(lane), freshCutoff, ct);
+            effective.Page, effective.PageSize, finishedOnly, JobModesForLane(lane), freshCutoff, ct);
 
         if (headerPage.Headers.Count == 0)
         {
@@ -80,8 +70,8 @@ public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProce
             {
                 Iterations = [],
                 Total = headerPage.Total,
-                Page = effectivePage,
-                PageSize = effectivePageSize
+                Page = effective.Page,
+                PageSize = effective.PageSize
             };
         }
 
@@ -130,8 +120,8 @@ public sealed class ProcessIterationsQueryService(IProcessRunStore store, IProce
         {
             Iterations = iterations,
             Total = headerPage.Total,
-            Page = effectivePage,
-            PageSize = effectivePageSize
+            Page = effective.Page,
+            PageSize = effective.PageSize
         };
     }
 

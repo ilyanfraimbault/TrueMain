@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
@@ -9,9 +10,24 @@ namespace Ingestor.Options;
 /// main?", where the answer used to require pulling a full match-v5 page that came
 /// back empty.
 /// </summary>
-public class MainActivityOptions
+public class MainActivityOptions : IIngestorOptions
 {
     public const string SectionName = "MainActivity";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(MainActivityOptions),
+        Title = "Main activity",
+        Description =
+            "Retires mains whose player stopped playing, from one champion-mastery call per "
+            + "account: the batch checked per run, the inactivity threshold, how long one "
+            + "account is left alone between checks, and the cadence that bounds the process's "
+            + "share of the fetch lane."
+    };
 
     /// <summary>Accounts checked per run. Each one costs exactly one Riot call.</summary>
     [Range(1, int.MaxValue)]

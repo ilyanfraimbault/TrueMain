@@ -5,7 +5,7 @@ import type {
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 import type { PositionFilter } from '#shared/utils/positions'
 
 // The player-scoped champion page's build, resilient by design: with no

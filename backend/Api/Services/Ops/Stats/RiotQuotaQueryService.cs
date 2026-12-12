@@ -7,16 +7,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Stats;
 
-public interface IRiotQuotaQueryService
-{
-    /// <summary>
-    /// Per-host quota utilisation and per-lane duty cycle over the relative
-    /// <paramref name="window"/> (<c>1h</c> / <c>24h</c> / <c>7d</c> / <c>30d</c>;
-    /// anything else is 24h, like <c>/ops/riot-usage</c>).
-    /// </summary>
-    Task<RiotQuotaReadModel> GetAsync(string? window, CancellationToken ct);
-}
-
 /// <summary>
 /// The arithmetic behind the admin quota view (#1458): measured per-host volume from the
 /// rollups divided by the limit each host advertised, and the union of recorded process
@@ -26,7 +16,8 @@ public interface IRiotQuotaQueryService
 public sealed class RiotQuotaQueryService(
     IRiotQuotaQuery quotaQuery,
     IProcessRunIntervalQuery runQuery,
-    IOptions<MongoLoggingOptions> mongoOptions) : IRiotQuotaQueryService
+    IOptions<MongoLoggingOptions> mongoOptions,
+    TimeProvider clock)
 {
     // The regional routing values: account-v1 and match-v5 live on these, every other
     // endpoint the ingestor calls lives on a platform host. Separate budgets.
@@ -36,12 +27,17 @@ public sealed class RiotQuotaQueryService(
     /// <summary>The route the Data query reports for calls whose host could not be read.</summary>
     internal const string UnknownRoute = "unknown";
 
+    /// <summary>
+    /// Per-host quota utilisation and per-lane duty cycle over the relative
+    /// <paramref name="window"/> (<c>1h</c> / <c>24h</c> / <c>7d</c> / <c>30d</c>;
+    /// anything else is 24h, like <c>/ops/riot-usage</c>).
+    /// </summary>
     public async Task<RiotQuotaReadModel> GetAsync(string? window, CancellationToken ct)
     {
         var (resolved, key) = RiotApiUsageQueryService.ResolveWindow(window);
 
         var usage = await quotaQuery.GetAsync(resolved, ct);
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var runs = await runQuery.GetAsync(usage.SinceUtc, now, ct);
 
         // The retention or the route-keyed cutover, not the traffic, may have cut the window

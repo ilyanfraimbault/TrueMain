@@ -9,18 +9,6 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Coverage;
 
 /// <summary>
-/// Answers "is the current patch servable?" for the admin patch-coverage view (#1033).
-/// </summary>
-public interface IPatchCoverageQueryService
-{
-    /// <summary>
-    /// Ingestion, aggregate coverage against the public games floor, and per-fold state
-    /// for the newest <c>PatchCoverage:PatchCount</c> patches.
-    /// </summary>
-    Task<PatchCoverageReadModel> GetAsync(CancellationToken ct);
-}
-
-/// <summary>
 /// Answers "is the current patch servable?" (#1033).
 ///
 /// <para>
@@ -42,7 +30,7 @@ public interface IPatchCoverageQueryService
 /// The distinct-patch lists are loose index scans and participants are derived from the
 /// match count rather than joined from <c>match_participants</c> (#2302), so no
 /// measurement here reads the participant table; callers get it through
-/// <see cref="CachedPatchCoverageQueryService"/>.
+/// <see cref="CockpitPayloads.PatchCoverage"/>.
 /// </para>
 ///
 /// <para>
@@ -59,11 +47,15 @@ public sealed class PatchCoverageQueryService(
     IOptions<DataQualityDetectorOptions> detectorOptions,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     TimeProvider timeProvider,
-    Measurements<PatchCoverageQueryService> measurements) : IPatchCoverageQueryService
+    Measurements<PatchCoverageQueryService> measurements)
 {
     private readonly PatchCoverageMeasurements _measurements = new(db);
     private readonly PatchFoldMeasurements _folds = new(db, measurements);
 
+    /// <summary>
+    /// Ingestion, aggregate coverage against the public games floor, and per-fold state
+    /// for the newest <c>PatchCoverage:PatchCount</c> patches.
+    /// </summary>
     public async Task<PatchCoverageReadModel> GetAsync(CancellationToken ct)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;

@@ -11,8 +11,8 @@ namespace Data.Logging.Mongo;
 /// <remarks>
 /// Replaces the Postgres <c>LoggingSink</c> options (#416). The diagnostic-log
 /// half keeps the same non-blocking, drop-on-overflow channel knobs the Postgres
-/// sink used; the new bits are the Mongo connection, the two collection names and
-/// the TTL retention windows that native TTL indexes enforce.
+/// sink used; the new bits are the Mongo connection and the TTL retention windows that
+/// native TTL indexes enforce. The collection names are fixed: <see cref="MongoCollections"/>.
 /// </remarks>
 public sealed class MongoLoggingOptions
 {
@@ -26,14 +26,8 @@ public sealed class MongoLoggingOptions
     /// </summary>
     public string? ConnectionString { get; set; }
 
-    /// <summary>Database the two collections live in.</summary>
+    /// <summary>Database every <see cref="MongoCollections"/> collection lives in.</summary>
     public string Database { get; set; } = "truemain_logs";
-
-    /// <summary>Collection holding diagnostic <c>ILogger</c> records.</summary>
-    public string LogsCollection { get; set; } = "logs";
-
-    /// <summary>Collection holding lossless operator-action audit events.</summary>
-    public string AuditCollection { get; set; } = "audit_events";
 
     /// <summary>
     /// Retention window for the <c>audit_events</c> collection, enforced by a native
@@ -49,74 +43,6 @@ public sealed class MongoLoggingOptions
     public TimeSpan AuditRetention { get; set; } = TimeSpan.Zero;
 
     /// <summary>
-    /// Collection holding per-minute Riot API usage rollups (#93), written by the
-    /// Ingestor's HTTP metrics handler (one upsert per minute/endpoint/status) and
-    /// read by the admin <c>/ops/riot-usage</c> panel. Lives in the same Mongo
-    /// database as the logs so it reuses one connection; the section name stays
-    /// <c>MongoLogging</c> for that reason rather than being split out. (Renamed
-    /// from the per-call <c>riot_api_calls</c> when the store moved to rollups; the
-    /// old collection is left to expire via its TTL.)
-    /// </summary>
-    public string RiotApiCallsCollection { get; set; } = "riot_api_call_rollups";
-
-    /// <summary>
-    /// Collection holding the daily per-table Postgres storage snapshots (#925),
-    /// written by the Ingestor's storage-snapshot step and read by the admin database
-    /// panel's growth charts and disk forecast. Same database as the logs, for the same
-    /// one-connection reason as the rollups above.
-    /// </summary>
-    public string DbTableSizeSnapshotsCollection { get; set; } = "db_table_size_snapshots";
-
-    /// <summary>
-    /// Collection holding the hourly candidate-stock snapshots (#1403), written by the
-    /// Ingestor's candidate-stock snapshot step and read by the admin candidates panel.
-    /// Same database as the logs, for the same one-connection reason as the rollups above.
-    /// </summary>
-    public string CandidateStockSnapshotsCollection { get; set; } = "candidate_stock_snapshots";
-
-    /// <summary>
-    /// Collection holding recorded ingestor process runs, written by the
-    /// Ingestor's <c>ProcessRunRecorder</c> and read by the admin process panels.
-    /// Moved out of Postgres with the rest of the admin-portal observability data;
-    /// same database as the logs, for the same one-connection reason.
-    /// </summary>
-    public string ProcessRunsCollection { get; set; } = "process_runs";
-
-    /// <summary>
-    /// Collection holding one header per pipeline iteration (#2124), upserted next to
-    /// every iteration-stamped run so the admin pages iterations off an index instead of
-    /// grouping every run. Shares <see cref="ProcessRunsRetention"/>.
-    /// </summary>
-    public string ProcessIterationsCollection { get; set; } = "process_iterations";
-
-    /// <summary>
-    /// Collection holding the "seed by Riot ID" intake queue (#409), written by the
-    /// API's seed endpoint, claimed by the Ingestor's <c>ManualSeedProcess</c> and
-    /// read by the admin seed panel. Functional admin data (not telemetry), so it
-    /// has no TTL.
-    /// </summary>
-    public string SeedRequestsCollection { get; set; } = "seed_requests";
-
-    /// <summary>
-    /// Collection holding one effective-configuration snapshot per process (#1034), published
-    /// by the Ingestor at each boot and read by the admin configuration page. Functional
-    /// operator state rather than telemetry, so — like <see cref="SeedRequestsCollection"/> —
-    /// it has no TTL: expiring it would blank the page exactly when the ingestor has been down
-    /// long enough for an operator to care what it is running.
-    /// </summary>
-    public string EffectiveConfigurationCollection { get; set; } = "effective_configuration";
-
-    /// <summary>
-    /// Collection holding one document per process boot (#2297): its version and start time,
-    /// appended by every Api and Ingestor at startup and read back as the deploy markers of the
-    /// admin charts. Unlike <see cref="EffectiveConfigurationCollection"/> it is never
-    /// overwritten. Retention is split by what a boot was: a plain restart expires after
-    /// <see cref="ProcessBootRestartsRetention"/>, a boot that changed the version (a deploy)
-    /// is kept for good — deploys are a handful a week.
-    /// </summary>
-    public string ProcessBootsCollection { get; set; } = "process_boots";
-
-    /// <summary>
     /// How long a boot that did NOT change its process's version is kept, a partial TTL index on
     /// <c>startedAtUtc</c>. Thirty days, like the other operational rollups: restarts are only
     /// read as the predecessor a new boot compares itself to. Zero or negative disables it.
@@ -124,74 +50,35 @@ public sealed class MongoLoggingOptions
     public TimeSpan ProcessBootRestartsRetention { get; set; } = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// Collection holding the desktop app's usage (#1805): one document per anonymous install
-    /// per UTC day, folded from the batches the app sends to <c>POST /desktop/telemetry</c>.
-    /// </summary>
-    public string DesktopUsageCollection { get; set; } = "desktop_usage_days";
-
-    /// <summary>
-    /// Retention window for <see cref="DesktopUsageCollection"/>, a TTL index on <c>dayUtc</c>.
+    /// Retention window for <c>desktop_usage_days</c>, a TTL index on <c>dayUtc</c>.
     /// Thirteen months: the documents carry a per-device identifier, and audience measurement
     /// keeps one no longer than that (the CNIL's consent exemption). Zero or negative disables it.
     /// </summary>
     public TimeSpan DesktopUsageRetention { get; set; } = TimeSpan.FromDays(395);
 
     /// <summary>
-    /// Collection holding the desktop installers downloaded from the site (#1805), one counter
-    /// per UTC day, platform and version.
-    /// </summary>
-    public string DesktopDownloadsCollection { get; set; } = "desktop_download_days";
-
-    /// <summary>
-    /// Retention window for <see cref="DesktopDownloadsCollection"/>. Zero — kept for good: a
+    /// Retention window for <c>desktop_download_days</c>. Zero — kept for good: a
     /// count per day and platform identifies nobody, and the download history is the one
     /// series the app's growth is read from.
     /// </summary>
     public TimeSpan DesktopDownloadsRetention { get; set; } = TimeSpan.Zero;
 
     /// <summary>
-    /// Collection holding the per-minute rollups of a process's own <c>System.Diagnostics.Metrics</c>
-    /// meter (#1636) — today the Ingestor's <c>TrueMain.Ingestor</c> meter, folded by its
-    /// <c>MeterListener</c> and read by the admin Riot API tab.
-    /// </summary>
-    public string MeterRollupsCollection { get; set; } = "meter_rollups";
-
-    /// <summary>
-    /// Retention window for <see cref="MeterRollupsCollection"/>, a TTL index on
+    /// Retention window for <c>meter_rollups</c>, a TTL index on
     /// <c>bucketStartUtc</c>. Thirty days, the widest window the admin reads it over, like the
     /// Riot call rollups it sits next to. Zero or negative disables it.
     /// </summary>
     public TimeSpan MeterRollupsRetention { get; set; } = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// Collection holding the Api's per-minute request-latency rollups of the ops routes
-    /// (#2307), written by its request-latency flusher and read by the admin Processes →
-    /// Performance tab.
-    /// </summary>
-    public string RequestLatencyCollection { get; set; } = "request_latency_rollups";
-
-    /// <summary>
-    /// Retention window for <see cref="RequestLatencyCollection"/>, a TTL index on
+    /// Retention window for <c>request_latency_rollups</c>, a TTL index on
     /// <c>bucketStartUtc</c>. Thirty days, like the other per-minute rollups; the panel reads
     /// at most seven. Zero or negative disables it.
     /// </summary>
     public TimeSpan RequestLatencyRetention { get; set; } = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// Collection holding every pipeline-health alert the Api sent (#2292), read by the
-    /// admin <c>/health</c> page's recent-alerts panel.
-    /// </summary>
-    public string HealthAlertsCollection { get; set; } = "health_alerts";
-
-    /// <summary>
-    /// Collection holding the health alerter's one state document (#2292): which signals have
-    /// an open incident, their debounce streaks and cooldowns, so a deploy neither re-alerts
-    /// nor forgets an incident.
-    /// </summary>
-    public string HealthAlertStateCollection { get; set; } = "health_alert_state";
-
-    /// <summary>
-    /// Retention window for <see cref="HealthAlertsCollection"/>, a TTL index on
+    /// Retention window for <c>health_alerts</c>, a TTL index on
     /// <c>sentAtUtc</c>. Alerts are sent on transitions only, so the collection stays tiny;
     /// ninety days keeps a quarter of incident history. Zero or negative disables it.
     /// </summary>
@@ -279,13 +166,6 @@ public sealed class MongoLoggingOptions
     /// negative to disable the TTL index.
     /// </summary>
     public TimeSpan ProcessRunsRetention { get; set; } = TimeSpan.FromDays(180);
-
-    /// <summary>
-    /// Collection holding lossless crash reports (one per process crash), written
-    /// synchronously by <c>CrashReporter</c> (never the batched diagnostic channel)
-    /// and read by the admin Crashes panel.
-    /// </summary>
-    public string CrashesCollection { get; set; } = "crashes";
 
     /// <summary>
     /// Retention window for the <c>crashes</c> collection, enforced by a native Mongo

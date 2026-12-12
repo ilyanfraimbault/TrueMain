@@ -2,7 +2,7 @@
 import type { MatchDetailParticipantReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { championDisplayName } from '#shared/utils/champion-name'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import type { MatchWinProbability } from '#shared/types/win-probability'
 import {
   describeObjective,

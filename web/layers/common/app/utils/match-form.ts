@@ -1,5 +1,5 @@
 import type { MatchSummaryReadModel } from '#shared/contract/api'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatPointDelta } from '#shared/utils/deltas'
 import { formatKdaRatio, kdaRatio } from '#shared/utils/kda'
 import { formatCount } from '#shared/utils/counts'

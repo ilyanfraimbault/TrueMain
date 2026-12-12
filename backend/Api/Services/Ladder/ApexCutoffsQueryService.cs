@@ -7,16 +7,7 @@ using TrueMain.ReadModels.Ladder;
 
 namespace TrueMain.Services.Ladder;
 
-public interface IApexCutoffsQueryService
-{
-    /// <summary>
-    /// The platform's Grandmaster / Challenger cutoffs over the last <paramref name="days"/>
-    /// days. An empty list is a valid answer: nothing was measured in the window.
-    /// </summary>
-    Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int days, CancellationToken ct);
-}
-
-public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache cache) : IApexCutoffsQueryService
+public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache cache, TimeProvider clock)
 {
     // The same window bounds as the rank history the cutoffs are drawn against.
     private const int MaxDays = 730;
@@ -26,9 +17,13 @@ public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache c
     // platform and window per quarter hour is plenty.
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(15);
 
-    public Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int days, CancellationToken ct)
+    /// <summary>
+    /// The platform's Grandmaster / Challenger cutoffs over the last <paramref name="days"/>
+    /// days. An empty list is a valid answer: nothing was measured in the window.
+    /// </summary>
+    public Task<ApexCutoffsReadModel> GetAsync(PlatformId platform, int? days, CancellationToken ct)
     {
-        var clamped = Math.Clamp(days <= 0 ? DefaultDays : days, 1, MaxDays);
+        var clamped = WindowDays.Resolve(days, DefaultDays, MaxDays);
         return cache.GetOrComputeAsync(
             $"{nameof(ApexCutoffsQueryService)}:{platform.Value}:{clamped}",
             Ttl,
@@ -38,7 +33,7 @@ public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache c
 
     private async Task<ApexCutoffsReadModel> ReadAsync(PlatformId platform, int clamped, CancellationToken ct)
     {
-        var fromDay = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-clamped));
+        var fromDay = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime.AddDays(-clamped));
         var rows = await db.ApexCutoffSnapshots
             .AsNoTracking()
             .Where(s => s.PlatformId == platform.Value && s.CapturedOnUtc >= fromDay)

@@ -218,7 +218,6 @@ public sealed class ProcessRunCadenceQueryIntegrationTests : IAsyncLifetime
         {
             ConnectionString = _mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            ProcessRunsCollection = MongoFixture.ProcessRunsCollection,
             Enabled = true
         }));
 

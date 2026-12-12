@@ -4,6 +4,7 @@ using TrueMain.Http;
 using TrueMain.ReadModels.Champions;
 using TrueMain.ReadModels.Truemains;
 using TrueMain.Requests.Truemains;
+using TrueMain.Services;
 using TrueMain.Services.Truemains.Identity;
 using TrueMain.Services.Truemains.Leaderboard;
 using TrueMain.Services.Truemains.Lookup;
@@ -17,17 +18,17 @@ namespace TrueMain.Controllers.Truemains;
 [Route("truemains")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
 public sealed class TruemainsController(
-    IMatchSummariesQueryService matchSummariesQueryService,
-    IMatchDetailQueryService matchDetailQueryService,
-    IProfileQueryService profileQueryService,
-    IPlayerChampionBuildsQueryService playerChampionBuildsQueryService,
-    IPlayerChampionMatchupQueryService playerChampionMatchupQueryService,
-    IPlayerChampionPerformanceQueryService playerChampionPerformanceQueryService,
-    IRankHistoryQueryService rankHistoryQueryService,
-    ITruemainActivityQueryService activityQueryService,
-    ITruemainsLeaderboardQueryService leaderboardQueryService,
-    ISearchQueryService searchQueryService,
-    ITruemainLookupQueryService lookupQueryService) : ControllerBase
+    MatchSummariesQueryService matchSummariesQueryService,
+    MatchDetailQueryService matchDetailQueryService,
+    ProfileQueryService profileQueryService,
+    PlayerChampionBuildsQueryService playerChampionBuildsQueryService,
+    PlayerChampionMatchupQueryService playerChampionMatchupQueryService,
+    PlayerChampionPerformanceQueryService playerChampionPerformanceQueryService,
+    RankHistoryQueryService rankHistoryQueryService,
+    TruemainActivityQueryService activityQueryService,
+    TruemainsLeaderboardQueryService leaderboardQueryService,
+    SearchQueryService searchQueryService,
+    TruemainLookupQueryService lookupQueryService) : ControllerBase
 {
     /// <summary>
     /// Which players of one game are true mains of the champion they are on —
@@ -41,7 +42,7 @@ public sealed class TruemainsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("lookup")]
     [ProducesResponseType(typeof(TruemainLookupResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<TruemainLookupResponse>> LookupAsync(
         [FromQuery] string? platformId,
         [FromQuery] string[]? player,
@@ -49,12 +50,7 @@ public sealed class TruemainsController(
     {
         if (!TruemainLookupRequest.TryParse(platformId, player, out var request, out var error))
         {
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Invalid lookup",
-                Detail = error,
-                Status = StatusCodes.Status400BadRequest,
-            });
+            return ValidationProblem(error);
         }
 
         return Ok(await lookupQueryService.LookupAsync(request, ct));
@@ -69,10 +65,8 @@ public sealed class TruemainsController(
     /// </summary>
     /// <param name="q">The search term: a partial game name, or a full <c>Name#TAG</c> Riot id.</param>
     /// <param name="limit">
-    /// Maximum results to return. Omitted or <c>0</c> means "use the default":
-    /// the service treats <c>limit &lt;= 0</c> as its default page size — the
-    /// same 0-as-sentinel convention <c>GET /truemains</c> uses for
-    /// <c>pageSize</c> — and clamps values above its cap down to it.
+    /// Maximum results to return. Omitted or <c>0</c> means "use the default",
+    /// and values above the cap are clamped down to it.
     /// </param>
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("search")]
@@ -82,10 +76,7 @@ public sealed class TruemainsController(
         [FromQuery] int? limit,
         CancellationToken ct = default)
     {
-        // An omitted limit maps to 0, which the service reads as "use the
-        // default" (it clamps limit <= 0 to DefaultLimit) — same 0-as-sentinel
-        // convention the leaderboard endpoint uses for pageSize.
-        var response = await searchQueryService.SearchAsync(q, limit ?? 0, ct);
+        var response = await searchQueryService.SearchAsync(q, limit, ct);
         return Ok(response);
     }
 
@@ -102,8 +93,7 @@ public sealed class TruemainsController(
         var sort = query.ParsedSort;
 
         var response = await leaderboardQueryService.GetAsync(
-            query.Page ?? 1,
-            query.PageSize ?? 0,
+            new PageRequest(query.Page, query.PageSize),
             query.Region,
             query.Position,
             query.ChampionId,
@@ -142,7 +132,7 @@ public sealed class TruemainsController(
     /// </summary>
     [HttpGet("{nameTag}/champions/{championId:int}")]
     [ProducesResponseType(typeof(ChampionResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ChampionResponse>> GetPlayerChampionAsync(
         string nameTag,
@@ -176,7 +166,7 @@ public sealed class TruemainsController(
     /// </summary>
     [HttpGet("{nameTag}/champions/{championId:int}/matchups")]
     [ProducesResponseType(typeof(ChampionMatchupsResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ChampionMatchupsResponse>> GetPlayerChampionMatchupsAsync(
         string nameTag,
@@ -215,7 +205,7 @@ public sealed class TruemainsController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("{nameTag}/champions/{championId:int}/performance")]
     [ProducesResponseType(typeof(PlayerChampionPerformanceResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PlayerChampionPerformanceResponse>> GetPlayerChampionPerformanceAsync(
         string nameTag,
@@ -245,7 +235,7 @@ public sealed class TruemainsController(
         [FromQuery] int? days,
         CancellationToken ct = default)
     {
-        var response = await rankHistoryQueryService.GetAsync(nameTag, days ?? 0, ct);
+        var response = await rankHistoryQueryService.GetAsync(nameTag, days, ct);
         return response is null ? NotFound() : Ok(response);
     }
 
@@ -287,8 +277,7 @@ public sealed class TruemainsController(
     {
         var response = await matchSummariesQueryService.GetAsync(
             nameTag,
-            page ?? 1,
-            pageSize ?? 0,
+            new PageRequest(page, pageSize),
             position,
             championId,
             ct);

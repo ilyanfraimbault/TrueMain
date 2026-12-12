@@ -3,7 +3,7 @@ import { championDisplayName } from '#shared/utils/champion-name'
 import type { RouteLocationRaw } from 'vue-router'
 import type { ProfileMainChampionReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { retiredSampleTooltip } from '#common/utils/retired-sample'
 
 // The champions a player plays, most played first. On a profile each row reads

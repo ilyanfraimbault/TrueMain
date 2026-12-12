@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatCount } from '~~/shared/utils/counts'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import { formatCount } from '#shared/utils/counts'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 import type { ChampionTrioSynergyEntry } from '#shared/contract/api'
 
 // The synergies panel's trio completions for the chosen duo: the best third

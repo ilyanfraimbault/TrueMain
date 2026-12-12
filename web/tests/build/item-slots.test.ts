@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { StaticItemData } from '~~/shared/types/static-data'
-import { itemSlots } from '~~/shared/utils/build'
+import type { StaticItemData } from '#shared/types/static-data'
+import { itemSlots } from '#shared/utils/build'
 
 function item(id: number): StaticItemData {
   return { id, name: `Item ${id}`, iconUrl: `https://cdn/${id}.png` } as StaticItemData

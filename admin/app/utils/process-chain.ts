@@ -85,12 +85,6 @@ export const PROCESS_TOOLTIP_UI = { content: 'h-auto max-w-64 items-start px-2.5
 export function chainTooltipContext(link: ChainLink): string {
   return link.run ? 'View run details' : outcomeLabel(link.outcome)
 }
-// Iteration chips are not individually clickable, so their context is the raw
-// process name (the identifier an operator greps for) and the outcome.
-export function iterationChipContext(link: ChainLink): string {
-  return `${link.processName} · ${outcomeLabel(link.outcome)}`
-}
-
 // The badge passes its icon through the `leadingIcon` slot; spin it only while
 // `Running` so the loader-circle actually animates (other statuses stay static).
 export function statusBadgeUi(s: ProcessRunStatus): { leadingIcon: string } | undefined {

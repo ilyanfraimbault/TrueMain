@@ -101,7 +101,6 @@ public sealed class MeterRollupStoreIntegrationTests(MongoFixture mongo) : IAsyn
     {
         ConnectionString = connectionString,
         Database = MongoFixture.DatabaseName,
-        MeterRollupsCollection = MongoFixture.MeterRollupsCollection,
         ProcessName = "Ingestor",
         Enabled = true
     };

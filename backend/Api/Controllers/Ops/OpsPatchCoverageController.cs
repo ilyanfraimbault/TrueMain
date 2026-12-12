@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.Coverage;
+using TrueMain.Services;
 
 namespace TrueMain.Controllers.Ops;
 
@@ -10,7 +10,7 @@ namespace TrueMain.Controllers.Ops;
 /// from "a fold is stuck".
 /// </summary>
 public sealed class OpsPatchCoverageController(
-    IPatchCoverageQueryService patchCoverageQueryService) : OpsControllerBase
+    WarmCachedRead<PatchCoverageReadModel> patchCoverageQueryService) : OpsControllerBase
 {
     /// <summary>
     /// Whether the patches the public surfaces read are actually servable (#1033): per
@@ -27,7 +27,6 @@ public sealed class OpsPatchCoverageController(
     /// </summary>
     [HttpGet("patch-coverage")]
     [ProducesResponseType(typeof(PatchCoverageReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PatchCoverageReadModel>> GetPatchCoverageAsync(CancellationToken ct = default)
     {
         var readModel = await patchCoverageQueryService.GetAsync(ct);

@@ -229,7 +229,7 @@ public sealed class MatchFetchWorkerPoolTests
         return new MatchFetchWorkerPool(
             scopeFactory,
             iterations,
-            new ProcessRunner(scopeFactory, callers, TestIngestorMetrics.Create(), NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, callers, TestIngestorMetrics.Create()),
             limiter,
             backpressure ?? Unpressured(),
             Microsoft.Extensions.Options.Options.Create(new MatchIngestionOptions { Platforms = platforms, BatchSize = laneBatchSize }),
@@ -257,12 +257,12 @@ public sealed class MatchFetchWorkerPoolTests
     {
         private readonly ConcurrentQueue<Batch> _batches = new();
         private int _next;
-        private IIterationContext? _iterations;
+        private IterationContext? _iterations;
         private ICallerContext? _callers;
 
         public IReadOnlyCollection<Batch> Batches => _batches;
 
-        public void Bind(IIterationContext iterations, ICallerContext callers)
+        public void Bind(IterationContext iterations, ICallerContext callers)
         {
             _iterations = iterations;
             _callers = callers;

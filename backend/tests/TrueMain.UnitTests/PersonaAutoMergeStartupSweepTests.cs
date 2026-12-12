@@ -5,6 +5,7 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Merging;
 
 namespace TrueMain.UnitTests;
 

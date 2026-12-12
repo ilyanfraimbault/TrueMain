@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { BuildSummaryEntityToken, BuildSummaryTone } from '~~/shared/types/champion-build-summary'
+import type { BuildSummaryEntityToken, BuildSummaryTone } from '#shared/types/champion-build-summary'
 import type {
   StaticChampionSpellData,
   StaticItemData,
   StaticPerkData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 
 /**
  * One named entity inside the build paragraph: its icon, its tone, and the same

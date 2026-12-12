@@ -256,7 +256,6 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private Task FoldAsync()
         => new ChampionScalingAggregationProcess(
-            NullLogger<ChampionScalingAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new ScalingAggregationOptions()),
             new TestDbContextFactory(_fixture),

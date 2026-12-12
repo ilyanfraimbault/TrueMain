@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDuration } from '#common/utils/durations'
 import { championIconUrl } from '~/utils/desktop-landing-sample'
 
 /**
@@ -94,7 +95,6 @@ const clips = computed<Clip[]>(() => (saved.value ? [NEW_CLIP, ...SAVED] : SAVED
 const hovering = computed(() => reached(1))
 
 const pct = (seconds: number) => `${((seconds / LENGTH) * 100).toFixed(2)}%`
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
 </script>
 
 <template>
@@ -126,7 +126,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.ro
           <span class="p-1.5"><UIcon name="i-lucide-skip-back" class="block size-5" /></span>
           <span class="p-1.5"><UIcon name="i-lucide-skip-forward" class="block size-5" /></span>
           <span class="ml-1 text-xs tabular-nums text-muted">
-            <span class="text-highlighted">{{ clock(reached(2) ? 803 : 76) }}</span> / 31:40
+            <span class="text-highlighted">{{ formatDuration(reached(2) ? 803 : 76) }}</span> / 31:40
           </span>
           <div class="ml-auto hidden items-center gap-1 sm:flex">
             <span v-for="key in ['in', 'out']" :key="key" class="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ring-accented">
@@ -168,10 +168,10 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.ro
                   </template>
                 </span>
                 <span class="text-highlighted">Triple kill</span>
-                <span class="pl-3 text-right tabular-nums text-dimmed">{{ clock(TRIPLE_KILL.at) }}</span>
+                <span class="pl-3 text-right tabular-nums text-dimmed">{{ formatDuration(TRIPLE_KILL.at) }}</span>
                 <img :src="canonicalIcon(DRAKE.icon)" alt="" width="20" height="20" class="size-5 object-contain">
                 <span class="text-highlighted">{{ DRAKE.label }}</span>
-                <span class="pl-3 text-right tabular-nums text-dimmed">{{ clock(DRAKE.at) }}</span>
+                <span class="pl-3 text-right tabular-nums text-dimmed">{{ formatDuration(DRAKE.at) }}</span>
               </div>
             </div>
 
@@ -230,7 +230,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.ro
           </div>
         </div>
         <div class="relative ml-6 mt-1 h-3 text-[10px] tabular-nums text-dimmed">
-          <span v-for="at in TICKS" :key="at" class="absolute -translate-x-1/2" :style="{ left: pct(at) }">{{ clock(at) }}</span>
+          <span v-for="at in TICKS" :key="at" class="absolute -translate-x-1/2" :style="{ left: pct(at) }">{{ formatDuration(at) }}</span>
         </div>
 
         <!-- RecapTimelineNavigator: the zoom bar, the whole video in view. -->
@@ -265,7 +265,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.ro
         <div v-else class="landing-draft flex flex-col gap-1.5 rounded-lg bg-accented p-2 ring-1 ring-primary/60">
           <p class="px-1 text-sm font-medium text-highlighted">{{ NEW_CLIP.title }}</p>
           <div class="flex items-center gap-1">
-            <span class="text-[11px] tabular-nums text-muted">{{ clock(RANGE.from) }} → {{ clock(RANGE.to) }} <span class="text-dimmed">· {{ NEW_CLIP.length }}</span></span>
+            <span class="text-[11px] tabular-nums text-muted">{{ formatDuration(RANGE.from) }} → {{ formatDuration(RANGE.to) }} <span class="text-dimmed">· {{ NEW_CLIP.length }}</span></span>
             <span class="ml-auto flex items-center gap-0.5">
               <span class="p-1 text-muted"><UIcon name="i-lucide-play" class="block size-4" /></span>
               <span class="p-1 text-muted"><UIcon name="i-lucide-x" class="block size-4" /></span>

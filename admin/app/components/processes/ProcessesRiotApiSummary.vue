@@ -3,7 +3,6 @@
 // nothing optional: the parent only mounts it once a reading exists, so no tile
 // ever falls back to a zero standing in for "not measured" (#1426).
 import type { RiotApiUsageReadModel } from '#site-shared/contract/api'
-import { formatElapsed, formatNumber, formatPercent } from '~~/shared/utils/format'
 
 const props = defineProps<{ usage: RiotApiUsageReadModel }>()
 

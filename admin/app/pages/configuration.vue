@@ -13,11 +13,8 @@
 //
 // Read-only: this page has no write path, by design (see the issue's scope).
 import type { EffectiveConfigurationProcessReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatTimeAgo } from '~~/shared/utils/format'
-import { configurationSummary, filterConfiguration, isNonDefault } from '~/utils/configuration-filter'
-import { originLabel, originMeta } from '~/utils/configuration-origin'
 
-const { data, pending, refreshing, error, refresh } = useEffectiveConfiguration()
+const { data, pending, refreshing, error, refresh } = useOps('/configuration')
 
 const query = ref('')
 const nonDefaultOnly = ref(false)
@@ -28,24 +25,8 @@ const shown = computed(() => filterConfiguration(processes.value, { query: query
 </script>
 
 <template>
-  <UDashboardPanel id="configuration">
-    <template #header>
-      <UDashboardNavbar title="Configuration" icon="i-lucide-settings">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="configuration" title="Configuration" icon="i-lucide-settings" :refreshing="refreshing" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <UInput
@@ -62,7 +43,6 @@ const shown = computed(() => filterConfiguration(processes.value, { query: query
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load the effective configuration"
       />
@@ -150,5 +130,5 @@ const shown = computed(() => filterConfiguration(processes.value, { query: query
         No process has published its configuration yet.
       </p>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

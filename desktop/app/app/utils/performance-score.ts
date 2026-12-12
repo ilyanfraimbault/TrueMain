@@ -43,7 +43,7 @@ export interface PerformanceScoreInput {
 }
 
 /** Marks up to this minute are the laning phase, later ones the mid game. */
-export const LANING_PHASE_LAST_MINUTE = 15
+const LANING_PHASE_LAST_MINUTE = 15
 
 const GOLD_SPAN_PER_MINUTE = 100
 const CS_SPAN_PER_MINUTE = 2

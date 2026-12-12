@@ -1,4 +1,4 @@
-import { championDisplayName } from '~~/shared/utils/champion-name'
+import { championDisplayName } from '#shared/utils/champion-name'
 type ChampionFilters = ReturnType<typeof useChampionFilters>['filters']
 
 /**

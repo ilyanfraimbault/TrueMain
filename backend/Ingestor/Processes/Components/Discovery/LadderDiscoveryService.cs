@@ -1,7 +1,7 @@
 using Core.Lol.Identifiers;
 using Core.Lol.Map;
 using Ingestor.Options;
-using Ingestor.Ranking;
+using Ingestor.Persistence;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 

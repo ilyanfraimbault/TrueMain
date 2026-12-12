@@ -1,6 +1,6 @@
 using Core.Lol.Identifiers;
 using Ingestor.Options;
-using Ingestor.Ranking;
+using Ingestor.Persistence;
 using Ingestor.Riot.Dto;
 
 namespace Ingestor.Processes.Components.Discovery;

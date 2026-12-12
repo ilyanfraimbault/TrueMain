@@ -3,8 +3,6 @@
 // are tracked or not yet, links, open conflicts, last change. Presentational — the
 // container fetches, pages and opens the edit panel.
 import type { PersonaListRowReadModel } from '#site-shared/contract/api'
-import { formatNumber, formatTimeAgo } from '~~/shared/utils/format'
-import { accountsSummary } from '~~/shared/utils/known-players'
 
 defineProps<{
   personas: PersonaListRowReadModel[]

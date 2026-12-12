@@ -2,6 +2,7 @@
 // comparing them, so what both list sits on one row — an account by its Riot ID,
 // a link by its channel — and what differs is said, not left to be spotted.
 import type { PersonaOpsAccountReadModel, PersonaOpsLinkReadModel, PersonaOpsReadModel } from '#site-shared/contract/api'
+import { formatCountOf } from './format'
 
 /** `same`: both list it; `differs`: one kind of link, two channels; `only`: one side lists it. */
 export type CompareMatch = 'same' | 'differs' | 'only'
@@ -118,12 +119,12 @@ export function compareVerdict(summary: CompareSummary, links: LinkCompareRow[])
   if (total === 0) {
     return { text: 'Neither lists a link to compare.', tone: 'neutral' }
   }
-  const parts = [`${summary.sameLinks} of ${total} link${total === 1 ? '' : 's'} identical`]
+  const parts = [`${summary.sameLinks} of ${formatCountOf(total, 'link')} identical`]
   if (summary.differingKinds.length > 0) {
     parts.push(`different ${summary.differingKinds.join(', ')}`)
   }
   if (summary.sameAccounts > 0) {
-    parts.push(`${summary.sameAccounts} other account${summary.sameAccounts === 1 ? '' : 's'} in common`)
+    parts.push(`${formatCountOf(summary.sameAccounts, 'other account')} in common`)
   }
   // One shared channel outweighs a differing one: sources often list a second channel, or another wiki page.
   if (summary.sameLinks > 0) {

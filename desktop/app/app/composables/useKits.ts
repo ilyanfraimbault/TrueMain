@@ -1,14 +1,7 @@
 import type { Kit, KitStore } from '~/types/kit'
-import { activeKey, cloneKit, EMPTY_STORE, freeName, newKitId, readStore } from '~/utils/kit'
+import { activeKey, cloneKit, EMPTY_STORE, freeName, newKitId } from '~/utils/kit'
 import { follow, shell, shellEvents } from '~/utils/shell'
-
-async function readBack(): Promise<KitStore> {
-  return readStore(await shell.kitsGet())
-}
-
-async function write(store: KitStore): Promise<KitStore> {
-  return readStore(await shell.kitsSet(store))
-}
+import { oncePerWindow } from '~/composables/useShellValue'
 
 /**
  * The player's kits (#2185), kept by the shell in its own file
@@ -18,30 +11,27 @@ async function write(store: KitStore): Promise<KitStore> {
  * reaches the overlay's panels during a game.
  *
  * Every change writes the whole store and takes back what the shell kept: the
- * shell is the authority on what a valid store is.
+ * shell is the authority on what a valid store is (`Kit::sanitized`), and its
+ * answers are typed — only the dev shell reads its store leniently.
  */
 export function useKits() {
   const store = useState<KitStore>('kits', () => ({ ...EMPTY_STORE }))
-  const loaded = useState<boolean>('kits-loaded', () => false)
   const error = useState<string | null>('kits-error', () => null)
 
-  if (!loaded.value && typeof window !== 'undefined') {
-    loaded.value = true
-    void (async () => {
-      try {
-        await follow(shellEvents.kitsChanged, readBack, next => (store.value = readStore(next)))
-      }
-      catch (cause) {
-        error.value = String(cause)
-      }
-    })()
-  }
+  oncePerWindow('kits', async () => {
+    try {
+      await follow(shellEvents.kitsChanged, shell.kitsGet, next => (store.value = next))
+    }
+    catch (cause) {
+      error.value = String(cause)
+    }
+  })
 
   async function commit(next: KitStore) {
     const before = store.value
     store.value = next
     try {
-      store.value = await write(next)
+      store.value = await shell.kitsSet(next)
       error.value = null
     }
     catch (cause) {

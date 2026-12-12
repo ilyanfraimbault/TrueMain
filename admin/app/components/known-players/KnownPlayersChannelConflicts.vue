@@ -6,11 +6,6 @@
 // twice: a page retires) or marks them as different people. Either way they leave:
 // the list is derived from the links, not stored.
 import type { PersonaChannelConflictReadModel } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
-import { resolveErrorMessage } from '~~/shared/utils/persona-conflicts'
-import { linkHandle, markedMessage, mergedMessage } from '~~/shared/utils/persona-homonyms'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
 
 const props = defineProps<{
   /** The conflict queue's search, applied to either known player's name or slug. */
@@ -21,16 +16,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{ total: [count: number] }>()
 
-const page = ref(1)
-const pageSize = 25
-watch(() => props.search, () => {
-  page.value = 1
+const { page, pageSize, data, pending, error, refresh, total } = usePagedList({
+  defaults: {},
+  pageSize: 25,
+  external: () => ({ search: props.search }),
+  fetch: query => useOps('/personas/channel-conflicts', query),
 })
-
-const filters = computed(() => ({ search: props.search || undefined, page: page.value, pageSize }))
-const { data, pending, error, refresh } = usePersonaChannelConflicts(filters)
 const conflicts = computed(() => data.value?.conflicts ?? [])
-const total = computed(() => data.value?.total ?? 0)
 watch(total, count => emit('total', count), { immediate: true })
 watch(() => props.stamp, () => refresh())
 
@@ -83,7 +75,7 @@ function distinct() {
 
 <template>
   <section>
-    <FetchErrorAlert v-if="error" :error="error" title="Failed to load the channel conflicts" class="mb-4" />
+    <FetchErrorAlert :error="error" title="Failed to load the channel conflicts" class="mb-4" />
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <template #header>
@@ -91,7 +83,7 @@ function distinct() {
           <p class="text-sm font-medium text-highlighted">
             Shared channels
           </p>
-          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="`${formatNumber(total)} ${total === 1 ? 'conflict' : 'conflicts'}`" />
+          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'conflict')" />
         </div>
       </template>
 
@@ -127,7 +119,7 @@ function distinct() {
                   {{ side.displayName }} <span class="font-mono text-xs text-dimmed">{{ side.slug }}</span>
                 </p>
                 <p class="text-xs text-muted">
-                  {{ side.source }} · {{ side.accounts.length }} {{ side.accounts.length === 1 ? 'account' : 'accounts' }}
+                  {{ side.source }} · {{ formatCountOf(side.accounts.length, 'account') }}
                 </p>
               </td>
               <td class="px-4 py-2">
@@ -150,9 +142,7 @@ function distinct() {
         </p>
       </div>
 
-      <div v-if="total > pageSize" class="flex justify-end border-t border-default px-4 py-3">
-        <UPagination v-model:page="page" :total="total" :items-per-page="pageSize" :sibling-count="1" active-color="primary" variant="subtle" :disabled="pending" show-edges />
-      </div>
+      <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="border-t border-default px-4 py-3" />
     </UCard>
 
     <USlideover

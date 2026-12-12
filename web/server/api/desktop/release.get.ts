@@ -1,4 +1,4 @@
-import type { DesktopRelease } from '~~/shared/types/desktop'
+import type { DesktopRelease } from '#shared/types/desktop'
 import { loadDesktopRelease } from '~~/server/utils/desktop-release-loader'
 
 /**

@@ -1,4 +1,5 @@
 import { recordingCall, useRecordings } from '~/composables/useRecordings'
+import { useActionToast } from '#common/composables/useActionToast'
 
 /**
  * Publishing a clip on YouTube through YouTube's own upload page (#1815): the
@@ -9,11 +10,10 @@ import { recordingCall, useRecordings } from '~/composables/useRecordings'
  */
 export function useClipPublish() {
   const toast = useToast()
+  const { failure } = useActionToast()
   const { refreshLibrary } = useRecordings()
 
-  function failed(title: string, error: unknown) {
-    toast.add({ title, description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
-  }
+  const failed = (title: string, error: unknown) => failure(title, String(error))
 
   async function openUpload() {
     try {

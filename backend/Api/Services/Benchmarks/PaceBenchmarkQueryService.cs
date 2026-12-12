@@ -8,18 +8,12 @@ using TrueMain.ReadModels.Benchmarks;
 
 namespace TrueMain.Services.Benchmarks;
 
-public interface IPaceBenchmarkQueryService
-{
-    /// <summary>The pace benchmark of <paramref name="position"/>, a canonical <c>TeamPosition</c>.</summary>
-    Task<PaceBenchmarkResponse> GetAsync(string position, CancellationToken ct);
-}
-
 /// <summary>
 /// Reads <c>pace_benchmark_stats</c> (#1912) for one position: the bins of the newest
 /// <see cref="PatchWindow"/> patches are summed, then each (tier, minute, metric) histogram
 /// is read back as quartiles.
 /// </summary>
-public sealed class PaceBenchmarkQueryService(TrueMainDbContext db, IMemoryCache cache) : IPaceBenchmarkQueryService
+public sealed class PaceBenchmarkQueryService(TrueMainDbContext db, IMemoryCache cache)
 {
     /// <summary>
     /// Patches pooled per read. A laner's pace moves little from one patch to the next, and
@@ -37,6 +31,7 @@ public sealed class PaceBenchmarkQueryService(TrueMainDbContext db, IMemoryCache
     /// <summary>The bins only grow with each ingested match; an hour of staleness is invisible in a quartile.</summary>
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(1);
 
+    /// <summary>The pace benchmark of <paramref name="position"/>, a canonical <c>TeamPosition</c>.</summary>
     public Task<PaceBenchmarkResponse> GetAsync(string position, CancellationToken ct)
         => cache.GetOrComputeAsync(
             $"{nameof(PaceBenchmarkQueryService)}:{position}", CacheTtl, token => ReadAsync(position, token), ct);

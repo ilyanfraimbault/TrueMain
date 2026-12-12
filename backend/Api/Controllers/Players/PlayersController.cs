@@ -8,7 +8,7 @@ namespace TrueMain.Controllers.Players;
 [ApiController]
 [Route("players")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-public sealed class PlayersController(IPersonaQueryService personaQueryService) : ControllerBase
+public sealed class PlayersController(PersonaQueryService personaQueryService) : ControllerBase
 {
     /// <summary>Every known player with a tracked account, slug and last update — the sitemap's source (#2018).</summary>
     [HttpGet("")]

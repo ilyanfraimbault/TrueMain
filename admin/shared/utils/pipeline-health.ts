@@ -1,5 +1,5 @@
 import type { ProcessRunStatus } from '#site-shared/contract/api'
-import type { BadgeColor } from '~~/shared/utils/badge-color'
+import type { BadgeColor, StatusMeta } from '~~/shared/utils/badge-color'
 import { formatElapsed } from '~~/shared/utils/format'
 
 /**
@@ -15,12 +15,7 @@ import { formatElapsed } from '~~/shared/utils/format'
 export type ProcessHealthStatus = ProcessRunStatus | 'Missing'
 
 /** One colour and one icon per run status — the status is dressed once. */
-export interface ProcessStatusMeta {
-  /** `UBadge`/`UIcon` colour for the status. */
-  color: BadgeColor
-  /** Lucide icon for the same status. */
-  icon: string
-}
+export type ProcessStatusMeta = Omit<StatusMeta, 'label'>
 
 /**
  * Colour *and* icon for a process's effective run status, in one table.

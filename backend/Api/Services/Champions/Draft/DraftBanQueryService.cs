@@ -7,11 +7,6 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Draft;
 
-public interface IDraftBanQueryService
-{
-    Task<DraftBanResponse> GetAsync(DraftBanCriteria criteria, CancellationToken ct);
-}
-
 /// <summary>
 /// Which champion to ban, for this player in this draft (#1906).
 /// </summary>
@@ -44,7 +39,6 @@ public sealed class DraftBanQueryService(
     IDraftLaneReader lanes,
     ILanePriorQueryService lanePriors,
     IChampionReadCache cache)
-    : IDraftBanQueryService
 {
     /// <summary>Pool champions weighed when no pick is declared — the player's mains, not their whole collection.</summary>
     internal const int MaxPoolTargets = 10;

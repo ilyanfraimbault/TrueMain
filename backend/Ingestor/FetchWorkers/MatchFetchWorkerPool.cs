@@ -1,9 +1,7 @@
 using Core;
-using Core.Lol.Identifiers;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Processes;
-using Ingestor.Processes.Common;
 using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Processes.Summaries;
 using Ingestor.Riot.RateLimiting;
@@ -40,7 +38,7 @@ namespace Ingestor.FetchWorkers;
 /// </remarks>
 public sealed class MatchFetchWorkerPool(
     IServiceScopeFactory scopeFactory,
-    IIterationContext iterationContext,
+    IterationContext iterationContext,
     ProcessRunner runner,
     IRiotRateLimiter rateLimiter,
     IngestionBackpressure backpressure,
@@ -57,28 +55,21 @@ public sealed class MatchFetchWorkerPool(
 
     /// <summary>
     /// The routing values the workers run on, each with the configured platforms it serves,
-    /// in a stable order. A platform that does not parse has no route and is left out — the
-    /// claim would never reach it anyway — with a warning naming it.
+    /// in a stable order.
     /// </summary>
     public IReadOnlyList<MatchFetchRoute> Routes()
     {
         var routes = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var platform in PlatformNormalizer.Normalize(matchOptions.Value.Platforms))
+        foreach (var platform in PlatformNormalizer.Resolve(matchOptions.Value.Platforms))
         {
-            if (!PlatformId.TryParse(platform, out var parsed))
-            {
-                logger.LogWarning("Platform {Platform} has no regional route; no fetch worker will claim it.", platform);
-                continue;
-            }
-
-            var routingValue = parsed.Route.ToRegional().ToRegionalHost();
+            var routingValue = platform.Route.ToRegional().ToRegionalHost();
             if (!routes.TryGetValue(routingValue, out var platforms))
             {
                 platforms = [];
                 routes[routingValue] = platforms;
             }
 
-            platforms.Add(platform);
+            platforms.Add(platform.Value);
         }
 
         return routes.Select(route => new MatchFetchRoute(route.Key, route.Value)).ToList();

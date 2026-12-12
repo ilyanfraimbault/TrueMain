@@ -1,6 +1,5 @@
 import type { ChampionMatchupsResponse } from '#shared/contract/api'
 import type { PositionFilter } from '#shared/utils/positions'
-import { fetchErrorStatus } from '#common/utils/errors'
 
 export interface UseChampionMatchupsOptions {
   /**
@@ -44,63 +43,34 @@ export function useChampionMatchups(
   position: MaybeRefOrGetter<PositionFilter | null>,
   options: UseChampionMatchupsOptions = {},
 ) {
-  const championIdRef = computed(() => toValue(championId))
-  const positionRef = computed(() => toValue(position))
-  const nameTagRef = computed(() => {
-    const value = toValue(options.nameTag)
-    return value && value.length > 0 ? value : undefined
-  })
-  const opponentRef = computed(() => {
-    const value = toValue(options.opponentChampionId)
-    return value == null ? undefined : value
-  })
-  const eloBracketRef = computed(() => toValue(options.eloBracket) || undefined)
-  const patchRef = computed(() => toValue(options.patch) || undefined)
-
-  const apiFetch = useApiFetch()
-
-  return useLazyAsyncData<ChampionMatchupsResponse | null>(
-    () => [
-      'champion-matchups',
-      nameTagRef.value ?? 'global',
-      championIdRef.value,
-      positionRef.value ?? '',
-      opponentRef.value ?? '',
-      // Only the global slice varies by bracket, but keying it always keeps the
-      // cache entry distinct when the filter changes.
-      nameTagRef.value ? '' : eloBracketRef.value ?? '',
-      patchRef.value ?? '',
-    ].join('-'),
-    async (_nuxtApp, { signal }) => {
-      const position = positionRef.value
-      if (!position) return null
-
-      const query: Record<string, string> = { position }
-      if (opponentRef.value != null) query.opponent = String(opponentRef.value)
-      if (patchRef.value) query.patch = patchRef.value
-
-      const nameTag = nameTagRef.value
+  const slice = () => {
+    const nameTag = toValue(options.nameTag) || undefined
+    return {
+      nameTag,
+      position: toValue(position),
+      opponent: toValue(options.opponentChampionId) ?? undefined,
       // The player-scoped route is one player's own games — a rank filter is
       // meaningless there, so only the global slice forwards the bracket.
-      if (!nameTag && eloBracketRef.value) query.eloBracket = eloBracketRef.value
+      eloBracket: nameTag ? undefined : toValue(options.eloBracket) || undefined,
+      patch: toValue(options.patch) || undefined,
+    }
+  }
 
-      const path = nameTag
-        ? `/truemains/${encodeURIComponent(nameTag)}/champions/${championIdRef.value}/matchups`
-        : `/champions/${championIdRef.value}/matchups`
-
-      try {
-        return await apiFetch<ChampionMatchupsResponse>(path, { query, signal })
-      }
-      catch (error: unknown) {
-        // Unknown player (player-scoped route) → empty state, not an error.
-        // Any other status propagates so callers can surface it.
-        if (fetchErrorStatus(error) === 404) return null
-        throw error
-      }
+  return useApiRead((apiFetch, signal) => {
+    const { nameTag, ...slicedQuery } = slice()
+    if (!slicedQuery.position) return null
+    const id = toValue(championId)
+    const query = compactQuery(slicedQuery)
+    return nameTag
+      ? apiFetch<ChampionMatchupsResponse>(`/truemains/${encodeURIComponent(nameTag)}/champions/${id}/matchups`, { query, signal })
+      : apiFetch<ChampionMatchupsResponse>(`/champions/${id}/matchups`, { query, signal })
+  }, {
+    key: () => {
+      const { nameTag, position, opponent, eloBracket, patch } = slice()
+      return apiReadKey('champion-matchups', [nameTag ?? 'global', toValue(championId), position, opponent, eloBracket, patch])
     },
-    {
-      watch: [championIdRef, positionRef, nameTagRef, opponentRef, eloBracketRef, patchRef],
-      server: false,
-    },
-  )
+    // Unknown player (player-scoped route) → empty state, not an error. Any
+    // other status propagates so callers can surface it.
+    nullOn: [404],
+  })
 }

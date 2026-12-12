@@ -5,10 +5,10 @@ import type {
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
-import { formatPercentage } from '~~/shared/utils/ddragon'
-import type { ItemContextCard } from '~~/shared/utils/item-context'
-import { indexItemContext } from '~~/shared/utils/item-context'
+} from '#shared/types/static-data'
+import { formatPercentage } from '#shared/utils/percentages'
+import type { ItemContextCard } from '#shared/utils/item-context'
+import { indexItemContext } from '#shared/utils/item-context'
 
 const props = defineProps<{
   builds: ChampionBuildReadModel[]

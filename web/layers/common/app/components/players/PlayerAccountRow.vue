@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PersonaAccountReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { truemainNameTag } from '#shared/utils/truemain-path'
 import { formatRank } from '#shared/utils/ranks'
 import { formatRelativeTime } from '#common/utils/relativeTime'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ItemContextCard } from '#shared/utils/item-context'
-import type { BuildItemPathReadModel, BuildItemSetReadModel, BuildRunePageReadModel, BuildSkillOrderReadModel, BuildSummonerSpellsReadModel } from '#shared/contract/api'
+import type { BuildCoreReadModel } from '#shared/contract/api'
 import type {
   ChampionStaticData,
   RuneTreeResponse,
@@ -14,17 +14,10 @@ import type {
  * three different aggregations (the champion page's build, the matchup
  * recommendation, the standard-build fallback), so it lives here rather than
  * being re-laid-out by hand in each of them.
- *
- * Dimensions are passed one by one rather than as a `build`: the composition
- * recommendation carries them flat and has no `core` object to hand over.
  */
 withDefaults(defineProps<{
-  summonerSpells: BuildSummonerSpellsReadModel | null
-  starterItems: BuildItemSetReadModel | null
-  skillOrder: BuildSkillOrderReadModel | null
-  boots: BuildItemSetReadModel | null
-  itemPath: BuildItemPathReadModel | null
-  runePage: BuildRunePageReadModel | null
+  /** The six dimensions, as a build's `core` carries them. */
+  core: BuildCoreReadModel
   /**
    * Null while the champion's static data is still in flight — only the skill
    * order needs it, so the rest of the block renders without waiting on it.
@@ -104,12 +97,12 @@ withDefaults(defineProps<{
              Width is the wider of the two cards (116 px for Starter). -->
         <div class="flex flex-col gap-5">
           <ChampionCoreSpells
-            :summoners="summonerSpells"
+            :summoners="core.summonerSpells"
             :summoners-map="summonersMap"
             :summoners-pending="summonersPending"
           />
           <ChampionCoreStarterItems
-            :starter="starterItems"
+            :starter="core.starterItems"
             :items-map="itemsMap"
             :item-context="itemContext"
           />
@@ -122,12 +115,12 @@ withDefaults(defineProps<{
           <div class="flex flex-wrap items-start justify-around gap-6">
             <ChampionCoreSkillOrder
               v-if="championStatic"
-              :skill-order="skillOrder"
+              :skill-order="core.skillOrder"
               :champion-static="championStatic"
               :pending="pending"
             />
             <ChampionCoreBoots
-              :boots="boots"
+              :boots="core.boots"
               :items-map="itemsMap"
               :item-context="itemContext"
             />
@@ -135,7 +128,7 @@ withDefaults(defineProps<{
           <!-- A2b: Build path (336 px from sm) centered in A2 -->
           <div class="flex justify-center">
             <ChampionCoreBuildPath
-              :path="itemPath"
+              :path="core.itemPath"
               :items-map="itemsMap"
               :item-context="itemContext"
             />
@@ -149,8 +142,8 @@ withDefaults(defineProps<{
            track doesn't collapse and cause a reflow. -->
       <div class="w-full shrink-0 overflow-hidden @3xl:w-[272px]">
         <ChampionCoreRunes
-          v-if="runePage && runeTree"
-          :page="runePage"
+          v-if="core.runePage && runeTree"
+          :page="core.runePage"
           :tree="runeTree"
           :size="runeSize"
           :keystone-size="keystoneSize"
@@ -161,7 +154,7 @@ withDefaults(defineProps<{
              every load. The aggregate's own null is the only thing that answers
              that; while the tree is in flight the column just stays empty. -->
         <p
-          v-else-if="!runePage && noRunesMessage"
+          v-else-if="!core.runePage && noRunesMessage"
           class="text-sm text-muted"
         >
           {{ noRunesMessage }}

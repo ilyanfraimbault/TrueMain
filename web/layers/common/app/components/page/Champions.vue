@@ -106,9 +106,9 @@ const rows = computed(() =>
 // The table's sortable headers: one replace for the column and the direction,
 // back to page 1 (a new order reshuffles every page). The defaults leave the
 // URL bare.
-const setQueryFilters = useRouteFiltersSetter()
+const patchRouteQuery = usePatchRouteQuery()
 function setOrder(next: DirectoryOrder) {
-  void setQueryFilters(directoryOrderToQuery(next))
+  void patchRouteQuery(directoryOrderToQuery(next), { resetPage: true })
 }
 
 // A page past the end — a hand-typed `?page=`, or a filter that shrank the

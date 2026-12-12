@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LOW_SAMPLE_GAMES } from '#common/utils/sample-floor'
 import { refinesBeyondMatchup } from '#common/utils/draft-context'
-import type { CompositionBuildRequest, CompositionBuildResponse } from '#shared/contract/api'
+import type { BuildCoreReadModel, CompositionBuildRequest, CompositionBuildResponse } from '#shared/contract/api'
 import { indexItemContext } from '#shared/utils/item-context'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { isLoadingStatus } from '#common/utils/async-data'
@@ -44,6 +44,15 @@ const emit = defineEmits<{ 'update:gamesDrawerOpen': [boolean] }>()
 const LOW_SIMILARITY_FLOOR = 0.2
 
 const build = computed(() => props.recommendation.build)
+// The recommendation carries the core flat, its item path as `corePath`.
+const core = computed((): BuildCoreReadModel => ({
+  summonerSpells: build.value.summonerSpells,
+  starterItems: build.value.starterItems,
+  skillOrder: build.value.skillOrder,
+  boots: build.value.boots,
+  itemPath: build.value.corePath,
+  runePage: build.value.runePage,
+}))
 const confidence = computed(() => props.recommendation.confidence)
 
 const assetsPatch = computed(() => props.recommendation.patch ?? null)
@@ -154,12 +163,7 @@ const gamesDrawerOpen = computed({
     </template>
     <div class="space-y-6">
       <ChampionBuildPanelCore
-        :summoner-spells="build.summonerSpells"
-        :starter-items="build.starterItems"
-        :skill-order="build.skillOrder"
-        :boots="build.boots"
-        :item-path="build.corePath"
-        :rune-page="build.runePage"
+        :core="core"
         :champion-static="championStatic ?? null"
         :items-map="itemsMap"
         :summoners-map="summonersMap ?? {}"

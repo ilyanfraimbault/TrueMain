@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 // The champion page's secondary filters — population, patch, opponent — drawn
 // twice by `ChampionFilters`: inline in its row from `sm` up, and stacked under

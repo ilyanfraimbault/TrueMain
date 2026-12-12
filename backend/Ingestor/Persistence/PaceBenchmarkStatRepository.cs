@@ -1,41 +1,30 @@
 using Core.Lol.Ranking;
 using Data;
-using Microsoft.EntityFrameworkCore;
+using Ingestor.Processes.Components.IncrementalFolds;
 
 namespace Ingestor.Persistence;
 
 public sealed class PaceBenchmarkStatRepository(TrueMainDbContext db) : IPaceBenchmarkStatRepository
 {
-    public async Task AddCountsAsync(
+    // Every ingesting account increments the same hot rows: they are taken in conflict-key
+    // order so two transactions never lock them in opposite orders (#2448).
+    private static readonly AdditiveUpsert<PaceBenchmarkCount> Upsert =
+        new AdditiveUpsert<PaceBenchmarkCount>("pace_benchmark_stats")
+            .Key("Position", "text", count => count.Key.Position)
+            .Key("Patch", "text", count => count.Key.Patch)
+            .Key("Tier", "text", count => count.Key.Tier.ToRiotName())
+            .Key("Minute", "integer", count => count.Key.Minute)
+            .Key("Metric", "text", count => count.Key.Metric.ToString())
+            .Key("Bucket", "integer", count => count.Key.Bucket)
+            .Sum("Count", "bigint", count => count.Count)
+            .OrderByKey();
+
+    /// <summary>The statement, for <c>AdditiveUpsertTests</c>.</summary>
+    internal static string Sql => Upsert.Sql;
+
+    public Task AddCountsAsync(
         IReadOnlyCollection<PaceBenchmarkCount> counts,
         DateTime aggregatedAtUtc,
         CancellationToken ct)
-    {
-        if (counts.Count == 0)
-        {
-            return;
-        }
-
-        var patches = counts.Select(count => count.Key.Patch).ToArray();
-        var tiers = counts.Select(count => count.Key.Tier.ToRiotName()).ToArray();
-        var positions = counts.Select(count => count.Key.Position).ToArray();
-        var minutes = counts.Select(count => count.Key.Minute).ToArray();
-        var metrics = counts.Select(count => count.Key.Metric.ToString()).ToArray();
-        var buckets = counts.Select(count => count.Key.Bucket).ToArray();
-        var values = counts.Select(count => count.Count).ToArray();
-
-        await db.Database.ExecuteSqlAsync(
-            $"""
-             INSERT INTO pace_benchmark_stats
-                 ("Id", "Patch", "Tier", "Position", "Minute", "Metric", "Bucket", "Count", "AggregatedAtUtc")
-             SELECT gen_random_uuid(), t.patch, t.tier, t.position, t.minute, t.metric, t.bucket, t.count, {aggregatedAtUtc}
-             FROM unnest({patches}, {tiers}, {positions}, {minutes}, {metrics}, {buckets}, {values})
-                 AS t(patch, tier, position, minute, metric, bucket, count)
-             ORDER BY t.position, t.patch, t.tier, t.minute, t.metric, t.bucket
-             ON CONFLICT ("Position", "Patch", "Tier", "Minute", "Metric", "Bucket") DO UPDATE SET
-                 "Count" = pace_benchmark_stats."Count" + EXCLUDED."Count",
-                 "AggregatedAtUtc" = EXCLUDED."AggregatedAtUtc"
-             """,
-            ct);
-    }
+        => Upsert.ExecuteAsync(db, counts, aggregatedAtUtc, ct);
 }

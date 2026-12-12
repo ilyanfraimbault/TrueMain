@@ -4,13 +4,6 @@
 // confirm twice, like every merge. What is sent is the ids on screen, never the
 // floor alone; the API re-checks each and answers what it did, shown in place.
 import type { PersonaConflictBulkPreviewReadModel, PersonaConflictBulkResolveResponse } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { formatNumber } from '~~/shared/utils/format'
-import { BULK_FLOORS, DEFAULT_BULK_FLOOR, bulkMergeLine, bulkResolvedMessage, skipReasonLabel } from '~~/shared/utils/persona-conflict-bulk'
-import { resolveErrorMessage, riotId } from '~~/shared/utils/persona-conflicts'
-import { evidenceBadges } from '~~/shared/utils/persona-evidence'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
 
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ resolved: [] }>()
@@ -68,7 +61,7 @@ function submit() {
 }
 
 const confirmLabel = computed(() => {
-  const what = `${formatNumber(count.value)} conflict${count.value === 1 ? '' : 's'}`
+  const what = formatCountOf(count.value, 'conflict')
   return armed.value ? `Confirm: merge ${what}` : `Merge ${what}`
 })
 </script>
@@ -85,7 +78,7 @@ const confirmLabel = computed(() => {
         <div class="flex flex-wrap items-center gap-3">
           <USelect v-model="floor" aria-label="Score floor" data-floor :items="floorItems" icon="i-lucide-gauge" class="w-40" :disabled="busy || Boolean(result)" />
           <p v-if="preview && !result" data-summary class="text-sm text-muted">
-            {{ formatNumber(preview.value.eligible) }} {{ preview.value.eligible === 1 ? 'conflict qualifies' : 'conflicts qualify' }}<template v-if="preview.value.eligible > count">
+            {{ formatCountOf(preview.value.eligible, 'conflict qualifies', 'conflicts qualify') }}<template v-if="preview.value.eligible > count">
               — this batch takes the first {{ formatNumber(count) }}, the rest come with the next
             </template>.
           </p>

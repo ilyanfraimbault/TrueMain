@@ -4,8 +4,6 @@
 // adds the rest. Everything it writes carries the source `manual`, and the name is
 // the operator's from then on. Emits `created` with the API's answer.
 import type { PersonaCreateRequest, PersonaEditedResponse } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { ACCOUNT_PLATFORMS, accountInput, displayNameError, editErrorMessage, LINK_KINDS, linkUrlError, slugError, slugify } from '~~/shared/utils/known-players'
 
 const emit = defineEmits<{ created: [edited: PersonaEditedResponse], cancel: [] }>()
 

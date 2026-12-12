@@ -13,19 +13,14 @@ import { starterBought } from '~/utils/next-item'
  * nothing left, and the next-item panel then falls back to TrueMain's answer.
  */
 export function useKitStep(game: Ref<GameState>, completed: Ref<number[]>) {
-  const { champions } = useChampionStatics()
+  const { idOfAlias } = useChampionStatics()
   const { activeKit } = useKits()
   const { items } = useStaticData()
 
   const me = computed(() => game.value.players.find(player => player.isMe) ?? null)
   const held = computed(() => me.value?.items.map(item => item.itemId) ?? [])
 
-  const championId = computed(() => {
-    const alias = me.value?.champion.toLowerCase()
-    if (!alias) return null
-    for (const champion of champions.value.values()) if (champion.alias.toLowerCase() === alias) return champion.id
-    return null
-  })
+  const championId = computed(() => (me.value ? idOfAlias(me.value.champion) : null))
 
   const kit = computed(() => {
     const position = me.value?.position

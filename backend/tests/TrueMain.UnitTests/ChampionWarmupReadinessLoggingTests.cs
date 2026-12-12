@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+using TrueMain.Options;
 using TrueMain.Services.Champions.Warmup;
 using TrueMain.TestKit;
 

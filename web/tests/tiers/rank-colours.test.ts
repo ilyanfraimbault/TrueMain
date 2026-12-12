@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TIER_COLORS, tierColor, tierHex } from '#common/utils/tiers'
-import { ELO_TIERS } from '~~/shared/utils/ranks'
-import { THEME_HEX } from '~~/shared/utils/theme-tokens'
+import { ELO_TIERS } from '#shared/utils/ranks'
+import { THEME_HEX } from '#shared/utils/theme-tokens'
 
 describe('rank colours', () => {
   it('give every ranked tier a theme token, as a class and as hex', () => {

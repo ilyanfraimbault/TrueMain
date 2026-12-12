@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Champions;
 using TrueMain.Requests.Champions;
+using TrueMain.Services;
 using TrueMain.Services.Champions.Composition;
 using TrueMain.Services.Truemains.Identity;
 
@@ -80,7 +81,7 @@ public sealed class ChampionCompositionBuildController(
             return NotFound();
         }
 
-        return Ok(await compositionRecommendationQueryService.GetGamesAsync(scoped, page, pageSize, ct));
+        return Ok(await compositionRecommendationQueryService.GetGamesAsync(scoped, new PageRequest(page, pageSize), ct));
     }
 
     /// <summary>

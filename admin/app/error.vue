@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
-import { extractFetchError } from '~/utils/fetch-error'
 
 const props = defineProps<{ error: NuxtError }>()
 

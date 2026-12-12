@@ -112,39 +112,42 @@ export default defineNuxtConfig({
       },
     },
   },
+  // Literal defaults only: Nuxt overrides each key at runtime from its `NUXT_*`
+  // variable (`NUXT_OPS_KEY` → `opsKey`, `NUXT_PUBLIC_SITE_URL` → `public.siteUrl`),
+  // so nothing read at build time is baked into the image.
   runtimeConfig: {
     // Server-side base URL for the backend ops API. The ops proxy
     // (`server/api/ops/[...path].ts`) prefixes `/ops` and injects the
     // `X-Ops-Key` header so the key never reaches the browser.
-    opsApiBaseUrl: process.env.NUXT_OPS_API_BASE_URL ?? 'http://localhost:5008',
-    opsKey: process.env.NUXT_OPS_KEY ?? '',
+    opsApiBaseUrl: 'http://localhost:5008',
+    opsKey: '',
     // Key for the API's `POST /internal/logs` (#1556), distinct from the ops key.
     // Empty keeps error forwarding off (`web/layers/nitro`'s log-forwarding plugin).
-    logIngestKey: process.env.NUXT_LOG_INGEST_KEY ?? '',
+    logIngestKey: '',
     // TCP port the edge proxy streams its error log to (#1580), relayed to the
     // ops logs under process `Edge`. Empty keeps the relay off
     // (`server/plugins/edge-error-relay.ts`); it needs `logIngestKey` too.
-    edgeLogPort: process.env.NUXT_EDGE_LOG_PORT ?? '',
+    edgeLogPort: '',
     // Single-operator credentials checked by the login endpoint. Both default
     // to `truemain` for local dev; override per environment.
-    adminUsername: process.env.NUXT_ADMIN_USERNAME ?? 'truemain',
-    adminPassword: process.env.NUXT_ADMIN_PASSWORD ?? 'truemain',
+    adminUsername: 'truemain',
+    adminPassword: 'truemain',
     // When true, the login throttle reads the client IP from `X-Forwarded-For`
     // (set by a trusted TLS-terminating proxy that overwrites it — Caddy in
     // prod, the edge Caddy on preprod's :3002). Leave false wherever the app is
     // reached directly (local dev), since `X-Forwarded-For` is then
     // attacker-controlled. Set via NUXT_TRUST_PROXY.
-    trustProxy: process.env.NUXT_TRUST_PROXY === 'true',
+    trustProxy: false,
     // `session.password` is read by nuxt-auth-utils from NUXT_SESSION_PASSWORD
     // (>= 32 chars). Declared so a misconfigured env surfaces clearly.
     session: {
-      password: process.env.NUXT_SESSION_PASSWORD ?? '',
+      password: '',
       // Drives the session cookie `Secure` attribute. Browsers reject a
       // `Secure` cookie over plain HTTP, so it defaults to false for
       // plain-HTTP deployments (dev, and preprod's :3002). In prod the admin sits
       // behind Caddy (TLS) which sets NUXT_SESSION_COOKIE_SECURE=true, so the
       // cookie is `Secure` over HTTPS.
-      cookie: { secure: process.env.NUXT_SESSION_COOKIE_SECURE === 'true' },
+      cookie: { secure: false },
     },
     public: {
       // Self-hosted Umami analytics instance embedded by the Analytics page
@@ -152,11 +155,11 @@ export default defineNuxtConfig({
       // link and as the iframe fallback; `umamiShareUrl` is a public
       // share-link dashboard that embeds without an Umami login inside the
       // iframe. Both empty (dev default) → the page shows a setup notice.
-      umamiUrl: process.env.NUXT_PUBLIC_UMAMI_URL ?? '',
-      umamiShareUrl: process.env.NUXT_PUBLIC_UMAMI_SHARE_URL ?? '',
+      umamiUrl: '',
+      umamiShareUrl: '',
       // Origin of the public site this admin's data feeds (#2291), for the "Open
       // on the site" buttons (`SiteLink.vue`). Empty (dev default) hides them.
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL ?? '',
+      siteUrl: '',
     },
   },
 })

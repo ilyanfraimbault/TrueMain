@@ -10,11 +10,14 @@ namespace TrueMain.Services.Truemains.PlayerChampions;
 /// <summary>
 /// Player-scoped variant of the champion builds query. Resolves the
 /// <c>{gameName}-{tagLine}</c> name tag to a Riot account, then asks the
-/// shared <see cref="Champions.Builds.IChampionBuildsQueryService"/> for the same
+/// shared <see cref="Champions.Builds.ChampionBuildsQueryService"/> for the same
 /// <see cref="ChampionResponse"/> the global champion page consumes — only
 /// every aggregate is computed from that player's games on the champion.
 /// </summary>
-public interface IPlayerChampionBuildsQueryService
+public sealed class PlayerChampionBuildsQueryService(
+    TruemainAccountResolver resolver,
+    ChampionBuildsQueryService buildsQueryService,
+    IOptions<ChampionsListOptions> championsOptions)
 {
     /// <summary>
     /// Returns the player-scoped builds for the <paramref name="scope"/>'s champion.
@@ -23,17 +26,6 @@ public interface IPlayerChampionBuildsQueryService
     /// games on the champion at the resolved patch + position — all of which
     /// the controller maps to 404 and the page renders as an empty state.
     /// </summary>
-    Task<ChampionResponse?> GetAsync(
-        string nameTag,
-        ChampionScope scope,
-        CancellationToken ct);
-}
-
-public sealed class PlayerChampionBuildsQueryService(
-    TruemainAccountResolver resolver,
-    IChampionBuildsQueryService buildsQueryService,
-    IOptions<ChampionsListOptions> championsOptions) : IPlayerChampionBuildsQueryService
-{
     public async Task<ChampionResponse?> GetAsync(
         string nameTag,
         ChampionScope scope,

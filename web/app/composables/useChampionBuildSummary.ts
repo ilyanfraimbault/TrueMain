@@ -1,4 +1,4 @@
-import type { ChampionBuildSummary } from '~~/shared/types/champion-build-summary'
+import type { ChampionBuildSummary } from '#shared/types/champion-build-summary'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 
 type ChampionFilters = ReturnType<typeof useChampionFilters>['filters']
@@ -29,30 +29,28 @@ type ChampionFilters = ReturnType<typeof useChampionFilters>['filters']
  * during SSR (#1557).
  */
 export function useChampionBuildSummary(championId: ComputedRef<number>, filters: ChampionFilters) {
-  const apiFetch = useApiFetch()
-  return useAsyncData(
-    () => [
-      'champion-build-summary',
-      championId.value,
-      filters.value.patch ?? '',
-      filters.value.position ?? '',
-      filters.value.eloBracket ?? '',
-      filters.value.opponentChampionId ?? '',
-      // The population belongs in the key like every other slice dimension: the
-      // request below carries it, and two populations sharing one entry means one
-      // gets served under the other's filter. `watch: [championId, filters]` masks
-      // it in the live path (a fresh object every recompute forces a refetch), but
-      // the key is what SSR payload reuse keys on.
-      filters.value.truemainsOnly ? 'truemains' : 'everyone',
-    ].join('-'),
-    (_nuxtApp, { signal }) => apiFetch<ChampionBuildSummary>(`/champion-summary/${championId.value}`, {
+  return useApiRead(
+    (apiFetch, signal) => apiFetch<ChampionBuildSummary>(`/champion-summary/${championId.value}`, {
       // The whole slice, matchup and population included: without them the prose
       // describes another build than the panels right above it (#923, #1346).
       query: championSliceQuery(filters.value),
       signal,
     }),
     {
-      watch: [championId, filters],
+      key: () => apiReadKey('champion-build-summary', [
+        championId.value,
+        filters.value.patch,
+        filters.value.position,
+        filters.value.eloBracket,
+        filters.value.opponentChampionId,
+        // The population belongs in the key like every other slice dimension: the
+        // request above carries it, and two populations sharing one entry means one
+        // gets served under the other's filter. The key is what SSR payload reuse
+        // keys on.
+        filters.value.truemainsOnly ? 'truemains' : 'everyone',
+      ]),
+      lazy: false,
+      server: true,
       // `default` rather than letting `data` start as `undefined`: "not fetched
       // yet", "the fetch failed" and "the slice has nothing to say" are one state
       // for this block — it renders nothing — so giving them one value keeps the

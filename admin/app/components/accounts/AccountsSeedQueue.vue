@@ -5,51 +5,21 @@
 // so the tab can refresh it after a submit and the hub's navbar button drives it.
 import type { TableColumn } from '@nuxt/ui'
 import type { SeedRequestReadModel, SeedRequestStatus } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 
 // Server-paginated rather than a capped "recent" list (#1166): the weekly OTP
 // seeder pushes tens of thousands of requests into this same queue in one run, so
 // a list showing only its newest page showed a rounding error of its own contents
 // and could not answer the question an operator actually has — how much is still
 // pending.
-const statusFilter = ref<'all' | SeedRequestStatus>(ALL)
 const statusFilterItems = [
   { label: 'All statuses', value: ALL },
   ...SEED_STATUSES.map(status => ({ label: status, value: status })),
 ]
-const regionFilter = ref<string>(ALL)
-const searchFilter = ref('')
-// Debounce the search so we don't fire a request per keystroke.
-const searchDebounced = refDebounced(searchFilter, 300)
-const page = ref(1)
-const pageSize = 25
-
-// Reset to page 1 whenever a filter narrows/widens the result set — otherwise a
-// filter applied from page 40 lands on a page the new result set may not have.
-watch([statusFilter, regionFilter, searchDebounced], () => {
-  page.value = 1
+const { filters, page, pageSize, hasActiveFilters, resetFilters, data, pending, error, refresh, total } = usePagedList({
+  defaults: { status: ALL as 'all' | SeedRequestStatus, region: ALL as string, search: '' },
+  pageSize: 25,
+  fetch: query => useOps('/accounts/seed', query),
 })
-
-const listFilters = computed(() => ({
-  status: statusFilter.value === ALL ? undefined : statusFilter.value,
-  region: regionFilter.value === ALL ? undefined : regionFilter.value,
-  search: searchDebounced.value.trim() || undefined,
-  page: page.value,
-  pageSize,
-}))
-
-const hasFilters = computed(() =>
-  statusFilter.value !== ALL
-  || regionFilter.value !== ALL
-  || Boolean(searchFilter.value.trim()),
-)
-function resetFilters() {
-  statusFilter.value = ALL
-  regionFilter.value = ALL
-  searchFilter.value = ''
-}
-
-const { data, pending, error, refresh } = useSeedRequests(listFilters)
 
 /**
  * Refresh after a submit. Jumps back to page 1 first: the list is newest-first, so
@@ -72,8 +42,6 @@ function refreshFromFirstPage() {
 }
 
 const requests = computed(() => data.value?.requests ?? [])
-const total = computed(() => data.value?.total ?? 0)
-const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
 const columns: TableColumn<SeedRequestReadModel>[] = [
   { accessorKey: 'gameName', header: 'Riot ID' },
@@ -101,7 +69,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
         Seed request queue
       </p>
       <UInput
-        v-model="searchFilter"
+        v-model="filters.search"
         aria-label="Riot ID"
         icon="i-lucide-search"
         placeholder="Riot ID"
@@ -109,7 +77,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
         :loading="pending"
       />
       <USelect
-        v-model="statusFilter"
+        v-model="filters.status"
         aria-label="Status"
         :items="statusFilterItems"
         icon="i-lucide-check-circle"
@@ -117,7 +85,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
         class="w-44"
       />
       <USelect
-        v-model="regionFilter"
+        v-model="filters.region"
         aria-label="Region"
         :items="REGION_ITEMS"
         icon="i-lucide-globe"
@@ -125,7 +93,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
         class="w-40"
       />
       <UButton
-        v-if="hasFilters"
+        v-if="hasActiveFilters"
         icon="i-lucide-x"
         color="neutral"
         variant="ghost"
@@ -135,7 +103,6 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
     </div>
 
     <FetchErrorAlert
-      v-if="error"
       :error="error"
       title="Failed to load seed requests"
       class="mb-4"
@@ -151,7 +118,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
             v-if="!pending"
             color="neutral"
             variant="subtle"
-            :label="`${formatNumber(total)} ${total === 1 ? 'request' : 'requests'}`"
+            :label="formatCountOf(total, 'request')"
           />
         </div>
       </template>
@@ -176,8 +143,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
         </template>
         <template #status-cell="{ row }">
           <UBadge
-            :color="seedStatusColor(row.original.status)"
-            :icon="seedStatusIcon(row.original.status)"
+            v-bind="seedStatusMeta(row.original.status)"
             variant="subtle"
             size="sm"
             :label="row.original.status"
@@ -206,30 +172,12 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
 
         <template #empty>
           <div class="py-10 text-center text-sm text-muted">
-            {{ hasFilters ? 'No seed requests match these filters.' : 'No seed requests yet.' }}
+            {{ hasActiveFilters ? 'No seed requests match these filters.' : 'No seed requests yet.' }}
           </div>
         </template>
       </UTable>
 
-      <!-- Pager -->
-      <div
-        v-if="total > pageSize"
-        class="flex items-center justify-between gap-2 border-t border-default px-4 py-3"
-      >
-        <p class="text-xs text-muted tabular-nums">
-          Page {{ page.toLocaleString('en-US') }} of {{ pageCount.toLocaleString('en-US') }}
-        </p>
-        <UPagination
-          v-model:page="page"
-          :total="total"
-          :items-per-page="pageSize"
-          :sibling-count="1"
-          active-color="primary"
-          variant="subtle"
-          :disabled="pending"
-          show-edges
-        />
-      </div>
+      <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="border-t border-default px-4 py-3" />
     </UCard>
   </section>
 </template>

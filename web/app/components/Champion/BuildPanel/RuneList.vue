@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BuildRunePageReadModel } from '#shared/contract/api'
-import type { RuneTreeResponse } from '~~/shared/types/static-data'
-import { variationOptions } from '~~/shared/utils/build'
+import type { RuneTreeResponse } from '#shared/types/static-data'
+import { variationOptions } from '#shared/utils/build'
 
 const props = defineProps<{
   runePages: BuildRunePageReadModel[]

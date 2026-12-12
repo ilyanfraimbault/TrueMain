@@ -4,10 +4,10 @@ import type {
   ChampionStaticData,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
-import { itemSlots, variationOptions } from '~~/shared/utils/build'
-import type { ItemContextCard } from '~~/shared/utils/item-context'
-import { resolveItemContext } from '~~/shared/utils/item-context'
+} from '#shared/types/static-data'
+import { itemSlots, variationOptions } from '#shared/utils/build'
+import type { ItemContextCard } from '#shared/utils/item-context'
+import { resolveItemContext } from '#shared/utils/item-context'
 
 const props = defineProps<{
   variations: BuildVariationsReadModel
