@@ -6,17 +6,6 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.ItemRoutes;
 
-public interface IItemRouteQueryService
-{
-    /// <summary>
-    /// The build paths of a champion at a position on <paramref name="patch"/> (#2183), for the
-    /// next-item answer and the champion page's item context. Never throws over the item
-    /// metadata: without recipes there is no path to lay out, and the answer it rides on is
-    /// still worth serving, so the book comes back empty.
-    /// </summary>
-    Task<ItemRouteBook> GetAsync(int championId, string position, string patch, CancellationToken ct);
-}
-
 /// <summary>
 /// Reads the component-order counters of one champion at one position over the served patch
 /// and the <see cref="MaxPatchWindow"/> − 1 before it: one range of the grain index, cached per
@@ -27,11 +16,17 @@ public interface IItemRouteQueryService
 public sealed class ItemRouteQueryService(
     TrueMainDbContext db,
     IItemMetadataProvider itemMetadata,
-    IChampionReadCache cache) : IItemRouteQueryService
+    IChampionReadCache cache)
 {
     /// <summary>Patches an item may reach back over to hold the floor, the served one included.</summary>
     public const int MaxPatchWindow = 3;
 
+    /// <summary>
+    /// The build paths of a champion at a position on <paramref name="patch"/> (#2183), for the
+    /// next-item answer and the champion page's item context. Never throws over the item
+    /// metadata: without recipes there is no path to lay out, and the answer it rides on is
+    /// still worth serving, so the book comes back empty.
+    /// </summary>
     public async Task<ItemRouteBook> GetAsync(int championId, string position, string patch, CancellationToken ct)
     {
         if (!PatchVersion.TryParse(patch, out _))

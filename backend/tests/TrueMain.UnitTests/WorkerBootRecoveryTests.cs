@@ -63,7 +63,7 @@ public sealed class WorkerBootRecoveryTests
             scopeFactory,
             Microsoft.Extensions.Options.Options.Create(new JobOptions { Mode = mode.ToString(), RunOnce = true }),
             new IterationContext(),
-            new ProcessRunner(scopeFactory, new CallerContext(), metrics, NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), metrics),
             Substitute.For<IHostApplicationLifetime>(),
             metrics,
             TimeProvider.System,

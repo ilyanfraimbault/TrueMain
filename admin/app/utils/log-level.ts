@@ -1,4 +1,4 @@
-import type { BadgeColor } from '~~/shared/utils/badge-color'
+import type { StatusMeta } from '~~/shared/utils/badge-color'
 
 /**
  * .NET `LogLevel` names, least to most severe — the level filter's option order, the
@@ -36,33 +36,16 @@ export function parseLevelQuery(raw: unknown): 'all' | LogLevel {
 }
 
 // Severity presentation for log rows, shared by the Logs page and the crash
-// report's recent-log-tail view.
-export function levelColor(l: string): BadgeColor {
-  switch (l) {
-    case 'Critical':
-    case 'Error':
-      return 'error'
-    case 'Warning':
-      return 'warning'
-    case 'Information':
-      return 'success'
-    default:
-      // Debug / Trace — muted.
-      return 'neutral'
-  }
+// report's recent-log-tail view. Debug / Trace (and any level added later) read muted.
+const LEVEL_META: Record<LogLevel, StatusMeta> = {
+  Trace: { color: 'neutral', icon: 'i-lucide-bug' },
+  Debug: { color: 'neutral', icon: 'i-lucide-bug' },
+  Information: { color: 'success', icon: 'i-lucide-info' },
+  Warning: { color: 'warning', icon: 'i-lucide-triangle-alert' },
+  Error: { color: 'error', icon: 'i-lucide-circle-x' },
+  Critical: { color: 'error', icon: 'i-lucide-octagon-alert' },
 }
 
-export function levelIcon(l: string): string {
-  switch (l) {
-    case 'Critical':
-      return 'i-lucide-octagon-alert'
-    case 'Error':
-      return 'i-lucide-circle-x'
-    case 'Warning':
-      return 'i-lucide-triangle-alert'
-    case 'Information':
-      return 'i-lucide-info'
-    default:
-      return 'i-lucide-bug'
-  }
+export function levelMeta(level: string): StatusMeta {
+  return Object.hasOwn(LEVEL_META, level) ? LEVEL_META[level as LogLevel] : LEVEL_META.Debug
 }

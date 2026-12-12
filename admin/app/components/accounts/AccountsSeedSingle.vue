@@ -177,8 +177,7 @@ const isFailed = computed(() => tracked.value?.status === 'Failed')
           <span class="text-muted font-normal">· {{ tracked.platformId }}</span>
         </p>
         <UBadge
-          :color="seedStatusColor(tracked.status)"
-          :icon="seedStatusIcon(tracked.status)"
+          v-bind="seedStatusMeta(tracked.status)"
           variant="subtle"
           size="sm"
           :label="tracked.status"

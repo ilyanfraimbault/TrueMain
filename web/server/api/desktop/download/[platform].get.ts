@@ -1,4 +1,4 @@
-import type { DesktopPlatform } from '~~/shared/types/desktop'
+import type { DesktopPlatform } from '#shared/types/desktop'
 import { loadDesktopRelease } from '~~/server/utils/desktop-release-loader'
 import { countDesktopDownload } from '~~/server/utils/desktop-download-count'
 

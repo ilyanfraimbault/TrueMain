@@ -14,7 +14,7 @@ namespace TrueMain.Controllers.Champions;
 /// champions, their lanes, the items held — which does not fit a query string and changes on
 /// every purchase.
 /// </remarks>
-public sealed class ChampionNextItemController(INextItemQueryService nextItem) : ChampionsControllerBase
+public sealed class ChampionNextItemController(NextItemQueryService nextItem) : ChampionsControllerBase
 {
     /// <summary>
     /// Rank the items this game's champion could complete next, from where its build stands
@@ -22,7 +22,7 @@ public sealed class ChampionNextItemController(INextItemQueryService nextItem) :
     /// </summary>
     [HttpPost("{championId:int}/next-item")]
     [ProducesResponseType(typeof(ChampionNextItemResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionNextItemResponse>> PostAsync(
         int championId,
         [FromBody] NextItemRequest request,

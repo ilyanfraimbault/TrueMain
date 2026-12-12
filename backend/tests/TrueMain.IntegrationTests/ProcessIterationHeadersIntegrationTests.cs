@@ -127,8 +127,6 @@ public sealed class ProcessIterationHeadersIntegrationTests : IAsyncLifetime
         {
             ConnectionString = _mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            ProcessRunsCollection = MongoFixture.ProcessRunsCollection,
-            ProcessIterationsCollection = MongoFixture.ProcessIterationsCollection,
             Enabled = true
         }));
 }

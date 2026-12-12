@@ -1,4 +1,5 @@
 import type { StaticItemData } from '#shared/types/static-data'
+import type { ItemRouteStepReadModel } from '#shared/contract/api'
 import { GOLD_STEP } from '~/generated/shell'
 
 /** Our gold reaches the page floored to this. */
@@ -9,18 +10,7 @@ export { GOLD_STEP }
  * serves it on each candidate: in the order the champion's mains buy them, or
  * the recipe's when too few games measured it (`measured: false`).
  */
-export interface ItemRouteStep {
-  itemId: number
-  /** The component's full shop price. */
-  cost: number
-  /** 1 for the component bought first. */
-  rank: number
-  /** Share of the measured games that bought it at this rank; null in recipe order. */
-  share: number | null
-  measured: boolean
-  /** An intermediate's own components (Lost Chapter's), in the same terms. */
-  components: ItemRouteStep[]
-}
+export type ItemRouteStep = ItemRouteStepReadModel
 
 /** Where a component stands for the gold in hand. */
 export type PathState = 'owned' | 'buy' | 'later'

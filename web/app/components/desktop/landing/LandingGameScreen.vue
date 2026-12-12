@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useElementSize } from '@vueuse/core'
 import type { StaticItemData } from '#shared/types/static-data'
 import type { LandingOverlayPanelKind } from './LandingOverlayPanel.vue'
 
@@ -26,16 +27,8 @@ const ANCHORS: Record<LandingOverlayPanelKind, string> = {
 }
 
 const screen = ref<HTMLElement | null>(null)
-const scale = ref(0.5)
-onMounted(() => {
-  const el = screen.value
-  if (!el || typeof ResizeObserver === 'undefined') return
-  const observer = new ResizeObserver(([entry]) => {
-    scale.value = Math.min(0.6, (entry?.contentRect.width ?? 900) / 1500)
-  })
-  observer.observe(el)
-  onBeforeUnmount(() => observer.disconnect())
-})
+const { width } = useElementSize(screen)
+const scale = computed(() => (width.value ? Math.min(0.6, width.value / 1500) : 0.5))
 </script>
 
 <template>

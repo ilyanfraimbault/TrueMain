@@ -7,17 +7,6 @@ using TrueMain.Services.Ops.Health;
 
 namespace TrueMain.Services.Ops.Stats;
 
-public interface IRiotApiUsageQueryService
-{
-    /// <summary>
-    /// Builds the Riot API usage read-model for the given relative
-    /// <paramref name="window"/> (<c>1h</c> / <c>24h</c> / <c>7d</c> / <c>30d</c>; unknown or
-    /// null defaults to 24h), optionally restricted to a single
-    /// <paramref name="endpoint"/> key.
-    /// </summary>
-    Task<RiotApiUsageReadModel> GetAsync(string? window, string? endpoint, CancellationToken ct);
-}
-
 /// <summary>
 /// Reads Riot API usage metrics for the admin <c>/ops/riot-usage</c> panel (#93).
 /// Thin adapter over the Data-layer <see cref="IRiotApiUsageQuery"/>: the Mongo
@@ -32,13 +21,20 @@ public interface IRiotApiUsageQueryService
 public sealed class RiotApiUsageQueryService(
     IRiotApiUsageQuery query,
     IRiotQuotaQuery quotaQuery,
-    TrueMainDbContext db) : IRiotApiUsageQueryService
+    TrueMainDbContext db,
+    TimeProvider clock)
 {
     // Below this much observed history, a calls/day extrapolation is treated as
     // unreliable rather than guessed at — the estimate renders an explicit absent
     // state instead (#1035 acceptance criterion).
     private static readonly TimeSpan MinimumHeadroomWindow = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// Builds the Riot API usage read-model for the given relative
+    /// <paramref name="window"/> (<c>1h</c> / <c>24h</c> / <c>7d</c> / <c>30d</c>; unknown or
+    /// null defaults to 24h), optionally restricted to a single
+    /// <paramref name="endpoint"/> key.
+    /// </summary>
     public async Task<RiotApiUsageReadModel> GetAsync(string? window, string? endpoint, CancellationToken ct)
     {
         var (resolved, key) = ResolveWindow(window);
@@ -57,7 +53,7 @@ public sealed class RiotApiUsageQueryService(
         {
             Window = key,
             SinceUtc = usage.SinceUtc,
-            GeneratedAtUtc = DateTime.UtcNow,
+            GeneratedAtUtc = clock.GetUtcNow().UtcDateTime,
             TotalCalls = usage.TotalCalls,
             TotalErrors = usage.TotalErrors,
             ErrorRate = usage.TotalCalls > 0 ? (double)usage.TotalErrors / usage.TotalCalls : 0,
@@ -111,7 +107,7 @@ public sealed class RiotApiUsageQueryService(
                     Errors = c.Errors
                 })
                 .ToList(),
-            Headroom = BuildHeadroom(headroom, trackedAccounts, DateTime.UtcNow)
+            Headroom = BuildHeadroom(headroom, trackedAccounts, clock.GetUtcNow().UtcDateTime)
         };
     }
 

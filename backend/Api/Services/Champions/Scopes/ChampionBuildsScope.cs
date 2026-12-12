@@ -3,7 +3,7 @@ using TrueMain.Services.Champions.Builds;
 namespace TrueMain.Services.Champions.Scopes;
 
 /// <summary>
-/// Optional narrowing for <see cref="IChampionBuildsQueryService.GetAsync"/>.
+/// Optional narrowing for <see cref="ChampionBuildsQueryService.GetAsync"/>.
 /// Pins the champion-build aggregate to a single player so the build path,
 /// runes, skill order and winrate come only from that player's games on the
 /// champion rather than the global pool. The aggregate schema already keys

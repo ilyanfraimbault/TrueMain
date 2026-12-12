@@ -2,7 +2,6 @@
 // Removing a known player (#2019), the two ways: a plain removal for a player that
 // should not exist, a takedown for a person who asked not to be listed. Both ask
 // twice; the first click arms, the second sends. Emits; the container calls the API.
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
 
 const props = defineProps<{
   displayName: string

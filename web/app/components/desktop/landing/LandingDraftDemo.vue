@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import { getPositionIconUrl } from '#shared/utils/ddragon'
 import { POSITIONS } from '#shared/utils/positions'
 import { championIconUrl } from '~/utils/desktop-landing-sample'
@@ -58,20 +59,10 @@ const secondsLeft = computed(() => (playing.value ? 27 - beat.value : 14))
 
 // The scene's scale: its column's width over the design width, never above 1.
 const frame = ref<HTMLElement | null>(null)
-const scale = ref(1)
-const height = ref<number | null>(null)
-onMounted(() => {
-  const outer = frame.value
-  const inner = root.value
-  if (!outer || !inner || typeof ResizeObserver === 'undefined') return
-  const observer = new ResizeObserver(() => {
-    scale.value = Math.min(1, outer.clientWidth / DESIGN_WIDTH)
-    height.value = inner.offsetHeight * scale.value
-  })
-  observer.observe(outer)
-  observer.observe(inner)
-  onBeforeUnmount(() => observer.disconnect())
-})
+const { width: frameWidth } = useElementSize(frame)
+const { height: sceneHeight } = useElementSize(root, undefined, { box: 'border-box' })
+const scale = computed(() => (frameWidth.value ? Math.min(1, frameWidth.value / DESIGN_WIDTH) : 1))
+const height = computed(() => (sceneHeight.value ? sceneHeight.value * scale.value : null))
 
 /** Where the pointer rests: on the control it is about to click, in the scene's own (unscaled) box. */
 const pointer = ref({ x: 0, y: 0, visible: false, pressed: false })

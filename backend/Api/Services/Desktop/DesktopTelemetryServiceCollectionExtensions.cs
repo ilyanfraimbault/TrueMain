@@ -12,8 +12,8 @@ public static class DesktopTelemetryServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddTrueMainDesktopTelemetry(this IServiceCollection services)
     {
-        services.AddScoped<IDesktopTelemetryService, DesktopTelemetryService>();
-        services.AddScoped<IDesktopUsageQueryService, DesktopUsageQueryService>();
+        services.AddScoped<DesktopTelemetryService>();
+        services.AddScoped<DesktopUsageQueryService>();
         return services;
     }
 }

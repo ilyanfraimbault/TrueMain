@@ -45,6 +45,7 @@ beforeEach(() => {
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('onScopeDispose', () => {})
+  vi.stubGlobal('onMounted', (run: () => unknown) => void run())
   vi.stubGlobal('useState', (key: string, init: () => unknown) => {
     if (!states.has(key)) states.set(key, ref(init()))
     return states.get(key)
@@ -53,7 +54,7 @@ beforeEach(() => {
   vi.stubGlobal('useToast', () => ({ add: (toast: { title: string }) => toasts.push(toast) }))
   vi.stubGlobal('useLcuState', () => ({ state: lcu }))
   vi.stubGlobal('useStaticData', () => ({ items: ref({ 6655: item(6655), 3100: item(3100), 3089: item(3089), 4645: item(4645), 3020: item(3020), 1056: item(1056), 2003: item(2003, { tags: ['Consumable'] }) }) }))
-  vi.stubGlobal('useChampionStatics', () => ({ champions: ref(new Map([[103, { id: 103, alias: 'Ahri' }]])) }))
+  vi.stubGlobal('useChampionStatics', () => ({ idOfAlias: (alias: string) => (alias.toLowerCase() === 'ahri' ? 103 : null) }))
 })
 
 afterEach(() => vi.unstubAllGlobals())
@@ -140,6 +141,14 @@ describe('useKits in the shell', () => {
     expect(kits.activeKit(103, 'MIDDLE')?.id).toBe('k1')
   })
 
+  it('says why the kits could not be read', async () => {
+    tauri = true
+    shell.invoke.mockRejectedValue(new Error('store unreadable'))
+    const kits = await kitsStore()
+    expect(kits.error.value).toContain('store unreadable')
+    expect(kits.kitsFor(103, 'MIDDLE')).toEqual([])
+  })
+
   it('keeps the previous kits when the shell refuses the write', async () => {
     tauri = true
     shell.invoke.mockImplementation(async (command: string) => {
@@ -154,7 +163,7 @@ describe('useKits in the shell', () => {
 })
 
 describe('useItemClasses', () => {
-  it('reads the classes once per patch, and retries a failed read on the next patch', async () => {
+  it('reads the classes once per patch, empty after a failed read, which the next patch retries', async () => {
     const patch = ref('16.21.1')
     const apiGet = vi.fn()
       .mockResolvedValueOnce({ patch: '16.21', items: [{ itemId: 3031, classes: ['Marksman'] }, { itemId: 3190, classes: ['Support', 'Tank'] }] })
@@ -175,7 +184,7 @@ describe('useItemClasses', () => {
 
     patch.value = '16.22.1'
     await flush()
-    expect(classes.value).toEqual({ 3031: ['Marksman'], 3190: ['Support', 'Tank'] })
+    expect(classes.value).toEqual({})
     patch.value = '16.23.1'
     await flush()
     expect(classes.value).toEqual({ 3089: ['Mage'] })

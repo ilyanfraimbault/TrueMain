@@ -1,4 +1,4 @@
-import type { TruemainIdentity } from '~~/shared/types/truemain-identity'
+import type { TruemainIdentity } from '#shared/types/truemain-identity'
 
 /**
  * What a crawler is told about a truemain page (#2335, #2336): its status code

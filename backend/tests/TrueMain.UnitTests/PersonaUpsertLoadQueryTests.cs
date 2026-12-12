@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.Requests.Ops;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Editing;
 
 namespace TrueMain.UnitTests;
 
@@ -29,7 +30,8 @@ public sealed class PersonaUpsertLoadQueryTests
             seedRequestService: null!,
             conflicts: null!,
             autoMerge: null!,
-            NullLogger<PersonaUpsertService>.Instance);
+            NullLogger<PersonaUpsertService>.Instance,
+            TimeProvider.System);
 
         var upsert = () => service.UpsertAsync(
             new PersonaUpsertEntry { Slug = "some-player", DisplayName = "Some Player", Source = "manual" },

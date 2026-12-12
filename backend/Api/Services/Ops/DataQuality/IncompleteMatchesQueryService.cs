@@ -6,12 +6,23 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.DataQuality;
 
 /// <summary>
-/// Read path for the admin data-quality panel's incomplete-matches list: matches with
-/// incomplete/inconsistent data, grouped by the check they trip (queue-scoped, see
-/// <see cref="MatchDataQualityRules"/>). Read-only diagnostics — no repair.
+/// Lists the matches the data-quality checks flag. The per-match facts (participant
+/// count, per-team position/champion shape) are computed in the database; the (cheap,
+/// fixed-size) rule evaluation runs in memory over the candidate window so each check
+/// stays independently listable.
 /// </summary>
-public interface IIncompleteMatchesQueryService
+public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProvider clock)
 {
+    private const int DefaultPageSize = 25;
+    private const int MaxPageSize = 100;
+
+    // Upper bound on flagged matches materialised per request. Unlike a raw
+    // newest-first window, this caps the set *after* the rule predicates have run
+    // in the database, so it bounds how many genuinely-broken matches we load
+    // (not how far back we look). Old stuck matches stay reachable because the
+    // staleness/shape predicates filter before this Take.
+    private const int CandidateScanLimit = 5000;
+
     /// <summary>
     /// Flagged matches grouped by issue type, paged and filterable.
     /// </summary>
@@ -24,59 +35,16 @@ public interface IIncompleteMatchesQueryService
     /// Only consider matches whose <c>GameStartTimeUtc</c> is at least this many
     /// hours old; null means no age floor.
     /// </param>
-    /// <param name="page">1-based page index (clamped to ≥ 1).</param>
-    /// <param name="pageSize">Per-issue sample size (clamped to a safe range).</param>
+    /// <param name="paging">The page asked for; normalised against this listing's default and cap.</param>
     /// <param name="ct">Request cancellation token.</param>
-    Task<IncompleteMatchesReadModel> GetIncompleteMatchesAsync(
-        string? issue,
-        int? queueId,
-        int? minAgeHours,
-        int? page,
-        int? pageSize,
-        CancellationToken ct);
-
-    /// <summary>
-    /// How many matches each check flags under the same filters, without the rows: what the
-    /// panel lists its groups and totals from.
-    /// </summary>
-    Task<IncompleteMatchCountsReadModel> GetCountsAsync(
-        string? issue,
-        int? queueId,
-        int? minAgeHours,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Lists the matches the data-quality checks flag. The per-match facts (participant
-/// count, per-team position/champion shape) are computed in the database; the (cheap,
-/// fixed-size) rule evaluation runs in memory over the candidate window so each check
-/// stays independently listable.
-/// </summary>
-public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncompleteMatchesQueryService
-{
-    private const int DefaultPageSize = 25;
-    private const int MinPageSize = 1;
-    private const int MaxPageSize = 100;
-
-    // Upper bound on flagged matches materialised per request. Unlike a raw
-    // newest-first window, this caps the set *after* the rule predicates have run
-    // in the database, so it bounds how many genuinely-broken matches we load
-    // (not how far back we look). Old stuck matches stay reachable because the
-    // staleness/shape predicates filter before this Take.
-    private const int CandidateScanLimit = 5000;
-
     public async Task<IncompleteMatchesReadModel> GetIncompleteMatchesAsync(
         string? issue,
         int? queueId,
         int? minAgeHours,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
-        // Upper bound keeps `(page - 1) * pageSize` within int range even at the
-        // maximum page size, mirroring ProcessRunsQueryService.
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, MinPageSize, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
         var issueFilter = MatchDataQualityRules.ParseIssue(issue);
         var flagged = await FlagAsync(issueFilter, queueId, minAgeHours, ct);
 
@@ -85,18 +53,22 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
 
         // One group per issue type that's both in scope (matches the filter) and
         // actually has flagged matches, newest-first, sampled to the page size.
-        var groups = BuildGroups(flagged, issueFilter, effectivePage, effectivePageSize);
+        var groups = BuildGroups(flagged, issueFilter, effective.Page, effective.PageSize);
 
         return new IncompleteMatchesReadModel
         {
             Groups = groups,
             Total = total,
-            Page = effectivePage,
-            PageSize = effectivePageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
             StaleTimelineThresholdHours = MatchDataQualityRules.StaleTimelineThresholdHours
         };
     }
 
+    /// <summary>
+    /// How many matches each check flags under the same filters, without the rows: what the
+    /// panel lists its groups and totals from.
+    /// </summary>
     public async Task<IncompleteMatchCountsReadModel> GetCountsAsync(
         string? issue,
         int? queueId,
@@ -131,7 +103,7 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
         int? minAgeHours,
         CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var staleTimelineCutoff = MatchDataQualityRules.StaleTimelineCutoff(now);
         // Age floor: a match must be at least this old to be considered at all.
         DateTime? ageCutoff = minAgeHours is > 0 ? now.AddHours(-minAgeHours.Value) : null;

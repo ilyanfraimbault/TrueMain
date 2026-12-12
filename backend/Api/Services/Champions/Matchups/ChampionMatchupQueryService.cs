@@ -8,43 +8,6 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Matchups;
 
-public interface IChampionMatchupQueryService
-{
-    /// <summary>
-    /// Lists a champion's lane matchups at a position: for every opponent the
-    /// champion shared a lane with (same <c>TeamPosition</c>, opposite
-    /// <c>TeamId</c>) in the same match, the head-to-head game and win counts,
-    /// plus the lane counters behind them and the Wilson bounds a caller ranks on.
-    /// Read from <c>champion_matchup_stats</c>.
-    /// </summary>
-    /// <param name="scope">
-    /// The champion side: its lane (required — both lane sides must share it), its patch
-    /// (null spans every patch with data) and its elo filter — an exact tier or a
-    /// cumulative "X+" threshold; null spans every band.
-    /// </param>
-    /// <param name="opponentChampionId">
-    /// Optional opponent narrowing. When set, only the head-to-head against this
-    /// one champion is returned (a single entry, or none) and every games floor is
-    /// dropped — a deliberate lookup answers with what exists, from one game up,
-    /// and is not a ranked list a thin sample could distort.
-    /// </param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>
-    /// The matchups list, ordered by win rate descending. Only opponents holding at least
-    /// <see cref="TrueMain.Options.ChampionsListOptions.MinMatchupGames"/> games
-    /// <em>and</em> at least
-    /// <see cref="TrueMain.Options.ChampionsListOptions.MinMatchupPlayRate"/> of the
-    /// champion's total matchup games appear; when none clears the floor the list is
-    /// empty (still a 200, never 404). Callers slice best / worst on
-    /// <see cref="ChampionMatchupEntry.WinRateLowerBound"/> and
-    /// <see cref="ChampionMatchupEntry.WinRateUpperBound"/>, not on this order.
-    /// </returns>
-    Task<ChampionMatchupsResponse> GetAsync(
-        ChampionScope scope,
-        int? opponentChampionId,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Champion lane-matchups query. Every <em>global</em> slice — the leaderboard and
 /// the single-opponent search alike — is served from the pre-aggregated
@@ -78,8 +41,36 @@ public sealed class ChampionMatchupQueryService(
     TrueMainDbContext db,
     IOptions<ChampionsListOptions> championsOptions,
     IChampionReadCache cache)
-    : IChampionMatchupQueryService
 {
+    /// <summary>
+    /// Lists a champion's lane matchups at a position: for every opponent the
+    /// champion shared a lane with (same <c>TeamPosition</c>, opposite
+    /// <c>TeamId</c>) in the same match, the head-to-head game and win counts,
+    /// plus the lane counters behind them and the Wilson bounds a caller ranks on.
+    /// Read from <c>champion_matchup_stats</c>.
+    /// </summary>
+    /// <param name="scope">
+    /// The champion side: its lane (required — both lane sides must share it), its patch
+    /// (null spans every patch with data) and its elo filter — an exact tier or a
+    /// cumulative "X+" threshold; null spans every band.
+    /// </param>
+    /// <param name="opponentChampionId">
+    /// Optional opponent narrowing. When set, only the head-to-head against this
+    /// one champion is returned (a single entry, or none) and every games floor is
+    /// dropped — a deliberate lookup answers with what exists, from one game up,
+    /// and is not a ranked list a thin sample could distort.
+    /// </param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>
+    /// The matchups list, ordered by win rate descending. Only opponents holding at least
+    /// <see cref="TrueMain.Options.ChampionsListOptions.MinMatchupGames"/> games
+    /// <em>and</em> at least
+    /// <see cref="TrueMain.Options.ChampionsListOptions.MinMatchupPlayRate"/> of the
+    /// champion's total matchup games appear; when none clears the floor the list is
+    /// empty (still a 200, never 404). Callers slice best / worst on
+    /// <see cref="ChampionMatchupEntry.WinRateLowerBound"/> and
+    /// <see cref="ChampionMatchupEntry.WinRateUpperBound"/>, not on this order.
+    /// </returns>
     public Task<ChampionMatchupsResponse> GetAsync(
         ChampionScope scope,
         int? opponentChampionId,

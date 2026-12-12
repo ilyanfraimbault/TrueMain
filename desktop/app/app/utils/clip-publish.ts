@@ -8,7 +8,7 @@ import { getQueueLabel } from '#shared/utils/queues'
  */
 
 /** YouTube's own limits: a title of 100 characters, a description of 5,000. */
-export const YOUTUBE_TITLE_MAX = 100
+const YOUTUBE_TITLE_MAX = 100
 export const YOUTUBE_DESCRIPTION_MAX = 5_000
 
 /**

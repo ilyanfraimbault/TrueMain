@@ -18,13 +18,13 @@
  * than on what we wrote.
  */
 
+import { POSITION_BY_VALUE } from '#shared/utils/positions'
+import { THEME_HEX } from '#shared/utils/theme-tokens'
+
 export { formatRank } from '#shared/utils/ranks'
 export { TIER_HEX as RANK_COLOR } from '#common/utils/tiers'
 export { eloBracketLabel as formatEloBracket } from '#shared/utils/elo-brackets'
-export { formatCount } from '~~/shared/utils/counts'
-
-import { POSITION_BY_VALUE } from '#shared/utils/positions'
-import { THEME_HEX } from '#shared/utils/theme-tokens'
+export { formatCount } from '#shared/utils/counts'
 
 /** `--color-ink-950`, the app's darkest surface — the card ground. */
 export const INK = THEME_HEX['ink-950']
@@ -77,4 +77,11 @@ export const BACKDROP = [
 /** Riot position value → the label the app's role pickers show. */
 export function formatPosition(position: string): string {
   return POSITION_BY_VALUE.get(position.toUpperCase())?.label ?? position
+}
+
+/** One measured number on a card's bottom row; `accent` rims the headline one in rose gold. */
+export interface OgCardTile {
+  label: string
+  value: string
+  accent: boolean
 }

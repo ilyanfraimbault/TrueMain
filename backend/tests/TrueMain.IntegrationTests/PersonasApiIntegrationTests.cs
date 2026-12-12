@@ -14,8 +14,12 @@ using TrueMain.ReadModels.Ops;
 using TrueMain.ReadModels.Personas;
 using TrueMain.ReadModels.Truemains;
 using TrueMain.Requests.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Editing;
+using TrueMain.Services.Personas.Merging;
 
 namespace TrueMain.IntegrationTests;
 
@@ -292,12 +296,12 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
             await using var rival = _fixture.CreateDbContext();
             rival.Personas.Add(new Persona { Slug = "contested", DisplayName = "Rival", Source = PersonaSource.Manual });
             await rival.SaveChangesAsync();
-            return new SeedRequestCreateResult { Created = true };
+            return CommandOutcome.Ok(new SeedRequestCreateResult { Created = true });
         });
         var logger = new CapturingLogger<PersonaUpsertService>();
         await using var db = _fixture.CreateDbContext();
         var service = new PersonaUpsertService(
-            db, seeds, new PersonaConflictRecorder(db), Substitute.For<IPersonaAutoMergeService>(), logger);
+            db, seeds, new PersonaConflictRecorder(db, TimeProvider.System), Substitute.For<IPersonaAutoMergeService>(), logger, TimeProvider.System);
 
         var result = await service.UpsertAsync(
             new PersonaUpsertEntry

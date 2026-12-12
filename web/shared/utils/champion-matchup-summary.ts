@@ -9,7 +9,7 @@ import type {
 import type { ChampionMatchupEntry } from '../contract/api'
 import type { ChampionStaticListItem } from '../types/static-data'
 import { capitalise, figure, joinTokens, lanePhrase, plain } from './champion-build-summary'
-import { formatPercentage } from './ddragon'
+import { formatPercentage } from './percentages'
 import { rankMatchups } from './matchup-ranking'
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closeChampionSlugs } from '~~/shared/utils/champion-suggest'
+import { closeChampionSlugs } from '#shared/utils/champion-suggest'
 
 /**
  * The unknown-champion page's suggestions (#2723): close enough to catch a

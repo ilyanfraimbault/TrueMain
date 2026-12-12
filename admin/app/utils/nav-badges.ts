@@ -3,6 +3,7 @@ import type { NavSummaryReadModel } from '#site-shared/contract/api'
 // Explicit import rather than the `~~` auto-import: this module is unit tested
 // outside the Nuxt context (`tests/utils/nav-badges.test.ts`).
 import { detectorStatusMeta } from '~~/shared/utils/detector-status'
+import { formatCountOf } from '~~/shared/utils/format'
 
 /** A sidebar badge: Nuxt UI's own props plus the accessible name it is read by. */
 export type NavBadge = BadgeProps & { 'aria-label': string, 'title': string }
@@ -26,7 +27,7 @@ export function navBadges(summary: NavSummaryReadModel | null | undefined): Reco
 
   const pending = summary.openConflicts + summary.homonymGroups
   if (pending > 0) {
-    const text = `${count(summary.openConflicts, 'open conflict')}, ${count(summary.homonymGroups, 'homonym group')}`
+    const text = `${formatCountOf(summary.openConflicts, 'open conflict')}, ${formatCountOf(summary.homonymGroups, 'homonym group')}`
     badges['/known-players'] = {
       'label': pending,
       'color': 'warning',
@@ -55,10 +56,6 @@ export function navBadges(summary: NavSummaryReadModel | null | undefined): Reco
     }
   }
   return badges
-}
-
-function count(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? '' : 's'}`
 }
 
 /** The sidebar groups with each link's badge, if it has one. */

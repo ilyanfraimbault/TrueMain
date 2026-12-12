@@ -97,16 +97,6 @@ export function pickRateTone(value: number | null | undefined): string {
   return presenceTone(value, PICK_RATE_NOTABLE, PICK_RATE_HIGH)
 }
 
-/**
- * Same one-sided read as `pickRateTone`, as a `StatBlock` band: notable presence
- * takes the accent end and everything else stays uncoloured. Never `bad` and
- * never `mid` — a rare pick is rare, not average and not poor.
- */
-export function pickRateBand(value: number | null | undefined): RateBand {
-  if (value === null || value === undefined) return 'default'
-  return value >= PICK_RATE_NOTABLE ? 'good' : 'default'
-}
-
 /** Colour for a ban rate (0..1), on its own scale — see the constants above. */
 export function banRateTone(value: number | null | undefined): string {
   return presenceTone(value, BAN_RATE_NOTABLE, BAN_RATE_HIGH)

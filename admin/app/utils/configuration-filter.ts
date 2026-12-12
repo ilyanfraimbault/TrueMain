@@ -2,6 +2,7 @@ import type {
   EffectiveConfigurationProcessReadModel,
   EffectiveConfigurationValueReadModel,
 } from '#site-shared/contract/api'
+import { formatCountOf } from '~~/shared/utils/format'
 
 // The `/configuration` page's filter and summary (#2728). The page exists to answer
 // "what runs differently from the default?", so a value is worth showing on its own
@@ -52,8 +53,8 @@ export function configurationSummary(processes: readonly EffectiveConfigurationP
   const derived = values.filter(value => value.origin === 'derived').length
   const notices = values.filter(value => !!value.notice).length
   const parts: string[] = []
-  if (overrides > 0) parts.push(`${overrides} override${overrides === 1 ? '' : 's'}`)
+  if (overrides > 0) parts.push(formatCountOf(overrides, 'override'))
   if (derived > 0) parts.push(`${derived} derived`)
-  if (notices > 0) parts.push(`${notices} notice${notices === 1 ? '' : 's'}`)
+  if (notices > 0) parts.push(formatCountOf(notices, 'notice'))
   return parts.length > 0 ? parts.join(' · ') : 'Every option runs on its default'
 }

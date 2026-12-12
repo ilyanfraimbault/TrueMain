@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { THEME_HEX, type ThemeColor } from '~~/shared/utils/theme-tokens'
+import { THEME_HEX, type ThemeColor } from '#shared/utils/theme-tokens'
 
 // A swatch's caption: the token its class paints with, from the generated tokens.
 const hexOf = (cls: string) => THEME_HEX[cls.replace(/^(bg|text)-/, '') as ThemeColor]

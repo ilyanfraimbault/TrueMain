@@ -23,19 +23,12 @@ const props = withDefaults(defineProps<{
   mirrored?: boolean
 }>(), { mirrored: false, line: null, reading: false })
 
-const { champions, portraitOf, patch } = useChampionStatics()
+const { idOfAlias, portraitOfAlias } = useChampionStatics()
 const { summoners, pending } = useStaticData()
 
-/** Data Dragon ids by alias, without case: the game writes `FiddleSticks` where Data Dragon has `Fiddlesticks`. */
-const byAlias = computed(() => new Map([...champions.value.values()].map(champion => [champion.alias.toLowerCase(), champion.id])))
+const championId = computed(() => (props.player ? idOfAlias(props.player.champion) : null))
 
-const championId = computed(() => (props.player ? byAlias.value.get(props.player.champion.toLowerCase()) ?? null : null))
-
-const portrait = computed(() => {
-  if (!props.player) return null
-  if (championId.value !== null) return portraitOf(championId.value)
-  return patch.value ? `https://ddragon.leagueoflegends.com/cdn/${patch.value}/img/champion/${props.player.champion}.png` : null
-})
+const portrait = computed(() => (props.player ? portraitOfAlias(props.player.champion) : null))
 
 /** Summoner spells by Data Dragon id, read off the icon file the static map keeps (`SummonerFlash.png`). */
 const spellsByKey = computed(() => {

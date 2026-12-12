@@ -19,7 +19,7 @@ public sealed record ChampionDirectoryPageReadModel
     public int PageSize { get; init; }
 
     /// <summary>Lines the filters keep, across every page.</summary>
-    public int Total { get; init; }
+    public long Total { get; init; }
 
     /// <summary>The resolved patch; empty when no aggregate data exists yet.</summary>
     public string PatchVersion { get; init; } = string.Empty;

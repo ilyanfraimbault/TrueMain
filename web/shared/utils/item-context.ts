@@ -143,11 +143,6 @@ export function itemContextAxisPhrase(axis: ChampionItemContextAxisReadModel): I
   return AXIS_PHRASES[axis.axis]?.[axis.bucket === 'High' ? 'high' : 'low'] ?? null
 }
 
-/** The same phrase as flat text — for tests, and for anywhere prose is needed without markup. */
-export function itemContextAxisText(axis: ChampionItemContextAxisReadModel): string | null {
-  return itemContextAxisPhrase(axis)?.map(token => token.text).join('') ?? null
-}
-
 /** A phrase that opens a line — the card's, where no rate precedes it — with its first letter capitalised. */
 export function capitalizePhrase(phrase: ItemContextPhraseToken[]): ItemContextPhraseToken[] {
   const [first, ...rest] = phrase

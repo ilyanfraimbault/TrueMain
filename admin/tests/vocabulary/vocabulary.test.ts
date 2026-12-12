@@ -7,11 +7,9 @@ import OverviewCandidatePipeline from '~~/app/components/overview/OverviewCandid
 import { DATA_QUALITY_ISSUE_META, DATA_QUALITY_ISSUE_ORDER } from '~/utils/data-quality'
 import {
   CANDIDATE_STATUSES,
-  candidateStatusColor,
-  candidateStatusIcon,
+  candidateStatusMeta,
   SEED_STATUSES,
-  seedStatusColor,
-  seedStatusIcon,
+  seedStatusMeta,
 } from '~/utils/pipeline-status'
 import { isTerminalSeedStatus } from '~/utils/seed-tracking'
 
@@ -22,16 +20,16 @@ describe('the admin\'s vocabularies', () => {
   it('reads the candidate statuses in pipeline order, each dressed', () => {
     expect(CANDIDATE_STATUSES).toEqual(['New', 'Scored', 'Queued', 'Processing', 'Validated'])
     for (const status of CANDIDATE_STATUSES) {
-      expect(candidateStatusColor(status)).toBeTruthy()
-      expect(candidateStatusIcon(status)).toMatch(/^i-lucide-/)
+      expect(candidateStatusMeta(status).color).toBeTruthy()
+      expect(candidateStatusMeta(status).icon).toMatch(/^i-lucide-/)
     }
   })
 
   it('reads the seed statuses in lifecycle order, each dressed, the settled ones terminal', () => {
     expect(SEED_STATUSES).toEqual(['Pending', 'Resolving', 'Ingested', 'Failed'])
     for (const status of SEED_STATUSES) {
-      expect(seedStatusColor(status)).toBeTruthy()
-      expect(seedStatusIcon(status)).toMatch(/^i-lucide-/)
+      expect(seedStatusMeta(status).color).toBeTruthy()
+      expect(seedStatusMeta(status).icon).toMatch(/^i-lucide-/)
     }
     expect(SEED_STATUSES.filter(isTerminalSeedStatus)).toEqual(['Ingested', 'Failed'])
   })
@@ -51,7 +49,7 @@ describe('OverviewCandidatePipeline', () => {
     vi.stubGlobal('barChartHeight', () => 200)
     vi.stubGlobal('indexLabelFormatter', () => () => '')
     vi.stubGlobal('CANDIDATE_STATUSES', CANDIDATE_STATUSES)
-    vi.stubGlobal('candidateStatusColor', candidateStatusColor)
+    vi.stubGlobal('candidateStatusMeta', candidateStatusMeta)
   })
 
   afterEach(() => {
@@ -103,7 +101,7 @@ describe('AccountsCandidateDetail', () => {
         detail: { status: 'Queued', championId: 103, gameName: 'Faker', tagLine: 'KR1', platformId: 'KR', puuid: 'p', score: 0.5, championPoints: 1, championRankInMasteryTop: 1, discoveredAtUtc: '2026-11-01T00:00:00Z', scoredAtUtc: null, queuedAtUtc: null, validatedAtUtc: null, ingestedMatchCount: 0, seedRequest: null } as never,
       },
       global: {
-        mocks: { candidateStatusColor, candidateRiotIdLabel: (gameName: string, tagLine: string) => `${gameName}#${tagLine}`, candidateStatusIcon, seedStatusColor, seedStatusIcon },
+        mocks: { candidateStatusMeta, candidateRiotIdLabel: (gameName: string, tagLine: string) => `${gameName}#${tagLine}`, seedStatusMeta },
         stubs: {
           USlideover: { template: '<div><slot name="body" /></div>' },
           UBadge: { props: ['label', 'variant'], template: '<span class="stage" :data-variant="variant">{{ label }}</span>' },

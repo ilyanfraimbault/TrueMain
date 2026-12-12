@@ -4,21 +4,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 
-public interface ILogsQueryService
-{
-    Task<LogsReadModel> GetAsync(
-        string? level,
-        string? category,
-        DateTime? since,
-        string? search,
-        string? eventType,
-        string? process,
-        bool? hasException,
-        int? page,
-        int? pageSize,
-        CancellationToken ct);
-}
-
 /// <summary>
 /// Reads persisted diagnostic logs for the admin <c>/ops/logs</c> panel. Thin
 /// adapter over the Data-layer <see cref="IMongoLogQuery"/>: the Mongo filter
@@ -35,7 +20,7 @@ public interface ILogsQueryService
 /// (static <see cref="OpsEvents"/>/<see cref="LogProcesses"/> catalogs — no
 /// Mongo <c>distinct</c>).
 /// </summary>
-public sealed class LogsQueryService(IMongoLogQuery query) : ILogsQueryService
+public sealed class LogsQueryService(IMongoLogQuery query)
 {
     public async Task<LogsReadModel> GetAsync(
         string? level,

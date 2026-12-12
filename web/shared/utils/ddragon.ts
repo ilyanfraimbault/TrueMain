@@ -6,41 +6,9 @@
  * (#1226) — each app ended up carrying a fix the other was missing.
  */
 
-/** A 0..1 ratio as a percentage string, at a fixed precision. */
-export function formatPercentage(value: number, digits = 0): string {
-  return `${(value * 100).toFixed(digits)}%`
-}
-
-/**
- * A 0..1 ratio as a percentage, with one extra decimal for the values the fixed
- * precision would flatten: under 1%, a whole-number percentage rounds to `0%`,
- * which reads as "never picked" rather than "rarely picked". Used where the long
- * tail is meaningful — the item tooltip's slot popularity, where a 0.4% item is
- * a real, if fringe, choice.
- *
- * `digits` is the precision above the threshold; below it, `digits + 1`. A
- * non-zero value that still rounds to zero at that precision prints as below its
- * smallest step (`<0.1%`), never as `0.0%` (#2724: the directory's pick rate).
- */
-export function formatPercentageAdaptive(value: number, digits = 0): string {
-  if (value * 100 >= 1) return formatPercentage(value, digits)
-
-  const fine = digits + 1
-  const step = 10 ** -fine
-  if (value > 0 && value * 100 < step / 2) return `<${step.toFixed(fine)}%`
-  return formatPercentage(value, fine)
-}
-
-/**
- * Percentage of a stat the backend may not know, rendered as an em dash when it
- * is null. Ban rate (#920) is the first of these: it is null for every patch
- * older than ban ingestion, and `formatPercentage(null)` would print `NaN%`.
- * "Not observed" and "observed at 0%" are genuinely different answers here, so
- * the dash is the honest rendering of the first.
- */
-export function formatPercentageOrDash(value: number | null | undefined, digits = 0): string {
-  return value === null || value === undefined ? '—' : formatPercentage(value, digits)
-}
+// The percentage formatters moved to `percentages.ts`; this re-export keeps the
+// desktop app's `#shared/utils/ddragon` imports working.
+export * from './percentages'
 
 export function normalizeDataDragonPatch(patch?: string | null): string | null {
   if (!patch) {
@@ -99,6 +67,18 @@ export function isLiveChampionId(championId: number): boolean {
  */
 export function toChampionSlug(ddragonId: string): string {
   return ddragonId.toLowerCase()
+}
+
+const DDRAGON_CDN = 'https://ddragon.leagueoflegends.com/cdn'
+
+/** A Data Dragon data file of a published version (`item.json` of `16.5.1`). */
+export function ddragonDataUrl(version: string, file: string): string {
+  return `${DDRAGON_CDN}/${version}/data/en_US/${file}`
+}
+
+/** A Data Dragon image of a published version, by its folder and file (`item`, `3157.png`). */
+export function ddragonImageUrl(version: string, folder: string, file: string): string {
+  return `${DDRAGON_CDN}/${version}/img/${folder}/${file}`
 }
 
 export function getSummonerSpellImageUrl(imageFileName: string, patch?: string | null): string | null {

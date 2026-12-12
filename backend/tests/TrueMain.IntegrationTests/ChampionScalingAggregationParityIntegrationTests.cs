@@ -7,7 +7,7 @@ using Data.Aggregation;
 using Data.Entities;
 using Ingestor.Options;
 using Ingestor.Processes;
-using Ingestor.Processes.Components.ScalingAggregation;
+using Ingestor.Processes.Components.IncrementalFolds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.Options;
@@ -202,7 +202,6 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
 
     private ChampionScalingAggregationProcess CreateProcess(int batchSize)
         => new(
-            NullLogger<ChampionScalingAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(
                 new ScalingAggregationOptions { MatchBatchSize = batchSize, MaxMatchesPerRun = 0 }),

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { DEFAULT_FAVICON, pageTitle, titleTemplate } from '~/utils/page-title'
 
 const colorMode = useColorMode()
 

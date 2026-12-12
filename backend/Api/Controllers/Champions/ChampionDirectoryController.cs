@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Champions;
 using TrueMain.Requests.Champions;
+using TrueMain.Services;
 using TrueMain.Services.Champions.Directory;
+using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Controllers.Champions;
 
@@ -14,18 +16,19 @@ namespace TrueMain.Controllers.Champions;
 /// </summary>
 public sealed class ChampionDirectoryController(
     IChampionSummariesQueryService summariesQueryService,
-    IChampionTierListQueryService tierListQueryService,
-    IChampionOverviewQueryService overviewQueryService,
-    IChampionTrendQueryService trendQueryService,
-    IChampionDirectoryQueryService directoryQueryService) : ChampionsControllerBase
+    ChampionTierListQueryService tierListQueryService,
+    ChampionOverviewQueryService overviewQueryService,
+    ChampionTrendQueryService trendQueryService,
+    ChampionDirectoryQueryService directoryQueryService) : ChampionsControllerBase
 {
     private const int DefaultOverviewLimit = 8;
     private const int MaxOverviewLimit = 20;
     private const int DefaultDirectoryPageSize = 50;
+    private const int MaxDirectoryPageSize = 100;
 
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ChampionSummaryReadModel>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<ChampionSummaryReadModel>>> ListChampionsAsync(
         [FromQuery] string? patch,
         [FromQuery] string? eloBracket,
@@ -56,7 +59,7 @@ public sealed class ChampionDirectoryController(
     /// </summary>
     [HttpGet("directory")]
     [ProducesResponseType(typeof(ChampionDirectoryPageReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionDirectoryPageReadModel>> GetDirectoryPageAsync(
         [FromQuery] ChampionDirectoryQuery query,
         CancellationToken ct = default)
@@ -80,8 +83,7 @@ public sealed class ChampionDirectoryController(
             ChampionId: query.ChampionId,
             Sort: sort,
             Descending: ChampionDirectoryOrdering.IsDescending(query.Order),
-            Page: query.Page ?? 1,
-            PageSize: query.PageSize ?? DefaultDirectoryPageSize);
+            Paging: new PageRequest(query.Page, query.PageSize).Normalize(DefaultDirectoryPageSize, MaxDirectoryPageSize));
 
         return Ok(await directoryQueryService.GetPageAsync(request, ct));
     }
@@ -98,7 +100,7 @@ public sealed class ChampionDirectoryController(
     /// </summary>
     [HttpGet("tierlist")]
     [ProducesResponseType(typeof(ChampionTierListReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionTierListReadModel>> GetTierListAsync(
         [FromQuery] string? patch,
         [FromQuery] string? position,
@@ -156,7 +158,7 @@ public sealed class ChampionDirectoryController(
     /// </summary>
     [HttpGet("{championId:int}/trend")]
     [ProducesResponseType(typeof(ChampionTrendReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionTrendReadModel>> GetChampionTrendAsync(
         int championId,
         [FromQuery] string? position,
@@ -164,17 +166,19 @@ public sealed class ChampionDirectoryController(
         [FromQuery] bool truemainsOnly = true,
         CancellationToken ct = default)
     {
-        if (!this.TryNormalizeOptionalPosition(position, out var normalizedPosition, out var problem))
+        if (!this.TryParseChampionScope(
+                championId,
+                position,
+                patch: null,
+                eloBracket,
+                PositionRule.DominantByDefault,
+                out var scope,
+                out var problem,
+                truemainsOnly ? ChampionPopulation.Truemains : ChampionPopulation.Everyone))
         {
             return problem;
         }
 
-        if (!this.TryNormalizeOptionalEloBracket(eloBracket, out var normalizedBracket, out var bracketProblem))
-        {
-            return bracketProblem;
-        }
-
-        var trend = await trendQueryService.GetTrendAsync(championId, normalizedPosition, normalizedBracket, truemainsOnly, ct);
-        return Ok(trend);
+        return Ok(await trendQueryService.GetTrendAsync(scope, ct));
     }
 }

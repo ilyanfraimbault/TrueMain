@@ -232,24 +232,12 @@ impl KitStore {
         Self { kits, active }
     }
 
-    /// The kit used on a champion and position, if one is.
-    pub fn active_kit(&self, champion_id: i64, position: &str) -> Option<&Kit> {
-        let id = self.active.get(&key(champion_id, position))?;
-        self.kits.iter().find(|kit| &kit.id == id)
-    }
-
     /// Write the store, versioned, through a temporary file so a crash
     /// mid-write never leaves half a file behind.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let mut value = serde_json::to_value(self).map_err(io::Error::other)?;
         value["version"] = KITS_VERSION.into();
-        let body = serde_json::to_string_pretty(&value).map_err(io::Error::other)?;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let temporary = path.with_extension("json.tmp");
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, path)
+        crate::files::write_json_atomic(path, &value)
     }
 }
 
@@ -315,10 +303,10 @@ mod tests {
         assert_eq!(store.kits.len(), 1);
         assert_eq!(store.kits[0].tree[0].children.len(), 2);
         assert_eq!(
-            store.active_kit(103, "MIDDLE").map(|k| k.id.as_str()),
+            store.active.get("103:MIDDLE").map(String::as_str),
             Some("a")
         );
-        assert!(store.active_kit(103, "TOP").is_none());
+        assert!(!store.active.contains_key("103:TOP"));
     }
 
     #[test]
@@ -336,16 +324,13 @@ mod tests {
         assert_eq!(store.kits.len(), 2, "a kit on no position is dropped");
         assert_eq!(store.kits[0].positions, vec!["MIDDLE"]);
         assert_eq!(store.kits[1].positions, vec!["TOP", "MIDDLE"]);
+        assert_eq!(store.active.get("103:TOP").map(String::as_str), Some("b"));
         assert_eq!(
-            store.active_kit(103, "TOP").map(|k| k.id.as_str()),
+            store.active.get("103:MIDDLE").map(String::as_str),
             Some("b")
         );
-        assert_eq!(
-            store.active_kit(103, "MIDDLE").map(|k| k.id.as_str()),
-            Some("b")
-        );
-        assert!(store.active_kit(103, "BOTTOM").is_none());
-        assert!(store.active_kit(103, "JUNGLE").is_none());
+        assert!(!store.active.contains_key("103:BOTTOM"));
+        assert!(!store.active.contains_key("103:JUNGLE"));
         let written = serde_json::to_value(&store).unwrap();
         assert!(written["kits"][0].get("position").is_none());
         assert_eq!(written["kits"][0]["positions"], json!(["MIDDLE"]));

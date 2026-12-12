@@ -5,12 +5,11 @@ import {
   indexItemContext,
   ITEM_CONTEXT_TONE_CLASS,
   itemContextAxisPhrase,
-  itemContextAxisText,
   itemContextKey,
   KNOWN_ITEM_CONTEXT_AXES,
   resolveItemContext,
   wordableAxes,
-} from '~~/shared/utils/item-context'
+} from '#shared/utils/item-context'
 
 // The axes the backend can send, from `Data/ItemContext/ItemContextTypes.cs`
 // (`ItemContextAxis`, minus the synthetic `Overall` the API never serialises). Kept as a
@@ -35,6 +34,11 @@ const BACKEND_AXES: ItemContextAxis[] = [
   'AllyFrontline',
   'OwnGoldLeadAt15',
 ]
+
+/** A phrase as flat text: what the card prints, without its tones. */
+function itemContextAxisText(axis: ChampionItemContextAxisReadModel): string | null {
+  return itemContextAxisPhrase(axis)?.map(token => token.text).join('') ?? null
+}
 
 function axis(partial: Partial<ChampionItemContextAxisReadModel> & { axis: ItemContextAxis }): ChampionItemContextAxisReadModel {
   return {

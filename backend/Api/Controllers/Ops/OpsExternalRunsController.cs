@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
 using TrueMain.Services.Ops.Processes;
@@ -12,21 +13,18 @@ namespace TrueMain.Controllers.Ops;
 /// the admin Processes page. A script whose host dies stops heartbeating and its run reads as
 /// Abandoned after two minutes. Reading goes through <c>GET /ops/process-runs</c>.
 /// </summary>
-public sealed class OpsExternalRunsController(IExternalProcessRunService service) : OpsControllerBase
+public sealed class OpsExternalRunsController(ExternalProcessRunService service) : OpsControllerBase
 {
     /// <summary>Starts a run of an external process. 400 for a name the API does not accept.</summary>
     [HttpPost("process-runs")]
     [ProducesResponseType(typeof(ExternalProcessRunStartedResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ExternalProcessRunStartedResponse>> StartAsync(
         [FromBody] ExternalProcessRunStartRequest request,
         CancellationToken ct = default)
     {
         var outcome = await service.StartAsync(request, ct);
-        return outcome.Result == ExternalProcessRunResult.Ok
-            ? StatusCode(StatusCodes.Status201Created, outcome.Started)
-            : ToProblem(outcome);
+        return outcome.ToActionResult(this, started => StatusCode(StatusCodes.Status201Created, started));
     }
 
     /// <summary>
@@ -35,8 +33,7 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
     /// </summary>
     [HttpPost("process-runs/{id:guid}/heartbeat")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> HeartbeatAsync(
@@ -45,7 +42,7 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
         CancellationToken ct = default)
     {
         var outcome = await service.HeartbeatAsync(id, request ?? new ExternalProcessRunHeartbeatRequest(), ct);
-        return outcome.Result == ExternalProcessRunResult.Ok ? NoContent() : ToProblem(outcome);
+        return outcome.ToActionResult(this, _ => NoContent());
     }
 
     /// <summary>
@@ -54,8 +51,7 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
     /// </summary>
     [HttpPost("process-runs/{id:guid}/finish")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> FinishAsync(
@@ -64,13 +60,6 @@ public sealed class OpsExternalRunsController(IExternalProcessRunService service
         CancellationToken ct = default)
     {
         var outcome = await service.FinishAsync(id, request, ct);
-        return outcome.Result == ExternalProcessRunResult.Ok ? NoContent() : ToProblem(outcome);
+        return outcome.ToActionResult(this, _ => NoContent());
     }
-
-    private ActionResult ToProblem(ExternalProcessRunOutcome outcome) => outcome.Result switch
-    {
-        ExternalProcessRunResult.Invalid => ValidationProblem(outcome.Error),
-        ExternalProcessRunResult.NotRunning => Problem(outcome.Error, statusCode: StatusCodes.Status409Conflict),
-        _ => Problem("No run of an external process has this id.", statusCode: StatusCodes.Status404NotFound),
-    };
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.Controllers.Ops;
@@ -10,8 +11,8 @@ namespace TrueMain.Controllers.Ops;
 /// longer iterating.
 /// </summary>
 public sealed class OpsProcessesController(
-    IProcessRunsQueryService processRunsQueryService,
-    IProcessIterationsQueryService processIterationsQueryService) : OpsControllerBase
+    ProcessRunsQueryService processRunsQueryService,
+    ProcessIterationsQueryService processIterationsQueryService) : OpsControllerBase
 {
     /// <summary>
     /// One page of recorded process runs, newest first, plus the per-process
@@ -34,7 +35,6 @@ public sealed class OpsProcessesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("process-runs")]
     [ProducesResponseType(typeof(ProcessRunsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<ProcessRunsReadModel>> GetProcessRunsAsync(
         [FromQuery] string? processName,
         [FromQuery] string? status,
@@ -45,7 +45,7 @@ public sealed class OpsProcessesController(
         CancellationToken ct = default)
     {
         var readModel = await processRunsQueryService.GetAsync(
-            processName, status, since, limit, page, pageSize, ct);
+            processName, status, since, limit, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 
@@ -59,7 +59,6 @@ public sealed class OpsProcessesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("process-runs/rollup")]
     [ProducesResponseType(typeof(IReadOnlyList<ProcessRunRollupReadModel>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<ProcessRunRollupReadModel>>> GetProcessRunRollupAsync(
         [FromQuery] string? processName,
         [FromQuery] DateTime? since,
@@ -73,7 +72,6 @@ public sealed class OpsProcessesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("process-iterations/latest")]
     [ProducesResponseType(typeof(IReadOnlyList<ProcessIterationReadModel>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<ProcessIterationReadModel>>> GetLatestProcessIterationsAsync(
         CancellationToken ct = default)
         => Ok(await processIterationsQueryService.GetLatestPerLaneAsync(ct));
@@ -98,7 +96,6 @@ public sealed class OpsProcessesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("process-iterations")]
     [ProducesResponseType(typeof(ProcessIterationsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<ProcessIterationsReadModel>> GetProcessIterationsAsync(
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
@@ -106,7 +103,7 @@ public sealed class OpsProcessesController(
         [FromQuery] string? lane,
         CancellationToken ct = default)
     {
-        var readModel = await processIterationsQueryService.GetAsync(page, pageSize, finishedOnly ?? false, lane, ct);
+        var readModel = await processIterationsQueryService.GetAsync(new PageRequest(page, pageSize), finishedOnly ?? false, lane, ct);
         return Ok(readModel);
     }
 
@@ -116,6 +113,5 @@ public sealed class OpsProcessesController(
     /// </summary>
     [HttpGet("pipeline")]
     [ProducesResponseType(typeof(PipelineCatalogReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public ActionResult<PipelineCatalogReadModel> GetPipeline() => Ok(PipelineCatalogProjection.ReadModel);
 }

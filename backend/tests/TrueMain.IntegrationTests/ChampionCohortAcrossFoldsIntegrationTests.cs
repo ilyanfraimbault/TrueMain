@@ -159,21 +159,18 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
         var factory = new TestDbContextFactory(_fixture);
 
         await new ChampionMatchupLeadAggregationProcess(
-            NullLogger<ChampionMatchupLeadAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
             Microsoft.Extensions.Options.Options.Create(new MatchupLeadAggregationOptions()),
             factory,
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         await new ChampionSynergyAggregationProcess(
-            NullLogger<ChampionSynergyAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
             Microsoft.Extensions.Options.Options.Create(new SynergyAggregationOptions()),
             factory,
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         await new ChampionScalingAggregationProcess(
-            NullLogger<ChampionScalingAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
             Microsoft.Extensions.Options.Options.Create(new ScalingAggregationOptions()),
             factory,

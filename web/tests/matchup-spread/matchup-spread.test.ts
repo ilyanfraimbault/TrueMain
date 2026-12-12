@@ -4,7 +4,7 @@ import {
   beeswarmRows,
   buildMatchupSpread,
   matchupSpreadPosition,
-} from '~~/shared/utils/matchup-spread'
+} from '#shared/utils/matchup-spread'
 
 /**
  * The champion page's matchup spread (#2094): opponents on the lane win rate at

@@ -2,9 +2,9 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { BuilderDraftBoard, BuilderLaneDuel } from '#components'
 import type { CompositionLaneReadModel } from '#shared/contract/api'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 import type { ChampionPosition } from '#shared/utils/positions'
-import { championLoadingUrlFromIcon } from '~~/shared/utils/ddragon'
+import { championLoadingUrlFromIcon } from '#shared/utils/ddragon'
 
 /**
  * The matchup page's draft board, drawn like the desktop app's champion select:

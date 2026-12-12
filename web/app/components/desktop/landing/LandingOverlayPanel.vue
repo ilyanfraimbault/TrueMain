@@ -53,7 +53,7 @@ const gradient = `landing-pace-${useId()}`
 
     <div v-else-if="panel === 'win-probability'" class="flex flex-col gap-1.5">
       <p class="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-dimmed">
-        <DesktopLandingMark class="size-2.5" /> Win probability
+        <AppMark class="size-2.5" /> Win probability
       </p>
       <div class="flex items-end justify-between gap-3">
         <span class="stat-value text-2xl leading-none tabular-nums text-ally">{{ ours }}<span class="text-sm">%</span></span>

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Core.Lol.Map;
+using Data.Configuration;
 
 namespace Ingestor.Options;
 
@@ -8,9 +9,23 @@ namespace Ingestor.Options;
 /// <c>match_participants</c> rows into <see cref="Data.Entities.MainCandidate"/>s
 /// at near-zero Riot API cost.
 /// </summary>
-public class HarvestOptions
+public class HarvestOptions : IIngestorOptions
 {
     public const string SectionName = "Harvest";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(HarvestOptions),
+        Title = "Harvest",
+        Description =
+            "Turns orphan match_participants rows into candidates at near-zero Riot API "
+            + "cost: the observed-games floor, and the per-run budget split between new "
+            + "pairs and refreshes of pairs already tracked."
+    };
 
     /// <summary>
     /// Optional narrowing override of the shared <c>Platforms:Active</c> list (#496). Left empty

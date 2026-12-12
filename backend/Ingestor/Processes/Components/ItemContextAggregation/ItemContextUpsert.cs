@@ -1,6 +1,5 @@
 using Data;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Ingestor.Processes.Components.IncrementalFolds;
 
 namespace Ingestor.Processes.Components.ItemContextAggregation;
 
@@ -11,36 +10,36 @@ namespace Ingestor.Processes.Components.ItemContextAggregation;
 /// </summary>
 public static class ItemContextUpsert
 {
-    private const string StatsSql = """
-        INSERT INTO champion_item_context_stats
-            ("Id", "ChampionId", "Position", "Patch", "Slot", "ParentItemId", "ItemId", "Axis", "Bucket",
-             "Games", "Wins", "AggregatedAtUtc")
-        SELECT gen_random_uuid(), t.champ, t.position, t.patch, t.slot, t.parent, t.item, t.axis, t.bucket,
-               t.games, t.wins, @aggAt
-        FROM unnest(@champs::integer[], @positions::text[], @patches::text[], @slots::text[],
-                    @parents::integer[], @items::integer[], @axes::text[], @buckets::text[],
-                    @games::integer[], @wins::integer[])
-            AS t(champ, position, patch, slot, parent, item, axis, bucket, games, wins)
-        ON CONFLICT ("Patch", "ChampionId", "Position", "Slot", "ParentItemId", "ItemId", "Axis", "Bucket") DO UPDATE SET
-            "Games" = champion_item_context_stats."Games" + EXCLUDED."Games",
-            "Wins" = champion_item_context_stats."Wins" + EXCLUDED."Wins",
-            "AggregatedAtUtc" = EXCLUDED."AggregatedAtUtc"
-        """;
+    private static readonly AdditiveUpsert<KeyValuePair<ItemContextStatKey, ItemContextCounter>> StatsUpsert =
+        new AdditiveUpsert<KeyValuePair<ItemContextStatKey, ItemContextCounter>>("champion_item_context_stats")
+            .Key("ChampionId", "integer", r => r.Key.ChampionId)
+            .Key("Position", "text", r => r.Key.Position)
+            .Key("Patch", "text", r => r.Key.Patch)
+            .Key("Slot", "text", r => r.Key.Slot.ToString())
+            .Key("ParentItemId", "integer", r => r.Key.ParentItemId)
+            .Key("ItemId", "integer", r => r.Key.ItemId)
+            .Key("Axis", "text", r => r.Key.Axis.ToString())
+            .Key("Bucket", "text", r => r.Key.Bucket.ToString())
+            .Sum("Games", "integer", r => r.Value.Games)
+            .Sum("Wins", "integer", r => r.Value.Wins);
 
-    private const string TotalsSql = """
-        INSERT INTO champion_item_context_totals
-            ("Id", "ChampionId", "Position", "Patch", "Slot", "ParentItemId", "Axis", "Bucket",
-             "Games", "Wins", "AggregatedAtUtc")
-        SELECT gen_random_uuid(), t.champ, t.position, t.patch, t.slot, t.parent, t.axis, t.bucket,
-               t.games, t.wins, @aggAt
-        FROM unnest(@champs::integer[], @positions::text[], @patches::text[], @slots::text[],
-                    @parents::integer[], @axes::text[], @buckets::text[], @games::integer[], @wins::integer[])
-            AS t(champ, position, patch, slot, parent, axis, bucket, games, wins)
-        ON CONFLICT ("Patch", "ChampionId", "Position", "Slot", "ParentItemId", "Axis", "Bucket") DO UPDATE SET
-            "Games" = champion_item_context_totals."Games" + EXCLUDED."Games",
-            "Wins" = champion_item_context_totals."Wins" + EXCLUDED."Wins",
-            "AggregatedAtUtc" = EXCLUDED."AggregatedAtUtc"
-        """;
+    private static readonly AdditiveUpsert<KeyValuePair<ItemContextTotalKey, ItemContextCounter>> TotalsUpsert =
+        new AdditiveUpsert<KeyValuePair<ItemContextTotalKey, ItemContextCounter>>("champion_item_context_totals")
+            .Key("ChampionId", "integer", r => r.Key.ChampionId)
+            .Key("Position", "text", r => r.Key.Position)
+            .Key("Patch", "text", r => r.Key.Patch)
+            .Key("Slot", "text", r => r.Key.Slot.ToString())
+            .Key("ParentItemId", "integer", r => r.Key.ParentItemId)
+            .Key("Axis", "text", r => r.Key.Axis.ToString())
+            .Key("Bucket", "text", r => r.Key.Bucket.ToString())
+            .Sum("Games", "integer", r => r.Value.Games)
+            .Sum("Wins", "integer", r => r.Value.Wins);
+
+    /// <summary>The numerators' statement, for <c>AdditiveUpsertTests</c>.</summary>
+    internal static string StatsSql => StatsUpsert.Sql;
+
+    /// <summary>The denominators' statement, for <c>AdditiveUpsertTests</c>.</summary>
+    internal static string TotalsSql => TotalsUpsert.Sql;
 
     public static async Task WriteAsync(
         TrueMainDbContext db,
@@ -51,45 +50,7 @@ public static class ItemContextUpsert
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(accumulator);
 
-        if (accumulator.Stats.Count > 0)
-        {
-            var rows = accumulator.Stats.ToList();
-            await db.Database.ExecuteSqlRawAsync(
-                StatsSql,
-                [
-                    new NpgsqlParameter("aggAt", aggregatedAtUtc),
-                    new NpgsqlParameter("champs", rows.Select(r => r.Key.ChampionId).ToArray()),
-                    new NpgsqlParameter("positions", rows.Select(r => r.Key.Position).ToArray()),
-                    new NpgsqlParameter("patches", rows.Select(r => r.Key.Patch).ToArray()),
-                    new NpgsqlParameter("slots", rows.Select(r => r.Key.Slot.ToString()).ToArray()),
-                    new NpgsqlParameter("parents", rows.Select(r => r.Key.ParentItemId).ToArray()),
-                    new NpgsqlParameter("items", rows.Select(r => r.Key.ItemId).ToArray()),
-                    new NpgsqlParameter("axes", rows.Select(r => r.Key.Axis.ToString()).ToArray()),
-                    new NpgsqlParameter("buckets", rows.Select(r => r.Key.Bucket.ToString()).ToArray()),
-                    new NpgsqlParameter("games", rows.Select(r => r.Value.Games).ToArray()),
-                    new NpgsqlParameter("wins", rows.Select(r => r.Value.Wins).ToArray()),
-                ],
-                ct);
-        }
-
-        if (accumulator.Totals.Count > 0)
-        {
-            var rows = accumulator.Totals.ToList();
-            await db.Database.ExecuteSqlRawAsync(
-                TotalsSql,
-                [
-                    new NpgsqlParameter("aggAt", aggregatedAtUtc),
-                    new NpgsqlParameter("champs", rows.Select(r => r.Key.ChampionId).ToArray()),
-                    new NpgsqlParameter("positions", rows.Select(r => r.Key.Position).ToArray()),
-                    new NpgsqlParameter("patches", rows.Select(r => r.Key.Patch).ToArray()),
-                    new NpgsqlParameter("slots", rows.Select(r => r.Key.Slot.ToString()).ToArray()),
-                    new NpgsqlParameter("parents", rows.Select(r => r.Key.ParentItemId).ToArray()),
-                    new NpgsqlParameter("axes", rows.Select(r => r.Key.Axis.ToString()).ToArray()),
-                    new NpgsqlParameter("buckets", rows.Select(r => r.Key.Bucket.ToString()).ToArray()),
-                    new NpgsqlParameter("games", rows.Select(r => r.Value.Games).ToArray()),
-                    new NpgsqlParameter("wins", rows.Select(r => r.Value.Wins).ToArray()),
-                ],
-                ct);
-        }
+        await StatsUpsert.ExecuteAsync(db, accumulator.Stats, aggregatedAtUtc, ct);
+        await TotalsUpsert.ExecuteAsync(db, accumulator.Totals, aggregatedAtUtc, ct);
     }
 }

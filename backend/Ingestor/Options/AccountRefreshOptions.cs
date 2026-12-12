@@ -2,9 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Ingestor.Options;
 
-public class AccountRefreshOptions
+public class AccountRefreshOptions : IIngestorOptions
 {
     public const string SectionName = "AccountRefresh";
+
+    static string IIngestorOptions.Section => SectionName;
 
     [Range(1, int.MaxValue)]
     public int BatchSize { get; set; } = 200;

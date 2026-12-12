@@ -60,8 +60,7 @@ public sealed class ProcessRunnerTests
         var runner = new ProcessRunner(
             new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             new CallerContext(),
-            TestIngestorMetrics.Create(),
-            NullLogger<ProcessRunner>.Instance);
+            TestIngestorMetrics.Create());
 
         var act = () => runner.RunAsync(PipelineCatalog.Scoring, JobMode.FetchLane, RunInput.Whole, CancellationToken.None);
 
@@ -76,8 +75,7 @@ public sealed class ProcessRunnerTests
         return new ProcessRunner(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             callers,
-            TestIngestorMetrics.Create(),
-            NullLogger<ProcessRunner>.Instance);
+            TestIngestorMetrics.Create());
     }
 
     private sealed class Probe(ICallerContext callers, Exception? failure = null) : IIngestorProcess

@@ -4,7 +4,6 @@
 // a zero standing in for "not measured" (#1426). The coverage line states what the
 // figures are measured over, so a window the retention cut short never reads as a trend.
 import type { RiotQuotaReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
 
 const props = defineProps<{ quota: RiotQuotaReadModel }>()
 

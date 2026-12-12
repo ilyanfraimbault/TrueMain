@@ -4,7 +4,6 @@
 // adding two hosts' figures would describe a pool that does not exist. A row expands
 // into the caller × endpoint pairs spending that host's budget.
 import type { RiotRouteQuotaReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber, formatPercent, formatPercentOrDash } from '~~/shared/utils/format'
 
 defineProps<{
   title: string

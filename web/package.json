@@ -29,6 +29,7 @@
     "@nuxt/ui": "^4.13.1",
     "@nuxtjs/seo": "^6.1.0",
     "@resvg/resvg-js": "^2.6.2",
+    "@vueuse/core": "^14.4.0",
     "nuxt": "^4.7.1",
     "nuxt-charts": "^2.2.3",
     "satori": "^0.64.3",

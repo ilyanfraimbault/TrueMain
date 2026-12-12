@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Data.Entities;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.Services;
 using TrueMain.Services.Truemains.Identity;
 using TrueMain.Services.Truemains.Leaderboard;
 using TrueMain.Services.Truemains.Matches;
@@ -134,7 +135,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
                 new TruemainAccountResolver(db),
                 new MatchSummaryHydrator(db, NullLogger<MatchSummaryHydrator>.Instance),
                 NullLogger<MatchSummariesQueryService>.Instance)
-            .GetAsync(NameTag, page: 1, pageSize: 20, position: null, championId: null, CancellationToken.None);
+            .GetAsync(NameTag, new PageRequest(1, 20), position: null, championId: null, CancellationToken.None);
 
         response.Should().NotBeNull();
         response!.Matches.Should().ContainSingle();

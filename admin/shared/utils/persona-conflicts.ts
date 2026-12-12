@@ -3,6 +3,7 @@
 // without the Nuxt runtime.
 import type { PersonaConflictAccountReadModel, PersonaConflictPersonaReadModel, PersonaConflictReadModel, PersonaConflictResolution, PersonaConflictResolveRequest, PersonaConflictResolvedResponse } from '#site-shared/contract/api'
 import type { BadgeColor } from './badge-color'
+import { formatCountOf } from './format'
 
 /** One way to settle a conflict, as the detail panel offers it. */
 export interface ConflictActionOption {
@@ -32,7 +33,7 @@ export function personaName(
 
 /** "1 account", "4 accounts". */
 export function accountCount(count: number): string {
-  return `${count.toLocaleString('en-US')} ${count === 1 ? 'account' : 'accounts'}`
+  return formatCountOf(count, 'account')
 }
 
 /** `Name#TAG` as the source published it. */
@@ -129,7 +130,7 @@ export function conflictActions(conflict: Pick<PersonaConflictReadModel, 'claima
 /** The toast after a resolution: what happened, and what else it settled. */
 export function resolvedMessage(resolved: PersonaConflictResolvedResponse): { title: string, description?: string } {
   const also = resolved.alsoResolved > 0
-    ? `${resolved.alsoResolved} other conflict${resolved.alsoResolved === 1 ? '' : 's'} settled with it.`
+    ? `${formatCountOf(resolved.alsoResolved, 'other conflict')} settled with it.`
     : undefined
   switch (resolved.resolution) {
     case 'Moved':

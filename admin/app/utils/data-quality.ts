@@ -61,7 +61,3 @@ export function dataQualityQueueLabel(queueId: number): string {
   }
   return getQueueLabel(queueId)
 }
-
-export function pluralize(count: number, one: string, many: string): string {
-  return count === 1 ? one : many
-}

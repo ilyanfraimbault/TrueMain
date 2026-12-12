@@ -9,27 +9,18 @@ public sealed class ChampionAggregateScopeConfiguration : IEntityTypeConfigurati
     public void Configure(EntityTypeBuilder<ChampionAggregateScope> entity)
     {
         entity.ToTable("champion_aggregate_scopes");
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
 
-        entity.Property(e => e.RiotAccountId).IsRequired();
-        entity.Property(e => e.ChampionId).IsRequired();
-        entity.Property(e => e.GameVersion).IsRequired().HasMaxLength(32);
-        entity.Property(e => e.PlatformId).IsRequired().HasMaxLength(8);
-        entity.Property(e => e.QueueId).IsRequired();
-        entity.Property(e => e.Position).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.EloBracket).IsRequired().HasMaxLength(20).HasColumnName("elo_bracket");
+        entity.Property(e => e.GameVersion).HasMaxLength(32);
+        entity.Property(e => e.PlatformId).HasMaxLength(8);
+        entity.Property(e => e.Position).IsLane();
+        entity.Property(e => e.EloBracket).IsLegacyEloBracket();
         // Defaults to true: every scope that existed before this column did was
         // produced by a mains-only pipeline, so backfilling it as `true` restates
         // history rather than inventing it.
-        entity.Property(e => e.IsMain).IsRequired().HasDefaultValue(true);
-        entity.Property(e => e.Games).IsRequired();
-        entity.Property(e => e.Wins).IsRequired();
-        entity.Property(e => e.Kills).IsRequired().HasDefaultValue(0);
-        entity.Property(e => e.Deaths).IsRequired().HasDefaultValue(0);
-        entity.Property(e => e.Assists).IsRequired().HasDefaultValue(0);
-        entity.Property(e => e.LastGameStartTimeUtc).IsRequired();
-        entity.Property(e => e.AggregatedAtUtc).IsRequired();
+        entity.Property(e => e.IsMain).HasDefaultValue(true);
+        entity.Property(e => e.Kills).HasDefaultValue(0);
+        entity.Property(e => e.Deaths).HasDefaultValue(0);
+        entity.Property(e => e.Assists).HasDefaultValue(0);
 
         entity.HasIndex(e => new
         {

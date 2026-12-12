@@ -1,5 +1,5 @@
 import { formatCount } from '#shared/utils/counts'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatRank } from '#shared/utils/ranks'
 
 // Row count of the homepage truemains teaser, shared by the page's fetch and

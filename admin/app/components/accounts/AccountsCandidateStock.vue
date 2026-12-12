@@ -17,7 +17,6 @@
 // the chart is what tells the two kinds of change apart.
 import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
 import type { CandidateFunnelBucket, CandidateStockAccounts, CandidateStockReadModel } from '#site-shared/contract/api'
-import { formatNumber } from '~~/shared/utils/format'
 
 const props = defineProps<{
   /** The funnel's contiguous buckets — the x grid (see `chartData`). */
@@ -167,7 +166,7 @@ const ratioLine = computed(() => {
       :hide-area="true"
       :x-num-ticks="Math.min(chartData.length, 8)"
       :x-formatter="xFormatter"
-      :y-formatter="formatCount"
+      :y-formatter="formatNumber"
     />
     <FetchErrorAlert
       v-if="error"

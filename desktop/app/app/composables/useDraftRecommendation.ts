@@ -3,7 +3,7 @@ import type { DraftState } from '~/types/lcu'
 import { apiPost } from '~/composables/useApi'
 
 /** Our allies' champions keyed by lane, locked ones or hovered ones. */
-export function alliesByLane(draft: DraftState | null, locked: boolean): Record<string, number> {
+function alliesByLane(draft: DraftState | null, locked: boolean): Record<string, number> {
   return Object.fromEntries((draft?.myTeam ?? [])
     .filter(slot => slot.locked === locked && !slot.isMe && slot.championId !== null && slot.position)
     .map(slot => [slot.position, slot.championId!]))

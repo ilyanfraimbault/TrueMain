@@ -46,7 +46,18 @@ public sealed class RecordedProcess<TInner>(
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var startedAt = timeProvider.GetUtcNow().UtcDateTime;
-        var runId = await recorder.RecordStartAsync(Name, startedAt, ct);
+        Guid runId;
+        try
+        {
+            runId = await recorder.RecordStartAsync(Name, startedAt, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            // No run row to settle, but the failure is still the step's, and this is the one
+            // place a failed run is logged.
+            logger.LogError(OpsEvents.ProcessRunFailed, ex, "Process {ProcessName} failed before its run could be recorded.", Name);
+            throw;
+        }
 
         // Refresh the heartbeat on a background loop for as long as the inner
         // process runs. The linked source lets the finally below cancel the loop

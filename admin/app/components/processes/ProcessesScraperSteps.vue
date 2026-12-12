@@ -3,8 +3,8 @@
 // its status, how long it took (or has been running) and its own counters. Shared by the
 // Scrapers tab and the run detail slide-over.
 import type { ScraperProgress, ScraperStep, ScraperStepStatus } from '~~/shared/utils/scraper-runs'
-import { useIntervalFn } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { useTimestamp } from '@vueuse/core'
+import { computed } from 'vue'
 import { formatElapsed, formatNumber } from '~~/shared/utils/format'
 import { humanizeKey } from '~~/shared/utils/process-summary'
 import { formatEta, progressPercent } from '~~/shared/utils/scraper-runs'
@@ -23,10 +23,7 @@ const STATUS_META: Record<ScraperStepStatus, { icon: string, class: string }> = 
   skipped: { icon: 'i-lucide-circle-minus', class: 'text-dimmed' },
 }
 
-const now = ref(Date.now())
-useIntervalFn(() => {
-  now.value = Date.now()
-}, 1000)
+const now = useTimestamp({ interval: 1000 })
 
 function stepDuration(step: ScraperStep): string {
   if (!step.startedAtUtc) {

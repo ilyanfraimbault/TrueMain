@@ -41,7 +41,6 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
             NullLogger<MainAnalysisProcess>.Instance,
             _fixture.CreateSessionFactory(),
             new MainStatsCalculator(),
-            new MainDemotionPolicy(),
             new ChampionCoverageProvider(Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions
@@ -96,7 +95,6 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
             NullLogger<MainAnalysisProcess>.Instance,
             _fixture.CreateSessionFactory(),
             new MainStatsCalculator(),
-            new MainDemotionPolicy(),
             new ChampionCoverageProvider(Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions
@@ -140,7 +138,6 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
             NullLogger<MainAnalysisProcess>.Instance,
             _fixture.CreateSessionFactory(),
             new MainStatsCalculator(),
-            new MainDemotionPolicy(),
             new ChampionCoverageProvider(
                 Microsoft.Extensions.Options.Options.Create(new CoverageOptions { TargetMainsPerChampion = 20 })),
             TimeProvider.System,
@@ -474,7 +471,6 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
             NullLogger<MainAnalysisProcess>.Instance,
             _fixture.CreateSessionFactory(),
             calculator ?? new MainStatsCalculator(),
-            new MainDemotionPolicy(),
             new ChampionCoverageProvider(Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions

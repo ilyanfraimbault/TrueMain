@@ -1,3 +1,4 @@
+import { useDebounceFn } from '@vueuse/core'
 import type { SearchPlayerReadModel, SearchResponse, SearchResultReadModel } from '#shared/contract/api'
 
 /**
@@ -65,11 +66,12 @@ export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { lim
   const namePart = computed(() => searchNamePart(normalized.value))
   const tooShort = computed(() => isQueryTooShort(normalized.value))
 
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null
   let latestToken = 0
   let controller: AbortController | null = null
 
   async function run(query: string, token: number) {
+    // A debounced call that fires after the scope closed, or after a newer keystroke, has nothing to say.
+    if (token !== latestToken) return
     controller = new AbortController()
     const { signal } = controller
     status.value = 'pending'
@@ -87,10 +89,9 @@ export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { lim
       status.value = 'success'
     }
     catch (caughtError) {
-      // A request superseded by a newer keystroke is already filtered by the
-      // token guard. The remaining abort case is scope disposal (the modal
-      // closed mid-flight), which keeps the current token — `signal.aborted`
-      // catches it regardless of how $fetch wraps the abort, so swallow it.
+      // A request superseded by a newer keystroke, or cut by scope disposal
+      // (the modal closed mid-flight), is filtered by the token guard —
+      // `signal.aborted` catches an abort however $fetch wraps it, so swallow it.
       // Anything else is a real failure: surface it to the user and log it so
       // prod network/parse errors aren't lost in a silent catch.
       if (token !== latestToken || signal.aborted) return
@@ -102,9 +103,9 @@ export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { lim
     }
   }
 
-  watch(normalized, (value) => {
-    if (debounceTimer) clearTimeout(debounceTimer)
+  const runDebounced = useDebounceFn(run, SEARCH_DEBOUNCE_MS)
 
+  watch(normalized, (value) => {
     // Invalidate any in-flight request and abort it: the token guard already
     // ignores its response, but aborting also frees the wasted round trip so
     // fast typing on a slow link doesn't pile up concurrent requests.
@@ -129,11 +130,11 @@ export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { lim
 
     // Send the full term (tag included) — the gate is on the name part, but
     // the backend still uses the tag to narrow.
-    debounceTimer = setTimeout(() => { void run(value, token) }, SEARCH_DEBOUNCE_MS)
+    void runDebounced(value, token)
   })
 
   onScopeDispose(() => {
-    if (debounceTimer) clearTimeout(debounceTimer)
+    latestToken += 1
     controller?.abort()
   })
 

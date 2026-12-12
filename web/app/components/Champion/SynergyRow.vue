@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { formatCount } from '~~/shared/utils/counts'
-import { formatPointDelta } from '~~/shared/utils/deltas'
-import { championDisplayName } from '~~/shared/utils/champion-name'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { formatCount } from '#shared/utils/counts'
+import { formatPointDelta } from '#shared/utils/deltas'
+import { championDisplayName } from '#shared/utils/champion-name'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
+import { formatPercentage } from '#shared/utils/percentages'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 
 const props = withDefaults(defineProps<{

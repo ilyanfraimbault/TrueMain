@@ -8,6 +8,7 @@ using Data.ItemContext;
 using Data.Pipeline;
 using Data.Statics;
 using Ingestor.Options;
+using Ingestor.Processes.Components.IncrementalFolds;
 using Ingestor.Processes.Components.ItemContextAggregation;
 using Ingestor.Processes.Summaries;
 using Microsoft.EntityFrameworkCore;
@@ -57,7 +58,6 @@ namespace Ingestor.Processes;
 /// </summary>
 [PipelineStep(JobMode.ChampionItemContextAggregationOnly)]
 public sealed class ChampionItemContextAggregationProcess(
-    ILogger<ChampionItemContextAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<ItemContextAggregationOptions> options,
     IItemMetadataProvider itemMetadataProvider,
@@ -65,15 +65,11 @@ public sealed class ChampionItemContextAggregationProcess(
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
     TimeProvider timeProvider) : IIngestorProcess
 {
-    private const int LaneLeadMinute = 15;
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var settings = options.Value;
-        var queueId = (int)analysisOptions.Value.QueueId;
         var aggregatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
-        var processedMatches = 0;
-        var batches = 0;
         var participants = 0;
         var touched = new HashSet<ItemContextScope>();
 
@@ -82,56 +78,34 @@ public sealed class ChampionItemContextAggregationProcess(
         var patchData = new ItemContextPatchData(itemMetadataProvider, itemStatsProvider, settings);
         var distribution = new BuiltAxisDistribution();
 
-        while (settings.MaxMatchesPerRun == 0 || processedMatches < settings.MaxMatchesPerRun)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            var take = settings.MaxMatchesPerRun == 0
-                ? settings.MatchBatchSize
-                : Math.Min(settings.MatchBatchSize, settings.MaxMatchesPerRun - processedMatches);
-
-            await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-
-            // TimelineIngested for the same reason as the sibling folds: the gold-lead axis
-            // reads the 15-minute snapshot, and flagging a match whose timeline has not
-            // arrived would lose that axis for it permanently.
-            //
-            // Newest first (#1514). The order is irrelevant to the end state — the counters
-            // are additive — but it decides which slices become readable first, and that
-            // matters whenever the queue is deep: a re-grain of this aggregate clears the
-            // flag on the whole corpus, and draining it oldest-first rebuilt the patches
-            // nobody reads before the one the site serves. On the #1496 rollout that left the
-            // current patch at 14 folded matches out of 148 484 three hours in, with every
-            // rebuilt verdict sitting on the previous patch.
-            //
-            // By game start rather than by patch: `Patch` is a string, and '16.9' sorts above
-            // '16.17', so ordering on it would silently invert at every x.9 → x.10 rollover.
-            var matchIds = await db.Matches
-                .AsNoTracking()
-                .Where(m => m.QueueId == queueId && !m.ItemContextAggregated && m.TimelineIngested)
-                .OrderByDescending(m => m.GameStartTimeUtc)
-                .Take(take)
-                .Select(m => m.Id)
-                .ToListAsync(ct);
-
-            if (matchIds.Count == 0)
+        // TimelineIngested for the same reason as the sibling folds: the gold-lead axis
+        // reads the 15-minute snapshot, and flagging a match whose timeline has not
+        // arrived would lose that axis for it permanently.
+        //
+        // Newest first (#1514). The order is irrelevant to the end state — the counters
+        // are additive — but it decides which slices become readable first, and that
+        // matters whenever the queue is deep: a re-grain of this aggregate clears the
+        // flag on the whole corpus, and draining it oldest-first rebuilt the patches
+        // nobody reads before the one the site serves. On the #1496 rollout that left the
+        // current patch at 14 folded matches out of 148 484 three hours in, with every
+        // rebuilt verdict sitting on the previous patch.
+        //
+        // By game start rather than by patch: `Patch` is a string, and '16.9' sorts above
+        // '16.17', so ordering on it would silently invert at every x.9 → x.10 rollover.
+        var (processedMatches, batches) = await IncrementalMatchFold.RunAsync(
+            dbContextFactory,
+            (int)analysisOptions.Value.QueueId,
+            m => !m.ItemContextAggregated && m.TimelineIngested,
+            matches => matches.OrderByDescending(m => m.GameStartTimeUtc),
+            settings.MatchBatchSize,
+            settings.MaxMatchesPerRun,
+            async (db, matchIds, token) =>
             {
-                break;
-            }
-
-            var folded = await ProcessBatchAsync(
-                db, matchIds, patchData, distribution, settings, aggregatedAtUtc, ct);
-
-            processedMatches += matchIds.Count;
-            participants += folded.Participants;
-            touched.UnionWith(folded.Scopes);
-            batches++;
-
-            if (matchIds.Count < take)
-            {
-                break;
-            }
-        }
+                var (folded, scopes) = await FoldBatchAsync(db, matchIds, patchData, distribution, settings, aggregatedAtUtc, token);
+                participants += folded;
+                touched.UnionWith(scopes);
+            },
+            ct);
 
         // The next-item model (#1749) is derived alongside the verdicts, so a scope whose
         // verdicts predate it would never get terms until a new match of it arrived: those
@@ -139,23 +113,12 @@ public sealed class ChampionItemContextAggregationProcess(
         touched.UnionWith(await ScopesWithoutTermsAsync(ct));
 
         var verdicts = await RebuildVerdictsAsync(touched, patchData, settings, aggregatedAtUtc, ct);
-        var builtAxes = distribution.Quantiles();
-
-        logger.LogInformation(
-            "Champion item context aggregation summary: matches={Matches}, batches={Batches}, "
-            + "participants={Participants}, scopes={Scopes}, verdicts={Verdicts}, builtAxes={@BuiltAxes}.",
-            processedMatches,
-            batches,
-            participants,
-            touched.Count,
-            verdicts,
-            builtAxes);
 
         return new ChampionItemContextAggregationSummary(
-            processedMatches, batches, participants, touched.Count, verdicts, builtAxes);
+            processedMatches, batches, participants, touched.Count, verdicts, distribution.Quantiles());
     }
 
-    private async Task<(int Participants, IReadOnlyCollection<ItemContextScope> Scopes)> ProcessBatchAsync(
+    private static async Task<(int Participants, IReadOnlyCollection<ItemContextScope> Scopes)> FoldBatchAsync(
         TrueMainDbContext db,
         List<string> matchIds,
         ItemContextPatchData patchData,
@@ -164,136 +127,27 @@ public sealed class ChampionItemContextAggregationProcess(
         DateTime aggregatedAtUtc,
         CancellationToken ct)
     {
-        var matches = await db.Matches
-            .AsNoTracking()
-            .Where(m => matchIds.Contains(m.Id))
-            .Select(m => new { m.Id, m.GameVersion, m.Patch, m.GameDurationSeconds })
-            .ToDictionaryAsync(m => m.Id, ct);
-
-        var cohort = await ChampionCohort.LoadAsync(db, matchIds, ct);
-
-        // Every participant, slim: the nine others are only ever read for their champion,
-        // position and side, which is what the axes are computed from.
-        var slim = await db.MatchParticipants
-            .AsNoTracking()
-            .Where(p => matchIds.Contains(p.MatchId))
-            .Select(p => new SlimParticipant(
-                p.MatchId, p.ParticipantId, p.ChampionId, p.TeamId, p.TeamPosition, p.Win))
-            .ToListAsync(ct);
-
-        var cohortMatchIds = slim
-            .Where(p => cohort.Includes(p.MatchId, p.ParticipantId))
-            .Select(p => p.MatchId)
-            .ToHashSet(StringComparer.Ordinal);
-
-        if (cohortMatchIds.Count == 0)
+        var batch = await ItemContextBatch.LoadAsync(db, matchIds, ct);
+        if (!batch.HasCohort)
         {
-            await FlagAsync(db, matchIds, ct);
+            await IncrementalMatchFold.FlagAsync(db, matchIds, m => m.ItemContextAggregated, ct);
             return (0, []);
         }
 
-        // The item timelines, the one heavy column here, are loaded only for the tracked
-        // participants of the matches that actually have a cohort member — a couple of rows
-        // per match instead of ten, which is what keeps this fold's working set flat.
-        var builds = await db.MatchParticipants
-            .AsNoTracking()
-            .Where(p => cohortMatchIds.Contains(p.MatchId) && p.RiotAccountId != null)
-            .Select(p => new BuildRow(
-                p.MatchId,
-                p.ParticipantId,
-                FinalInventory.Of(p.Item0, p.Item1, p.Item2, p.Item3, p.Item4, p.Item5, p.RoleBoundItemId),
-                p.ItemEvents))
-            .ToDictionaryAsync(row => (row.MatchId, row.ParticipantId), ct);
-
-        // The enemies' timelines, for the in-game axes (#1750): one query per side, the tracked
-        // ones already in hand with the builds.
-        var enemyTimelines = await BuiltAxisTimelines.LoadAsync(
-            db,
-            slim.Where(p => cohortMatchIds.Contains(p.MatchId) && cohort.Includes(p.MatchId, p.ParticipantId)).Select(p => (p.MatchId, p.TeamId)),
-            slim.Select(p => (p.MatchId, p.TeamId)),
-            ct);
-
-        var leads = await db.MatchParticipantTimelineSnapshots
-            .AsNoTracking()
-            .Where(s => cohortMatchIds.Contains(s.MatchId) && s.IntervalMinute == LaneLeadMinute)
-            .Select(s => new { s.MatchId, s.ParticipantId, s.TotalGold })
-            .ToDictionaryAsync(s => (s.MatchId, s.ParticipantId), s => s.TotalGold, ct);
-
-        var byMatch = slim.GroupBy(p => p.MatchId).ToDictionary(g => g.Key, g => g.ToList());
         var accumulator = new ItemContextAccumulator();
         var componentOrders = new ComponentOrderAccumulator();
-        var folded = 0;
+        var folded = await batch.FoldAsync(db, patchData, distribution, settings, accumulator, componentOrders, ct);
 
-        foreach (var matchId in cohortMatchIds)
-        {
-            var match = matches[matchId];
-            var patch = match.Patch ?? PatchVersion.Normalize(match.GameVersion);
-            if (string.IsNullOrEmpty(patch) || !cohort.IncludesMatch(matchId))
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.ItemContextAggregated,
+            async token =>
             {
-                continue;
-            }
-
-            var metadata = await patchData.MetadataAsync(patch, match.GameVersion, ct);
-            var profiles = await patchData.ProfilesAsync(db, patch, ct);
-            var catalog = await patchData.CatalogAsync(patch, match.GameVersion, ct);
-            var roster = byMatch[matchId];
-
-            IReadOnlyList<ItemEvent>? Timeline(SlimParticipant participant)
-            {
-                var key = (matchId, participant.ParticipantId);
-                var events = builds.TryGetValue(key, out var tracked) ? tracked.ItemEvents : enemyTimelines.GetValueOrDefault(key);
-                return events is { Count: > 0 } ? events : null;
-            }
-
-            foreach (var self in roster)
-            {
-                if (!cohort.Includes(matchId, self.ParticipantId)
-                    || !builds.TryGetValue((matchId, self.ParticipantId), out var build))
-                {
-                    continue;
-                }
-
-                var opponent = roster.FirstOrDefault(other =>
-                    other.TeamPosition == self.TeamPosition && other.TeamId != self.TeamId);
-
-                var axes = DraftAxisEvaluator.Evaluate(
-                    new DraftContext(
-                        Side(roster.Where(other => other.TeamId != self.TeamId), profiles),
-                        Side(roster.Where(other => other.TeamId == self.TeamId && other.ParticipantId != self.ParticipantId), profiles),
-                        opponent is null ? null : profiles.Find(opponent.ChampionId, opponent.TeamPosition),
-                        GoldLead(leads, matchId, self, opponent)),
-                    settings.Axes);
-
-                var scope = new ItemContextScope(self.ChampionId, self.TeamPosition, patch);
-                var slots = ItemContextSlotResolver.Resolve(build.ItemEvents, build.FinalItems, metadata);
-
-                // A team sum missing one enemy is not a smaller sum: no enemy-team axis then.
-                var enemies = roster.Where(other => other.TeamId != self.TeamId).Select(Timeline).ToList();
-                var branchAxes = BuiltBranchAxes.Resolve(
-                    slots.GetValueOrDefault(ItemContextSlot.Build, []),
-                    enemies.Count > 0 && enemies.TrueForAll(timeline => timeline is not null) ? [.. enemies.OfType<IReadOnlyList<ItemEvent>>()] : null,
-                    opponent is null ? null : Timeline(opponent),
-                    catalog,
-                    settings.BuiltAxes,
-                    distribution);
-
-                foreach (var (slot, edges) in slots)
-                {
-                    accumulator.Add(scope, slot, edges, axes, self.Win, slot == ItemContextSlot.Build ? branchAxes : null);
-                }
-
-                // The component order (#2183) reads the same timeline, for the items just resolved.
-                componentOrders.Add(scope, ComponentOrderResolver.Resolve(build.ItemEvents, ItemContextSlotResolver.CompletedItems(slots), metadata));
-
-                folded++;
-            }
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await ItemContextUpsert.WriteAsync(db, accumulator, aggregatedAtUtc, ct);
-        await componentOrders.WriteAsync(db, aggregatedAtUtc, ct);
-        await FlagAsync(db, matchIds, ct);
-        await transaction.CommitAsync(ct);
+                await ItemContextUpsert.WriteAsync(db, accumulator, aggregatedAtUtc, token);
+                await componentOrders.WriteAsync(db, aggregatedAtUtc, token);
+            },
+            ct);
 
         return (folded, accumulator.Scopes);
     }
@@ -446,46 +300,4 @@ public sealed class ChampionItemContextAggregationProcess(
                 .Select(entry => entry.Raw)
         ];
     }
-
-    private static DraftSide Side(IEnumerable<SlimParticipant> members, ChampionProfileSnapshot profiles)
-    {
-        var facts = new List<ChampionProfileFacts>();
-        var missing = 0;
-        foreach (var member in members)
-        {
-            var resolved = profiles.Find(member.ChampionId, member.TeamPosition);
-            if (resolved is null)
-            {
-                missing++;
-            }
-            else
-            {
-                facts.Add(resolved);
-            }
-        }
-
-        return new DraftSide(facts, missing);
-    }
-
-    private static double? GoldLead(
-        IReadOnlyDictionary<(string, int), int> leads,
-        string matchId,
-        SlimParticipant self,
-        SlimParticipant? opponent)
-        => opponent is not null
-            && leads.TryGetValue((matchId, self.ParticipantId), out var mine)
-            && leads.TryGetValue((matchId, opponent.ParticipantId), out var theirs)
-                ? mine - theirs
-                : null;
-
-    private static Task FlagAsync(TrueMainDbContext db, List<string> matchIds, CancellationToken ct)
-        => db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.ItemContextAggregated, true), ct);
-
-    private sealed record SlimParticipant(
-        string MatchId, int ParticipantId, int ChampionId, int TeamId, string TeamPosition, bool Win);
-
-    private sealed record BuildRow(
-        string MatchId, int ParticipantId, int[] FinalItems, List<ItemEvent> ItemEvents);
 }

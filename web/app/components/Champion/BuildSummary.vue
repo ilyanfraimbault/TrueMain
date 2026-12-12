@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { ChampionBuildSummary } from '~~/shared/types/champion-build-summary'
+import type { ChampionBuildSummary } from '#shared/types/champion-build-summary'
 import type {
   ChampionStaticData,
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
-import { championBuildSentenceTokens, lanePhrase } from '~~/shared/utils/champion-build-summary'
-import { championMatchupSentenceTokens } from '~~/shared/utils/champion-matchup-summary'
+} from '#shared/types/static-data'
+import { championBuildSentenceTokens, lanePhrase } from '#shared/utils/champion-build-summary'
+import { championMatchupSentenceTokens } from '#shared/utils/champion-matchup-summary'
 
 /**
  * The champion page's build, in words (#1123), typeset (#1143).

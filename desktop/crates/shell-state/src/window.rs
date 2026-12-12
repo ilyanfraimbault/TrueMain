@@ -105,13 +105,7 @@ impl WindowPlacement {
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let body = serde_json::to_string_pretty(self).map_err(io::Error::other)?;
-        let temporary = path.with_extension("json.tmp");
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, path)
+        crate::files::write_json_atomic(path, self)
     }
 }
 

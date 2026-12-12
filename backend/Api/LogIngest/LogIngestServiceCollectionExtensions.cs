@@ -19,7 +19,7 @@ public static class LogIngestServiceCollectionExtensions
             .AddScheme<AuthenticationSchemeOptions, LogIngestAuthenticationHandler>(
                 LogIngestAuthenticationDefaults.Scheme,
                 _ => { });
-        services.AddScoped<ILogIngestService, LogIngestService>();
+        services.AddScoped<LogIngestService>();
         return services;
     }
 }

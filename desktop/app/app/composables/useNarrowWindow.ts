@@ -6,7 +6,7 @@
  *
  * One media query for the window's life, shared by every caller.
  */
-export const NARROW_WIDTH = 1100
+const NARROW_WIDTH = 1100
 
 export function useNarrowWindow() {
   const narrow = useState<boolean>('narrow-window', () => false)

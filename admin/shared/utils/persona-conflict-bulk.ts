@@ -3,6 +3,7 @@
 // Kept under `shared/` so it is importable — and tested — without the Nuxt runtime.
 import type { PersonaConflictBulkCandidateReadModel, PersonaConflictBulkResolveResponse, PersonaConflictBulkSkipReason } from '#site-shared/contract/api'
 import { personaName } from './persona-conflicts'
+import { formatCountOf } from './format'
 
 /** The score floors offered: 10 per shared social channel, so each step is about one more channel. */
 export const BULK_FLOORS: readonly { value: number, label: string }[] = [
@@ -33,20 +34,16 @@ export function skipReasonLabel(reason: PersonaConflictBulkSkipReason | null): s
   }
 }
 
-function conflictWord(count: number): string {
-  return count === 1 ? 'conflict' : 'conflicts'
-}
-
 /** "3 conflicts merged", with the skips when there were some. */
 export function bulkResolvedMessage(result: PersonaConflictBulkResolveResponse): { title: string, description?: string } {
-  const title = `${result.resolved} ${conflictWord(result.resolved)} merged`
+  const title = `${formatCountOf(result.resolved, 'conflict')} merged`
   const also = result.outcomes.reduce((sum, o) => sum + (o.resolution?.alsoResolved ?? 0), 0)
   const parts: string[] = []
   if (result.skipped > 0) {
     parts.push(`${result.skipped} skipped: they changed since the preview.`)
   }
   if (also > 0) {
-    parts.push(`${also} other ${conflictWord(also)} settled with them.`)
+    parts.push(`${formatCountOf(also, 'other conflict')} settled with them.`)
   }
   return { title, description: parts.length > 0 ? parts.join(' ') : undefined }
 }

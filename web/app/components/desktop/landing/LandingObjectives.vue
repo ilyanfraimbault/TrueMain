@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDuration } from '#common/utils/durations'
 import { SAMPLE_CLOCK, SAMPLE_OBJECTIVES } from '~/utils/desktop-landing-sample'
 
 /**
@@ -13,10 +14,7 @@ const canonicalIcon = useCanonicalIcon()
 const MINIMAP = 'https://raw.communitydragon.org/latest/game/assets/ux/minimap/icons'
 const minimap = (name: string) => `${MINIMAP}/${name}.png`
 
-const countdown = (at: number) => {
-  const seconds = Math.max(0, at - SAMPLE_CLOCK)
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
+const countdown = (at: number) => formatDuration(at - SAMPLE_CLOCK)
 
 const { drakes, next, spawns } = SAMPLE_OBJECTIVES
 /** The grubs are gone; Baron waits on the Herald (`pillStatus`'s rule). */
