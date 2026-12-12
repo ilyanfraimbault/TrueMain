@@ -1,4 +1,4 @@
-import type { DesktopPlatform } from '~~/shared/types/desktop'
+import type { DesktopPlatform } from '#shared/types/desktop'
 
 /** What each installer runs on, as `/download` offers them. */
 export const DESKTOP_PLATFORMS: Record<DesktopPlatform, { label: string, icon: string, requirement: string }> = {

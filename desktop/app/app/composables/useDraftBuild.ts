@@ -51,8 +51,7 @@ const DEBOUNCE_MS = 150
  *
  * It re-asks whenever the subject changes: a lock, a lane correction, another
  * champion clicked. A change landing while a request is out cancels that
- * request — aborted in Rust, or through the fetch's signal in a browser — and
- * asks again: the panel never waits on an answer to a draft that no longer
+ * request — aborted in Rust, its answer dropped in a browser — and asks again: the panel never waits on an answer to a draft that no longer
  * exists.
  */
 export function useDraftBuild(subject: Ref<BuildSubject | null>) {
@@ -67,15 +66,14 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
   const key = computed(() => JSON.stringify(subject.value))
 
   let latest = 0
-  let controller: AbortController | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  async function post(champion: number, body: CompositionBuildRequest, signal: AbortSignal) {
-    return await apiPost<CompositionBuildResponse>(`/champions/${champion}/composition-build`, body, {}, { background: true, signal, replaces: 'draft-build' })
+  async function post(champion: number, body: CompositionBuildRequest) {
+    return await apiPost<CompositionBuildResponse>(`/champions/${champion}/composition-build`, body, {}, { background: true, replaces: 'draft-build' })
   }
 
-  async function standard(champion: number, position: string, signal: AbortSignal): Promise<DraftBuild | null> {
-    const answer = await apiGet<ChampionResponse>(`/champions/${champion}`, { position }, { background: true, signal })
+  async function standard(champion: number, position: string): Promise<DraftBuild | null> {
+    const answer = await apiGet<ChampionResponse>(`/champions/${champion}`, { position }, { background: true })
     const first = answer.builds[0]
     if (!first) return null
     return {
@@ -92,18 +90,16 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
 
   async function load({ championId, request }: BuildSubject) {
     const id = ++latest
-    controller = new AbortController()
-    const { signal } = controller
 
     pending.value = true
     error.value = null
     try {
-      const answer = await post(championId, request, signal)
+      const answer = await post(championId, request)
       let next: DraftBuild | null
       if (answer.matchupRequested && !answer.matchupFound) {
         // The lane opponent was never recorded against this champion: the lane
         // build is the only answer there is, and the panel says it is that one.
-        next = await standard(championId, request.position, signal)
+        next = await standard(championId, request.position)
       }
       else {
         next = draftBuildOf(championId, answer)
@@ -111,7 +107,7 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
       if (id === latest) build.value = next
     }
     catch (cause) {
-      if (id !== latest || isSuperseded(cause) || signal.aborted) return
+      if (id !== latest || isSuperseded(cause)) return
       error.value = String(cause)
     }
     finally {
@@ -125,7 +121,6 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
       // The request out is for a draft that just stopped existing: drop it now,
       // not when the next one starts, or its answer could land in between.
       clearTimeout(timer)
-      controller?.abort()
       latest++
       const next = subject.value
       if (next === null) {
@@ -143,7 +138,7 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
 
   onScopeDispose(() => {
     clearTimeout(timer)
-    controller?.abort()
+    latest++
   })
 
   return { build, pending, error }

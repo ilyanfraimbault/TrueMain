@@ -20,19 +20,5 @@ export const DDRAGON_VERSIONS_KEY = 'ddragon-versions'
  * during an outage — `resolveChampionStaticPatch` is written against that.
  */
 export function useDDragonVersions() {
-  const nuxtApp = useNuxtApp()
-  const apiFetch = useApiFetch()
-  return useLazyAsyncData<string[]>(
-    DDRAGON_VERSIONS_KEY,
-    async (_nuxtApp, { signal }) => {
-      const data = await apiFetch<string[]>('/static/versions', { signal })
-      markStaticFetched(DDRAGON_VERSIONS_KEY, nuxtApp)
-      return data
-    },
-    {
-      default: () => [],
-      server: false,
-      getCachedData: key => getStaticCachedData(key, nuxtApp),
-    },
-  )
+  return useStaticFetch<string[]>(DDRAGON_VERSIONS_KEY, '/static/versions', { default: () => [], server: false })
 }

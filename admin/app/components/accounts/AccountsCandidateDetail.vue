@@ -77,10 +77,9 @@ const pipelineStages = computed(() =>
             </p>
           </div>
           <UBadge
-            :color="candidateStatusColor(detail.status)"
+            v-bind="candidateStatusMeta(detail.status)"
             variant="subtle"
             size="sm"
-            :icon="candidateStatusIcon(detail.status)"
             :label="detail.status"
             class="ml-auto shrink-0"
           />
@@ -97,7 +96,7 @@ const pipelineStages = computed(() =>
               class="flex items-center gap-1.5"
             >
               <UBadge
-                :color="reached ? candidateStatusColor(detail.status) : 'neutral'"
+                :color="reached ? candidateStatusMeta(detail.status).color : 'neutral'"
                 :variant="reached ? 'subtle' : 'soft'"
                 size="sm"
                 :label="stage"
@@ -167,10 +166,9 @@ const pipelineStages = computed(() =>
                 {{ candidateRiotIdLabel(detail.seedRequest.gameName, detail.seedRequest.tagLine) }}
               </span>
               <UBadge
-                :color="seedStatusColor(detail.seedRequest.status)"
+                v-bind="seedStatusMeta(detail.seedRequest.status)"
                 variant="subtle"
                 size="sm"
-                :icon="seedStatusIcon(detail.seedRequest.status)"
                 :label="detail.seedRequest.status"
               />
             </div>

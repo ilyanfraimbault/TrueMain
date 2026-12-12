@@ -146,7 +146,6 @@ public sealed class AuditEventsApiIntegrationTests : IAsyncLifetime
             [
                 new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
                 new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:AuditCollection", MongoFixture.AuditCollection),
                 new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
             ]);
 }

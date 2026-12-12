@@ -5,6 +5,7 @@ using Data.Ops.Mongo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NSubstitute;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Candidates;
 
 namespace TrueMain.UnitTests;
@@ -29,7 +30,7 @@ public sealed class CandidateListQueryOrderTests
         await using var db = CreateContext();
         var service = new CandidateQueryService(db, Substitute.For<ISeedRequestStore>());
 
-        var read = () => service.GetCandidatesAsync(status, platformId, search, page: 2, pageSize: 25, CancellationToken.None);
+        var read = () => service.GetCandidatesAsync(status, platformId, search, new PageRequest(2, 25), CancellationToken.None);
 
         await read.Should().ThrowAsync<QueryReachedTheDatabase>();
     }

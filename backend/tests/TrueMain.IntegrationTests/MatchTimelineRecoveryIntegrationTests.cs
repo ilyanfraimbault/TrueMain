@@ -51,7 +51,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
 
         await using var db = _fixture.CreateDbContext();
         await using var session = new DataSession(db);
-        var service = new TimelineIngestionService(new FakeRiotMatchClient(), NullLogger<TimelineIngestionService>.Instance);
+        var service = new TimelineIngestionService(new FakeRiotMatchClient(), TimeProvider.System, NullLogger<TimelineIngestionService>.Instance);
 
         var updated = await IngestTimelinesAsync(
             service,
@@ -88,6 +88,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
         await using var session = new DataSession(db);
         var service = new TimelineIngestionService(
             new FakeRiotMatchClient(truncatedMatchIds: [truncatedMatchId]),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var updated = await IngestTimelinesAsync(

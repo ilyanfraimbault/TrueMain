@@ -17,7 +17,7 @@ namespace TrueMain.Controllers.Internal;
 [ApiController]
 [Route("internal/logs")]
 [Authorize(AuthenticationSchemes = LogIngestAuthenticationDefaults.Scheme)]
-public sealed class LogIngestController(ILogIngestService logIngestService) : ControllerBase
+public sealed class LogIngestController(LogIngestService logIngestService) : ControllerBase
 {
     /// <summary>Fifty entries at their longest fit well below this; anything larger is not a log batch.</summary>
     public const long MaxBodyBytes = 1_048_576;

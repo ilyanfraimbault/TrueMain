@@ -9,20 +9,20 @@ public static class DataQualityServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the query services behind <c>OpsDataQualityController</c>. The detector suite
-    /// is registered behind its caching decorator and kept warm in the background (#2305);
-    /// only the decorator and the refresher reach the detectors themselves.
+    /// is read through its warm cache and kept warm in the background (#2305); only that cache
+    /// and the refresher reach the detectors themselves.
     /// </summary>
     public static IServiceCollection AddTrueMainDataQuality(this IServiceCollection services)
     {
         services.AddMainAnalysisOptions();
         services.TryAddSingleton(typeof(Measurements<>));
         services.AddApiOptions<DataQualityDetectorOptions>();
-        services.AddScoped<IIncompleteMatchesQueryService, IncompleteMatchesQueryService>();
-        services.AddScoped<IMatchDataQualityDetailQueryService, MatchDataQualityDetailQueryService>();
-        services.AddWarmCachedRead<IDataQualityDetectorsQueryService, DataQualityDetectorsQueryService, DataQualityDetectorsReadModel>(
-            CachedDataQualityDetectorsQueryService.Payload,
-            (inner, cache, clock) => new CachedDataQualityDetectorsQueryService(inner, cache, clock),
-            inner => inner.GetDetectorsAsync(CancellationToken.None));
+        services.AddScoped<IncompleteMatchesQueryService>();
+        services.AddScoped<MatchDataQualityDetailQueryService>();
+        services.AddWarmCachedRead<DataQualityDetectorsQueryService, DataQualityDetectorsReadModel>(
+            CockpitPayloads.DataQualityDetectors,
+            (inner, ct) => inner.GetDetectorsAsync(ct),
+            ownerAwaitsToCompletion: true);
         return services;
     }
 }

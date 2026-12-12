@@ -55,7 +55,7 @@ internal sealed class RiotApiMetricsSink(
         // so queued records aren't lost.
         try
         {
-            await context.EnsureRiotApiCallIndexesAsync(stoppingToken);
+            await EnsureIndexesAsync(stoppingToken);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -139,7 +139,7 @@ internal sealed class RiotApiMetricsSink(
     /// Folds the drained <paramref name="records"/> into per-minute rollups and
     /// applies them as one unordered <c>$inc</c>-upsert per
     /// <c>(bucketStartUtc, endpoint, statusCode, callerProcess, route)</c> key. The unique
-    /// index on that key (see <c>MongoLogContext.EnsureRiotApiCallIndexesAsync</c>)
+    /// index on that key (see <see cref="EnsureIndexesAsync"/>)
     /// makes each upsert target exactly one document; the filter supplies the key
     /// fields on insert, so they are not re-set in the update.
     /// </summary>
@@ -323,5 +323,43 @@ internal sealed class RiotApiMetricsSink(
         {
             // Nothing safe left to do.
         }
+    }
+
+    /// <summary>
+    /// Creates the supporting indexes for the <c>riot_api_call_rollups</c> metrics
+    /// collection idempotently (#93): a unique <c>(bucketStartUtc, endpoint,
+    /// statusCode, callerProcess, route)</c> compound so each <c>$inc</c>-upsert targets
+    /// exactly one rollup, a descending <c>bucketStartUtc</c> index for window
+    /// scans, an <c>(endpoint, bucketStartUtc)</c> compound for the per-endpoint
+    /// filter, and the reconciled TTL index on <c>bucketStartUtc</c> enforcing
+    /// <see cref="MongoLoggingOptions.RiotApiCallsRetention"/>. Called once on
+    /// <c>RiotApiMetricsSink</c> startup; safe to re-run.
+    /// </summary>
+    private async Task EnsureIndexesAsync(CancellationToken ct)
+    {
+        var models = new List<CreateIndexModel<RiotApiCallRollupDocument>>
+        {
+            // The upsert key: one rollup per minute/endpoint/status/caller/route. Unique
+            // so a concurrency race can't split a bucket into duplicate documents.
+            new(Builders<RiotApiCallRollupDocument>.IndexKeys
+                    .Ascending(doc => doc.BucketStartUtc).Ascending(doc => doc.Endpoint)
+                    .Ascending(doc => doc.StatusCode).Ascending(doc => doc.CallerProcess)
+                    .Ascending(doc => doc.Route),
+                new CreateIndexOptions { Name = "ux_bucket_endpoint_status_caller_route", Unique = true }),
+            // The window lower bound (bucketStartUtc >= since) is on every read; a
+            // descending index serves it and the newest-first rate-limit lookup.
+            new(Builders<RiotApiCallRollupDocument>.IndexKeys.Descending(doc => doc.BucketStartUtc),
+                new CreateIndexOptions { Name = "ix_timestamp_desc" }),
+            // Back the optional endpoint filter: scan one endpoint within a window.
+            new(Builders<RiotApiCallRollupDocument>.IndexKeys
+                    .Ascending(doc => doc.Endpoint)
+                    .Descending(doc => doc.BucketStartUtc),
+                new CreateIndexOptions { Name = "ix_endpoint_timestamp" })
+        };
+
+        await context.RiotApiCallRollups.Indexes.CreateManyAsync(models, ct);
+
+        await MongoIndexes.ReconcileTtlAsync(
+            context.RiotApiCallRollups, doc => doc.BucketStartUtc, context.Options.RiotApiCallsRetention, ct);
     }
 }

@@ -11,7 +11,7 @@ import {
   parseRiotIdSlug,
   riotIdError,
   splitRiotId,
-} from '~~/shared/utils/riot-id'
+} from '#shared/utils/riot-id'
 
 // Every case below is one the backend's NameTagParser answers the same way, so a
 // drift in either direction shows up here rather than as a 400.

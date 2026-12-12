@@ -6,25 +6,16 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.DataQuality;
 
 /// <summary>
-/// Read path for the admin data-quality panel's per-match drill-down. Read-only
-/// diagnostics — no repair.
+/// Lays one match's teams out by position and judges it with the same
+/// <see cref="MatchDataQualityRules"/> as the incomplete-matches list, so the
+/// drill-down and the list agree on what the match trips.
 /// </summary>
-public interface IMatchDataQualityDetailQueryService
+public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db, TimeProvider clock)
 {
     /// <summary>
     /// Per-match detail: both teams by position with the gaps identified, plus
     /// the issue types the match trips. Null when no such match exists.
     /// </summary>
-    Task<MatchDataQualityDetailReadModel?> GetMatchDetailAsync(string matchId, CancellationToken ct);
-}
-
-/// <summary>
-/// Lays one match's teams out by position and judges it with the same
-/// <see cref="MatchDataQualityRules"/> as the incomplete-matches list, so the
-/// drill-down and the list agree on what the match trips.
-/// </summary>
-public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : IMatchDataQualityDetailQueryService
-{
     public async Task<MatchDataQualityDetailReadModel?> GetMatchDetailAsync(string matchId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(matchId))
@@ -81,7 +72,7 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
             profile);
         var issues = MatchDataQualityRules.Evaluate(
             summary,
-            MatchDataQualityRules.StaleTimelineCutoff(DateTime.UtcNow));
+            MatchDataQualityRules.StaleTimelineCutoff(clock.GetUtcNow().UtcDateTime));
 
         var teams = BuildTeams(participants, profile);
 

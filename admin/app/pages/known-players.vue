@@ -6,37 +6,16 @@
 // common (the homonyms queue, #2271). `?status=open|resolved|homonyms` deep-links them.
 import type { PersonaConflictStatus } from '#site-shared/contract/api'
 
-type Tab = 'Players' | 'Homonyms' | PersonaConflictStatus
+type Tab = 'players' | 'open' | 'resolved' | 'homonyms'
 
-const route = useRoute()
-const router = useRouter()
-
-function parseTab(raw: unknown): Tab {
-  if (raw === 'resolved') {
-    return 'Resolved'
-  }
-  if (raw === 'homonyms') {
-    return 'Homonyms'
-  }
-  return raw === 'open' ? 'Open' : 'Players'
-}
-
-const tab = ref<Tab>(parseTab(route.query.status))
-const status = computed<PersonaConflictStatus>({
-  get: () => (tab.value === 'Resolved' ? 'Resolved' : 'Open'),
-  set: (value) => { tab.value = value },
-})
-watch(tab, (value) => {
+const tab = useQueryTab<Tab>('status', ['players', 'open', 'resolved', 'homonyms'], 'players', {
   // Each tab keeps its own deep link: `?player=` for the players, `?conflict=` for the queue.
-  const { conflict, player, ...rest } = route.query
-  router.replace({
-    query: value === 'Players'
-      ? { ...rest, status: undefined, player }
-      : { ...rest, conflict, status: value.toLowerCase() },
-  })
+  otherQuery: (value, { conflict, player, ...rest }) =>
+    value === 'players' ? { ...rest, player } : { ...rest, conflict },
 })
-watch(() => route.query.status, (raw) => {
-  tab.value = parseTab(raw)
+const status = computed<PersonaConflictStatus>({
+  get: () => (tab.value === 'resolved' ? 'Resolved' : 'Open'),
+  set: (value) => { tab.value = value === 'Resolved' ? 'resolved' : 'open' },
 })
 
 interface ConflictsPanel { refresh: () => void, pending: boolean, counts: { open: number, resolved: number } }
@@ -47,31 +26,31 @@ const directory = ref<DirectoryPanel | null>(null)
 const homonyms = ref<HomonymsPanel | null>(null)
 
 const TABS: { value: Tab, label: string, icon: string }[] = [
-  { value: 'Players', label: 'Players', icon: 'i-lucide-users' },
-  { value: 'Open', label: 'Open conflicts', icon: 'i-lucide-git-pull-request-arrow' },
-  { value: 'Resolved', label: 'Resolved conflicts', icon: 'i-lucide-check-check' },
-  { value: 'Homonyms', label: 'Homonyms', icon: 'i-lucide-copy' },
+  { value: 'players', label: 'Players', icon: 'i-lucide-users' },
+  { value: 'open', label: 'Open conflicts', icon: 'i-lucide-git-pull-request-arrow' },
+  { value: 'resolved', label: 'Resolved conflicts', icon: 'i-lucide-check-check' },
+  { value: 'homonyms', label: 'Homonyms', icon: 'i-lucide-copy' },
 ]
 
 // A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys.
 const tabItems = computed(() => TABS.map(item => ({ ...item, label: label(item.value, item.label) })))
 
 function label(value: Tab, text: string) {
-  if (value === 'Homonyms') {
+  if (value === 'homonyms') {
     return homonyms.value ? `${text} · ${homonyms.value.total}` : text
   }
   const counts = conflicts.value?.counts
-  if (value === 'Players' || !counts) {
+  if (value === 'players' || !counts) {
     return text
   }
-  return `${text} · ${value === 'Open' ? counts.open : counts.resolved}`
+  return `${text} · ${value === 'open' ? counts.open : counts.resolved}`
 }
 
 const panel = computed(() => {
-  if (tab.value === 'Players') {
+  if (tab.value === 'players') {
     return directory.value
   }
-  return tab.value === 'Homonyms' ? homonyms.value : conflicts.value
+  return tab.value === 'homonyms' ? homonyms.value : conflicts.value
 })
 const pending = computed(() => panel.value?.pending ?? false)
 
@@ -81,24 +60,8 @@ function refresh() {
 </script>
 
 <template>
-  <UDashboardPanel id="known-players">
-    <template #header>
-      <UDashboardNavbar title="Known players" icon="i-lucide-badge-check">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="pending"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="known-players" title="Known players" icon="i-lucide-badge-check" :refreshing="pending" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <UTabs
@@ -114,9 +77,9 @@ function refresh() {
     </template>
 
     <template #body>
-      <KnownPlayersDirectory v-if="tab === 'Players'" ref="directory" />
-      <KnownPlayersHomonyms v-else-if="tab === 'Homonyms'" ref="homonyms" />
+      <KnownPlayersDirectory v-if="tab === 'players'" ref="directory" />
+      <KnownPlayersHomonyms v-else-if="tab === 'homonyms'" ref="homonyms" />
       <KnownPlayersConflicts v-else ref="conflicts" v-model:status="status" />
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

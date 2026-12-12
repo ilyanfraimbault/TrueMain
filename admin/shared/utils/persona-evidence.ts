@@ -3,6 +3,7 @@
 // list with different channels.
 import type { BadgeColor } from '~~/shared/utils/badge-color'
 import type { PersonaConflictEvidenceReadModel } from '#site-shared/contract/api'
+import { formatCountOf } from './format'
 
 export interface EvidenceBadge {
   label: string
@@ -16,7 +17,7 @@ export function evidenceBadges(evidence: PersonaConflictEvidenceReadModel): Evid
   }
   if (evidence.sharedReferences > 0) {
     badges.push({
-      label: `${evidence.sharedReferences} shared page${evidence.sharedReferences === 1 ? '' : 's'}`,
+      label: formatCountOf(evidence.sharedReferences, 'shared page'),
       color: evidence.sharedSocial.length > 0 ? 'neutral' : 'info',
     })
   }

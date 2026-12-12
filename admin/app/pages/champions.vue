@@ -19,8 +19,6 @@ import type { TableColumn } from '@nuxt/ui'
 import type { ChampionStatRow } from '#site-shared/contract/api'
 import { getPositionIconUrl } from '#site-shared/utils/ddragon'
 import { POSITION_OPTIONS } from '#site-shared/utils/positions'
-import { formatNumber } from '~~/shared/utils/format'
-import { championSitePath } from '~~/shared/utils/site-link'
 
 interface ChampionRowView extends ChampionStatRow {
   name: string
@@ -54,7 +52,7 @@ function resetFilters() {
   position.value = ALL
 }
 
-const { data, pending, refreshing, error, refresh } = useChampionStats(filters)
+const { data, pending, refreshing, error, refresh } = useOps('/stats/champions', filters)
 const { nameFor, iconFor, pending: staticPending } = useChampionStatic()
 const { slugs } = useChampionSlugs()
 
@@ -104,62 +102,26 @@ const columns: TableColumn<ChampionRowView>[] = [
 
 // --- Charts: top-N by games and by mains -------------------------------------
 const TOP_N = 12
+const CHART_SIZE = { min: 260, step: 28 }
 
 const topByGames = computed(() =>
   [...rows.value]
     .sort((a, b) => b.games - a.games)
     .slice(0, TOP_N)
-    .map(r => ({ label: r.name, games: r.games })),
+    .map(r => ({ label: r.name, value: r.games })),
 )
 const topByMains = computed(() =>
   [...rows.value]
     .filter(r => r.mains > 0)
     .sort((a, b) => b.mains - a.mains)
     .slice(0, TOP_N)
-    .map(r => ({ label: r.name, mains: r.mains })),
-)
-
-// Charts grow with the number of bars; the skeletons mirror it to avoid CLS.
-const topByGamesChartHeight = computed(() =>
-  barChartHeight(topByGames.value.length, { min: 260, step: 28 }),
-)
-const topByMainsChartHeight = computed(() =>
-  barChartHeight(topByMains.value.length, { min: 260, step: 28 }),
-)
-
-const gamesCategories = { games: { name: 'Games', color: CHART_PRIMARY } }
-// amber-400 for the secondary metric so the two charts read as distinct series.
-const mainsCategories = { mains: { name: 'Mains', color: CHART_ACCENT_AMBER } }
-
-// Horizontal bars: the champion name lives on the LEFT (category) axis, looked
-// up by bar index, so these feed `:y-formatter` (not `:x-formatter`).
-const gamesLabelFormatter = computed(() =>
-  indexLabelFormatter(topByGames.value, r => r.label),
-)
-const mainsLabelFormatter = computed(() =>
-  indexLabelFormatter(topByMains.value, r => r.label),
+    .map(r => ({ label: r.name, value: r.mains })),
 )
 </script>
 
 <template>
-  <UDashboardPanel id="champions">
-    <template #header>
-      <UDashboardNavbar title="Champions" icon="i-lucide-swords">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="champions" title="Champions" icon="i-lucide-swords" :refreshing="refreshing" @refresh="refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <USelect
@@ -217,7 +179,6 @@ const mainsLabelFormatter = computed(() =>
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load champion stats"
         class="mb-6"
@@ -229,24 +190,13 @@ const mainsLabelFormatter = computed(() =>
           <template #header>
             <PanelTitle variant="label" :title="`Top ${TOP_N} by games`" />
           </template>
-          <USkeleton v-if="loading" class="h-[240px] w-full" />
-          <div
-            v-else-if="topByGames.length === 0"
-            class="h-[240px] flex items-center justify-center text-sm text-muted"
-          >
-            No champion games for these filters.
-          </div>
-          <ChartsBarChart
-            v-else
-            :data="topByGames"
-            :height="topByGamesChartHeight"
-            :categories="gamesCategories"
-            :y-axis="['games']"
-            :y-num-ticks="topByGames.length"
-            :x-formatter="formatCount"
-            :y-formatter="gamesLabelFormatter"
-            :tooltip-title-formatter="labelTooltipTitle"
-            v-bind="horizontalBarProps(120)"
+          <ChartsRankedBarChart
+            :rows="topByGames"
+            name="Games"
+            :label-width="120"
+            :size="CHART_SIZE"
+            :loading="loading"
+            empty-message="No champion games for these filters."
           />
         </UCard>
 
@@ -262,24 +212,15 @@ const mainsLabelFormatter = computed(() =>
               />
             </div>
           </template>
-          <USkeleton v-if="loading" class="h-[240px] w-full" />
-          <div
-            v-else-if="topByMains.length === 0"
-            class="h-[240px] flex items-center justify-center text-sm text-muted"
-          >
-            No mains for these filters.
-          </div>
-          <ChartsBarChart
-            v-else
-            :data="topByMains"
-            :height="topByMainsChartHeight"
-            :categories="mainsCategories"
-            :y-axis="['mains']"
-            :y-num-ticks="topByMains.length"
-            :x-formatter="formatCount"
-            :y-formatter="mainsLabelFormatter"
-            :tooltip-title-formatter="labelTooltipTitle"
-            v-bind="horizontalBarProps(120)"
+          <!-- amber for the secondary metric, so the two charts read as distinct series -->
+          <ChartsRankedBarChart
+            :rows="topByMains"
+            name="Mains"
+            :color="CHART_ACCENT_AMBER"
+            :label-width="120"
+            :size="CHART_SIZE"
+            :loading="loading"
+            empty-message="No mains for these filters."
           />
         </UCard>
       </div>
@@ -395,5 +336,5 @@ const mainsLabelFormatter = computed(() =>
         </UTable>
       </UCard>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

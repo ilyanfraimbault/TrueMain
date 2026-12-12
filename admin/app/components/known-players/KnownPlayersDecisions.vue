@@ -3,8 +3,6 @@
 // accounts are in — each linking to the queue to settle it — the accounts it may
 // no longer claim and the links an operator removed. Presentational.
 import type { PersonaAdminConflictReadModel, PersonaAdminExclusionReadModel, PersonaAdminRemovedLinkReadModel } from '#site-shared/contract/api'
-import { formatTimeAgo } from '~~/shared/utils/format'
-import { conflictHref, exclusionReasonLabel } from '~~/shared/utils/known-players'
 
 defineProps<{
   conflicts: PersonaAdminConflictReadModel[]

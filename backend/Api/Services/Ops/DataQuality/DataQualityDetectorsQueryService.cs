@@ -9,7 +9,12 @@ using TrueMain.Services.Ops.Health;
 namespace TrueMain.Services.Ops.DataQuality;
 
 /// <summary>
-/// The automated anomaly detectors behind the admin data-quality panel (#924).
+/// Measures the data-quality detectors (#924). The judgement lives in the pure
+/// <see cref="DataQualityDetectorEvaluator"/>; each detector family's questions to the
+/// database and the wording of its card live in its own class
+/// (<see cref="DuplicateDimensionsDetector"/>, <see cref="AggregateFreshnessDetector"/>,
+/// <see cref="OrphanParticipantsDetector"/>, <see cref="IngestionLagDetector"/>,
+/// <see cref="RowSanityDetector"/>); this class only runs them and contains their failures.
 ///
 /// <para>
 /// Read-only: every detector measures and judges, none of them repairs. The duplicate
@@ -19,30 +24,6 @@ namespace TrueMain.Services.Ops.DataQuality;
 /// <c>Data.DataQuality.ChampionDimensionCanonicalKeys</c> — so a non-zero count means a
 /// constraint went missing, not that a repair is owed.
 /// </para>
-/// </summary>
-public interface IDataQualityDetectorsQueryService
-{
-    /// <summary>
-    /// Runs every detector and returns one card each. A detector whose query fails
-    /// reports <c>unknown</c> with the reason rather than failing the whole panel.
-    /// </summary>
-    Task<DataQualityDetectorsReadModel> GetDetectorsAsync(CancellationToken ct);
-
-    /// <summary>
-    /// The on-demand per-champion aggregate-freshness breakdown, kept off the page-load
-    /// payload because it is the one measurement needing a grouped scan of
-    /// <c>champion_aggregate_scopes</c>.
-    /// </summary>
-    Task<AggregateFreshnessReadModel> GetAggregateFreshnessAsync(CancellationToken ct);
-}
-
-/// <summary>
-/// Measures the data-quality detectors (#924). The judgement lives in the pure
-/// <see cref="DataQualityDetectorEvaluator"/>; each detector family's questions to the
-/// database and the wording of its card live in its own class
-/// (<see cref="DuplicateDimensionsDetector"/>, <see cref="AggregateFreshnessDetector"/>,
-/// <see cref="OrphanParticipantsDetector"/>, <see cref="IngestionLagDetector"/>,
-/// <see cref="RowSanityDetector"/>); this class only runs them and contains their failures.
 ///
 /// <para>
 /// <b>Cost.</b> The panel loads on a page view, so no detector is allowed a scan it
@@ -68,10 +49,14 @@ public sealed class DataQualityDetectorsQueryService(
     IOptions<DataQualityDetectorOptions> options,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     TimeProvider timeProvider,
-    Measurements<DataQualityDetectorsQueryService> measurements) : IDataQualityDetectorsQueryService
+    Measurements<DataQualityDetectorsQueryService> measurements)
 {
     private readonly AggregateFreshnessDetector _aggregateFreshness = new(db, processRunStore);
 
+    /// <summary>
+    /// Runs every detector and returns one card each. A detector whose query fails
+    /// reports <c>unknown</c> with the reason rather than failing the whole panel.
+    /// </summary>
     public async Task<DataQualityDetectorsReadModel> GetDetectorsAsync(CancellationToken ct)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -114,6 +99,11 @@ public sealed class DataQualityDetectorsQueryService(
         };
     }
 
+    /// <summary>
+    /// The on-demand per-champion aggregate-freshness breakdown, kept off the page-load
+    /// payload because it is the one measurement needing a grouped scan of
+    /// <c>champion_aggregate_scopes</c>.
+    /// </summary>
     public Task<AggregateFreshnessReadModel> GetAggregateFreshnessAsync(CancellationToken ct)
         => _aggregateFreshness.GetBreakdownAsync(options.Value, timeProvider.GetUtcNow().UtcDateTime, ct);
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { LeaderboardRowReadModel } from '#shared/contract/api'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
-import { formatPercentage } from '~~/shared/utils/ddragon'
-import { riotIdLabel, truemainNameTag, truemainProfilePath } from '~~/shared/utils/truemain-path'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
+import { formatPercentage } from '#shared/utils/percentages'
+import { riotIdLabel, truemainNameTag, truemainProfilePath } from '#shared/utils/truemain-path'
 import { leaderboardChampionIcon, leaderboardChampionName } from '#common/utils/leaderboard-row'
 import { winRateTone } from '#common/utils/rate-tone'
 

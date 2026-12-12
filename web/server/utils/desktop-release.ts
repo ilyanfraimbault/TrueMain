@@ -1,4 +1,4 @@
-import type { DesktopChannel, DesktopPlatform, DesktopRelease } from '~~/shared/types/desktop'
+import type { DesktopChannel, DesktopPlatform, DesktopRelease } from '#shared/types/desktop'
 
 /**
  * The desktop companion's release for this site's channel (#1719, #1772), read

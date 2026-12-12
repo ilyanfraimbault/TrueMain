@@ -7,19 +7,13 @@ using TrueMain.ReadModels.Benchmarks;
 
 namespace TrueMain.Services.Benchmarks;
 
-public interface IFormBenchmarkQueryService
-{
-    /// <summary>The form benchmark of <paramref name="position"/>, a canonical <c>TeamPosition</c>.</summary>
-    Task<FormBenchmarkResponse> GetAsync(string position, CancellationToken ct);
-}
-
 /// <summary>
 /// Reads <c>form_benchmark_stats</c> (#2076) for one position: the bins of the newest
 /// <see cref="PaceBenchmarkQueryService.PatchWindow"/> patches are summed — the pace
 /// benchmark's window, since both are folded from the same games — then each (tier, metric)
 /// histogram is read back as quartiles.
 /// </summary>
-public sealed class FormBenchmarkQueryService(TrueMainDbContext db, IMemoryCache cache) : IFormBenchmarkQueryService
+public sealed class FormBenchmarkQueryService(TrueMainDbContext db, IMemoryCache cache)
 {
     /// <summary>
     /// Games a tier needs before its quartiles are served — the pace benchmark's floor, per
@@ -30,6 +24,7 @@ public sealed class FormBenchmarkQueryService(TrueMainDbContext db, IMemoryCache
     /// <summary>The bins only grow with each ingested match; an hour of staleness is invisible in a median.</summary>
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(1);
 
+    /// <summary>The form benchmark of <paramref name="position"/>, a canonical <c>TeamPosition</c>.</summary>
     public Task<FormBenchmarkResponse> GetAsync(string position, CancellationToken ct)
         => cache.GetOrComputeAsync(
             $"{nameof(FormBenchmarkQueryService)}:{position}", CacheTtl, token => ReadAsync(position, token), ct);

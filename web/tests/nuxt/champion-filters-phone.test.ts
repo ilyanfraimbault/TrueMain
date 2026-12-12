@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { ChampionFilters, ChampionFiltersSecondary, UApp } from '#components'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 /**
  * The champion page's filter row on a phone (#2725): the global page folds its

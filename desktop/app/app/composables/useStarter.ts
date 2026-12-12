@@ -16,18 +16,12 @@ import { apiGet, apiPost } from '~/composables/useApi'
  * asks for nothing.
  */
 export function useStarter(game: Ref<GameState>) {
-  const { champions } = useChampionStatics()
+  const { idOfAlias } = useChampionStatics()
   const { items: statics } = useStaticData()
-
-  const idByAlias = computed(() => {
-    const map = new Map<string, number>()
-    for (const champion of champions.value.values()) map.set(champion.alias.toLowerCase(), champion.id)
-    return map
-  })
 
   const held = computed(() => game.value.players.find(player => player.isMe)?.items.map(item => item.itemId) ?? [])
   const bought = computed(() => starterBought(held.value, statics.value))
-  const request = computed(() => starterRequest(game.value, alias => idByAlias.value.get(alias.toLowerCase()) ?? null))
+  const request = computed(() => starterRequest(game.value, idOfAlias))
 
   const answer = ref<BuildItemSetReadModel | null>(null)
 

@@ -42,8 +42,9 @@ const sort = computed<LeaderboardSort>(() => {
 })
 
 // Any filter change drops `?page=` — staying on page 5 after narrowing the
-// filter set risks landing past the new total (see useRouteFilterSetter).
-const setQueryFilter = useRouteFilterSetter()
+// filter set risks landing past the new total.
+const patchRouteQuery = usePatchRouteQuery()
+const setQueryFilter = (name: string, value: string | null) => patchRouteQuery({ [name]: value }, { resetPage: true })
 
 async function setRegion(next: RegionSlug | null) {
   await setQueryFilter('region', next)

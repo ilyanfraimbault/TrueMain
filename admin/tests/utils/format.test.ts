@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   formatCappedCount,
   formatClock,
+  formatCountOf,
   formatDateTime,
   formatElapsed,
   formatNumber,
@@ -10,6 +11,7 @@ import {
   formatTimeAgo,
   humanizeBytes,
   humanizeBytesDelta,
+  pluralize,
 } from '~~/shared/utils/format'
 
 // The formatters every admin panel renders through. Two rules run across all of them and
@@ -89,6 +91,20 @@ describe('formatNumber', () => {
     expect(formatNumber(undefined)).toBe('—')
     expect(formatNumber(Number.NaN)).toBe('—')
     expect(formatNumber(Number.POSITIVE_INFINITY)).toBe('—')
+  })
+
+  it('reads a chart tick handed as a Date as its number', () => {
+    expect(formatNumber(new Date(1500))).toBe('1,500')
+  })
+})
+
+describe('formatCountOf', () => {
+  it('says the count and its noun, the regular plural unless given', () => {
+    expect(formatCountOf(1, 'run')).toBe('1 run')
+    expect(formatCountOf(0, 'run')).toBe('0 runs')
+    expect(formatCountOf(1204, 'match', 'matches')).toBe('1,204 matches')
+    expect(pluralize(1, 'check is', 'checks are')).toBe('check is')
+    expect(pluralize(2, 'check is', 'checks are')).toBe('checks are')
   })
 })
 

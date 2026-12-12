@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MatchSummarySelfReadModel } from '#shared/contract/api'
-import { formatDuration } from '#common/utils/relativeTime'
+import { formatDuration } from '#common/utils/durations'
 import { formatSigned } from '#shared/utils/deltas'
 
 // Secondary stats of a match row: the LP the game moved when it is known (a

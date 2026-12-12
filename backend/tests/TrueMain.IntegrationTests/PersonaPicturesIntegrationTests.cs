@@ -10,6 +10,8 @@ using TrueMain.ReadModels.Personas;
 using TrueMain.ReadModels.Truemains;
 using TrueMain.Services.Personas;
 using TrueMain.Services.Personas.Pictures;
+using TrueMain.Services.Personas.Merging;
+using TrueMain.Services.Personas.Editing;
 
 namespace TrueMain.IntegrationTests;
 

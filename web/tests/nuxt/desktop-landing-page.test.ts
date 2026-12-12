@@ -8,7 +8,7 @@ import {
   DesktopLandingSection,
   UApp,
 } from '#components'
-import type { DesktopRelease } from '~~/shared/types/desktop'
+import type { DesktopRelease } from '#shared/types/desktop'
 import DownloadPage from '~/pages/download.vue'
 import { useSceneBeats } from '~/composables/useLandingMotion'
 import { useDesktopPlatform } from '~/composables/useDesktopPlatform'

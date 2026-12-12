@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { championDisplayName } from '~~/shared/utils/champion-name'
-import type { TruemainOgCard } from '~~/shared/types/og-card'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { championDisplayName } from '#shared/utils/champion-name'
+import type { TruemainOgCard } from '#shared/types/og-card'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatDedicationScore } from '#common/utils/dedication'
+import type { OgCardTile } from './theme'
 import {
-  BACKDROP,
   formatCount,
   formatRank,
-  GOLD_HAIRLINE,
   INK,
   PANEL,
   PANEL_BORDER,
   RANK_COLOR,
   ROSEGOLD,
-  ROSEGOLD_LIGHT,
   TEXT,
   TEXT_DIM,
   TEXT_MUTED,
@@ -76,7 +74,7 @@ const recordLine = computed(() => {
  * rendered placeholder. Capped at three so the row never wraps.
  */
 const tiles = computed(() => {
-  const entries: Array<{ label: string, value: string, accent: boolean }> = []
+  const entries: OgCardTile[] = []
   if (card?.dedicationScore !== null && card?.dedicationScore !== undefined) {
     entries.push({ label: 'TRUEMAIN SCORE', value: formatDedicationScore(card.dedicationScore), accent: true })
   }
@@ -97,154 +95,65 @@ const tiles = computed(() => {
 </script>
 
 <template>
-  <div
-    :style="{
-      display: 'flex',
-      flexDirection: 'column',
-      width: '100%',
-      height: '100%',
-      padding: '56px 64px',
-      backgroundColor: INK,
-      backgroundImage: BACKDROP,
-      color: TEXT,
-      fontFamily: 'Inter, sans-serif',
-    }"
+  <!-- The platform id doubles as the region label the leaderboard shows as a flag. -->
+  <OgCardShell
+    :corner="card?.platformId ? card.platformId.toUpperCase() : null"
+    :tiles="tiles"
+    :footer="riotId ? 'Tracked as a true main on TrueMain' : 'The leaderboard, ranked by Truemain score'"
   >
-    <!-- Wordmark row; the platform id doubles as the region label the
-         leaderboard shows as a flag. -->
-    <div :style="{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }">
-      <div :style="{ display: 'flex', alignItems: 'center' }">
-        <svg
-          width="44"
-          height="44"
-          viewBox="0 0 64 64"
-        >
-          <path
-            d="M13 47V21l15 17L51 15"
-            fill="none"
-            :stroke="ROSEGOLD"
-            stroke-width="8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        <div :style="{ display: 'flex', marginLeft: '12px', fontSize: '34px', fontWeight: 700, letterSpacing: '-0.5px' }">
-          <span :style="{ color: ROSEGOLD_LIGHT }">True</span>
-          <span :style="{ color: TEXT }">Main</span>
-        </div>
+    <div :style="{ display: 'flex', flexDirection: 'column', flexGrow: 1 }">
+      <div :style="{ display: 'flex', fontSize: riotId && riotId.length > 18 ? '58px' : '74px', fontWeight: 700, letterSpacing: '-2px', color: TEXT }">
+        {{ riotId ?? 'True main profiles' }}
       </div>
-      <div
-        v-if="card?.platformId"
-        :style="{ display: 'flex', fontSize: '22px', fontWeight: 600, color: TEXT_MUTED }"
-      >
-        {{ card.platformId.toUpperCase() }}
-      </div>
-    </div>
-
-    <div :style="{ display: 'flex', alignItems: 'center', marginTop: '52px' }">
-      <div :style="{ display: 'flex', flexDirection: 'column', flexGrow: 1 }">
-        <div :style="{ display: 'flex', fontSize: riotId && riotId.length > 18 ? '58px' : '74px', fontWeight: 700, letterSpacing: '-2px', color: TEXT }">
-          {{ riotId ?? 'True main profiles' }}
+      <div :style="{ display: 'flex', alignItems: 'center', marginTop: '10px' }">
+        <div :style="{ display: 'flex', fontSize: '34px', fontWeight: 700, color: riotId ? rankColor : TEXT_MUTED }">
+          {{ riotId ? rankLine : 'Ranked progress, mains and match history' }}
         </div>
-        <div :style="{ display: 'flex', alignItems: 'center', marginTop: '10px' }">
-          <div :style="{ display: 'flex', fontSize: '34px', fontWeight: 700, color: riotId ? rankColor : TEXT_MUTED }">
-            {{ riotId ? rankLine : 'Ranked progress, mains and match history' }}
-          </div>
-          <div
-            v-if="recordLine"
-            :style="{ display: 'flex', marginLeft: '18px', fontSize: '26px', fontWeight: 600, color: TEXT_DIM }"
-          >
-            {{ recordLine }}
-          </div>
-        </div>
-      </div>
-
-      <!-- Main champion: portrait + name + the share of games behind it. -->
-      <div
-        v-if="main"
-        :style="{
-          display: 'flex',
-          alignItems: 'center',
-          marginLeft: '32px',
-          padding: '16px 24px 16px 16px',
-          borderRadius: '24px',
-          backgroundColor: PANEL,
-          border: `1px solid ${PANEL_BORDER}`,
-        }"
-      >
         <div
-          :style="{
-            display: 'flex',
-            width: '104px',
-            height: '104px',
-            borderRadius: '18px',
-            backgroundColor: INK,
-            border: `2px solid ${ROSEGOLD}`,
-            backgroundImage: main.championIconUrl ? `url(${main.championIconUrl})` : undefined,
-            backgroundSize: '104px 104px',
-          }"
-        />
-        <div :style="{ display: 'flex', flexDirection: 'column', marginLeft: '20px' }">
-          <div :style="{ display: 'flex', fontSize: '17px', fontWeight: 600, color: TEXT_DIM }">
-            {{ main.isOtp ? 'ONE-TRICK' : 'MAIN' }}
-          </div>
-          <div :style="{ display: 'flex', marginTop: '4px', fontSize: '38px', fontWeight: 700, color: TEXT }">
-            {{ championDisplayName(main.championId, main.championName) }}
-          </div>
-          <div :style="{ display: 'flex', marginTop: '4px', fontSize: '22px', color: TEXT_MUTED }">
-            {{ formatPercentage(main.playRate, 0) }} of games
-          </div>
+          v-if="recordLine"
+          :style="{ display: 'flex', marginLeft: '18px', fontSize: '26px', fontWeight: 600, color: TEXT_DIM }"
+        >
+          {{ recordLine }}
         </div>
       </div>
     </div>
 
+    <!-- Main champion: portrait + name + the share of games behind it. -->
     <div
-      v-if="tiles.length > 0"
-      :style="{ display: 'flex', marginTop: 'auto' }"
-    >
-      <div
-        v-for="tile in tiles"
-        :key="tile.label"
-        :style="{
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          flexGrow: 1,
-          flexBasis: 0,
-          marginRight: '20px',
-          padding: '22px 28px',
-          borderRadius: '22px',
-          backgroundColor: PANEL,
-          border: `1px solid ${tile.accent ? ROSEGOLD : PANEL_BORDER}`,
-        }"
-      >
-        <div :style="{ display: 'flex', fontSize: '18px', fontWeight: 600, color: TEXT_DIM }">
-          {{ tile.label }}
-        </div>
-        <div :style="{ display: 'flex', marginTop: '6px', fontSize: '52px', fontWeight: 700, color: tile.accent ? ROSEGOLD : TEXT }">
-          {{ tile.value }}
-        </div>
-      </div>
-    </div>
-
-    <div
+      v-if="main"
       :style="{
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        marginTop: tiles.length > 0 ? '28px' : 'auto',
-        paddingTop: '22px',
-        borderTop: `1px solid ${GOLD_HAIRLINE}`,
-        fontSize: '22px',
-        color: TEXT_DIM,
+        marginLeft: '32px',
+        padding: '16px 24px 16px 16px',
+        borderRadius: '24px',
+        backgroundColor: PANEL,
+        border: `1px solid ${PANEL_BORDER}`,
       }"
     >
-      <div :style="{ display: 'flex' }">
-        {{ riotId ? 'Tracked as a true main on TrueMain' : 'The leaderboard, ranked by Truemain score' }}
-      </div>
-      <div :style="{ display: 'flex', fontWeight: 600, color: TEXT_MUTED }">
-        truemain.lol
+      <div
+        :style="{
+          display: 'flex',
+          width: '104px',
+          height: '104px',
+          borderRadius: '18px',
+          backgroundColor: INK,
+          border: `2px solid ${ROSEGOLD}`,
+          backgroundImage: main.championIconUrl ? `url(${main.championIconUrl})` : undefined,
+          backgroundSize: '104px 104px',
+        }"
+      />
+      <div :style="{ display: 'flex', flexDirection: 'column', marginLeft: '20px' }">
+        <div :style="{ display: 'flex', fontSize: '17px', fontWeight: 600, color: TEXT_DIM }">
+          {{ main.isOtp ? 'ONE-TRICK' : 'MAIN' }}
+        </div>
+        <div :style="{ display: 'flex', marginTop: '4px', fontSize: '38px', fontWeight: 700, color: TEXT }">
+          {{ championDisplayName(main.championId, main.championName) }}
+        </div>
+        <div :style="{ display: 'flex', marginTop: '4px', fontSize: '22px', color: TEXT_MUTED }">
+          {{ formatPercentage(main.playRate, 0) }} of games
+        </div>
       </div>
     </div>
-  </div>
+  </OgCardShell>
 </template>

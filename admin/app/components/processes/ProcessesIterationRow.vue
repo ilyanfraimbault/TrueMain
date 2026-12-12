@@ -5,16 +5,6 @@
 // timeline, and the per-run summaries stay in the slide-over.
 import type { ProcessIterationReadModel, ProcessRunReadModel } from '#site-shared/contract/api'
 import type { IterationKindId } from '~~/shared/utils/iteration-timeline'
-// Explicit imports, unlike most of the portal: the component tests mount it without
-// Nuxt's auto-imports, the way `ProcessSummaryView` is tested.
-import { computed, ref } from 'vue'
-import { chainLabel, outcomeBarClass, outcomeIcon, outcomeTextClass } from '~/utils/process-chain'
-import { formatClock, formatDayLabel, formatElapsed } from '~~/shared/utils/format'
-import { iterationKind, iterationSpan, statusCounts, timedRuns } from '~~/shared/utils/iteration-timeline'
-import { summaryRecap } from '~~/shared/utils/process-summary'
-import ProcessesIterationSteps from './ProcessesIterationSteps.vue'
-import { RUN_TALLIES } from '~~/shared/utils/pipeline-health'
-import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 
 const props = defineProps<{
   iteration: ProcessIterationReadModel
@@ -48,7 +38,7 @@ const counts = computed(() => statusCounts(props.iteration.runs))
 const tallies = computed(() => RUN_TALLIES
   .map(({ status, verb, always }) => {
     const count = counts.value[status] ?? 0
-    return { status, count, always, text: `${count} ${count === 1 ? 'step' : 'steps'} ${verb}` }
+    return { status, count, always, text: `${formatCountOf(count, 'step')} ${verb}` }
   })
   .filter(tally => tally.always || tally.count > 0))
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ApexCutoffReadModel, ProfileRankedReadModel, RankHistoryEntryReadModel } from '#shared/contract/api'
-import { ELO_TIERS, rankScore } from '~~/shared/utils/ranks'
+import { ELO_TIERS, rankScore } from '#shared/utils/ranks'
 
 useSeoMeta({
   title: 'Rank chart playground',

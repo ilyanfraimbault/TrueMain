@@ -11,6 +11,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use shell_state::files::write_json_atomic;
 
 use crate::anchor::Anchor;
 use crate::highlights::{Highlight, HighlightSource};
@@ -181,10 +182,7 @@ impl RecordingDir {
     /// Written through a temporary file, so a crash never leaves a truncated
     /// metadata file that would make the recording invisible.
     pub fn write_meta(&self, meta: &RecordingMeta) -> io::Result<()> {
-        let body = serde_json::to_string_pretty(meta).map_err(io::Error::other)?;
-        let temporary = self.path.join(METADATA_TEMPORARY);
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, self.path.join(METADATA_FILE))
+        write_json_atomic(&self.path.join(METADATA_FILE), meta)
     }
 
     /// The space the recording's own files take.

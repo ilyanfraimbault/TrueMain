@@ -2,9 +2,9 @@ using Data.Entities;
 
 namespace Ingestor.Processes.Components.MainAnalysis;
 
-public sealed class MainDemotionPolicy : IMainDemotionPolicy
+public static class MainDemotionPolicy
 {
-    public bool ShouldDemote(
+    public static bool ShouldDemote(
         IReadOnlyCollection<MainChampionStat> existingStats,
         IReadOnlyDictionary<int, MainChampionStat> newStatsByChampion,
         double criticalPlayRateThreshold)

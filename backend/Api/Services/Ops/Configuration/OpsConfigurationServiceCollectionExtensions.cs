@@ -8,7 +8,7 @@ public static class OpsConfigurationServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddTrueMainOpsConfiguration(this IServiceCollection services)
     {
-        services.AddScoped<IEffectiveConfigurationQueryService, EffectiveConfigurationQueryService>();
+        services.AddScoped<EffectiveConfigurationQueryService>();
         return services;
     }
 }

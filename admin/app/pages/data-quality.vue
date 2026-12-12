@@ -23,7 +23,6 @@
 // The page owns every fetch and the filters: the verdict reads both halves, and
 // the navbar button refreshes them together.
 import type { AggregateFreshnessReadModel, DataQualityIssueType, MatchDataQualityDetailReadModel } from '#site-shared/contract/api'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
 
 // --- Filters -----------------------------------------------------------------
 const issue = ref<'all' | DataQualityIssueType>(ALL)
@@ -49,7 +48,7 @@ const hasActiveFilters = computed(
   () => issue.value !== ALL || queue.value !== ALL || ageWindow.value !== ALL,
 )
 
-const { data, pending, refreshing, error, refresh } = useIncompleteMatchCounts(overviewFilters)
+const { data, pending, refreshing, error, refresh } = useOps('/data-quality/incomplete-matches/counts', overviewFilters)
 
 const groups = computed(() => data.value?.counts ?? [])
 const total = computed(() => data.value?.total ?? 0)
@@ -63,7 +62,7 @@ const {
   pending: detectorsPending,
   error: detectorsError,
   refresh: refreshDetectors,
-} = useDataQualityDetectors()
+} = useOps('/data-quality/detectors')
 
 const detectors = computed(() => detectorsData.value?.detectors ?? [])
 
@@ -131,25 +130,7 @@ const detailTitle = computed(() => detail.value?.matchId ?? detailId.value ?? 'M
 </script>
 
 <template>
-  <UDashboardPanel id="data-quality">
-    <template #header>
-      <UDashboardNavbar title="Data Quality" icon="i-lucide-shield-alert">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing || detectorsPending"
-            aria-label="Refresh"
-            @click="refreshAll()"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
+  <AdminPage id="data-quality" title="Data Quality" icon="i-lucide-shield-alert" :refreshing="refreshing || detectorsPending" @refresh="refreshAll()">
     <template #body>
       <!-- The verdict: the one line the panel exists to produce. -->
       <DataQualityVerdict
@@ -217,5 +198,5 @@ const detailTitle = computed(() => detail.value?.matchId ?? detailId.value ?? 'M
         </template>
       </USlideover>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

@@ -1,5 +1,5 @@
 import type { ProfileReadModel } from '#shared/contract/api'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 /**
  * Who a truemain's banner (`PagePlayerProfile`) draws: the player — their

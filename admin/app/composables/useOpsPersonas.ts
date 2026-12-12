@@ -1,16 +1,6 @@
-import type { MaybeRefOrGetter } from 'vue'
 import type { PersonaAccountEntry, PersonaConflictBulkResolveRequest, PersonaConflictResolveRequest, PersonaCreateRequest, PersonaHomonymDistinctRequest, PersonaHomonymMergeRequest, PersonaLinkEntry } from '#site-shared/contract/api'
-import type { OpsQueryOf } from './useOps'
 
-// The known-players conflict queue of the ops API (#2253), built on `useOps`.
-
-/**
- * `GET /api/ops/personas/conflicts` — accounts two known players claim, most
- * recently seen first, paged, with the open/resolved counts of the whole table.
- */
-export function usePersonaConflicts(filters: MaybeRefOrGetter<OpsQueryOf<'/personas/conflicts'>>) {
-  return useOps('/personas/conflicts', filters)
-}
+// The known-players one-off reads and edits of the ops API (#2019, #2253).
 
 /** `GET /api/ops/personas/conflicts/{id}` — one conflict with both known players in full. */
 export function getPersonaConflict(id: string) {
@@ -51,23 +41,9 @@ export function autoMergePersonaConflicts() {
   return opsCall('post', '/personas/conflicts/auto-merge')
 }
 
-/**
- * `GET /api/ops/personas/channel-conflicts` — known players listing the same social
- * channel (#2286), the most channels in common first, paged. Settled with the
- * homonyms actions below: a merge, or a mark as different people.
- */
-export function usePersonaChannelConflicts(filters: MaybeRefOrGetter<OpsQueryOf<'/personas/channel-conflicts'>>) {
-  return useOps('/personas/channel-conflicts', filters)
-}
-
 // Known players sharing a name without a common account (#2271): the operator
 // merges them or marks them as different people. Both throw a `FetchError`: 400
 // on a malformed body, 409 when one was merged or removed meanwhile.
-
-/** `GET /api/ops/personas/homonyms` — groups of same-name known players, in name order, paged. */
-export function usePersonaHomonyms(filters: MaybeRefOrGetter<OpsQueryOf<'/personas/homonyms'>>) {
-  return useOps('/personas/homonyms', filters)
-}
 
 /** `POST /api/ops/personas/homonyms/merge` — fold known players into the one kept. */
 export function mergePersonaHomonyms(body: PersonaHomonymMergeRequest) {
@@ -83,11 +59,6 @@ export function markPersonaHomonymsDistinct(body: PersonaHomonymDistinctRequest)
 // `FetchError` the caller catches: 400 on a malformed body, 404 for an unknown
 // player or row, 409 when the slug or link exists or the player was merged or
 // removed meanwhile.
-
-/** `GET /api/ops/personas` — known players, most recently updated first, paged. */
-export function usePersonas(filters: MaybeRefOrGetter<OpsQueryOf<'/personas'>>) {
-  return useOps('/personas', filters)
-}
 
 /**
  * `GET /api/ops/personas?search=` as a one-shot read, for the ⌘K palette (#2290):

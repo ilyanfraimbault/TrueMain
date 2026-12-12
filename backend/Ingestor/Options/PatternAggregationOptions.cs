@@ -5,9 +5,11 @@ namespace Ingestor.Options;
 /// <summary>
 /// Sizing and the rebuild switch for <c>ChampionPatternAggregationProcess</c> (#1367).
 /// </summary>
-public class PatternAggregationOptions
+public class PatternAggregationOptions : IIngestorOptions
 {
     public const string SectionName = "PatternAggregation";
+
+    static string IIngestorOptions.Section => SectionName;
 
     /// <summary>
     /// Accounts whose slices are rebuilt per transaction. The working set is every

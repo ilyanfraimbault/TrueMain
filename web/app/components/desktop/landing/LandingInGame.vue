@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMediaQuery, useMounted } from '@vueuse/core'
 import type { StaticItemData } from '#shared/types/static-data'
 import type { LandingOverlayPanelKind } from './LandingOverlayPanel.vue'
 
@@ -19,16 +20,14 @@ const STEPS: { panel: LandingOverlayPanelKind, title: string, body: string }[] =
   { panel: 'objectives', title: 'Objective timers', body: 'Dragon, Herald and Baron, counted down.' },
 ]
 
-const wide = ref(false)
+// Read once mounted: the server cannot know the width, and the first client render must match its HTML.
+const mounted = useMounted()
+const wideQuery = useMediaQuery('(min-width: 1024px)')
+const wide = computed(() => mounted.value && wideQuery.value)
 const active = ref(STEPS.length - 1)
 const steps = ref<HTMLElement[]>([])
 
 onMounted(() => {
-  const query = window.matchMedia('(min-width: 1024px)')
-  wide.value = query.matches
-  const update = (event: MediaQueryListEvent) => (wide.value = event.matches)
-  query.addEventListener('change', update)
-
   // The step drawn is the last one whose text has risen past the middle of the viewport, beside the
   // pinned screen — its centre, not its top: a step is a tall block with its text in the middle, so
   // its top crosses long before the visitor reaches the words. Read on scroll rather than from
@@ -49,7 +48,6 @@ onMounted(() => {
   onBeforeUnmount(() => {
     window.removeEventListener('scroll', onScroll)
     cancelAnimationFrame(frame)
-    query.removeEventListener('change', update)
   })
 })
 

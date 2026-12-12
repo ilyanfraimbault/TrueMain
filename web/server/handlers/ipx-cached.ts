@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { Buffer } from 'node:buffer'
 import { createIPX, createIPXFetchHandler, ipxFSStorage, ipxHttpStorage } from 'ipx'
-import { IPX_CACHE_SECONDS, IPX_SOURCE_DOMAINS, ipxRequestPath } from '~~/shared/utils/ipx'
+import { IPX_CACHE_SECONDS, IPX_SOURCE_DOMAINS, ipxRequestPath } from '#shared/utils/ipx'
 import { createBoundedByteCache } from '../utils/bounded-byte-cache'
 import { getIpxDiskCache } from '../utils/ipx-disk-store'
 import { createPatchRetention, isOutsideRetention } from '../utils/ipx-patch-retention'

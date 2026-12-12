@@ -185,7 +185,6 @@ public sealed class RiotApiUsageQueryIntegrationTests : IAsyncLifetime
         {
             ConnectionString = _mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            RiotApiCallsCollection = MongoFixture.RiotApiCallsCollection,
             Enabled = true
         }));
 

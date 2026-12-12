@@ -7,8 +7,6 @@
 // refresh keeps driving it.
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
 import type { CurrentLane } from '~~/shared/utils/pipeline-lanes'
-import { formatDateTime, formatElapsed } from '~~/shared/utils/format'
-import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 
 defineProps<{
   lanes: CurrentLane[]

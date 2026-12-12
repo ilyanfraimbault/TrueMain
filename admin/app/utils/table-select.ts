@@ -1,6 +1,5 @@
 // The checkbox column of the row-selectable tables (#722): the Logs list and the
 // Crashes list, whose selections can be copied as JSON. Split out in #1436.
-import { h } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
 import { UCheckbox } from '#components'
 

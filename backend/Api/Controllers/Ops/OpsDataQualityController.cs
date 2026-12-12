@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.DataQuality;
 
 namespace TrueMain.Controllers.Ops;
@@ -10,9 +11,10 @@ namespace TrueMain.Controllers.Ops;
 /// because a detector firing is only actionable next to the row it fired on.
 /// </summary>
 public sealed class OpsDataQualityController(
-    IDataQualityDetectorsQueryService dataQualityDetectorsQueryService,
-    IIncompleteMatchesQueryService incompleteMatchesQueryService,
-    IMatchDataQualityDetailQueryService matchDataQualityDetailQueryService) : OpsControllerBase
+    WarmCachedRead<DataQualityDetectorsReadModel> dataQualityDetectors,
+    DataQualityDetectorsQueryService dataQualityDetectorsQueryService,
+    IncompleteMatchesQueryService incompleteMatchesQueryService,
+    MatchDataQualityDetailQueryService matchDataQualityDetailQueryService) : OpsControllerBase
 {
     /// <summary>
     /// The automated anomaly detectors (#924): one card per detector with its
@@ -22,11 +24,10 @@ public sealed class OpsDataQualityController(
     /// </summary>
     [HttpGet("data-quality/detectors")]
     [ProducesResponseType(typeof(DataQualityDetectorsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<DataQualityDetectorsReadModel>> GetDataQualityDetectorsAsync(
         CancellationToken ct = default)
     {
-        var readModel = await dataQualityDetectorsQueryService.GetDetectorsAsync(ct);
+        var readModel = await dataQualityDetectors.GetAsync(ct);
         return Ok(readModel);
     }
 
@@ -38,7 +39,6 @@ public sealed class OpsDataQualityController(
     /// </summary>
     [HttpGet("data-quality/aggregate-freshness")]
     [ProducesResponseType(typeof(AggregateFreshnessReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AggregateFreshnessReadModel>> GetAggregateFreshnessAsync(
         CancellationToken ct = default)
     {
@@ -63,7 +63,6 @@ public sealed class OpsDataQualityController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("data-quality/incomplete-matches")]
     [ProducesResponseType(typeof(IncompleteMatchesReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IncompleteMatchesReadModel>> GetIncompleteMatchesAsync(
         [FromQuery] string? issue,
         [FromQuery] int? queue,
@@ -73,7 +72,7 @@ public sealed class OpsDataQualityController(
         CancellationToken ct = default)
     {
         var readModel = await incompleteMatchesQueryService.GetIncompleteMatchesAsync(
-            issue, queue, minAgeHours, page, pageSize, ct);
+            issue, queue, minAgeHours, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 
@@ -87,7 +86,6 @@ public sealed class OpsDataQualityController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("data-quality/incomplete-matches/counts")]
     [ProducesResponseType(typeof(IncompleteMatchCountsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IncompleteMatchCountsReadModel>> GetIncompleteMatchCountsAsync(
         [FromQuery] string? issue,
         [FromQuery] int? queue,
@@ -101,7 +99,6 @@ public sealed class OpsDataQualityController(
     /// </summary>
     [HttpGet("data-quality/match/{id}")]
     [ProducesResponseType(typeof(MatchDataQualityDetailReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MatchDataQualityDetailReadModel>> GetMatchDataQualityAsync(
         string id,

@@ -1,11 +1,10 @@
 using System.Net;
 using AwesomeAssertions;
 using Data.Entities;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;

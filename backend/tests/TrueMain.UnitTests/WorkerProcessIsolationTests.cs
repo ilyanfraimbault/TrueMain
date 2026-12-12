@@ -168,7 +168,7 @@ public sealed class WorkerProcessIsolationTests
 
     private static Worker BuildFullModeWorker(
         ServiceCollection services,
-        IIterationContext iterationContext,
+        IterationContext iterationContext,
         IHostApplicationLifetime lifetime)
     {
         var scopeFactory = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
@@ -184,7 +184,7 @@ public sealed class WorkerProcessIsolationTests
             scopeFactory,
             jobOptions,
             iterationContext,
-            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics, NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics),
             lifetime,
             workerMetrics,
             TimeProvider.System,
@@ -207,7 +207,7 @@ public sealed class WorkerProcessIsolationTests
     // can assert every process in the pass shares one non-null id.
     private sealed class IterationObservingProcess(
         string name,
-        IIterationContext iterationContext,
+        IterationContext iterationContext,
         List<Guid?> observed) : IIngestorProcess
     {
         public string Name => name;

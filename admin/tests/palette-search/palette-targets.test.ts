@@ -89,8 +89,7 @@ describe('AccountsSeedSingle', () => {
       tracked: ref(null),
       submit: vi.fn(),
     }))
-    vi.stubGlobal('seedStatusColor', () => 'neutral')
-    vi.stubGlobal('seedStatusIcon', () => 'i-lucide-circle')
+    vi.stubGlobal('seedStatusMeta', () => ({ color: 'neutral', icon: 'i-lucide-circle' }))
     query.value = { view: 'seed', riotId: 'Faker#KR1' }
 
     const wrapper = mount(AccountsSeedSingle, { global: { components: ui } })

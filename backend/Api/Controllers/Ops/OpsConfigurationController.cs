@@ -10,7 +10,7 @@ namespace TrueMain.Controllers.Ops;
 /// ops read that describes the running processes rather than the data they produced.
 /// </summary>
 public sealed class OpsConfigurationController(
-    IEffectiveConfigurationQueryService effectiveConfigurationQueryService) : OpsControllerBase
+    EffectiveConfigurationQueryService effectiveConfigurationQueryService) : OpsControllerBase
 {
     /// <summary>
     /// What every host is actually running with (#1034): the Api's own options, read live
@@ -20,7 +20,6 @@ public sealed class OpsConfigurationController(
     /// </summary>
     [HttpGet("configuration")]
     [ProducesResponseType(typeof(EffectiveConfigurationOverviewReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<EffectiveConfigurationOverviewReadModel>> GetConfigurationAsync(
         CancellationToken ct = default)
     {

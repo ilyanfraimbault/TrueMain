@@ -3,7 +3,6 @@
 // lease, and the three "games" populations — never shown as one number. Split out
 // of `AccountsTrace.vue` (#1436).
 import type { AccountExplorerMatchesIngestedReadModel, AccountExplorerTrackingReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 
 const props = defineProps<{
   tracking: AccountExplorerTrackingReadModel

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatKda, formatKdaRatio, kdaRatio } from '~~/shared/utils/kda'
+import { formatKda, formatKdaRatio, kdaRatio } from '#shared/utils/kda'
 
 describe('kdaRatio', () => {
   it('divides kills plus assists by deaths', () => {

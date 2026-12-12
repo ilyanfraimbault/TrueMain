@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '#shared/types/static-data'
 
 // Top truemains on this champion — the same rows as /truemains filtered by
 // championId, capped at the first page with a link through to the full

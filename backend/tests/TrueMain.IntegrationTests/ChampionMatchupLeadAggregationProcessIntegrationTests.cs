@@ -185,7 +185,6 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
 
     private ChampionMatchupLeadAggregationProcess CreateProcess()
         => new(
-            NullLogger<ChampionMatchupLeadAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new MatchupLeadAggregationOptions()),
             new TestDbContextFactory(_fixture),

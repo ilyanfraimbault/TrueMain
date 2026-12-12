@@ -10,14 +10,8 @@ public sealed class ChampionBanStatConfiguration : IEntityTypeConfiguration<Cham
     {
         entity.ToTable("champion_ban_stats");
 
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.ChampionId).IsRequired();
-        entity.Property(e => e.Patch).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.EloBracket).IsRequired().HasMaxLength(20).HasColumnName("elo_bracket").HasDefaultValue(string.Empty);
-        entity.Property(e => e.Bans).IsRequired();
-        entity.Property(e => e.AggregatedAtUtc).IsRequired();
+        entity.Property(e => e.Patch).IsPatch();
+        entity.Property(e => e.EloBracket).IsLegacyEloBracket().HasDefaultValue(string.Empty);
 
         // Natural key on the grain + the ON CONFLICT target of the incremental
         // upsert. Patch and band lead the key because the read is always

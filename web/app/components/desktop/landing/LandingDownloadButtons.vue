@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DesktopPlatform, DesktopRelease } from '~~/shared/types/desktop'
+import type { DesktopPlatform, DesktopRelease } from '#shared/types/desktop'
 
 /**
  * The download call to action (#1719): the visitor's installer first and the

@@ -32,7 +32,7 @@ internal sealed class SeedRequestStore(MongoLogContext context) : ISeedRequestSt
             .Descending(doc => doc.RequestedAtUtc)
             .Descending(doc => doc.Id);
 
-    private int _indexesEnsured;
+    private readonly EnsureOnce _indexes = new();
 
     public async Task InsertAsync(SeedRequestDocument request, CancellationToken ct)
     {
@@ -341,14 +341,43 @@ internal sealed class SeedRequestStore(MongoLogContext context) : ISeedRequestSt
         }
     }
 
-    private async Task EnsureIndexesOnceAsync(CancellationToken ct)
-    {
-        if (Volatile.Read(ref _indexesEnsured) == 1)
-        {
-            return;
-        }
+    private Task EnsureIndexesOnceAsync(CancellationToken ct) => _indexes.RunAsync(EnsureIndexesAsync, ct);
 
-        await context.EnsureSeedRequestIndexesAsync(ct);
-        Volatile.Write(ref _indexesEnsured, 1);
+    /// <summary>
+    /// Creates the supporting indexes for the <c>seed_requests</c> collection
+    /// idempotently: a descending <c>(requestedAtUtc, _id)</c> compound for the
+    /// newest-first admin listing, a <c>(status, requestedAtUtc)</c> compound for
+    /// the Pending FIFO scan, and a <c>(resolvedPuuid, platformId)</c> compound
+    /// (sparse — only ingested requests carry the PUUID) for the candidate-detail
+    /// lookup. No TTL: seed requests are functional history. Called by the store's
+    /// first-use bootstrap; safe to re-run.
+    /// </summary>
+    private async Task EnsureIndexesAsync(CancellationToken ct)
+    {
+        var models = new List<CreateIndexModel<SeedRequestDocument>>
+        {
+            new(Builders<SeedRequestDocument>.IndexKeys
+                    .Descending(doc => doc.RequestedAtUtc)
+                    .Descending(doc => doc.Id),
+                new CreateIndexOptions { Name = "ix_requested_desc" }),
+            new(Builders<SeedRequestDocument>.IndexKeys
+                    .Ascending(doc => doc.Status)
+                    .Ascending(doc => doc.RequestedAtUtc),
+                new CreateIndexOptions { Name = "ix_status_requested" }),
+            new(Builders<SeedRequestDocument>.IndexKeys
+                    .Ascending(doc => doc.ResolvedPuuid)
+                    .Ascending(doc => doc.PlatformId),
+                new CreateIndexOptions { Name = "ix_resolved_puuid", Sparse = true }),
+            // The admin list's region filter (#1166). Platform first, then the list's
+            // own sort key, so a region-scoped page is served from the index instead of
+            // scanning a collection the weekly OTP seeder now grows by tens of
+            // thousands of documents a run.
+            new(Builders<SeedRequestDocument>.IndexKeys
+                    .Ascending(doc => doc.PlatformId)
+                    .Descending(doc => doc.RequestedAtUtc),
+                new CreateIndexOptions { Name = "ix_platform_requested" })
+        };
+
+        await context.SeedRequests.Indexes.CreateManyAsync(models, ct);
     }
 }

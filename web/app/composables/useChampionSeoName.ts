@@ -1,4 +1,4 @@
-import type { ChampionStaticData } from '~~/shared/types/static-data'
+import type { ChampionStaticData } from '#shared/types/static-data'
 
 /**
  * SSR-safe champion display name for `<head>`, shared by the global champion

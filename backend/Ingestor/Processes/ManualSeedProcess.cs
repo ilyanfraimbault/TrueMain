@@ -56,7 +56,6 @@ public sealed class ManualSeedProcess(
         var pending = await seedRequestStore.GetPendingAsync(batchSize, ct);
         if (pending.Count == 0)
         {
-            logger.LogInformation("No pending seed requests.");
             return new ManualSeedNoWorkSummary("No pending seed requests.", 0);
         }
 
@@ -66,15 +65,6 @@ public sealed class ManualSeedProcess(
             ct.ThrowIfCancellationRequested();
             await ProcessRequestAsync(id, options, summary, ct);
         }
-
-        logger.LogInformation(
-            "Manual seed summary: claimed={Claimed}, ingested={Ingested}, notFound={NotFound}, noSummonerOnPlatform={NoSummonerOnPlatform}, failed={Failed}, candidatesQueued={CandidatesQueued}.",
-            summary.Claimed,
-            summary.Ingested,
-            summary.NotFound,
-            summary.NoSummonerOnPlatform,
-            summary.Failed,
-            summary.CandidatesQueued);
 
         return new ManualSeedSummary(
             summary.Claimed,

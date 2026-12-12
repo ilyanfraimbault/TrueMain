@@ -6,7 +6,6 @@
 // nothing in the window; with no rollup retained at all, nothing was ever measured and
 // the card says so instead of reading as a quiet window (#924).
 import type { IngestorInstrumentReadModel, IngestorMeterSeriesReadModel, IngestorMetricsReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 
 const props = defineProps<{ metrics: IngestorMetricsReadModel }>()
 
@@ -33,7 +32,7 @@ function headline(instrument: IngestorInstrumentReadModel): string {
     return `${formatNumber(instrument.count)} recorded · mean ${amount(mean, instrument.unit)} · max ${amount(instrument.max, instrument.unit)}`
   }
   const label = unitLabel(instrument.unit)
-  return `${formatNumber(instrument.sum)}${label ? ` ${label}${instrument.sum === 1 ? '' : 's'}` : ''}`
+  return `${formatNumber(instrument.sum)}${label ? ` ${pluralize(instrument.sum, label)}` : ''}`
 }
 
 function seriesLabel(series: IngestorMeterSeriesReadModel): string {

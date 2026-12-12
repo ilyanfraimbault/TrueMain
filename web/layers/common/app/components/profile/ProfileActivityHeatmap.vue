@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ActivityMode, TruemainActivityReadModel } from '#shared/contract/api'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import {
   type ActivityCell,
   ACTIVITY_EMPTY_FILL,

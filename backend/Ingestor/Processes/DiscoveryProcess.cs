@@ -2,12 +2,10 @@ using Core.Lol.Identifiers;
 using Data.Entities;
 using Data.Logging;
 using Data.Pipeline;
-using Ingestor.Persistence;
 using Ingestor.Options;
-using Ingestor.Processes.Common;
+using Ingestor.Persistence;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Processes.Summaries;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Microsoft.Extensions.Options;
 
@@ -35,7 +33,7 @@ public sealed class DiscoveryProcess(
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var options = discoveryOptions.Value;
-        var platforms = PlatformNormalizer.Normalize(options.Platforms);
+        var platforms = PlatformNormalizer.Resolve(options.Platforms);
 
         if (platforms.Count == 0)
         {
@@ -48,21 +46,16 @@ public sealed class DiscoveryProcess(
     }
 
     private async Task<List<PlatformSummary>> DiscoverAcrossPlatformsAsync(
-        IReadOnlyCollection<string> platforms,
+        IReadOnlyList<PlatformId> platforms,
         DiscoveryOptions options,
         CancellationToken ct)
     {
         var summaries = new List<PlatformSummary>();
         var failures = new List<Exception>();
 
-        foreach (var platformString in platforms)
+        foreach (var platform in platforms)
         {
             ct.ThrowIfCancellationRequested();
-            if (!PlatformId.TryParse(platformString, out var platform))
-            {
-                logger.LogWarning("Skipping unknown platform '{Platform}'.", platformString);
-                continue;
-            }
 
             try
             {
@@ -91,11 +84,8 @@ public sealed class DiscoveryProcess(
         {
             // Nothing was discovered anywhere; surface the failure so the run is
             // recorded as Failed instead of masquerading as an empty success. The
-            // Count > 0 guard keeps the all-entries-unparseable case from throwing
-            // on 0 == 0: a platform string that fails TryParse is skipped without
-            // a summary, and the effective platform list is validated non-empty at
-            // startup (Platforms:Active, inherited by this section — #496), so an
-            // empty list here only ever means "nothing was attempted".
+            // Count > 0 guard keeps an empty list (nothing attempted) from throwing on
+            // 0 == 0.
             throw new AggregateException(
                 $"Discovery failed for all {summaries.Count} platform(s): "
                 + $"{string.Join(", ", summaries.Select(summary => summary.PlatformId))}.",

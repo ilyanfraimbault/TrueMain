@@ -6,7 +6,7 @@ import type {
   StaticItemData,
   StaticSummonerSpellData,
 } from '#shared/types/static-data'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { championDisplayName } from '#shared/utils/champion-name'
 import { formatKda } from '#shared/utils/kda'
 

@@ -6,29 +6,6 @@ using TrueMain.Requests.Ops;
 
 namespace TrueMain.Services.Ops.Processes;
 
-public interface IExternalProcessRunService
-{
-    Task<ExternalProcessRunOutcome> StartAsync(ExternalProcessRunStartRequest request, CancellationToken ct);
-
-    Task<ExternalProcessRunOutcome> HeartbeatAsync(Guid id, ExternalProcessRunHeartbeatRequest request, CancellationToken ct);
-
-    Task<ExternalProcessRunOutcome> FinishAsync(Guid id, ExternalProcessRunFinishRequest request, CancellationToken ct);
-}
-
-/// <summary>What happened to an external-run write; the controller maps it to a status code.</summary>
-public enum ExternalProcessRunResult
-{
-    Ok,
-    Invalid,
-    NotFound,
-    NotRunning,
-}
-
-public sealed record ExternalProcessRunOutcome(
-    ExternalProcessRunResult Result,
-    string? Error = null,
-    ExternalProcessRunStartedResponse? Started = null);
-
 /// <summary>
 /// The write side of the ops scripts' runs (#2119). They land in <c>process_runs</c> next to the
 /// Ingestor's, so the admin Processes page lists, filters, details and ages them out to
@@ -39,7 +16,7 @@ public sealed record ExternalProcessRunOutcome(
 public sealed class ExternalProcessRunService(
     IProcessRunStore runStore,
     IExternalProcessRunStore externalRunStore,
-    TimeProvider timeProvider) : IExternalProcessRunService
+    TimeProvider timeProvider)
 {
     /// <summary>The ops scripts that report their runs, kept outside the repo.</summary>
     public static readonly IReadOnlyList<string> ExternalProcessNames = ["PersonaScraper", "OtpSeeder"];
@@ -56,7 +33,7 @@ public sealed class ExternalProcessRunService(
     private static readonly ProcessRunStatus[] FinishStatuses =
         [ProcessRunStatus.Success, ProcessRunStatus.Failed, ProcessRunStatus.Cancelled];
 
-    public async Task<ExternalProcessRunOutcome> StartAsync(ExternalProcessRunStartRequest request, CancellationToken ct)
+    public async Task<CommandOutcome<ExternalProcessRunStartedResponse>> StartAsync(ExternalProcessRunStartRequest request, CancellationToken ct)
     {
         var name = ExternalProcessNames.FirstOrDefault(n =>
             string.Equals(n, request.ProcessName?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -84,12 +61,11 @@ public sealed class ExternalProcessRunService(
             SummaryJson = summaryJson,
         };
         await runStore.InsertAsync(run, ct);
-        return new ExternalProcessRunOutcome(
-            ExternalProcessRunResult.Ok,
-            Started: new ExternalProcessRunStartedResponse { Id = run.Id, ProcessName = name, StartedAtUtc = now });
+        return CommandOutcome.Ok(new ExternalProcessRunStartedResponse { Id = run.Id, ProcessName = name, StartedAtUtc = now });
     }
 
-    public async Task<ExternalProcessRunOutcome> HeartbeatAsync(
+    /// <summary>Heartbeats a Running run; answers its id.</summary>
+    public async Task<CommandOutcome<Guid>> HeartbeatAsync(
         Guid id, ExternalProcessRunHeartbeatRequest request, CancellationToken ct)
     {
         if (!TrySerializeSummary(request.Summary, out var summaryJson, out var summaryError))
@@ -100,16 +76,17 @@ public sealed class ExternalProcessRunService(
         var run = await FindExternalAsync(id, ct);
         if (run is null)
         {
-            return new ExternalProcessRunOutcome(ExternalProcessRunResult.NotFound);
+            return NotFound;
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         return await externalRunStore.HeartbeatAsync(id, now, summaryJson, ct)
-            ? new ExternalProcessRunOutcome(ExternalProcessRunResult.Ok)
+            ? CommandOutcome.Ok(id)
             : NotRunning(run);
     }
 
-    public async Task<ExternalProcessRunOutcome> FinishAsync(
+    /// <summary>Finishes a Running run; answers its id.</summary>
+    public async Task<CommandOutcome<Guid>> FinishAsync(
         Guid id, ExternalProcessRunFinishRequest request, CancellationToken ct)
     {
         if (!Enum.TryParse<ProcessRunStatus>(request.Status?.Trim(), ignoreCase: true, out var status)
@@ -126,14 +103,14 @@ public sealed class ExternalProcessRunService(
         var run = await FindExternalAsync(id, ct);
         if (run is null)
         {
-            return new ExternalProcessRunOutcome(ExternalProcessRunResult.NotFound);
+            return NotFound;
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var durationMs = (int)Math.Clamp((now - run.StartedAtUtc).TotalMilliseconds, 0, int.MaxValue);
         var error = string.IsNullOrWhiteSpace(request.Error) ? null : Clamp(request.Error.Trim(), MaxErrorLength);
         return await externalRunStore.FinishAsync(id, now, durationMs, status, error, summaryJson, ct)
-            ? new ExternalProcessRunOutcome(ExternalProcessRunResult.Ok)
+            ? CommandOutcome.Ok(id)
             : NotRunning(run);
     }
 
@@ -170,10 +147,12 @@ public sealed class ExternalProcessRunService(
         return true;
     }
 
-    private static ExternalProcessRunOutcome Invalid(string error) => new(ExternalProcessRunResult.Invalid, error);
+    private static readonly CommandFailure NotFound = CommandOutcome.NotFound("No run of an external process has this id.");
 
-    private static ExternalProcessRunOutcome NotRunning(ProcessRunDocument run) =>
-        new(ExternalProcessRunResult.NotRunning, $"run {run.Id} is {run.Status}, not Running.");
+    private static CommandFailure Invalid(string error) => CommandOutcome.Invalid(error);
+
+    private static CommandFailure NotRunning(ProcessRunDocument run) =>
+        CommandOutcome.Conflict($"run {run.Id} is {run.Status}, not Running.");
 
     private static string? Label(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : Clamp(value.Trim(), MaxLabelLength);

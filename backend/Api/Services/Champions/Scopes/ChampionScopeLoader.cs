@@ -1,5 +1,4 @@
 using Core.Lol.Map;
-using Core.Lol.Patches;
 using Data;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +31,7 @@ internal static class ChampionScopeLoader
         TrueMainDbContext db,
         int queueId,
         int championId,
-        string? patch,
+        string? patch, // canonical, as ChampionScope.Patch holds it; null resolves it
         string? position,
         CancellationToken ct,
         Guid? riotAccountId = null,
@@ -42,10 +41,6 @@ internal static class ChampionScopeLoader
         bool truemainsOnly = true,
         int defaultPatchMinGames = 0)
     {
-        var normalizedPatch = string.IsNullOrWhiteSpace(patch)
-            ? null
-            : PatchVersion.Normalize(patch);
-
         var allPositions = string.Equals(position, LanePositions.AllPositions, StringComparison.Ordinal);
         var requestedPosition = allPositions ? null : position;
 
@@ -53,7 +48,7 @@ internal static class ChampionScopeLoader
             .AsNoTracking()
             .WithBuilds(db)
             .WhereChampionScope(
-                championId, queueId, riotAccountId, normalizedPatch, platformId, requestedPosition,
+                championId, queueId, riotAccountId, patch, platformId, requestedPosition,
                 // The resolution pass has to stand on the same population as the
                 // pinned pass below: resolving the dominant patch over mains and
                 // then reading it over everyone (or the reverse) can land on a
@@ -69,8 +64,8 @@ internal static class ChampionScopeLoader
         }
 
         // An explicit patch still wins over every default below.
-        var selectedPatch = !string.IsNullOrWhiteSpace(normalizedPatch)
-            ? normalizedPatch
+        var selectedPatch = !string.IsNullOrWhiteSpace(patch)
+            ? patch
             : ResolveDefaultPatch(resolutionRows, allPositions, minGames, defaultPatchMinGames);
         if (string.IsNullOrWhiteSpace(selectedPatch))
         {

@@ -20,26 +20,7 @@ const TABS: { value: AccountsView, label: string, icon: string }[] = [
   { value: 'seed', label: 'Add mains', icon: 'i-lucide-user-plus' },
 ]
 
-const route = useRoute()
-const router = useRouter()
-
-function parseView(raw: unknown): AccountsView {
-  return raw === 'trace' || raw === 'seed' ? raw : 'pipeline'
-}
-
-const view = ref<AccountsView>(parseView(route.query.view))
-watch(view, (value) => {
-  // `pipeline` is the default, so it stays out of the URL.
-  router.replace({
-    query: { ...route.query, view: value === 'pipeline' ? undefined : value },
-  })
-})
-// The ⌘K palette (#1415) links straight to a tab, and can do so while /accounts
-// is already open — the component is reused, so setup doesn't re-run and only
-// the query changes.
-watch(() => route.query.view, (raw) => {
-  view.value = parseView(raw)
-})
+const view = useQueryTab<AccountsView>('view', ['pipeline', 'trace', 'seed'], 'pipeline')
 
 // One ref for all three panels: only the open tab is rendered, so at most one is
 // ever bound. `defineExpose` hands back a proxy that unwraps refs, which is what
@@ -49,24 +30,8 @@ const panel = ref<AccountsPanel | null>(null)
 </script>
 
 <template>
-  <UDashboardPanel id="accounts">
-    <template #header>
-      <UDashboardNavbar title="Accounts" icon="i-lucide-users-round">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="panel?.pending ?? false"
-            aria-label="Refresh"
-            @click="panel?.refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="accounts" title="Accounts" icon="i-lucide-users-round" :refreshing="panel?.pending ?? false" @refresh="panel?.refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
           <UTabs
@@ -86,5 +51,5 @@ const panel = ref<AccountsPanel | null>(null)
       <AccountsSeed v-else-if="view === 'seed'" ref="panel" />
       <AccountsPipeline v-else ref="panel" />
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

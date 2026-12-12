@@ -9,8 +9,8 @@
 use lcu::{BuildItems, Error, ItemSetDraft, NamedBlock};
 use serde::Serialize;
 
+use crate::client::SharedClient;
 use crate::contract::Refused;
-use crate::record::SharedClient;
 
 /// Why an import did not go as asked, told to the player by the frontend.
 #[derive(Debug, Serialize, specta::Type)]
@@ -58,11 +58,7 @@ pub async fn import_kit_item_set(
 }
 
 async fn write(client: &SharedClient, draft: &ItemSetDraft) -> Answer {
-    let client = client
-        .read()
-        .expect("client lock poisoned")
-        .clone()
-        .ok_or(Refused::from("the League client is not running"))?;
+    let client = client.attached()?;
 
     match client.import_item_set(draft).await {
         Ok(()) => Ok(()),

@@ -3,19 +3,6 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Directory;
 
-public interface IChampionOverviewQueryService
-{
-    /// <summary>
-    /// Homepage snapshot (#972): the active patch's true games-analyzed total
-    /// plus the <paramref name="limit"/> strongest rows, tier-then-games
-    /// ordered. No patch or elo parameter — the homepage always reads the
-    /// active patch, unfiltered, same as an unqualified <c>GET /champions</c>.
-    /// </summary>
-    /// <param name="limit">Row count for <see cref="ChampionOverviewReadModel.TopRows"/>; caller clamps to a sane range.</param>
-    /// <param name="ct">Cancellation token.</param>
-    Task<ChampionOverviewReadModel> GetOverviewAsync(int limit, CancellationToken ct);
-}
-
 /// <summary>
 /// Builds the homepage's champion overview (#972). Owns no SQL of its own —
 /// reads the same cached <see cref="IChampionSummariesQueryService.GetAllSummariesAsync"/>
@@ -32,8 +19,16 @@ public interface IChampionOverviewQueryService
 /// </summary>
 public sealed class ChampionOverviewQueryService(
     IChampionSummariesQueryService summariesQueryService,
-    IChampionReadCache cache) : IChampionOverviewQueryService
+    IChampionReadCache cache)
 {
+    /// <summary>
+    /// Homepage snapshot (#972): the active patch's true games-analyzed total
+    /// plus the <paramref name="limit"/> strongest rows, tier-then-games
+    /// ordered. No patch or elo parameter — the homepage always reads the
+    /// active patch, unfiltered, same as an unqualified <c>GET /champions</c>.
+    /// </summary>
+    /// <param name="limit">Row count for <see cref="ChampionOverviewReadModel.TopRows"/>; caller clamps to a sane range.</param>
+    /// <param name="ct">Cancellation token.</param>
     public Task<ChampionOverviewReadModel> GetOverviewAsync(int limit, CancellationToken ct)
         // The summaries underneath are cached too, but the homepage teaser is a sort
         // and a trim over ~900 lines on top of them — cheap, and pointless to repeat

@@ -4,7 +4,6 @@
 // `AccountsTrace.vue` (#1436).
 import type { TableColumn } from '@nuxt/ui'
 import type { AccountExplorerMainRowReadModel, AccountExplorerMainThresholdsReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber, formatPercentOrDash } from '~~/shared/utils/format'
 import { POSITION_BY_VALUE } from '#site-shared/utils/positions'
 
 const props = defineProps<{

@@ -98,8 +98,7 @@ public sealed class WorkerFetchWorkersTests
             _services.AddSingleton(provider => new ProcessRunner(
                 provider.GetRequiredService<IServiceScopeFactory>(),
                 _callers,
-                TestIngestorMetrics.Create(),
-                NullLogger<ProcessRunner>.Instance));
+                TestIngestorMetrics.Create()));
             _services.AddSingleton(provider => new MatchFetchWorkerPool(
                 provider.GetRequiredService<IServiceScopeFactory>(),
                 _iterations,

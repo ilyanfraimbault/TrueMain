@@ -1,4 +1,4 @@
-import { THEME_HEX } from '~~/shared/utils/theme-tokens'
+import { THEME_HEX } from '#shared/utils/theme-tokens'
 
 // Default chart series colors.
 //

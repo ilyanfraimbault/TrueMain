@@ -4,7 +4,6 @@
 // API, one document per install and day. Read-only.
 import type { DesktopShareRow } from '~/utils/desktop-usage'
 import type { DesktopKeyUsage } from '#site-shared/contract/api'
-import { formatDate, formatNumber } from '~~/shared/utils/format'
 
 const WINDOW_ITEMS = [
   { label: '7 days', value: 7 },
@@ -13,14 +12,14 @@ const WINDOW_ITEMS = [
 ]
 const windowDays = ref(30)
 
-const { data, pending, refreshing, error, refresh } = useDesktopUsage(windowDays)
+const { data, pending, refreshing, error, refresh } = useOps('/desktop/usage', () => ({ windowDays: windowDays.value }))
 
 const measured = computed(() => Boolean(data.value?.earliestDayUtc))
 
 const OS_LABELS: Record<string, string> = { macos: 'macOS', windows: 'Windows', linux: 'Linux' }
 
 function installs(count: number): string {
-  return `${formatNumber(count)} ${count === 1 ? 'install' : 'installs'}`
+  return formatCountOf(count, 'install')
 }
 
 function minutes(total: number): string {
@@ -105,28 +104,13 @@ const featureRows = computed(() => keyRows(data.value?.features))
 </script>
 
 <template>
-  <UDashboardPanel id="desktop">
-    <template #header>
-      <UDashboardNavbar title="Desktop app" icon="i-lucide-monitor-down">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <USelect v-model="windowDays" :items="WINDOW_ITEMS" class="w-28" aria-label="Window" />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="desktop" title="Desktop app" icon="i-lucide-monitor-down" :refreshing="refreshing" @refresh="refresh()">
+    <template #right>
+      <USelect v-model="windowDays" :items="WINDOW_ITEMS" class="w-28" aria-label="Window" />
     </template>
 
     <template #body>
-      <FetchErrorAlert v-if="error" :error="error" title="Failed to load the desktop app's usage" />
+      <FetchErrorAlert :error="error" title="Failed to load the desktop app's usage" />
 
       <UPageGrid class="lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-px">
         <UPageCard
@@ -177,7 +161,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
               :y-axis="['active']"
               :x-num-ticks="Math.min(days.length, 6)"
               :x-formatter="dayXFormatter"
-              :y-formatter="formatCount"
+              :y-formatter="formatNumber"
               :tooltip-title-formatter="labelTooltipTitle"
               v-bind="timeBarProps()"
             />
@@ -192,7 +176,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
               :stacked="true"
               :x-num-ticks="Math.min(days.length, 6)"
               :x-formatter="dayXFormatter"
-              :y-formatter="formatCount"
+              :y-formatter="formatNumber"
               :tooltip-title-formatter="labelTooltipTitle"
               v-bind="multiTimeBarProps()"
             />
@@ -236,5 +220,5 @@ const featureRows = computed(() => keyRows(data.value?.features))
         />
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

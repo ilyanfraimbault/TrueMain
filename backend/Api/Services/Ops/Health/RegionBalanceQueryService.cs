@@ -10,11 +10,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Health;
 
-public interface IRegionBalanceQueryService
-{
-    Task<RegionBalanceReadModel> GetAsync(DateTime nowUtc, CancellationToken ct);
-}
-
 /// <summary>
 /// Measures the region-balance panel of the health cockpit (#1153). Four grouped reads —
 /// accounts, active-main accounts, active mains per (platform, champion), matches ingested
@@ -26,7 +21,7 @@ public sealed class RegionBalanceQueryService(
     IEffectiveConfigurationStore configurationStore,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     IOptions<PipelineHealthOptions> pipelineHealthOptions,
-    IMemoryCache cache) : IRegionBalanceQueryService
+    IMemoryCache cache)
 {
     private const string CacheKey = "ops:region-balance";
 

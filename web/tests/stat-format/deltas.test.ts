@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPointDelta, formatSigned } from '~~/shared/utils/deltas'
+import { formatPointDelta, formatSigned } from '#shared/utils/deltas'
 
 describe('formatSigned', () => {
   it('signs both directions with a plus and a typographic minus', () => {

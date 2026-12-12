@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Caching.Memory;
 using TrueMain.Configuration;
 using TrueMain.Options;
 
@@ -20,10 +19,7 @@ public static class HealthAlertingServiceCollectionExtensions
         services.AddHttpClient(DiscordHealthAlertNotifier.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15))
             .RemoveAllLoggers();
         services.AddSingleton<IHealthAlertNotifier, DiscordHealthAlertNotifier>();
-        services.AddSingleton<IPipelineHealthSnapshotSource>(provider => new WarmPipelineHealthSnapshotSource(
-            provider.GetRequiredService<IMemoryCache>(),
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IPipelineHealthSnapshotSource, WarmPipelineHealthSnapshotSource>();
         services.AddHostedService<PipelineHealthAlerter>();
         services.AddScoped<IHealthAlertsQueryService, HealthAlertsQueryService>();
         return services;

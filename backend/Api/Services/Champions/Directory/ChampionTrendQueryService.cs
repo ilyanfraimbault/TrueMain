@@ -9,38 +9,11 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Directory;
 
-public interface IChampionTrendQueryService
-{
-    /// <summary>
-    /// Builds the per-patch winrate / pickrate series for a champion on a
-    /// single position, spanning up to the five most recent patches that have
-    /// data (oldest → newest). The series is cross-patch by design — no patch
-    /// filter is taken, so the caller's active patch never scopes it. It reads
-    /// the light per-patch record (<c>champion_patch_stats</c> + the ban pair,
-    /// #1956/#1957), the only level that outlives a patch's full aggregates.
-    /// The position is the requested one when given and canonical, otherwise
-    /// the champion's dominant lane on its latest patch. <paramref name="eloBracket"/>
-    /// is the usual rank filter (a tier or <c>TIER_PLUS</c>; null or <c>ALL</c>
-    /// for every rank). <paramref name="truemainsOnly"/> selects the population like
-    /// the directory's: mains only, or every tracked player's rows (#1346), so the
-    /// moves the champion banner shows describe the page's own slice (#2353).
-    /// Returns an empty series (not null) when the champion has no record, so the
-    /// caller can render a "not enough data" state without a 404.
-    /// </summary>
-    Task<ChampionTrendReadModel> GetTrendAsync(
-        int championId,
-        string? position,
-        string? eloBracket,
-        bool truemainsOnly,
-        CancellationToken ct);
-}
-
 public sealed class ChampionTrendQueryService(
     TrueMainDbContext db,
     IOptions<MainAnalysisOptions> options,
     IChampionReadCache cache,
     ILogger<ChampionTrendQueryService> logger)
-    : IChampionTrendQueryService
 {
     // Trend window: the chart reads at a glance, so cap it at the five most
     // recent patches that carry data. Fewer patches simply render a shorter
@@ -51,15 +24,30 @@ public sealed class ChampionTrendQueryService(
     private const int MaxPatches = 5;
     private const string Surface = "champions-trend";
 
-    public Task<ChampionTrendReadModel> GetTrendAsync(
-        int championId,
-        string? position,
-        string? eloBracket,
-        bool truemainsOnly,
-        CancellationToken ct)
+    /// <summary>
+    /// Builds the per-patch winrate / pickrate series for a champion on a
+    /// single position, spanning up to the five most recent patches that have
+    /// data (oldest → newest). The series is cross-patch by design — no patch
+    /// filter is taken, so the caller's active patch never scopes it. It reads
+    /// the light per-patch record (<c>champion_patch_stats</c> + the ban pair,
+    /// #1956/#1957), the only level that outlives a patch's full aggregates.
+    /// The position is the scope's when it names one, otherwise the champion's
+    /// dominant lane on its latest patch. The scope's elo bracket is the usual rank
+    /// filter, and its population selects the rows like the directory's: mains only,
+    /// or every tracked player's (#1346), so the moves the champion banner shows
+    /// describe the page's own slice (#2353). The scope's patch is not read.
+    /// Returns an empty series (not null) when the champion has no record, so the
+    /// caller can render a "not enough data" state without a 404.
+    /// </summary>
+    public Task<ChampionTrendReadModel> GetTrendAsync(ChampionScope scope, CancellationToken ct)
         => cache.GetOrComputeAsync(
-            $"champions:trend:{championId}:{position ?? "auto"}:{EloBracket.ResolveToken(eloBracket)}:{(truemainsOnly ? "truemains" : "everyone")}",
-            token => ComputeTrendAsync(championId, position, EloBracket.ResolveFilterOrEmpty(eloBracket), truemainsOnly, token),
+            $"champions:trend:{scope.CacheToken()}",
+            token => ComputeTrendAsync(
+                scope.ChampionId,
+                scope.Position,
+                EloBracket.ResolveFilterOrEmpty(scope.EloBracket),
+                scope.Population == ChampionPopulation.Truemains,
+                token),
             ct);
 
     private async Task<ChampionTrendReadModel> ComputeTrendAsync(
@@ -101,8 +89,8 @@ public sealed class ChampionTrendQueryService(
         // ordering) is warned about once, not once per row.
         var patchSortKeys = new PatchSortKeyResolver(logger, Surface, championId);
 
-        // `position` is already canonicalised by the controller's
-        // NormalizePosition (null or a Riot lane string), and ResolvePosition +
+        // `position` is already canonical (null or a Riot lane string: the scope
+        // holds nothing else), and ResolvePosition +
         // the empty-result guard below tolerate null/empty, so no second pass.
         var resolvedPosition = ResolvePosition(champRows, position, patchSortKeys);
         if (string.IsNullOrEmpty(resolvedPosition))

@@ -1,34 +1,4 @@
-import type { MaybeRefOrGetter } from 'vue'
-import type { OpsQueryOf } from './useOps'
-
-// Data-quality reads of the ops API, built on `useOps` (`useOps.ts`).
-
-/**
- * `GET /api/ops/data-quality/incomplete-matches` — matches flagged by the
- * data-quality checks, grouped by issue type and queue-scoped. Pass a reactive
- * getter so the panel re-fetches when a filter or the page changes.
- */
-export function useIncompleteMatches(filters?: MaybeRefOrGetter<OpsQueryOf<'/data-quality/incomplete-matches'>>) {
-  return useOps('/data-quality/incomplete-matches', filters)
-}
-
-/**
- * `GET /api/ops/data-quality/incomplete-matches/counts` — how many matches each check flags
- * under the filters, without the rows: what the panel lists its groups from.
- */
-export function useIncompleteMatchCounts(filters?: MaybeRefOrGetter<OpsQueryOf<'/data-quality/incomplete-matches/counts'>>) {
-  return useOps('/data-quality/incomplete-matches/counts', filters)
-}
-
-/**
- * `GET /api/ops/data-quality/detectors` — the automated anomaly detectors (#924):
- * one card per detector with its verdict, headline number, drill-down rows and
- * the thresholds it judged against. Takes no filters; every threshold is
- * server-side configuration, not a query parameter.
- */
-export function useDataQualityDetectors() {
-  return useOps('/data-quality/detectors')
-}
+// Data-quality one-off reads of the ops API (`opsCall`, `useOps.ts`).
 
 /**
  * `GET /api/ops/data-quality/aggregate-freshness` — the per-champion freshness

@@ -3,7 +3,6 @@
 // answering "is the database healthy right now?" from the automated detectors,
 // with the flagged-match count under the active filters next to it.
 import type { DataQualityDetectorsReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
 
 const props = defineProps<{
   detectorsData: DataQualityDetectorsReadModel | null | undefined
@@ -34,21 +33,21 @@ const verdict = computed<{ tone: 'success' | 'warning' | 'error' | 'neutral', ic
     return {
       tone: 'error',
       icon: 'i-lucide-octagon-alert',
-      title: `${counts.red} ${pluralize(counts.red, 'check is', 'checks are')} failing`,
+      title: `${formatCountOf(counts.red, 'check is', 'checks are')} failing`,
     }
   }
   if (counts.amber > 0) {
     return {
       tone: 'warning',
       icon: 'i-lucide-triangle-alert',
-      title: `${counts.amber} ${pluralize(counts.amber, 'check needs', 'checks need')} attention`,
+      title: `${formatCountOf(counts.amber, 'check needs', 'checks need')} attention`,
     }
   }
   if (counts.unknown > 0) {
     return {
       tone: 'neutral',
       icon: 'i-lucide-circle-help',
-      title: `${counts.unknown} ${pluralize(counts.unknown, 'check', 'checks')} could not be measured`,
+      title: `${formatCountOf(counts.unknown, 'check')} could not be measured`,
     }
   }
   return {
@@ -81,11 +80,11 @@ const VERDICT_TONE_CLASS: Record<'success' | 'warning' | 'error' | 'neutral', st
         {{ verdict.title }}
       </p>
       <p class="mt-0.5 text-xs text-muted">
-        {{ detectors.length }} automated {{ pluralize(detectors.length, 'check', 'checks') }}<template
+        {{ formatCountOf(detectors.length, 'automated check') }}<template
           v-if="detectorsData"
         > · evaluated {{ formatDateTime(detectorsData.evaluatedAtUtc) }}</template><template
           v-if="flaggedTotal !== null"
-        > · {{ flaggedTotal.toLocaleString('en-US') }} flagged {{ pluralize(flaggedTotal, 'match', 'matches') }}
+        > · {{ formatCountOf(flaggedTotal, 'flagged match', 'flagged matches') }}
           {{ hasActiveFilters ? 'under the active filters' : 'in the scanned window' }}</template>
       </p>
     </div>
