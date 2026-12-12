@@ -114,7 +114,6 @@ public sealed class MainAnalysisDeadlockReplayTests
             NullLogger<MainAnalysisProcess>.Instance,
             _sessionFactory,
             calculator,
-            Substitute.For<IMainDemotionPolicy>(),
             coverage,
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions()));
