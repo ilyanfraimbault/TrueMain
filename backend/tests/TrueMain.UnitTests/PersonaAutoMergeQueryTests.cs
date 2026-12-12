@@ -1,11 +1,15 @@
 using System.Data.Common;
 using AwesomeAssertions;
 using Data;
+using Data.Logging.Mongo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Editing;
+using TrueMain.Services.Personas.Homonyms;
+using TrueMain.Services.Personas.Merging;
 
 namespace TrueMain.UnitTests;
 
@@ -24,11 +28,14 @@ public sealed class PersonaAutoMergeQueryTests
     public async Task TheNextConflictReadCompilesWithoutTheFirstWithoutOrderByWarning()
     {
         await using var db = CreateContext();
+        var merger = new PersonaMerger(db, TimeProvider.System);
+        var auditLog = Substitute.For<IAuditLog>();
         var service = new PersonaAutoMergeService(
             db,
-            Substitute.For<IPersonaConflictResolutionService>(),
+            new PersonaConflictResolutionService(
+                db, merger, auditLog, NullLogger<PersonaConflictResolutionService>.Instance, TimeProvider.System),
             new PersonaChannelConflictFinder(db),
-            Substitute.For<IPersonaHomonymService>(),
+            new PersonaHomonymService(db, merger, new PersonaAudit(auditLog, NullLogger<PersonaAudit>.Instance)),
             NullLogger<PersonaAutoMergeService>.Instance);
 
         var sweep = () => service.MergeHomonymConflictsAsync(CancellationToken.None);
