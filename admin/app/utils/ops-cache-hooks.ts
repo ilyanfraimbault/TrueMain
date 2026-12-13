@@ -11,14 +11,14 @@ export interface OpsResponseContext {
 }
 
 /**
- * The `useFetch` options that plug one ops read into the cache (#2306):
+ * The `useFetch` options that plug one ops read into the cache:
  *
  * - `default` draws the stored payload while the request runs — and again when it fails,
  *   since Nuxt resets a failed fetch's `data` to `default()`; that is what keeps the
- *   previous content on screen under the page's single stale notice (#1668).
+ *   previous content on screen under the page's single stale notice.
  * - `getCachedData` skips the request altogether when the stored payload is only a few
  *   seconds old (`OPS_CACHE_FRESH_MS`), on the initial fetch only: a manual refresh, a
- *   live-refresh tick (#1411) or a filter change on a key already mounted goes to the
+ *   live-refresh tick or a filter change on a key already mounted goes to the
  *   network.
  * - `onRequest` notes the key the request was sent for, and `onResponse` stores a
  *   successful payload under that key — not under the live key, which may already have

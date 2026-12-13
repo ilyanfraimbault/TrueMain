@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One ranked list of the Desktop app page (#1805) — versions, operating systems,
+// One ranked list of the Desktop app page — versions, operating systems,
 // pages, features: a label, its figure and a bar scaled to the list's largest, so
 // the ranking reads at a glance and the exact number is still printed.
 

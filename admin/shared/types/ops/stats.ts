@@ -7,7 +7,7 @@ export type MatchTimeGranularity = 'day' | 'week' | 'month' | 'year' | 'patch'
  * Granularities of the ingestion-throughput series. Narrower than
  * `MatchTimeGranularity` on purpose: a patch is a property of the games, not of
  * when we ingested them, and a year cannot fill two buckets under the 180-day
- * run retention. `hour` exists for the candidate-stock series (#1403), whose two
+ * run retention. `hour` exists for the candidate-stock series, whose two
  * transient statuses are invisible at daily resolution; the flow panels accept it
  * but do not offer it.
  */

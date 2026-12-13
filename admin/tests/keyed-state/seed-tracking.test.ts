@@ -5,7 +5,7 @@ import { defineComponent, h } from 'vue'
 import { SEED_POLL_INTERVAL_MS, SEED_POLL_TIMEOUT_MS, useSeedTracking } from '~/composables/useSeedTracking'
 import { seedStatusRead, seedStepStates, trackedRequest } from '~/utils/seed-tracking'
 
-// The single seed as one union, one poll loop per submit (#2471).
+// The single seed as one union, one poll loop per submit.
 
 function request(over: Partial<SeedRequestReadModel> = {}): SeedRequestReadModel {
   return {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The `?` overlay of the open conflict queue (#2293): every key it answers, printed
+// The `?` overlay of the open conflict queue: every key it answers, printed
 // from the same map the queue listens with.
 
 const open = defineModel<boolean>('open', { required: true })

@@ -1,5 +1,5 @@
 // Crash-report presentation shared by the Crashes tab of `/logs` (`CrashesPanel.vue`)
-// and its detail slide-over (`CrashDetail.vue`), split out in #1436.
+// and its detail slide-over (`CrashDetail.vue`).
 import type { StatusMeta } from '~~/shared/utils/badge-color'
 import type { CrashReportReadModel } from '#site-shared/contract/api'
 import { formatElapsed, humanizeBytes } from '~~/shared/utils/format'

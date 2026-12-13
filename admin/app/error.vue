@@ -31,11 +31,10 @@ const displayed = computed(() => ({
 
 <template>
   <!--
-    The page surface of the error vocabulary (#1661): the route itself cannot
+    The page surface of the error vocabulary: the route itself cannot
     resolve. Inside `NuxtLayout` so the sidebar and the ⌘K palette stay up — an
     operator who mistypes a route needs the way out still on screen, and Nuxt's
-    stock error page (what the portal fell through to before this file existed)
-    has neither.
+    stock error page has neither.
   -->
   <UApp>
     <NuxtLayout>

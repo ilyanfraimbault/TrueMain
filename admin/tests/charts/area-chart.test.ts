@@ -7,9 +7,9 @@ import { CHART_GUIDE_COLOR, CHART_PRIMARY } from '~/utils/chart-palette'
 // <ChartsAreaChart> carries the decisions a call site would otherwise have to
 // remember — legend, crosshair, raw tick text, the empty and loading states. All of
 // them typecheck either way and none of them are visible in a build, so they are
-// pinned here: the legend one in particular shipped broken and was caught only
-// by opening a browser (an optional BOOLEAN prop cannot express "unset" — Vue
-// casts an absent one to `false` — so a `??` fallback never ran).
+// pinned here — the legend one in particular: an optional BOOLEAN prop cannot
+// express "unset" (Vue casts an absent one to `false`), so a `??` fallback on one
+// would never run.
 
 const ONE_SERIES = { games: { name: 'Games', color: CHART_PRIMARY } }
 const TWO_SERIES = {
@@ -58,7 +58,7 @@ describe('ChartsAreaChart series count', () => {
   })
 
   it('SHOWS the legend and goes neutral past one series', () => {
-    // The regression this file exists for. Past one series, identity can no
+    // The case this file exists for. Past one series, identity can no
     // longer be carried by colour alone, and an accent-coloured crosshair would
     // read as one more series.
     mountChart({ categories: TWO_SERIES })

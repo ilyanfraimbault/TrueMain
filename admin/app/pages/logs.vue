@@ -2,14 +2,14 @@
 // Logs panel — server-paginated application logs from `GET /api/ops/logs`.
 // The filters, the fetch and the row selection live in `useLogsList`. Each row's full detail + exception stack is
 // inspectable in a slide-over; rows are checkbox-selectable and the selection
-// can be copied as JSON (#722, `LogsTable`).
+// can be copied as JSON (`LogsTable`).
 import type { LogEntryReadModel } from '#site-shared/contract/api'
 
 // This page hosts two server-paginated lists: the application Logs and the durable
 // Crashes list. A simple tab switch toggles between them; deep-linkable via
 // ?view=crashes so a link can point straight at the Crashes tab.
 const view = useQueryTab('view', ['logs', 'crashes'] as const, 'logs')
-// A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys.
+// A `UTabs`: a tablist with `aria-selected` and arrow keys.
 const VIEW_TABS = [
   { value: 'logs', label: 'Logs', icon: 'i-lucide-scroll-text' },
   { value: 'crashes', label: 'Crashes', icon: 'i-lucide-skull' },
@@ -51,7 +51,7 @@ function openDetail(entry: LogEntryReadModel) {
 <template>
   <AdminPage id="logs" title="Logs" icon="i-lucide-scroll-text" :refreshing="pending" :on-refresh="view === 'logs' ? refresh : undefined">
     <template #toolbar>
-      <!-- Tab switch: Logs (this page's existing content) vs Crashes. -->
+      <!-- Tab switch: Logs vs Crashes. -->
       <UDashboardToolbar>
         <template #left>
           <UTabs
@@ -65,7 +65,7 @@ function openDetail(entry: LogEntryReadModel) {
         </template>
       </UDashboardToolbar>
 
-      <!-- `h-auto` + wrapping: seven filter controls no longer fit one fixed-height
+      <!-- `h-auto` + wrapping: the filter controls do not fit one fixed-height
            row, so let them flow onto a second line instead of clipping. -->
       <UDashboardToolbar v-if="view === 'logs'" :ui="{ root: 'h-auto py-2' }">
         <template #default>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Channel conflicts (#2286): two known players listing the same social channel —
+// Channel conflicts: two known players listing the same social channel —
 // nobody else streams on it or posts from it — with no account in common, so the
 // account queue above cannot see them. Same-name ones are merged by the intake; these
 // are the rest. The operator compares both and merges them (into either, asked

@@ -2,11 +2,8 @@ import type { PipelineCatalogReadModel, ProcessIterationReadModel, ProcessRunRea
 import { laneForProcess } from '~~/shared/utils/pipeline-lanes'
 
 /**
- * Where an iteration's time went, for the compact rows of the recent-iterations list.
- *
- * The list used to draw every pass as its full chain of named chips, which made each
- * row a paragraph to read and never said how long a step took. These helpers answer
- * that from the runs the API already returns — no extra request.
+ * Where an iteration's time went, for the compact rows of the recent-iterations list,
+ * read from the runs the API already returns — no extra request.
  */
 
 /** What kind of pass an iteration was, read from the `Job:Mode` it ran under. */
@@ -19,7 +16,7 @@ export interface IterationKind {
 
 const KIND_BY_MODE: Readonly<Record<string, IterationKind>> = {
   FetchLane: { id: 'fetch', label: 'Fetch' },
-  // The fetch lane run as permanent workers (#1457): its maintenance passes and its workers'
+  // The fetch lane run as permanent workers: its maintenance passes and its workers'
   // batches are both fetch work.
   FetchWorkers: { id: 'fetch', label: 'Fetch' },
   AggregateLane: { id: 'aggregate', label: 'Aggregate' },

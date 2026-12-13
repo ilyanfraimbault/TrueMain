@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import PanelTitle from '~~/app/components/PanelTitle.vue'
 
-// Pins the contract the "one line under a title" rule (#1414) rests on: the
+// Pins the contract the "one line under a title" rule rests on: the
 // subtitle renders inline, the explanation only ever renders behind the info
 // control, and that control is reachable by name. A regression here would put
 // the prose back on the page — the exact thing the component exists to prevent.
