@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The desktop app (#1805): installers downloaded from the site, and what the
+// The desktop app: installers downloaded from the site, and what the
 // installed apps did — counted by each app under an anonymous id and sent to the
 // API, one document per install and day. Read-only.
 import type { DesktopShareRow } from '~/utils/desktop-usage'

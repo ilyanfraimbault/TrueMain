@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Body of the /logs detail slide-over: one entry's fields, the request it was
-// written during (#1555) — method and path, status, duration and the traceId the
+// written during — method and path, status, duration and the traceId the
 // client received in its ProblemDetails — then its message and exception stack.
 import type { LogEntryReadModel } from '#site-shared/contract/api'
 

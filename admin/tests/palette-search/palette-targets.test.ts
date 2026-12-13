@@ -6,7 +6,7 @@ import AccountsTrace from '~~/app/components/accounts/AccountsTrace.vue'
 import { queryString, useQueryValue } from '~~/app/composables/useQueryValue'
 import { useDeepLinkedDetail } from '~~/app/composables/useDeepLinkedDetail'
 
-// The pages a ⌘K result lands on (#2290) read the value from the query string —
+// The pages a ⌘K result lands on read the value from the query string —
 // on arrival, and again when the palette jumps while the page is already open.
 
 const stub = (tag: string) => defineComponent({

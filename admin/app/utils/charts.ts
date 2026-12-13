@@ -11,19 +11,17 @@ const CHART_AXIS_TEXT_SIZE = '11px'
 
 // --- Chart styling -------------------------------------------------------
 //
-// The portal's charts follow the public site's chart design system (#1404):
+// The portal's charts follow the public site's chart design system:
 // minimal axes, no rotated labels, no gridlines, rosegold as the single accent
 // and a neutral guide. Three chart shapes cover everything, and which one a
-// series gets is decided by WHAT THE SERIES MEASURES, never by how it looks
-// (#1218):
+// series gets is decided by WHAT THE SERIES MEASURES, never by how it looks:
 //   * flow, counted per period  -> VERTICAL bar chart   (`timeBarProps`)
 //   * stock: a level at an instant, or a running total
 //                               -> AREA/line chart      (`<ChartsAreaChart>`)
 //   * categorical top-N         -> HORIZONTAL bar chart (`horizontalBarProps`)
 // The distinction is not cosmetic. A line drawn through per-period counts reads
-// as a level that rose and fell, so a steady 350-a-day counter looks like a flat
-// line doing nothing — which is exactly how the candidate funnel's `validated`
-// series was misread. Bars say "this much moved, then this much"; a line says
+// as a level that rose and fell, so a steady daily counter looks like a flat
+// line doing nothing. Bars say "this much moved, then this much"; a line says
 // "it stood here, then here". Match the mark to the claim.
 //
 // The AREA styling is not here: it lives inside `<ChartsAreaChart>`, which every
@@ -51,7 +49,7 @@ function trimmedAxisConfig(width: number) {
   }
 }
 
-// Shared props for a single-series VERTICAL time-series BAR chart (#1218). The
+// Shared props for a single-series VERTICAL time-series BAR chart. The
 // same quiet styling as the area chart — no gridlines, no domain/tick lines,
 // muted tick text — with bars as the mark, because the series is a flow: a count
 // of what happened during each bucket, not a level the system sat at.
@@ -97,14 +95,14 @@ export function multiTimeBarProps() {
 }
 
 // Turn a per-period flow into its running total, in place, over an already
-// chronological series (#1218). Used for the series where the accumulated figure
+// chronological series. Used for the series where the accumulated figure
 // is the real quantity — "how many accounts have we validated" is a roster size,
 // a stock, and therefore belongs on a line rather than in bars.
 //
 // `null` inputs are NOT zeros: they mark periods a counter did not yet exist for
 // (see `validatedFirstMeasuredAtUtc`). Before the first measured period they stay
 // `null`, so the curve STARTS where measurement started instead of running along
-// the axis pretending the total was zero (#924); after it they hold the total
+// the axis pretending the total was zero; after it they hold the total
 // flat, which is the only honest thing an unmeasured period can do to a total.
 export function runningTotal(values: readonly (number | null)[]): (number | null)[] {
   let total: number | null = null
@@ -132,8 +130,8 @@ export function runningTotal(values: readonly (number | null)[]): (number | null
 //
 // `labelWidth` caps the left-axis labels; pass the widest expected label width
 // in px. It is NOT added to the left padding: the axis already reserves the room
-// its labels take, and padding them again left ~145 px empty between the names
-// and the bars (#2728).
+// its labels take, and padding them again leaves a wide empty gap between the
+// names and the bars.
 //
 // Rows are plotted in reading order — first at the top — by `<ChartsBarChart>`,
 // which reverses them for this orientation (unovis puts index 0 at the bottom).

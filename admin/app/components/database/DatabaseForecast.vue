@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Database panel: the disk forecast (#925), the reason the panel keeps history at
+// Database panel: the disk forecast, the reason the panel keeps history at
 // all. Reads the page's `GET /api/ops/db/history` payload.
 import type { DbStorageForecastAbsence, DbStorageHistoryReadModel } from '#site-shared/contract/api'
 import { formatDate, humanizeBytes } from '~~/shared/utils/format'
@@ -15,7 +15,7 @@ const forecast = computed(() => props.history?.forecast ?? null)
 // What the numbers actually cover. Postgres and Mongo share one volume, so the
 // disk figures sum both — but only once both have been measured, and Mongo is
 // optional in every environment. Saying so is the difference between "the disk
-// is 60 GB" and "the part of the disk we measured is 60 GB".
+// is N GB" and "the part of the disk we measured is N GB".
 const enginesCovered = computed(() => props.history?.engines ?? [])
 const coverageLabel = computed(() => {
   const engines = enginesCovered.value

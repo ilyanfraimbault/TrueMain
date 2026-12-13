@@ -3,7 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineVitestProject } from '@nuxt/test-utils/config'
 import { defineConfig } from 'vitest/config'
 
-// Two projects, as in `web/vitest.config.ts` (#1620). `unit` is the fast suite of pure
+// Two projects, as in `web/vitest.config.ts`. `unit` is the fast suite of pure
 // functions and server code: a bare happy-dom environment, no Nuxt runtime. `nuxt` boots
 // the real app for the tests under `tests/nuxt/` — components and composables that lean
 // on auto-imports, `#components`, routing or `useFetch`, mocked with `mockNuxtImport` and

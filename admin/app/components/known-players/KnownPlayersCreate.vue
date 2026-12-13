@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Adding a known player by hand (#2019): a name, the slug it suggests (editable,
+// Adding a known player by hand: a name, the slug it suggests (editable,
 // never used before), and optionally a first account and link — the edit panel
 // adds the rest. Everything it writes carries the source `manual`, and the name is
 // the operator's from then on. Emits `created` with the API's answer.

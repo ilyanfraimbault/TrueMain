@@ -1,6 +1,6 @@
 import type { RouteLatencyPointReadModel, RouteLatencyReadModel } from '#site-shared/contract/api'
 
-// Pure helpers behind the Processes → Performance tab (#2307): how a duration reads, which
+// Pure helpers behind the Processes → Performance tab: how a duration reads, which
 // routes are slow, and the sparkline geometry. Kept out of the components so they are pinned
 // by tests without mounting anything.
 

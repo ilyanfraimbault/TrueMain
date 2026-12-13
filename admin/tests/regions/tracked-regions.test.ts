@@ -26,9 +26,8 @@ describe('the tracked-region list', () => {
     expect(TRACKED_REGIONS_LABEL).toBe(TRACKED_REGIONS.join(' · '))
   })
 
-  // The bug this issue fixes: the filter selects and the bulk-seed parser used
-  // to hold two hand-written copies of the same list, so a shard added to one
-  // was refused by the other.
+  // The filter selects and the bulk-seed parser read one list, so a shard added
+  // to one is never refused by the other.
   it('is the same list the filter selects offer, behind the "all" sentinel', () => {
     expect(REGION_ITEMS[0]).toEqual({ label: 'All regions', value: ALL })
     expect(REGION_ITEMS.slice(1).map(item => item.value)).toEqual([...TRACKED_REGIONS])

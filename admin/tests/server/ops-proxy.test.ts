@@ -169,7 +169,6 @@ describe('ops proxy handler', () => {
     }))
   })
 
-  // #1569: the ops call is cancelled when the operator's browser leaves, quietly.
   it('cancels the API call when the browser leaves, and returns quietly', async () => {
     const handler = await loadHandler()
     const res = Object.assign(new EventEmitter(), { writableFinished: false })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Performance tab of the Processes page (#2307): how long the Api took to answer each ops
+// Performance tab of the Processes page: how long the Api took to answer each ops
 // route — the reads behind every admin panel — from `GET /api/ops/request-latency`, over
 // 24 h or 7 d. Measured server-side by the Api's middleware and rolled up per minute in
 // Mongo (`request_latency_rollups`), so a slow panel shows up here rather than being timed
@@ -13,7 +13,7 @@ const WINDOW_ITEMS: { label: string, value: RequestLatencyWindow }[] = [
 ]
 
 const selectedWindow = ref<RequestLatencyWindow>('24h')
-// `lastGood`: the last good payload for this window when a re-fetch failed (#1426) — a
+// `lastGood`: the last good payload for this window when a re-fetch failed — a
 // failed read must not blank the table into a quiet-looking one.
 const { lastGood: latency, pending, refreshing, error, refresh } = useOps('/request-latency', () => ({ window: selectedWindow.value }))
 
@@ -26,7 +26,7 @@ const measuredSince = computed(() => {
   return oldest && latency.value && Date.parse(oldest) > Date.parse(latency.value.sinceUtc) ? oldest : null
 })
 
-// `pending` is "nothing to draw yet" (#2319) and gates the skeleton; the navbar spinner
+// `pending` is "nothing to draw yet" and gates the skeleton; the navbar spinner
 // follows any request in flight.
 defineExpose({ refresh, pending: refreshing })
 </script>

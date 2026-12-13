@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Effective configuration viewer (#1034): what each host is actually running
+// Effective configuration viewer: what each host is actually running
 // with, as bound at boot — not as parsed from a compose file that may not match.
 //
 // Two processes, each grouped into its allow-listed sections. The Api's half is
@@ -7,11 +7,11 @@
 // Ingestor's is a snapshot published to Mongo at its own boot, so its "as of" can
 // legitimately be older than the page load without meaning anything is stale.
 //
-// The page answers "what runs differently from the default?" (#2728): a one-line
+// The page answers "what runs differently from the default?": a one-line
 // summary on top, a badge only on values that are not the default, defaults in
 // muted text, and a key search with a "Non-default only" switch.
 //
-// Read-only: this page has no write path, by design (see the issue's scope).
+// Read-only: this page has no write path, by design.
 import type { EffectiveConfigurationProcessReadModel } from '#site-shared/contract/api'
 
 const { data, pending, refreshing, error, refresh } = useOps('/configuration')

@@ -3,7 +3,7 @@
  *
  * Same set as the Ingestor's `Platforms:Active` (`backend/Ingestor/
  * appsettings.json`) and the `TrackedPlatforms` guard in
- * `Api/Services/Ops/SeedRequestService.cs`. The Ingestor config stays the
+ * `Api/Services/Ops/Accounts/SeedRequestService.cs`. The Ingestor config stays the
  * source of truth for what the pipeline crawls — this is the admin's copy of
  * it, and the `/configuration` page renders the effective config next to it, so
  * a drift is visible rather than silent.
@@ -15,8 +15,7 @@
  * array cannot, and the config array's order is a deployment detail, not a UI
  * ordering.
  *
- * Adding a shard is therefore two edits — the Ingestor config and this file —
- * where it used to be four, two of them inside the admin alone.
+ * Adding a shard is therefore two edits: the Ingestor config and this file.
  */
 
 /** Platform ids the pipeline crawls, in the order the admin selects show them. */

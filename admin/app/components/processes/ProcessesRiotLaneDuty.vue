@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Lane duty cycle (#1458): the share of wall-clock time each ingestor lane had at least
+// Lane duty cycle: the share of wall-clock time each ingestor lane had at least
 // one process running, from the recorded process runs — the quantity a throughput ramp
 // is meant to move. Each process's own share sits under its lane; they do not add up to
 // the lane's figure when two of them overlap.

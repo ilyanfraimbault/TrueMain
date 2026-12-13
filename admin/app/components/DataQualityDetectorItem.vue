@@ -1,19 +1,15 @@
 <script setup lang="ts">
-// One automated detector (#924) as a *line*, not a card (#992).
-//
-// The card version printed everything a detector knows — headline, count label,
-// every drill-down row, both configured thresholds and the source note — on
-// every detector at once, so five healthy checks filled the screen as densely as
-// five broken ones and the page had no shape. Here the line carries the verdict
+// One automated detector as a *line*, not a card: the line carries the verdict
 // and the sentence explaining it; the reference material (thresholds, source,
-// healthy rows) is one click away and nothing is lost.
+// healthy rows) is one click away, so healthy checks do not fill the screen as
+// densely as broken ones.
 //
-// Deliberately generic, as before: the backend words every detector, so adding
+// Deliberately generic: the backend words every detector, so adding
 // the next one stays a backend-only change and this component never branches on
 // `key`.
 import type { DataQualityDetectorReadModel, DataQualityDetectorRowReadModel, DataQualityThresholdReadModel, DetectorStatus } from '#site-shared/contract/api'
 // One dot, one colour, one word — the status vocabulary is shared with the health
-// cockpit's tiles (#1031) so the two panels cannot drift apart on what amber means.
+// cockpit's tiles so the two panels cannot drift apart on what amber means.
 
 const props = defineProps<{
   detector: DataQualityDetectorReadModel
@@ -34,7 +30,7 @@ const notableRows = computed(() => props.detector.rows.filter(row => row.status 
 const visibleRows = computed(() => (expanded.value ? props.detector.rows : notableRows.value))
 
 // The row's verdict can come from a measure the row does not print — the orphan
-// card is amber on its *trend* while printing its share (#1656). So the number
+// card is amber on its *trend* while printing its share. So the number
 // carries its own verdict and the row's is shown as a dot next to the label,
 // instead of colouring a reading that is fine.
 function rowValueClass(row: DataQualityDetectorRowReadModel): string {
@@ -58,8 +54,8 @@ function formatLevel(value: number, unit: DataQualityThresholdReadModel['unit'])
 
 /**
  * The configured line, in words. Stated rather than colour-coded: an amber and a
- * red number printed in amber and red put warning colours on a healthy card,
- * where the colour described a constant from the config file instead of the
+ * red number printed in amber and red would put warning colours on a healthy card,
+ * where the colour describes a constant from the config file instead of the
  * state of the database.
  */
 function describeThreshold(threshold: DataQualityThresholdReadModel): string {

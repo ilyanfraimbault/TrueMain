@@ -1,12 +1,10 @@
 <script setup lang="ts">
 // Recent iterations of the Processes page: each finished pass on one line, newest
-// first, paged independently of the runs table. Split out of `pages/processes.vue`
-// (#1436); the page owns the fetch, the page number and the lane filter.
+// first, paged independently of the runs table. The page owns the fetch, the page
+// number and the lane filter.
 //
-// A pass used to be drawn as its full chain of named chips, the fetch and aggregate
-// lanes interleaved: every row was a paragraph and a skipped step stood out more than
-// a successful one. A row now says what kind of pass it was, where its time went and
-// how its steps ended, and expands into the step timeline.
+// A row says what kind of pass it was, where its time went and how its steps ended,
+// and expands into the step timeline.
 import type { ProcessIterationReadModel, ProcessRunReadModel } from '#site-shared/contract/api'
 
 defineProps<{
