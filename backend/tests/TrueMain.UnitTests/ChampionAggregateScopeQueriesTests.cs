@@ -160,8 +160,8 @@ public sealed class ChampionAggregateScopeQueriesTests
             .WhereChampionScope(championId: 11, queueId: 420, riotAccountId: null, patch: null, platformId: null, position: null)
             .ToList();
 
-        // The default has to be the pre-#1346 population: every caller that does
-        // not opt in keeps the numbers it has always returned.
+        // The default has to be mains only: every caller that does not opt in
+        // keeps mains-only numbers.
         matched.Should().ContainSingle();
         matched[0].RiotAccountId.Should().Be(AccountA);
     }
@@ -246,9 +246,8 @@ public sealed class ChampionAggregateScopeQueriesTests
             PlatformId = platform,
             Position = position,
             EloBracket = eloBracket,
-            // Defaults to a main, matching the entity's own column default and
-            // the only population that existed before #1346 — so every test that
-            // isn't about the truemains filter reads as it always did.
+            // Defaults to a main, matching the entity's own column default, so
+            // every test that isn't about the truemains filter reads mains only.
             IsMain = isMain,
             Games = 1,
             Wins = 1

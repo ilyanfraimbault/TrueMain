@@ -5,7 +5,7 @@ using Data.Ops.Mongo;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The liveness numbers that must stay ordered (#1229): a running run beats every
+/// The liveness numbers that must stay ordered: a running run beats every
 /// <see cref="ProcessRunStaleness.HeartbeatInterval"/>, and only reads as Abandoned once it has
 /// missed several beats — never after one slow write.
 /// </summary>

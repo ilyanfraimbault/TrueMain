@@ -5,8 +5,8 @@ using TrueMain.Services.Champions.Directory;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The directory folds in memory what it used to ask Postgres or LINQ for, per slice (#2425). The
-/// plain LINQ below is that older reading, kept as the oracle: the two have to agree on every line
+/// The directory folds per slice in memory. The plain LINQ below is the straightforward
+/// reading, kept as the oracle: the two have to agree on every line
 /// of a corpus with ties, thin lanes, several populations and malformed dimensions.
 /// </summary>
 public sealed class ChampionDirectoryFoldParityTests

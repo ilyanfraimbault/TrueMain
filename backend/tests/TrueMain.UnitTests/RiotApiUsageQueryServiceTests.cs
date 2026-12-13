@@ -15,7 +15,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The budget-headroom arithmetic (#1035), per routing host since #1894: each host against
+/// The budget-headroom arithmetic, per routing host: each host against
 /// its own advertised limit, the binding host, the "not enough to trust an extrapolation"
 /// guards (route-keyed history included), and the <c>X-App-Rate-Limit</c> pair parser.
 /// Exercises the internal statics directly (<c>InternalsVisibleTo</c>) — no Mongo/Postgres
@@ -85,7 +85,7 @@ public sealed class RiotApiUsageQueryServiceTests
         //   europe: 350,000 calls -> 50,000/day, 500/account/day, 22,000 spare -> 44 accounts.
         //   euw1:   70,000 calls  -> 10,000/day, 100/account/day, 62,000 spare -> 620 accounts.
         // Summed, the two would read 60,000/day against one 72,000 ceiling (120 more
-        // accounts): the pre-#1894 figure, which describes no real budget.
+        // accounts): a figure that describes no real budget.
         var inputs = Inputs(
             Since.AddDays(-10),
             Route("euw1", 70_000, AppLimit),

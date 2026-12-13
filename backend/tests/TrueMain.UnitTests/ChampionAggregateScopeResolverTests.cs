@@ -69,7 +69,7 @@ public sealed class ChampionAggregateScopeResolverTests
     [Fact]
     public void ResolveFilledPatch_SkipsANewestPatchUnderTheBar()
     {
-        // The #2249 case: a day into a patch, a popular lane holds a hundred games
+        // A day into a patch, a popular lane holds a hundred games
         // beside the thousands of the one before.
         (string GameVersion, string Position, int Games)[] rows =
         [
@@ -128,7 +128,7 @@ public sealed class ChampionAggregateScopeResolverTests
     [Fact]
     public void ResolveServablePatch_SkipsANewPatchThatCannotFillADirectory()
     {
-        // The #1109 regression, in miniature: 16.16 exists and holds rows, but only
+        // 16.16 exists and holds rows, but only
         // seven of its lines clear the min-sample floor. Serving it would put an empty
         // directory and an empty tier list on screen while 16.15 sits beside it.
         var linesPastFloor = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -211,8 +211,8 @@ public sealed class ChampionAggregateScopeResolverTests
     public void ResolveServablePatch_CountsAnUnmeasuredPatchAsZero()
     {
         // A candidate missing from the lookup has no measured lines, so it can never
-        // win the walk — the alternative (treating "unknown" as "fine") is exactly the
-        // pre-#1109 behaviour.
+        // win the walk — treating "unknown" as "fine" would switch onto a patch that
+        // cannot answer.
         var linesPastFloor = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             ["16.15"] = 561,

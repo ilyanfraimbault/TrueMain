@@ -12,27 +12,16 @@ using NSubstitute;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class HarvestProcessIntegrationTests : IAsyncLifetime
+public sealed class HarvestProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int RankedSolo = 420;
-
-    private readonly PostgresFixture _fixture;
-
-    public HarvestProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_CreatesHarvestCandidatesAndMinimalAccounts_FromOrphanParticipants()
     {
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // 6 orphan ranked-solo games on champ 22 for an untracked puuid, 4 wins.
             for (var i = 0; i < 6; i++)
@@ -46,7 +35,7 @@ public sealed class HarvestProcessIntegrationTests : IAsyncLifetime
 
         var process = new HarvestProcess(
             NullLogger<HarvestProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new ParticipantHarvestService(),
             new ChampionCoverageProvider(
                 Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
@@ -66,7 +55,7 @@ public sealed class HarvestProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
 
         // Round-trips the new MainCandidate columns through EF — also guards against a
         // stale compiled model silently dropping Source/ObservedGames/ObservedWins.
@@ -91,7 +80,7 @@ public sealed class HarvestProcessIntegrationTests : IAsyncLifetime
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
         var puuids = new[] { "harvest-slice-1", "harvest-slice-2" };
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             foreach (var puuid in puuids)
             {
@@ -124,7 +113,7 @@ public sealed class HarvestProcessIntegrationTests : IAsyncLifetime
 
         var process = new HarvestProcess(
             NullLogger<HarvestProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new ParticipantHarvestService(),
             new ChampionCoverageProvider(
                 Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
@@ -136,7 +125,7 @@ public sealed class HarvestProcessIntegrationTests : IAsyncLifetime
                 MinObservedGames = 5,
                 LookbackDays = 0,
                 // One row per slice, so the second candidate is preloaded and mutated after
-                // the first slice's SaveChanges + ClearTracking (#1229). The preload sits
+                // the first slice's SaveChanges + ClearTracking. The preload sits
                 // inside the slice precisely so that update is not written to a detached
                 // entity and silently dropped; nothing here exercised more than one slice.
                 SaveBatchSize = 1
@@ -146,7 +135,7 @@ public sealed class HarvestProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         foreach (var puuid in puuids)
         {
             var candidate = await verifyDb.MainCandidates.AsNoTracking()

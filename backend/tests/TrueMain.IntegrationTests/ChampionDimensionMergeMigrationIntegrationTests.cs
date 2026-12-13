@@ -9,7 +9,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Locks the one-shot backfill in <c>EnforceChampionDimensionCanonicalIdentity</c> (#1418):
+/// Locks the one-shot backfill in <c>EnforceChampionDimensionCanonicalIdentity</c>:
 /// the merge that has to collapse every split dimension row before the UNIQUE indexes can
 /// be built. It runs the migration's own statements, not a re-typed copy of them.
 ///
@@ -22,20 +22,14 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture = fixture;
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Merge_FoldsTheSplitBasketsGamesOntoOneRow_AndLeavesNoOrphanPattern()
     {
-        await using var guards = await _fixture.SuspendChampionDimensionGuardsAsync();
+        await using var guards = await Postgres.SuspendChampionDimensionGuardsAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var scope = SeedScope(db);
         var build = SeedBuild(db);
         var runes = SeedRunePage(db, secondary1: 8444, secondary2: 8451);
@@ -78,9 +72,9 @@ public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixt
     [Fact]
     public async Task Merge_CollapsesAGroupLargerThanAPair()
     {
-        await using var guards = await _fixture.SuspendChampionDimensionGuardsAsync();
+        await using var guards = await Postgres.SuspendChampionDimensionGuardsAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var scope = SeedScope(db);
         var build = SeedBuild(db);
         var runes = SeedRunePage(db, secondary1: 8444, secondary2: 8451);
@@ -119,7 +113,7 @@ public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixt
     [Fact]
     public async Task Merge_IsANoOp_WhenNothingIsSplit()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var scope = SeedScope(db);
         var build = SeedBuild(db);
         var runes = SeedRunePage(db, secondary1: 8444, secondary2: 8451);
@@ -142,7 +136,7 @@ public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixt
 
     /// <summary>
     /// Runs the merge exactly as the migration does — same statements, same order, one
-    /// transaction — for the starter dimension, the one production had split.
+    /// transaction — for the starter dimension.
     /// </summary>
     private static async Task RunMergeAsync(TrueMainDbContext db)
     {

@@ -9,7 +9,7 @@ using TrueMain.UnitTests.Fixtures;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The fold side of #2101: a game with timed boots emits a <see cref="ItemContextSlot.BootsTiming"/>
+/// The fold side of boots timing: a game with timed boots emits a <see cref="ItemContextSlot.BootsTiming"/>
 /// edge, the next-item model serves it as terms, and no verdict card is ever written for it.
 /// </summary>
 public sealed class BootsTimingFoldTests

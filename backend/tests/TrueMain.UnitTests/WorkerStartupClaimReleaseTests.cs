@@ -15,7 +15,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// Claims held at boot belong to the incarnation that just died, and the worker frees them
-/// before its first pass (#1513).
+/// before its first pass.
 ///
 /// <para>
 /// Only the lease could settle them before: an account a redeploy interrupted stayed

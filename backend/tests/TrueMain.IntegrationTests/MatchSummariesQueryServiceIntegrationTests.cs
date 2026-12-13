@@ -13,33 +13,22 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the paging-default consistency fixed by #222: an out-of-range page
+/// Covers the paging-default consistency: an out-of-range page
 /// must report the same clamped <c>Page</c> whether the account has zero
 /// matching matches (short-circuits before pagination) or a page past a
 /// positive total (falls through the normal query path).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
+public sealed class MatchSummariesQueryServiceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string NameTag = "TestSummoner-KR1";
-
-    private readonly PostgresFixture _fixture;
-
-    public MatchSummariesQueryServiceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetAsync_ZeroMatches_ReturnsTheRequestedClampedPage()
     {
         await SeedAccountAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new PageRequest(3, 20), position: null, championId: null, CancellationToken.None);
 
@@ -54,7 +43,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync("MATCH_ONE");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new PageRequest(3, 20), position: null, championId: null, CancellationToken.None);
 
@@ -76,7 +65,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         var seen = new List<string>();
         for (var page = 1; page <= 3; page++)
         {
-            await using var db = _fixture.CreateDbContext();
+            await using var db = Postgres.CreateDbContext();
             var response = await CreateService(db).GetAsync(
                 NameTag, new PageRequest(page, 1), position: null, championId: null, CancellationToken.None);
             seen.AddRange(response!.Matches.Select(m => m.MatchId));
@@ -90,12 +79,12 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetAsync_ListsTheGamesPastRetentionAfterTheLiveOnes_AcrossPages()
     {
-        // #2358: two live games, then two kept as truncated seats. Another player's seat in the
+        // Two live games, then two kept as truncated seats. Another player's seat in the
         // same match, and a filter on another champion, stay out.
         await SeedAccountAsync();
         await SeedMatchAsync("LIVE_NEW", new DateTime(2026, 10, 20, 12, 0, 0, DateTimeKind.Utc));
         await SeedMatchAsync("LIVE_OLD", new DateTime(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc));
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             var accountId = await seed.RiotAccounts.Where(a => a.Puuid == "puuid-match-summaries-paging").Select(a => a.Id).SingleAsync();
             seed.TruncatedMatchSeats.AddRange(
@@ -109,7 +98,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         long? total = null;
         for (var page = 1; page <= 2; page++)
         {
-            await using var db = _fixture.CreateDbContext();
+            await using var db = Postgres.CreateDbContext();
             var response = await CreateService(db).GetAsync(
                 NameTag, new PageRequest(page, 3), position: null, championId: null, CancellationToken.None);
             total = response!.Total;
@@ -119,7 +108,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         total.Should().Be(4);
         seen.Should().Equal(("LIVE_NEW", false), ("LIVE_OLD", false), ("OLD_1", true), ("OLD_2", true));
 
-        await using var filterDb = _fixture.CreateDbContext();
+        await using var filterDb = Postgres.CreateDbContext();
         var filtered = await CreateService(filterDb).GetAsync(
             NameTag, new PageRequest(1, 20), position: null, championId: 103, CancellationToken.None);
         filtered!.Matches.Select(m => m.MatchId).Should().Equal("OLD_2");
@@ -153,7 +142,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
 
     private async Task SeedAccountAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccountBuilder()
             .WithGameName("TestSummoner")
             .WithTagLine("KR1")
@@ -164,7 +153,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
 
     private async Task SeedMatchAsync(string matchId, DateTime? gameStartTimeUtc = null)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var match = new MatchBuilder().WithId(matchId);
         if (gameStartTimeUtc is { } startedAt)
         {
@@ -172,47 +161,22 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         }
 
         db.Matches.Add(match.Build());
-        db.MatchParticipants.Add(new MatchParticipant
-        {
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = "puuid-match-summaries-paging",
-            RiotAccountId = null,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = 157,
-            TeamId = 100,
-            TeamPosition = "MIDDLE",
-            IndividualPosition = "MIDDLE",
-            Lane = "MIDDLE",
-            Role = "SOLO",
-            Win = true,
-            Kills = 5,
-            Deaths = 4,
-            Assists = 6,
-            GoldEarned = 12000,
-            TotalMinionsKilled = 180,
-            NeutralMinionsKilled = 4,
-            ChampLevel = 16,
-            Item0 = 3153,
-            Item1 = 3006,
-            Item2 = 3031,
-            Item3 = 0,
-            Item4 = 0,
-            Item5 = 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 12,
-            EloBracket = "",
-            ItemEvents = [],
-            SkillEvents = []
-        });
+        db.MatchParticipants.Add(new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithPuuid("puuid-match-summaries-paging")
+            .WithSummonerName("seed")
+            .WithChampionId(157)
+            .WithKda(5, 4, 6)
+            .WithGoldEarned(12000)
+            .WithTotalMinionsKilled(180)
+            .WithNeutralMinionsKilled(4)
+            .WithChampLevel(16)
+            .WithItems(3153, 3006, 3031)
+            .WithRoleBoundItem(null)
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(4, 12)
+            .Build());
         await db.SaveChangesAsync();
     }
 }

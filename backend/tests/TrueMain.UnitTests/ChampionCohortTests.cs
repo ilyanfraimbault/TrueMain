@@ -14,10 +14,8 @@ public sealed class ChampionCohortTests
 {
     /// <summary>
     /// The folds that write the panels stacked on one champion page. They must express
-    /// their cohort through <see cref="ChampionCohort"/> and nowhere else: #1087 fixed
-    /// the matchup folds and #1365 the synergy fold, each time because a fold had restated
-    /// the rule in its own words and drifted. The lane fold was a fourth file until
-    /// #1445 merged it into the matchup one.
+    /// their cohort through <see cref="ChampionCohort"/> and nowhere else: a fold that
+    /// restates the rule in its own words drifts from the others.
     /// </summary>
     private static readonly string[] FoldSourceFiles =
     [
@@ -29,10 +27,10 @@ public sealed class ChampionCohortTests
 
     /// <summary>
     /// The API reads that compute a champion panel live from <c>match_participants</c>
-    /// rather than from an aggregate, relative to <c>backend/</c>. Each restated the
-    /// cohort in its own words until #1365 — "a tracked account", with or without
-    /// <c>IsActive</c>, remakes counted — so one champion, lane and patch could carry
-    /// several denominators on the same page.
+    /// rather than from an aggregate, relative to <c>backend/</c>. A read that restates the
+    /// cohort in its own words — "a tracked account", with or without <c>IsActive</c>,
+    /// remakes counted — gives one champion, lane and patch several denominators on the
+    /// same page.
     /// </summary>
     private static readonly string[] CohortReadSourceFiles =
     [
@@ -67,7 +65,7 @@ public sealed class ChampionCohortTests
         => ChampionCohort.IsRemake(durationSeconds, endedInEarlySurrender: false).Should().BeFalse();
 
     /// <summary>
-    /// Riot's remake flag is enough on its own (#1364): a remake whose game clock ran past
+    /// Riot's remake flag is enough on its own: a remake whose game clock ran past
     /// the floor — a slow vote, a long load — is still not a game.
     /// </summary>
     [Theory]

@@ -7,7 +7,7 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// Process-run summaries are persisted in <c>process_runs.summary</c> and read
 /// back by the admin portal, which renders whatever keys the stored JSON carries.
-/// Promoting the anonymous payloads to records (#268) therefore had to keep the
+/// Promoting the anonymous payloads to records therefore had to keep the
 /// emitted property names byte-identical.
 /// </summary>
 /// <remarks>
@@ -85,9 +85,9 @@ public sealed class ProcessRunSummaryJsonTests
     }
 
     /// <summary>
-    /// Each pair is (the record a process returns now, the anonymous object it
-    /// returned before #268). The anonymous halves are copied verbatim from the
-    /// pre-#268 processes — do not "tidy" their member names.
+    /// Each pair is (the record a process returns, the anonymous object an older
+    /// version of it returned). The anonymous halves are verbatim copies of those
+    /// older shapes — do not "tidy" their member names.
     /// </summary>
     private static IEnumerable<(IProcessRunSummary Summary, object Legacy)> Cases()
     {
@@ -146,7 +146,7 @@ public sealed class ProcessRunSummaryJsonTests
                         rankSnapshotsUpdated = 6,
                         rankSnapshotsUnchanged = 32,
                         error = (string?)null,
-                        // Appended by #1358: the summoner-v4 / champion-mastery calls the
+                        // Appended: the summoner-v4 / champion-mastery calls the
                         // freshness gate did not make.
                         profileCallsSkipped = 9,
                         masteryCallsSkipped = 4
@@ -183,18 +183,18 @@ public sealed class ProcessRunSummaryJsonTests
                 matchesSkipped = 4,
                 timelinesUpdated = 12,
                 errors = 1,
-                // Appended by #1024, not a rename: every key above keeps its
-                // position, so a run recorded before the deploy still reads the
-                // same — it simply has no accountsValidated, which is exactly how
+                // Appended, not a rename: every key above keeps its position, so
+                // an older recorded run still reads the same — it simply has no
+                // accountsValidated, which is exactly how
                 // the funnel tells "not measured yet" from "measured zero".
                 accountsValidated = 7,
-                // Appended by #1344 for the same reason: a run recorded before the
-                // deploy simply has no reap counters, which reads as "not measured"
-                // rather than as a run that reaped nothing.
+                // Appended for the same reason: an older run simply has no reap
+                // counters, which reads as "not measured" rather than as a run that
+                // reaped nothing.
                 expiredCandidatesReleased = 6,
                 expiredClaimsReleased = 2,
-                // Appended by #1358: matchesSkipped now means "already stored" only, and the
-                // matches fetched then discarded for being off-queue are counted here.
+                // Appended: matchesSkipped means "already stored" only, and the matches
+                // fetched then discarded for being off-queue are counted here.
                 matchesSkippedWrongQueue = 5,
                 byPlatform = new[]
                 {
@@ -217,11 +217,11 @@ public sealed class ProcessRunSummaryJsonTests
                         matchesSkippedWrongQueue = 2
                     }
                 }.ToList(),
-                // Appended by #1360, for the same reason as the two blocks above: a run
-                // recorded before the deploy has no key here, which reads as "not measured"
-                // rather than as a batch where every visit found new matches.
+                // Appended, for the same reason as the two blocks above: an older run
+                // has no key here, which reads as "not measured" rather than as a batch
+                // where every visit found new matches.
                 accountsWithoutNewMatches = 3,
-                // Appended by #1475: inactive mains a fresh match showed played again.
+                // Appended: inactive mains a fresh match showed played again.
                 mainsReactivated = 2
             });
 
@@ -259,54 +259,54 @@ public sealed class ProcessRunSummaryJsonTests
                 rankSkippedUnranked = 4,
                 rankSkippedFresh = 6,
                 rankFailed = 2,
-                // Appended by #1358: the account-v1 call skipped because the stored profile
+                // Appended: the account-v1 call skipped because the stored profile
                 // is still fresh.
                 profileSkippedFresh = 11
             });
 
         yield return (
             new MainAnalysisSummary(100, 250, 12, 3, 5, 2),
-            // sampleRetired and sampleRestored appended by #2767: they used to be on the log line only.
+            // sampleRetired and sampleRestored are appended keys.
             new { accountsProcessed = 100, statsUpserted = 250, statsRemoved = 12, demotedAccounts = 3, sampleRetired = 5, sampleRestored = 2 });
 
         yield return (
             new ChampionPatternAggregationSummary(9000, 45, 300, 2, 168, 1200, 980),
-            // matches and slices appended by #1367: the run is incremental now.
+            // matches and slices are appended keys: the run is incremental.
             new { sourceRows = 9000, scopes = 45, patterns = 300, gameVersions = 2, champions = 168, matches = 1200, slices = 980 });
 
         yield return (
             new EloBracketEnrichmentSummary(5000, 40, 2),
             new { stamped = 5000, deferred = 40, batches = 2 });
 
-        // ChampionSynergyAggregationProcess (#922) — same match/batch pair plus the
+        // ChampionSynergyAggregationProcess — same match/batch pair plus the
         // two upsert counts, since it writes two tables per fold.
         yield return (
             new SynergyAggregationSummary(4000, 4, 15000, 900),
             new { matches = 4000, batches = 4, pairRows = 15000, baselineRows = 900 });
 
-        // ChampionOpponentAggregationProcess (#1713) — the synergy shape.
+        // ChampionOpponentAggregationProcess — the synergy shape.
         yield return (
             new OpponentAggregationSummary(4000, 4, 18000, 1100),
             new { matches = 4000, batches = 4, pairRows = 18000, baselineRows = 1100 });
 
-        // ChampionScalingAggregationProcess (#1368) — matches and batches, the cohort
+        // ChampionScalingAggregationProcess — matches and batches, the cohort
         // members folded and the bucket rows they touched.
         yield return (
             new ScalingAggregationSummary(4000, 4, 9000, 2500),
             new { matches = 4000, batches = 4, participants = 9000, rows = 2500 });
 
-        // ChampionMatchupLeadAggregationProcess (#919, one fold since #1445).
+        // ChampionMatchupLeadAggregationProcess.
         yield return (
             new MatchupAggregationSummary(4000, 4, 3600, 900, 300),
             new { matches = 4000, batches = 4, judgedLanes = 3600, rows = 900, goldLeadThreshold = 300 });
 
-        // ChampionBanAggregationProcess (#920) — the synergy shape again, with the
+        // ChampionBanAggregationProcess — the synergy shape again, with the
         // champion counts and the (patch, elo band) denominators it wrote.
         yield return (
             new BanAggregationSummary(4000, 4, 12000, 13),
             new { matches = 4000, batches = 4, banRows = 12000, scopeRows = 13 });
 
-        // StorageSnapshotProcess (#925, Mongo counters added by #1023).
+        // StorageSnapshotProcess, Postgres and Mongo counters.
         yield return (
             new StorageSnapshotSummary(58, 58, 41_231_686_144, 7, 7, 3_120_508_928),
             new
@@ -343,7 +343,7 @@ public sealed class ProcessRunSummaryJsonTests
                     new { platformId = "KR", patches = new[] { "16.3", "16.4" } }
                 },
                 vacuumedAfterPurge = true,
-                // Appended by #2481 (F20): the panel families retention used to fold or drop.
+                // Appended: the panel families retention purges.
                 deletedOpponentStats = 0,
                 deletedScalingStats = 0,
                 deletedContextStats = 0,

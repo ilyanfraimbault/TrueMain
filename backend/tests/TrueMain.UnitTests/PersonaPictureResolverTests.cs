@@ -4,7 +4,7 @@ using TrueMain.Services.Personas.Pictures;
 
 namespace TrueMain.UnitTests;
 
-/// <summary>A known player's picture is their first channel's that has one (#2446).</summary>
+/// <summary>A known player's picture is their first channel's that has one.</summary>
 public sealed class PersonaPictureResolverTests
 {
     private const string YouTubePicture = "https://yt3.ggpht.com/youtube";

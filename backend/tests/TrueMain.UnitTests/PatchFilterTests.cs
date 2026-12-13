@@ -28,7 +28,7 @@ public sealed class PatchFilterTests
     [InlineData("16.x", null)]
     [InlineData("abc.def", null)]
     // The cases the stored generated column has to agree on, spelled out here so the
-    // C# side of the contract is pinned next to the SQL one (#1368): empty segments
+    // C# side of the contract is pinned next to the SQL one: empty segments
     // are dropped, each segment is trimmed, and a leading zero is a parsed integer,
     // not a character. MatchPatchColumnParityTests re-runs the same table against
     // Postgres.
@@ -46,8 +46,8 @@ public sealed class PatchFilterTests
     [Fact]
     public void ThePatchFilterReadsTheGeneratedColumnRatherThanALikePrefix()
     {
-        // The reason PatchFilter lost its Prefix()/NormalizedPrefix() helpers: the
-        // narrowing is an equality against matches."Patch" now, and that only holds
+        // The narrowing is an equality against matches."Patch", with no prefix
+        // matching, and that only holds
         // as long as the column really is the stored generated one. A model that
         // mapped Patch as an ordinary column would still compile and still return the
         // right rows — while writing NULL into it for every ingested match.

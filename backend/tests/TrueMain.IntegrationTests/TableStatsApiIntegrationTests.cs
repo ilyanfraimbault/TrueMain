@@ -2,36 +2,19 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class TableStatsApiIntegrationTests : IAsyncLifetime
+public sealed class TableStatsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-
-    public TableStatsApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetTableStatsAsync_ShouldReturnPublicSchemaTableSizes()
     {
         // The schema is migrated by the fixture; reset just clears data. The
         // catalog still reports every public table.
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/db/tables");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -56,7 +39,7 @@ public sealed class TableStatsApiIntegrationTests : IAsyncLifetime
 
         // Mongo is unconfigured in this fixture, so the reader reports nothing and the
         // list is Postgres-only — an engine not measured, which is not the same as an
-        // engine measured as empty (#1023).
+        // engine measured as empty.
         rows!.Should().OnlyContain(row => row.Engine == "postgres");
 
         // The core mapped tables must be present in the public schema.
@@ -76,18 +59,12 @@ public sealed class TableStatsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetTableStatsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/db/tables");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     private sealed class TableStatRowTestContract
     {

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// A log row written during a request carries that request (#1555): from the
+/// A log row written during a request carries that request: from the
 /// template's own properties, or from the hosting scope around it.
 /// </summary>
 public class MongoLogRequestFieldsTests
@@ -65,8 +65,8 @@ public class MongoLogRequestFieldsTests
 }
 
 /// <summary>
-/// The bounded log channel still drops under pressure, but it now counts what it
-/// dropped, so the sink can say so (#1555).
+/// The bounded log channel drops under pressure, but it counts what it dropped, so the
+/// sink can say so.
 /// </summary>
 public class MongoLogChannelTests
 {

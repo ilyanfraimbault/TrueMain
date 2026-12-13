@@ -12,13 +12,13 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// A run an orderly shutdown cuts short is recorded as
-/// <see cref="ProcessRunStatus.Cancelled"/> before the cancellation propagates (#1513).
+/// <see cref="ProcessRunStatus.Cancelled"/> before the cancellation propagates.
 ///
 /// <para>
-/// It used to be recorded as nothing at all: the Running row was left behind for the next
-/// boot's reconciliation to age out to <see cref="ProcessRunStatus.Abandoned"/>, so a
-/// redeploy and a host that died left the same trace — and for as long as the container
-/// stayed down, the panels showed a run still in flight inside a process that no longer
+/// Recording nothing would leave the Running row behind for the next boot's
+/// reconciliation to age out to <see cref="ProcessRunStatus.Abandoned"/>, so a redeploy and
+/// a host that died would leave the same trace — and for as long as the container stayed
+/// down, the panels would show a run still in flight inside a process that no longer
 /// existed.
 /// </para>
 /// </summary>

@@ -4,7 +4,7 @@ using Core.Lol.ItemContext;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The two-proportion test behind a situational verdict (#1450).
+/// The two-proportion test behind a situational verdict.
 /// </summary>
 public sealed class ItemContextMathTests
 {

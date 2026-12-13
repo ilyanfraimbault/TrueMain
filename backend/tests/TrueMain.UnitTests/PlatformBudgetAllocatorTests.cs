@@ -4,9 +4,8 @@ using Ingestor.Processes.Components.Coverage;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The region-balance rule (#1150). Every budget in the pipeline used to be one
-/// cross-platform ordering, so each batch mirrored the pool it drew from — and each batch
-/// fed that pool. These pin the properties the allocator has to hold for that loop to
+/// The region-balance rule. A single cross-platform ordering makes each batch mirror the
+/// pool it draws from — and each batch feeds that pool. These pin the properties the allocator has to hold for that loop to
 /// converge instead of running away: no region is ever allocated out, an under-covered
 /// region gets more, and the advantage decays as it catches up.
 /// </summary>

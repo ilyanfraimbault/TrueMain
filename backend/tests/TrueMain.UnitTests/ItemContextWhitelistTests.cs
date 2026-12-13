@@ -6,7 +6,7 @@ using Data.ItemContext;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Pins the guard the whole feature's credibility rests on (#1450): an item is only ever
+/// Pins the guard the whole feature's credibility rests on: an item is only ever
 /// offered the situations it could mechanically answer, so a significant correlation on
 /// anything else can never reach a sentence.
 /// </summary>

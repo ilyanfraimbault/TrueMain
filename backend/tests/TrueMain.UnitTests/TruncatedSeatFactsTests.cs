@@ -4,7 +4,7 @@ using TrueMain.Services.Champions.Composition;
 
 namespace TrueMain.UnitTests;
 
-/// <summary>A truncated seat (#2368) folds as the same build facts its live row did.</summary>
+/// <summary>A truncated seat folds as the same build facts its live row did.</summary>
 public sealed class TruncatedSeatFactsTests
 {
     [Fact]
