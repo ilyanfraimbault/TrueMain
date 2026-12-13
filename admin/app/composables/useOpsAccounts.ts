@@ -16,7 +16,7 @@ export function getCandidateDetail(id: string) {
 
 /**
  * `GET /api/ops/accounts/{nameTag}` — everything the pipeline knows about one
- * Riot ID (#1032). A one-shot `opsCall` because the explorer submits a search
+ * Riot ID. A one-shot `opsCall` because the explorer submits a search
  * imperatively rather than watching a reactive key.
  *
  * Unlike the other detail reads this one **never 404s**: an unknown Riot ID comes

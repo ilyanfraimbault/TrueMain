@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// Throughput card of the Accounts hub's Pipeline tab (#1024): how much moved
-// through the `main_candidates` funnel per period, where it stands (the stock
-// curves of <AccountsCandidateStock>), and the queue latency snapshot. Split out
-// of `AccountsPipeline.vue` (#1436); owns its own fetches and exposes
-// `refresh`/`pending` so the hub's navbar button still covers them.
+// Throughput card of the Accounts hub's Pipeline tab: how much moved through the
+// `main_candidates` funnel per period, where it stands (the stock curves of
+// <AccountsCandidateStock>), and the queue latency snapshot. Owns its own fetches
+// and exposes `refresh`/`pending` so the hub's navbar button still covers them.
 import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
 
 // =============================================================================
-// Throughput (#1024) — the historical half of this page
+// Throughput — the historical half of this page
 // =============================================================================
 // Everything below this block shows the funnel's *instantaneous* state, on which
 // a full-but-stalled pipeline and a flowing one look identical. These series
@@ -15,7 +14,7 @@ import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
 // recorded process-run summaries, never `main_candidates` row counts: retention
 // prunes stale candidates, so counting rows by status per past period would make
 // every old bucket shrink a little more each week.
-// Hour is here for the level curves (#1403), not for the bars: New and Processing are
+// Hour is here for the level curves, not for the bars: New and Processing are
 // transient by construction — scoring drains its whole backlog each run, a claim lasts
 // one ingestion pass — so at daily resolution both read 0 forever and can say nothing
 // about scoring falling behind or leases going unreaped. The flow series bucket by hour
@@ -42,7 +41,7 @@ const {
   refresh: refreshFunnel,
 } = useOps('/candidates/funnel', () => ({ granularity: funnelGranularity.value, windowDays: funnelWindowDays.value }))
 
-// The funnel's LEVEL (#1403), drawn by <AccountsCandidateStock> under the flow charts.
+// The funnel's LEVEL, drawn by <AccountsCandidateStock> under the flow charts.
 // Fetched here so the hub's refresh button and pending flag cover it too.
 const {
   data: stock,
@@ -61,11 +60,10 @@ const {
 const funnelBuckets = computed(() => funnel.value?.buckets ?? [])
 
 // All three throughput charts below draw BARS or a CUMULATIVE line, never a line
-// through per-period counts (#1218). Intake and progression are flows — how much
+// through per-period counts. Intake and progression are flows — how much
 // moved during the bucket — and bars are the mark for a flow. The state chart is
 // the running total, because "how many accounts have we validated" is a roster
-// size: a stock, which is what a line is for. Drawn as lines, the flat-looking
-// `validated` series read as a dead counter when it was moving ~350 a day.
+// size: a stock, which is what a line is for.
 
 // Intake is stacked: the three sources add up to "candidates that entered", and
 // the split matters because they fail independently — the ladder drying up and
@@ -87,11 +85,10 @@ const intakeChartCategories = {
 // Progression carries the competitive cut and nothing else: scored vs promoted,
 // GROUPED bars rather than stacked, because promoted is a subset of scored and
 // stacking them would draw a total that counts the same candidate twice.
-// `validated` used to be a third series here; it lost that seat to the state
-// chart below. On a shared linear axis 10.5k validated against 147k scored is
-// squashed onto the baseline whatever the mark — the series was unreadable, not
-// the chart type. That split also keeps the palette rule in `chart-palette.ts`,
-// which still stands: a fourth series gets its own chart. The six-slot list there
+// `validated` is drawn by the state chart below rather than here: on a shared
+// linear axis it sits far below scored and is squashed onto the baseline whatever
+// the mark. That split also keeps the palette rule in `chart-palette.ts`: a
+// fourth series gets its own chart. The six-slot list there
 // is not a licence to widen this one — slots 4-6 exist for the state chart below,
 // where a single axis was the requirement, and they cost the palette its
 // "legible whatever the order" property to do it.
@@ -107,7 +104,7 @@ const progressChartCategories = {
   promoted: { name: 'Promoted', color: CHART_SERIES[1] },
 }
 
-// Deploy markers (#2297), shared by the intake and progression bars: same buckets.
+// Deploy markers, shared by the intake and progression bars: same buckets.
 const funnelMarkers = useDeployMarkers(() => funnelBuckets.value.map(bucket => bucket.bucket))
 const intakeXFormatter = computed(() =>
   indexLabelFormatter(intakeChartData.value, row => row.label),

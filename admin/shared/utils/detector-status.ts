@@ -3,13 +3,10 @@ import type { DetectorStatus } from '#site-shared/contract/api'
 
 /**
  * The one green/amber/red/unknown vocabulary, shared by the data-quality panel's
- * detector lines (#924/#992) and the health cockpit's signal tiles (#1031).
- *
- * Extracted out of `DataQualityDetectorItem.vue` when the cockpit landed: two panels
- * painting the same four statuses from two private tables is how "amber" ends up
- * meaning something slightly different on each page. Kept under `shared/` so it is
- * importable without the Nuxt runtime, which is also the only way it can be tested —
- * the admin suite has no page-level harness.
+ * detector lines and the health cockpit's signal tiles: two panels painting the same
+ * four statuses from two private tables is how "amber" ends up meaning something
+ * slightly different on each page. Kept under `shared/` so it is importable, and
+ * testable, without the Nuxt runtime.
  */
 
 /** One dot, one colour, one word — the status is stated once. */

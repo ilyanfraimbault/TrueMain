@@ -1,18 +1,17 @@
 <script setup lang="ts">
-// "Candidates by state, over the window" — the funnel's LEVEL (#1403), drawn on the
-// Pipeline tab's throughput card under the flow charts. Split out of
-// AccountsPipeline.vue when it gained its second unit (#1534).
+// "Candidates by state, over the window" — the funnel's LEVEL, drawn on the
+// Pipeline tab's throughput card under the flow charts.
 //
 // Flow and stock answer different questions and neither derives from the other — a
 // period that promotes everything it scores leaves the level flat, and so does a
 // pipeline that has stopped — but they share an x axis, so they share the card's
 // selectors too: one granularity, one window, one grid.
 //
-// Two units, and the chart says which one it is drawing (#1534). A candidate row is a
+// Two units, and the chart says which one it is drawing. A candidate row is a
 // (platform, puuid, champion) tuple, so a row count moves whenever the number of rows
-// per account does: when the queue cap (#1361) started demoting all but each account's
-// best champion, Validated rows fell ~4x overnight while the accounts validated per day
-// did not move, and the curve read as if intake had stopped. Accounts answer "is intake
+// per account does: the queue cap demoting all but each account's best champion cuts
+// the Validated rows while the accounts validated per day do not move, and a row curve
+// alone would read as if intake had stopped. Accounts answer "is intake
 // still moving"; rows are what the queue actually holds. The rows-per-account line under
 // the chart is what tells the two kinds of change apart.
 import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
@@ -60,7 +59,7 @@ const latestLevel = computed(() => levelOf(latest.value ?? undefined))
 // from the earliest run. That is deliberate: the snapshot series is sparse (a period
 // the ingestor did not run has no reading at all), and looking each period up rather
 // than plotting the readings back to back is what leaves a gap where an outage was.
-// `undefined`, never 0 — the level then was unmeasured, not empty (#924). The same
+// `undefined`, never 0 — the level then was unmeasured, not empty. The same
 // holds in accounts for every reading taken before that figure was recorded.
 //
 // `demoted` is not the same kind of number and the caption says so: it accumulates

@@ -3,7 +3,7 @@ import { computed, toValue } from 'vue'
 import { pageTitle, verdictFavicon, verdictTitle } from '~/utils/page-title'
 
 /**
- * Puts the pipeline-health verdict in the browser tab (#2296): `● Red — Health`
+ * Puts the pipeline-health verdict in the browser tab: `● Red — Health`
  * and a favicon with a coloured dot while it is not green, so a background
  * `/health` or Overview tab still raises its hand after the next 30 s refresh.
  *

@@ -2,7 +2,7 @@ import type { CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
 import type { PersonaListRowReadModel } from '#site-shared/contract/api'
 import { formatRiotId, parseRiotIdOrSlug } from '#site-shared/utils/riot-id'
 
-// What the ⌘K palette recognises in the typed term (#2290), on top of the pages:
+// What the ⌘K palette recognises in the typed term, on top of the pages:
 // a Riot ID, a known player, a match ID, a champion. Each one becomes a result
 // group placed above the pages, each item a deep link the target page reads from
 // its query string. Pure, so the recognition rules are tested without the palette.

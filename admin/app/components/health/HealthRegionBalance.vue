@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Region balance (#1153) — "are the regions balanced?" from one panel, without reading a
+// Region balance — "are the regions balanced?" from one panel, without reading a
 // `MatchIngestion` run summary or a claim log line.
 //
 // Informational, like the Riot API tile: it feeds no signal and does not move the verdict.

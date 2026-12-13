@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The phases of one ops-script run (#2119), in the order the script ran them: each with
+// The phases of one ops-script run, in the order the script ran them: each with
 // its status, how long it took (or has been running) and its own counters. Shared by the
 // Scrapers tab and the run detail slide-over.
 import type { ScraperProgress, ScraperStep, ScraperStepStatus } from '~~/shared/utils/scraper-runs'

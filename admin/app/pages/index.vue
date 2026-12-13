@@ -12,7 +12,7 @@
 
 const { data: stats, pending, refreshing, error, refresh } = useOps('/stats/overview')
 
-// --- Health verdict strip (#1031) --------------------------------------------
+// --- Health verdict strip ---------------------------------------------------
 // One line: the cockpit's rolled-up verdict, linking to /health for the signals
 // behind it. The Overview remains the post-login landing page, so this is where
 // "is anything on fire?" gets answered without a click.
@@ -22,12 +22,12 @@ const {
   error: healthError,
   refresh: refreshHealth,
 } = useOps('/pipeline-health')
-// `lastGood`: the last good verdict survives a failed refresh (#1427), see HealthVerdictStrip.
-// ...and in the tab title and favicon (#2296), so a background Overview tab says it.
+// `lastGood`: the last good verdict survives a failed refresh, see HealthVerdictStrip.
+// ...and in the tab title and favicon, so a background Overview tab says it.
 useVerdictTitle(() => health.value?.status)
 
 // The strip answers "is anything on fire?", so it keeps itself current on a 30 s
-// timer (#1411). Only the strip: the totals and histograms below move on a
+// timer. Only the strip: the totals and histograms below move on a
 // pipeline cadence measured in hours, and re-drawing their charts every half
 // minute would be motion without information.
 const {
@@ -68,7 +68,6 @@ async function refreshAll() {
 
       <OverviewMatchesOverTime />
 
-      <!-- Matches ingested (#1025) -->
       <OverviewMatchesIngested />
 
       <OverviewStatCards :stats="stats" :pending="pending" />

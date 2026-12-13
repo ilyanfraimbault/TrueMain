@@ -5,7 +5,7 @@ import { usePaletteSearch } from '~/composables/usePaletteSearch'
 import { buildSearchGroups } from '~/utils/navigation'
 import { opsCache } from '~/utils/ops-cache'
 
-// The ⌘K palette's groups (#2290): pages always, instantly; the known-players
+// The ⌘K palette's groups: pages always, instantly; the known-players
 // request only for a settled term of two characters or more.
 
 const row = (id: string, displayName: string) => ({ id, slug: id, displayName, removedAtUtc: null }) as PersonaListRowReadModel

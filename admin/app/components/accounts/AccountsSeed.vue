@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// "Add mains" tab of the Accounts hub (#1410), formerly the standalone `/seed`
-// page. Registers Riot IDs for ingestion via `POST /api/ops/accounts/seed`.
-// It covers BOTH ways to add (they hit the same endpoint):
+// "Add mains" tab of the Accounts hub. Registers Riot IDs for ingestion via
+// `POST /api/ops/accounts/seed`. It covers BOTH ways to add (they hit the same endpoint):
 //
 //   1. Single add — the 3-field form (gameName, tagLine, region). On submit we
 //      get a request id back and POLL `GET /api/ops/accounts/seed/{id}` every
@@ -15,13 +14,13 @@
 // A shared, server-paginated seed-request queue at the bottom reflects requests
 // from BOTH the single and bulk flows (each submit jumps back to page 1 and
 // refreshes). Paginated rather than capped at the newest rows because the weekly
-// OTP seeder feeds this same queue in bulk (#1166).
+// OTP seeder feeds this same queue in bulk.
 //
 // WORDING NOTE: "Ingested"/"queued" here means the account + mastery-derived
 // candidates were created and queued — actual match ingestion + main
 // classification happen on the NEXT Ingestor cycle, not synchronously.
 //
-// Each section is its own component since #1436 — <AccountsSeedSingle>,
+// Each section is its own component — <AccountsSeedSingle>,
 // <AccountsSeedBulk> and <AccountsSeedQueue> — with the single-add polling and the
 // bulk run state in `useSeedTracking` / `useBulkSeed`. This one wires the two
 // forms to the queue.

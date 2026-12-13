@@ -5,13 +5,10 @@ import type { PipelineCatalogReadModel, ProcessRunReadModel, ProcessRunStatus } 
  * (`usePipelineCatalog`); `null` while it has not loaded, every run then lands in the
  * catch-all branch under its raw name.
  *
- * The chain used to be one flat list of the 20 steps, annotating everything the
- * iteration did not contain as `notRun`. That was right while a pass ran every
- * step; since #1362 an iteration belongs to ONE lane, so the flat rendering drew
- * the other lane's dozen steps as phantom grey chips on every pass. Grouping by
- * lane says the true thing instead — this pass is the fetch lane, and these are
- * its eight steps — and a `Full` iteration (prod's topology until the split
- * ships there) simply lights up both branches.
+ * An iteration belongs to ONE lane, so a flat list of every step would draw the
+ * other lane's steps as phantom grey chips on every pass. Grouping by lane says the
+ * true thing instead — this pass is the fetch lane, and these are its steps — and a
+ * `Full` iteration simply lights up both branches.
  */
 
 /**
@@ -90,15 +87,14 @@ export function laneForProcess(catalog: PipelineCatalogReadModel | null, process
  * raw name.
  */
 export function buildLaneBranches(catalog: PipelineCatalogReadModel | null, runs: readonly ProcessRunReadModel[]): LaneBranch[] {
-  // Latest run wins for a process that ran twice in the pass (a retry), matching
-  // what the flat chain did.
+  // Latest run wins for a process that ran twice in the pass (a retry).
   const byName = new Map(runs.map(run => [run.processName, run]))
 
   // A pass that ran one process on purpose is not a lane that stopped after one
   // step, and the two are indistinguishable by their contents — which is why the
   // ingestor records the mode it opened the pass with. Drawing such a run against a
-  // whole lane would put eleven "Not run" chips beside it and claim they were
-  // skipped, the same misreading the lane split was made to remove, just narrower.
+  // whole lane would put a row of "Not run" chips beside it and claim they were
+  // skipped.
   const fetchWorkers = fetchWorkersBranches(catalog, runs)
   if (fetchWorkers) {
     return fetchWorkers
@@ -181,7 +177,7 @@ function compositeModes(catalog: PipelineCatalogReadModel | null): ReadonlySet<s
 const WORKER_STEP = 'MatchIngestion'
 
 /**
- * The branches of a `FetchWorkers` iteration (#1457), or null for any other mode. That mode
+ * The branches of a `FetchWorkers` iteration, or null for any other mode. That mode
  * records two kinds of pass: its maintenance pass (the fetch lane less match fetching) and
  * each batch of its permanent workers. Against the plain fetch lane, the first would show
  * match fetching as skipped, the second eight steps it never meant to run — and batches,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One ops script on the Scrapers tab (#2119): its latest run — status, timing, host, the
+// One ops script on the Scrapers tab: its latest run — status, timing, host, the
 // phase in flight with its progress, every phase's counters — then its recent history.
 import type { ProcessRunReadModel, ProcessRunsReadModel } from '#site-shared/contract/api'
 import type { ScraperProcess } from '~~/shared/utils/scraper-runs'
@@ -21,7 +21,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ openRun: [run: ProcessRunReadModel] }>()
 
-// `data` is the last good payload (#2471): a failed refresh keeps the runs drawn, with a note.
+// `data` is the last good payload: a failed refresh keeps the runs drawn, with a note.
 const phase = computed(() => panelPhase({ hasData: props.data != null, pending: props.pending, error: props.error }))
 const runs = computed(() => props.data?.runs ?? [])
 const latest = computed(() => runs.value[0] ?? null)

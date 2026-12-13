@@ -1,12 +1,8 @@
 import { THEME_HEX } from '#site-shared/utils/theme-tokens'
 
-// Chart palette for the admin portal.
-//
-// The portal's charts were the first part of the chrome moved onto the public
-// site's palette (#1404): rosegold as the single accent, neutral guides, and a
-// categorical ramp that only pays for a hue when a hue means something. The
-// rest of the chrome (app.config.ts, main.css) caught up in #1409, so the
-// portal and the site now share the same brand foundations end to end.
+// Chart palette for the admin portal, on the public site's foundations:
+// rosegold as the single accent, neutral guides, and a categorical ramp that
+// only pays for a hue when a hue means something.
 //
 // What this file shares with `web/app/utils/chart-palette.ts` is the accent
 // and the reasoning, not the file: the two answer different questions and are
@@ -18,8 +14,8 @@ import { THEME_HEX } from '#site-shared/utils/theme-tokens'
 //     is a genuinely categorical triad, because its series are independent
 //     sources — ladder, harvest and manual seed fail separately, and the reader
 //     has to tell which one dried up.
-//   * the NEUTRAL values below are still their own literals rather than a
-//     reference to the `ink` ramp now shared with the chrome — chosen for
+//   * the NEUTRAL values below are their own literals rather than a
+//     reference to the `ink` ramp shared with the chrome — chosen for
 //     chart-guide contrast specifically, not surface material, so there is no
 //     reason to couple them to a ramp stop that could move for unrelated
 //     reasons.
@@ -32,7 +28,7 @@ export const CHART_PRIMARY = THEME_HEX['rosegold-400']
 export const CHART_ACCENT_SKY = '#38bdf8' // sky-400
 export const CHART_ACCENT_AMBER = '#fbbf24' // amber-400
 
-// The three extra hues the candidate-state chart spends (#1403). Not part of the
+// The three extra hues the candidate-state chart spends. Not part of the
 // triad above and not interchangeable with it — see CHART_SERIES.
 const CHART_EXTRA_ORANGE = '#fb923c' // orange-400
 const CHART_EXTRA_YELLOW = '#fde047' // yellow-300
@@ -42,24 +38,16 @@ const CHART_EXTRA_MINT = '#6ee7b7' // mint
 // series 1 takes CHART_SERIES[0], series 2 CHART_SERIES[1], and so on.
 //
 // **The first three are the palette.** Measured as OKLab ΔE ×100 under Machado
-// severity-1.0 simulation (protanopia / deuteranopia / tritanopia):
+// severity-1.0 simulation (protanopia / deuteranopia / tritanopia), the triad's
+// worst adjacent pair is 17.0 and its worst pair overall 9.4: it holds on EVERY
+// pair, so a chart that skips a slot or reorders is still legible.
 //
-//                                worst adjacent pair   worst pair overall
-//   green > amber > sky (old)            10.6                 3.0
-//   rosegold > sky > amber (this)        17.0                 9.4
-//
-// The old triad separated its adjacent pairs and collapsed on the pair it never
-// placed side by side — green↔sky reads as ΔE 3.0 under tritanopia — which is
-// why it carried a "never cycle or reorder" rule to stay safe. This one holds
-// on EVERY pair, so a chart that skips a slot or reorders is still legible.
-//
-// **Slots 4-6 are a deliberate downgrade, added for one chart** (#1403: five
-// candidate statuses plus the demotion curve on one axis, because the levels were
-// asked for on the existing curve rather than in cards of their own). They were
-// chosen by search over the same ΔE model, and the result has to be stated rather
-// than assumed: at six series the set holds at **8.2 adjacent / 5.0 overall**
-// (rosegold↔orange), so the property this triad was picked for — legible whatever
-// the order — does NOT survive past slot three. Adjacency is load-bearing again up
+// **Slots 4-6 are a deliberate downgrade, added for one chart** (five candidate
+// statuses plus the demotion curve on one axis). They were chosen by search over
+// the same ΔE model, and the result has to be stated rather than assumed: at six
+// series the set holds at **8.2 adjacent / 5.0 overall** (rosegold↔orange), so the
+// property this triad was picked for — legible whatever the order — does NOT
+// survive past slot three. Adjacency is load-bearing again up
 // there, and colour alone no longer separates every pair.
 //
 // So: a fourth series is still the wrong instinct. Fold it into an "other" bucket

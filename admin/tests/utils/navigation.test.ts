@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSearchGroups, NAV_GROUPS, TAB_ENTRIES } from '~/utils/navigation'
 
-// The ⌘K palette (#1415) is the only way to reach a tab by name: the sidebar
+// The ⌘K palette is the only way to reach a tab by name: the sidebar
 // carries the hubs alone. Its groups must mirror the sidebar's, and every tab
 // entry must deep-link with the exact query value its page parses.
 

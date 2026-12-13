@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Database panel: growth history (#925) — disk size over time, rows added per day
+// Database panel: growth history — disk size over time, rows added per day
 // and the fastest-growing tables. Everything here reads the daily snapshot
 // collection (`GET /api/ops/db/history`, fetched by the page), never a live
 // pg_catalog scan, so widening the window costs nothing on the database.
@@ -32,11 +32,11 @@ const growthRows = computed(() =>
 )
 // One series, the summed on-disk size — the same number the forecast projects.
 // Stays an AREA: this is a stock, a level the volume actually sits at, which is
-// exactly what a filled line is for (#1218).
+// exactly what a filled line is for.
 // The per-engine split is stated in the forecast card rather than drawn as two
 // stacked series: the operator's question here is "is the volume filling up",
 // and that is one line.
-// Deploy markers (#2297) on both series: a retention or storage change ships with a release.
+// Deploy markers on both series: a retention or storage change ships with a release.
 const growthMarkers = useDeployMarkers(() => dailyPoints.value.map(point => point.dateUtc))
 const rowsPerDayMarkers = useDeployMarkers(() => dailyPoints.value.slice(1).map(point => point.dateUtc))
 const growthCategories = { databaseBytes: { name: 'Disk size (Postgres + Mongo)', color: CHART_PRIMARY } }
@@ -47,7 +47,7 @@ const growthLabelFormatter = computed(() =>
 
 // Rows created per day, derived from consecutive snapshots. The first day has no
 // predecessor, so the series is one point shorter than the size series.
-// BARS, unlike the disk-size chart above (#1218): this series is the day's delta,
+// BARS, unlike the disk-size chart above: this series is the day's delta,
 // a flow, while disk size is the level itself — the one place on this page where
 // the two forms sit next to each other and the difference is visible.
 const rowsPerDayRows = computed(() =>

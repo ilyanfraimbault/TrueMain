@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The age label of the navigation cache (#2306): while a page draws payloads stored on
+// The age label of the navigation cache: while a page draws payloads stored on
 // an earlier visit and their revalidation has not landed, say how old the oldest one is
 // — once it is older than `OPS_CACHE_LABEL_AFTER_MS`. A revalidation that lands clears
-// it; one that fails leaves it, beside the page's own single stale notice (#1668).
+// it; one that fails leaves it, beside the page's own single stale notice.
 import { useIntervalFn } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { OPS_CACHE_LABEL_AFTER_MS, oldestShownAt, opsCacheShown } from '~/utils/ops-cache'

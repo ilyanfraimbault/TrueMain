@@ -6,7 +6,7 @@ import { computed, shallowRef, toValue, watch } from 'vue'
 /**
  * The payload a panel should draw: the current `data`, or — when a re-fetch failed and
  * Nuxt reset `data` to its default — the last successful payload fetched for the SAME
- * `key` (#1426). A payload fetched for another key (another window, another filter) is
+ * `key`. A payload fetched for another key (another window, another filter) is
  * never substituted: it would label one window's figures as another's.
  *
  * `null` means there is nothing measured to show, and the caller renders no figures at
@@ -35,7 +35,7 @@ export function useLastGoodPayload<T>(
 }
 
 /**
- * What a panel fed by `useLastGoodPayload` draws (#2471), one value for the four
+ * What a panel fed by `useLastGoodPayload` draws, one value for the four
  * cases its `data`/`pending`/`error` trio can describe:
  * - `loading`: nothing to show yet, a request on its way — a skeleton;
  * - `empty`: the answer came and holds nothing;

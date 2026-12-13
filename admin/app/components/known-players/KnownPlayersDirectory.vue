@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The known players (#2019): every person the scrapers — or an operator — group
+// The known players: every person the scrapers — or an operator — group
 // Riot accounts under, with what still needs a decision (an account in conflict,
 // one TrueMain does not track yet). A row opens the edit panel; "Add" creates one
 // by hand. `?player=<id>` deep-links the panel.
@@ -30,7 +30,7 @@ const detailOpen = computed({
     }
   },
 })
-// A ⌘K jump to another player while this tab is open only moves the query (#2290).
+// A ⌘K jump to another player while this tab is open only moves the query.
 useQueryValue('player', (id) => {
   openId.value = id
 })

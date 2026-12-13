@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The readable part of an ops-script run report (#2125): how the run was invoked, its
+// The readable part of an ops-script run report: how the run was invoked, its
 // headline numbers in labelled groups, and its errors per source. Shared by the Scrapers
 // card and the run slide-over; the steps timeline sits next to it, not in it.
 import type { ScraperResultTone, ScraperSummary } from '~~/shared/utils/scraper-runs'

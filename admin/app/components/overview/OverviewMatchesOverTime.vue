@@ -22,7 +22,7 @@ const {
 
 // Map buckets to (label, matches) pairs. Labels are formatted per granularity
 // from the ISO bucket (time) or used as-is (patch).
-// Drawn as BARS, not an area (#1218): games-per-bucket is a flow, and a `patch`
+// Drawn as BARS, not an area: games-per-bucket is a flow, and a `patch`
 // granularity makes the x-axis outright categorical rather than continuous.
 const matchesChartData = computed(() =>
   (matchesOverTime.value ?? []).map(b => ({

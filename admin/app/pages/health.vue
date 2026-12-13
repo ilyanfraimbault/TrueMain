@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Health cockpit (#1031) — the 30-second glance, backed by `GET /api/ops/pipeline-health`.
+// Health cockpit — the 30-second glance, backed by `GET /api/ops/pipeline-health`.
 //
-// Answering "is the pipeline healthy right now?" used to mean opening four pages: `/` for
+// "Is the pipeline healthy right now?" is answered in part by four pages: `/` for
 // throughput, `/processes` for per-process status, `/data-quality` for the detector verdict
 // and `/database` for the disk forecast. Each of those is right for its own depth; none is
 // the glance. This page is the glance and *only* the glance — every tile links to the page
@@ -10,17 +10,17 @@
 // The verdict is computed server-side, not here: thresholds are a domain decision, and a
 // tile that judged a signal differently from the panel it links to would be lying.
 
-// What the cockpit draws (#1427): the current payload, or the last good one when a refresh
-// failed — Nuxt resets `data` on error, and a slow evaluation timing out at the proxy used to
-// blank the verdict and every tile. The verdict carries its own evaluation time, printed
-// below, so a kept payload says how old it is rather than passing for live.
+// What the cockpit draws: the current payload, or the last good one when a refresh
+// failed — Nuxt resets `data` on error, which would blank the verdict and every tile.
+// The verdict carries its own evaluation time, printed below, so a kept payload says
+// how old it is rather than passing for live.
 const { lastGood: data, pending, refreshing, error, refresh } = useOps('/pipeline-health')
 
-// What the alerter sent (#2292): its own fetch, so a failing read costs the panel only.
+// What the alerter sent: its own fetch, so a failing read costs the panel only.
 const { data: healthAlerts, pending: alertsPending, refresh: refreshAlerts } = useOps('/health-alerts')
 
 // The cockpit is read as live — it is the "is it on fire right now" page — so it
-// re-evaluates itself on a 30 s timer instead of waiting for a reload (#1411).
+// re-evaluates itself on a 30 s timer instead of waiting for a reload.
 const {
   lastUpdatedAt,
   paused: livePaused,
@@ -29,23 +29,20 @@ const {
 } = useLiveRefresh([refresh, refreshAlerts], { hiddenEvery: HIDDEN_VERDICT_REFRESH_MS })
 
 const verdict = computed(() => detectorStatusMeta(data.value?.status))
-// The verdict in the tab title and favicon too (#2296), from this same payload.
+// The verdict in the tab title and favicon too, from this same payload.
 useVerdictTitle(() => data.value?.status)
 const signals = computed(() => data.value?.signals ?? [])
 const processes = computed(() => data.value?.processes ?? [])
 const rawData = computed(() => data.value?.rawData ?? null)
 const gaps = computed(() => data.value?.gaps ?? null)
 
-// Processes worth reading without a click: anything whose latest run did not succeed. A
-// healthy pipeline collapses to a single line, so the section reads as a list of problems
-// rather than ten rows of green.
-// Riot API budget, informational (#1410). Read from the same `/ops/riot-usage`
+// Riot API budget, informational. Read from the same `/ops/riot-usage`
 // endpoint the Processes page's Riot API tab draws, over a fixed 24 h window.
 //
 // It does NOT participate in the verdict above, deliberately: the verdict is
 // computed server-side by `PipelineHealthEvaluator`, and a tile that judged this
 // signal here would be a second threshold able to disagree with the panel it
-// links to. The #1031 rule stands — a tile links, it does not measure. Its own
+// links to. The cockpit's rule stands — a tile links, it does not measure. Its own
 // fetch, too, so a failing riot-usage call costs the tile and nothing else.
 const { data: riotUsage, pending: riotPending } = useOps('/riot-usage', { window: '24h' })
 const riotErrorRate = computed(() =>
@@ -53,7 +50,7 @@ const riotErrorRate = computed(() =>
 )
 // The headroom estimate answers with `sufficientData: false` below 24 h of per-host
 // rollup history — rendered as the sentence it is rather than as a zero. The figure is
-// the binding host's (#1894), the same one the Riot API tab headlines: Riot meters each
+// the binding host's, the same one the Riot API tab headlines: Riot meters each
 // routing host apart, so no app-wide total exists to print.
 const riotHeadroom = computed(() => riotUsage.value?.headroom ?? null)
 const riotBindingHost = computed(() => {
@@ -64,6 +61,9 @@ const riotBindingHost = computed(() => {
   return headroom.routes.find(route => route.route === headroom.bindingRoute) ?? null
 })
 
+// Processes worth reading without a click: anything whose latest run did not succeed. A
+// healthy pipeline collapses to a single line, so the section reads as a list of problems
+// rather than rows of green.
 const showAllProcesses = ref(false)
 const troubledProcesses = computed(() =>
   processes.value.filter(process => process.status !== 'Success'),
@@ -125,7 +125,7 @@ const visibleProcesses = computed(() =>
             :ui="{ body: 'h-full' }"
           >
             <div class="flex items-start gap-3">
-              <!-- The verdict in shape and words, not only colour (#2727): each status has
+              <!-- The verdict in shape and words, not only colour: each status has
                    its own icon, `unknown` included, and its label is read out with the title. -->
               <UIcon
                 :name="detectorStatusMeta(signal.status).icon"
@@ -291,7 +291,7 @@ const visibleProcesses = computed(() =>
         </ul>
       </section>
 
-      <!-- Per-region balance (#1153): informational, absent from an API older than it. -->
+      <!-- Per-region balance, informational. -->
       <HealthRegionBalance
         v-if="data?.regionBalance"
         :balance="data.regionBalance"

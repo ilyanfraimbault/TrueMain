@@ -1,8 +1,8 @@
 import type { PlatformBalanceReadModel, RegionBalanceReadModel } from '#site-shared/contract/api'
 
 /**
- * Presentation rules for the health cockpit's region-balance panel (#1153). Under `shared/`
- * so they can be unit-tested — the admin suite has no page-level harness.
+ * Presentation rules for the health cockpit's region-balance panel. Under `shared/`
+ * so they can be unit-tested without the Nuxt runtime.
  */
 
 /** One chart row: the UTC day plus one count per platform. */

@@ -1,11 +1,10 @@
 <script setup lang="ts">
-// Riot API tab of the Processes page (#1410), formerly the standalone
-// `/riot-api` page — Riot usage is a pipeline signal, not a destination of its
-// own. Quota per routing host and lane duty cycle from `GET /api/ops/riot-quota`
-// (#1458), then call counts per endpoint, status codes and call volume from
-// `GET /api/ops/riot-usage`, over one relative window. Both read the per-minute
+// Riot API tab of the Processes page — Riot usage is a pipeline signal, not a
+// destination of its own. Quota per routing host and lane duty cycle from
+// `GET /api/ops/riot-quota`, then call counts per endpoint, status codes and call
+// volume from `GET /api/ops/riot-usage`, over one relative window. Both read the per-minute
 // `riot_api_call_rollups` the Ingestor writes via its HTTP metrics handler. Last, the
-// Ingestor's own meter from `GET /api/ops/ingestor-metrics` (#1636), read from the
+// Ingestor's own meter from `GET /api/ops/ingestor-metrics`, read from the
 // `meter_rollups` its MeterListener writes.
 //
 // This component owns every fetch and the filters; the cards below it
@@ -32,14 +31,14 @@ const filters = computed(() => ({
   endpoint: endpoint.value.trim() || undefined,
 }))
 
-// What the panel draws (#1426, `lastGood`): the current payload, or the last good one for
+// What the panel draws (`lastGood`): the current payload, or the last good one for
 // these same filters when a re-fetch failed (Nuxt resets `data` on error). `null` = nothing
 // measured, so the panel renders no figures instead of a fabricated quiet window.
 const { lastGood: usage, pending, error, refresh } = useOps('/riot-usage', filters)
-// Per-host quota and lane duty cycle (#1458): window-scoped, never endpoint-filtered —
+// Per-host quota and lane duty cycle: window-scoped, never endpoint-filtered —
 // a host's budget is shared by every endpoint it serves.
 const { lastGood: quota, pending: quotaPending, error: quotaError, refresh: refreshQuota } = useOps('/riot-quota', () => ({ window: selectedWindow.value }))
-// The Ingestor's own meter (#1636): rate-limit waits and 429s as the limiter saw them, and
+// The Ingestor's own meter: rate-limit waits and 429s as the limiter saw them, and
 // the run failures the worker swallowed. Window-scoped like the quota.
 const { lastGood: meter, pending: meterPending, error: meterError, refresh: refreshMeter } = useOps('/ingestor-metrics', () => ({ window: selectedWindow.value }))
 
@@ -95,7 +94,7 @@ defineExpose({
   />
 
   <!-- A failed fetch with nothing measured renders the alert alone: no tile or
-       empty state may read as "zero calls" (#1426). -->
+       empty state may read as "zero calls". -->
   <div v-if="!usage && pending" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
     <USkeleton v-for="n in 4" :key="n" class="h-[88px]" />
   </div>
@@ -127,7 +126,7 @@ defineExpose({
     <!-- Endpoint breakdown -->
     <ProcessesRiotEndpoints v-model:sorting="sorting" :endpoints="endpoints" :pending="pending" />
 
-    <!-- The Ingestor's own meter (#1636) -->
+    <!-- The Ingestor's own meter -->
     <FetchErrorAlert
       :error="meterError"
       title="Failed to load the Ingestor meter"

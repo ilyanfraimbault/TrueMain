@@ -9,7 +9,7 @@ import {
   runTally,
 } from '~~/shared/utils/pipeline-health'
 
-// The cockpit's job (#1031) is to never make an unmeasured or a healthy signal look like
+// The cockpit's job is to never make an unmeasured or a healthy signal look like
 // the other one. These pin the three places that could get that wrong: a null gap, a gap
 // whose sign means the opposite of what it looks like, and a status with no verdict.
 
@@ -30,8 +30,8 @@ describe('formatGapMagnitude', () => {
   it.each([1, 59, 60, 90, 1440, 1500, 4320])(
     'sizes %i minutes exactly as the shared duration ladder does',
     (minutes) => {
-      // The tiers are `formatElapsed`'s, not this function's. A private ladder here is
-      // how a three-day span came to read `3d` on /health and `72h` on /processes.
+      // The tiers are `formatElapsed`'s, not this function's, so a span reads the same
+      // on /health and /processes.
       expect(formatGapMagnitude(minutes)).toBe(formatElapsed(minutes * 60_000))
     },
   )
@@ -116,9 +116,8 @@ describe('processStatusColor', () => {
   })
 
   it('paints Running as info, never as primary', () => {
-    // /processes used to paint it `primary` from its own private table, so the same
-    // in-flight run was one colour there and blue on /health. `primary` is this portal's
-    // "this succeeded" colour, and a run still going has not succeeded yet.
+    // `primary` is this portal's "this succeeded" colour, and a run still going has not
+    // succeeded yet.
     expect(processStatusColor('Running')).toBe('info')
     expect(processStatusColor('Running')).not.toBe('primary')
   })
@@ -132,7 +131,7 @@ describe('processStatusIcon', () => {
   })
 
   it('gives Cancelled its own icon among the neutral statuses', () => {
-    // Three neutrals now: a run that declined, a run that never started, and a run left
+    // Three neutrals: a run that declined, a run that never started, and a run left
     // unfinished by a shutdown. Only the icon tells them apart.
     expect(processStatusIcon('Cancelled')).not.toBe(processStatusIcon('Skipped'))
     expect(processStatusIcon('Cancelled')).not.toBe(processStatusIcon('Missing'))

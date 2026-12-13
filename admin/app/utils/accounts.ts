@@ -1,5 +1,4 @@
-// Shared by the Accounts hub's card components (split out of `AccountsTrace.vue`
-// and `AccountsPipeline.vue`, #1436).
+// Shared by the Accounts hub's card components.
 
 // Both stamps in one cell: the absolute time answers "when", the relative one
 // answers "is this recent", and an operator reading a stalled pipeline needs both.
