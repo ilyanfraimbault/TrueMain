@@ -30,8 +30,8 @@ public sealed class ChampionCoverageSnapshotTests
     [Fact]
     public void Deficit_IsScopedToThePlatform()
     {
-        // The regression #1150 was built on: a champion saturated on one region read as
-        // covered on every region, so the under-served ones got no scarcity signal at all.
+        // Coverage is per region: a champion saturated on one region must not read as
+        // covered on every region, or the under-served ones get no scarcity signal at all.
         var snapshot = Build(new() { [(Euw, 266)] = 60, [(Kr, 266)] = 1 });
 
         snapshot.Deficit(Euw, 266).Should().Be(0);
@@ -41,9 +41,9 @@ public sealed class ChampionCoverageSnapshotTests
     [Fact]
     public void SaturatedChampionIdsFor_HoldsOnlyChampionsAtOrAboveTargetOnThatPlatform()
     {
-        // #900: past the target, another main on the same champion is worth less than
+        // Past the target, another main on the same champion is worth less than
         // more games from the mains already tracked, so those champions are the ones
-        // pushed to the back of the promotion queue — per region since #1150.
+        // pushed to the back of the promotion queue — per region.
         var snapshot = Build(new()
         {
             [(Euw, 1)] = 19,

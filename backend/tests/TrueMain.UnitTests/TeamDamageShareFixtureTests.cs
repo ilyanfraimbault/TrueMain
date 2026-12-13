@@ -7,7 +7,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// Holds <see cref="DraftAxisEvaluator"/> to the fixture the desktop draft's team damage bar
-/// is tested against too (#1907, <c>desktop/app/tests/draft-damage.test.ts</c>). The bar the
+/// is tested against too (<c>desktop/app/tests/draft-damage.test.ts</c>). The bar the
 /// player sees in champion select and the damage axes behind the build advice read the same
 /// team; if either side's arithmetic or bands move, one of the two tests fails rather than
 /// the two silently disagreeing.

@@ -14,7 +14,7 @@ using static TrueMain.UnitTests.HealthAlertTransitionsTests;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The alerter's loop around the rules (#2292): it saves before it sends, sends one message per
+/// The alerter's loop around the rules: it saves before it sends, sends one message per
 /// transition, records each one, retries what the channel refused, stays quiet when another
 /// container claimed the pass — and the Discord body it posts.
 /// </summary>

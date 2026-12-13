@@ -9,7 +9,7 @@ using Ingestor.Riot.Dto;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// How a match ended, as #1364 reads it from the payload: the three timestamps and
+/// How a match ended, as read from the payload: the three timestamps and
 /// <c>endOfGameResult</c> carried onto <see cref="Match"/>, an <c>Abort_*</c> shell told
 /// apart from a game, and Riot's remake vote lifted from the participants to the match.
 /// Driven through the real deserializer, so a mistyped <c>[JsonPropertyName]</c> fails here.

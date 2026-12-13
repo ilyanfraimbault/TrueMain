@@ -18,30 +18,19 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Service-level coverage of the composition build aggregation (#563): the
+/// Service-level coverage of the composition build aggregation: the
 /// top-K refs are folded into one coherent recommendation (runes, starter,
 /// boots, core path, spells, skill order), and sparse
 /// games — no timeline, no rune selections, no item metadata — abstain per
 /// dimension instead of failing the whole recommendation.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetime
+public sealed class CompositionBuildQueryServiceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 157; // Yone
     private const string Position = "MIDDLE";
     private const string KnownVersion = "16.4.521.123";
     private const string UnknownVersion = "15.1.100.1"; // aged out of CDragon
-
-    private readonly PostgresFixture _fixture;
-
-    public CompositionBuildQueryServiceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task AggregateAsync_FoldsTopKIntoACoherentRecommendation()
@@ -156,8 +145,8 @@ public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetim
     [Fact]
     public async Task AggregateAsync_FoldsTheTruncatedGamesOfTheSelection()
     {
-        // #2368: a selected game past retention votes with the facts kept at truncation.
-        await using (var seed = _fixture.CreateDbContext())
+        // A selected game past retention votes with the facts kept at truncation.
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.TruncatedMatchSeats.Add(Seat("TR_1", 1, 100, Champion, Position, buildItems: [3031, 3153]));
             await seed.SaveChangesAsync();
@@ -218,9 +207,9 @@ public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetim
 
     private CompositionBuildQueryService CreateService()
         => new(
-            _fixture.CreateDbContext(),
+            Postgres.CreateDbContext(),
             new ParticipantBuildFactsLoader(
-                _fixture.CreateDbContext(),
+                Postgres.CreateDbContext(),
                 new FakeItemMetadataProvider()),
             Microsoft.Extensions.Options.Options.Create(new CompositionSearchOptions()));
 
@@ -254,7 +243,7 @@ public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetim
         bool withSkillEvents = true,
         string gameVersion = KnownVersion)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new MatchBuilder()
             .WithId(matchId)

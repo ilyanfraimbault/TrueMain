@@ -11,7 +11,7 @@ using TrueMain.Http;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The API's HTTPS redirect (#2504): deployed, the API listens on plain HTTP only, and an
+/// The API's HTTPS redirect: deployed, the API listens on plain HTTP only, and an
 /// unconditional <c>UseHttpsRedirection</c> warned "Failed to determine the https port for redirect"
 /// on every start without ever redirecting anything.
 /// </summary>

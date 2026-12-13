@@ -4,7 +4,7 @@ using TrueMain.Services;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The stampede guard behind the dedication ranking (#870). What it has to get right is
+/// The stampede guard behind the dedication ranking. What it has to get right is
 /// narrow and easy to get wrong: one pass per concurrent group, no leak of the entry that
 /// tracks it, and no way for one caller's cancellation to take the pass down with it.
 /// </summary>

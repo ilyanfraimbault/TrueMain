@@ -9,7 +9,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// Riot deserialization moved from the reflection-based resolver to the
-/// source-generated <c>RiotJsonContext</c> (#268). The resolver is source-gen
+/// source-generated <c>RiotJsonContext</c>. The resolver is source-gen
 /// only, so a root type the clients ask for that is missing from the context
 /// throws <see cref="NotSupportedException"/> at runtime instead of quietly
 /// falling back — these tests drive every client method through a fake handler
@@ -368,7 +368,7 @@ public sealed class RiotJsonSourceGenerationTests
         // camelCase names, case-insensitive matching, numbers readable from
         // strings. Every Riot DTO carries an explicit [JsonPropertyName] so
         // nothing depends on the case-insensitive fallback, but flipping it here
-        // would be a silent behaviour change (#254).
+        // would be a silent behaviour change.
         RiotJson.Options.PropertyNamingPolicy.Should().BeSameAs(System.Text.Json.JsonNamingPolicy.CamelCase);
         RiotJson.Options.PropertyNameCaseInsensitive
             .Should().Be(System.Text.Json.JsonSerializerOptions.Web.PropertyNameCaseInsensitive);

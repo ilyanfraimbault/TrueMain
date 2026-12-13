@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Logging.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using MongoDB.Driver;
 using TrueMain.ReadModels.Ops;
@@ -12,36 +11,18 @@ using TrueMain.ReadModels.Personas;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The operator's management of known players (#2019): manual add and edit, unlink, link removal,
+/// The operator's management of known players: manual add and edit, unlink, link removal,
 /// removal and takedown — each holding when the scrapers send the same batches again, and audited.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
+public sealed class PersonaEditsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public PersonaEditsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Create_AddsAManualPersona_WhoseNameTheSourcesNoLongerOverwrite()
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/personas", new
         {
@@ -86,7 +67,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"));
         var id = await IdAsync("caps");
 
@@ -108,7 +89,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await SeedTrackedAsync("puuid-alt", "Caps Alt", "EUW");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"), ("Caps Alt", "EUW"));
         var id = await IdAsync("caps");
         var alt = (await DetailAsync(client, id)).Accounts.Single(a => a.GameName == "Caps Alt");
@@ -137,7 +118,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "notcaps", "deeplol", ("G2 Caps", "1323"));
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"));
         var holder = await IdAsync("notcaps");
@@ -157,7 +138,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         var link = new { kind = "youtube", url = "https://www.youtube.com/@caps" };
         await BatchAsync(client, "caps", "leaguepedia", [link], ("G2 Caps", "1323"));
         var id = await IdAsync("caps");
@@ -184,7 +165,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "wrong", "dpm", ("G2 Caps", "1323"));
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"));
         var id = await IdAsync("wrong");
@@ -214,7 +195,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"), ("Caps Unseen", "EUW"));
         var id = await IdAsync("caps");
 
@@ -236,7 +217,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"), ("Caps Unseen", "EUW"));
         await BatchAsync(client, "faker", "lolpros", ("Hide on bush", "KR1"));
 
@@ -254,14 +235,14 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
         (await client.GetAsync("/ops/personas?source=nowhere")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await client.GetAsync($"/ops/personas/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var anonymous = factory.CreateHttpsClient();
         (await anonymous.GetAsync("/ops/personas")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.DeleteAsync($"/ops/personas/{caps.Id}")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     private async Task SeedTrackedAsync(string puuid, string gameName, string tagLine, string platformId = "EUW1")
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = Guid.NewGuid(),
@@ -280,13 +261,13 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
 
     private async Task<Guid> IdAsync(string slug)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.Personas.AsNoTracking().Where(p => p.Slug == slug).Select(p => p.Id).SingleAsync();
     }
 
     private async Task<List<string>> AuditActionsAsync()
     {
-        var events = await _mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection)
+        var events = await Mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection)
             .Find(FilterDefinition<AuditEventDocument>.Empty)
             .ToListAsync();
         events.Should().OnlyContain(e => e.TargetType == "Persona" && e.Metadata!.ContainsKey("slug"));
@@ -333,21 +314,5 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
     private static async Task<PersonaReadModel> PlayerAsync(HttpClient client, string slug) =>
         (await client.GetFromJsonAsync<PersonaReadModel>($"/players/{slug}", ApiJson.Options))!;
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, _mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
-            ]);
+    private ApiFactory CreateFactory() => new(Postgres, Mongo);
 }

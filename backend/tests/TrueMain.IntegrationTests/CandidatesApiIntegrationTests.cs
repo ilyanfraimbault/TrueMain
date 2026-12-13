@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.TestKit.EntityBuilders;
 
@@ -21,12 +20,8 @@ namespace TrueMain.IntegrationTests;
 /// ID, PUUID and champion-id matching.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
+public sealed class CandidatesApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
     // Stable ids so facts can assert on specific rows.
     private static readonly Guid ValidatedCandidateId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid NewKrCandidateId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -36,27 +31,13 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     private const string KrPuuid = "puuid-new-kr";
     private const string OrphanPuuid = "puuid-orphan-euw";
 
-    public CandidatesApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetCandidates_ReturnsStableShape_OrderedByScoreDesc_WithJoinedRiotId()
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/candidates");
         using var document = JsonDocument.Parse(json);
@@ -101,10 +82,10 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
-        // The page is cut from main_candidates before the account join (#2304):
+        // The page is cut from main_candidates before the account join:
         // page 2 of 1 is still the second-best score, with its own Riot ID.
         var second = await client.GetFromJsonAsync<CandidatesContract>("/ops/candidates?page=2&pageSize=1", ApiJson.Options);
 
@@ -122,7 +103,7 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     public async Task GetCandidates_CapsTheTotalOfAWideFilter_AndKeepsANarrowOneExact()
     {
         await SeedAsync();
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // One past the cap, all Scored, below the seeded rows' scores.
             await db.Database.ExecuteSqlRawAsync(
@@ -135,8 +116,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
                 """);
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var wide = await client.GetFromJsonAsync<CandidatesContract>("/ops/candidates", ApiJson.Options);
         wide!.Total.Should().Be(10_000);
@@ -156,8 +137,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidatesContract>("/ops/candidates?status=validated", ApiJson.Options);
 
@@ -172,8 +153,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidatesContract>("/ops/candidates?region=kr", ApiJson.Options);
 
@@ -187,8 +168,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // Riot ID (gameName) — only the Validated candidate's account is "Phantasm".
         var byRiotId = await client.GetFromJsonAsync<CandidatesContract>("/ops/candidates?search=phant", ApiJson.Options);
@@ -208,8 +189,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // The name and the tag live in two columns, so the term an operator types
         // ("Name#TAG") only matches once it is split — matched whole it finds
@@ -233,8 +214,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync($"/ops/candidates/{ValidatedCandidateId}");
         using var document = JsonDocument.Parse(json);
@@ -265,8 +246,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync($"/ops/candidates/{NewKrCandidateId}");
         using var document = JsonDocument.Parse(json);
@@ -280,8 +261,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetCandidateById_ReturnsNotFound_ForUnknownId()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync($"/ops/candidates/{Guid.NewGuid()}");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -290,11 +271,8 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task CandidateEndpoints_RequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var list = await client.GetAsync("/ops/candidates");
         list.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -306,7 +284,7 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
     private async Task SeedAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.AddRange(
             BuildAccount(ValidatedPuuid, "Phantasm", "EUW", "EUW1", now),
@@ -358,7 +336,7 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
 
         // A manual seed request that resolved to the Validated candidate's account
         // (in the Mongo admin store).
-        await _mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection)
+        await Mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection)
             .InsertOneAsync(new SeedRequestDocument
             {
                 Id = Guid.NewGuid(),
@@ -418,27 +396,6 @@ public sealed class CandidatesApiIntegrationTests : IAsyncLifetime
             .WithChampionId(7)
             .WithPosition("TOP")
             .Build();
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    // Disable the database logging sink in the test host so incidental host
-    // warnings never write log rows (kept consistent with the other ops API tests).
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 
     private sealed class CandidatesContract
     {

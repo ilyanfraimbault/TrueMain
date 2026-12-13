@@ -20,7 +20,7 @@ using TrueMain.Services.Truemains.Profile;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Pins the SQL of the read paths bounded by #1233. These are shape assertions, not
+/// Pins the SQL of the bounded read paths. These are shape assertions, not
 /// behaviour: each fix only pays off if the narrowing actually reaches Postgres, and
 /// the failure mode when it does not — a client-evaluated group-by, a window applied
 /// after the whole table has been read — is invisible in a behavioural test, which
