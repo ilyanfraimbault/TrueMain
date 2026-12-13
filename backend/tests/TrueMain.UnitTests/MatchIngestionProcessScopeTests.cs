@@ -11,7 +11,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// A permanent fetch worker runs the unchanged match-ingestion step narrowed to its routing
-/// value's platforms (#1457). Narrowed, the run claims and reaps those platforms alone — the
+/// value's platforms. Narrowed, the run claims and reaps those platforms alone — the
 /// other workers' claims are live — and unrestricted it is the lane step it always was.
 /// </summary>
 public sealed class MatchIngestionProcessScopeTests

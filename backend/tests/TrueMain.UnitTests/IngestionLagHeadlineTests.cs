@@ -7,7 +7,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// The ingestion card's sentence is what the operator reads first when the admin tab
-/// turns amber, so it must name what tripped it (#2459): a queue past its line, not a
+/// turns amber, so it must name what tripped it: a queue past its line, not a
 /// count of zero lagging platforms.
 /// </summary>
 public sealed class IngestionLagHeadlineTests

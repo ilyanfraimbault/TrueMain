@@ -16,9 +16,9 @@ using Data.Ops.Mongo;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Issue #443: a failing process must not starve the rest of the sequence.
-/// Before the fix, Discovery (first in the Full sequence) failing on Riot 429
-/// backoffs aborted every cycle, so nothing downstream ever ran.
+/// A failing process must not starve the rest of the sequence: Discovery (first in
+/// the Full sequence) failing on Riot 429 backoffs must not abort the cycle, or nothing
+/// downstream ever runs.
 /// </summary>
 public sealed class WorkerProcessIsolationTests
 {

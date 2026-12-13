@@ -4,32 +4,13 @@ using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
 using Data.Pipeline;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
+public sealed class ProcessIterationsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public ProcessIterationsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetProcessIterationsAsync_GroupsRunsByIteration_NewestFirstWithOrderedChain()
     {
@@ -54,8 +35,8 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
             BuildRun(null, "LegacyJob", ProcessRunStatus.Success, now.AddMinutes(-200))
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/process-iterations");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -101,8 +82,8 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
             BuildRunning(running, "MatchIngestion", now.AddMinutes(-1))
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // Default: the in-flight pass is included and leads the list.
         var all = await GetPayloadAsync(client, "/ops/process-iterations");
@@ -131,8 +112,8 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
                 BuildRun(Guid.NewGuid(), "Discovery", ProcessRunStatus.Success, now.AddMinutes(-i)));
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var pageOne = await GetPayloadAsync(client, "/ops/process-iterations?page=1&pageSize=2");
         pageOne.Iterations.Should().HaveCount(2);
@@ -164,8 +145,8 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
             BuildRun(single, "Harvest", ProcessRunStatus.Success, now.AddMinutes(-10), "HarvestOnly")
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // Whole iterations come back, every run included, and the total counts the lane only.
         var fetchPage = await GetPayloadAsync(client, "/ops/process-iterations?lane=fetch");
@@ -198,8 +179,8 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
             BuildRun(single, "Harvest", ProcessRunStatus.Success, now.AddMinutes(-10), "HarvestOnly")
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // The fetch lane's newest pass and the aggregate lane's, newest first; the older fetch
         // pass and the single-process one belong to no lane's latest.
@@ -220,8 +201,8 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
             BuildRun(full, "MainAnalysis", ProcessRunStatus.Success, now.AddMinutes(-18), "Full")
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var latest = await client.GetFromJsonAsync<List<IterationContract>>("/ops/process-iterations/latest", ApiJson.Options);
         latest!.Should().ContainSingle().Which.IterationId.Should().Be(full);
@@ -230,24 +211,11 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetProcessIterationsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/process-iterations");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 
     private static async Task<IterationsContract> GetPayloadAsync(HttpClient client, string url)
@@ -261,7 +229,7 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<ProcessRunDocument> Runs()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     private static ProcessRunDocument BuildRun(
         Guid? iterationId,
@@ -298,18 +266,6 @@ public sealed class ProcessIterationsApiIntegrationTests : IAsyncLifetime
             Host = "test-host",
             LastHeartbeatAtUtc = startedAtUtc
         };
-
-    // Point the host at the test Mongo container (process runs are read from the
-    // Mongo store) and mute the diagnostic sink so incidental host warnings never
-    // write extra documents.
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 
     private sealed class IterationsContract
     {

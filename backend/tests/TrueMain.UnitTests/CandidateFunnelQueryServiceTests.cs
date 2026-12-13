@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Data.Logging.Mongo;
 using Data.Ops.Mongo;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Ops.Candidates;
@@ -18,7 +19,7 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// The funnel's two hard parts: attributing six processes' counters to the right
 /// series, and the forward-only validated counter — which must read as absent, never
-/// as zero, for periods that predate it (#924, #1024).
+/// as zero, for periods that predate it.
 /// </summary>
 public sealed class CandidateFunnelQueryServiceTests
 {
@@ -200,7 +201,7 @@ public sealed class CandidateFunnelQueryServiceTests
             {
                 ProcessRunsRetention = TimeSpan.FromDays(180)
             }),
-            new FixedTimeProvider(Now));
+            new FakeTimeProvider(new DateTimeOffset(Now, TimeSpan.Zero)));
 
     // The fake summaries below are shaped exactly like their records serialize
     // (camelCase, locked by ProcessRunSummaryJsonTests) — the parsing under test reads
@@ -255,9 +256,4 @@ public sealed class CandidateFunnelQueryServiceTests
             "MainAnalysis",
             startedAtUtc,
             $$"""{"accountsProcessed":50,"statsUpserted":40,"statsRemoved":2,"demotedAccounts":{{demoted}}}""");
-
-    private sealed class FixedTimeProvider(DateTime utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(utcNow, TimeSpan.Zero);
-    }
 }

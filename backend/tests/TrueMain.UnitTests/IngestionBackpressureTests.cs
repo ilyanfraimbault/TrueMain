@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The brake in front of the match-fetch workers' claims (#1459): under a lowered threshold the
+/// The brake in front of the match-fetch workers' claims: under a lowered threshold the
 /// workers demonstrably stop claiming and resume once the resource recovers, with one ops event
 /// for each transition — verified here rather than assumed.
 /// </summary>
@@ -111,8 +111,8 @@ public sealed class IngestionBackpressureTests
     [Fact]
     public void WaitUntilClearAsync_WhenAResourceTheHostHasFailsToRead_ReportsAnErrorOnce()
     {
-        // A failed read is a safety brake silently off (#600, #680), not a host without the
-        // resource: it must reach the error logs (#2481, F27).
+        // A failed read is a safety brake silently off, not a host without the
+        // resource: it must reach the error logs.
         var logger = new FakeLogger<IngestionBackpressure>();
         var backpressure = Create(
             new ScriptedProbe(new HostResourceReading(null, 50, "/proc/meminfo: permission denied")),

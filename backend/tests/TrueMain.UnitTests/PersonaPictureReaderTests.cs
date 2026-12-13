@@ -10,7 +10,7 @@ using TrueMain.Services.Personas.Pictures;
 
 namespace TrueMain.UnitTests;
 
-/// <summary>How each platform's answer reads as a picture (#2446), and what a stored link names.</summary>
+/// <summary>How each platform's answer reads as a picture, and what a stored link names.</summary>
 public sealed class PersonaPictureReaderTests
 {
     private static readonly PersonaPictureOptions Credentials = new()

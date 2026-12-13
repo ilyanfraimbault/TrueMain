@@ -7,7 +7,7 @@ namespace TrueMain.UnitTests;
 /// <see cref="WorkerHeartbeatTests"/> uses it, which is the point: the heartbeat path used
 /// to come from a process-global environment variable read on every beat, so those workers
 /// wrote into whichever file the heartbeat test had configured and made its shutdown
-/// assertion fail from another collection running concurrently (#1348).
+/// assertion fail from another collection running concurrently.
 /// </summary>
 internal sealed class NoHeartbeatFile : IHeartbeatFile
 {

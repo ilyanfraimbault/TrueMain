@@ -10,7 +10,7 @@ using TrueMain.Services.Champions.NextItem;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The advice is a need, not an item (#2371): an off-advice purchase covers the situational
+/// The advice is a need, not an item: an off-advice purchase covers the situational
 /// need it meets, and the next suggestion does not ask for that need again.
 /// </summary>
 public sealed class NextItemNeedCoverageTests

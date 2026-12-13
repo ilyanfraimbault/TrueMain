@@ -7,7 +7,7 @@ using Ingestor.Riot;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The match-ids URL is the whole point of #1358: every id this call returns that we cannot
+/// The match-ids URL matters: every id this call returns that we cannot
 /// store is a <c>/matches/{id}</c> we pay for on this claim and on every later claim of the same
 /// account, for ever — nothing is written for a discarded match, so it reads as new every time.
 /// These tests pin the query string, not the deserialization (that is

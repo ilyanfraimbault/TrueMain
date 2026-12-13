@@ -6,7 +6,7 @@ using TrueMain.Services;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The negative cache in front of the expensive ops reads (#2132). What it has to get right:
+/// The negative cache in front of the expensive ops reads. What it has to get right:
 /// a failure is not re-run within its window, the marker actually lands in the size-limited
 /// shared cache (a sizeless entry is silently dropped there, which would look exactly like no
 /// backoff at all), and a cancelled call opens no window.

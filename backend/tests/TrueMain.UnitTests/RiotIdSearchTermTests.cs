@@ -4,7 +4,7 @@ using Core.Truemains;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The ops search boxes advertise "Riot ID" (#1340), but the queue and candidate
+/// The ops search boxes advertise "Riot ID", but the queue and candidate
 /// rows store the name and the tag in separate fields, so a term is only usable
 /// once it is split. What matters here is that a half-typed term never collapses
 /// to "match nothing": the operator is typing, and every intermediate state has

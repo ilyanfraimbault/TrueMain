@@ -6,9 +6,8 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// Pins <see cref="RiotOptions.EffectiveTotalRequestTimeout"/> — the single
 /// calculation both the resilience handler and the ingestor's Riot
-/// <c>HttpClient.Timeout</c> derive from, so the two can never drift apart the
-/// way they did before #855 (the client timeout was left at the 100s default
-/// while the handler quietly raised its own total).
+/// <c>HttpClient.Timeout</c> derive from, so the two can never drift apart (a client
+/// timeout left at the 100s default while the handler raises its own total).
 /// </summary>
 public sealed class RiotOptionsTests
 {

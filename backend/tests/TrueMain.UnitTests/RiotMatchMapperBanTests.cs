@@ -5,7 +5,7 @@ using Ingestor.Riot.Dto;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Covers the <c>teams[].bans[]</c> arm of the mapper (#920). Two shapes have to
+/// Covers the <c>teams[].bans[]</c> arm of the mapper. Two shapes have to
 /// be dropped before the rows reach EF: Riot's <c>-1</c> sentinel for a ban slot
 /// nobody used, and a duplicated <c>(teamId, pickTurn)</c>, which is the natural
 /// primary key of <c>match_bans</c> and would fail the whole ingestion batch's
@@ -75,8 +75,7 @@ public sealed class RiotMatchMapperBanTests
     [Fact]
     public void MapBans_ReturnsEmpty_WhenThePayloadCarriesNoTeams()
     {
-        // Every match ingested before #920 looked like this to the mapper, and any
-        // queue without a draft still does.
+        // Any queue without a draft looks like this to the mapper.
         var bans = RiotMatchMapper.MapBans(BuildMatchWithBans(), TestMatchId);
 
         bans.Should().BeEmpty();

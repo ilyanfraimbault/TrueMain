@@ -9,7 +9,7 @@ using TrueMain.Services.Champions.Synergies;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The orchestration of <c>POST /champions/draft</c> (#1707): which candidates get
+/// The orchestration of <c>POST /champions/draft</c>: which candidates get
 /// scored, what each reader is asked, how the readings reach the scorer and in what
 /// order the picks come back. The scoring arithmetic itself is pinned by
 /// <see cref="DraftScoringTests"/>; the readers are stubbed here.

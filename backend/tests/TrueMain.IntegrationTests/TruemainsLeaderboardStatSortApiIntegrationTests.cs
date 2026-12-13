@@ -8,25 +8,14 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The Games / KDA / WR orders of <c>GET /truemains</c> (#1737): each ranks the
+/// The Games / KDA / WR orders of <c>GET /truemains</c>: each ranks the
 /// whole eligible board on the figure the row prints, pages it through the API,
 /// sinks a row without that figure to the bottom and breaks ties on the ranked
 /// standing.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     // Ranked standing: Apex (Challenger) > Master > Diamond > Fresh.
     //
     //            games   KDA                    WR (snapshot)
@@ -47,8 +36,8 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
     {
         await SeedBoardAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var board = await client.GetFromJsonAsync<LeaderboardResponse>($"/truemains?sort={sort}", ApiJson.Options);
 
@@ -62,8 +51,8 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
     {
         await SeedBoardAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var firstPage = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?sort=kda&pageSize=2&page=1", ApiJson.Options);
         var secondPage = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?sort=kda&pageSize=2&page=2", ApiJson.Options);
@@ -84,8 +73,8 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
     {
         await SeedBoardAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Diamond is the only NA1 account: the region filter must narrow the
         // stat ranking (and its total) exactly as it narrows the default one.
@@ -104,7 +93,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
         var diamond = Account("diamond-puuid", "Diamond", "NA1");
         var fresh = Account("fresh-puuid", "Fresh", "EUW1");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.AddRange(apex, master, diamond, fresh);
         db.RankSnapshots.AddRange(
             Snapshot(apex, "CHALLENGER", "I", 900, now, wins: 50, losses: 50),
@@ -122,7 +111,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
             Scope(master, championId: 2, games: 15, kills: 12, deaths: 6, assists: 12, now, patch: "16.5"),
             Scope(master, championId: 2, games: 10, kills: 8, deaths: 4, assists: 8, now, patch: "16.4"),
             Scope(diamond, championId: 3, games: 40, kills: 40, deaths: 5, assists: 40, now),
-            // A non-main scope must not count, exactly as on the row (#1346).
+            // A non-main scope must not count, exactly as on the row.
             Scope(fresh, championId: 4, games: 99, kills: 99, deaths: 1, assists: 99, now, isMain: false));
         await db.SaveChangesAsync();
     }
@@ -212,12 +201,6 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
             LastGameStartTimeUtc = now,
             AggregatedAtUtc = now,
         };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

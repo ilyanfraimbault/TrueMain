@@ -17,11 +17,11 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The read surface of the next-item model (#1749): the terms the fold derived, combined at
+/// The read surface of the next-item model: the terms the fold derived, combined at
 /// read time with the situation the posted game sits in.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionNextItemApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 266;
     private const string Position = "TOP";
@@ -41,17 +41,6 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
     private static readonly int[] MagicEnemies = [1, 7, 8, 10, 13];
 
     private static readonly string[] Lanes = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionNextItemApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task NextItem_ServesTheBaseOrder_ForAGameItKnowsNothingAbout()
@@ -124,7 +113,7 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
     public async Task NextItem_CarriesEachCandidatesBuildPath_InTheOrderTheMainsBuyIt()
     {
         await SeedAsync();
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // The recipe lists the Warden's Mail first; the mains start on the Belt in 24 of 30 games.
             db.ChampionItemComponentOrders.AddRange(
@@ -167,7 +156,7 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task NextItem_PlacesTheGameOnWhatTheEnemiesHold_OnlyWhenTheyAreSent()
     {
-        // #1750: the live game reports every enemy's inventory, and the read places it on the
+        // The live game reports every enemy's inventory, and the read places it on the
         // in-game axes through the fold's own catalogue — completed items only.
         await SeedAsync();
 
@@ -206,8 +195,8 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task NextItem_RequiresALane()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync($"/champions/{Champion}/next-item", new { position = "MID LANE" });
 
@@ -217,12 +206,12 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task NextItem_ReadsCommunityDragonOncePerPatch_AcrossRequests()
     {
-        // #2212: the build paths read the item metadata outside the champion read cache, on
+        // The build paths read the item metadata outside the champion read cache, on
         // every next-item call — the desktop app asks one on each item change of the game.
         await SeedAsync();
         using var communityDragon = new CountingCommunityDragonHandler();
-        await using var factory = new CountingCommunityDragonFactory(_fixture, communityDragon);
-        using var client = CreateClient(factory);
+        await using var factory = new CountingCommunityDragonFactory(Postgres, communityDragon);
+        using var client = factory.CreateHttpsClient();
 
         foreach (var items in new[] { Array.Empty<int>(), new[] { Armor } })
         {
@@ -236,18 +225,12 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
 
     private async Task<ChampionNextItemResponse> PostAsync(object body)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
         var response = await client.PostAsJsonAsync($"/champions/{Champion}/next-item", body);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<ChampionNextItemResponse>(ApiJson.Options))!;
     }
-
-    private static HttpClient CreateClient(WebApplicationFactory<Program> factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     /// <summary>
     /// API factory with a deterministic item-metadata source, so the build paths never call
@@ -264,7 +247,7 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IItemMetadataProvider>();
-                services.AddSingleton<IItemMetadataProvider>(new RecipeMetadataProvider());
+                services.AddSingleton<IItemMetadataProvider>(new StaticItemMetadataProvider(KnownItems));
                 services.RemoveAll<IItemStatsProvider>();
                 services.AddSingleton<IItemStatsProvider>(new ArmourStatsProvider());
             });
@@ -310,21 +293,15 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
         }
     }
 
-    private sealed class RecipeMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Items = new Dictionary<int, ItemMetadata>
-        {
-            // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
-            [Armor] = new(Armor, 2700, true, false, false, false, true, false) { Components = [Warden, Belt] },
-            [Warden] = new(Warden, 1000, true, false, false, false, false, false),
-            [Belt] = new(Belt, 900, true, false, false, false, false, false),
-            [Ninja] = new(Ninja, 1200, true, false, true, false, true, true) { Components = [Boots] },
-            [Boots] = new(Boots, 300, true, false, true, true, false, false),
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Items));
-    }
+        // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
+        [Armor] = new(Armor, 2700, true, false, false, false, true, false) { Components = [Warden, Belt] },
+        [Warden] = new(Warden, 1000, true, false, false, false, false, false),
+        [Belt] = new(Belt, 900, true, false, false, false, false, false),
+        [Ninja] = new(Ninja, 1200, true, false, true, false, true, true) { Components = [Boots] },
+        [Boots] = new(Boots, 300, true, false, true, true, false, false),
+    };
 
     private sealed class ArmourStatsProvider : IItemStatsProvider
     {
@@ -353,7 +330,7 @@ public sealed class ChampionNextItemApiIntegrationTests : IAsyncLifetime
 
     private async Task SeedAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // Root: armour 60%, MR 40%; in magic-heavy games MR doubles. After armour: health.
         db.ChampionNextItemTerms.AddRange(

@@ -24,35 +24,19 @@ using TrueMain.Services.Personas.Merging;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Known players (#2016): the ops intake that links a person to the Riot accounts public sources
+/// Known players: the ops intake that links a person to the Riot accounts public sources
 /// list for them, the public <c>GET /players/{slug}</c>, and the persona tag the leaderboard row
 /// and the profile carry.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PersonasApiIntegrationTests : IAsyncLifetime
+public sealed class PersonasApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public PersonasApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Batch_LinksTrackedAccounts_SeedsUntrackedOnesOnIngestedPlatforms_AndThePageListsThemAll()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var main = Account("puuid-main", "Irelking", "EUW", "EUW1");
             db.RiotAccounts.Add(main);
@@ -77,7 +61,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
                     links = new[]
                     {
                         new { kind = "twitch", url = "https://www.twitch.tv/irelking/" },
-                        // The same channel in its legacy form, listed first: the handle still leads (#2177).
+                        // The same channel in its legacy form, listed first: the handle still leads.
                         new { kind = "youtube", url = "https://www.youtube.com/c/Irelking" },
                         new { kind = "youtube", url = "https://www.youtube.com/@Irelking" },
                         new { kind = "carrier-pigeon", url = "https://example.com" },
@@ -88,9 +72,9 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
                         new { gameName = "irelking", tagLine = "euw", platformId = "EUW1" },
                         new { gameName = "IrelSmurf", tagLine = "EUW", platformId = "EUW1" },
                         new { gameName = "IrelKr", tagLine = "KR1", platformId = "MARS1" },
-                        // A platform the pipeline does not ingest: stored, never seeded (#2134).
+                        // A platform the pipeline does not ingest: stored, never seeded.
                         new { gameName = "IrelBr", tagLine = "BR1", platformId = "BR1" },
-                        // A source-side JavaScript `undefined` serialised as a name (#2134).
+                        // A source-side JavaScript `undefined` serialised as a name.
                         new { gameName = "undefined", tagLine = "0303", platformId = "EUW1" },
                     },
                 },
@@ -103,7 +87,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
         result.Error.Should().BeNull();
         result.Accounts.Select(a => a.Status).Should().Equal("linked", "seeded", "invalid", "untracked", "invalid");
 
-        var seeded = await _mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection)
+        var seeded = await Mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection)
             .Find(FilterDefinition<SeedRequestDocument>.Empty)
             .ToListAsync();
         seeded.Should().ContainSingle(request => request.GameName == "IrelSmurf" && request.PlatformId == "EUW1");
@@ -128,7 +112,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
     public async Task Page_OrdersAccountsByTheirLastGame_FromLiveRowsOrTheMatchStamp()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // The better-ranked account is the dormant one: the page still opens on the account in use.
             var dormant = Account("puuid-dormant", "Dormant", "KR1", "KR");
@@ -179,7 +163,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
         var second = await Upsert(client, "second", "Second", ("SHARED", "euw"));
         second.Accounts.Single().Status.Should().Be("conflict", "the Riot ID already belongs to another persona");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Account("puuid-later", "Later", "EUW", "EUW1"));
             await db.SaveChangesAsync();
@@ -189,7 +173,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
         // unresolved accounts, which is how a seeded account ends up linked.
         await Upsert(client, "first", "First renamed");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var persona = await db.Personas.Include(p => p.Accounts).SingleAsync(p => p.Slug == "first");
             persona.DisplayName.Should().Be("First renamed");
@@ -208,7 +192,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
         await Upsert(client, "steady", "Steady", ("Steady", "EUW"));
         var created = await UpdatedAt("steady");
 
-        // The weekly scraper run resends the persona unchanged: the sitemap's lastmod must not move (#1538).
+        // The weekly scraper run resends the persona unchanged: the sitemap's lastmod must not move.
         await Upsert(client, "steady", "Steady", ("steady", "euw"));
         (await UpdatedAt("steady")).Should().Be(created);
 
@@ -218,7 +202,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
 
     private async Task<DateTime> UpdatedAt(string slug)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.Personas.AsNoTracking().Where(p => p.Slug == slug).Select(p => p.UpdatedAtUtc).SingleAsync();
     }
 
@@ -260,7 +244,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
     public async Task Batch_KeepsASkippedLinkOnOneLogLine()
     {
         using var logs = new CapturingLoggerProvider(typeof(PersonaUpsertService).FullName!);
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo, logs);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo, logs);
         using var client = CreateClient(factory, authed: true);
 
         var response = await client.PostAsJsonAsync("/ops/personas/batch", new
@@ -293,13 +277,13 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
         var seeds = Substitute.For<ISeedRequestService>();
         seeds.CreateAsync(Arg.Any<SeedRequestInput>(), Arg.Any<CancellationToken>()).Returns(async _ =>
         {
-            await using var rival = _fixture.CreateDbContext();
+            await using var rival = Postgres.CreateDbContext();
             rival.Personas.Add(new Persona { Slug = "contested", DisplayName = "Rival", Source = PersonaSource.Manual });
             await rival.SaveChangesAsync();
             return CommandOutcome.Ok(new SeedRequestCreateResult { Created = true });
         });
         var logger = new CapturingLogger<PersonaUpsertService>();
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var service = new PersonaUpsertService(
             db, seeds, new PersonaConflictRecorder(db, TimeProvider.System), Substitute.For<IPersonaAutoMergeService>(), logger, TimeProvider.System);
 
@@ -317,14 +301,14 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
         result.Error.Should().Be("conflicting concurrent write; retry.");
         logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning)
             .Which.Message.Should().Be("Persona contested was not written: a concurrent write conflicted.");
-        await using var check = _fixture.CreateDbContext();
+        await using var check = Postgres.CreateDbContext();
         (await check.Personas.SingleAsync()).DisplayName.Should().Be("Rival");
     }
 
     [Fact]
     public async Task LeaderboardRowAndProfile_CarryThePersonaOfALinkedAccount()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var linked = Account("puuid-linked", "Streamer", "EUW", "EUW1");
             var plain = Account("puuid-plain", "Nobody", "EUW", "EUW1");
@@ -365,7 +349,7 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Search_FindsAKnownPlayerByName_NotByATaggedQuery_AndTheDirectoryListsOnlyTrackedOnes()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var aileri = Account("puuid-aileri", "Aileri", "KR1", "KR");
             db.RiotAccounts.Add(aileri);
@@ -480,14 +464,11 @@ public sealed class PersonasApiIntegrationTests : IAsyncLifetime
             CalculatedAtUtc = DateTime.UtcNow,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory, bool authed)
     {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        var client = factory.CreateHttpsClient();
         if (authed)
         {
             client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);

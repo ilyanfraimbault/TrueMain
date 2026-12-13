@@ -6,7 +6,7 @@ using Row = TrueMain.Services.Ladder.ApexCutoffsQueryService.CutoffRow;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The read-time smoothing of estimated apex cutoffs (#2181): an estimated day takes the median
+/// The read-time smoothing of estimated apex cutoffs: an estimated day takes the median
 /// of itself and its neighbours, a measured day is served as read.
 /// </summary>
 public sealed class ApexCutoffSmoothingTests

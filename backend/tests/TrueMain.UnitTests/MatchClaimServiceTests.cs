@@ -53,7 +53,7 @@ public sealed class MatchClaimServiceTests
     [Fact]
     public async Task ReleaseOrphanedClaimsAsync_ReachesEveryClaimRegardlessOfItsRemainingLease()
     {
-        // The startup counterpart of the reaper above (#1513): at boot every claim on the
+        // The startup counterpart of the reaper above: at boot every claim on the
         // table was taken by the incarnation that just died, so the cutoff is "now" rather
         // than a lease ago — otherwise the accounts a redeploy interrupted stay unclaimable
         // for the rest of their lease, which is the reclaim hole around every deploy.
@@ -90,7 +90,7 @@ public sealed class MatchClaimServiceTests
     public async Task ReleaseClaims_NarrowedToPlatforms_NeverReachesAnotherWorkersPlatforms()
     {
         // A permanent fetch worker owns its routing value's platforms and nothing else
-        // (#1457): its reap and its release on shutdown run while the other workers hold
+        //: its reap and its release on shutdown run while the other workers hold
         // live claims, so both must reach the repositories narrowed — never unscoped.
         var nowUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
         IReadOnlyCollection<string> europe = ["EUW1", "EUN1"];
@@ -182,7 +182,7 @@ public sealed class MatchClaimServiceTests
         result.Should().ContainSingle().Which.Should().Be(new AccountKey("KR", "puuid-1"));
 
         // The single configured platform gets the whole batch: a neutral snapshot splits
-        // evenly, and an even split over one platform is the batch (#1150).
+        // evenly, and an even split over one platform is the batch.
         await riotAccounts.Received(1).ClaimAccountsForMatchIngestAtomicallyAsync(
             Arg.Is<IReadOnlyDictionary<string, int>>(quotas => quotas["KR"] == 10),
             10,
@@ -192,7 +192,7 @@ public sealed class MatchClaimServiceTests
             Arg.Any<CancellationToken>());
 
         // One set-based transition for the whole batch rather than one statement per
-        // claimed account (#858, #1229).
+        // claimed account.
         await mainCandidates.Received(1).SetStatusForAccountsAsync(
             Arg.Is<IReadOnlyCollection<AccountKey>>(batch => batch.Single() == new AccountKey("KR", "puuid-1")),
             MainCandidateStatus.Queued,
@@ -206,7 +206,7 @@ public sealed class MatchClaimServiceTests
     // mains that do not exist yet.
     [InlineData(0, 0.7)]
     // KR holds none of the champions EUW1 has at target, so its mean deficit is 1 and the
-    // batch tilts by the whole swing towards new candidates (#1361).
+    // batch tilts by the whole swing towards new candidates.
     [InlineData(20, 0.5)]
     public async Task ClaimAsync_AdaptsTheEstablishedMainShareToTheCoverageDeficit(
         int mainsOnOtherPlatform,
@@ -268,10 +268,10 @@ public sealed class MatchClaimServiceTests
     [Fact]
     public async Task ClaimAsync_GivesEachPlatformTheShareOfItsOwnDeficit()
     {
-        // #1533: EUW1 holds every champion at target (deficit 0), KR and NA1 hold none (deficit
-        // 1). One quota-weighted scalar claimed all three at the same share; per platform, the
-        // saturated one leans on depth and the thin ones on breadth, while the quota-weighted
-        // mean of the per-platform shares stays the scalar the batch used to get.
+        // EUW1 holds every champion at target (deficit 0), KR and NA1 hold none (deficit
+        // 1). Per platform, the saturated one leans on depth and the thin ones on breadth,
+        // while the quota-weighted mean of the per-platform shares stays the single
+        // quota-weighted scalar.
         var nowUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
         var lease = TimeSpan.FromMinutes(30);
         IReadOnlyDictionary<string, int>? quotas = null;

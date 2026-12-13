@@ -51,7 +51,7 @@ public sealed class WorkerResilienceTests
     [Fact]
     public async Task ExecuteAsync_CreatesAFreshScopePerProcess_WhenRunningFullSequence()
     {
-        // Issue #256 requires each process in the full sequence to resolve from
+        // Each process in the full sequence must resolve from
         // its own scope (its own DbContext / scoped services) rather than sharing
         // a single scope across the whole run — so the keyed lookup must happen on
         // the scope's provider, not on the root one.
@@ -91,7 +91,7 @@ public sealed class WorkerResilienceTests
 
         // One scope is created and disposed per process in the sequence, plus the two
         // startup steps that each run once before the main loop in a scope of their own:
-        // the orphaned-run reconciliation and the steps' boot recoveries (#1513, #2474).
+        // the orphaned-run reconciliation and the steps' boot recoveries.
         const int startupScopes = 2;
         countingScopeFactory.ScopesCreated.Should().Be(steps.Count + startupScopes);
         countingScopeFactory.ScopesDisposed.Should().Be(steps.Count + startupScopes);
@@ -180,7 +180,7 @@ public sealed class WorkerResilienceTests
         var act = async () => await worker.ExecuteTask!;
         await act.Should().ThrowAsync<OperationCanceledException>();
 
-        // The worker no longer forces StopApplication on shutdown; the host owns
+        // The worker does not force StopApplication on shutdown; the host owns
         // the lifecycle once cancellation has been requested.
         lifetime.DidNotReceive().StopApplication();
     }

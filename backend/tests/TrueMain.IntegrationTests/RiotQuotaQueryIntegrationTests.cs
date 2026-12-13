@@ -8,25 +8,14 @@ using Data.Pipeline;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The per-host quota read (#1458) and the process-run interval read behind the lane duty
+/// The per-host quota read and the process-run interval read behind the lane duty
 /// cycle, against a real Mongo: the two-stage per-minute group, the per-route consumers,
 /// the freshest headers per host and the run-end rule for still-running runs all execute
 /// server-side.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotQuotaQueryIntegrationTests : IAsyncLifetime
+public sealed class RiotQuotaQueryIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public RiotQuotaQueryIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetAsync_SplitsCallsPerRoute_WithActiveMinutesConsumersAndFreshestHeaders()
     {
@@ -38,7 +27,7 @@ public sealed class RiotQuotaQueryIntegrationTests : IAsyncLifetime
             Rollup(minute.AddMinutes(-5), "europe", "AccountRefresh", "account-v1.byPuuid", 200, 7, appCount: "1:1,10:120"),
             Rollup(minute, "asia", "MatchIngestion", "match-v5.match", 200, 90, appCount: "5:1,95:120"),
             Rollup(minute, "euw1", "Discovery", "summoner-v4.byPuuid", 503, 2),
-            // No route, no caller: a pre-#1035 rollup must still land under "unknown".
+            // No route, no caller: an older rollup must still land under "unknown".
             Rollup(minute, route: null, caller: null, "match-v5.match", 200, 1),
             // A legacy rollup (route = last seen in its minute): never counted per host.
             Rollup(minute.AddMinutes(-2), "asia", "MatchIngestion", "match-v5.match", 200, 1000, routeKeyed: false),
@@ -130,7 +119,7 @@ public sealed class RiotQuotaQueryIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
         var since = now.AddHours(-1);
-        var runs = _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        var runs = Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
         await runs.InsertManyAsync(
         [
             Run("MatchIngestion", "FetchLane", now.AddMinutes(-30), now.AddMinutes(-10), ProcessRunStatus.Success),
@@ -154,14 +143,14 @@ public sealed class RiotQuotaQueryIntegrationTests : IAsyncLifetime
 
     private async Task SeedAsync(params RiotApiCallRollupDocument[] documents)
     {
-        var collection = _mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
+        var collection = Mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
         await collection.InsertManyAsync(documents);
     }
 
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
             Enabled = true
         }));
