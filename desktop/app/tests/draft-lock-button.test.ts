@@ -151,14 +151,46 @@ describe('provideChampSelectActions', () => {
     await api.lock()
     expect(toasts).toEqual([expect.objectContaining({ title: 'Nothing was sent to the client', description: 'the client went away' })])
   })
+
+  it('names the ally whose pick intent the client will not let us ban', async () => {
+    ipc.invoke.mockReset()
+    ipc.invoke.mockImplementation(async (name: string) => {
+      if (name === 'champ_select_choices') return { writable: true, pickable: null, bannable: [238] }
+      throw new Error(`unexpected ${name}`)
+    })
+    vi.stubGlobal('useToast', () => ({ add: () => {} }))
+    vi.stubGlobal('insideTauri', () => true)
+    const banning: DraftState = {
+      ...draft(),
+      myTeam: [
+        { championId: null, position: 'MIDDLE', locked: false, isMe: true },
+        { championId: 55, position: 'JUNGLE', locked: false, isMe: false },
+      ],
+      myAction: { id: 2, kind: 'ban', championId: 0, inProgress: true, completed: false },
+      click: 'ban',
+      hoveredPick: null,
+      canLock: false,
+    }
+    let api!: ReturnType<typeof provideChampSelectActions>
+    mount(defineComponent({ setup: () => { api = provideChampSelectActions(ref(banning)); return () => h('div') } }))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(api.availability(55)).toEqual({ allowed: false, reason: 'Your Jungle\'s pick' })
+    expect(api.availability(103)).toEqual({ allowed: false, reason: 'Cannot be banned' })
+    expect(api.availability(238).allowed).toBe(true)
+  })
 })
 
 describe('DraftSuggestions — the selected card', () => {
   const champions = new Map([[103, { id: 103, name: 'Ahri' }], [238, { id: 238, name: 'Zed' }], [61, { id: 61, name: 'Orianna' }]])
 
-  async function strip(hovered: number | null, kind: ChampSelectKind | null = 'pick') {
+  async function strip(hovered: number | null, kind: ChampSelectKind | null = 'pick', search = '') {
     vi.stubGlobal('useChampionStatics', () => ({ nameOf: (id: number) => champions.get(id)?.name ?? '', champions: ref(champions) }))
-    vi.stubGlobal('useChampSelectActions', () => ({ writable: ref(true), kind: ref(kind), hovered: ref(hovered) }))
+    vi.stubGlobal('useChampSelectActions', () => ({
+      writable: ref(true),
+      kind: ref(kind),
+      hovered: ref(hovered),
+      availability: (id: number) => (id === 61 ? { allowed: false, reason: 'Your Jungle\'s pick' } : { allowed: true, reason: null }),
+    }))
     vi.stubGlobal('useDraftCardClick', () => ({ hovers: () => true, status: () => null, click: () => {} }))
     vi.stubGlobal('useTierList', () => ({ entryOf: () => null, status: ref('ready') }))
     vi.stubGlobal('useDamageProfiles', () => ({ profileOf: () => null }))
@@ -166,7 +198,7 @@ describe('DraftSuggestions — the selected card', () => {
     const { default: DraftSuggestions } = await import('../app/components/draft/DraftSuggestions.vue')
     return mount(DraftSuggestions, {
       props: {
-        mode: 'pick',
+        mode: kind === 'ban' ? 'ban' : 'pick',
         suggestions: [{ championId: 103, reasons: [], thin: false }, { championId: 238, reasons: [], thin: false }],
         hasPool: true,
         pending: false,
@@ -187,7 +219,7 @@ describe('DraftSuggestions — the selected card', () => {
           UButton: true,
           UIcon: true,
           USwitch: true,
-          UInput: true,
+          UInput: { props: ['modelValue'], emits: ['update:modelValue'], mounted() { if (search) this.$emit('update:modelValue', search) }, template: '<input />' },
         },
       },
     })
@@ -212,5 +244,12 @@ describe('DraftSuggestions — the selected card', () => {
   it('locks nothing out of our pick', async () => {
     const wrapper = await strip(238, 'ban')
     expect(wrapper.findAll('[data-lock]')).toHaveLength(0)
+  })
+
+  it('writes on a searched row why the client will not let us ban it', async () => {
+    const wrapper = await strip(null, 'ban', 'o')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('Orianna')
+    expect(wrapper.text()).toContain('Your Jungle\'s pick')
   })
 })

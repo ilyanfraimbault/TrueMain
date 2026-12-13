@@ -93,6 +93,8 @@ function create(draft: Ref<DraftState>) {
     return lane ? `your ${lane}` : 'an ally'
   }
 
+  const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
   const banned = computed(() => new Set([...draft.value.allyBans, ...draft.value.enemyBans]))
   const picked = computed(() => new Set([
     ...draft.value.myTeam.filter(slot => slot.locked && slot.championId !== null).map(slot => slot.championId!),
@@ -105,7 +107,12 @@ function create(draft: Ref<DraftState>) {
     if (banned.value.has(championId)) return blocked('Banned')
     if (picked.value.has(championId)) return blocked('Already picked')
     const listed = kind.value === 'pick' ? choices.value.pickable : choices.value.bannable
-    if (listed && !listed.includes(championId)) return blocked(kind.value === 'pick' ? 'Not owned or disabled' : 'Cannot be banned')
+    if (listed && !listed.includes(championId)) {
+      if (kind.value === 'pick') return blocked('Not owned or disabled')
+      // The client never lets a team ban what one of its own declared: name who, not a bare refusal.
+      const ally = allyHovering(championId)
+      return blocked(ally ? `${capitalize(allyName(ally))}'s pick` : 'Cannot be banned')
+    }
     if (kind.value === 'pick' && hovered.value === championId) return blocked('Hovered in the client')
     return { allowed: true, reason: null }
   }
