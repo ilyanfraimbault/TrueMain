@@ -6,7 +6,7 @@ import { ChampionFilters, ChampionFiltersSecondary, UApp } from '#components'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 /**
- * The champion page's filter row on a phone (#2725): the global page folds its
+ * The champion page's filter row on a phone: the global page folds its
  * population, patch and opponent into a "Filters" drawer whose trigger names a
  * pinned opponent; the player page, with only a patch beside its lanes, keeps
  * the row as it is.

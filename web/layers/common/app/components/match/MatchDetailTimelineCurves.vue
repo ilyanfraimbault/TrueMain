@@ -18,7 +18,7 @@ import {
 import { axisEvents } from '#common/utils/timeline-events'
 
 /**
- * The ten players' gold, XP or creep score over the game (#2102), above the
+ * The ten players' gold, XP or creep score over the game, above the
  * win probability in the desktop app's Timeline view: one curve a player — the
  * viewer's own on top in the primary colour, the others thinner in their side's
  * colour —, the team lead as a band under them, the kills and objectives as

@@ -45,14 +45,14 @@ const blueTeam = computed(() => participants.value.filter(p => p.teamId === 100)
 const redTeam = computed(() => participants.value.filter(p => p.teamId === 200))
 const blueWin = computed(() => blueTeam.value[0]?.win ?? false)
 
-// ─── Timeline tab: the win-probability curve (#1911) and the curves (#2102) ──
+// ─── Timeline tab: the win-probability curve and the curves ──
 // Desktop only: built from the client's timeline the app attaches (the API sends
-// no curve, #2009); a short game gets no tab rather than an empty chart. Read
+// no curve); a short game gets no tab rather than an empty chart. Read
 // for the row owner's side.
 const winProbability = computed(() => (detail.value ? resolveWinProbability(detail.value) : null))
 const owner = computed(() => (props.selfChampionId ? participants.value.find(p => p.championId === props.selfChampionId) ?? null : null))
 const ownerTeamId = computed(() => owner.value?.teamId ?? 100)
-// Above it, the ten players' gold / XP / CS curves (#2102), from the same
+// Above it, the ten players' gold / XP / CS curves, from the same
 // timeline: only when it carries them, so a game without one shows neither.
 const curvesTimeline = computed(() => {
   const timeline = detail.value?.winProbabilityTimeline
@@ -70,9 +70,6 @@ const tabItems = computed(() => [
 <template>
   <!-- Fully opaque body so the expanded panel reads as one card with the row
        header instead of showing page through the tabs and the gaps between
-       cards. This used to be `bg-default/90` plus a heavy backdrop-blur to hide
-       the animated eclipse behind it; the backdrop no longer renders outside
-       the home hero, so the fill can simply be solid.
        `bg-muted` rather than `bg-default`: the body is the *recessed* step of
        the ladder, a well the `surface` panels inside it sit up out of. Painting
        it at the page colour would punch a hole through the row instead. -->

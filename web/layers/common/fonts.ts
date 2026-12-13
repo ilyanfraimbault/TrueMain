@@ -1,20 +1,20 @@
 // The two families the design system sets (`--font-sans` / `--font-mono` in
-// theme.css), served from the files in `public/fonts/` beside this file (#1106).
+// theme.css), served from the files in `public/fonts/` beside this file.
 //
-// They used to come from @nuxt/fonts' Google provider, which downloads them at
-// build time from the hashed `fonts.gstatic.com` URLs Google's CSS API hands
-// out — URLs that rotate, so a cold build (the Docker image, every desktop
-// release) could fail on a 404 with no code change to blame. The files are now
-// in the repo and this provider hands @nuxt/fonts their `@font-face` data, so
+// Vendored rather than taken from @nuxt/fonts' Google provider, which
+// downloads them at build time from the hashed `fonts.gstatic.com` URLs
+// Google's CSS API hands out — URLs that rotate, so a cold build (the Docker
+// image, every desktop release) could fail on a 404 with no code change to
+// blame. This provider hands @nuxt/fonts the files' `@font-face` data, so
 // the module keeps doing what it is good at — the size-adjusted fallback faces
 // that stop the layout shifting when the font swaps in, and the `--font-*`
 // injection — without ever reaching the network.
 //
 // Each file is Google's variable cut of one subset, so one file per subset
-// covers every weight (100–900): 12 files, ~280 kB, every subset Google serves
-// for these families — non-latin Riot IDs (Cyrillic, Greek, Vietnamese) keep
-// the face they had. Korean and CJK names were never in either family; they
-// fall back to the system font as before. Both families are licensed under the
+// covers every weight (100–900): 12 files, every subset Google serves
+// for these families — non-latin Riot IDs (Cyrillic, Greek, Vietnamese) get
+// the face too. Korean and CJK names are in neither family; they
+// fall back to the system font. Both families are licensed under the
 // SIL Open Font License 1.1, which allows bundling; the licence texts ship next
 // to the files.
 //

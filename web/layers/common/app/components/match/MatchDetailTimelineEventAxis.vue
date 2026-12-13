@@ -7,7 +7,7 @@ import { formatGameClock } from '#common/utils/win-probability-swing'
 /**
  * Under the gold / XP / CS curves and their lead band: the game's kills and
  * objectives as dots on a time axis, drawn after the desktop recap's timeline
- * (#2171) — blue above the line for the viewer's side, red below it for the
+ * — blue above the line for the viewer's side, red below it for the
  * enemy's. Dots closer than a dot's width at the rendered size share one, and
  * the pointer anywhere along a side's row (or the keyboard's focus on a dot)
  * opens the tooltip listing what that dot holds. Then the minute labels.

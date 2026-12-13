@@ -161,7 +161,7 @@ function buildPlayers(): MockPlayer[] {
       },
     })
   }
-  // Known players (#2016): Sheiden plays a smurf further down the ladder, and a
+  // Known players: Sheiden plays a smurf further down the ladder, and a
   // second person owns one account — enough to see a persona name on the
   // leaderboard and a page that lists several accounts.
   for (const [index, persona] of MOCK_PERSONA_ACCOUNTS) players[index]!.row.persona = persona
@@ -183,7 +183,7 @@ const MOCK_PERSONA_ACCOUNTS: ReadonlyArray<readonly [number, PersonaTagReadModel
 ]
 
 // Known players whose name contains the term, with their best account's face
-// and rank — the mock's take on the backend's PersonaSearch (#2018).
+// and rank — the mock's take on the backend's PersonaSearch.
 function mockPersonaSearch(needle: string): SearchPlayerReadModel[] {
   return Object.values(MOCK_PERSONAS)
     .filter(persona => persona.displayName.toLowerCase().includes(needle) || persona.slug.includes(needle))
@@ -200,7 +200,7 @@ function mockPersonaSearch(needle: string): SearchPlayerReadModel[] {
     })
 }
 
-// A known player an operator merged into another (#2253): the API answers the kept
+// A known player an operator merged into another: the API answers the kept
 // one, whose slug sends the page there.
 const MOCK_MERGED_PERSONAS: Readonly<Record<string, string>> = { 'sheiden-tv': 'sheiden' }
 
@@ -360,7 +360,7 @@ export function mockProfile(player: MockPlayer): ProfileReadModel {
       primaryPosition: seedsById.get(c.championId)?.position ?? '',
       isOtp: c.isOtp,
       // An account with three mains or more keeps its last one aged out of
-      // retention, so the retired-sample state (#1216) is reachable (Noxsmith-1441).
+      // retention, so the retired-sample state is reachable (Noxsmith-1441).
       isSampleRetired: all.length >= 3 && index === all.length - 1,
       measuredAtUtc: new Date(Date.now() - (all.length >= 3 && index === all.length - 1 ? 40 * DAY_MS : 0)).toISOString(),
     })),
@@ -377,7 +377,7 @@ export function mockProfile(player: MockPlayer): ProfileReadModel {
 }
 
 /**
- * The ranked card's Grandmaster / Challenger lines (#2174): the same flat 500 / 900 LP
+ * The ranked card's Grandmaster / Challenger lines: the same flat 500 / 900 LP
  * the mock histories are labelled with (`apexTierForLp`), one entry per day of the window,
  * so a mock apex curve changes colour where it crosses them.
  */
@@ -423,7 +423,7 @@ export function mockRankHistory(player: MockPlayer): RankHistoryReadModel {
 }
 
 /**
- * Activity grid (#927, reshaped in #1473, month window in #1483). One unit — the
+ * Activity grid. One unit — the
  * UTC day — over four windows, the same shape the endpoint serves: the month is
  * the last thirty days, the patch window opens on the patch's first day (measured
  * server-side over everyone's matches, so it starts before this player's own

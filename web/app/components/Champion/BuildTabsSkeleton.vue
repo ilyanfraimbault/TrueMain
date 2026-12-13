@@ -10,12 +10,10 @@ import {
 // The loading state of the build section — `ChampionBuildTabs` itself, in
 // `pending` mode, over a placeholder aggregate.
 //
-// It used to be a hand-drawn stack of grey blocks mirroring the real card's
-// measured heights. That reserved the space but it did not look like the page:
-// the panels' own loading state (real layout, every DDragon icon still pulsing
-// in its slot) is a second, completely different picture, so a cold load
-// visibly rebuilt itself once the API answered. Rendering the real components
-// with unresolvable ids collapses the two into one continuous state — the only
+// Rendering the real components with unresolvable ids, rather than a stack of
+// grey blocks: the panels' own loading state (real layout, every DDragon icon
+// still pulsing in its slot) is then the same picture as the skeleton, so a
+// cold load does not visibly rebuild itself once the API answers — the only
 // thing that changes when the data lands is that the icons and numbers fill in.
 //
 // It also cannot drift: move a section and the skeleton moves with it.

@@ -52,7 +52,7 @@ type SearchStatus = 'idle' | 'pending' | 'success' | 'error'
 export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { limit?: number } = {}) {
   const apiFetch = useApiFetch()
   const results = ref<SearchResultReadModel[]>([])
-  // Known players the same term names (#2018), answered by the same request.
+  // Known players the same term names, answered by the same request.
   const players = ref<SearchPlayerReadModel[]>([])
   const status = ref<SearchStatus>('idle')
   const error = ref<unknown>(null)

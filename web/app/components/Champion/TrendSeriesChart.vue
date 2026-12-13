@@ -25,7 +25,7 @@ const xFormatter = (tick: number): string => props.rows[tick]?.patch ?? ''
 
 // Without explicit ticks the axis scale places ticks at fractional positions
 // (0, 0.5, 1, ...), and the formatter — which indexes the row array — returns an
-// empty string for every one of them but the first: the axis ended up labelled
+// empty string for every one of them but the first: the axis would be labelled
 // with a single patch. Pin the ticks to data points instead, at most five so a
 // narrow column stays readable, always keeping the first and the last patch so
 // the range the chart covers is obvious.

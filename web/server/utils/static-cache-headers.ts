@@ -1,11 +1,10 @@
 /**
- * Browser caching for the static game data under `/api/static/*` (#1584).
+ * Browser caching for the static game data under `/api/static/*`.
  *
  * Those handlers cache their upstream (Data Dragon, CommunityDragon) for an hour
- * on the server, but answered with no `Cache-Control`, so the browser fetched them
- * again on every reload — about 700 KB on a champion page — and the page's icons
- * waited for them. The client-side cache (`layers/common/app/utils/static-cache.ts`) only lives
- * as long as the page.
+ * on the server; without a `Cache-Control` the browser would fetch them again on
+ * every reload while the page's icons wait. The client-side cache
+ * (`layers/common/app/utils/static-cache.ts`) only lives as long as the page.
  *
  * Same hour as the server, so a patch release reaches a visitor no later than it
  * reaches the server cache; `stale-while-revalidate` lets a reload past the hour

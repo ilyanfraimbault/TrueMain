@@ -22,7 +22,7 @@ export interface RefetchFallbackOptions {
   scope?: MaybeRefOrGetter<string>
   /**
    * Called once per failed refetch that left the previous payload on screen —
-   * the caller's action toast (#1668). Never called for a failure with nothing
+   * the caller's action toast. Never called for a failure with nothing
    * to fall back on: that one is the inline alert's, and only the alert's.
    */
   onStaleFailure?: (error: unknown) => void
@@ -38,10 +38,10 @@ export interface RefetchFallback<T> {
 }
 
 /**
- * Keeps the last successful payload on screen when a refetch fails (#1668).
+ * Keeps the last successful payload on screen when a refetch fails.
  *
  * Nuxt's `useAsyncData` resets `data` to its `default()` when a request throws,
- * so a filter or pager click whose request failed used to empty the table the
+ * so a filter or pager click whose request failed would empty the table the
  * reader was already looking at. This remembers the last payload a request
  * *succeeded* with and draws it in place of the reset one, and splits the
  * failure in two: an `error` when there was nothing to keep (the first load —

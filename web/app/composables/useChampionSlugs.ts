@@ -11,7 +11,7 @@ import {
 export const CHAMPION_SLUGS_STATE_KEY = 'champion-slugs'
 
 /**
- * Champion URL slugs (#1124), from the app-wide state `plugins/champion-slugs.ts`
+ * Champion URL slugs, from the app-wide state `plugins/champion-slugs.ts`
  * fills before the first render.
  *
  * Reading is synchronous everywhere — server render, hydration and every later

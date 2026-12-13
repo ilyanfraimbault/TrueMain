@@ -2,7 +2,7 @@
 import { MAIN_CONTENT_ID, focusMainContent } from '~/utils/route-focus'
 
 /**
- * "Skip to content" (#1616, WCAG 2.4.1): the first tab stop of every page, so
+ * "Skip to content" (WCAG 2.4.1): the first tab stop of every page, so
  * a keyboard reader does not tab through the whole header on every route.
  *
  * Off-screen until focused, then it drops in at the top-left corner, above the

@@ -9,9 +9,9 @@ withDefaults(defineProps<{
   /** Optional pickrate (0..1) — only set by BuildTree call sites; renders next to the item name. */
   pickRate?: number
   /**
-   * The situational verdict for this item (#1451). Set by the build-tree and variation
+   * The situational verdict for this item. Set by the build-tree and variation
    * call sites, which know which slot they are asking about; absent everywhere else, and
-   * the card then renders exactly as it did before.
+   * the card then renders without it.
    */
   context?: ItemContextCard
 }>(), {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isUnsafeProxyPath } from '~~/layers/nitro/server/utils/proxy-path'
 
-// The guard both proxies share (`layers/nitro`, #1625): the site's public `/api`,
+// The guard both proxies share (`layers/nitro`): the site's public `/api`,
 // reachable without any session at all, and the admin's `/api/ops`. Ordinary paths
 // of both are listed below.
 
@@ -38,7 +38,7 @@ describe('isUnsafeProxyPath', () => {
     '/champions%5C..%5Cetc',
   ])('rejects %s, which only escapes once decoded', (path) => {
     // The bug this suite was written for: the guard tested the raw string, so
-    // every one of these sailed through all three patterns untouched (#1225).
+    // every one of these sailed through all three patterns untouched.
     expect(isUnsafeProxyPath(path)).toBe(true)
   })
 

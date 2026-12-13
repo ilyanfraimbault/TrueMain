@@ -3,7 +3,7 @@ export default defineAppConfig({
     colors: {
       // Custom palettes defined in assets/css/theme.css @theme. `rosegold` is
       // the brand accent — brand, interaction *and* the good end of a
-      // measurement since #1096 (`--color-data-good` is `rosegold-400`), but
+      // measurement (`--color-data-good` is `rosegold-400`), but
       // never a generic surface tint; `ink` is the near-neutral, faintly cool
       // charcoal every surface is built from. The two are deliberately
       // unrelated in hue — that separation is what lets a scarce warm accent
@@ -50,10 +50,9 @@ export default defineAppConfig({
         },
       },
     },
-    // Every "there is nothing here" state on the site (#1669). Themed rather
-    // than styled per call site for the same reason `card` is: there were a
-    // dozen hand-rolled variants of this card, in three paddings and four title
-    // styles, and the next one would have been a thirteenth.
+    // Every "there is nothing here" state on the site. Themed rather
+    // than styled per call site for the same reason `card` is: one padding
+    // and one title style for every empty state.
     //
     // `soft` is the default and carries the app-wide `surface` material — and,
     // exactly like `card` above, its stock `bg-elevated/50` has to be restated
@@ -76,7 +75,7 @@ export default defineAppConfig({
         // Nuxt UI's `size` scales the type and the avatar but not the box, so a
         // "small" empty state still sat in the full `p-4 sm:p-6 lg:p-8` block.
         // These two carry the padding that makes one usable inside a card body
-        // or a compact list, which is where most of them live (#1681) — without
+        // or a compact list, which is where most of them live — without
         // it, converting a `py-3` line grew it threefold.
         size: {
           sm: { root: 'p-3 sm:p-4 lg:p-5' },
@@ -87,9 +86,9 @@ export default defineAppConfig({
         variant: 'soft',
       },
     },
-    // Nuxt UI paints a skeleton `bg-elevated` — which, since #1060, is the exact
-    // fill of every `surface` card. A skeleton inside a card was therefore
-    // invisible: same colour, no edge, nothing to see while a page loaded.
+    // Nuxt UI paints a skeleton `bg-elevated` — the exact fill of every
+    // `surface` card. A skeleton inside a card would therefore be invisible:
+    // same colour, no edge, nothing to see while a page loads.
     //
     // `ink-700` rather than the next ladder step (`bg-accented`, #24242a)
     // because `animate-pulse` is `50% { opacity: .5 }` — half of every cycle the
@@ -103,15 +102,13 @@ export default defineAppConfig({
     // `subtle` ships a translucent `bg-{color}/10` fill + a matching
     // `ring ring-inset ring-{color}/25`, which is the right shape for a badge:
     // it tints without becoming a surface of its own, and keeps the per-color
-    // (pick vs. win) distinction those variants carry. The global
-    // `backdrop-blur-sm` that used to sit on top is gone with the rest of the
-    // glass — there is nothing behind a badge left to blur.
+    // (pick vs. win) distinction those variants carry.
     badge: {
       defaultVariants: {
         variant: 'subtle',
       },
     },
-    // The list tables (#1734 — `/truemains`, `/champions`). The table is a
+    // The list tables (`/truemains`, `/champions`). The table is a
     // `surface` card; header cells are the site's `stat-label` micro-labels and
     // rows sit at 48px. Cells tighten under `@xl` (the table is a container):
     // on a phone every pixel the padding keeps goes to the name column.
@@ -120,8 +117,8 @@ export default defineAppConfig({
     // `stat-label`: a `@utility` loses the cascade to the stock `th` classes
     // (`text-sm font-semibold text-highlighted`), while tailwind-merge drops
     // those in favour of these. The clickable-row hover lives with the row
-    // click in `utils/table-rows.ts` (`CLICKABLE_ROW_CLASS`, #2729): the tables
-    // no longer pass `@select`, so the stock `data-selectable` rules never apply.
+    // click in `utils/table-rows.ts` (`CLICKABLE_ROW_CLASS`): the tables
+    // do not pass `@select`, so the stock `data-selectable` rules never apply.
     table: {
       slots: {
         root: 'surface rounded-xl',
@@ -131,7 +128,7 @@ export default defineAppConfig({
         separator: 'bg-(--ui-border)',
       },
     },
-    // Long-form text (#1624) — `/about`, `/privacy`, `/terms`. Nuxt UI's prose
+    // Long-form text — `/about`, `/privacy`, `/terms`. Nuxt UI's prose
     // defaults are tuned for documentation pages (a `text-2xl` bold h2, 20px
     // paragraph gaps, `text-base` body); this app's prose sits inside a
     // `surface` card and follows the site's own scale instead: `text-sm`
@@ -145,8 +142,8 @@ export default defineAppConfig({
     // not first in its parent brings the same 32px on its own.
     //
     // `text-wrap` restores normal wrapping over the default `text-pretty`, and
-    // links keep the body weight (the default is `font-medium`): both keep the
-    // pages exactly as they were set before the migration. `strong` is the
+    // links keep the body weight (the default is `font-medium`), so long-form
+    // text reads like the rest of the site. `strong` is the
     // site's emphasis — one weight step and the default text colour, not bold.
     prose: {
       h2: {

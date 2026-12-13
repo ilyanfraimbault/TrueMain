@@ -16,7 +16,7 @@ import {
 } from '#shared/utils/champion-build-summary'
 
 /**
- * The server-rendered build summary (#1123) is the only build content in the
+ * The server-rendered build summary is the only build content in the
  * champion page's HTML, and it is *prose* — which makes its failure mode
  * different from the rest of the page. A broken icon is visibly broken; a
  * sentence is never visibly broken. It can name an item the build doesn't
@@ -239,7 +239,7 @@ describe('championBuildSentences', () => {
 
   it('names the pinned lane opponent the slice was computed against', () => {
     // Without this the paragraph describes the champion's global build in prose
-    // directly under panels re-sliced to the matchup (#923) — the exact
+    // directly under panels re-sliced to the matchup — the exact
     // "summary contradicts the page" failure the block exists to avoid.
     const sentences = championBuildSentences(resolve({ totalGames: 41, totalWins: 20 }, 'Zed'))
     expect(sentences[0]).toBe(

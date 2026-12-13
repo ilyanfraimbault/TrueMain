@@ -4,7 +4,7 @@ import { rovingIndex } from '#common/utils/roving-index'
 import { ANY_POSITION, positionFromRadio, rolePickerRadioItems } from '#common/utils/role-picker'
 import { POSITION_OPTIONS } from '#shared/utils/positions'
 
-// The keyboard and screen-reader helpers of #2752.
+// The keyboard and screen-reader helpers.
 describe('championListStatus', () => {
   it('says nothing until the count is known', () => {
     expect(championListStatus({ total: null })).toBe('')

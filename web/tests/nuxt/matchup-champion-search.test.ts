@@ -6,7 +6,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 /**
  * The matchup board's champion search must never make `Clear` the row Enter
- * picks while a name is typed (#2722): with a filled slot, typing "Yasuo" and
+ * picks while a name is typed: with a filled slot, typing "Yasuo" and
  * pressing Enter replaces the pick. On an empty term `Clear` stays reachable,
  * one ArrowUp away from the first champion.
  */

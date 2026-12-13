@@ -15,7 +15,7 @@ import {
 // (`ItemContextAxis`, minus the synthetic `Overall` the API never serialises). Kept as a
 // hand-maintained mirror on purpose: it is what makes the test below fail when an axis is
 // added to the fold without copy for it, instead of that axis silently rendering nothing.
-// The in-game axes of what the enemies built (#1750, `[InGame(OverlayOnly = true)]`) are not
+// The in-game axes of what the enemies built (`[InGame(OverlayOnly = true)]`) are not
 // here on purpose: the API never sends them to the site, and the desktop app words them itself.
 const BACKEND_AXES: ItemContextAxis[] = [
   'EnemyMagicDamage',
@@ -168,7 +168,7 @@ describe('indexItemContext', () => {
 })
 
 /**
- * Borrowing a verdict from another branch (#1518). The verdicts are folded over the all-ranks
+ * Borrowing a verdict from another branch. The verdicts are folded over the all-ranks
  * cohort while the tree is drawn for one rank band, so the two disagree about what follows
  * what; a card keyed on the edge alone then vanishes on exactly the step a reader is hovering.
  */

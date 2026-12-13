@@ -4,8 +4,8 @@ import { findDesktopRelease, toDesktopChannel, toDesktopRelease } from '~~/serve
 
 const asset = (name: string) => ({ name, browser_download_url: `https://github.com/dl/${name}` })
 
-// Before #1799 a version carried both flavours; since, a bump publishes the production flavour (`desktop-vX.Y.Z`) and
-// every app change the preprod one (`desktop-vX.Y.Z-beta.N`).
+// A legacy release carries both flavours, as this fixture does; a bump publishes the production flavour
+// (`desktop-vX.Y.Z`) and every app change the preprod one (`desktop-vX.Y.Z-beta.N`).
 const build = (version: string) => ['truemain.dmg', 'truemain.exe', 'latest.json', `truemain-${version}.dmg`, `truemain-${version}.exe`, 'latest-beta.json']
 const production = ['truemain.dmg', 'truemain.exe', 'latest.json']
 const beta = (version: string) => [`truemain-${version}.dmg`, `truemain-${version}.exe`, 'latest-beta.json']

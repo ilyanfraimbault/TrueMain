@@ -10,7 +10,7 @@ import {
 import { toChampionSlug } from '#shared/utils/ddragon'
 
 /**
- * Champion URL slugs (#1124). Three places have to agree on a champion's URL —
+ * Champion URL slugs. Three places have to agree on a champion's URL —
  * the router, every link builder, and the sitemap — and none of them fails
  * loudly when they don't: a mismatch is a page that renders fine under a URL
  * the sitemap never advertises, or an internal link that 301s on every click.
@@ -60,7 +60,7 @@ describe('resolveChampionParam', () => {
   })
 
   it('resolves the legacy numeric id and points at the slug', () => {
-    // Every link minted before #1124 and every external backlink is this shape.
+    // Every legacy link and every external backlink is this shape.
     const resolved = resolveChampionParam('103', SLUGS, ID_BY_SLUG)
     expect(resolved.championId).toBe(103)
     expect(resolved.canonicalSegment).toBe('ahri')

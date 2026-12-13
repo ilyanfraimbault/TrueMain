@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The champion banner's tier is the directory's own row for the slice (#1734), so the
+// The champion banner's tier is the directory's own row for the slice, so the
 // letter matches the tier list and the champion list under the same filters. These
 // pin the query that makes it the same row, and that a missing lane or a failed read
 // leaves the banner without a tier instead of raising.

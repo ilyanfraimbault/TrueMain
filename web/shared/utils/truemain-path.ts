@@ -1,7 +1,7 @@
 import { parseRiotIdSlug } from './riot-id'
 
 /**
- * The one way to spell a truemain's URL (#1734). A Riot ID becomes the slug
+ * The one way to spell a truemain's URL. A Riot ID becomes the slug
  * `{gameName}-{tagLine}` (or the bare name when untagged — `-` is an
  * unambiguous separator because tag lines never contain one), and the slug is
  * URL-encoded into `/truemains/{slug}`. Every profile link, the favorites store
@@ -19,7 +19,7 @@ export function truemainProfilePath(nameTag: string): string {
 }
 
 /**
- * The one way to write a Riot ID as text (#2027): `gameName#tagLine`, the
+ * The one way to write a Riot ID as text: `gameName#tagLine`, the
  * spelling the client shows and a player types, or the bare name for an
  * account ingested before tag lines were stored. Page titles, breadcrumbs,
  * accessible names and tooltips all go through it; `Account` draws the same
@@ -33,8 +33,8 @@ export function riotIdLabel(gameName: string, tagLine: string | null | undefined
  * The label a truemain page shows before its profile fetch lands:
  * {@link riotIdLabel} derived from the slug alone, or the raw slug when it does
  * not parse. Computed from the route only, so the server render and the
- * client's first render agree (the hydration trap of #862) and the SSR
- * `<title>` reads `Name#TAG` rather than `Name-TAG` (#948).
+ * client's first render agree and the SSR `<title>` reads `Name#TAG` rather
+ * than `Name-TAG`.
  */
 export function truemainSlugLabel(nameTag: string): string {
   const parsed = parseRiotIdSlug(nameTag)

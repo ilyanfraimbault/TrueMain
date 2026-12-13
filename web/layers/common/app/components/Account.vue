@@ -5,11 +5,11 @@ import { platformIdToRegion, regionOf } from '#shared/utils/region'
 import { riotIdLabel, truemainNameTag, truemainProfilePath } from '#shared/utils/truemain-path'
 
 /**
- * A truemain as the site shows one (#1734): profile icon, name, #tag and region
+ * A truemain as the site shows one: profile icon, name, #tag and region
  * flag — the leaderboard table, the champion-page sidebar row, the homepage
  * panel, the favorites cards, the profile banner, the builder's games drawer,
  * the app's build mains and its sidebar player card all draw the player through
- * this, at the size their surface wants (#2027). The
+ * this, at the size their surface wants. The
  * search palette is the one exception: it re-fills the same row DOM on every
  * keystroke and keeps `SkeletonImage`, which blanks between two pictures.
  *
@@ -21,7 +21,7 @@ import { riotIdLabel, truemainNameTag, truemainProfilePath } from '#shared/utils
  *
  * The icon is a plain <img> through `useCanonicalIcon` (`as: { img: 'img' }`):
  * UAvatar would otherwise render NuxtImg with a srcset, a second cache entry
- * for an asset the rest of the site already fetches (#1000). It is keyed on its
+ * for an asset the rest of the site already fetches. It is keyed on its
  * URL, so a re-used row never shows the previous player's picture while the
  * next one decodes, and it requests nothing for an id the account never had
  * (`profileIconId` 0 or missing) — the user glyph stands in, as it does for a

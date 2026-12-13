@@ -3,7 +3,7 @@ import type { StaticItemData } from '#shared/types/static-data'
 import { SAMPLE_PACE, SAMPLE_PACE_REFERENCE, sampleWinProbability } from '~/utils/desktop-landing-sample'
 
 /**
- * One of the in-game overlay's panels, redrawn for `/download` (#2072) the
+ * One of the in-game overlay's panels, redrawn for `/download` the
  * way the app draws it over its sample game (`desktop/app/app/components/overlay/*`):
  * same widths, type and colours, the sample's values. An illustration, so the
  * page labels it as a sample and hides it from assistive tech; the section's

@@ -5,7 +5,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 /**
  * The champion search every slot of the matchup board opens: a champion-only
  * command palette (the same search interaction as `AppSearch`, minus the
- * truemain and browse groups). Search beats a dropdown for ~170 entries: the
+ * truemain and browse groups). Search beats a dropdown for the whole roster: the
  * palette opens focused, with fuzzy matching, so a champion is two keystrokes
  * away instead of a scroll.
  *
@@ -28,7 +28,7 @@ const term = ref('')
 type SlotItem = CommandPaletteItem & { iconUrl?: string | null }
 
 // Sorted and mapped once rather than on every keystroke: the palette re-reads
-// `groups` as the query narrows, and re-sorting ~170 names through
+// `groups` as the query narrows, and re-sorting the roster through
 // localeCompare each time would be needless work.
 const championItems = computed<SlotItem[]>(() =>
   [...props.champions]
@@ -42,7 +42,7 @@ const championItems = computed<SlotItem[]>(() =>
 )
 
 // Champions come first so the highlighted row, the one Enter picks, is always a
-// champion: a typed name replaces the pick instead of clearing it (#2722). The
+// champion: a typed name replaces the pick instead of clearing it. The
 // `Clear` row only shows on an empty term, after the roster; `loop` on the
 // palette puts it one ArrowUp away from the first row.
 const groups = computed<CommandPaletteGroup<SlotItem>[]>(() => {
@@ -78,7 +78,7 @@ watch(open, (isOpen) => {
     :ui="{ content: 'sm:max-w-lg' }"
   >
     <template #content>
-      <!-- Lazy on purpose, same reason as AppSearch (#832): a static
+      <!-- Lazy on purpose, same reason as AppSearch: a static
            reference would pull the palette chunk and Fuse into the page's
            initial JS, and most visits never open it. -->
       <LazyUCommandPalette

@@ -33,7 +33,7 @@ const props = withDefaults(
     disabled?: boolean
     /**
      * What the picker chooses, for its accessible name: `Opponent` reads
-     * "Opponent: Ahri" (#2752). The trigger otherwise announces only its value
+     * "Opponent: Ahri". The trigger otherwise announces only its value
      * or placeholder, and a visible "vs" beside it is not associated.
      */
     label?: string
