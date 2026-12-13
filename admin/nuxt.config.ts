@@ -6,7 +6,7 @@ import { VENDORED_FONT_FAMILIES, vendoredFontProvider } from '../web/layers/comm
 // once IPX has processed a URL the resulting bytes never change. The admin
 // dashboard maps championId → name/icon via the same upstream sources as
 // `web/`, so cache aggressively to avoid re-fetching on every navigation.
-const IPX_IMAGE_CACHE_SECONDS = 60 * 60 * 24 * 7
+const IPX_IMAGE_CACHE_SECONDS = 60 * 60 * 24 * 7 // 7 days
 
 export default defineNuxtConfig({
   // The server code this app shares with the public site — the proxy guards,
