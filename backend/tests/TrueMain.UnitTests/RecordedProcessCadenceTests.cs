@@ -13,7 +13,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The cadence guard (#487, #1149) is applied once, by the recording decorator, to every
+/// The cadence guard is applied once, by the recording decorator, to every
 /// <see cref="ICadencedProcess"/>: measured from the last run that did its work, and the
 /// declined pass recorded Skipped without the step being called.
 /// </summary>

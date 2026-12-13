@@ -39,7 +39,7 @@ public sealed class FakeProcessRunStore : IProcessRunStore
             return Task.FromResult(ProcessRunFinalizeOutcome.NotFound);
         }
 
-        // Same guard as the Mongo store (#2474): only a Running run is finalized.
+        // Same guard as the Mongo store: only a Running run is finalized.
         if (!run.Status.CanTransitionTo(status))
         {
             return Task.FromResult(ProcessRunFinalizeOutcome.AlreadyTerminal);

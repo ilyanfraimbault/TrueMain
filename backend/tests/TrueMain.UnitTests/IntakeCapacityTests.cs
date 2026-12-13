@@ -5,8 +5,8 @@ using Ingestor.Processes.Components.Intake;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The arithmetic that sizes the intake to the claim (#1361). Pinned with the production
-/// numbers measured on 2026-09-02, so a future change to the defaults has to say so here.
+/// The arithmetic that sizes the intake to the claim. Pinned with the shipped defaults, so
+/// a future change to them has to say so here.
 /// </summary>
 public sealed class IntakeCapacityTests
 {
@@ -15,15 +15,14 @@ public sealed class IntakeCapacityTests
     {
         var matchIngestion = new MatchIngestionOptions { BatchSize = 75, EstablishedMainShare = 0.7 };
 
-        // The complement of what the claim reserves for established mains, ceil(75 x 0.7) = 53
-        // — the ~22 new accounts per cycle measured in production on 2026-09-02.
+        // The complement of what the claim reserves for established mains, ceil(75 x 0.7) = 53.
         IntakeCapacity.NewCandidateSlotsPerCycle(matchIngestion).Should().Be(22);
     }
 
     [Fact]
     public void NewCandidateSlotsPerCycle_StaysAtLeastOne_WhenEveryProductionSlotIsReserved()
     {
-        // A share of 1 is a floor, not a partition (#900): new candidates still take whatever
+        // A share of 1 is a floor, not a partition: new candidates still take whatever
         // established mains leave, so reporting a capacity of 0 would stall every derivation
         // below on a configuration that does not actually stall the claim.
         var matchIngestion = new MatchIngestionOptions { BatchSize = 75, EstablishedMainShare = 1 };
@@ -82,15 +81,15 @@ public sealed class IntakeCapacityTests
         var matchIngestion = new MatchIngestionOptions { BatchSize = 75, EstablishedMainShare = 0.7 };
         var intake = new IntakeOptions { PromotionHeadroomFactor = 3 };
 
-        // 22 x 3 = 66, against the 7 500 the harvest used to spend refreshing scores that
-        // nobody would read before they went stale.
+        // 22 x 3 = 66: refreshing more scores than the claim can take would spend the
+        // budget on scores nobody reads before they go stale.
         IntakeCapacity.RefreshBudgetPerRun(matchIngestion, intake).Should().Be(66);
     }
 
     [Fact]
     public void Defaults_ReserveTheBreadthTheCoverageFloorNeeds()
     {
-        // The shipped share against the production batch size (#1531). Neither compose file
+        // The shipped share against the production batch size. Neither compose file
         // overrides MatchIngestion:EstablishedMainShare, so this default is what the claim
         // actually applies in preprod and prod, and moving it has to be argued for here.
         var matchIngestion = new MatchIngestionOptions { BatchSize = 75 };
@@ -102,7 +101,7 @@ public sealed class IntakeCapacityTests
     [Fact]
     public void AdaptiveShare_KeepsBreadthOpen_ForARegionAtHalfTheCoverageFloor()
     {
-        // The case the midpoint is meant to describe (#1531): a region holding half the
+        // The case the midpoint is meant to describe: a region holding half the
         // floor's mains reads a deficit near 0.5 and claims the configured split. At the old
         // 0.7 midpoint that same region still reserved over 80% of its slots for depth, which
         // is how breadth stopped while the deficit signal read "slightly better than average".
@@ -121,7 +120,7 @@ public sealed class IntakeCapacityTests
     [Fact]
     public void AdaptiveShare_TiltsToEstablishedMains_WhenCoverageIsMet()
     {
-        // Depth over breadth (#900): nothing left to cover, so the batch buys more games from
+        // Depth over breadth: nothing left to cover, so the batch buys more games from
         // the mains already tracked.
         IntakeCapacity.AdaptiveEstablishedMainShare(0.7, 0.2, 0).Should().BeApproximately(0.9, 1e-9);
     }

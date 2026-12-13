@@ -16,7 +16,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The stock series' two hard parts (#1403): a level is <em>sampled</em> across time but
+/// The stock series' two hard parts: a level is <em>sampled</em> across time but
 /// <em>summed</em> across platforms — get the two reductions the wrong way round and a
 /// day of hourly readings reports twenty-four times the queue that exists — and a period
 /// with no snapshot must be absent rather than zero.
@@ -131,7 +131,7 @@ public sealed class CandidateStockQueryServiceTests
         var store = StoreWith(
             Point(hour, "EUW1", "Queued", 300),
             Point(hour, "EUW1", "Quarantined", 999),
-            // Rejected was removed from the enum (#1029); snapshots older than that still carry it.
+            // Rejected was removed from the enum; snapshots older than that still carry it.
             Point(hour, "EUW1", "Rejected", 7));
 
         var result = await CreateService(store).GetAsync(

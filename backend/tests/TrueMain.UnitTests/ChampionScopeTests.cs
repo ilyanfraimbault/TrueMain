@@ -28,7 +28,7 @@ public sealed class ChampionScopeTests
     [Fact]
     public void TwoDifferentSlicesNeverShareACacheToken()
     {
-        // The trend and mains-comparison reads key on the token alone (#2766): a field it
+        // The trend and mains-comparison reads key on the token alone: a field it
         // dropped would serve one slice's cached answer for another.
         ChampionScope[] slices =
         [

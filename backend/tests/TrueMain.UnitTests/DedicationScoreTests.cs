@@ -5,7 +5,7 @@ using Core.Truemains;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Pins the truemain score formula (#530, reworked in #1701). The score is
+/// Pins the truemain score formula. The score is
 /// TrueMain's signature metric, so these tests fix both its boundaries (a
 /// saturated one-trick reads 100, an empty player reads 0) and the ordering
 /// properties the leaderboard relies on — the numbers here are the contract,
@@ -144,7 +144,7 @@ public sealed class DedicationScoreTests
     [Fact]
     public void Compute_RanksALongTimeOneTrickAboveAFreshPickAtTheSamePlayRate()
     {
-        // The point of #1701: longevity is measured by the player's mastery, not
+        // Longevity is measured by the player's mastery, not
         // by how long TrueMain has been watching. A veteran one-trick outranks a
         // player who picked the champion up last month at the same play rate.
         var veteran = DedicationScore.Compute(new DedicationInputs(0.9d, 2_500_000, 1));
@@ -183,7 +183,7 @@ public sealed class DedicationScoreTests
     [Fact]
     public void CommitmentFloor_MatchesTheMainAnalysisPlayRateFloorDefault()
     {
-        // #869: the commitment floor mirrors the play rate below which no
+        // The commitment floor mirrors the play rate below which no
         // champion is classified as a main. Retuning the option's default
         // without the constant would silently hand the scale a dead band at the
         // bottom again.
@@ -202,7 +202,7 @@ public sealed class DedicationScoreTests
     [Fact]
     public void Compute_ThreadsTheSuppliedFloorIntoCommitment()
     {
-        // The point of #869: a retuned MainAnalysis:PlayRateFloor must actually
+        // A retuned MainAnalysis:PlayRateFloor must actually
         // move the score, otherwise the two drift apart with nothing failing.
         var inputs = new DedicationInputs(PlayRate: 0.3d, MasteryPoints: null, MasteryRank: null);
 

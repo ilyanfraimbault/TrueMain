@@ -4,7 +4,7 @@ using Data.ItemContext;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The pure half of the item-context fold (#1450): turning nine measured champion profiles
+/// The pure half of the item-context fold: turning nine measured champion profiles
 /// into the banded situations an item's pick rate is measured against.
 /// </summary>
 public sealed class DraftAxisEvaluatorTests
@@ -12,9 +12,8 @@ public sealed class DraftAxisEvaluatorTests
     private static readonly DraftAxisThresholds Thresholds = new();
 
     // Fixture values are expressed relative to the thresholds rather than as magic numbers:
-    // the thresholds are calibration, and recalibrating them (as #1465 did, when crowd
-    // control turned out to sit above the 90th percentile and sustain below the median)
-    // must not silently invert what these tests assert.
+    // the thresholds are calibration, and recalibrating them must not silently invert
+    // what these tests assert.
     private static readonly double Sustains = Thresholds.SustainChampionPerMinute * 2;
     private static readonly double NoSustain = Thresholds.SustainChampionPerMinute / 4;
 
@@ -121,8 +120,8 @@ public sealed class DraftAxisEvaluatorTests
     [Fact]
     public void TheOwnGoldLeadOnlyCallsADecileALead()
     {
-        // The one in-game axis, banded at the measured deciles (#1496): a quartile lead —
-        // ±911 on production — is an ordinary lane, not a reason to buy something else.
+        // The one in-game axis, banded at the measured deciles: a quartile lead
+        // is an ordinary lane, not a reason to buy something else.
         Evaluate(goldLead: 2_000d)[ItemContextAxis.OwnGoldLeadAt15].Should().Be(ItemContextBucket.High);
         Evaluate(goldLead: 900d)[ItemContextAxis.OwnGoldLeadAt15].Should().Be(ItemContextBucket.Mid);
         Evaluate(goldLead: 0d)[ItemContextAxis.OwnGoldLeadAt15].Should().Be(ItemContextBucket.Mid);

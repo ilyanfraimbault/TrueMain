@@ -8,27 +8,19 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>POST /internal/logs</c> end to end (#1556): who may call it, what it refuses, and
+/// <c>POST /internal/logs</c> end to end: who may call it, what it refuses, and
 /// the row an accepted report becomes.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class LogIngestApiIntegrationTests : IAsyncLifetime
+public sealed class LogIngestApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
     private const string IngestKey = "test-log-ingest-key-0123456789-abcdefghijkl";
-    private readonly PostgresFixture _postgres;
-    private readonly MongoFixture _mongo;
-
-    public LogIngestApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo)
-    {
-        _postgres = postgres;
-        _mongo = mongo;
-    }
 
     private TrueMainWebApplicationFactory<Program> CreateFactory(string ingestKey = IngestKey)
         => new(
-            _postgres,
+            postgres,
             [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", _mongo.ConnectionString),
+                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", Mongo.ConnectionString),
                 new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
                 new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "Warning"),
                 new KeyValuePair<string, string?>("MongoLogging:FlushInterval", "00:00:00.100"),
@@ -67,10 +59,6 @@ public sealed class LogIngestApiIntegrationTests : IAsyncLifetime
         return request;
     }
 
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task AcceptedReport_IsPersistedUnderTheFrontendProcess()
     {
@@ -81,7 +69,7 @@ public sealed class LogIngestApiIntegrationTests : IAsyncLifetime
         using var response = await client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Accepted);
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
         var forwarded = Builders<MongoLogDocument>.Filter.Eq(doc => doc.ProcessName, "Web");
         await AsyncWait.UntilAsync(
             async () => await collection.CountDocumentsAsync(forwarded) == 1,

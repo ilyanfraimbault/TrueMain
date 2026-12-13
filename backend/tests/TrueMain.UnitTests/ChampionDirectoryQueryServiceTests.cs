@@ -96,8 +96,8 @@ public sealed class ChampionDirectoryQueryServiceTests
     [Fact]
     public void Apply_OrdersTheWinRateOnTheShrunkRateNotTheRawOne()
     {
-        // The preprod case behind #2724: a thin sample at a flattering raw rate topped
-        // the column while its shrunk rate (the one its tier is built from) sits lower.
+        // A thin sample at a flattering raw rate would top the column while its shrunk
+        // rate (the one its tier is built from) sits lower.
         var rows = new[]
         {
             Row(championId: 1, winRate: 0.60, shrunkWinRate: 0.53, games: 128),

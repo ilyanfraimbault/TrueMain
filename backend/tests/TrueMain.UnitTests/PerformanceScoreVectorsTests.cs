@@ -7,7 +7,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// Runs the vectors the desktop app's TypeScript port of the score runs too
-/// (<c>web/shared/fixtures/performance-score-vectors.json</c>, #2075): the
+/// (<c>web/shared/fixtures/performance-score-vectors.json</c>): the
 /// dashboard grades the games only the player's client knows with that port,
 /// so a game TrueMain also holds must come out with the same score, placement
 /// and accolade from both. A figure changed on one side alone fails here or in

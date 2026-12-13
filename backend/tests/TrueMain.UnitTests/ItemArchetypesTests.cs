@@ -5,10 +5,10 @@ using Data.BuildFacts;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Pins the category rules behind <see cref="ItemArchetypes"/> (#1449): which
+/// Pins the category rules behind <see cref="ItemArchetypes"/>: which
 /// CommunityDragon categories make an item crit / armour-pen / on-hit / AP / tank, and
 /// which items are not classified at all because they are not a build choice — and the
-/// single archetype a whole inventory leans on (#1905).
+/// single archetype a whole inventory leans on.
 /// </summary>
 public sealed class ItemArchetypesTests
 {

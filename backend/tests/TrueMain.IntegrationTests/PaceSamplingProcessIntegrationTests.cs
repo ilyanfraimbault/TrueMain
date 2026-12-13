@@ -17,25 +17,14 @@ using MsOptions = Microsoft.Extensions.Options.Options;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The low-tier pace sampler (#1912) against a real database: what it folds, what it never
+/// The low-tier pace sampler against a real database: what it folds, what it never
 /// writes, how it avoids counting a match twice, and the caps it spends under.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
+public sealed class PaceSamplingProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly DateTime NowUtc = new(2026, 10, 5, 12, 0, 0, DateTimeKind.Utc);
     private const int GameMinutes = 20;
-
-    private readonly PostgresFixture _fixture;
-
-    public PaceSamplingProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Run_FoldsTheSeedsGamesAtTheirTier_AndStoresNoMatch()
@@ -59,11 +48,11 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
         summary.Tiers.Should().ContainSingle().Which.Should().Be(new PaceSamplingTierSummary("GOLD", 1, 10 * GameMinutes));
         riot.TimelineCalls.Should().Equal("EUW1_1");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stats = await db.PaceBenchmarkStats.AsNoTracking().ToListAsync();
         stats.Sum(stat => stat.Count).Should().Be(10 * GameMinutes * 2);
         stats.Should().OnlyContain(stat => stat.Tier == RankTier.Gold && stat.Patch == "16.19");
-        // The same game's end-of-game lines, at the same tier (#2076): ten laners, five metrics.
+        // The same game's end-of-game lines, at the same tier: ten laners, five metrics.
         var form = await db.FormBenchmarkStats.AsNoTracking().ToListAsync();
         form.Sum(stat => stat.Count).Should().Be(10 * 5);
         form.Should().OnlyContain(stat => stat.Tier == RankTier.Gold && stat.Patch == "16.19");
@@ -88,7 +77,7 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
         second.MatchesAlreadyKnown.Should().BeGreaterThanOrEqualTo(2);
         riot.TimelineCalls.Should().Equal("EUW1_1");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.PaceBenchmarkStats.SumAsync(stat => stat.Count)).Should().Be(10 * GameMinutes * 2);
     }
 
@@ -138,9 +127,9 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
             NullLogger<PaceSamplingProcess>.Instance,
             riot,
             riot,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             runs ?? new FakeProcessRunStore(),
-            new FixedTimeProvider(NowUtc),
+            new FixedTimeProvider(new DateTimeOffset(NowUtc)),
             MsOptions.Create(options));
 
         return await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -148,7 +137,7 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
 
     private async Task SeedStoredMatchAsync(string matchId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.Matches.Add(new Match
         {
             Id = matchId,
@@ -225,10 +214,5 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
         public Task<RiotSummonerDto> GetSummonerByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
         public Task<List<RiotChampionMasteryDto>> GetChampionMasteriesAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
         public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
-    }
-
-    private sealed class FixedTimeProvider(DateTime nowUtc) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(nowUtc);
     }
 }

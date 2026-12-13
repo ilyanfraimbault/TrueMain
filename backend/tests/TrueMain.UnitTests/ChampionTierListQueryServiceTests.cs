@@ -14,7 +14,7 @@ using TrueMain.Services.Champions.Synergies;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The tier list no longer tiers (#1240): it regroups the rows
+/// The tier list does not tier: it regroups the rows
 /// <c>ChampionSummariesQueryService</c> already stamped. These tests therefore
 /// feed rows stamped the same way that service stamps them — one
 /// <c>ChampionTierCalculator.Evaluate</c> call per position — and assert the
@@ -72,7 +72,7 @@ public sealed class ChampionTierListQueryServiceTests
     [Fact]
     public async Task GetTierListAsync_CarriesTheTierEachRowArrivesWith()
     {
-        // The whole point of #1240: the letter on the group is the row's own
+        // The letter on the group is the row's own
         // Tier, not a second opinion computed here. Rows stamped by hand with
         // a letter the formula would never produce must come back untouched.
         List<ChampionSummaryReadModel> rows =
@@ -167,7 +167,7 @@ public sealed class ChampionTierListQueryServiceTests
     [Fact]
     public async Task GetTierListAsync_HandlesABanDataFreePatch()
     {
-        // Every row null BanRate (pre-#920 patch) must still round-trip its
+        // Every row null BanRate (a patch folded before bans were) must still round-trip its
         // null rather than showing a fabricated 0%.
         List<ChampionSummaryReadModel> rows = Stamp(Enumerable.Range(0, 20)
             .Select(i => Summary(championId: 100 + i, position: "MIDDLE",

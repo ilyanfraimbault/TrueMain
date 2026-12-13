@@ -16,7 +16,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1636: the <c>TrueMain.Ingestor</c> meter was declared with nothing collecting it. Every
+/// The <c>TrueMain.Ingestor</c> meter was declared with nothing collecting it. Every
 /// instrument it publishes must reach the rollup store, folded per minute and tag set, and
 /// the read side must group them back per instrument.
 /// </summary>

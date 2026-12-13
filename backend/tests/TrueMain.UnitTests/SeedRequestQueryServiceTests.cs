@@ -17,9 +17,9 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The paged seed-request list (#1166). What is worth pinning here is the
+/// The paged seed-request list. What is worth pinning here is the
 /// translation from a 1-based page to a skip/take, and the clamps around it: the
-/// queue is fed in bulk by the weekly OTP seeder, so this list is now the only way
+/// queue is fed in bulk by the weekly OTP seeder, so this list is the only way
 /// to see past its newest rows and an off-by-one page would silently hide or repeat
 /// a whole page of it.
 /// </summary>

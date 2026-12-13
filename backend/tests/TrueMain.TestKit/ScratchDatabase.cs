@@ -11,7 +11,7 @@ namespace TrueMain.TestKit;
 /// </summary>
 /// <remarks>
 /// Doing that on the shared database meant dropping it behind the fixture's back and counting
-/// on the final re-migration to hand the next test a complete schema (#1246). Here nothing the
+/// on the final re-migration to hand the next test a complete schema. Here nothing the
 /// test does can reach the database the rest of the suite runs on, and no second container is
 /// started: the database is created empty by the first migration and dropped on disposal.
 /// </remarks>
