@@ -2,6 +2,7 @@
 import type { DraftSuggestionItem } from '~/types/draft'
 import type { ChampionPosition } from '#shared/utils/positions'
 import { comfortOf, comfortShort } from '~/utils/draft-comfort'
+import { nextTick, useTemplateRef, watch } from 'vue'
 import { damageNote } from '~/utils/draft-damage'
 
 /**
@@ -129,6 +130,13 @@ const empty = computed(() => {
   return { icon: 'i-lucide-search-x', text: 'No champion to rank on this lane' }
 })
 
+/** A selection made off-screen (in the client, or past the scroll) is brought into view, so the ring is seen. */
+const scroller = useTemplateRef<HTMLElement>('scroller')
+watch(selected, (championId) => {
+  if (championId === null) return
+  void nextTick(() => scroller.value?.querySelector(`[data-champion="${championId}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }))
+}, { immediate: true })
+
 /** The podium: the best card full height, each next one a step lower, down to a floor. */
 const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
 </script>
@@ -164,13 +172,14 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
       </div>
     </header>
 
-    <!-- A scroller clips what is drawn outside its box, the selected card's ring included: the padding is that ring's
-         room, the negative margin keeps the cards aligned with the header. -->
-    <div v-if="shown.length || others.length" class="-mx-1 flex min-h-0 flex-1 items-end gap-2.5 overflow-x-auto px-1 pb-1 pt-1">
+    <!-- A scroller clips what is drawn outside its box, the selected card's ring and lift included: the padding is
+         their room, the negative margin keeps the cards aligned with the header. -->
+    <div v-if="shown.length || others.length" ref="scroller" class="-mx-1 flex min-h-0 flex-1 items-end gap-2.5 overflow-x-auto px-1 pb-1 pt-2">
       <div
         v-for="(item, index) in shown"
         :key="item.championId"
         class="h-full shrink-0"
+        :data-champion="item.championId"
       >
         <DraftSuggestionCard
           :champion-id="item.championId"

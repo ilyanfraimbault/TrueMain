@@ -1022,7 +1022,9 @@ The same pass made the podium sober at the product owner's request: the commit b
 pointer no longer moves a ring that lingered between cards), a card without a measured reason carries no figure
 instead of a win rate beside the others' deltas, no hover tooltip and no win/pick-rate grid on the cards, an ally's
 hovered pick is greyed without a "Hovering" label, and the site's and the app's matchup board draw the champion-select
-card (side hairline, no `board` variant) — #2804.
+card (side hairline, no `board` variant). Against a podium that read flat: the figures are white (muted when they
+hurt) so the rose is the selection's alone, the selected card lifts with a soft glow and is scrolled into view when
+it sits past the scroll, the build icon shows only on a card under the pointer or focus — #2804.
 
 **A player keeps their own builds as kits: an item tree, a rune page and two spells per champion and position, used
 in champion select and the overlay (2026-10-21).** Benchmarked on a competitor's "My builds" (a flat item route per

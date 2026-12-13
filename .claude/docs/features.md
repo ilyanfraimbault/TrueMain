@@ -341,7 +341,8 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   no measured reason carries no figure, never a win rate in its place, and the cards have no hover tooltip and no
   win/pick-rate grid, the tier badge and the reason line saying it (#2804). The player's own recent games on the pick
   from their client's history are a small chip ("12 of last 20", never part of the order). A card brightens under the
-  pointer; only the client's selection is ringed (#2804). Both requests carry the player's Solo/Duo tier and
+  pointer, its build icon appearing; only the client's selection is ringed, lifted and scrolled into view; the
+  figures are white, muted when they hurt (#2804). Both requests carry the player's Solo/Duo tier and
   above as their bracket (`useDraftEloBracket`, the tier this machine last saw), every bracket when unknown. On our ban turn, and in ranked planning once we hover a pick, the
   same strip is "Your ban" (`POST champions/draft/bans` through the shell's `draft_bans`): the threats to our hovered
   pick, else to our pool, with what they protect beside the heading; an ally's hover or lock is never suggested.
