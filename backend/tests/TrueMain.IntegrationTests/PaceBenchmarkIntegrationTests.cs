@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.ReadModels.Benchmarks;
 using TrueMain.TestKit;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -224,19 +225,14 @@ public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : Pos
             });
         }
 
-        db.Matches.Add(new Match
-        {
-            Id = matchId,
-            PlatformId = "EUW1",
-            QueueId = (int)LolQueueId.RankedSoloDuo,
-            MapId = (int)LolMapId.SummonersRift,
-            GameMode = "CLASSIC",
-            GameType = "MATCHED_GAME",
-            GameStartTimeUtc = gameStart,
-            GameDurationSeconds = GameMinutes * 60 + 20,
-            GameVersion = "16.19.700.1234",
-            CreatedAtUtc = gameStart,
-        });
+        db.Matches.Add(new MatchBuilder()
+            .WithId(matchId)
+            .WithPlatformId("EUW1")
+            .WithGameStartTimeUtc(gameStart)
+            .WithGameDurationSeconds(GameMinutes * 60 + 20)
+            .WithGameVersion("16.19.700.1234")
+            .WithCreatedAtUtc(gameStart)
+            .Build());
 
         db.MatchParticipants.AddRange(
             Participant(matchId, 1, "TOP", account.Id),

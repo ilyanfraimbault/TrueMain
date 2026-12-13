@@ -11,6 +11,7 @@ using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -130,12 +131,9 @@ public sealed class DiscoveryMasterySkipTests
                     Arg.Any<bool>())
                 .Returns(call => Task.FromResult(new AccountUpsertResult(
                     IsNew: false,
-                    Account: new RiotAccount
-                    {
-                        Id = Guid.NewGuid(),
-                        Puuid = call.ArgAt<RiotSummonerDto>(2).Puuid,
-                        PlatformId = "KR"
-                    })));
+                    Account: new RiotAccountBuilder()
+                        .WithPuuid(call.ArgAt<RiotSummonerDto>(2).Puuid)
+                        .Build())));
 
             var candidateUpsert = Substitute.For<ICandidateUpsertService>();
             candidateUpsert.UpsertAsync(

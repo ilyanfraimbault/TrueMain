@@ -6,6 +6,7 @@ using Data.Entities;
 using Data.Ops.Mongo;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -168,166 +169,43 @@ public sealed class PipelineHealthApiIntegrationTests(PostgresFixture fixture, M
             });
 
         db.MatchParticipants.AddRange(
-            new MatchParticipant
-            {
-                Id = Guid.Parse("99999999-9999-9999-9999-999999999991"),
-                MatchId = "OPS_1",
-                ParticipantId = 1,
-                Puuid = "ops-puuid-1",
-                SummonerName = "ops-puuid-1",
-                SummonerLevel = 100,
-                ChampionId = 22,
-                TeamId = 100,
-                TeamPosition = "BOTTOM",
-                IndividualPosition = "BOTTOM",
-                Lane = "BOTTOM",
-                Role = "CARRY",
-                Win = true,
-                Kills = 1,
-                Deaths = 1,
-                Assists = 1,
-                GoldEarned = 10000,
-                TotalMinionsKilled = 100,
-                NeutralMinionsKilled = 0,
-                ChampLevel = 14,
-                Item0 = 6672,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5002,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8200,
-                Summoner1Id = 4,
-                Summoner2Id = 7,
-                ItemEvents = [],
-                SkillEvents = []
-            },
-            new MatchParticipant
-            {
-                Id = Guid.Parse("99999999-9999-9999-9999-999999999992"),
-                MatchId = "OPS_2",
-                ParticipantId = 1,
-                Puuid = "ops-puuid-2",
-                SummonerName = "ops-puuid-2",
-                SummonerLevel = 100,
-                ChampionId = 22,
-                TeamId = 100,
-                TeamPosition = "BOTTOM",
-                IndividualPosition = "BOTTOM",
-                Lane = "BOTTOM",
-                Role = "CARRY",
-                Win = false,
-                Kills = 1,
-                Deaths = 1,
-                Assists = 1,
-                GoldEarned = 10000,
-                TotalMinionsKilled = 100,
-                NeutralMinionsKilled = 0,
-                ChampLevel = 14,
-                Item0 = 6672,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5002,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8200,
-                Summoner1Id = 4,
-                Summoner2Id = 7,
-                ItemEvents = [],
-                SkillEvents = []
-            },
-            new MatchParticipant
-            {
-                Id = Guid.Parse("99999999-9999-9999-9999-999999999993"),
-                MatchId = "OPS_3",
-                ParticipantId = 1,
-                Puuid = "ops-puuid-3",
-                SummonerName = "ops-puuid-3",
-                SummonerLevel = 100,
-                ChampionId = 22,
-                TeamId = 100,
-                TeamPosition = "BOTTOM",
-                IndividualPosition = "BOTTOM",
-                Lane = "BOTTOM",
-                Role = "CARRY",
-                Win = true,
-                Kills = 1,
-                Deaths = 1,
-                Assists = 1,
-                GoldEarned = 10000,
-                TotalMinionsKilled = 100,
-                NeutralMinionsKilled = 0,
-                ChampLevel = 14,
-                Item0 = 6672,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5002,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8200,
-                Summoner1Id = 4,
-                Summoner2Id = 7,
-                ItemEvents = [],
-                SkillEvents = []
-            },
-            new MatchParticipant
-            {
-                Id = Guid.Parse("99999999-9999-9999-9999-999999999994"),
-                MatchId = "OPS_4",
-                ParticipantId = 1,
-                Puuid = "ops-puuid-4",
-                SummonerName = "ops-puuid-4",
-                SummonerLevel = 100,
-                ChampionId = 22,
-                TeamId = 100,
-                TeamPosition = "BOTTOM",
-                IndividualPosition = "BOTTOM",
-                Lane = "BOTTOM",
-                Role = "CARRY",
-                Win = true,
-                Kills = 1,
-                Deaths = 1,
-                Assists = 1,
-                GoldEarned = 10000,
-                TotalMinionsKilled = 100,
-                NeutralMinionsKilled = 0,
-                ChampLevel = 14,
-                Item0 = 6672,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5002,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8200,
-                Summoner1Id = 4,
-                Summoner2Id = 7,
-                ItemEvents = [],
-                SkillEvents = []
-            });
+            new MatchParticipantBuilder()
+                .WithId(Guid.Parse("99999999-9999-9999-9999-999999999991"))
+                .WithMatchId("OPS_1")
+                .WithPuuid("ops-puuid-1")
+                .WithChampionId(22)
+                .WithPosition("BOTTOM")
+                .WithRole("CARRY")
+                .WithRoleBoundItem(null)
+                .Build(),
+            new MatchParticipantBuilder()
+                .WithId(Guid.Parse("99999999-9999-9999-9999-999999999992"))
+                .WithMatchId("OPS_2")
+                .WithPuuid("ops-puuid-2")
+                .WithChampionId(22)
+                .WithPosition("BOTTOM")
+                .WithRole("CARRY")
+                .WithWin(false)
+                .WithRoleBoundItem(null)
+                .Build(),
+            new MatchParticipantBuilder()
+                .WithId(Guid.Parse("99999999-9999-9999-9999-999999999993"))
+                .WithMatchId("OPS_3")
+                .WithPuuid("ops-puuid-3")
+                .WithChampionId(22)
+                .WithPosition("BOTTOM")
+                .WithRole("CARRY")
+                .WithRoleBoundItem(null)
+                .Build(),
+            new MatchParticipantBuilder()
+                .WithId(Guid.Parse("99999999-9999-9999-9999-999999999994"))
+                .WithMatchId("OPS_4")
+                .WithPuuid("ops-puuid-4")
+                .WithChampionId(22)
+                .WithPosition("BOTTOM")
+                .WithRole("CARRY")
+                .WithRoleBoundItem(null)
+                .Build());
 
         await db.SaveChangesAsync();
     }

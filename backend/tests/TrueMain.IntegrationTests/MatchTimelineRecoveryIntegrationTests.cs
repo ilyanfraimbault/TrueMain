@@ -8,6 +8,7 @@ using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -103,60 +104,30 @@ public sealed class MatchTimelineRecoveryIntegrationTests(PostgresFixture fixtur
         await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
-        db.Matches.Add(new Match
-        {
-            Id = matchId,
-            PlatformId = "KR",
-            QueueId = (int)LolQueueId.RankedSoloDuo,
-            MapId = (int)LolMapId.SummonersRift,
-            GameMode = "CLASSIC",
-            GameType = "MATCHED_GAME",
-            GameStartTimeUtc = now,
-            GameDurationSeconds = 1800,
-            GameVersion = "14.1.1",
-            CreatedAtUtc = now,
-            TimelineIngested = false
-        });
+        db.Matches.Add(new MatchBuilder()
+            .WithId(matchId)
+            .WithGameStartTimeUtc(now)
+            .WithGameVersion("14.1.1")
+            .WithCreatedAtUtc(now)
+            .WithTimelineIngested(false)
+            .Build());
 
-        db.MatchParticipants.Add(new MatchParticipant
-        {
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = "puuid-1",
-            SummonerName = "player-1",
-            SummonerLevel = 100,
-            ChampionId = 10,
-            TeamId = 100,
-            TeamPosition = "TOP",
-            IndividualPosition = "TOP",
-            Lane = "TOP",
-            Role = "SOLO",
-            Win = true,
-            Kills = 1,
-            Deaths = 1,
-            Assists = 1,
-            GoldEarned = 1000,
-            TotalMinionsKilled = 100,
-            NeutralMinionsKilled = 10,
-            ChampLevel = 14,
-            Item0 = 1055,
-            Item1 = 0,
-            Item2 = 0,
-            Item3 = 0,
-            Item4 = 0,
-            Item5 = 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 12,
-            ItemEvents = [],
-            SkillEvents = []
-        });
+        db.MatchParticipants.Add(new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithPuuid("puuid-1")
+            .WithSummonerName("player-1")
+            .WithChampionId(10)
+            .WithPosition("TOP")
+            .WithGoldEarned(1000)
+            .WithNeutralMinionsKilled(10)
+            .WithItems(1055)
+            .WithRoleBoundItem(null)
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(4, 12)
+            .WithItemEvents([])
+            .WithSkillEvents([])
+            .Build());
 
         await db.SaveChangesAsync();
     }

@@ -235,49 +235,28 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests(Postgr
                     position = "TOP";
                 }
 
-                db.MatchParticipants.Add(new MatchParticipant
-                {
-                    MatchId = matchId,
-                    ParticipantId = participantId,
-                    Puuid = isSelf ? Puuid : $"puuid-{matchId}-{participantId}",
-                    RiotAccountId = null,
-                    SummonerName = isSelf ? "PerfSummoner" : $"Player{participantId}",
-                    SummonerLevel = 100,
-                    ChampionId = isSelf ? ChampionId : 100 + participantId,
-                    TeamId = teamId,
-                    TeamPosition = position,
-                    IndividualPosition = position,
-                    Lane = position,
-                    Role = "SOLO",
-                    Win = teamId == 100,
-                    Kills = isSelf ? 8 : 3,
-                    Deaths = isSelf ? 3 : 5,
-                    Assists = isSelf ? 7 : 4,
-                    TotalDamageDealtToChampions = isSelf ? 25_000 : 14_000,
-                    VisionScore = isSelf ? 24 : 18,
-                    GoldEarned = isSelf ? 14_000 : 11_000,
-                    TotalMinionsKilled = isSelf ? 210 : 160,
-                    NeutralMinionsKilled = 10,
-                    ChampLevel = 16,
-                    Item0 = 3153,
-                    Item1 = 3006,
-                    Item2 = 0,
-                    Item3 = 0,
-                    Item4 = 0,
-                    Item5 = 0,
-                    Item6 = 3363,
-                    TrinketItemId = 3363,
-                    PerksDefense = 5001,
-                    PerksFlex = 5008,
-                    PerksOffense = 5005,
-                    PrimaryStyleId = 8000,
-                    SubStyleId = 8100,
-                    Summoner1Id = 4,
-                    Summoner2Id = 12,
-                    EloBracket = string.Empty,
-                    ItemEvents = [],
-                    SkillEvents = [],
-                });
+                db.MatchParticipants.Add(new MatchParticipantBuilder()
+                    .WithMatchId(matchId)
+                    .WithParticipantId(participantId)
+                    .WithPuuid(isSelf ? Puuid : $"puuid-{matchId}-{participantId}")
+                    .WithSummonerName(isSelf ? "PerfSummoner" : $"Player{participantId}")
+                    .WithChampionId(isSelf ? ChampionId : 100 + participantId)
+                    .WithTeamId(teamId)
+                    .WithPosition(position)
+                    .WithWin(teamId == 100)
+                    .WithKda(isSelf ? 8 : 3, isSelf ? 3 : 5, isSelf ? 7 : 4)
+                    .WithTotalDamageDealtToChampions(isSelf ? 25_000 : 14_000)
+                    .WithVisionScore(isSelf ? 24 : 18)
+                    .WithGoldEarned(isSelf ? 14_000 : 11_000)
+                    .WithTotalMinionsKilled(isSelf ? 210 : 160)
+                    .WithNeutralMinionsKilled(10)
+                    .WithChampLevel(16)
+                    .WithItems(3153, 3006)
+                    .WithRoleBoundItem(null)
+                    .WithStatPerks(5001, 5008, 5005)
+                    .WithPerkStyles(8000, 8100)
+                    .WithSummonerSpells(4, 12)
+                    .Build());
 
                 if (game >= withTimeline)
                 {

@@ -11,6 +11,7 @@ using Ingestor.Processes;
 using Ingestor.Processes.Components.PatternAggregation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -533,20 +534,14 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
         var now = DateTime.UtcNow;
         await using var db = Postgres.CreateDbContext();
 
-        db.Matches.Add(new Match
-        {
-            Id = matchId,
-            PlatformId = "KR",
-            QueueId = (int)LolQueueId.RankedSoloDuo,
-            MapId = (int)LolMapId.SummonersRift,
-            GameMode = "CLASSIC",
-            GameType = "MATCHED_GAME",
-            GameStartTimeUtc = now.AddMinutes(-90),
-            GameDurationSeconds = 1800,
-            GameVersion = gameVersion,
-            CreatedAtUtc = now,
-            TimelineIngested = true
-        });
+        db.Matches.Add(new MatchBuilder()
+            .WithId(matchId)
+            .WithPlatformId("KR")
+            .WithGameStartTimeUtc(now.AddMinutes(-90))
+            .WithGameVersion(gameVersion)
+            .WithCreatedAtUtc(now)
+            .WithTimelineIngested()
+            .Build());
         db.MatchParticipants.Add(BuildParticipant(Guid.NewGuid(), matchId, win, [3153, 3006, 6672]));
 
         await db.SaveChangesAsync();
@@ -706,34 +701,22 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
         });
 
         db.Matches.AddRange(
-            new Match
-            {
-                Id = "KR_AGG_1",
-                PlatformId = "KR",
-                QueueId = (int)LolQueueId.RankedSoloDuo,
-                MapId = (int)LolMapId.SummonersRift,
-                GameMode = "CLASSIC",
-                GameType = "MATCHED_GAME",
-                GameStartTimeUtc = now.AddHours(-2),
-                GameDurationSeconds = 1800,
-                GameVersion = "16.5.2",
-                CreatedAtUtc = now.AddHours(-2),
-                TimelineIngested = true
-            },
-            new Match
-            {
-                Id = "KR_AGG_2",
-                PlatformId = "KR",
-                QueueId = (int)LolQueueId.RankedSoloDuo,
-                MapId = (int)LolMapId.SummonersRift,
-                GameMode = "CLASSIC",
-                GameType = "MATCHED_GAME",
-                GameStartTimeUtc = now.AddHours(-1),
-                GameDurationSeconds = 1800,
-                GameVersion = "16.5.1",
-                CreatedAtUtc = now.AddHours(-1),
-                TimelineIngested = true
-            });
+            new MatchBuilder()
+                .WithId("KR_AGG_1")
+                .WithPlatformId("KR")
+                .WithGameStartTimeUtc(now.AddHours(-2))
+                .WithGameVersion("16.5.2")
+                .WithCreatedAtUtc(now.AddHours(-2))
+                .WithTimelineIngested()
+                .Build(),
+            new MatchBuilder()
+                .WithId("KR_AGG_2")
+                .WithPlatformId("KR")
+                .WithGameStartTimeUtc(now.AddHours(-1))
+                .WithGameVersion("16.5.1")
+                .WithCreatedAtUtc(now.AddHours(-1))
+                .WithTimelineIngested()
+                .Build());
 
         if (includeShortMatch)
         {
@@ -775,20 +758,14 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
 
         await using var db = Postgres.CreateDbContext();
 
-        db.Matches.Add(new Match
-        {
-            Id = "KR_AGG_16_6",
-            PlatformId = "KR",
-            QueueId = (int)LolQueueId.RankedSoloDuo,
-            MapId = (int)LolMapId.SummonersRift,
-            GameMode = "CLASSIC",
-            GameType = "MATCHED_GAME",
-            GameStartTimeUtc = now.AddMinutes(-10),
-            GameDurationSeconds = 1800,
-            GameVersion = "16.6.1",
-            CreatedAtUtc = now.AddMinutes(-10),
-            TimelineIngested = true
-        });
+        db.Matches.Add(new MatchBuilder()
+            .WithId("KR_AGG_16_6")
+            .WithPlatformId("KR")
+            .WithGameStartTimeUtc(now.AddMinutes(-10))
+            .WithGameVersion("16.6.1")
+            .WithCreatedAtUtc(now.AddMinutes(-10))
+            .WithTimelineIngested()
+            .Build());
 
         db.MatchParticipants.Add(BuildParticipant(
             Guid.Parse("44444444-4444-4444-4444-444444444444"),

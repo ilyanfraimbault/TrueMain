@@ -10,6 +10,7 @@ using Ingestor.Processes.Summaries;
 using Ingestor.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -557,46 +558,18 @@ public sealed class MatchDataRetentionProcessIntegrationTests(PostgresFixture fi
 
     private static MatchParticipant BuildParticipant(Guid id, string matchId)
     {
-        return new MatchParticipant
-        {
-            Id = id,
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = $"{matchId}-puuid",
-            SummonerName = $"{matchId}-puuid",
-            SummonerLevel = 100,
-            ChampionId = 22,
-            TeamId = 100,
-            TeamPosition = "BOTTOM",
-            IndividualPosition = "BOTTOM",
-            Lane = "BOTTOM",
-            Role = "CARRY",
-            Win = true,
-            Kills = 1,
-            Deaths = 1,
-            Assists = 1,
-            GoldEarned = 10000,
-            TotalMinionsKilled = 100,
-            NeutralMinionsKilled = 0,
-            ChampLevel = 14,
-            Item0 = 6672,
-            Item1 = 3006,
-            Item2 = 0,
-            Item3 = 0,
-            Item4 = 0,
-            Item5 = 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5002,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8200,
-            Summoner1Id = 4,
-            Summoner2Id = 7,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+        return new MatchParticipantBuilder()
+            .WithId(id)
+            .WithMatchId(matchId)
+            .WithPuuid($"{matchId}-puuid")
+            .WithChampionId(22)
+            .WithPosition("BOTTOM")
+            .WithRole("CARRY")
+            .WithWin()
+            .WithKda(1, 1, 1)
+            .WithRoleBoundItem(null)
+            .WithSummonerSpells(4, 7)
+            .Build();
     }
 
 }

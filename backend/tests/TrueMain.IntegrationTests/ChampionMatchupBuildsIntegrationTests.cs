@@ -235,20 +235,14 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
     {
         await using var db = Postgres.CreateDbContext();
 
-        db.Matches.Add(new Match
-        {
-            Id = matchId,
-            PlatformId = "EUW1",
-            QueueId = (int)LolQueueId.RankedSoloDuo,
-            MapId = (int)LolMapId.SummonersRift,
-            GameMode = "CLASSIC",
-            GameType = "MATCHED_GAME",
-            GameStartTimeUtc = DateTime.UtcNow.AddDays(-1),
-            GameDurationSeconds = 1800,
-            GameVersion = gameVersion,
-            CreatedAtUtc = DateTime.UtcNow,
-            TimelineIngested = true,
-        });
+        db.Matches.Add(new MatchBuilder()
+            .WithId(matchId)
+            .WithPlatformId("EUW1")
+            .WithGameStartTimeUtc(DateTime.UtcNow.AddDays(-1))
+            .WithGameVersion(gameVersion)
+            .WithCreatedAtUtc(DateTime.UtcNow)
+            .WithTimelineIngested()
+            .Build());
 
         var itemEvents = new List<ItemEvent> { Purchase(10_000, 1055), Purchase(600_000, 3006) };
         for (var index = 0; index < buildOrder.Length; index++)

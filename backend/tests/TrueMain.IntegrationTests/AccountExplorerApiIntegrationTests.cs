@@ -4,6 +4,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -403,20 +404,14 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
 
             // A single surviving participant row, much more recent than the
             // aggregate's history — retention has kept only the current window.
-            db.Matches.Add(new Match
-            {
-                Id = "EUW1_PRUNED_1",
-                PlatformId = "EUW1",
-                QueueId = 420,
-                MapId = 11,
-                GameMode = "CLASSIC",
-                GameType = "MATCHED_GAME",
-                GameStartTimeUtc = now.AddDays(-2),
-                GameDurationSeconds = 1800,
-                GameVersion = "16.4.1",
-                CreatedAtUtc = now.AddDays(-2),
-                TimelineIngested = true
-            });
+            db.Matches.Add(new MatchBuilder()
+                .WithId("EUW1_PRUNED_1")
+                .WithPlatformId("EUW1")
+                .WithGameStartTimeUtc(now.AddDays(-2))
+                .WithGameVersion("16.4.1")
+                .WithCreatedAtUtc(now.AddDays(-2))
+                .WithTimelineIngested()
+                .Build());
             db.MatchParticipants.Add(new MatchParticipant
             {
                 Id = Guid.NewGuid(),
