@@ -2,7 +2,7 @@ namespace Data.Metrics.Mongo;
 
 /// <summary>
 /// Read query over the <c>riot_api_call_rollups</c> collection for the per-routing-host
-/// quota view of the admin Riot API panel (#1458). Riot enforces the app rate limit per
+/// quota view of the admin Riot API panel. Riot enforces the app rate limit per
 /// routing host, so the budget is one pool per host rather than one overall: this query
 /// returns each host's measured volume, its rate-limit pressure, who spent it, and the
 /// freshest rate-limit headers that host returned. The utilisation arithmetic on top of
@@ -17,7 +17,7 @@ public interface IRiotQuotaQuery
     Task<RiotQuotaUsage> GetAsync(RiotUsageWindow window, CancellationToken ct);
 
     /// <summary>
-    /// Raw inputs for the budget-headroom estimate (#1035, #1894): each host's calls and
+    /// Raw inputs for the budget-headroom estimate: each host's calls and
     /// freshest advertised limit over the last 7 days, whatever window the operator selected,
     /// and never endpoint-filtered — "how many more accounts fit" must not depend on what the
     /// page is looking at. Route-keyed rollups only, like <see cref="GetAsync"/>.
@@ -40,7 +40,7 @@ public sealed record RiotQuotaUsage(
     IReadOnlyList<RiotRouteUsage> Routes);
 
 /// <summary>
-/// The last 7 days of per-host volume behind the budget-headroom estimate (#1894).
+/// The last 7 days of per-host volume behind the budget-headroom estimate.
 /// <see cref="OldestRouteKeyedBucketUtc"/> is the oldest route-keyed rollup in the collection
 /// (null when there is none): later than <see cref="SinceUtc"/>, it means the per-host history
 /// is shorter than the window and a daily rate must be measured over the shorter span.

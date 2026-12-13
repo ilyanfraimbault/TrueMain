@@ -3,10 +3,9 @@ using Ingestor.Riot.Dto;
 namespace Ingestor.Riot;
 
 /// <summary>
-/// Maps the raw Riot match timeline payload into the internal <see cref="MatchTimelineDto"/>.
-/// Captures per-frame participant state (position, gold, CS, jungle, damage to champions) and
-/// event positions / kill participants — the foundation for timeline-derived analytics
-/// (per-interval leads, jungle pathing). See issue #538.
+/// Maps the raw Riot match timeline payload into the internal <see cref="MatchTimelineDto"/>. Captures
+/// per-frame participant state (position, gold, CS, jungle, damage to champions) and event positions / kill
+/// participants, the input of the timeline-derived analytics (per-interval leads, jungle pathing).
 /// </summary>
 internal static class RiotTimelineMapper
 {

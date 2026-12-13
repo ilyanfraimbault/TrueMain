@@ -30,7 +30,7 @@ public sealed record RunePageDimensionContent(
 {
     /// <summary>
     /// The secondary pair, sorted — the same canonical form the dimension's UNIQUE index
-    /// and CHECK enforce (#911, #1418). Normalising in the content type rather than at the
+    /// and CHECK enforce. Normalising in the content type rather than at the
     /// call sites is what keeps the in-memory get-or-create key and the database's notion
     /// of identity the same thing: a caller that passes the player's click order gets the
     /// canonical row back instead of minting a second one the database would then reject.

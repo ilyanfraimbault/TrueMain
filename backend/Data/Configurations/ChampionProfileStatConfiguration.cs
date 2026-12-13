@@ -16,7 +16,7 @@ public sealed class ChampionProfileStatConfiguration : IEntityTypeConfiguration<
         entity.Property(e => e.IsRanged).IsRequired(false);
 
         // Natural key on the grain + the ON CONFLICT target of the incremental upsert.
-        // Patch leads because the situational fold (#1450) reads every champion's
+        // Patch leads because the situational fold reads every champion's
         // profile for one patch to qualify a draft — one range scan rather than a seek
         // per co-participant.
         entity.HasIndex(e => new

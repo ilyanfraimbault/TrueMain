@@ -19,12 +19,12 @@ namespace Data.Logging.Mongo;
 /// silence Polly resilience telemetry below Error (<c>"Polly": "Error"</c>):
 /// retry chatter ("Execution attempt" / "OnRetry" Warnings on every Riot 429) is
 /// dropped before this provider is even called, while Error-severity events such
-/// as the circuit breaker opening are still persisted (#444). Console providers
+/// as the circuit breaker opening are still persisted. Console providers
 /// are unaffected, so the noise can stay visible on stdout.
 /// </para>
 /// <para>
 /// It implements <see cref="ISupportExternalScope"/> so a record written during an
-/// HTTP request can carry that request's path and trace identifier (#1555): the
+/// HTTP request can carry that request's path and trace identifier: the
 /// logger factory hands every scope-aware provider the shared scope stack, and
 /// <see cref="MongoLogger"/> reads it when it snapshots a record.
 /// </para>

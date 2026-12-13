@@ -13,7 +13,7 @@ public interface IApexCutoffSnapshotRepository
 
     /// <summary>
     /// Estimates every (platform, tier, UTC day) from <paramref name="fromUtc"/> to the day before
-    /// <paramref name="nowUtc"/> that has no row yet, from the rank snapshots of that day (#2181).
+    /// <paramref name="nowUtc"/> that has no row yet, from the rank snapshots of that day.
     /// Runs once: a no-op as soon as any estimate exists. Returns the rows written.
     /// </summary>
     Task<int> EstimateHistoryAsync(DateTime fromUtc, DateTime nowUtc, int minSnapshots, CancellationToken ct);

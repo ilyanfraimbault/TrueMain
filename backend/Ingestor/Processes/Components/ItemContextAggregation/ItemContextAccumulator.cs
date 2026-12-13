@@ -35,7 +35,7 @@ public sealed class ItemContextCounter
 
 /// <summary>
 /// Accumulates one batch of games into the numerators and denominators of the situational
-/// item context (#1450), then hands them to the upsert.
+/// item context, then hands them to the upsert.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -46,7 +46,7 @@ public sealed class ItemContextCounter
 /// times every item ever completed.
 /// </para>
 /// <para>
-/// <b>A denominator is a branch, not a slot (#1496).</b> A game counts towards the total of
+/// <b>A denominator is a branch, not a slot.</b> A game counts towards the total of
 /// every branch it made a decision on — the branch it started from, then the branch of each
 /// item it went on to leave for another one — and towards no other. A game that reached an
 /// item and ended there made no decision after it, so it is in none of that item's branch
@@ -89,7 +89,7 @@ public sealed class ItemContextAccumulator
     /// <param name="gameAxes">Where this game sits on every axis that could be evaluated.</param>
     /// <param name="win">Whether the participant won.</param>
     /// <param name="branchAxes">
-    /// Where the game sat on the in-game axes when each branch's decision opened (#1750), by
+    /// Where the game sat on the in-game axes when each branch's decision opened, by
     /// parent item: unlike <paramref name="gameAxes"/>, these differ from one branch of the
     /// same game to the next. A branch absent from it carries none of them.
     /// </param>

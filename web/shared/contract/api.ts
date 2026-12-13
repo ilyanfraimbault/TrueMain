@@ -10682,7 +10682,7 @@ export interface components {
             instruments: components["schemas"]["IngestorInstrumentReadModel"][];
         };
         /**
-         * @description The item archetypes a champion's final inventory is classified into (#1449) — a
+         * @description The item archetypes a champion's final inventory is classified into — a
          *     bit set, since one item can belong to several and one inventory usually does.
          */
         ItemArchetype: string;
@@ -10708,15 +10708,14 @@ export interface components {
         /** @enum {unknown} */
         ItemContextBucket: "All" | "Low" | "Mid" | "High" | null;
         /**
-         * @description What a verdict says about an item (#1450).
+         * @description What a verdict says about an item.
          * @enum {unknown}
          */
         ItemContextClass: "Core" | "Situational" | "Preference";
         /**
-         * @description Which decision an item context row describes (#1450). The slots are read from
-         *     different resolvers and answer different questions, so a verdict never mixes them:
-         *     "which legendary do I complete", "which boots do I take", "what do I start with", and
-         *     "when do the boots come".
+         * @description Which decision an item context row describes. The slots come from different resolvers and answer
+         *     different questions, so a verdict never mixes them: "which legendary do I complete", "which boots
+         *     do I take", "what do I start with", and "when do the boots come".
          * @enum {unknown}
          */
         ItemContextSlot: "Build" | "Boots" | "Starter" | "BootsTiming";
@@ -12532,7 +12531,7 @@ export interface components {
             resolved: number;
         };
         /**
-         * @description Where a PersonaAccountConflict stands. Stored as text (#1251).
+         * @description Where a PersonaAccountConflict stands. Stored as text.
          * @enum {unknown}
          */
         PersonaConflictStatus: "Open" | "Resolved";
@@ -12745,7 +12744,7 @@ export interface components {
         };
         /**
          * @description The public source that published a persona, one of its links or one of its accounts. Stored as
-         *     text: an operator reads it to judge — or take down — a link (enum persistence rule, #1251).
+         *     text: an operator reads it to judge (or take down) a link.
          * @enum {unknown}
          */
         PersonaSource: "Manual" | "Leaguepedia" | "LoLPros" | "TrackingThePros" | "Dpm" | "DeepLol";

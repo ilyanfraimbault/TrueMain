@@ -17,26 +17,25 @@ public static class RiotClientServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Handler order, outermost first: rate limiter → resilience → rate-limit observer → metrics.
-    /// The two halves of the limiter sit on opposite sides of the resilience handler, and both
-    /// placements are load-bearing. Waiting goes OUTSIDE it: inside, a permit wait is charged to
-    /// the 10-second per-attempt timeout, while a legitimate wait on a 100-per-2-minutes window
-    /// is routinely longer than that — preprod failed whole accounts that way within an hour of
-    /// the first deploy. Observing goes INSIDE it, where it sees every physical attempt including
-    /// the 429s the retry strategy absorbs, which carry the Retry-After the next acquisition must
-    /// honour. The metrics handler stays innermost so a permit wait is never recorded as Riot
-    /// latency, and it records every physical attempt, retried 429s included (#93).
+    /// Handler order, outermost first: rate limiter → resilience → rate-limit observer → metrics. The two
+    /// halves of the limiter sit on opposite sides of the resilience handler, and both placements are
+    /// load-bearing. Waiting goes OUTSIDE it: inside, a permit wait is charged to the 10-second per-attempt
+    /// timeout, while a legitimate wait on a 100-per-2-minutes window is routinely longer than that. Observing
+    /// goes INSIDE it, where it sees every physical attempt including the 429s the retry strategy absorbs,
+    /// which carry the Retry-After the next acquisition must honour. The metrics handler stays innermost so a
+    /// permit wait is never recorded as Riot latency, and it records every physical attempt, retried 429s
+    /// included.
     /// </para>
     /// <para>
     /// The retry vs permit rule that follows: a retried attempt does not take a second permit —
     /// the resilience handler waits out the 429's Retry-After itself, and the observer charges
-    /// that same penalty to the next acquisition on the routing value (#1359).
+    /// that same penalty to the next acquisition on the routing value.
     /// </para>
     /// <para>
     /// One limiter for the whole process, shared by every client: Riot's application budget
     /// belongs to the routing value, not to the client that happens to call it, so the match
-    /// client and the account client hitting <c>europe</c> draw on the same budget (#1359).
-    /// Every client also asks for compressed responses (#1601).
+    /// client and the account client hitting <c>europe</c> draw on the same budget.
+    /// Every client also asks for compressed responses.
     /// </para>
     /// </remarks>
     public static IHttpClientBuilder AddRiotClient<TClient, TImplementation>(this IServiceCollection services)
@@ -59,7 +58,7 @@ public static class RiotClientServiceCollectionExtensions
     /// <summary>
     /// <c>HttpClient.Timeout</c> for a Riot client. It wraps the whole pipeline — the permit wait
     /// outside the resilience handler included — and its 100 s default would silently cut a
-    /// longer one short with an opaque <see cref="TaskCanceledException"/> (#855). So it is the
+    /// longer one short with an opaque <see cref="TaskCanceledException"/>. So it is the
     /// resilience handler's own total, plus the longest permit wait
     /// (<c>RiotRateLimit:MaxPermitWaitSeconds</c>), plus a margin.
     /// </summary>

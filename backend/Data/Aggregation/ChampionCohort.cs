@@ -11,81 +11,38 @@ namespace Data.Aggregation;
 public readonly record struct ChampionCohortKey(string MatchId, int ParticipantId);
 
 /// <summary>
-/// The one definition of "this participant counts for the champion they played" that
-/// every champion-page fold and every live champion read composes: <b>the account is
-/// tracked, the match is not a remake, the position is canonical, and
-/// <c>main_champion_stats.IsMain</c> says this player is a main of that champion</b>.
-/// The folds load it per batch (<see cref="LoadAsync"/>); the API's live reads — item
-/// timings, scaling, trio synergies, the mains comparison pool — compose it as a query
-/// (<see cref="Members"/>), and the reads that pick another champion side on purpose
-/// still take their matches from <see cref="Games(TrueMainDbContext, int, string?)"/>.
-/// Both spellings are the one private predicate below (#1365).
+/// The one definition of "this participant counts for the champion they played" that every champion-page
+/// fold and live champion read composes: <b>the account is tracked, the match is not a remake, the position
+/// is canonical, and <c>main_champion_stats.IsMain</c> says this player is a main of that champion</b>. The
+/// folds load it per batch (<see cref="LoadAsync"/>), the API's live reads compose it as a query
+/// (<see cref="Members"/>), and reads that pick another champion side still take their matches from
+/// <see cref="Games(TrueMainDbContext, int, string?)"/>. Both spellings share one private predicate, so the
+/// panels of a champion page agree with the header read from <c>champion_aggregate_scopes</c>.
 ///
 /// <para>
-/// <b>Why it lives in <c>Data</c> and why it is shared.</b> Several folds write the panels
-/// stacked on one champion page — <c>ChampionMatchupLeadAggregationProcess</c> (the
-/// matchups panel, lane counters included since #1445) and
-/// <c>ChampionSynergyAggregationProcess</c> (synergies) — beside a header read
-/// from <c>champion_aggregate_scopes</c>. Whenever one of them restates the cohort in
-/// its own words the numbers drift apart while still looking comparable: #1087 measured
-/// 14 576 games behind the matchups panel against 4 605 behind the header immediately
-/// above it, on the same champion, lane and patch — a factor of 3.2 — because the folds
-/// gated on <c>RiotAccountId != null</c> ("an account we know") while the aggregate
-/// gated on <c>IsMain</c> ("a main of this champion", the site's premise). #1087 fixed
-/// the two matchup folds; the synergy fold carried the same defect until #1365 pointed
-/// it here too.
+/// It narrows the queried side only: the opponent of a matchup and the partner of a synergy are whoever
+/// was in that game, since the synergy maths draws the partner side from the general population.
+/// <c>IsActive</c> is deliberately not tested: it retires a main from future ingestion, and applying it here
+/// would drop already-folded history.
 /// </para>
 ///
 /// <para>
-/// <b>The queried side only.</b> The opponent of a matchup and the partner of a synergy
-/// pairing are whoever was in that game, main or not, tracked or not. Narrowing them would
-/// measure "how this champion's mains do against/with that champion's mains", a different
-/// and much thinner question —
-/// and for synergy it would break the maths outright, since the expected value is built
-/// from a partner side drawn from the general population (#922).
+/// A remake is either Riot's <c>gameEndedInEarlySurrender</c> (<c>matches.EndedInEarlySurrender</c>) or a
+/// game under <see cref="MinimumGameDurationSeconds"/>, which also catches matches stored without the flag.
 /// </para>
 ///
 /// <para>
-/// <b>Mains, not the widened population.</b> The aggregate behind the header carries
-/// both populations since #1346 and its reads choose, defaulting to truemains; these
-/// tables carry no such dimension, so they answer for mains only and the matchups
-/// panel already rejects <c>truemainsOnly=false</c> rather than mislabelling them.
-/// Gating here on <c>IsMain</c> is therefore what makes the panels agree with the
-/// header's default — the number a reader compares them against.
-/// </para>
-///
-/// <para>
-/// <b>IsActive is deliberately not tested.</b> It retires a main from *future ingestion*
-/// (#900); applying it here would silently drop already-folded history the moment a
-/// player stopped playing the champion, and would part company with the aggregate
-/// header, which does not test it either.
-/// </para>
-///
-/// <para>
-/// <b>Remakes.</b> Two signals, either one enough: Riot's own
-/// <c>gameEndedInEarlySurrender</c>, stored on the match since #1364
-/// (<c>matches.EndedInEarlySurrender</c>), and a duration floor —
-/// <see cref="MinimumGameDurationSeconds"/> — which still judges every match ingested
-/// before the flag was, and any remake Riot failed to flag. Both are held here rather
-/// than restated per fold.
-/// </para>
-///
-/// <para>
-/// <b>Not retroactive.</b> Every fold is additive and frozen patches can never be
-/// recomputed (#466), so tightening this gate corrects nothing already written: the
-/// migration that ships a change deletes the affected rows for the *live* patches and
-/// re-arms their per-match flags, and patches whose matches are gone keep the numbers
-/// they were folded with.
+/// <b>Not retroactive.</b> Every fold is additive and frozen patches are never recomputed, so tightening
+/// this gate corrects nothing already written: the migration that ships a change deletes the affected rows
+/// for the live patches and re-arms their per-match flags.
 /// </para>
 /// </summary>
 public static class ChampionCohort
 {
     /// <summary>
-    /// A match shorter than this is a remake — the pre-5-minute vote every fold used to
-    /// count as a game, each one deciding for itself whether to. The vote cannot open
-    /// before 3 minutes nor the game end much past 4, so the floor separates the two
-    /// populations cleanly; it stands beside Riot's <c>gameEndedInEarlySurrender</c>
-    /// because matches ingested before #1364 do not carry the flag.
+    /// A match shorter than this is a remake. The vote cannot open before 3 minutes nor the game end
+    /// much past 4, so the floor separates the two populations cleanly; it stands beside Riot's
+    /// <c>gameEndedInEarlySurrender</c> because older matches do not carry the flag.
     /// </summary>
     public const int MinimumGameDurationSeconds = 300;
 
@@ -112,12 +69,10 @@ public static class ChampionCohort
         => endedInEarlySurrender || gameDurationSeconds < MinimumGameDurationSeconds;
 
     /// <summary>
-    /// The matches a champion read may count on <paramref name="queueId"/> and — when
-    /// given — the normalised <paramref name="patch"/>: games, not remakes. The match-level
-    /// half of the cohort, on its own for the reads whose champion side is deliberately
-    /// wider than the mains (the composition recommender and the matchup-scoped builds,
-    /// where a build is valid whoever piloted it) or narrower (one player's own games):
-    /// they choose their population, but not what a game is.
+    /// The matches a champion read may count on <paramref name="queueId"/> and, when given, the
+    /// normalised <paramref name="patch"/>: games, not remakes. For the reads whose champion side is
+    /// deliberately wider than the mains (the composition recommender, matchup-scoped builds) or
+    /// narrower (one player's own games): they choose their population, but not what a game is.
     /// </summary>
     public static IQueryable<Match> Games(TrueMainDbContext db, int queueId, string? patch)
         => Games(db).Where(match => match.QueueId == queueId && (patch == null || match.Patch == patch));
@@ -142,13 +97,11 @@ public static class ChampionCohort
                 && !match.EndedInEarlySurrender);
 
     /// <summary>
-    /// The predicate itself, spelled once for the folds' batch load and the API's live
-    /// reads. An <c>EXISTS</c> on <c>main_champion_stats</c> rather than a join: the
-    /// table is unique on (platform, puuid, champion), so the two are the same set, and
-    /// the semi-join lets a caller keep composing on <see cref="MatchParticipant"/>.
-    /// <c>RiotAccountId IS NOT NULL</c> is implied by a main row but stated anyway — it
-    /// is the filter of the partial index every champion-page read seeks
-    /// (<c>IX_match_participants_champion_position_tracked</c>).
+    /// The predicate itself. An <c>EXISTS</c> on <c>main_champion_stats</c> rather than a join: the
+    /// table is unique on (platform, puuid, champion), so the two are the same set, and the semi-join
+    /// lets a caller keep composing on <see cref="MatchParticipant"/>. <c>RiotAccountId IS NOT NULL</c>
+    /// is implied by a main row but stated anyway: it is the filter of the partial index every
+    /// champion-page read seeks (<c>IX_match_participants_champion_position_tracked</c>).
     /// </summary>
     private static IQueryable<MatchParticipant> MembersOf(TrueMainDbContext db, IQueryable<Match> games)
         => db.MatchParticipants
@@ -177,8 +130,7 @@ public static class ChampionCohort
             return ChampionCohortSnapshot.Empty;
         }
 
-        // The matches of the batch that are games rather than remakes. Kept separately
-        // from the member keys so a fold can skip a remake as a whole, whether or not it
+        // Kept separately from the member keys so a fold can skip a remake as a whole, whether or not it
         // has a cohort member.
         var eligibleMatchIds = await Games(db)
             .Where(match => matchIds.Contains(match.Id))

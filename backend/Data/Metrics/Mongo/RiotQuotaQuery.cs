@@ -5,11 +5,10 @@ using MongoDB.Driver;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Purpose-built read over <c>riot_api_call_rollups</c> for the per-host quota view
-/// (#1458). Counts route-keyed rollups only: a rollup written before the route joined
-/// the key carries the last-seen route of its minute, which credits several hosts' calls
-/// to one — measured on prod, it put a regional host above 100% of its limit. Those
-/// legacy rollups still feed the endpoint/caller panel; they expire with the retention.
+/// Purpose-built read over <c>riot_api_call_rollups</c> for the per-host quota view.
+/// Counts route-keyed rollups only: a rollup written before the route joined the key carries the last-seen
+/// route of its minute, which credits several hosts' calls to one and can put a regional host above 100% of
+/// its limit. Those legacy rollups still feed the endpoint/caller panel; they expire with the retention.
 /// </summary>
 public sealed class RiotQuotaQuery(MongoLogContext context) : IRiotQuotaQuery
 {
@@ -267,8 +266,8 @@ public sealed class RiotQuotaQuery(MongoLogContext context) : IRiotQuotaQuery
                 row["observedAtUtc"].ToUniversalTime()));
     }
 
-    // A compound group key omits a field the rollup did not have (a pre-#1035 rollup has
-    // no callerProcess), so read it with a null default rather than an indexer.
+    // A compound group key omits a field the rollup did not have (an older rollup has no callerProcess), so
+    // read it with a null default rather than an indexer.
     private static BsonValue Field(BsonDocument row, string name)
         => row["_id"].AsBsonDocument.GetValue(name, BsonNull.Value);
 

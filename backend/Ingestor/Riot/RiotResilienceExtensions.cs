@@ -16,11 +16,9 @@ public static class RiotResilienceExtensions
     /// </summary>
     /// <remarks>
     /// The retry strategy honours <c>Retry-After</c> headers by default
-    /// (<c>HttpRetryStrategyOptions.ShouldRetryAfterHeader</c>), and those waits count
-    /// against the total request timeout. Riot's app-rate-limit windows can demand
-    /// waits beyond 100 seconds, so the total timeout default is sized to survive at
-    /// least one such backoff followed by a successful attempt (see issue #443, where
-    /// a 40s total timeout made every Discovery run fail mid-backoff).
+    /// (<c>HttpRetryStrategyOptions.ShouldRetryAfterHeader</c>), and those waits count against the total
+    /// request timeout. Riot's app-rate-limit windows can demand waits beyond 100 seconds, so the total timeout
+    /// default is sized to survive at least one such backoff followed by a successful attempt.
     /// </remarks>
     /// <param name="builder">The HTTP client builder to configure.</param>
     /// <returns>The same <paramref name="builder"/> so that calls can be chained.</returns>
@@ -39,7 +37,7 @@ public static class RiotResilienceExtensions
             // Invariant: the total request timeout must always be large enough to cover
             // every attempt at the per-attempt timeout, whatever values are configured.
             // Derived from the shared calculation so it can never drift from the value
-            // ConfigureRiotClient sizes HttpClient.Timeout around (#855).
+            // ConfigureRiotClient sizes HttpClient.Timeout around.
             options.TotalRequestTimeout.Timeout = riotOptions.EffectiveTotalRequestTimeout();
 
             options.KeepCircuitBreakerSamplingValid();

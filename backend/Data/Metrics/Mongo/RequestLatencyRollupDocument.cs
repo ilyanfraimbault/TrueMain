@@ -4,7 +4,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// One minute of one ops route's requests as the Api answered them (#2307), persisted in
+/// One minute of one ops route's requests as the Api answered them, persisted in
 /// <c>request_latency_rollups</c>. Written by the Api's request-latency flusher (one
 /// <c>$inc</c>-upsert per minute, route and method) and read by the admin Processes →
 /// Performance tab, which sums the minutes of its window and reads p50/p95 off the summed

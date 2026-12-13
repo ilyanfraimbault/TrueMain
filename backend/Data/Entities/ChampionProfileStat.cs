@@ -1,37 +1,29 @@
 namespace Data.Entities;
 
 /// <summary>
-/// What a champion <em>does</em> in its games, measured over its own games (#1449):
-/// how its damage splits by type, how much it heals and shields, how long it locks
-/// people down, how much of its team's damage it absorbs, how its lane goes at 10 and
-/// 15 minutes, and which item archetypes it completes. One row per
-/// <c>(champion, position, patch)</c>, holding <b>additive sums</b> plus the games
-/// behind each family of sums; every share, mean and per-minute figure is derived at
-/// read time, so the fold stays a one-pass <c>ON CONFLICT ... + EXCLUDED</c> upsert
-/// and frozen patches keep the numbers they were folded with (#466).
+/// What a champion does in its games: how its damage splits by type, how much it heals and shields, how
+/// long it locks people down, how much of its team's damage it absorbs, how its lane goes at 10 and 15
+/// minutes, and which item archetypes it completes. One row per <c>(champion, position, patch)</c>,
+/// holding additive sums plus the games behind each family of sums; every share, mean and per-minute
+/// figure is derived at read time, so the fold stays a one-pass <c>ON CONFLICT ... + EXCLUDED</c> upsert
+/// and frozen patches keep the numbers they were folded with.
 ///
 /// <para>
-/// <b>Why measured, not labelled.</b> These rows are the dictionary that turns a draft
-/// into situational axes for #1450 ("the enemy team is AP-heavy", "the lane opponent is
-/// a bully"). A hand-written champion list would be stale after every rework and would
-/// encode one person's opinion of what a champion is; a profile folded from the games
-/// updates on its own and says what the champion actually did.
+/// <b>Measured, not labelled.</b> These rows turn a draft into situational axes ("the enemy team is
+/// AP-heavy", "the lane opponent is a bully"). A hand-written champion list would be stale after every
+/// rework; a profile folded from the games updates on its own.
 /// </para>
 ///
 /// <para>
-/// <b>Full pool, not the champion cohort.</b> A profile describes the champion, not its
-/// mains, so every participant with the data counts (harvested rows included); the
-/// only exclusions are remakes and non-canonical positions, the whole-match rules of
-/// <c>Data.Aggregation.ChampionCohort</c>.
+/// <b>Full pool, not the champion cohort.</b> A profile describes the champion, not its mains, so every
+/// participant with the data counts; the only exclusions are remakes and non-canonical positions.
 /// </para>
 ///
 /// <para>
-/// <b>Only participants carrying the #1448 context fields are folded.</b> A row ingested
-/// before those columns existed reads <c>NULL</c> there and contributes nothing — not a
-/// zero — so the profiles fill in over the first patch after that deploy rather than
-/// being diluted by unmeasured games. The lane and item families have their own
-/// sub-counters because their sources (timeline snapshots, item metadata) can be
-/// missing for a game the context fields were measured on.
+/// <b>Only participants carrying the context fields are folded.</b> A row without them reads
+/// <c>NULL</c> and contributes nothing, not a zero. The lane and item families have their own
+/// sub-counters because their sources (timeline snapshots, item metadata) can be missing for a game the
+/// context fields were measured on.
 /// </para>
 /// </summary>
 public class ChampionProfileStat

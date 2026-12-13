@@ -10,7 +10,7 @@ public sealed record BuiltAxisQuantiles(long Decisions, double P10, double P25, 
 
 /// <summary>
 /// The distribution of every in-game axis's raw value over the decisions one run folded
-/// (#1750) — what <see cref="BuiltAxisThresholds"/> is to be calibrated from, since no such
+/// — what <see cref="BuiltAxisThresholds"/> is to be calibrated from, since no such
 /// distribution existed before the fold measured it.
 /// </summary>
 /// <remarks>

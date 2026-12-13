@@ -22,9 +22,8 @@ public static class CommunityDragonResilienceExtensions
     /// than the total being stretched up — the metadata fetch must stay inside the budget
     /// its caller allows (see <c>Ingestor/Program.cs</c>, which sizes
     /// <see cref="HttpClient.Timeout"/> from the same options).
-    /// The pipeline's own telemetry is emitted under the <c>Polly</c> log category, which
-    /// the Mongo sink already filters to Error in appsettings, so retries do not
-    /// reintroduce the ops-log noise removed in issue #444.
+    /// The pipeline's own telemetry is emitted under the <c>Polly</c> log category, which the Mongo sink
+    /// filters to Error in appsettings, so retries do not flood the ops logs.
     /// </remarks>
     /// <param name="builder">The HTTP client builder to configure.</param>
     /// <returns>The same <paramref name="builder"/> so that calls can be chained.</returns>

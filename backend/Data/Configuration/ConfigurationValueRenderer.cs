@@ -13,7 +13,7 @@ namespace Data.Configuration;
 public sealed record RenderedConfigurationValue(string? Value, string? ValueLabel, string Unit);
 
 /// <summary>
-/// Turns a bound option value into the two strings the admin page prints (#1034).
+/// Turns a bound option value into the two strings the admin page prints.
 ///
 /// <para>
 /// Everything is formatted with <see cref="CultureInfo.InvariantCulture"/>: <c>Value</c> is

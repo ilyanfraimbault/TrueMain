@@ -167,7 +167,7 @@ public sealed class MatchParticipantEloBracketEnrichmentProcess(
                 .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.EloBracket, band), ct);
         }
 
-        // The pattern aggregation buckets a game by this stamp (#1367), and a row it
+        // The pattern aggregation buckets a game by this stamp, and a row it
         // already folded while the stamp was still empty sits under UNRANKED until its
         // slice is rebuilt. Freshly ingested matches are pending anyway; this only
         // re-queues the ones a late first snapshot just resolved.

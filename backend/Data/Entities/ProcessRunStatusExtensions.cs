@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// The lifecycle of a <see cref="ProcessRunStatus"/> in one place (#2474): which statuses end a
+/// The lifecycle of a <see cref="ProcessRunStatus"/> in one place: which statuses end a
 /// run, which of those count against the process, which count as work done, and the only
 /// transition a run takes. Every store write, query filter and health rule reads these instead
 /// of restating its own list of statuses.
@@ -20,8 +20,8 @@ public static class ProcessRunStatusExtensions
     public static bool IsTerminal(this ProcessRunStatus status) => status != ProcessRunStatus.Running;
 
     /// <summary>
-    /// A run that went wrong: it threw, or its owner died without closing it. Skipped (#1149) and
-    /// Cancelled (#1513) are terminal but are not failures — a cadence guard declining to run and
+    /// A run that went wrong: it threw, or its owner died without closing it. Skipped and
+    /// Cancelled are terminal but are not failures — a cadence guard declining to run and
     /// a redeploy stopping a run are both the system working as designed.
     /// </summary>
     public static bool CountsAsFailure(this ProcessRunStatus status)
@@ -30,7 +30,7 @@ public static class ProcessRunStatusExtensions
     /// <summary>
     /// A run that started spending its budget — what a cadence guard measures its interval from.
     /// Skipped is excluded because counting a skip makes it its own predecessor and the guard
-    /// re-arms forever (#1149); Cancelled and the failures count because they did start work.
+    /// re-arms forever; Cancelled and the failures count because they did start work.
     /// </summary>
     public static bool CountsAsCompleted(this ProcessRunStatus status)
         => status.IsTerminal() && status != ProcessRunStatus.Skipped;

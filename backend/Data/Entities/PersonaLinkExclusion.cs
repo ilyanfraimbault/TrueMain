@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// A link an operator removed from a persona (#2019). The intake skips that URL when a source sends
+/// A link an operator removed from a persona. The intake skips that URL when a source sends
 /// it again, so the weekly scrapers, which only ever add links, cannot put it back. Adding the
 /// same URL from the admin lifts it.
 /// </summary>

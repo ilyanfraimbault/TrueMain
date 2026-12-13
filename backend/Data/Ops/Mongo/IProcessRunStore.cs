@@ -3,12 +3,10 @@ using Data.Entities;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// Mongo-backed store for recorded ingestor process runs (the <c>process_runs</c>
-/// collection). Writes come from the Ingestor's <c>ProcessRunRecorder</c> (plus
-/// the Discovery cadence read); the query methods serve the admin process panels.
-/// Like the rest of the observability store, everything degrades to a no-op /
-/// empty result when Mongo is not configured — process runs are operator-facing
-/// telemetry, and a missing Mongo must never take the pipeline down.
+/// Store for recorded ingestor process runs (the <c>process_runs</c> collection). Writes come from
+/// the Ingestor's <c>ProcessRunRecorder</c>; the queries serve the admin process panels. Everything
+/// degrades to a no-op or empty result when Mongo is not configured: a missing Mongo must never
+/// take the pipeline down.
 /// </summary>
 public interface IProcessRunStore
 {
@@ -16,14 +14,11 @@ public interface IProcessRunStore
     Task InsertAsync(ProcessRunDocument run, CancellationToken ct);
 
     /// <summary>
-    /// Finalises the in-flight run in place (finish time, duration, terminal
-    /// status, error, summary), guarded on <see cref="ProcessRunStatus.Running"/>: the
-    /// only transition a run takes (<see cref="ProcessRunStatusExtensions.CanTransitionTo"/>).
-    /// <see cref="ProcessRunFinalizeOutcome.NotFound"/> tells the caller to record a fresh
-    /// terminal document so the outcome is never lost;
-    /// <see cref="ProcessRunFinalizeOutcome.AlreadyTerminal"/> means the run was already
-    /// closed (the boot reconcile abandoned it) and is left as it is. Returns
-    /// <see cref="ProcessRunFinalizeOutcome.Finalized"/> without writing when the store is
+    /// Finalises the in-flight run in place, guarded on <see cref="ProcessRunStatus.Running"/>.
+    /// <see cref="ProcessRunFinalizeOutcome.NotFound"/> tells the caller to record a fresh terminal
+    /// document so the outcome is never lost; <see cref="ProcessRunFinalizeOutcome.AlreadyTerminal"/>
+    /// means the run was already closed (the boot reconcile abandoned it) and is left as it is.
+    /// Returns <see cref="ProcessRunFinalizeOutcome.Finalized"/> without writing when the store is
     /// inactive. Throws when <paramref name="status"/> is not terminal.
     /// </summary>
     Task<ProcessRunFinalizeOutcome> FinalizeAsync(
@@ -50,11 +45,9 @@ public interface IProcessRunStore
     /// <param name="finishedAtUtc">Finish time to stamp on the abandoned runs.</param>
     /// <param name="error">Reason recorded on each abandoned run.</param>
     /// <param name="processNames">
-    /// Restricts the sweep to these process names. Required since the pipeline can run as
-    /// two lanes in separate processes (#1362): an unrestricted sweep would let one lane's
-    /// startup abandon the other lane's genuinely in-flight runs, which are neither dead
-    /// nor its own. An empty collection means "every process", which is only correct when a
-    /// single process owns the whole pipeline.
+    /// Restricts the sweep to these process names. The pipeline can run as two lanes in separate
+    /// processes, and an unrestricted sweep would let one lane's startup abandon the other lane's
+    /// in-flight runs. Empty means every process, only correct when one process owns the whole pipeline.
     /// </param>
     /// <param name="ct">Cancellation token.</param>
     Task<int> AbandonRunningAsync(
@@ -64,19 +57,15 @@ public interface IProcessRunStore
         CancellationToken ct);
 
     /// <summary>
-    /// The start time of the most recent run of <paramref name="processName"/> that
-    /// actually did its work, or null when none exists — the Discovery cadence gate.
-    /// Judged on the effective status as of <paramref name="nowUtc"/>
-    /// (<see cref="ProcessRunStatusExtensions.CountsAsCompleted"/> after
-    /// <see cref="ProcessRunStaleness.EffectiveStatus"/>).
+    /// The start time of the most recent run of <paramref name="processName"/> that actually did its
+    /// work, or null: the Discovery cadence gate. Judged on the effective status as of
+    /// <paramref name="nowUtc"/>.
     /// <para>
-    /// A fresh <see cref="ProcessRunStatus.Running"/> row and <see cref="ProcessRunStatus.Skipped"/>
-    /// are both excluded: the former is the caller's own in-flight row, the latter is a
-    /// run that deliberately did nothing. Counting a skip here would let it stand in for
-    /// the work it declined to do, re-arming the guard on every iteration (#1149).
-    /// <see cref="ProcessRunStatus.Cancelled"/> is <em>not</em> excluded: an interrupted
-    /// run did start spending its budget, and it counted here even before the status
-    /// existed — as the <see cref="ProcessRunStatus.Abandoned"/> row it used to leave.
+    /// A fresh <see cref="ProcessRunStatus.Running"/> row (the caller's own) and
+    /// <see cref="ProcessRunStatus.Skipped"/> are excluded: counting a skip would let it stand in for
+    /// the work it declined, re-arming the guard on every iteration.
+    /// <see cref="ProcessRunStatus.Cancelled"/> is not excluded: an interrupted run did start spending
+    /// its budget.
     /// </para>
     /// </summary>
     Task<DateTime?> GetLastCompletedRunStartAsync(string processName, DateTime nowUtc, CancellationToken ct);
@@ -96,22 +85,13 @@ public interface IProcessRunStore
 
     /// <summary>
     /// The process name, start time and raw summary JSON of every run of any of
-    /// <paramref name="processNames"/> started at or after <paramref name="sinceUtc"/>,
-    /// oldest first. Projects only those three fields, because the caller needs the
-    /// summary's counters and nothing else, and 180 days of a back-to-back pipeline is
-    /// a lot of documents to hydrate whole.
+    /// <paramref name="processNames"/> started at or after <paramref name="sinceUtc"/>, oldest first.
+    /// Projects only those three fields, since a long window holds many documents.
     /// </summary>
     /// <remarks>
-    /// The summary stays a string here: it is stored as opaque JSON text (see
-    /// <see cref="ProcessRunDocument.SummaryJson"/>), so Mongo cannot sum a counter
-    /// inside it and the caller parses. What the server still does is the part it is
-    /// good at — the indexed <c>(processName, startedAtUtc)</c> range scan.
-    ///
-    /// <para>
-    /// Several names in one call because the candidate funnel (#1024) draws one series
-    /// from six different processes and would otherwise fan out into six round trips
-    /// over the same index for the same window.
-    /// </para>
+    /// The summary is opaque JSON text, so Mongo cannot sum a counter inside it and the caller parses;
+    /// the server does the indexed <c>(processName, startedAtUtc)</c> range scan. Several names in one
+    /// call so a series drawn from several processes costs one round trip.
     /// </remarks>
     Task<IReadOnlyList<ProcessRunSummarySample>> GetRunSummariesAsync(
         IReadOnlyCollection<string> processNames,
@@ -165,10 +145,9 @@ public interface IProcessRunStore
         CancellationToken ct);
 
     /// <summary>
-    /// The duration and raw summary of the <paramref name="limit"/> most recent
-    /// <em>successful</em> runs of <paramref name="processName"/> recorded under
-    /// <paramref name="jobMode"/> (null = runs that carry no mode), newest finish first —
-    /// the history a run is compared against on the Processes page (#2298).
+    /// The duration and raw summary of the <paramref name="limit"/> most recent successful runs of
+    /// <paramref name="processName"/> recorded under <paramref name="jobMode"/> (null = runs that carry
+    /// no mode), newest finish first: the history a run is compared against on the Processes page.
     /// </summary>
     Task<IReadOnlyList<ProcessRunBaselineSample>> GetRecentSuccessesAsync(
         string processName,
@@ -183,11 +162,9 @@ public interface IProcessRunStore
     /// after <paramref name="afterUtc"/>; null counts every failed run.
     /// </summary>
     /// <remarks>
-    /// Pass the process's last successful finish and the count <em>is</em> its current
-    /// failure streak. Kept a count rather than folded into <see cref="GetRollupsAsync"/>
-    /// because the streak needs the last-success timestamp that rollup computes in the same
-    /// <c>$group</c>, and because the cockpit (#1031) only asks it of processes whose latest
-    /// run did not succeed — usually none, so the healthy case costs nothing.
+    /// Pass the process's last successful finish and the count is its current failure streak. Kept
+    /// apart from <see cref="GetRollupsAsync"/> because the streak needs the last-success timestamp that
+    /// rollup computes, and the caller only asks it of processes whose latest run did not succeed.
     /// </remarks>
     Task<long> CountFailuresSinceAsync(string processName, DateTime? afterUtc, DateTime nowUtc, CancellationToken ct);
 }

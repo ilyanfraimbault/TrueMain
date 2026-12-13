@@ -1,7 +1,7 @@
 namespace Ingestor.Riot.RateLimiting;
 
 /// <summary>
-/// The rate limiter's log lines, source-generated (#1636): they sit on the path of every Riot
+/// The rate limiter's log lines, source-generated: they sit on the path of every Riot
 /// call, where a template parsed and arguments boxed per call are pure overhead.
 /// </summary>
 internal static partial class RiotRateLimiterLog

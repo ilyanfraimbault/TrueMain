@@ -6,12 +6,9 @@ using MongoDB.Driver;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// Mongo adapter for recorded process runs. Aggregation-heavy reads (rollup,
-/// latest-per-process) are written as explicit pipelines over
-/// the document field names, mirroring the SQL the Postgres implementation used
-/// (grouped scans + DISTINCT ON), with the same tie-breaks (id desc) so paging
-/// and latest-run picks stay deterministic. The lifecycle writes (the transitions
-/// a run takes) live in ProcessRunStore.Lifecycle.cs.
+/// Mongo adapter for recorded process runs. Aggregation-heavy reads (rollup, latest-per-process) are
+/// explicit pipelines over the document field names, with id-desc tie-breaks so paging and latest-run
+/// picks stay deterministic. The lifecycle writes live in ProcessRunStore.Lifecycle.cs.
 /// </summary>
 internal sealed partial class ProcessRunStore(MongoLogContext context) : IProcessRunStore
 {
@@ -26,14 +23,11 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
             return null;
         }
 
-        // Judged on the effective status (#2474). A fresh Running row is excluded because the
-        // caller is itself the in-flight run the recorder just opened; a stale one reads as
-        // Abandoned and counts like any other run that started its work. Skipped is excluded
-        // because a cadence guard asks "when did this process last actually run?" — counting
-        // a skip as an answer makes the skip its own predecessor, so the guard re-arms on
-        // every iteration and the process never runs again (#1149). Failed and Cancelled
-        // still count: both spent part of their Riot budget, so the interval before the next
-        // attempt is deliberate (#1513).
+        // Judged on the effective status. A fresh Running row is excluded because the caller is itself the
+        // in-flight run the recorder just opened; a stale one reads as Abandoned and counts. Skipped is excluded
+        // because a cadence guard asks "when did this process last actually run?": counting a skip would make it
+        // its own predecessor, re-arming the guard on every iteration. Failed and Cancelled still count: both
+        // spent part of their Riot budget.
         var filter = Builders<ProcessRunDocument>.Filter.Eq(doc => doc.ProcessName, processName)
                      & ProcessRunStaleness.EffectiveStatusIn(ProcessRunStatusExtensions.CompletedStatuses, nowUtc);
 
@@ -159,8 +153,8 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
                         new BsonDocument("$and", new BsonArray
                         {
                             inWindow,
-                            // Effective status (#2474): Failed, Abandoned, and a Running row
-                            // whose host stopped beating all count against the process.
+                            // Effective status: Failed, Abandoned, and a Running row whose host stopped beating all count against
+                            // the process.
                             ProcessRunStaleness.EffectiveStatusInExpression(
                                 ProcessRunStatusExtensions.FailureStatuses, nowUtc)
                         }),
@@ -197,8 +191,8 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
 
         await EnsureIndexesOnceAsync(ct);
 
-        // Headers written before this host's first read — the history from before #2124 —
-        // are built once per process; the check is two index reads, the build one $group.
+        // Headers missing from before this host's first read are built once per process; the check is two index
+        // reads, the build one $group.
         await _headersBackfill.RunAsync(_headers.BackfillIfNeededAsync, ct);
 
         return await _headers.QueryAsync(page, pageSize, finishedOnly, jobModes, freshHeartbeatCutoff, ct);
@@ -233,13 +227,10 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
 
         await EnsureIndexesOnceAsync(ct);
 
-        // One newest-first lookup per process, each served by ix_process_finished
-        // (processName, finishedAtUtc desc): it reads the first index entry of that
-        // process (or the first few, skipping non-successes). The former $in + $sort +
-        // $group pipeline sorted every run of every named process in memory to keep one
-        // row each, a cost that grows with the retained history (#2303).
-        // The sort keys match the index exactly, so no in-memory SORT stage is planned;
-        // two runs of one process finishing on the same millisecond is not a case.
+        // One newest-first lookup per process, each served by ix_process_finished (processName, finishedAtUtc
+        // desc): it reads the first index entry of that process (or the first few, skipping non-successes),
+        // rather than sorting every retained run in memory. The sort keys match the index, so no in-memory SORT
+        // is planned; two runs of one process finishing on the same millisecond is not a case.
         var builder = Builders<ProcessRunDocument>.Filter;
         var sort = Builders<ProcessRunDocument>.Sort
             .Ascending(doc => doc.ProcessName)
@@ -273,9 +264,8 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
 
         await EnsureIndexesOnceAsync(ct);
 
-        // Walks ix_process_finished newest-first within one process and stops at the
-        // limit; status and mode are residual filters on the fetched entries. A null
-        // mode matches the runs recorded before #1362 stamped one.
+        // Walks ix_process_finished newest-first within one process and stops at the limit; status and mode are
+        // residual filters. A null mode matches runs recorded without one.
         var builder = Builders<ProcessRunDocument>.Filter;
         var filter = builder.Eq(doc => doc.ProcessName, processName)
                      & builder.Eq(doc => doc.Status, ProcessRunStatus.Success)
@@ -304,11 +294,9 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
 
         await EnsureIndexesOnceAsync(ct);
 
-        // Judged on the effective status (#2474): a dead host's stale Running row is a failure
-        // here exactly as it reads Abandoned on the panels — before, it counted for nothing and
-        // the per-process alert never opened. Skipped (#1149) and Cancelled (#1513) are terminal
-        // but not failures: a process that skips hourly between real runs, or one stopped by a
-        // redeploy, would otherwise report a streak for doing nothing wrong.
+        // Judged on the effective status: a dead host's stale Running row is a failure here exactly as it reads
+        // Abandoned on the panels. Skipped and Cancelled are terminal but not failures: a process that skips
+        // between real runs, or one stopped by a redeploy, did nothing wrong.
         var builder = Builders<ProcessRunDocument>.Filter;
         var filter = builder.Eq(doc => doc.ProcessName, processName)
                      & ProcessRunStaleness.EffectiveStatusIn(ProcessRunStatusExtensions.FailureStatuses, nowUtc);
@@ -357,15 +345,11 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
     private Task EnsureIndexesOnceAsync(CancellationToken ct) => _indexes.RunAsync(EnsureIndexesAsync, ct);
 
     /// <summary>
-    /// Creates the supporting indexes for the <c>process_runs</c> collection
-    /// idempotently: a descending <c>(startedAtUtc, _id)</c> compound for the
-    /// newest-first runs listing, an <c>(processName, startedAtUtc)</c> compound
-    /// for the per-process filters and cadence read, an <c>(processName,
-    /// finishedAtUtc)</c> compound for the latest-per-process picks, an
-    /// <c>iterationId</c> index (sparse — only iteration-stamped runs carry the
-    /// field) for the chain view, and the reconciled TTL index enforcing
-    /// <see cref="MongoLoggingOptions.ProcessRunsRetention"/>, then the iteration headers'
-    /// own. Called by the store's first-use bootstrap; safe to re-run.
+    /// Creates the <c>process_runs</c> indexes idempotently: <c>(startedAtUtc, _id)</c> descending for the
+    /// runs listing, <c>(processName, startedAtUtc)</c> for the per-process filters and cadence read,
+    /// <c>(processName, finishedAtUtc)</c> for the latest-per-process picks, a sparse <c>iterationId</c> for
+    /// the chain view, the reconciled TTL enforcing <see cref="MongoLoggingOptions.ProcessRunsRetention"/>,
+    /// then the iteration headers' own.
     /// </summary>
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {

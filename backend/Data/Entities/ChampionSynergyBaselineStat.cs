@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// The marginal win rates the synergy metric is measured against (#922), folded by
+/// The marginal win rates the synergy metric is measured against, folded by
 /// the same process and from the exact same matches as
 /// <see cref="ChampionSynergyStat"/> — that shared cohort is the whole point of
 /// storing them here instead of deriving them from another aggregate.

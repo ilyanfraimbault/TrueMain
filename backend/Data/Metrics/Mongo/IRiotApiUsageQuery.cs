@@ -16,17 +16,12 @@ public enum RiotUsageWindow
     /// <summary>Last 7 days, bucketed in 6-hour steps.</summary>
     Last7Days,
 
-    /// <summary>
-    /// Last 30 days, bucketed daily (#1458) — the rollup retention, so a throughput ramp
-    /// step can be read against the weeks before it.
-    /// </summary>
+    /// <summary>Last 30 days, bucketed daily: the rollup retention.</summary>
     Last30Days
 }
 
 /// <summary>
-/// Read query over the <c>riot_api_call_rollups</c> collection backing the admin
-/// <c>/ops/riot-usage</c> panel (#93). Lives in the Data layer so the Api stays
-/// persistence-ignorant and consumes the <see cref="RiotApiUsage"/> read-model.
+/// Read query over <c>riot_api_call_rollups</c> backing the admin <c>/ops/riot-usage</c> panel.
 /// </summary>
 public interface IRiotApiUsageQuery
 {
@@ -69,14 +64,11 @@ public sealed record RiotApiUsage(
     IReadOnlyList<RiotApiCallerUsage> CallerBreakdown);
 
 /// <summary>
-/// Per-endpoint rollup, ordered by <see cref="Calls"/> descending.
-/// <see cref="SumLatencyMs"/> is the unrounded latency total kept so the
-/// window-wide mean can be derived exactly (Σ sum / Σ calls) without re-weighting
-/// the already-divided <see cref="AvgLatencyMs"/>. <see cref="MethodRateLimit"/>/
-/// <see cref="MethodRateLimitCount"/> are the freshest <c>X-Method-Rate-Limit[-Count]</c>
-/// headers seen for this endpoint in the window (#1035) — null when no call for
-/// this endpoint carried them, since method limits saturate independently of the
-/// app-wide one.
+/// Per-endpoint rollup, ordered by <see cref="Calls"/> descending. <see cref="SumLatencyMs"/> is the
+/// unrounded latency total, so the window-wide mean is exact (Σ sum / Σ calls).
+/// <see cref="MethodRateLimit"/>/<see cref="MethodRateLimitCount"/> are the freshest
+/// <c>X-Method-Rate-Limit[-Count]</c> headers for this endpoint in the window, null when no call carried
+/// them: method limits saturate independently of the app-wide one.
 /// </summary>
 public sealed record RiotApiEndpointUsage(
     string Endpoint,
@@ -93,9 +85,8 @@ public sealed record RiotApiEndpointUsage(
 public sealed record RiotApiStatusCount(int StatusCode, long Count);
 
 /// <summary>
-/// One time bucket of the call-volume series (chronological). <see cref="Retries"/>
-/// is the subset of <see cref="Calls"/> that landed a 429 — budget spent for no
-/// data (#1035), already counted separately from successful attempts at record time.
+/// One time bucket of the call-volume series (chronological). <see cref="Retries"/> is the subset of
+/// <see cref="Calls"/> that landed a 429: budget spent for no data.
 /// </summary>
 public sealed record RiotApiUsageBucket(DateTime BucketUtc, long Calls, long Errors, long Retries);
 
@@ -115,8 +106,7 @@ public sealed record RiotApiRateLimitSnapshot(
     string? RateLimitType);
 
 /// <summary>
-/// Calls attributed to one caller process (#1035), e.g. <c>Discovery</c> or
-/// <c>MatchIngestion</c>. <see cref="Caller"/> is <c>"unknown"</c> for calls made
-/// outside a tracked pipeline pass, or recorded before caller attribution shipped.
+/// Calls attributed to one caller process, e.g. <c>Discovery</c>. <see cref="Caller"/> is
+/// <c>"unknown"</c> for calls outside a tracked pipeline pass or recorded before attribution existed.
 /// </summary>
 public sealed record RiotApiCallerUsage(string Caller, long Calls, long Errors);

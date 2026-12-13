@@ -35,12 +35,10 @@ public sealed partial class RiotAccountRepository(TrueMainDbContext db) : IRiotA
         // Ordered so the batch is reproducible: the spill pass walks platforms in this order.
         var platforms = quotas.Keys.OrderBy(platform => platform, StringComparer.Ordinal).ToList();
 
-        // Over-fetch per platform per class, keeping the 4x race reserve the single pre-#1150
-        // query had: a claim can lose the ExecuteUpdate race for a row, and without spare rows
-        // behind the quota the batch silently comes back short. Scaling on the platform's own
-        // quota rather than on the batch keeps that reserve proportional however the budget is
-        // split, and the batch-sized floor is what lets one platform absorb every other
-        // platform's released quota when it is the only one with work.
+        // Over-fetch 4x per platform per class: a claim can lose the ExecuteUpdate race for a row, and
+        // without spare rows behind the quota the batch silently comes back short. Scaling on the
+        // platform's own quota keeps the reserve proportional however the budget is split, and the
+        // batch-sized floor lets one platform absorb every other platform's released quota.
         int FetchCapFor(string platform) => Math.Max(safeBatchSize, quotas[platform] * 4);
 
         // Both classes are expressed as an EXISTS over the account row rather than as a
@@ -61,7 +59,7 @@ public sealed partial class RiotAccountRepository(TrueMainDbContext db) : IRiotA
                 FetchCapFor(platform),
                 ct);
 
-            // Breadth is for accounts never ingested (#1535): an ingested one is depth's.
+            // Breadth is for accounts never ingested; an ingested one is depth's.
             queuedByPlatform[platform] = await SelectClaimableAsync(
                 MatchIngestClaimClasses.NewCandidate(db),
                 platform,
@@ -78,10 +76,9 @@ public sealed partial class RiotAccountRepository(TrueMainDbContext db) : IRiotA
             _ => new ClassCursor(),
             StringComparer.Ordinal);
 
-        // Pass 1 — each platform fills its own quota, applying its own established/queued share
-        // inside it (#1533). Depth over breadth (#900) is a per-platform rule, and so is the
-        // share: a saturated region spends on depth while a thin one spends on breadth. Whichever
-        // class that platform is short on spills to the other without leaving the platform.
+        // Pass 1: each platform fills its own quota, applying its own established/queued share inside it.
+        // Depth over breadth is a per-platform rule, and so is the share: a saturated region spends on depth
+        // while a thin one spends on breadth. A class that platform is short on spills to the other.
         foreach (var platform in platforms)
         {
             var quota = Math.Min(quotas[platform], safeBatchSize);
@@ -93,12 +90,9 @@ public sealed partial class RiotAccountRepository(TrueMainDbContext db) : IRiotA
             Append(platform, established: true, quota - taken);
         }
 
-        // Pass 2 — spill. Quotas are floors, not partitions (#1150): a platform with fewer
-        // claimable accounts than its share must not idle the batch. The spill is round-robin
-        // rather than "next platform's whole reserve" on purpose — handing the entire unused
-        // remainder to whichever platform happens to sort first is how a cross-platform
-        // ordering behaved in the first place, and it would quietly restore the imbalance the
-        // quotas exist to correct.
+        // Pass 2: spill. Quotas are floors, not partitions: a platform with fewer claimable accounts than
+        // its share must not idle the batch. Round-robin, because handing the whole unused remainder to the
+        // platform that sorts first would restore the imbalance the quotas exist to correct.
         var progressed = true;
         while (ordered.Count < safeBatchSize && progressed)
         {
@@ -118,9 +112,8 @@ public sealed partial class RiotAccountRepository(TrueMainDbContext db) : IRiotA
             }
         }
 
-        // Pass 3 — the race reserve, beyond the batch size. Every candidate here is only
-        // claimed if an earlier one lost its ExecuteUpdate race, so this is spare capacity,
-        // not extra work. Round-robin again for the same reason as the spill.
+        // Pass 3: the race reserve, beyond the batch size. A candidate here is only claimed if an earlier
+        // one lost its ExecuteUpdate race, so this is spare capacity, not extra work.
         progressed = true;
         while (progressed)
         {
@@ -215,15 +208,13 @@ public sealed partial class RiotAccountRepository(TrueMainDbContext db) : IRiotA
     }
 
     /// <summary>
-    /// The accounts on one platform matching <paramref name="membership"/> that are currently
-    /// claimable for match ingestion (active account, Idle or an expired Processing lease),
-    /// in the order the claim spends them.
+    /// The accounts on one platform matching <paramref name="membership"/> that are currently claimable
+    /// for match ingestion (active account, Idle or an expired Processing lease), in the order the claim
+    /// spends them.
     /// <para>
-    /// Scoped to a single platform since #1150. Nulls-first — never-ingested accounts before
-    /// everything else — is the right priority <em>within</em> a platform, but it was the
-    /// mechanism of the imbalance across platforms: the region creating the most new accounts
-    /// automatically captured the most of the batch, which is the region that had just been
-    /// ingested most.
+    /// Scoped to a single platform: nulls-first (never-ingested accounts first) is right within a
+    /// platform, but across platforms it hands most of the batch to the region creating the most new
+    /// accounts.
     /// </para>
     /// </summary>
     private Task<List<AccountKey>> SelectClaimableAsync(
@@ -242,21 +233,16 @@ public sealed partial class RiotAccountRepository(TrueMainDbContext db) : IRiotA
                                       && account.MatchIngestClaimedAtUtc != null
                                       && account.MatchIngestClaimedAtUtc < leaseCutoff)))
             .Where(membership)
-            // Never-ingested accounts first, then by games played since the last visit plus the
-            // days waited, then oldest-visited (#1360, #2447).
+            // Never-ingested accounts first, then by games played since the last visit plus the days waited,
+            // then oldest-visited.
             //
-            // Ordering by age alone spent the batch on whoever had waited longest, whether or
-            // not they had played: production revisited an account every 27 days (median) with
-            // a 20-game window, so the most active mains — the ones the site is about — were
-            // losing games between visits while idle accounts consumed slots. The ladder sweep
-            // already refreshes wins/losses for every tracked Emerald+ account at ~310 calls a
-            // run, so this signal is free.
+            // Ordering by age alone spends the batch on whoever waited longest, played or not, while the most
+            // active mains lose games between visits. The ladder sweep already refreshes wins/losses for tracked
+            // accounts, so this signal is free.
             //
-            // Games owed alone are not enough either: the pool of accounts owing games refills
-            // as players keep playing, so it never drains and a small debt can wait forever. So
-            // one day waited weighs as one game owed, up to VisitAgingCapDays, for an account
-            // that owes games or whose debt is unknown. An account the ladder says has not
-            // played stays at zero: waiting does not make that visit worth a slot.
+            // Games owed alone are not enough: that pool refills as players keep playing, so a small debt could
+            // wait forever. One day waited weighs as one game owed, up to VisitAgingCapDays, for an account that
+            // owes games or whose debt is unknown. An account the ladder says has not played stays at zero.
             .OrderBy(account => account.LastMatchIngestAtUtc == null ? 0 : 1)
             // The owed term restates LadderGamesOwed.From as an expression tree, because a query
             // cannot call it. The two must stay in step; that type documents why each case
@@ -330,11 +316,9 @@ public sealed partial class RiotAccountRepository(TrueMainDbContext db) : IRiotA
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(a => a.LastMatchIngestAtUtc, atUtc)
-                    // Reset the games-owed baseline in the same statement that records the
-                    // visit (#1360). Doing it anywhere else would leave a window in which the
-                    // account reads as freshly ingested but still owing every game it owed
-                    // before, and the claim would hand it straight back at the top of the
-                    // next batch.
+                    // Reset the games-owed baseline in the statement that records the visit: anywhere else leaves a
+                    // window where the account reads as freshly ingested but still owing every game, and the claim would
+                    // hand it straight back at the top of the next batch.
                     .SetProperty(a => a.LadderGamesAtLastIngest, a => a.LadderGames),
                 ct);
 

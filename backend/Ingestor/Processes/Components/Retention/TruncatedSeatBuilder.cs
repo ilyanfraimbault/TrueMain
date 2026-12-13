@@ -10,7 +10,7 @@ public sealed record TruncatedPerkSelection(string StyleDescription, int Selecti
 
 /// <summary>
 /// Truncates one seat of a match retention is about to delete into a
-/// <see cref="TruncatedMatchSeat"/> (#2368): the build facts, resolved by the same primitives
+/// <see cref="TruncatedMatchSeat"/>: the build facts, resolved by the same primitives
 /// every live build read uses, and the end-of-game line. Pure, so the rule is tested without
 /// a database.
 /// </summary>

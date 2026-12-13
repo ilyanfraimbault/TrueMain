@@ -3,21 +3,16 @@ using Core.Coverage;
 namespace Ingestor.Processes.Components.Coverage;
 
 /// <summary>
-/// Immutable per-platform, per-champion coverage snapshot taken once at the start of a
-/// cycle. Candidate scoring (intake), main classification (retention) and the match-ingest
-/// claim (budget) read the same <see cref="Deficit"/> signal, so they stay coherent.
-/// Freezing the snapshot per cycle keeps the feedback loop self-damping rather than
-/// oscillating: as a champion gains mains, its deficit shrinks on the next cycle, which
-/// automatically tapers the scoring bonus, the threshold relaxation and the extra claim
-/// budget its platform was getting.
+/// Immutable per-platform, per-champion coverage snapshot taken once at the start of a cycle.
+/// Candidate scoring (intake), main classification (retention) and the match-ingest claim (budget)
+/// read the same <see cref="Deficit"/> signal, so they stay coherent. Freezing it per cycle keeps the
+/// feedback loop self-damping: as a champion gains mains its deficit shrinks on the next cycle,
+/// tapering the scoring bonus, the threshold relaxation and the extra claim budget.
 ///
 /// <para>
-/// Keyed by (platform, champion) rather than by champion alone (#1150). A champion-only
-/// count is dominated by whichever region we happen to have ingested most, so a champion
-/// with 60 mains on EUW1 and 1 on KR read as fully covered and every under-served region
-/// got a zero bonus — the one signal that could have damped the region imbalance was blind
-/// to it. Coverage is a per-region question because a region's champion pool is what its
-/// own stats are computed from.
+/// Keyed by (platform, champion): a champion-only count is dominated by the region we ingested most,
+/// so a champion covered on one region would read as covered everywhere. A region's stats are
+/// computed from its own champion pool.
 /// </para>
 /// </summary>
 public sealed class ChampionCoverageSnapshot
@@ -40,13 +35,9 @@ public sealed class ChampionCoverageSnapshot
                 nameof(mainsByPlatformChampion));
         }
 
-        // Re-keyed through a platform-case-insensitive comparer rather than stored as given.
-        // A raw tuple dictionary compares its string component ordinally, so a lookup keyed
-        // "euw1" would miss a row stored as "EUW1" and report zero mains — i.e. a *maximal*
-        // deficit — with nothing to indicate anything went wrong. Every caller happens to pass
-        // canonical upper-case ids today, but the allocator's platform list comes from
-        // configuration, and a signal that silently inverts on a lower-cased config entry is
-        // not one to leave load-bearing.
+        // Re-keyed through a platform-case-insensitive comparer. A raw tuple dictionary compares strings
+        // ordinally, so "euw1" would miss a row stored as "EUW1" and silently report a maximal deficit; the
+        // allocator's platform list comes from configuration.
         _mainsByPlatformChampion = mainsByPlatformChampion.ToDictionary(
             pair => pair.Key, pair => pair.Value, PlatformChampionComparer.Instance);
         _targetMainsPerChampion = CoverageDeficit.NormalizeTarget(targetMainsPerChampion);
@@ -88,9 +79,9 @@ public sealed class ChampionCoverageSnapshot
     public static ChampionCoverageSnapshot Empty { get; } = new();
 
     /// <summary>
-    /// Whether this is the no-signal snapshot (<see cref="Empty"/>). Distinct from "every
-    /// deficit is 0": a consumer that reads a deficit of 0 as full coverage — the adaptive
-    /// claim share (#1361) does — must not draw that conclusion from a cold start.
+    /// Whether this is the no-signal snapshot (<see cref="Empty"/>). Distinct from "every deficit is 0":
+    /// a consumer that reads a deficit of 0 as full coverage (the adaptive claim share) must not draw
+    /// that conclusion from a cold start.
     /// </summary>
     public bool IsNeutral { get; }
 
@@ -101,11 +92,10 @@ public sealed class ChampionCoverageSnapshot
     public IReadOnlySet<int> ChampionIds { get; }
 
     /// <summary>
-    /// Per platform, the champions that already hold at least the target number of active
-    /// mains <em>on that platform</em> (#900, region-scoped by #1150). Their candidates only
-    /// take the leftover slots of that platform's promotion queue: past the target, another
-    /// main on the same champion is worth less than more games from the mains already
-    /// tracked. Empty on a neutral snapshot.
+    /// Per platform, the champions that already hold at least the target number of active mains on that
+    /// platform. Their candidates only take the leftover slots of that platform's promotion queue: past
+    /// the target, another main on the same champion is worth less than more games from the mains
+    /// already tracked. Empty on a neutral snapshot.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlySet<int>> SaturatedChampionIdsByPlatform { get; }
 
@@ -139,19 +129,17 @@ public sealed class ChampionCoverageSnapshot
     }
 
     /// <summary>
-    /// How under-covered a platform is overall, in [0, 1]: the mean per-champion deficit over
-    /// the whole known champion pool. 0 = every champion is at target there, 1 = the platform
-    /// has no mains at all.
+    /// How under-covered a platform is overall, in [0, 1]: the mean per-champion deficit over the whole
+    /// known champion pool. 0 = every champion is at target there, 1 = the platform has no mains at all.
     /// <para>
-    /// This is the region-balance signal (#1150). It is deliberately a mean over the shared
-    /// champion universe rather than over the platform's own keys: a region missing a champion
-    /// entirely is the strongest possible deficit, and averaging only over what it already has
-    /// would score that region as perfectly covered.
+    /// The region-balance signal. A mean over the shared champion universe rather than the platform's
+    /// own keys: a region missing a champion entirely is the strongest deficit, and averaging only over
+    /// what it has would score it as covered.
     /// </para>
     /// </summary>
     public double MeanDeficit(string platformId)
     {
-        // The arithmetic lives in Core so the admin cockpit (#1153) reads the same number.
+        // The arithmetic lives in Core so the admin cockpit reads the same number.
         return IsNeutral
             ? 0
             : CoverageDeficit.Mean(
