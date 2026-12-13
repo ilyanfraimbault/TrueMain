@@ -52,8 +52,8 @@ order — each candidate's score depends on it alone, so the merge is exact. The
 (lane first, blind safety before the enemy shows our lane opponent — #1906); the enemy-team component is #1713
 (2026-09-27) — #1675. Player comfort (mastery, the player's recent games on the champion) decides the pool and is
 shown as a reason; it never enters the score or breaks ties — no composite player score, #1671/#1683 (2026-10-05)
-— #1906. The reason is a line on the card's hover counted from the last 20 non-remake games of the client's history
-("Your Ahri: 12 of your last 20 games, 7 wins", `utils/draft-comfort.ts`, 2026-10-21).
+— #1906. The reason is counted from the last 20 non-remake games of the client's history (`utils/draft-comfort.ts`,
+2026-10-21), shown since #2804 as a chip on the card ("12 of last 20"), the card's hover tooltip gone.
 
 **With no lane from the client, the draft ranks for the lane left free, or the one the player picks.** Blind pick
 and custom games assign the player no lane (the bots of a custom lobby keep the one the lobby gave them), and the
@@ -1017,6 +1017,12 @@ further question; locking an ally's pick intent still asks, and selecting one st
 that cannot be selected says why on its card or row (#2802). A click writes only the list's own kind — the bans shown
 in the planning phase, while a click would declare our pick, preview the build — and out of turn a click still
 previews it. Revises #2381's ban bar and #2465's lock under the card; #1909's rules hold — #2804.
+The same pass made the podium sober at the product owner's request: the commit button is neutral and of normal size
+(the selection's ring carries the accent), a card brightens under the pointer and only the selection is ringed (the
+pointer no longer moves a ring that lingered between cards), a card without a measured reason carries no figure
+instead of a win rate beside the others' deltas, no hover tooltip and no win/pick-rate grid on the cards, an ally's
+hovered pick is greyed without a "Hovering" label, and the site's and the app's matchup board draw the champion-select
+card (side hairline, no `board` variant) — #2804.
 
 **A player keeps their own builds as kits: an item tree, a rune page and two spells per champion and position, used
 in champion select and the overlay (2026-10-21).** Benchmarked on a competitor's "My builds" (a flat item route per

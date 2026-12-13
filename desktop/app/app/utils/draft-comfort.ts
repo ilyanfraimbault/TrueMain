@@ -23,7 +23,7 @@ export function comfortOf(games: PlayerGame[], championId: number): Comfort | nu
   return { played: on.length, of: recent.length, wins: on.filter(game => game.win).length }
 }
 
-/** "Your Annie: 12 of your last 20 games, 7 wins". */
-export function comfortText(name: string, comfort: Comfort): string {
-  return `Your ${name}: ${comfort.played} of your last ${comfort.of} games, ${comfort.wins} win${comfort.wins === 1 ? '' : 's'}`
+/** "12 of last 20": the chip on a suggested pick. */
+export function comfortShort(comfort: Comfort): string {
+  return `${comfort.played} of last ${comfort.of}`
 }

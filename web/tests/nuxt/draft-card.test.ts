@@ -38,17 +38,14 @@ describe('DraftCard', () => {
   })
 
   it('rings the selected pick and its opponent apart, and a drop target in neutral', async () => {
-    const ring = async (ring: 'selected' | 'opponent' | 'target' | null, variant: 'select' | 'board' = 'select') =>
-      (await mountSuspended(DraftCard, { props: { champion: ahri, ring, variant } })).get('button').classes()
+    const ring = async (ring: 'selected' | 'opponent' | 'target' | null) =>
+      (await mountSuspended(DraftCard, { props: { champion: ahri, ring } })).get('button').classes()
 
     expect(await ring('selected')).toEqual(expect.arrayContaining(['ring-2', 'ring-primary', 'shadow-[0_0_20px_-8px_var(--color-rosegold-400)]']))
     expect(await ring('opponent')).toContain('ring-primary/35')
     expect(await ring('target')).toContain('ring-accented')
     expect(await ring(null)).toContain('ring-white/5')
 
-    expect(await ring('selected', 'board')).not.toContain('shadow-[0_0_20px_-8px_var(--color-rosegold-400)]')
-    expect(await ring('opponent', 'board')).toContain('ring-primary/30')
-    expect(await ring(null, 'board')).toEqual(expect.arrayContaining(['ring-default', 'hover:ring-accented', 'hover:bg-elevated']))
   })
 
   it('marks its side with a hairline and greys a pick still hovered', async () => {
@@ -56,9 +53,9 @@ describe('DraftCard', () => {
     expect(wrapper.find('.bg-enemy\\/70').exists()).toBe(true)
     expect(wrapper.get('img').classes()).toEqual(expect.arrayContaining(['opacity-55', 'grayscale']))
 
-    const board = await mountSuspended(DraftCard, { props: { champion: ahri, variant: 'board' } })
-    expect(board.find('.bg-enemy\\/70').exists()).toBe(false)
-    expect(board.get('img').classes()).not.toContain('grayscale')
+    const sideless = await mountSuspended(DraftCard, { props: { champion: ahri } })
+    expect(sideless.find('.bg-enemy\\/70').exists()).toBe(false)
+    expect(sideless.get('img').classes()).not.toContain('grayscale')
   })
 
   it('takes the caller\'s overlay, attributes and click', async () => {

@@ -11,9 +11,8 @@ import { getPositionIconUrl } from '#shared/utils/ddragon'
  * selection. Keyboard focus is a neutral outline, never that ring: focus
  * handed back to a card must not read as a choice.
  *
- * `select` is the app's live champion select, where the selected card glows;
- * `board` is a slot waiting to be picked, its floor and ring answering the
- * pointer. The default slot draws over the art (a floor, a badge, a tag); the
+ * Champion select and the matchup board draw the same card, so the two read as
+ * one draft. The default slot draws over the art (a floor, a badge, a tag); the
  * `empty` slot under an empty slot's glyph.
  */
 const props = withDefaults(defineProps<{
@@ -26,39 +25,23 @@ const props = withDefaults(defineProps<{
   team?: 'ally' | 'enemy' | null
   /** Hovered, not locked in yet. */
   tentative?: boolean
-  variant?: 'select' | 'board'
-}>(), { lane: null, ring: null, team: null, tentative: false, variant: 'select' })
+}>(), { lane: null, ring: null, team: null, tentative: false })
 
-const SURFACES = {
-  select: {
-    root: 'bg-elevated transition-[box-shadow,opacity,filter] enabled:cursor-pointer enabled:hover:brightness-110 disabled:cursor-default',
-    selected: 'ring-2 ring-primary shadow-[0_0_20px_-8px_var(--color-rosegold-400)]',
-    opponent: 'ring-2 ring-primary/35',
-    idle: 'ring-1 ring-white/5',
-    glyph: 'size-7 opacity-25',
-  },
-  board: {
-    root: 'cursor-pointer bg-elevated/50 transition-[box-shadow,background-color] hover:bg-elevated',
-    selected: 'ring-2 ring-primary',
-    opponent: 'ring-2 ring-primary/30',
-    idle: 'ring-1 ring-default hover:ring-accented',
-    glyph: 'size-6 opacity-20 grayscale transition-opacity group-hover:opacity-40 sm:size-7',
-  },
+const RINGS = {
+  selected: 'ring-2 ring-primary shadow-[0_0_20px_-8px_var(--color-rosegold-400)]',
+  opponent: 'ring-2 ring-primary/35',
+  target: 'ring-2 ring-accented',
+  idle: 'ring-1 ring-white/5',
 } as const
 
-const surface = computed(() => SURFACES[props.variant])
-
-const ringClass = computed(() => {
-  if (props.ring === 'target') return 'ring-2 ring-accented'
-  return surface.value[props.ring ?? 'idle']
-})
+const ringClass = computed(() => RINGS[props.ring ?? 'idle'])
 </script>
 
 <template>
   <button
     type="button"
-    class="group relative block w-full overflow-hidden rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-white/50"
-    :class="[surface.root, ringClass]"
+    class="group relative block w-full overflow-hidden rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-white/50 bg-elevated transition-[box-shadow,opacity,filter] enabled:cursor-pointer enabled:hover:brightness-110 disabled:cursor-default"
+    :class="ringClass"
     :title="champion?.name"
   >
     <span
@@ -84,8 +67,7 @@ const ringClass = computed(() => {
         v-if="lane"
         :src="getPositionIconUrl(lane)"
         alt=""
-        class="absolute top-1/2 left-1/2 -translate-1/2"
-        :class="surface.glyph"
+        class="absolute top-1/2 left-1/2 size-7 -translate-1/2 opacity-25"
       >
       <slot name="empty" />
     </template>

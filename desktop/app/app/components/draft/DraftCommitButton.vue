@@ -52,13 +52,14 @@ function onOpen(open: boolean) {
     <!-- A disabled button takes no pointer events: the span is what the tooltip hangs on. -->
     <span class="inline-flex">
       <UPopover :open="confirming" :content="{ side: 'top', sideOffset: 6 }" @update:open="onOpen">
+        <!-- Neutral, not TrueMain's colour: the selection's ring already carries the accent. -->
         <UButton
-          size="lg"
-          :color="isBan ? 'error' : 'primary'"
+          color="neutral"
+          variant="subtle"
           :icon="busy ? 'i-lucide-loader-circle' : isBan ? 'i-lucide-ban' : 'i-lucide-lock'"
           :label="verb"
           :disabled="!canCommit || busy"
-          class="min-w-40 justify-center font-semibold"
+          class="justify-center px-5 font-semibold"
           :class="!canCommit && 'pointer-events-none'"
           :ui="{ leadingIcon: busy ? 'animate-spin' : undefined }"
           :aria-label="hovered !== null ? `${verb} ${nameOf(hovered)}` : verb"

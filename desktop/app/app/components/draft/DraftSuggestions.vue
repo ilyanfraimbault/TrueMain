@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DraftSuggestionItem } from '~/types/draft'
 import type { ChampionPosition } from '#shared/utils/positions'
-import { comfortOf, comfortText } from '~/utils/draft-comfort'
+import { comfortOf, comfortShort } from '~/utils/draft-comfort'
 import { damageNote } from '~/utils/draft-damage'
 
 /**
@@ -61,12 +61,12 @@ const notes = computed(() => {
   ]))
 })
 
-/** The player's own recent games on each pick, from their client: said on hover, never part of the order. */
+/** The player's own recent games on each pick, from their client: a chip on the card, never part of the order. */
 const comforts = computed(() => {
   if (props.mode !== 'pick') return new Map<number, string>()
   return new Map(props.suggestions.flatMap((item) => {
     const comfort = comfortOf(games.value, item.championId)
-    return comfort ? [[item.championId, comfortText(nameOf(item.championId), comfort)] as const] : []
+    return comfort ? [[item.championId, comfortShort(comfort)] as const] : []
   }))
 })
 
@@ -74,7 +74,6 @@ const comforts = computed(() => {
 const chosenLane = computed(() => (props.position || null) as ChampionPosition | null)
 
 const search = ref('')
-const hovered = ref<number | null>(null)
 
 const shown = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -112,9 +111,6 @@ const others = computed(() => {
   const hover = selected.value !== null && !onPodium.has(selected.value) ? champions.value.get(selected.value) : undefined
   return hover ? [hover, ...named.filter(champion => champion.id !== hover.id)] : named
 })
-
-/** The card in focus: the hovered one, else the best. */
-const focused = computed(() => hovered.value ?? shown.value[0]?.championId ?? null)
 
 /**
  * Why the podium is empty. The pool is filtered through the tier list, so
@@ -168,14 +164,13 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
       </div>
     </header>
 
-    <!-- A scroller clips what is drawn outside its box, the focused card's ring included: the padding is that ring's
+    <!-- A scroller clips what is drawn outside its box, the selected card's ring included: the padding is that ring's
          room, the negative margin keeps the cards aligned with the header. -->
-    <div v-if="shown.length || others.length" class="-mx-1 flex min-h-0 flex-1 items-end gap-2.5 overflow-x-auto px-1 pb-1 pt-1" @mouseleave="hovered = null">
+    <div v-if="shown.length || others.length" class="-mx-1 flex min-h-0 flex-1 items-end gap-2.5 overflow-x-auto px-1 pb-1 pt-1">
       <div
         v-for="(item, index) in shown"
         :key="item.championId"
         class="h-full shrink-0"
-        @mouseenter="hovered = item.championId"
       >
         <DraftSuggestionCard
           :champion-id="item.championId"
@@ -183,7 +178,7 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
           :thin="item.thin"
           :position="position"
           :entry="entryOf(item.championId, position)"
-          :focused="focused === item.championId || selected === item.championId"
+          :focused="selected === item.championId"
           :height="heightOf(index)"
           :note="notes.get(item.championId) ?? null"
           :comfort="comforts.get(item.championId) ?? null"
@@ -194,7 +189,6 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
             type="button"
             class="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary"
             :aria-label="selects(item.championId) ? `Select ${nameOf(item.championId)}` : `Build for ${nameOf(item.championId)}`"
-            @focus="hovered = item.championId"
             @click="click(item.championId)"
           />
           <template v-if="selects(item.championId)" #corner>
