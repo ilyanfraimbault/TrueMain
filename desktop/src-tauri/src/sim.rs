@@ -1,4 +1,4 @@
-//! A champion select played by hand, for development (#1671).
+//! A champion select played by hand, for development.
 //!
 //! The draft simulator page of the app's dev server (`/dev/draft-sim`) plays a
 //! ranked draft one ban and one pick at a time and posts what the League
@@ -9,12 +9,12 @@
 //! session's event is applied, so the app goes through a real champion select,
 //! parsing, navigation and all.
 //!
-//! The game simulator page (`/dev/game-sim`, #1748) does the same for a game:
+//! The game simulator page (`/dev/game-sim`) does the same for a game:
 //! it plays recorded `allgamedata` readings through the same relay, which the
 //! shell hands to the game feed as the live poll would.
 //!
-//! The relay also carries the app's champion select writes the other way
-//! (#1909): `SimClient` sends each request the shell would make to the client —
+//! The relay also carries the app's champion select writes the other way:
+//! `SimClient` sends each request the shell would make to the client —
 //! the session, the pickable and bannable lists, a hover, a lock — and the page
 //! answers it as the client would, then sends the session it changed.
 //!

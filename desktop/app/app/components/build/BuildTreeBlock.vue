@@ -6,7 +6,7 @@ import type { ItemSetSubject } from '~/composables/useItemSetImport'
 /**
  * The site's tree, drawn smaller and tighter to fit the pane. It is the build path too,
  * item by item; a build with no branch to draw (a true main's thin sample) states the path instead.
- * The item set import button sits in its corner (#1908).
+ * The item set import button sits in its corner.
  */
 const props = defineProps<{
   build: BuildOption

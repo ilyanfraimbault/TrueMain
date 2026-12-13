@@ -20,7 +20,7 @@ use crate::contract::CommandError;
 /// changes, so each is asked for once per launch: a refresh after a game only
 /// reads the new one. Both are read with the game's row, since its performance
 /// score grades the ten players on their scoreboard lines and their timeline
-/// marks (#2075); opening the row then reads nothing new.
+/// marks; opening the row then reads nothing new.
 #[derive(Default)]
 pub struct GameCache {
     games: Mutex<HashMap<i64, Arc<HistoryGame>>>,

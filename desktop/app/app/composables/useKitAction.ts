@@ -6,7 +6,7 @@ export type KitAction = (action: () => Promise<unknown>, failure: string) => Pro
 /**
  * Runs a change to the player's kits, and says so in a toast when it fails —
  * with the shell's reason when it gave one. Shared by the champion page's
- * kits and the My kits page (#2205).
+ * kits and the My kits page.
  */
 export function useKitAction(): KitAction {
   const { error } = useKits()

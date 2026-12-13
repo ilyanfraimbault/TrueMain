@@ -10,7 +10,7 @@ const ipc = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: ipc.invoke }))
 
 /**
- * Selecting and locking from the cards (#2465): a click hovers in silence, and
+ * Selecting and locking from the cards: a click hovers in silence, and
  * the hovered champion's card carries the "Lock in" button.
  */
 

@@ -1,4 +1,4 @@
-//! A known player's public channels, opened in the player's browser (#2441).
+//! A known player's public channels, opened in the player's browser.
 //!
 //! The webview cannot open a link itself and has no shell permission: it names
 //! the URL here, and only the platforms the known player's page shows get

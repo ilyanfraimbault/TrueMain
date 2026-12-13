@@ -5,7 +5,7 @@ import DraftChampionAction from '../app/components/draft/DraftChampionAction.vue
 import type { Availability, ChampSelectKind } from '~/composables/useChampSelectActions'
 
 /**
- * The Hover / Ban control under a draft card (#1909, #2381): one click hovers,
+ * The Hover / Ban control under a draft card: one click hovers,
  * a ban arms the same button and a second click writes it, and a disabled bar
  * says the champion's own reason — never a popover.
  */

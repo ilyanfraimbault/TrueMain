@@ -19,8 +19,8 @@ const CANDIDATES_PER_REQUEST = 40
 /**
  * The endpoint's own order, restated for answers merged from several requests:
  * the score, then the id. Each candidate's score depends on it alone, so
- * batches merge without distortion. Thin samples are not pushed back any more:
- * the score already discounts a delta by how few games it rests on (#1906).
+ * batches merge without distortion. Thin samples are not pushed back: the
+ * score already discounts a delta by how few games it rests on.
  */
 function byServerOrder(a: DraftCandidateReadModel, b: DraftCandidateReadModel) {
   return b.score - a.score || a.championId - b.championId
@@ -50,7 +50,7 @@ export function useDraftRecommendation(
   /** Allies locked in, keyed by the lane the client assigned them — the synergy's input. */
   const allies = computed(() => alliesByLane(draft.value, true))
 
-  /** Allies only hovering, keyed the same way: counted at half weight and never suggested to us (#1906). */
+  /** Allies only hovering, keyed the same way: counted at half weight and never suggested to us. */
   const hoveredAllies = computed(() => alliesByLane(draft.value, false))
 
   /** Guards against an older answer landing after a newer one. */

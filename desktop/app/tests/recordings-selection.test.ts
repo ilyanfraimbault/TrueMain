@@ -7,7 +7,7 @@ import { useRecordingSelection } from '../app/composables/useRecordingSelection'
 import RecordingsCard from '../app/components/recordings/RecordingsCard.vue'
 import RecordingsSelectionBar from '../app/components/recordings/RecordingsSelectionBar.vue'
 
-// The Recordings page's selection mode (#2698): several cards picked, then
+// The Recordings page's selection mode: several cards picked, then
 // deleted together behind one confirmation.
 function item(kind: LibraryItem['kind'], id: string, overrides: Partial<LibraryItem> = {}): LibraryItem {
   return {

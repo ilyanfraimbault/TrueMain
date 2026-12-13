@@ -1,5 +1,5 @@
 //! Each player's standing at the timeline's canonical marks — 5, 10, 15, 20 and
-//! 30 minutes — the timeline half of the site's performance score (#2075).
+//! 30 minutes — the timeline half of the site's performance score.
 //!
 //! Read by the ingestor's own rule (`TimelineSnapshotBuilder.SelectFrame`), so
 //! a game TrueMain holds gets the same marks from either side: the frame

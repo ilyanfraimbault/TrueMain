@@ -2,7 +2,7 @@ import type { OverlayPanel, OverlayPanelSettings } from '~/types/overlay'
 import { OVERLAY_GEOMETRY } from '~/generated/shell'
 
 /**
- * Where the overlay panels sit on the screen, for the layout editor (#1819),
+ * Where the overlay panels sit on the screen, for the layout editor,
  * which answers while a panel is dragged and in a browser with no shell: the
  * shell's rule (`OverlaySettings::origin`, `point_at`) with the shell's
  * measures, checked against what the shell computes by

@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 
 /**
- * The player's kits in champion select (#2205): every kit on our pick's lane,
+ * The player's kits in champion select: every kit on our pick's lane,
  * offered beside TrueMain's builds — none picked at first, the draft's build
  * being the answer. The kit picked is kept for the game (the store's `active`
  * entry for the champion and lane), so the overlay follows it; a build picked

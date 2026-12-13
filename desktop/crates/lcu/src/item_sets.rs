@@ -1,4 +1,4 @@
-//! Pushing a build's items into the client as an item set (#1908).
+//! Pushing a build's items into the client as an item set.
 //!
 //! The second place this app writes to the client, after the rune page, and
 //! under the same rules — a click only, and never a change to anything the
@@ -72,7 +72,7 @@ pub struct ItemSetDraft {
     pub blocks: Vec<ItemSetBlock>,
 }
 
-/// One block of a kit's set (#2185), titled by the app: the starter, the
+/// One block of a kit's set, titled by the app: the starter, the
 /// boots, then one per path of the kit's tree.
 #[derive(Debug, Clone, Default, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -105,7 +105,7 @@ impl ItemSetDraft {
         Self::titled(champion, champion_id, blocks)
     }
 
-    /// The set for a kit (#2185): the blocks as the app titled them, in its
+    /// The set for a kit: the blocks as the app titled them, in its
     /// order, each only when it has items — the same one `TrueMain: ` set the
     /// build's import writes, so a kit replaces it rather than adding one.
     pub fn from_blocks(champion: &str, champion_id: i64, named: &[NamedBlock]) -> Option<Self> {

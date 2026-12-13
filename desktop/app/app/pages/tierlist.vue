@@ -1,4 +1,4 @@
-<!-- The site's tier list, the same component (`web/layers/common`, #1732): only
+<!-- The site's tier list, the same component (`web/layers/common`): only
      the frame is the app's (`SharedPage`). -->
 <template>
   <SharedPage eyebrow="Meta" title="Tier List">

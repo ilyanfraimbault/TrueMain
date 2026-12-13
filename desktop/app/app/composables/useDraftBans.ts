@@ -10,7 +10,7 @@ const DEBOUNCE_MS = 120
 const POOL_TARGETS = 10
 
 /**
- * The ban suggestions for the current champion select (#1906): the champions
+ * The ban suggestions for the current champion select: the champions
  * that threaten the pick the player declared — their own hover, in the planning
  * phase or later — or, without one, their pool.
  *

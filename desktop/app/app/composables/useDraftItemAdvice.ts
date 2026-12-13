@@ -8,8 +8,8 @@ import { useLatestRequest } from '#common/composables/useLatestRead'
 const SETTLE_MS = 400
 
 /**
- * The items this draft moves the mains toward (#1907): the in-game next-item
- * read (#1749) asked at draft time, with an empty inventory and the draft as
+ * The items this draft moves the mains toward: the in-game next-item
+ * read asked at draft time, with an empty inventory and the draft as
  * the game — the same axes (enemy damage mix, crowd control, sustain…), the
  * same measured model, before the first item is bought. The boots and the
  * first legendary, each only when a situation of this draft moves one up.

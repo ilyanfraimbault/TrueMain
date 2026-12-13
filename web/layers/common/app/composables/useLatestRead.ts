@@ -1,5 +1,5 @@
 /**
- * "Latest request wins" for the hand-rolled fetchers (#1234, #1712): each `run`
+ * "Latest request wins" for the hand-rolled fetchers: each `run`
  * aborts the request still in flight, and an answer is only handed back while no
  * newer `run` (nor `cancel`, nor the scope's disposal) came after it — `$fetch`
  * resolutions are not ordered, so a slow older answer would otherwise land under

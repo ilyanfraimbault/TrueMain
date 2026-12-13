@@ -1,4 +1,4 @@
-//! The app's window opens where the player left it (#1914): its size, place
+//! The app's window opens where the player left it: its size, place
 //! and maximised state are noted as they change and written to
 //! `window-state.json` in the config folder when the app quits.
 //!

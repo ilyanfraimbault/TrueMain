@@ -1,4 +1,4 @@
-//! The overlay's windows on Windows (#1798): a plain Tauri window per panel,
+//! The overlay's windows on Windows: a plain Tauri window per panel,
 //! made into what an overlay over a game has to be with the Win32 styles
 //! Tauri does not expose together:
 //!

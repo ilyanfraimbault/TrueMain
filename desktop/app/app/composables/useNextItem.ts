@@ -8,8 +8,8 @@ import { useLatestRequest } from '#common/composables/useLatestRead'
 const SETTLE_MS = 600
 
 /**
- * The next item to complete in the running game (#1751), from the mains'
- * measured choices (`POST /champions/{id}/next-item`, #1749).
+ * The next item to complete in the running game, from the mains'
+ * measured choices (`POST /champions/{id}/next-item`).
  *
  * Asked again whenever an item changes hands anywhere on the board — never on
  * a timer: the answer depends on our build and on what the game looks like,

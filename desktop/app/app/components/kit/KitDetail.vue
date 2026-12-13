@@ -4,7 +4,7 @@ import type { Kit } from '~/types/kit'
 import { KIT_NAME_MAX } from '~/utils/kit'
 
 /**
- * One kit as the player reads it (#2185, #2205): its name, Edit, and
+ * One kit as the player reads it: its name, Edit, and
  * Duplicate / Rename / Delete (asks first) in a menu, over the kit drawn as a
  * build (`KitBuild`). Shared by the champion page and the My kits page. Every
  * kit is offered in champion select on its positions; there is nothing to

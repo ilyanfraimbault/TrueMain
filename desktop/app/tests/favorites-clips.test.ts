@@ -5,7 +5,7 @@ import type { Clip, RecordingLibrary } from '../app/types/recordings'
 import FavoritesClips from '../app/components/favorites/FavoritesClips.vue'
 import { favouriteClips } from '../app/utils/recording-library'
 
-// The favourite clips on the Favorites page (#2080): the library's own flag,
+// The favourite clips on the Favorites page: the library's own flag,
 // read as it is, one row per clip opening its player.
 const library = ref<RecordingLibrary | null>(null)
 const updateClip = vi.fn()

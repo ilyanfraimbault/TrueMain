@@ -1,4 +1,4 @@
-//! When each neutral objective of Summoner's Rift is next on the map (#2078):
+//! When each neutral objective of Summoner's Rift is next on the map:
 //! the dragon pit (a drake, or the Elder once a team holds the soul), the
 //! Voidgrubs, the Rift Herald and Baron Nashor.
 //!

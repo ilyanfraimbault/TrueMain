@@ -7,7 +7,7 @@ import { useDraftTeamRows } from '~/composables/useDraftTeamRows'
 import { freeLane, holdsEveryLane, withLane } from '~/utils/draft-lane'
 
 /**
- * The lane the draft ranks for when the client assigns none (#2461): blind
+ * The lane the draft ranks for when the client assigns none: blind
  * pick, or a custom game whose bots carry the lane the lobby gave them.
  */
 

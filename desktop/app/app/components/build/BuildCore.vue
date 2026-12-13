@@ -14,7 +14,7 @@ import type { ChampionStaticData, RuneTreeResponse, StaticItemData, StaticSummon
  *   48rem, since the pane is ~630 px. The two columns are the same height the
  *   site sized them to (148 / 152 px), so neither leaves a hollow under it.
  *
- * The runes carry the import button in their corner (#1678).
+ * The runes carry the import button in their corner.
  */
 const props = withDefaults(defineProps<{
   summonerSpells: BuildSummonerSpellsReadModel | null
@@ -44,7 +44,7 @@ const runeImport = useRuneImport()
         <div class="flex flex-col gap-5">
           <div class="relative">
             <ChampionCoreSpells :summoners="summonerSpells" :summoners-map="summonersMap" :summoners-pending="summonersPending" />
-            <!-- A kit's spell import (#2185), in the summoners' corner as the runes' is in theirs. -->
+            <!-- A kit's spell import, in the summoners' corner as the runes' is in theirs. -->
             <div v-if="$slots.spells" class="absolute -right-8 top-6"><slot name="spells" /></div>
           </div>
           <ChampionCoreStarterItems :starter="starterItems" :items-map="itemsMap" />

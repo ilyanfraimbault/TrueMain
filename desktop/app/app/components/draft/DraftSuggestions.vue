@@ -6,15 +6,15 @@ import { damageNote } from '~/utils/draft-damage'
 
 /**
  * "Your pick" or "Your ban": what the draft endpoints ranked for our lane,
- * best first, as a podium of posters, each with the reason that carries it
- * (#1906). The app never picks or bans on its own (#1909): during our pick a
+ * best first, as a podium of posters, each with the reason that carries it.
+ * The app never picks or bans on its own: during our pick a
  * click on a card hovers that champion in the client, like a click in the
- * client would (#2381), and its corner opens the build against this draft;
+ * client would, and its corner opens the build against this draft;
  * out of turn the click opens the build. A ban, which cannot be undone, keeps a
  * "Ban" control under each card. The search reaches every other champion the
  * same way. The champion the client shows hovered is the selected card: ringed,
- * with its "Lock in" bar under it — the only place the pick is locked from
- * (#2465); a hover the podium does not rank is listed beside it to lock too.
+ * with its "Lock in" bar under it — the only place the pick is locked from;
+ * a hover the podium does not rank is listed beside it to lock too.
  *
  * Picks: "My pool" ranks the player's own champions (their most-mastered on
  * the lane); off, every champion played on the lane. Bans: the threats to the
@@ -22,7 +22,7 @@ import { damageNote } from '~/utils/draft-damage'
  * hovers or locks. Either way the order is the endpoint's.
  *
  * When the client assigns no lane (blind pick, a custom game), the header
- * offers the lane to rank for, preset to the one our allies leave free (#2461).
+ * offers the lane to rank for, preset to the one our allies leave free.
  */
 const props = defineProps<{
   mode: 'pick' | 'ban'
@@ -36,7 +36,7 @@ const props = defineProps<{
   /** The client gave us no lane: the player chooses the one the ranking is for. */
   laneChoice?: boolean
   error: string | null
-  /** Our locked allies, ourselves excluded — what a pick's damage note is read against (#1907). */
+  /** Our locked allies, ourselves excluded — what a pick's damage note is read against. */
   allies: { championId: number, position: string | null }[]
 }>()
 
@@ -50,7 +50,7 @@ const { entryOf, status: tierListStatus } = useTierList()
 const { profileOf } = useDamageProfiles()
 const { games } = usePlayerRecord()
 
-/** What each pick does to our damage mix, when it answers a one-sided team (#1907). Never part of the order, never on a ban. */
+/** What each pick does to our damage mix, when it answers a one-sided team. Never part of the order, never on a ban. */
 const notes = computed(() => {
   if (props.mode !== 'pick') return new Map()
   const allies = props.allies.map(ally => profileOf(ally.championId, ally.position))
@@ -60,7 +60,7 @@ const notes = computed(() => {
   ]))
 })
 
-/** The player's own recent games on each pick, from their client (#1906): said on hover, never part of the order. */
+/** The player's own recent games on each pick, from their client: said on hover, never part of the order. */
 const comforts = computed(() => {
   if (props.mode !== 'pick') return new Map<number, string>()
   return new Map(props.suggestions.flatMap((item) => {
@@ -118,7 +118,7 @@ const focused = computed(() => hovered.value ?? shown.value[0]?.championId ?? nu
 /**
  * Why the podium is empty. The pool is filtered through the tier list, so
  * without it nothing is ranked — that is a load to wait for, not a search
- * that missed (#1783).
+ * that missed.
  */
 const empty = computed(() => {
   if (!props.position) return { icon: 'i-lucide-map-pin', text: props.mode === 'ban' ? 'Choose your lane to rank the bans' : 'Choose your lane to rank the picks' }

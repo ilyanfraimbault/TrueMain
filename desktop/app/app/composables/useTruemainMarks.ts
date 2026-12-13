@@ -10,11 +10,11 @@ interface MarksState {
 }
 
 /**
- * The true-main marks of the game being played (#1910): which of its named
+ * The true-main marks of the game being played: which of its named
  * players TrueMain tracks as a true main of the champion they are on, asked
  * in one `GET /truemains/lookup` once the game's platform is known. Asked
  * again only when the roster names a player it had not — the loading board
- * fills progressively (#1869) — and kept in `useState`, so the loading board
+ * fills progressively — and kept in `useState`, so the loading board
  * and the Game page read the same answer and a page switch asks nothing.
  *
  * The mark is optional: a failed or slow answer leaves the boards as they are.
