@@ -38,7 +38,7 @@ describe('DraftCard', () => {
   })
 
   it('rings the selected pick and its opponent apart, and a drop target in neutral', async () => {
-    const ring = async (ring: string | null, variant: 'select' | 'board' = 'select') =>
+    const ring = async (ring: 'selected' | 'opponent' | 'target' | null, variant: 'select' | 'board' = 'select') =>
       (await mountSuspended(DraftCard, { props: { champion: ahri, ring, variant } })).get('button').classes()
 
     expect(await ring('selected')).toEqual(expect.arrayContaining(['ring-2', 'ring-primary', 'shadow-[0_0_20px_-8px_var(--color-rosegold-400)]']))
