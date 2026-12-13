@@ -249,7 +249,7 @@
         ],
         "secondsLeft": 24,
         "timerPhase": "BAN_PICK",
-        "myAction": { "id": 3, "kind": "ban", "championId": null, "inProgress": true, "completed": false },
+        "myAction": { "id": 3, "kind": "ban", "championId": 4, "inProgress": true, "completed": false },
         "myNextAction": { "id": 16, "kind": "pick", "championId": null, "inProgress": false, "completed": false },
         "turnsUntilMyAction": 3,
         "click": "ban",

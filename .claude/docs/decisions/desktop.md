@@ -1005,6 +1005,19 @@ click, so #1909's "a misclick on a card can never lock" holds, and an ally's pic
 raises no toast, success or refusal: it is a selection the card already shows, made and remade; a refused lock or
 ban still says why — #2465.
 
+**Select, then commit, the same in both phases, as in the client (2026-12-13).** The product owner wanted the draft
+to behave like the League client: a click on a champion selects it, one button commits. So during our pick *or* our
+ban a click on a card or a search row hovers the champion on that open action (`champSelectHover('ban', id)` for a
+ban), its card ringed, and a single button under the champions — "Lock in" or "Ban" — completes what the client shows
+hovered (the shell's `plan_lock`, which refuses a hover that changed); the hovered ban is read from our open action's
+champion, which `DraftState` already carried. No card or row carries a Hover / Ban / Lock control any more: the ban
+bar that armed then banned, the per-row Ban button and the "Lock in" bar under the hovered card are gone, replaced by
+`DraftCommitButton`. A ban is still never one click: the commit button is the explicit second action, so it asks no
+further question; locking an ally's pick intent still asks, and selecting one still arms the card first. A champion
+that cannot be selected says why on its card or row (#2802). A click writes only the list's own kind — the bans shown
+in the planning phase, while a click would declare our pick, preview the build — and out of turn a click still
+previews it. Revises #2381's ban bar and #2465's lock under the card; #1909's rules hold — #2804.
+
 **A player keeps their own builds as kits: an item tree, a rune page and two spells per champion and position, used
 in champion select and the overlay (2026-10-21).** Benchmarked on a competitor's "My builds" (a flat item route per
 role); ours is a loadout — the item path *and* the rune page *and* the spells — and the path is a tree like our

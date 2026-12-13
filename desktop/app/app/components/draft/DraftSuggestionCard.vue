@@ -13,10 +13,10 @@ import type { DamageNote } from '~/utils/draft-damage'
  * ranking score, which is not a number to read. On the card in focus, its lane
  * numbers from the tier list, on every card.
  *
- * The default slot covers the card (its click: a hover on our pick, else the
- * build); the `corner` slot sits over the art's top-right corner and the
- * `action` slot is the bar under the art (a ban's control), both above that
- * cover. A `status` says, over the art, what writing it would do. Focus only rings the card: nothing on it grows or appears, so the
+ * The default slot covers the card (its click: a selection on our pick or ban,
+ * else the build); the `corner` slot sits over the art's top-right corner,
+ * above that cover. A `status` says, over the art, why it cannot be selected
+ * or the question an armed click asks. Focus only rings the card: nothing on it grows or appears, so the
  * podium holds still under the cursor.
  * A pick that answers a one-sided team's damage mix carries a note, and
  * the player's own recent games on it are said on hover — both said,
@@ -38,7 +38,7 @@ const props = defineProps<{
   note?: DamageNote | null
   /** The player's own recent games on the champion, from their client — said, never scored. */
   comfort?: string | null
-  /** What the card says about writing it: hovered in the client, why it cannot be, or the question an armed click asks. */
+  /** What the card says about selecting it: why it cannot be, or the question an armed click asks. */
   status?: { text: string, tone: 'primary' | 'warning' | 'muted' } | null
 }>()
 
@@ -114,8 +114,5 @@ const why = computed(() => {
       </div>
     </div>
     <slot />
-    <div v-if="$slots.action" class="relative z-10">
-      <slot name="action" />
-    </div>
   </div>
 </template>

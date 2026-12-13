@@ -414,18 +414,19 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   mains'; no share, reason or runner-up. Once the kit has nothing left the mains' answer comes back, the game page
   saying "Your kit is complete" (`useKitStep`, `utils/kit-tree.ts`). No sharing yet.
 - **Hover, lock and ban from the app** (#1909) — the strip over the draft says whose turn it is ("Your ban", "Your
-  pick", "Declare your pick" in ranked planning, "Your pick in N turns"). During our pick a click on a card hovers that champion
-  in the client, as a click in the client would — no button (#2381); a book icon in the card's corner opens its
-  build, and out of turn the card's click opens the build as before. During our ban each card carries a full-width
-  "Ban" bar under its art. The cards never grow on hover, focus only rings one; the champion the client shows hovered is the selected
-  card, ringed, with a "Lock in" bar under it (#2465); over the art a card says why it cannot be hovered (banned,
-  already picked, not owned or disabled). A hover raises no toast, refused or not (#2465). Typing in the pick search also
-  lists every other champion it names, a click on the row hovering it (a compact "Ban" control during our ban). A
-  ban always asks first: the bar arms ("Confirm") and a second click bans, disarming after 4 s — no popover; a
-  hover, ban or lock of a champion an ally is hovering asks too (the card armed: "your Jungle's pick — click
-  again"). "Lock in" sits under the hovered champion's card — or on its row beside the podium when the podium does not
-  rank it (a search result, a hover made in the client) — enabled during our pick, and locks only that hovered
-  champion; nothing sits in the strip by the clock (#2465). A disabled ban bar says the champion's own reason on it, "not your turn" in its tooltip. The shell re-reads the session and the client's pickable/bannable lists before every write,
+  pick", "Declare your pick" in ranked planning, "Your pick in N turns"). Both phases work as the client does and
+  look the same (#2804): during our pick or our ban a click on a card selects that champion — hovers it in the
+  client, the ban included — and its card is ringed; one button under the champions, "Lock in" or "Ban"
+  (`DraftCommitButton`), completes what the client shows hovered. No card or row carries a control of its own. A
+  book icon in the card's corner opens its build, and out of turn the card's click opens the build as before (so do
+  the bans shown in the planning phase, when a click would declare our pick). The cards never grow on hover, focus
+  only rings one; over the art a card says why it cannot be selected (banned, already picked, not owned or disabled,
+  "Your Mid's pick" on a ban — #2802). A hover raises no toast, refused or not (#2465). Typing in the search also
+  lists every other champion it names, a click on the row selecting it, its reason written on the row; a selection
+  the podium does not rank (a search result, a hover made in the client) is listed beside it, ringed. Selecting an
+  ally's pick intent arms the card ("your Jungle's pick — click again"), and locking it asks in a popover; the Ban
+  button asks nothing more — it is the second action. "Lock in" is disabled in the planning phase; nothing sits in
+  the strip by the clock (#2465). The shell re-reads the session and the client's pickable/bannable lists before every write,
   resolves our open action itself, and refuses a lock or a ban with a reason toast (`champselect.rs`, `lcu::champ_select`). Nothing
   is ever written without the click: no auto-lock, no auto-ban, no auto-accept. Hidden on a tape replay.
 - **Draft simulator** (development only, `/dev/draft-sim` + `npm run tauri:sim`) — a champion select filled by clicking

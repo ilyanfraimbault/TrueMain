@@ -7,14 +7,15 @@ import { damageNote } from '~/utils/draft-damage'
 /**
  * "Your pick" or "Your ban": what the draft endpoints ranked for our lane,
  * best first, as a podium of posters, each with the reason that carries it.
- * The app never picks or bans on its own: during our pick a
- * click on a card hovers that champion in the client, like a click in the
- * client would, and its corner opens the build against this draft;
- * out of turn the click opens the build. A ban, which cannot be undone, keeps a
- * "Ban" control under each card. The search reaches every other champion the
- * same way. The champion the client shows hovered is the selected card: ringed,
- * with its "Lock in" bar under it — the only place the pick is locked from;
- * a hover the podium does not rank is listed beside it to lock too.
+ * Both phases work as the client does, and look the same: during our pick or
+ * ban a click on a card selects that champion (hovers it in the client), its
+ * corner opening the build against this draft; out of turn the click opens the
+ * build. The champion the client shows selected is ringed, and the one button
+ * under the list — "Lock in" or "Ban" — commits it; no card carries a control
+ * of its own. The search reaches every other champion the same way, and a
+ * selection the podium does not rank is listed beside it. A champion that
+ * cannot be selected says why on its card or row. The app never picks or bans
+ * on its own.
  *
  * Picks: "My pool" ranks the player's own champions (their most-mastered on
  * the lane); off, every champion played on the lane. Bans: the threats to the
@@ -44,8 +45,8 @@ const myPool = defineModel<boolean>('myPool', { default: true })
 const emit = defineEmits<{ 'preview': [championId: number], 'choose-lane': [lane: string | null] }>()
 
 const { nameOf, champions } = useChampionStatics()
-const { writable, kind, hovered: clientHovered, availability } = useChampSelectActions()
-const { hovers, status, click } = useDraftCardClick(() => props.mode, championId => emit('preview', championId))
+const { writable, kind, hovered: clientHovered } = useChampSelectActions()
+const { selects, status, click } = useDraftCardClick(() => props.mode, championId => emit('preview', championId))
 const { entryOf, status: tierListStatus } = useTierList()
 const { profileOf } = useDamageProfiles()
 const { games } = usePlayerRecord()
@@ -89,13 +90,13 @@ const targetLabel = computed(() => {
   return 'Most banned on this lane'
 })
 
-/** The champion the client shows hovered on our pick: the selected card, the one "Lock in" commits. */
-const selected = computed(() => (props.mode === 'pick' && writable.value && kind.value === 'pick' ? clientHovered.value : null))
+/** The champion the client shows selected on our pick or ban: the ringed card, the one the commit button commits. */
+const selected = computed(() => (writable.value && kind.value === props.mode ? clientHovered.value : null))
 
 /**
  * Champions the search names that the podium does not rank — so any champion
- * can be hovered or banned from here, not only the lane's candidates — led by
- * our hover when the podium does not show it, so it can still be locked.
+ * can be selected from here, not only the lane's candidates — led by our
+ * selection when the podium does not show it.
  */
 const others = computed(() => {
   if (!writable.value) return []
@@ -111,17 +112,6 @@ const others = computed(() => {
   const hover = selected.value !== null && !onPodium.has(selected.value) ? champions.value.get(selected.value) : undefined
   return hover ? [hover, ...named.filter(champion => champion.id !== hover.id)] : named
 })
-
-/**
- * On our ban, why a searched champion cannot be banned ("Your Mid's pick",
- * "Banned"), written on its row in place of a control that could only say it
- * in a tooltip. Being out of turn is the strip's to say, not each row's.
- */
-function banBlocked(championId: number) {
-  if (props.mode !== 'ban') return null
-  const { allowed, reason } = availability(championId)
-  return !allowed && reason && !reason.startsWith('Not your turn') ? reason : null
-}
 
 /** The card in focus: the hovered one, else the best. */
 const focused = computed(() => hovered.value ?? shown.value[0]?.championId ?? null)
@@ -199,15 +189,15 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
           :comfort="comforts.get(item.championId) ?? null"
           :status="status(item.championId)"
         >
-          <!-- During our pick the card's click hovers the champion; otherwise it previews the build. -->
+          <!-- During our pick or ban the card's click selects the champion; otherwise it previews the build. -->
           <button
             type="button"
             class="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            :aria-label="hovers(item.championId) ? `Hover ${nameOf(item.championId)}` : `Build for ${nameOf(item.championId)}`"
+            :aria-label="selects(item.championId) ? `Select ${nameOf(item.championId)}` : `Build for ${nameOf(item.championId)}`"
             @focus="hovered = item.championId"
             @click="click(item.championId)"
           />
-          <template v-if="hovers(item.championId)" #corner>
+          <template v-if="selects(item.championId)" #corner>
             <UTooltip text="See the build" :content="{ side: 'top' }">
               <UButton
                 size="xs"
@@ -220,40 +210,27 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
               />
             </UTooltip>
           </template>
-          <!-- A ban cannot be undone: it keeps a control of its own, under the card. Our hover's card locks it. -->
-          <template v-if="mode === 'ban' || selected === item.championId" #action>
-            <DraftChampionAction v-if="mode === 'ban'" :champion-id="item.championId" block />
-            <DraftLockButton v-else block />
-          </template>
         </DraftSuggestionCard>
       </div>
 
       <div v-if="others.length" class="flex h-full shrink-0 flex-col justify-end gap-1.5">
         <span class="stat-label px-1">Not ranked for this draft</span>
         <div class="grid grid-flow-col grid-rows-3 gap-1.5">
-          <!-- Our hover's row holds its lock button, so it is no button itself. -->
-          <component
-            :is="mode === 'pick' && selected !== champion.id ? 'button' : 'div'"
+          <button
             v-for="champion in others"
             :key="champion.id"
-            :type="mode === 'pick' && selected !== champion.id ? 'button' : undefined"
-            class="flex w-44 items-center gap-2 rounded-lg bg-elevated p-1.5 text-left ring-1"
-            :class="[
-              selected === champion.id ? 'ring-primary' : 'ring-default',
-              mode === 'pick' && selected !== champion.id && 'outline-none transition-colors hover:bg-accented focus-visible:ring-2 focus-visible:ring-primary',
-            ]"
-            :aria-label="mode === 'pick' && selected !== champion.id ? (hovers(champion.id) ? `Hover ${champion.name}` : `Build for ${champion.name}`) : undefined"
-            @click="mode === 'pick' && selected !== champion.id && click(champion.id)"
+            type="button"
+            class="flex w-44 items-center gap-2 rounded-lg bg-elevated p-1.5 text-left outline-none ring-1 transition-colors hover:bg-accented focus-visible:ring-2 focus-visible:ring-primary"
+            :class="selected === champion.id ? 'ring-primary' : 'ring-default'"
+            :aria-label="selects(champion.id) ? `Select ${champion.name}` : `Build for ${champion.name}`"
+            @click="click(champion.id)"
           >
             <ChampionPortrait :champion-id="champion.id" size="sm" class="size-8! rounded-md!" />
             <span class="min-w-0 flex-1 truncate text-xs font-semibold text-highlighted">{{ champion.name }}</span>
             <span v-if="status(champion.id)" class="shrink-0 text-[10px]" :class="status(champion.id)!.tone === 'muted' ? 'text-dimmed' : 'text-primary'">
               {{ status(champion.id)!.text }}
             </span>
-            <span v-if="banBlocked(champion.id)" class="shrink-0 text-[10px] text-dimmed">{{ banBlocked(champion.id) }}</span>
-            <DraftChampionAction v-else-if="mode === 'ban'" :champion-id="champion.id" />
-            <DraftLockButton v-else-if="selected === champion.id" />
-          </component>
+          </button>
         </div>
       </div>
     </div>
@@ -263,5 +240,10 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
       <p class="text-sm text-muted">{{ empty.text }}</p>
       <p v-if="error" class="max-w-sm text-xs text-dimmed">{{ error }}</p>
     </div>
+
+    <!-- The client's own layout: one commit button under the champions, never on one of them. -->
+    <footer v-if="writable && kind === mode" class="flex justify-center">
+      <DraftCommitButton :mode="mode" />
+    </footer>
   </section>
 </template>
