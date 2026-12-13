@@ -7,11 +7,11 @@
  * `FetchErrorAlert`'s job, and an alert stays on screen where a toast does not.
  * Nothing shows both for one event. The one fetch failure it does report is a
  * *refetch* the reader triggered — a filter or pager click — that failed while
- * the previous content stayed on screen (`useRefetchFallback`, #1668).
+ * the previous content stayed on screen (`useRefetchFallback`).
  *
  * The colour/icon pairs live here rather than at each `toast.add` so the
- * vocabulary cannot drift one call site at a time — which is exactly how the
- * app ended up with three icons for the same "this failed" (#1661).
+ * vocabulary cannot drift one call site at a time into several icons for the
+ * same "this failed".
  */
 export function useActionToast() {
   const toast = useToast()

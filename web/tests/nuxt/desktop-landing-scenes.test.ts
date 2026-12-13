@@ -11,7 +11,7 @@ import {
 import type { StaticItemData } from '#shared/types/static-data'
 import { sampleWinProbability } from '~/utils/desktop-landing-sample'
 
-// `/download`'s drawn scenes (#2072). Each is server-rendered — and drawn for a
+// `/download`'s drawn scenes. Each is server-rendered — and drawn for a
 // visitor who asked for less motion — in its final state, so these pin that
 // state: the values the app's own overlay sample produces, every panel on, the
 // clip saved, Ahri hovered.

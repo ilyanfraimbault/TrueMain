@@ -13,7 +13,7 @@ import { CLICKABLE_ROW_CLASS, openClickedRow } from '#common/utils/table-rows'
 
 type DirectoryRow = ChampionSummaryReadModel & { name: string, iconUrl: string }
 
-// The /champions directory as a `UTable` (#1734): one page of (champion, lane)
+// The /champions directory as a `UTable`: one page of (champion, lane)
 // lines, already filtered, ordered and paged by `GET /champions/directory`.
 // Tier, win, pick and ban rate and games sort, both ways — a header click
 // emits the new order, the page writes it to `?sort=`/`?order=` and the API
@@ -23,9 +23,9 @@ type DirectoryRow = ChampionSummaryReadModel & { name: string, iconUrl: string }
 // The table is an `@container`; a column drops at a width by carrying the same
 // `hidden @…:table-cell` on its header and its cells. The champion's name is
 // the line's link to the champion page on its lane — the one Tab stop of the
-// row, a real `<a href>` (middle-click, crawlable since #2425 renders the
-// directory on the server). A click anywhere else on the line opens the same
-// page (`openClickedRow`, #2729); the row itself is not focusable. The cold load renders
+// row, a real `<a href>` (middle-click, crawlable: the directory renders on
+// the server). A click anywhere else on the line opens the same
+// page (`openClickedRow`); the row itself is not focusable. The cold load renders
 // placeholder lines through the same columns, so nothing moves when the data
 // lands; a refetch keeps the rows and runs the bar under the header.
 const props = defineProps<{
@@ -66,8 +66,8 @@ const columns: TableColumn<DirectoryRow>[] = [
   { id: 'games', accessorKey: 'games', enableSorting: true, meta: { class: { th: `${FROM_XL} ${FIGURE}`, td: `${FROM_XL} ${FIGURE}` } } },
 ]
 
-// A `hint` is the column's definition behind an info button (#2726): the 10 px
-// abbreviations used to be explained only by a native title, which a phone never shows.
+// A `hint` is the column's definition behind an info button: a native title,
+// which a phone never shows, would leave the 10 px abbreviations unexplained.
 const SORTABLE: { id: string, label: string, title: string, hint?: string, align: 'center' | 'end' }[] = [
   { id: 'tier', label: 'Tier', title: 'champion tier', hint: 'Ranked by how much the champion is played and banned on this lane, then by win rate.', align: 'center' },
   { id: 'winRate', label: 'WR', title: 'win rate', hint: 'Win rate on this lane. It sorts on a rate pulled toward the lane average when the sample is small, so a few lucky games do not top the list.', align: 'end' },
@@ -194,7 +194,7 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
     </template>
 
     <!-- The figure is the raw rate; its colour is the sample-shrunk one the column
-         sorts on (#2724). Under the low-sample floor the figure takes no colour at all
+         sorts on. Under the low-sample floor the figure takes no colour at all
          and carries the warning dot: shrinkage tempers a fluke, it does not erase it. -->
     <template #winRate-cell="{ row }">
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
@@ -203,13 +203,13 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
         <span class="font-semibold tabular-nums" :class="row.original.games < LOW_SAMPLE_GAMES ? 'text-muted' : winRateTone(row.original.shrunkWinRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
       </span>
     </template>
-    <!-- Whole percents (#1738), one decimal under 1% so a played champion never reads 0%. -->
+    <!-- Whole percents, one decimal under 1% so a played champion never reads 0%. -->
     <template #pickRate-cell="{ row }">
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
       <span v-else class="tabular-nums text-default">{{ formatPercentageAdaptive(row.original.pickRate, 0) }}</span>
     </template>
     <!-- Colour stays on the win rate alone: pick rate reads plain, ban rate and games
-         recede. A dash on patches predating ban ingestion (#920): "not observed" is not 0%. -->
+         recede. A dash on patches with no ban data: "not observed" is not 0%. -->
     <template #banRate-cell="{ row }">
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
       <span v-else class="tabular-nums text-muted">{{ formatPercentageOrDash(row.original.banRate, 0) }}</span>

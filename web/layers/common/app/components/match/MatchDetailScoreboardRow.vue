@@ -29,11 +29,11 @@ const championName = computed(() => championDisplayName(props.participant.champi
 
 <template>
   <!-- The row sizes off its own width, not the viewport, like the match row
-       around it (#967): the same scoreboard opens on a phone, in the builder's
+       around it: the same scoreboard opens on a phone, in the builder's
        games drawer and in the desktop app's window. The name keeps a floor and
        the columns come back as the row widens — spells and runes, CS and KP,
        the damage, then the items — each tier where the name still gets its
-       5.5rem (#2725). -->
+       5.5rem. -->
   <li class="@container">
     <div class="flex items-center gap-2 px-3 py-2">
       <!-- The scoreboard names the level, not the role: no `position`. -->

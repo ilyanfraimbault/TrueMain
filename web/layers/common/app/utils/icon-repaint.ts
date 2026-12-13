@@ -3,13 +3,13 @@ import type { InjectionKey, Ref } from 'vue'
 /**
  * Repainting an icon that `GameTooltip/LazyTooltip.vue` re-creates on its first hover.
  *
- * Arming the tooltip moves the icon under `UTooltip`'s trigger, and Vue cannot move a
+ * Arming the tooltip moves the icon under the card's trigger, and Vue cannot move a
  * subtree between two parents: the icon's `<img>` is destroyed and a new one created.
  * Its picture is already in the browser's memory cache, but a new `<img>` still starts
  * from nothing — the loading skeleton and the fade-in on the component side, and an
  * asynchronous decode on the engine side (Gecko and WebKit paint it a frame or more
- * late). Together they made the icon under the pointer blink out and back the first
- * time it was hovered.
+ * late). Together they would make the icon under the pointer blink out and back the
+ * first time it is hovered.
  *
  * So an icon that knows it is being re-created by that hover, and whose source this
  * document has already painted, comes back drawn: loaded from its first render, no
@@ -18,7 +18,7 @@ import type { InjectionKey, Ref } from 'vue'
  * skeleton; the painted set alone would also apply during hydration, where the first
  * render must match the server's, which never shows a picture as loaded.
  *
- * Painted does not mean available, though. Measured on a champion page in Chromium, the
+ * Painted does not mean available, though. In Chromium, the
  * first re-creation of a source does not find it in memory even with other `<img>`s still
  * showing it: the new one is served by the HTTP cache a few milliseconds later, and an
  * opaque `<img>` with no picture yet paints its alt text. Only a source already re-fetched

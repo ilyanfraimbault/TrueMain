@@ -17,9 +17,9 @@ describe('staticFetchKey', () => {
   })
 
   it('is the key the prefetch plugin has to warm for the rune tree', () => {
-    // #1231: the plugin wrote a bare `rune-tree` while the composable read
-    // `rune-tree-latest`, so the warm-up was dead and every page refetched the
-    // tree. Both now build the key here — this asserts the value that fixed it.
+    // The plugin and the composable must agree on the key: a bare `rune-tree`
+    // written against a `rune-tree-latest` read leaves the warm-up dead and
+    // every page refetching the tree. Both build the key here.
     expect(staticFetchKey(RUNE_TREE_KEY_PREFIX)).toBe('rune-tree-latest')
   })
 })

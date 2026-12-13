@@ -1,6 +1,6 @@
 /**
  * A duration in seconds as `m:ss` — a game's length, a moment's game time. The
- * one clock format of both apps (#2031).
+ * one clock format of both apps.
  *
  * `hours` writes `h:mm:ss` past the hour, for the recordings, whose footage can
  * run longer than any game; a game's clock keeps counting minutes (`64:12`), as

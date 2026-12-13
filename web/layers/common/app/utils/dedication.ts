@@ -2,8 +2,8 @@ import type { DedicationPart, DedicationReadModel } from '#shared/contract/api'
 import { formatCompactCount } from '#shared/utils/counts'
 import { formatPercentage } from '#shared/utils/percentages'
 
-// Presentation helpers for the Truemain score (the `dedication` payload,
-// #1701). Formatting only — the score and every part are computed by the
+// Presentation helpers for the Truemain score (the `dedication` payload).
+// Formatting only — the score and every part are computed by the
 // backend (backend/Core/Truemains/DedicationScore.cs) and shipped in the
 // payload, so nothing here derives a number the API didn't send. See
 // docs/dedication-score.md.

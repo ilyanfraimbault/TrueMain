@@ -6,7 +6,7 @@ import type { ChampionOverviewRowReadModel, ChampionSummaryReadModel, Leaderboar
 import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 /**
- * #2729: a list row's destination is the real link on its name, the row itself
+ * A list row's destination is the real link on its name, the row itself
  * is not a Tab stop, a click elsewhere on the row follows that link, and the
  * home teasers' row links read as one sentence with their column names.
  */

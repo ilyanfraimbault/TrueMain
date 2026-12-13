@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The ten players' curves (#2102). Coordinates arrive in the plot's own units —
+// The ten players' curves. Coordinates arrive in the plot's own units —
 // x and y both 0..100 — and the SVG stretches to its box; strokes keep their
 // width. The lines arrive in drawing order: the muted ones first, the pinned
 // one over them, the viewer's own last, on top.

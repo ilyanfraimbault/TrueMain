@@ -15,16 +15,15 @@ interface UseTruemainsLeaderboardOptions {
   sort?: MaybeRefOrGetter<LeaderboardSort | null | undefined>
   /**
    * Resolve the first page during SSR. Defaults to `true`: on `/truemains`, the
-   * homepage teaser and the champion page's Truemains card (since #2359, which
-   * reversed #1231 and #1570 so a crawler reads a champion's top truemains) the
-   * rows are content worth the backend round-trip.
+   * homepage teaser and the champion page's Truemains card (so a crawler reads
+   * a champion's top truemains) the rows are content worth the backend round-trip.
    *
    * Pass `false` for a panel whose rows are not content for a crawler, so its
    * skeleton is the server-rendered state and no SSR round-trip is spent on it.
    */
   server?: boolean
   /**
-   * Opt into keeping the previous rows on a failed refetch (#1668), with this
+   * Opt into keeping the previous rows on a failed refetch, with this
    * as the action toast's title. Only for a consumer whose filters or pager
    * the reader drives *and* that renders `staleError` — elsewhere a refetch is
    * a different subject (another champion's card), not an update of this one.
@@ -96,7 +95,7 @@ export function useTruemainsLeaderboard(
   const serverFetch = options.server ?? true
 
   // The initial render fetches on the server, where the visitor has to be forwarded
-  // or the API puts every visitor's SSR call in one rate-limit bucket (#1557) —
+  // or the API puts every visitor's SSR call in one rate-limit bucket —
   // `useApiFetch` does that.
   const apiFetch = useApiFetch()
 
@@ -149,10 +148,10 @@ export function useTruemainsLeaderboard(
 
   // One-way latch: the skeleton shows only until the very first response
   // settles, then never again. Deriving this purely from `status` (e.g.
-  // `pending && rows.length === 0`) wrongly re-shows the full skeleton on a
+  // `pending && rows.length === 0`) would re-show the full skeleton on a
   // *later* refetch that starts from an empty result set — paging away from a
   // zero-match filter, say — because that refetch is `pending` with no current
-  // rows. Latching reproduces the old one-shot flag.
+  // rows.
   //
   // SSR-safe: on the server `server: true` resolves the payload (via Suspense)
   // before render, so the skeleton must never appear there — seed the latch
@@ -170,7 +169,7 @@ export function useTruemainsLeaderboard(
   // `idle` or `pending` at setup (there is no payload entry to hydrate from),
   // so it renders that same skeleton. Seeding `true` on the server would emit
   // the "no tracked truemains yet" empty state into the HTML against the
-  // client's skeleton — the mismatch this latch exists to avoid (#1231).
+  // client's skeleton — the mismatch this latch exists to avoid.
   const hasEverLoaded = ref(
     (import.meta.server && serverFetch) || status.value === 'success' || status.value === 'error',
   )
@@ -190,7 +189,7 @@ export function useTruemainsLeaderboard(
     refresh,
     // Settles once the first page has (at once on a hydration, which reuses the
     // SSR payload): a page awaiting it in setup keeps the outgoing page under
-    // the loading bar on a client-side navigation (#1689).
+    // the loading bar on a client-side navigation.
     ready: leaderboardFetch.then(() => undefined),
   }
 }

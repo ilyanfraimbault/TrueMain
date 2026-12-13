@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { RolePicker } from '#components'
 
 // The position strip: one position (the filters), or several at once (the
-// desktop kit's positions, #2205).
+// desktop kit's positions).
 describe('RolePicker', () => {
   it('picks one position as a named radio group, "All positions" included', async () => {
     const wrapper = await mountSuspended(RolePicker, { props: { position: 'TOP' } })

@@ -10,7 +10,7 @@ const props = defineProps<{
   pending?: boolean
 }>()
 
-// Same rule as the other variation panels (#1466): the floor, the cap, and
+// Same rule as the other variation panels: the floor, the cap, and
 // nothing at all when a single page dominates — the core block already draws
 // that page, in full, above.
 const visiblePages = computed(() => variationOptions(props.runePages))

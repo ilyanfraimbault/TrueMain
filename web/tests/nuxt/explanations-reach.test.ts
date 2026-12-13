@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { PageMatchup, TableSortHeader, UApp } from '#components'
 
-// Definitions and first steps a reader reaches without a mouse (#2726).
+// Definitions and first steps a reader reaches without a mouse.
 
 afterEach(() => {
   document.body.innerHTML = ''

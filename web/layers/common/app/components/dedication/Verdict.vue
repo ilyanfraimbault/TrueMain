@@ -3,7 +3,7 @@ import type { DedicationReadModel } from '#shared/contract/api'
 import { dedicationVerdict } from '#common/utils/dedication'
 
 // The Truemain score's one-word verdict as a pill. OTP wears the exact gold of
-// the leaderboard's OTP badge (`--color-gold`, #2730) — both read the same `isOtp` flag, so they must
+// the leaderboard's OTP badge (`--color-gold`) — both read the same `isOtp` flag, so they must
 // also look like the same thing; "Main" stays neutral.
 const props = defineProps<{
   dedication: DedicationReadModel

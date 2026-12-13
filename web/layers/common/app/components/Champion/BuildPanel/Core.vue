@@ -25,7 +25,7 @@ withDefaults(defineProps<{
   championStatic: ChampionStaticData | null
   itemsMap: Record<number, StaticItemData>
   /**
-   * Situational verdicts (#1451) for the three item blocks below. Optional because the
+   * Situational verdicts for the three item blocks below. Optional because the
    * surfaces that reuse this core view — the matchup recommendation and its standard-build
    * fallback — pass whatever slice they have, or none at all.
    */
@@ -35,8 +35,8 @@ withDefaults(defineProps<{
   summonersPending?: boolean
   runeTree: RuneTreeResponse | null
   /**
-   * Rune sizing (px), both defaulted here rather than passed by every call site
-   * (#1466): the numbers are a property of *this* layout — they are what makes
+   * Rune sizing (px), both defaulted here rather than passed by every call site:
+   * the numbers are a property of *this* layout — they are what makes
    * the rune block as tall as the block beside it — so the skeleton and the two
    * reuse surfaces inherit them instead of each restating a magic 35 that has
    * to be kept in sync by hand. Override only to depart from the core layout.
@@ -54,13 +54,12 @@ withDefaults(defineProps<{
   pending?: boolean
 }>(), {
   summonersPending: false,
-  // Sized to fill the column rather than to overflow it: measured, the block
-  // runs ~152 px at 36/39 (148 px of runes + the 4 px of ring padding) against
-  // the ~148 px of the summoners/skill/build-path side, where 32/35 left ~24 px
-  // of the column empty under it. Deliberately sized to land on rather than
-  // over — past this the runes drive the row height and the *left* side is the
-  // one with dead space, which is the same complaint mirrored. The wrapper
-  // width below follows from these.
+  // Sized to fill the column rather than to overflow it: at 36/39 the block
+  // runs ~152 px (148 px of runes + the 4 px of ring padding) against the
+  // ~148 px of the summoners/skill/build-path side. Deliberately sized to land
+  // on rather than over — past this the runes drive the row height and the
+  // *left* side is the one with dead space. The wrapper width below follows
+  // from these.
   runeSize: 36,
   keystoneSize: 39,
   noRunesMessage: null,
@@ -69,12 +68,12 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <!-- Container-relative, not viewport-relative (#967's rule): this panel sits
+  <!-- Container-relative, not viewport-relative: this panel sits
        in a page column, and the column's width is what decides whether the
        layout below fits — not the window's. The player-scoped champion page
        runs a three-column grid, so at xl its middle column is ~575 px while the
-       viewport is 1280: on viewport breakpoints the two-column split below fired
-       anyway and drove Boots straight through the runes block. -->
+       viewport is 1280: on viewport breakpoints the two-column split below would
+       fire anyway and drive Boots straight through the runes block. -->
   <div class="@container">
     <!-- Outer grid: left column is flexible, right Runes column is a fixed
          272 px so the left column never resizes when rune layouts change
@@ -83,10 +82,8 @@ withDefaults(defineProps<{
          162 px, + 24 px gutter + 80 px secondary/shard column (3 × 24 px +
          2 × 4 px gaps) = 266 px, + the rune block's own 2 × 2 px padding (the
          room its selection ring needs, see `ChampionCoreRunes`) = 270 px, plus
-         a 2 px safety margin. It was 240 px at the old 35 px keystone; the
-         extra is what the runes grew by to stop leaving a quarter of their
-         column empty, and it comes out of the flexible left column, which has
-         slack the runes column does not.
+         a 2 px safety margin. The width comes out of the flexible left
+         column, which has slack the runes column does not.
          Trees with only 3 keystones leave a little trailing space — the
          trade-off for a stable, non-shifting layout (sizing to content would
          shift the left column when switching builds/positions). -->

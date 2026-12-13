@@ -10,7 +10,7 @@ export interface IngestForwarder {
 /**
  * A forwarder posting to the API's `POST /internal/logs` every
  * `LOG_FORWARD_INTERVAL_MS`, under `process`: this server's own errors (the
- * `log-forwarding` plugin), or the edge proxy's failures the admin relays (#1580).
+ * `log-forwarding` plugin), or the edge proxy's failures the admin relays.
  */
 export function startIngestForwarder(options: {
   process: ForwardedBatch['process']

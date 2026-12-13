@@ -6,7 +6,7 @@ import { isApexTier } from '#shared/utils/ranks'
 // full standing — rank, LP, win-loss — on hover, the profile card's
 // `RankSummary`. The one emblem of the truemains table, the champion page's
 // truemains, the home page's top truemains, the app's build mains and the match
-// scoreboard (#2025).
+// scoreboard.
 //
 // Attributes land on the trigger, not the tooltip: a host passes the column's
 // width there, or `relative z-10` to lift it above a row's stretched link.

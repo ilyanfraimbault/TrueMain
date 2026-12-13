@@ -5,8 +5,8 @@ import { defineComponent, h, ref } from 'vue'
 import type { ApexCutoffReadModel } from '#shared/contract/api'
 import { useApexCutoffs } from '#common/composables/useApexCutoffs'
 
-// The ranked card's apex cutoffs (#2174) and the loading state that keeps its
-// skeleton until they answer (#2187).
+// The ranked card's apex cutoffs and the loading state that keeps its
+// skeleton until they answer.
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 mockNuxtImport('useApiFetch', () => () => apiFetch)

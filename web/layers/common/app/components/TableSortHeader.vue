@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * A sortable column header of the list tables (#1734): the column's label as a
+ * A sortable column header of the list tables: the column's label as a
  * ghost button, with the direction it is sorted in — or a dimmed up/down glyph
  * when it is not the sort column. The table sorts manually, so the click only
  * tells the caller which way to go; the caller turns that into the URL, and the
@@ -18,8 +18,8 @@ const props = withDefaults(defineProps<{
   /** Full name of the column, for the button's accessible label (`WR` → `win rate`). */
   title?: string
   /**
-   * The column's definition, behind an info button beside the label (#2726). It
-   * replaces the native `title`, which a touch or keyboard reader never saw; the
+   * The column's definition, behind an info button beside the label. Not the
+   * native `title`, which a touch or keyboard reader never sees; the
    * `hint` slot takes richer content, `hint` staying its screen-reader text.
    */
   hint?: string

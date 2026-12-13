@@ -3,7 +3,7 @@ import { createFavoriteChampionsStore, FAVORITE_CHAMPIONS_STORAGE_KEY } from '#c
 import { subscribeToStorageKey } from '#common/utils/favorites/storage'
 
 /**
- * Starred champions (#2080), persisted in `localStorage` under their own key
+ * Starred champions, persisted in `localStorage` under their own key
  * next to the followed players.
  *
  * Same hydration contract as `useFavoriteTruemains` (read it there): an empty

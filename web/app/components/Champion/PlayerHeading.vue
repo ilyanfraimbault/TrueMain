@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean
 }>(), { totalWins: null, lowSampleMessage: null, loading: false })
 
-// `ALL` (#2158) reads as the picker's own "All positions" button: its fill icon.
+// `ALL` reads as the picker's own "All positions" button: its fill icon.
 const positionOption = computed(() => props.position === ALL_POSITIONS
   ? { label: 'All positions', iconUrl: getPositionIconUrl('fill') }
   : POSITION_BY_VALUE.get(props.position) ?? null)

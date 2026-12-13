@@ -3,7 +3,7 @@ import { REGION_SLUGS } from '#shared/types/leaderboard'
 import { truemainNameTag } from '#shared/utils/truemain-path'
 
 /**
- * Client-side "followed truemains" store (#531).
+ * Client-side "followed truemains" store.
  *
  * There is no backend identity yet, so the list lives in `localStorage` and is
  * therefore *browser-scoped*, not account-scoped. Riot SSO sync is explicitly
@@ -106,7 +106,7 @@ export function normalizeFavorite(value: unknown): FavoriteTruemain | null {
  * hands over into the identity that would be stored, or `null` when the input is
  * not storable.
  *
- * The non-empty `gameName` requirement is the read path's, on purpose (#872).
+ * The non-empty `gameName` requirement is the read path's, on purpose.
  * Guarding on `nameTag` alone is *weaker* than it looks: an empty game name with
  * a populated tag line still yields a truncated `-1234`, which is non-empty and
  * would be written — then silently discarded by `normalizeFavorite` on the next

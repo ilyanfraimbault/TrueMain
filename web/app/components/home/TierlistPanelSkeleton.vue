@@ -1,9 +1,7 @@
 <script setup lang="ts">
 // Loading placeholder for HomeTierlistPanel — same chrome (header + row
-// layout) so swapping the two never shifts layout. Extracted (#972) so it can
-// render eagerly alongside the panel itself, from the moment the page mounts,
-// instead of only appearing behind a since-removed intersection-observer gate
-// (which left a blank gap while the panel's own chunk was still loading).
+// layout) so swapping the two never shifts layout. Its own component so it
+// renders eagerly alongside the panel itself, from the moment the page mounts.
 const ROW_COUNT = 8
 </script>
 

@@ -2,7 +2,7 @@
 import { isAnalyticsOptedOut, setAnalyticsOptOut } from '~/utils/analytics-opt-out'
 
 /**
- * The privacy policy's opt-out control (#2089), the "clickable button or link
+ * The privacy policy's opt-out control, the "clickable button or link
  * within the privacy policy" the CNIL's consent exemption asks for. The state
  * lives in `localStorage`, which the server cannot read: until mount the switch
  * is disabled rather than rendered with a guess that could flip on hydration.

@@ -153,7 +153,7 @@ const stats = computed(() => {
         </div>
       </div>
 
-      <!-- Container-relative, not viewport-relative (#967): this card lives in
+      <!-- Container-relative, not viewport-relative: this card lives in
            the narrow right rail on desktop and full-width on mobile, so the
            four figures only get their own column once the card itself is wide
            enough to keep each hint on two lines. -->

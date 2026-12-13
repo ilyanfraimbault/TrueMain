@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isAutomatedClient } from '~~/server/utils/desktop-download-count'
 
-// The download count (#1805) is meant to read "a person got the installer":
+// The download count is meant to read "a person got the installer":
 // what a browser sends is counted, what a crawler or a link preview sends is not.
 
 describe('isAutomatedClient', () => {

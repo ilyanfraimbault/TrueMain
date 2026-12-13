@@ -4,7 +4,7 @@ import type { FavoriteChampion } from '#common/utils/favorites'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 import { championDisplayName } from '#shared/utils/champion-name'
 
-// One starred champion on the favorites page (#2080): a compact row — the
+// One starred champion on the favorites page: a compact row — the
 // champion, the position's icon — that opens its page on that position, and the
 // star to drop it. Drawn from the static champion list alone, no fetch per row.
 const props = defineProps<{

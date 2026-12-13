@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DedicationReadModel } from '#shared/contract/api'
 
-// A truemain's score on their signature champion (#1701), with the verdict,
+// A truemain's score on their signature champion, with the verdict,
 // the facts and the points each one added on hover. Every figure comes from
 // the API payload — the parts are never recomputed here, so the tooltip can't
 // drift from the number the backend ranked on.

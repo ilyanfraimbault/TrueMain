@@ -18,7 +18,7 @@ useSeoMeta({
     : 'A known League of Legends player on TrueMain.',
 })
 
-// What the page is, for a crawler (#2263): a profile of one person, below the
+// What the page is, for a crawler: a profile of one person, below the
 // leaderboard. The person carries their public channels as `sameAs`, so the
 // page reads as a deep profile of someone, not as a section of the site. Its
 // `@id` is explicit: the module's default for a `Person` is the site identity's

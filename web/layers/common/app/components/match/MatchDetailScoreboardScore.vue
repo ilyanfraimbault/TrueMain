@@ -2,9 +2,9 @@
 import type { MatchDetailParticipantReadModel } from '#shared/contract/api'
 import { ordinal } from '#common/utils/ordinal'
 
-// A scoreboard player's performance score (#639) and placement. The score,
+// A scoreboard player's performance score and placement. The score,
 // placement and accolades come from the API, or on the desktop app from its own
-// port of the model for a game only the client has (#2075) — nothing is
+// port of the model for a game only the client has — nothing is
 // computed here.
 // MVP = crown (best of the winning side) in the brand's genuine-gold accent;
 // ACE = rosette (best of the losing side) in the rose `primary`. A game never

@@ -15,7 +15,7 @@ export function fetchErrorStatus(error: unknown): number | undefined {
  * {@link describeFetchError} because `error.vue` receives a NuxtError that has
  * crossed the SSR payload — a *plain object*, not an `Error` instance — so the
  * shape guard below would read no status off it and every error page, 404
- * included, printed the connectivity line (#1661). A page holds the number
+ * included, printed the connectivity line. A page holds the number
  * already; it has no fetch failure to inspect.
  */
 export function describeHttpStatus(status: number | undefined): string {
@@ -49,7 +49,7 @@ export function describeFetchError(error: unknown): string {
 
 /**
  * The action toast's line for a refetch that failed while the previous payload
- * stayed on screen (#1668): why it failed, and what the reader is looking at.
+ * stayed on screen: why it failed, and what the reader is looking at.
  */
 export function describeStaleFetchError(error: unknown): string {
   return `${describeFetchError(error)} The previous results are still shown.`

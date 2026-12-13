@@ -4,7 +4,7 @@ import { ChampionTrendChart, HomeDesktopBetaPanel } from '#components'
 import type { ChampionTrendPoint } from '#shared/contract/api'
 
 /**
- * #2552: rates are whole percentages on every surface, and the home page's app
+ * Rates are whole percentages on every surface, and the home page's app
  * banner is a plain heading beside a capture framed by its ring alone.
  */
 

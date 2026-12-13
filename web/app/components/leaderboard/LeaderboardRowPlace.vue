@@ -3,7 +3,7 @@
 //
 // It sits in a fixed slot so the ordinals line up down the list, which means a
 // long ordinal has to fit the slot rather than the slot fitting the ordinal —
-// `#172` was already spilling out of it and over the avatar. Both the slot and
+// a three-digit ordinal would spill out of it and over the avatar. Both the slot and
 // the label size come from the digit count of the *list's* deepest ordinal,
 // not this row's: a page that straddles a decade boundary (76…100) would
 // otherwise mix two slot widths and unalign the columns it was supposed to

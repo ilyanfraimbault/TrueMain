@@ -18,7 +18,7 @@ describe('laneVerdict', () => {
   })
 
   it('colours on the one-sided data axis: rose gold for an edge, neutral otherwise', () => {
-    // A measurement takes no second hue (#1096, #2730): a losing lane is not
+    // A measurement takes no second hue: a losing lane is not
     // flagged in amber or red, it is merely not highlighted. The variant, not
     // the colour, carries how decided the call is.
     const tone = (gap: number) => {

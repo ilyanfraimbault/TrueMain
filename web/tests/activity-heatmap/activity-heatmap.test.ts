@@ -13,7 +13,7 @@ import {
 import type { TruemainActivityBucketReadModel, TruemainActivitySeriesReadModel } from '#shared/contract/api'
 
 /**
- * The activity heatmap's colour scale and copy (#927, reshaped in #1473).
+ * The activity heatmap's colour scale and copy.
  *
  * The load-bearing property here is the one the API can only offer, not enforce:
  * a cell with `games: 0` and a cell with `winRate: 0` must not render alike. The
@@ -25,7 +25,7 @@ import type { TruemainActivityBucketReadModel, TruemainActivitySeriesReadModel }
  * come out brighter than a winning day they queued once on — the squares answer
  * "was he playing", the tooltip answers "how did it go".
  *
- * The third is the one #1473 turns on: the *unit* is the day in every window but
+ * The third: the *unit* is the day in every window but
  * `day`, so the result-coloured fallback has to be chosen by the window and
  * never inferred from the data.
  */
@@ -106,7 +106,7 @@ describe('activityCellFill', () => {
   it('keeps colouring on volume when a calendar window happens to top out at one game', () => {
     // A patch the player never queued twice in a day on is still made of days.
     // Inferring the per-game fallback from `maxGames <= 1` would start colouring
-    // those days by result, which is the read #1452 removed from the grid.
+    // those days by result, a read the grid deliberately does not make.
     const won = activityCellLevel(bucket({ games: 1, wins: 1, winRate: 1 }), 1)
     const lost = activityCellLevel(bucket({ games: 1, wins: 0, winRate: 0 }), 1)
     expect(won).toBe(lost)

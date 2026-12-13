@@ -16,7 +16,7 @@ import type { ChampionStaticData } from '#shared/types/static-data'
  *
  * Awaited server-side only — hence the `async` signature. A client-side
  * navigation holds the outgoing page under the loading bar only for the data
- * the page renders (#1689); a `<head>`-only value is no reason to lengthen it.
+ * the page renders; a `<head>`-only value is no reason to lengthen it.
  *
  * The patch travels as a **reactive** query, not a value read once at setup.
  * `selectedPatch` starts empty and resolves a tick later; unwrapping it into a

@@ -10,7 +10,7 @@ const props = defineProps<{
 // A laning differential is a measurement, so it speaks the data axis rather
 // than the blue/red the row uses for *which side won*. Ahead is the accent,
 // behind steps down to the neutral end — the same one-sided read as every other
-// number on the site since #1096.
+// number on the site.
 function diffTone(value: number) {
   if (value > 0) return 'text-data-good'
   if (value < 0) return 'text-data-bad'

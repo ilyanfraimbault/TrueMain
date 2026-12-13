@@ -4,10 +4,10 @@ import * as vue from 'vue'
 /**
  * The request token in `useTruemainFetch` stops a superseded response from being
  * written; it does not stop it from being fetched. Stepping through pages or
- * leaving a profile used to leave every superseded request running to
- * completion, which is what bogged the site down on fast navigation (#1712).
- * The composable now hands each request a signal and aborts it the moment the
- * request stops mattering.
+ * leaving a profile would leave every superseded request running to
+ * completion, bogging the site down on fast navigation, so the composable
+ * hands each request a signal and aborts it the moment the request stops
+ * mattering.
  *
  * Same auto-import stand-in as `client-only.test.ts` in this folder.
  */

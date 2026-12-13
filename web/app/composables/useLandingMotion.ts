@@ -2,7 +2,7 @@ import type { Ref } from 'vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 
 /**
- * The motion primitives of `/download`'s drawn app scenes (#2072). Every scene is
+ * The motion primitives of `/download`'s drawn app scenes. Every scene is
  * server-rendered in its *final* state — what a visitor without scripts, or with
  * `prefers-reduced-motion: reduce`, sees — and only once mounted, in a browser that
  * allows motion, rewinds to its first beat and plays while it is on screen.

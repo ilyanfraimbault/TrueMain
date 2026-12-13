@@ -17,7 +17,7 @@ export async function mockMatchups(id: number): Promise<ChampionMatchupsResponse
     matchups: withMatchupShares(opponents.map((o) => {
       const games = Math.round(40 + rng() * 360)
       const winRate = round3(Math.min(0.6, Math.max(0.4, 0.5 + (s.wr - o.wr) * 1.6 + (rng() - 0.5) * 0.07)))
-      // Lane outcome (#919). Only *decided* lanes count, so the sample is always a
+      // Lane outcome. Only *decided* lanes count, so the sample is always a
       // fraction of `games`; every third opponent is left undecided so the panel's
       // dash path is reachable without a backend. Lane WR tracks game WR loosely —
       // winning lane usually helps — but deliberately not exactly, since the whole
@@ -26,7 +26,7 @@ export async function mockMatchups(id: number): Promise<ChampionMatchupsResponse
       const laneWinRate = decidedLaneGames === 0
         ? null
         : round3(Math.min(0.75, Math.max(0.25, winRate + (rng() - 0.5) * 0.18)))
-      // Gold gap at 15 (#976), on its own sample and not a slice of the decided
+      // Gold gap at 15, on its own sample and not a slice of the decided
       // lanes: it counts every *judged* lane, evens included, so it is larger than
       // `decidedLaneGames` and survives an opponent whose lanes never decided.
       // Every fifth opponent has no measured gap and every seventh only a handful,
@@ -41,7 +41,7 @@ export async function mockMatchups(id: number): Promise<ChampionMatchupsResponse
         ? null
         : Math.round((s.wr - o.wr) * 9000 + (rng() - 0.5) * 320)
       // XP rides on the same sample but deliberately not on the same sign every
-      // time (#1111): roughly a third of matchups get a gap pointing the other
+      // time: roughly a third of matchups get a gap pointing the other
       // way, so the "gold ahead, XP behind" reading the pair exists for is
       // reachable without a backend.
       const averageXpDiffAt15 = averageGoldDiffAt15 === null
@@ -84,7 +84,7 @@ function withMatchupShares(
   })
 }
 
-// Synergy mocks (#922). The panel ranks on observed *minus* expected, so the
+// Synergy mocks. The panel ranks on observed *minus* expected, so the
 // mock builds the numbers in that direction: an expected rate blended from the
 // marginals, plus a drawn synergy. Ranking by raw win rate then gives a visibly
 // different order, which is what makes the mock useful for eyeballing the panel.
@@ -96,7 +96,7 @@ function expectedWinRate(selfWinRate: number, allyWinRates: number[]): number {
 }
 
 // Deterministic slivers that stage the panel's two threshold-driven empty
-// states (#1878) without hunting for a thin champion. Every other draw clears
+// states without hunting for a thin champion. Every other draw clears
 // the floors, so without these neither notice is reachable locally:
 // - a champion whose id is divisible by 13 (Ryze, Graves, Lulu, Viego) has no
 //   teammate past the shared-games floor, so the partner list comes back empty;
@@ -226,7 +226,7 @@ export async function mockTrioSynergies(
 }
 
 /**
- * Player-scoped performance score (#918). Mirrors the real payload's shape and
+ * Player-scoped performance score. Mirrors the real payload's shape and
  * its two honest states: a champion the fixture treats as thinly played comes
  * back with the counts and every average null, everything else with a full
  * breakdown. The weights below are the backend's own role profiles
