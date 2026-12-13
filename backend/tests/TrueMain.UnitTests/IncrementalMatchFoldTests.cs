@@ -4,8 +4,8 @@ using Ingestor.Processes.Components.IncrementalFolds;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The paging arithmetic the ban, matchup and synergy folds share since #1239 — the
-/// exact loop each of them used to carry inline: batches of <c>batchSize</c>, the last
+/// The paging arithmetic the ban, matchup and synergy folds share: batches of
+/// <c>batchSize</c>, the last
 /// one shrunk to respect <c>maxPerRun</c> (0 = unbounded), and a stop on an empty or
 /// short batch.
 /// </summary>

@@ -8,19 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ScoringProcessIntegrationTests : IAsyncLifetime
+public sealed class ScoringProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ScoringProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_ShouldScoreCandidatesAndQueueTopEntriesPerPlatform()
     {
@@ -28,7 +17,7 @@ public sealed class ScoringProcessIntegrationTests : IAsyncLifetime
 
         var process = new ScoringProcess(
             NullLogger<ScoringProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new ChampionCoverageProvider(Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new ScoringOptions
@@ -46,7 +35,7 @@ public sealed class ScoringProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var candidates = verifyDb.MainCandidates
             .Where(c => c.PlatformId == "KR" && c.Puuid == "puuid-score-1")
             .OrderBy(c => c.ChampionId)
@@ -67,7 +56,7 @@ public sealed class ScoringProcessIntegrationTests : IAsyncLifetime
 
         var process = new ScoringProcess(
             NullLogger<ScoringProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new ChampionCoverageProvider(Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new ScoringOptions
@@ -85,7 +74,7 @@ public sealed class ScoringProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var queuedCandidate = verifyDb.MainCandidates
             .Single(c => c.PlatformId == "KR" && c.Puuid == "puuid-score-1" && c.Status == MainCandidateStatus.Queued);
 
@@ -98,7 +87,7 @@ public sealed class ScoringProcessIntegrationTests : IAsyncLifetime
 
     private async Task SeedCandidatesAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.MainCandidates.AddRange(

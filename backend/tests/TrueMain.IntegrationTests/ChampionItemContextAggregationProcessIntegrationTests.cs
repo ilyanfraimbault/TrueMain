@@ -18,7 +18,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the situational item-context fold (#1450) against real Postgres: the two
+/// Exercises the situational item-context fold against real Postgres: the two
 /// additive upserts, the per-match flag, the whitelist applied at fold time, and the
 /// verdict rebuild that turns the counters into what the page reads.
 ///
@@ -27,7 +27,7 @@ namespace TrueMain.IntegrationTests;
 /// other half, and it completes the magic-resist item in exactly the first half.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsyncLifetime
+public sealed class ChampionItemContextAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const string Version = "16.4.521.123";
@@ -48,17 +48,6 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
     private static readonly int[] PhysicalEnemies = [22, 51, 64, 11, 24];
     private static readonly int[] Allies = [64, 103, 51, 412];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionItemContextAggregationProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_CountsEachItemInTheBucketOfItsGame_AndOnlyOnWhitelistedAxes()
     {
@@ -66,11 +55,11 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // Two branches, because every seeded build is two steps: the root branch every game
         // starts from, then the branch after the core item. The item the build ends on opens
-        // no branch of its own — nobody decided anything after it (#1496).
+        // no branch of its own — nobody decided anything after it.
         var totals = await db.ChampionItemContextTotals.AsNoTracking()
             .Where(row => row.Slot == ItemContextSlot.Build)
             .ToListAsync();
@@ -119,7 +108,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var verdicts = await db.ChampionItemContextVerdicts.AsNoTracking().ToListAsync();
 
         var core = verdicts.Single(v => v.ItemId == CoreItem);
@@ -159,7 +148,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var orders = await db.ChampionItemComponentOrders.AsNoTracking().ToListAsync();
 
         orders.Should().OnlyContain(row => row.ChampionId == Champion && row.Position == Position && row.Patch == Patch);
@@ -176,7 +165,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
         var second = await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionItemContextTotals.AsNoTracking()
             .SingleAsync(row => row.Slot == ItemContextSlot.Build
                 && row.ParentItemId == CoreItem && row.Axis == ItemContextAxis.Overall))
@@ -189,11 +178,11 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
     {
         // The order is irrelevant to the end state — the counters are additive — but it
         // decides which patch becomes readable first, and a re-grain of this aggregate puts
-        // the whole corpus back in the queue (#1514). Draining oldest-first rebuilt the
+        // the whole corpus back in the queue. Draining oldest-first rebuilt the
         // patches nobody reads before the one the site serves.
         await SeedAsync(magicGames: 6, physicalGames: 6, seedProfiles: false);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var older = DateTime.UtcNow.AddDays(-30);
             Seed(db, await db.RiotAccounts.SingleAsync(), "old-magic", 6, MagicEnemies, MagicResistItem,
@@ -206,7 +195,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
         // One batch, sized to exactly the newer half of the queue.
         await CreateProcess(maxMatchesPerRun: 12, batchSize: 12).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var assertions = _fixture.CreateDbContext();
+        await using var assertions = Postgres.CreateDbContext();
         var folded = await assertions.Matches.AsNoTracking()
             .Where(m => m.ItemContextAggregated)
             .Select(m => m.Patch)
@@ -223,7 +212,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The games are still counted — an item's pick rate does not need a qualified draft —
         // but not one draft-time situation could be evaluated, so none of them carries a
@@ -250,11 +239,11 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
     [Fact]
     public async Task RunAsync_PlacesEachBranchOnWhatTheEnemiesHadBuiltWhenItOpened()
     {
-        // #1750. In half the games every enemy has completed an armour item by the time the
+        // In half the games every enemy has completed an armour item by the time the
         // main completes its core item (10:00), and the main goes on to the lethality item; in
         // the other half they hold a component only, and it goes on to its own armour item.
         await SeedAsync(magicGames: 0, physicalGames: 0);
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = await db.RiotAccounts.SingleAsync();
             Seed(db, account, "armoured", 12, MagicEnemies, LethalityItem, enemyItems: [ArmourItem]);
@@ -264,7 +253,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
 
         var summary = (ChampionItemContextAggregationSummary)(await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None))!;
 
-        await using var assertions = _fixture.CreateDbContext();
+        await using var assertions = Postgres.CreateDbContext();
         var totals = await assertions.ChampionItemContextTotals.AsNoTracking()
             .Where(row => row.Axis == ItemContextAxis.EnemyArmorBuilt)
             .ToListAsync();
@@ -313,14 +302,14 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
                 MaxMatchesPerRun = maxMatchesPerRun ?? new ItemContextAggregationOptions().MaxMatchesPerRun,
                 MatchBatchSize = batchSize ?? new ItemContextAggregationOptions().MatchBatchSize,
             }),
-            new FakeItemMetadataProvider(),
+            new StaticItemMetadataProvider(KnownItems),
             new FakeItemStatsProvider(),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     private async Task SeedAsync(int magicGames, int physicalGames, bool seedProfiles = true)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("ContextMain").WithTagLine("KR1").WithPuuid("context-main-puuid").Build();
@@ -408,7 +397,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
                 matchId, 1, Champion, 100, Position, win: i % 2 == 0,
                 riotAccountId: account.Id, puuid: account.Puuid,
                 items: [CoreItem, situationalItemId],
-                // The core item's components, the second of its recipe bought first (#2183).
+                // The core item's components, the second of its recipe bought first.
                 components: [Kindlegem, Ruby]));
 
             for (var slot = 1; slot < 5; slot++)
@@ -473,7 +462,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
             Item6 = 3363,
             TrinketItemId = 3363,
             // The purchases are what make the build an ordered chain, and the chain is what
-            // the branch grain is read off (#1496). Without them `FinalBuildResolver` falls
+            // the branch grain is read off. Without them `FinalBuildResolver` falls
             // back to sorting by item id, and the fixture's "first item" would be whichever
             // of the three has the smallest number.
             ItemEvents = [.. (components ?? []).Select((itemId, order) => new ItemEvent
@@ -490,27 +479,15 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests : IAsy
             SkillEvents = [],
         };
 
-    private sealed class FakeItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Metadata = new Dictionary<int, ItemMetadata>
-        {
-            [MagicResistItem] = Final(MagicResistItem, "SpellBlock", "Health", "HealthRegen"),
-            [ArmourItem] = Final(ArmourItem, "Armor", "Health", "AbilityHaste"),
-            [LethalityItem] = Final(LethalityItem, "Damage", "ArmorPenetration"),
-            [CoreItem] = Final(CoreItem, "Damage", "AbilityHaste") with { Components = [Ruby, Kindlegem] },
-            [Ruby] = new(Ruby, 400, true, false, false, false, false, false),
-            [Kindlegem] = new(Kindlegem, 800, true, false, false, false, false, false),
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Metadata));
-
-        private static ItemMetadata Final(int id, params string[] categories)
-            => new(id, 3000, true, false, false, false, true, false)
-            {
-                Categories = categories.ToFrozenSet(StringComparer.Ordinal),
-            };
-    }
+        [MagicResistItem] = StaticItemMetadataProvider.FinalItem(MagicResistItem, "SpellBlock", "Health", "HealthRegen"),
+        [ArmourItem] = StaticItemMetadataProvider.FinalItem(ArmourItem, "Armor", "Health", "AbilityHaste"),
+        [LethalityItem] = StaticItemMetadataProvider.FinalItem(LethalityItem, "Damage", "ArmorPenetration"),
+        [CoreItem] = StaticItemMetadataProvider.FinalItem(CoreItem, "Damage", "AbilityHaste") with { Components = [Ruby, Kindlegem] },
+        [Ruby] = new(Ruby, 400, true, false, false, false, false, false),
+        [Kindlegem] = new(Kindlegem, 800, true, false, false, false, false, false),
+    };
 
     private sealed class FakeItemStatsProvider : IItemStatsProvider
     {

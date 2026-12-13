@@ -6,7 +6,7 @@ using Row = TrueMain.Services.Champions.Builds.ChampionBuildDistributions.Champi
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The pure half of the aggregate build read (#1529): grouping pattern rows into builds and
+/// The pure half of the aggregate build read: grouping pattern rows into builds and
 /// folding each build's per-dimension distributions, without a database.
 /// </summary>
 public sealed class ChampionBuildDistributionsTests

@@ -87,7 +87,7 @@ public sealed class EloBracketTests
     [Fact]
     public void TryResolveFilter_MasterPlus_UnionsTheApexTiers()
     {
-        // Master / Grandmaster / Challenger are now distinct buckets, so
+        // Master / Grandmaster / Challenger are distinct buckets, so
         // "Master and above" spans all three.
         EloBracket.TryResolveFilter("MASTER_PLUS", out var bands).Should().BeTrue();
         bands.Should().Equal(
@@ -121,8 +121,8 @@ public sealed class EloBracketTests
     [InlineData("GOLD_MINUS")]
     public void TryResolveFilter_RejectsAValueThatIsNotABracket(string filter)
     {
-        // The bug (#1224): this used to be indistinguishable from ALL, so
-        // ?elo=GOLDD served every bracket's games under a Gold label.
+        // Must not be indistinguishable from ALL, or
+        // ?elo=GOLDD serves every bracket's games under a Gold label.
         EloBracket.TryResolveFilter(filter, out var bands).Should().BeFalse();
         bands.Should().BeNull();
     }

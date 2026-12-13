@@ -129,7 +129,7 @@ public sealed class ScoringProcessNoOpTests
     [Fact]
     public async Task RunAsync_PassesSaturatedChampions_ToThePromotionQueue()
     {
-        // #900: champions already at the coverage target must reach the promotion query as
+        // Champions already at the coverage target must reach the promotion query as
         // deprioritised, so their candidates only take the slots under-covered champions
         // leave free — the depth-over-breadth lever on the intake side.
         var sessionFactory = Substitute.For<IDataSessionFactory>();

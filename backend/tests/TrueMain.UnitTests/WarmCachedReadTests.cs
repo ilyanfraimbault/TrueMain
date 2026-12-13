@@ -11,7 +11,7 @@ using TrueMain.Services.Ops.Health;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The cockpit's warm reads (#1427, #2301–#2305): a warm call never recomputes, a burst of cold
+/// The cockpit's warm reads: a warm call never recomputes, a burst of cold
 /// calls computes once, the entry lands in the size-limited shared cache, a caller walking away
 /// does not cancel the shared pass, and a failed pass is not re-run straight away.
 /// </summary>

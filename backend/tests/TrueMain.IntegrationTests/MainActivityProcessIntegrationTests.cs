@@ -15,24 +15,13 @@ using NSubstitute;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #900: mains that stopped playing must leave the tracked pool, and come back on their
+/// Mains that stopped playing must leave the tracked pool, and come back on their
 /// own when their player returns — both decided from champion mastery, without spending
 /// a single match-v5 call.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
+public sealed class MainActivityProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public MainActivityProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_ShouldDeactivateMain_WhenMasteryLastPlayIsStale()
     {
@@ -45,7 +34,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
         summary.Should().BeOfType<MainActivitySummary>()
             .Which.MainsDeactivated.Should().Be(1);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stat = db.MainChampionStats.Single(s => s.Puuid == "puuid-idle-1");
         stat.IsActive.Should().BeFalse();
 
@@ -58,7 +47,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RunAsync_ShouldStampTheCheck_WhenTheFetchLaneWritesTheAccountMidRun()
     {
-        // #2046: the fetch lane stamps LastSeenInMatchAtUtc in raw SQL while this run waits on
+        // The fetch lane stamps LastSeenInMatchAtUtc in raw SQL while this run waits on
         // mastery calls. That bumps the row's xmin, so a tracked stamp of LastActivityCheckAtUtc
         // matched 0 rows and failed the whole run.
         await SeedMainAsync("puuid-race-1", championId: 22, isActive: true, lastActivityCheckAtUtc: null);
@@ -69,7 +58,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
             .GetChampionMasteriesAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(async _ =>
             {
-                await using var concurrent = _fixture.CreateDbContext();
+                await using var concurrent = Postgres.CreateDbContext();
                 await concurrent.RiotAccounts
                     .Where(a => a.Puuid == "puuid-race-1")
                     .ExecuteUpdateAsync(s => s.SetProperty(a => a.LastSeenInMatchAtUtc, seenInMatch));
@@ -79,7 +68,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
         var summary = await BuildProcess(platformClient).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         summary.Should().BeOfType<MainActivitySummary>().Which.AccountsChecked.Should().Be(1);
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var account = db.RiotAccounts.Single(a => a.Puuid == "puuid-race-1");
         account.LastActivityCheckAtUtc.Should().NotBeNull();
         account.LastSeenInMatchAtUtc.Should().BeCloseTo(seenInMatch, TimeSpan.FromMilliseconds(1),
@@ -98,7 +87,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
         summary.Should().BeOfType<MainActivitySummary>()
             .Which.MainsReactivated.Should().Be(1);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.MainChampionStats.Single(s => s.Puuid == "puuid-back-1").IsActive.Should().BeTrue();
     }
 
@@ -114,7 +103,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stats = db.MainChampionStats
             .Where(s => s.Puuid == "puuid-mixed-1")
             .ToDictionary(s => s.ChampionId, s => s.IsActive);
@@ -139,7 +128,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stats = db.MainChampionStats
             .Where(s => s.Puuid == "puuid-mastery-1")
             .ToDictionary(s => s.ChampionId);
@@ -164,7 +153,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
 
         // Checked longer ago, but its mastery is already known ...
         await SeedMainAsync("puuid-known-1", championId: 22, isActive: true, lastActivityCheckAtUtc: longAgo);
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var stat = db.MainChampionStats.Single(s => s.Puuid == "puuid-known-1");
             stat.MasteryPoints = 500_000;
@@ -172,10 +161,10 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        // ... while this one was checked more recently but never had it read (#1701).
+        //... while this one was checked more recently but never had it read.
         await SeedMainAsync("puuid-unread-1", championId: 22, isActive: true, lastActivityCheckAtUtc: lessLongAgo);
 
-        await using var selection = _fixture.CreateDbContext();
+        await using var selection = Postgres.CreateDbContext();
         var due = await new RiotAccountRepository(selection)
             .GetAccountsForActivityCheckAsync(DateTime.UtcNow.AddHours(-24), DateTime.UtcNow.AddDays(-30), batchSize: 1, CancellationToken.None);
 
@@ -187,7 +176,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        // Seen in a match last week and mastery-read ten days ago: nothing left to ask (#1475).
+        // Seen in a match last week and mastery-read ten days ago: nothing left to ask.
         await SeedMainAsync("puuid-seen-1", championId: 22, isActive: true, lastActivityCheckAtUtc: now.AddDays(-10));
         await SetLastSeenInMatchAsync("puuid-seen-1", now.AddDays(-7));
 
@@ -202,7 +191,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
         // Never seen in a match.
         await SeedMainAsync("puuid-unseen-1", championId: 22, isActive: true, lastActivityCheckAtUtc: now.AddDays(-10));
 
-        await using var selection = _fixture.CreateDbContext();
+        await using var selection = Postgres.CreateDbContext();
         var due = await new RiotAccountRepository(selection)
             .GetAccountsForActivityCheckAsync(now.AddHours(-24), now.AddDays(-30), batchSize: 50, CancellationToken.None);
 
@@ -222,7 +211,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
         summary.Should().BeOfType<MainActivitySummary>()
             .Which.AccountsFailed.Should().Be(1);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // A failed lookup is not evidence of inactivity, and the account keeps a null
         // check stamp so the next run retries it first.
@@ -243,9 +232,9 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
         summary.Should().BeOfType<MainActivitySummary>()
             .Which.AccountsSkipped.Should().Be(1);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
-        // The opposite of the transient failure above (#1223): no future run makes an
+        // The opposite of the transient failure above: no future run makes an
         // unparseable platform_id parse, and the selection is ordered by this very
         // column, so leaving it null parks the row at the head of every batch and burns
         // the slot of an account that could actually be checked.
@@ -259,7 +248,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
         => new(
             NullLogger<MainActivityProcess>.Instance,
             platformClient,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new MainActivityOptions
             {
@@ -275,7 +264,7 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
         DateTime? lastActivityCheckAtUtc,
         string platformId = "KR")
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.RiotAccounts.Add(new RiotAccount
@@ -298,14 +287,14 @@ public sealed class MainActivityProcessIntegrationTests : IAsyncLifetime
 
     private async Task SetLastSeenInMatchAsync(string puuid, DateTime lastSeenUtc)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Single(a => a.Puuid == puuid).LastSeenInMatchAtUtc = lastSeenUtc;
         await db.SaveChangesAsync();
     }
 
     private async Task AddMainStatAsync(string puuid, int championId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.MainChampionStats.Add(NewStat(puuid, championId, isActive: true));
         await db.SaveChangesAsync();
     }

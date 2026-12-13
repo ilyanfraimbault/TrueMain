@@ -3,7 +3,7 @@ using TrueMain.RequestLogging;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// A request-supplied value must not start a line of its own in the plain-text console log (#2057).
+/// A request-supplied value must not start a line of its own in the plain-text console log.
 /// </summary>
 public class LogValueTests
 {

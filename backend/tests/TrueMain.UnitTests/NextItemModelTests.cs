@@ -7,7 +7,7 @@ using Ingestor.Processes.Components.ItemContextAggregation;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The next-item model of #1749 end to end on hand-sized counters: the terms the builder
+/// The next-item model end to end on hand-sized counters: the terms the builder
 /// derives from the item-context counters, the way the scorer combines them for one game,
 /// and how a game's completed items place it on the build tree.
 /// </summary>

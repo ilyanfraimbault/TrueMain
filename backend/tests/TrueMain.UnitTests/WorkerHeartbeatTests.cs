@@ -15,10 +15,9 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1229: the ingestor's file heartbeat is a liveness signal, not a progress one. It used to
-/// be touched once per loop iteration, so it went stale for a whole <c>Job:IntervalMinutes</c>
-/// plus a whole Full pass and the healthcheck had to tolerate 6 h of silence — unable to
-/// detect anything short of a process dead for a quarter of a day. A dedicated loop now
+/// The ingestor's file heartbeat is a liveness signal, not a progress one. Touched once
+/// per loop iteration, it would go stale for a whole <c>Job:IntervalMinutes</c> plus a whole
+/// Full pass, and the healthcheck would have to tolerate hours of silence. A dedicated loop
 /// refreshes it for the worker's whole lifetime.
 /// <para>
 /// The property that buys is that the beat is <em>independent of the pass</em>, so that is
@@ -37,10 +36,10 @@ public sealed class WorkerHeartbeatTests : IDisposable
     private readonly string heartbeatPath =
         Path.Combine(Path.GetTempPath(), $"ingestor-heartbeat-{Guid.NewGuid():N}");
 
-    // The path is injected, not published through the environment. It used to be set as
-    // INGESTOR_HEARTBEAT_PATH, which every Worker in the process read on every beat — so a
-    // worker from another test class, running concurrently in its own xUnit collection,
-    // wrote its own beat into this test's file and made the shutdown assertion fail (#1348).
+    // The path is injected, not published through the environment. An environment variable
+    // is read by every Worker in the process on every beat — so a worker from another test
+    // class, running concurrently in its own xUnit collection, would write its own beat into
+    // this test's file and make the shutdown assertion fail.
     public void Dispose()
     {
         File.Delete(heartbeatPath);
@@ -62,7 +61,7 @@ public sealed class WorkerHeartbeatTests : IDisposable
         await pass.Started;
 
         // Every advance is one interval. The pass is still blocked throughout — if the
-        // beat were tied to it, as it was before #1229, the file would never move again.
+        // beat were tied to it, the file would never move again.
         var second = await AdvanceAndWaitAsync(time, first);
         var third = await AdvanceAndWaitAsync(time, second);
 
@@ -131,7 +130,7 @@ public sealed class WorkerHeartbeatTests : IDisposable
     /// the advance only schedules it — polling for the change is what makes the assertion
     /// about the beat rather than about the scheduler's timing.
     /// <para>
-    /// A single advance is not enough (#1903). The new stamp becomes readable as soon as the
+    /// A single advance is not enough. The new stamp becomes readable as soon as the
     /// write lands, but the loop only re-arms its <c>Task.Delay</c> on the fake clock once that
     /// write has <em>returned</em> and its continuation has run. An advance issued in between
     /// fires nothing, and the delay armed afterwards is anchored at the already-advanced time,
@@ -231,7 +230,7 @@ public sealed class WorkerHeartbeatTests : IDisposable
         catch (OperationCanceledException)
         {
             // The blocked pass observes the shutdown token and cancels out. That is the
-            // cooperative shutdown path (#255), not a failure.
+            // cooperative shutdown path, not a failure.
         }
     }
 

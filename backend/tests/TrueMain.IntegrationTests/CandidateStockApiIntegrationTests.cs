@@ -1,31 +1,24 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The candidate-stock endpoint's contract (#1403): what it answers before anything has
+/// The candidate-stock endpoint's contract: what it answers before anything has
 /// ever been snapshotted — which is what prod returns until the step's first run — and
 /// that its granularity is a closed set rather than free text.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetStock_ReturnsAnEmptySeriesRatherThanZeros_WhenNothingWasSnapshotted()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateStockReadModel>(
             "/ops/candidates/stock?granularity=hour&windowDays=7", ApiJson.Options);
@@ -43,8 +36,8 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     [InlineData("week")]
     public async Task GetStock_AcceptsEveryGranularityThePanelOffers(string granularity)
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync($"/ops/candidates/stock?granularity={granularity}");
 
@@ -54,8 +47,8 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     [Fact]
     public async Task GetStock_RejectsAnUnknownGranularity()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/candidates/stock?granularity=fortnight");
 
@@ -65,23 +58,10 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     [Fact]
     public async Task GetStock_ShouldRequireOpsApiKey()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/candidates/stock?granularity=day");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 }

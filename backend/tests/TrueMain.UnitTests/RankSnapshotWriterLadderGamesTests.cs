@@ -7,7 +7,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1360: the claim orders by games played since the last visit, so the left-hand side of
+/// The claim orders by games played since the last visit, so the left-hand side of
 /// that subtraction has to track the ladder on every reading — including the ones that
 /// change nothing else.
 /// </summary>
@@ -85,7 +85,7 @@ public sealed class RankSnapshotWriterLadderGamesTests
         Write(account, new RankSnapshotInput(RankTier.Diamond, RankDivision.I, 60, Wins: 300, Losses: 260), latest: null);
 
         // Left empty, the account owes nothing until a visit writes it, and the claim never
-        // visits an account that owes nothing while others owe games (#2447).
+        // visits an account that owes nothing while others owe games.
         account.LadderGamesAtLastIngest.Should().Be(560);
     }
 

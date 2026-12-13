@@ -13,7 +13,7 @@ using TrueMain.Services.Champions.Synergies;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1368: champion reads are cached until the ingestor publishes new aggregates, not
+/// Champion reads are cached until the ingestor publishes new aggregates, not
 /// for a fixed 60 seconds, and concurrent callers that miss share one pass. Both halves
 /// are the kind of thing that "obviously works" and then silently does not — an entry
 /// with no <c>Size</c> is dropped by a size-limited cache without a word, and a version
@@ -90,7 +90,7 @@ public sealed class ChampionReadCacheTests
     [Fact]
     public async Task TheVersionTokenIsReadOncePerBurstNotOncePerRead()
     {
-        // The token read is the one query every champion request now makes, so it must
+        // The token read is the one query every champion request makes, so it must
         // not itself become the hot query: it is cached and single-flighted like the
         // reads it keys.
         using var cache = SizedCache();

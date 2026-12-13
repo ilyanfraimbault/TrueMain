@@ -14,7 +14,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The crash explanation (#722) is heuristic display text: these tests pin the
+/// The crash explanation is heuristic display text: these tests pin the
 /// source-level readings and the exception-chain refinements so a wording tweak
 /// is deliberate, not accidental.
 /// </summary>

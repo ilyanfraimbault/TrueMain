@@ -19,7 +19,7 @@ public sealed class PatchPanelTablesTests
 {
     /// <summary>
     /// <c>Patch</c>-keyed tables that are not panels: the light per-patch level kept after a
-    /// purge (#1467, #1956), the purge marker, the whole-table game-count rollup and raw match rows.
+    /// purge, the purge marker, the whole-table game-count rollup and raw match rows.
     /// </summary>
     private static readonly Type[] NotPanels =
     [

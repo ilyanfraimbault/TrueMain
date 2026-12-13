@@ -10,9 +10,9 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Guards the weighted-sum arithmetic shared by both scoring branches (#497). The ladder
-/// branch used to inline its own four-term normalised sum; these tests pin its results to
-/// the pre-refactor formula, including the two edges the shared helper has to survive:
+/// Guards the weighted-sum arithmetic shared by both scoring branches. These tests pin the
+/// ladder branch's results to the plain four-term normalised sum, including the two edges
+/// the shared helper has to survive:
 /// a zero rank + points weight (a valid configuration) and a zero total weight.
 /// </summary>
 public sealed class ScoringWeightedScoreTests
@@ -84,7 +84,7 @@ public sealed class ScoringWeightedScoreTests
     public async Task ZeroTotalWeight_IsAWiringFault_NotACaseToRankAround()
     {
         // Startup validation rejects weights summing to 0; a bypassed validator throws instead
-        // of ranking on a second copy of the defaults (#2481, F14).
+        // of ranking on a second copy of the defaults.
         var scoring = BuildOptions(recencyWeight: 0, rankWeight: 0, pointsWeight: 0, scarcityWeight: 0);
 
         var act = () => ScoreAsync(BuildLadderCandidate(), scoring);
@@ -115,7 +115,7 @@ public sealed class ScoringWeightedScoreTests
     private static double ScarcityScore => 0.75;
 
     /// <summary>
-    /// The ladder formula exactly as it was inlined in <c>ComputeScore</c> before #497,
+    /// The ladder formula as a reference implementation,
     /// defensive <c>weightSum &lt;= 0</c> fallback included.
     /// </summary>
     private static double LegacyLadderScore(

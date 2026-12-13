@@ -60,12 +60,10 @@ public sealed class RiotRateLimitHandlerTests
     }
 
     /// <summary>
-    /// The failure that #1359's first deploy hit on preprod within the hour: the permit wait
-    /// sat inside the resilience handler, so a legitimate wait on a 100-per-2-minutes window
-    /// was charged to the 10-second per-attempt timeout, the attempt was cancelled on the
-    /// queue rather than on the network, and the account's whole ingestion failed. The wait
-    /// now happens outside the resilience pipeline, so a wait longer than the attempt timeout
-    /// is simply a wait.
+    /// The permit wait happens outside the resilience pipeline. Inside it, a legitimate wait
+    /// on a 100-per-2-minutes window would be charged to the 10-second per-attempt timeout,
+    /// the attempt cancelled on the queue rather than on the network, and the account's whole
+    /// ingestion failed. Outside it, a wait longer than the attempt timeout is simply a wait.
     /// </summary>
     [Fact]
     public async Task WaitingLongerThanTheAttemptTimeout_DoesNotFailTheRequest()
