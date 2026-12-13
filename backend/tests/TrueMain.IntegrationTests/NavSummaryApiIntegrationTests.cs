@@ -13,25 +13,9 @@ namespace TrueMain.IntegrationTests;
 /// until a cockpit read has evaluated one, never evaluated here.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class NavSummaryApiIntegrationTests : IAsyncLifetime
+public sealed class NavSummaryApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public NavSummaryApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task NavSummary_CountsTheQueues_AndReadsHealthOnlyOnceTheCockpitEvaluatedIt()
@@ -67,7 +51,7 @@ public sealed class NavSummaryApiIntegrationTests : IAsyncLifetime
         await BatchAsync(client, "kim-b", "KIM", "dpm", "Kim B");
         (await GetAsync<NavSummaryReadModel>(client, "/ops/nav-summary")).HomonymGroups.Should().Be(1);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var ids = await db.Personas.Where(p => p.Slug.StartsWith("kim-")).Select(p => p.Id).ToListAsync();
             (await client.PostAsJsonAsync("/ops/personas/homonyms/distinct", new { personaIds = ids })).EnsureSuccessStatusCode();
@@ -96,7 +80,7 @@ public sealed class NavSummaryApiIntegrationTests : IAsyncLifetime
         using var client = CreateClient(factory);
         await BatchAsync(client, "zdr", "Z.D.R Main", "leaguepedia", "Zdr");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var persona = await db.Personas.SingleAsync(p => p.Slug == "zdr");
         persona.NameKey.Should().Be("zdrmain");
 
@@ -127,7 +111,7 @@ public sealed class NavSummaryApiIntegrationTests : IAsyncLifetime
 
     private static async Task<T> GetAsync<T>(HttpClient client, string url) => (await client.GetFromJsonAsync<T>(url, ApiJson.Options))!;
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {

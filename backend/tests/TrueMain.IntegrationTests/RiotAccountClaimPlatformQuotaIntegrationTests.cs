@@ -17,19 +17,8 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotAccountClaimPlatformQuotaIntegrationTests : IAsyncLifetime
+public sealed class RiotAccountClaimPlatformQuotaIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public RiotAccountClaimPlatformQuotaIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task ClaimAsync_RespectsPerPlatformQuotas_WhenOneRegionDominatesThePool()
     {
@@ -125,7 +114,7 @@ public sealed class RiotAccountClaimPlatformQuotaIntegrationTests : IAsyncLifeti
         int batchSize,
         DateTime nowUtc)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         // establishedMainShare 0 keeps these tests on the queued-candidate arm only: the
@@ -147,7 +136,7 @@ public sealed class RiotAccountClaimPlatformQuotaIntegrationTests : IAsyncLifeti
         DateTime? lastIngestAtUtc = null,
         DateTime? claimedAtUtc = null)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         for (var i = 1; i <= count; i++)
         {

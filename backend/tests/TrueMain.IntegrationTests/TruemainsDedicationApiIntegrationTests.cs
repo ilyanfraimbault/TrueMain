@@ -18,26 +18,15 @@ namespace TrueMain.IntegrationTests;
 /// <c>?sort=dedication</c> path pages on.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsDedicationApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Profile_ScoresTheSignatureChampionFromItsPlayRateAndMastery()
     {
         var now = DateTime.UtcNow;
 
         var account = Account("devoted-puuid", "Devoted", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "I", 40, now));
@@ -94,7 +83,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("fresh-puuid", "Fresh", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "IV", 10, now));
@@ -127,7 +116,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         var apexDabbler = Account("apex-puuid", "ApexDabbler", "EUW1");
         var lowerOneTrick = Account("otp-puuid", "LowerOneTrick", "EUW1");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(apexDabbler, lowerOneTrick);
             db.RankSnapshots.AddRange(
@@ -173,7 +162,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("flex-puuid", "Flex", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "I", 40, now));
@@ -216,7 +205,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         // the account is eligible under ?position=MIDDLE — but the champion that
         // gets scored must stay the TOP one, which is what the profile shows.
         var account = Account("lanes-puuid", "TwoLanes", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "I", 40, now));
@@ -272,7 +261,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         var second = Account("second-puuid", "SecondMain", "EUW1");
         var third = Account("third-puuid", "ThirdMain", "EUW1");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(first, second, third);
             db.RankSnapshots.AddRange(
@@ -299,7 +288,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         // page requests. Page 2 has its own response-cache key, so it cannot come
         // from the response cache — if it ignores this account, the ranking
         // itself was reused.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var latecomer = Account("late-puuid", "Latecomer", "EUW1");
             db.RiotAccounts.Add(latecomer);
@@ -327,7 +316,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
 
         var top = Account("top-puuid", "TopRank", "EUW1");
         var bottom = Account("bottom-puuid", "BottomRank", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(top, bottom);
             db.RankSnapshots.AddRange(
@@ -414,7 +403,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
             CalculatedAtUtc = now,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
         => factory.CreateClient(new WebApplicationFactoryClientOptions

@@ -13,19 +13,8 @@ namespace TrueMain.IntegrationTests;
 /// empty-collection path (#93).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotApiUsageQueryIntegrationTests : IAsyncLifetime
+public sealed class RiotApiUsageQueryIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public RiotApiUsageQueryIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetAsync_AggregatesTotalsEndpointsStatusTimeSeriesAndRateLimit()
     {
@@ -176,14 +165,14 @@ public sealed class RiotApiUsageQueryIntegrationTests : IAsyncLifetime
 
     private async Task SeedAsync(params RiotApiCallRollupDocument[] documents)
     {
-        var collection = _mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
+        var collection = Mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
         await collection.InsertManyAsync(documents);
     }
 
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
             Enabled = true
         }));

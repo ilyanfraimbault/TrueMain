@@ -14,19 +14,8 @@ namespace TrueMain.IntegrationTests;
 /// standing.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     // Ranked standing: Apex (Challenger) > Master > Diamond > Fresh.
     //
     //            games   KDA                    WR (snapshot)
@@ -47,7 +36,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
     {
         await SeedBoardAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var board = await client.GetFromJsonAsync<LeaderboardResponse>($"/truemains?sort={sort}", ApiJson.Options);
@@ -62,7 +51,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
     {
         await SeedBoardAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var firstPage = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?sort=kda&pageSize=2&page=1", ApiJson.Options);
@@ -84,7 +73,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
     {
         await SeedBoardAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         // Diamond is the only NA1 account: the region filter must narrow the
@@ -104,7 +93,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests : IAsyncLife
         var diamond = Account("diamond-puuid", "Diamond", "NA1");
         var fresh = Account("fresh-puuid", "Fresh", "EUW1");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.AddRange(apex, master, diamond, fresh);
         db.RankSnapshots.AddRange(
             Snapshot(apex, "CHALLENGER", "I", 900, now, wins: 50, losses: 50),

@@ -21,21 +21,10 @@ namespace TrueMain.IntegrationTests;
 /// writes, how it avoids counting a match twice, and the caps it spends under.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
+public sealed class PaceSamplingProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly DateTime NowUtc = new(2026, 10, 5, 12, 0, 0, DateTimeKind.Utc);
     private const int GameMinutes = 20;
-
-    private readonly PostgresFixture _fixture;
-
-    public PaceSamplingProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Run_FoldsTheSeedsGamesAtTheirTier_AndStoresNoMatch()
@@ -59,7 +48,7 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
         summary.Tiers.Should().ContainSingle().Which.Should().Be(new PaceSamplingTierSummary("GOLD", 1, 10 * GameMinutes));
         riot.TimelineCalls.Should().Equal("EUW1_1");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stats = await db.PaceBenchmarkStats.AsNoTracking().ToListAsync();
         stats.Sum(stat => stat.Count).Should().Be(10 * GameMinutes * 2);
         stats.Should().OnlyContain(stat => stat.Tier == RankTier.Gold && stat.Patch == "16.19");
@@ -88,7 +77,7 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
         second.MatchesAlreadyKnown.Should().BeGreaterThanOrEqualTo(2);
         riot.TimelineCalls.Should().Equal("EUW1_1");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.PaceBenchmarkStats.SumAsync(stat => stat.Count)).Should().Be(10 * GameMinutes * 2);
     }
 
@@ -138,7 +127,7 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
             NullLogger<PaceSamplingProcess>.Instance,
             riot,
             riot,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             runs ?? new FakeProcessRunStore(),
             new FixedTimeProvider(NowUtc),
             MsOptions.Create(options));
@@ -148,7 +137,7 @@ public sealed class PaceSamplingProcessIntegrationTests : IAsyncLifetime
 
     private async Task SeedStoredMatchAsync(string matchId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.Matches.Add(new Match
         {
             Id = matchId,

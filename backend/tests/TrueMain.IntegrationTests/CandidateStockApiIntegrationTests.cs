@@ -13,18 +13,14 @@ namespace TrueMain.IntegrationTests;
 /// that its granularity is a closed set rather than free text.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetStock_ReturnsAnEmptySeriesRatherThanZeros_WhenNothingWasSnapshotted()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var payload = await client.GetFromJsonAsync<CandidateStockReadModel>(
@@ -43,7 +39,7 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     [InlineData("week")]
     public async Task GetStock_AcceptsEveryGranularityThePanelOffers(string granularity)
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync($"/ops/candidates/stock?granularity={granularity}");
@@ -54,7 +50,7 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     [Fact]
     public async Task GetStock_RejectsAnUnknownGranularity()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/ops/candidates/stock?granularity=fortnight");
@@ -65,7 +61,7 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     [Fact]
     public async Task GetStock_ShouldRequireOpsApiKey()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")

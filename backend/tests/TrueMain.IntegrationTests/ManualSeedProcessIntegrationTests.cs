@@ -15,34 +15,25 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ManualSeedProcessIntegrationTests : IAsyncLifetime
+public sealed class ManualSeedProcessIntegrationTests : PostgresMongoIntegrationTest
 {
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
     private readonly MongoLogContext _context;
 
     public ManualSeedProcessIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
+        : base(fixture, mongo)
     {
-        _fixture = fixture;
-        _mongo = mongo;
         _context = new MongoLogContext(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
             Enabled = true
         }));
     }
 
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync()
+    public override ValueTask DisposeAsync()
     {
         _context.Dispose();
-        return ValueTask.CompletedTask;
+        return base.DisposeAsync();
     }
 
     [Fact]
@@ -63,7 +54,7 @@ public sealed class ManualSeedProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = await db.RiotAccounts.SingleAsync(a => a.Puuid == "puuid-seed-1");
         account.PlatformId.Should().Be("EUW1");
@@ -102,7 +93,7 @@ public sealed class ManualSeedProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         (await db.RiotAccounts.AnyAsync()).Should().BeFalse();
         (await db.MainCandidates.AnyAsync()).Should().BeFalse();
@@ -254,7 +245,7 @@ public sealed class ManualSeedProcessIntegrationTests : IAsyncLifetime
 
         // The account and its candidates were written: the seed happened, so the request
         // must not read Failed. It goes back to Pending and the next run stamps it.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             (await db.MainCandidates.CountAsync(c => c.Puuid == "puuid-seed-1" && c.Status == MainCandidateStatus.Queued))
                 .Should().Be(1);
@@ -280,7 +271,7 @@ public sealed class ManualSeedProcessIntegrationTests : IAsyncLifetime
             NullLogger<ManualSeedProcess>.Instance,
             accountClient,
             platformClient,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             store ?? new SeedRequestStore(_context),
             new AccountUpsertService(),
             new CandidateUpsertService(),
@@ -294,7 +285,7 @@ public sealed class ManualSeedProcessIntegrationTests : IAsyncLifetime
             }));
 
     private IMongoCollection<SeedRequestDocument> Requests()
-        => _mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection);
+        => Mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection);
 
     private async Task<SeedRequestDocument> GetRequestAsync(Guid id)
         => await Requests().Find(doc => doc.Id == id).SingleAsync();

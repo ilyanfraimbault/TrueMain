@@ -6,19 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class AccountValidationIntegrationTests : IAsyncLifetime
+public sealed class AccountValidationIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public AccountValidationIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task AccountValidationService_ShouldHandleValidateAndRevertTransitions()
     {
@@ -27,14 +16,14 @@ public sealed class AccountValidationIntegrationTests : IAsyncLifetime
         await SeedProcessingStateAsync(accountKey);
 
         var service = new AccountValidationService(
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             TimeProvider.System,
             NullLogger<AccountValidationService>.Instance);
 
         var validated = await service.ValidateAsync(accountKey, CancellationToken.None);
         validated.Should().BeTrue("a Processing candidate was promoted");
 
-        await using (var verifyDb = _fixture.CreateDbContext())
+        await using (var verifyDb = Postgres.CreateDbContext())
         {
             var account = verifyDb.RiotAccounts.Single(a => a.PlatformId == accountKey.PlatformId && a.Puuid == accountKey.Puuid);
             var candidate = verifyDb.MainCandidates.Single(c => c.PlatformId == accountKey.PlatformId && c.Puuid == accountKey.Puuid);
@@ -51,7 +40,7 @@ public sealed class AccountValidationIntegrationTests : IAsyncLifetime
         await SetProcessingStateAsync(accountKey);
         await service.RevertAsync(accountKey, CancellationToken.None);
 
-        await using (var verifyDb = _fixture.CreateDbContext())
+        await using (var verifyDb = Postgres.CreateDbContext())
         {
             var account = verifyDb.RiotAccounts.Single(a => a.PlatformId == accountKey.PlatformId && a.Puuid == accountKey.Puuid);
             var candidate = verifyDb.MainCandidates.Single(c => c.PlatformId == accountKey.PlatformId && c.Puuid == accountKey.Puuid);
@@ -71,7 +60,7 @@ public sealed class AccountValidationIntegrationTests : IAsyncLifetime
         var accountKey = new Ingestor.Persistence.AccountKey("KR", "puuid-nothing-to-promote");
 
         await SeedProcessingStateAsync(accountKey);
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var candidate = db.MainCandidates.Single(c => c.Puuid == accountKey.Puuid);
             candidate.Status = MainCandidateStatus.Queued;
@@ -79,14 +68,14 @@ public sealed class AccountValidationIntegrationTests : IAsyncLifetime
         }
 
         var service = new AccountValidationService(
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             TimeProvider.System,
             NullLogger<AccountValidationService>.Instance);
 
         var validated = await service.ValidateAsync(accountKey, CancellationToken.None);
 
         validated.Should().BeFalse();
-        await using (var verifyDb = _fixture.CreateDbContext())
+        await using (var verifyDb = Postgres.CreateDbContext())
         {
             var candidate = verifyDb.MainCandidates.Single(c => c.Puuid == accountKey.Puuid);
             candidate.Status.Should().Be(MainCandidateStatus.Queued, "only Processing rows are promoted");
@@ -107,13 +96,13 @@ public sealed class AccountValidationIntegrationTests : IAsyncLifetime
         await SeedProcessingStateAsync(accountKey);
 
         var service = new AccountValidationService(
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             TimeProvider.System,
             NullLogger<AccountValidationService>.Instance);
 
         await service.ReleaseUningestableAsync(accountKey, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.PlatformId == accountKey.PlatformId && a.Puuid == accountKey.Puuid);
         var candidate = verifyDb.MainCandidates.Single(c => c.PlatformId == accountKey.PlatformId && c.Puuid == accountKey.Puuid);
 
@@ -128,7 +117,7 @@ public sealed class AccountValidationIntegrationTests : IAsyncLifetime
 
     private async Task SeedProcessingStateAsync(Ingestor.Persistence.AccountKey accountKey)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.RiotAccounts.Add(new RiotAccount
@@ -163,7 +152,7 @@ public sealed class AccountValidationIntegrationTests : IAsyncLifetime
 
     private async Task SetProcessingStateAsync(Ingestor.Persistence.AccountKey accountKey)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var account = db.RiotAccounts.Single(a => a.PlatformId == accountKey.PlatformId && a.Puuid == accountKey.Puuid);
         var candidate = db.MainCandidates.Single(c => c.PlatformId == accountKey.PlatformId && c.Puuid == accountKey.Puuid);
 

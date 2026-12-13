@@ -13,29 +13,12 @@ namespace TrueMain.IntegrationTests;
 /// boots that changed the version.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
+public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
 
-    private readonly PostgresFixture _postgres;
-    private readonly MongoFixture _mongo;
-
-    public DeploymentsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo)
-    {
-        _postgres = postgres;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _postgres.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     private IMongoCollection<ProcessBootDocument> Boots =>
-        _mongo.GetCollection<ProcessBootDocument>(MongoFixture.ProcessBootsCollection);
+        Mongo.GetCollection<ProcessBootDocument>(MongoFixture.ProcessBootsCollection);
 
     [Fact]
     public async Task RequiresTheOpsApiKey()
@@ -154,13 +137,13 @@ public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
     {
         var settings = new List<KeyValuePair<string, string?>>
         {
-            new("MongoLogging:ConnectionString", _mongo.ConnectionString),
+            new("MongoLogging:ConnectionString", Mongo.ConnectionString),
             new("MongoLogging:Database", MongoFixture.DatabaseName),
             new("MongoLogging:MinimumLevel", "None"),
             new("AppVersion", version)
         };
 
-        return new TrueMainWebApplicationFactory<Program>(_postgres, settings);
+        return new TrueMainWebApplicationFactory<Program>(Postgres, settings);
     }
 
     private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)

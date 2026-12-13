@@ -9,32 +9,16 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
+public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public AggregationsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetAggregationsAsync_ShouldReturnFamiliesRunsAndBacklog()
     {
         await SeedAggregationsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/ops/stats/aggregations");
@@ -109,7 +93,7 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetAggregationsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -122,7 +106,7 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
     private async Task SeedAggregationsAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccount
         {
@@ -169,7 +153,7 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
 
         await db.SaveChangesAsync();
 
-        await _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(
+        await Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(
         [
             new ProcessRunDocument
             {

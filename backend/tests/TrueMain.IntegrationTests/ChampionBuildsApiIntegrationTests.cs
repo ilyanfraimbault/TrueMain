@@ -11,25 +11,14 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ChampionBuildsApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetChampionAsync_ReturnsTabbedBuildsForTheLatestPatch()
     {
         await SeedChampionBuildsAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -102,7 +91,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetChampionAsync_ReturnsNotFoundForUnknownChampion()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -117,7 +106,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMultiTierAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -143,7 +132,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMultiTierAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -164,7 +153,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMultiTierAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -186,7 +175,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMultiTierAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -201,7 +190,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     public async Task GetChampionAsync_NeverServesAPatchWhoseBuildsWerePurged()
     {
         await SeedMultiTierAggregatesAsync();
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // A patch keeps its account-level scopes once its builds are purged (#1958). Both
             // sides of 16.5 are purged here: the older one a reader can still ask for, and a
@@ -231,7 +220,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -250,7 +239,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedThinNewestPatchAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -274,7 +263,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMixedPopulationAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -299,7 +288,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMixedPopulationAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -317,7 +306,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("eeee5555-5555-5555-5555-555555555555");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.Add(BuildAccount(accountId, "KR", "thin-patch-puuid", "thin-patch", now));
         await db.SaveChangesAsync();
@@ -343,7 +332,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
         var mainId = Guid.Parse("cccc3333-3333-3333-3333-333333333333");
         var nonMainId = Guid.Parse("dddd4444-4444-4444-4444-444444444444");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.Add(BuildAccount(mainId, "KR", "population-puuid-main", "population-main", now));
         db.RiotAccounts.Add(BuildAccount(nonMainId, "KR", "population-puuid-other", "population-other", now));
@@ -373,7 +362,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("aaaa1111-1111-1111-1111-111111111111");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.Add(BuildAccount(accountId, "KR", "bracket-puuid-1", "bracket-one", now));
         await db.SaveChangesAsync();
@@ -412,7 +401,7 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
         var account1Id = Guid.Parse("11111111-1111-1111-1111-111111111111");
         var account2Id = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.AddRange(
             BuildAccount(account1Id, "KR", "builds-puuid-1", "builds-one", now),

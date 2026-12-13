@@ -9,26 +9,16 @@ using Npgsql;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class PerkSelectionCatalogIntegrationTests : IAsyncLifetime
+public sealed class PerkSelectionCatalogIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string PreNormalizationMigration = "20260209140655_AddMatchIngestLeaseAndTimelineIngested";
-    private readonly PostgresFixture _fixture;
-
-    public PerkSelectionCatalogIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Migration_ShouldBackfillCatalogAndReferences()
     {
         // Replaying the history from an intermediate migration happens on a database of
         // its own, never on the shared one every other test runs against.
-        await using var scratch = _fixture.CreateScratchDatabase();
+        await using var scratch = Postgres.CreateScratchDatabase();
 
         await using (var db = scratch.CreateDbContext())
         {
@@ -116,14 +106,14 @@ public sealed class PerkSelectionCatalogIntegrationTests : IAsyncLifetime
         map1[keys[0]].Should().Be(map2[keys[0]]);
         map1[keys[1]].Should().Be(map2[keys[1]]);
 
-        await using TrueMainDbContext verifyDb = _fixture.CreateDbContext();
+        await using TrueMainDbContext verifyDb = Postgres.CreateDbContext();
         int catalogCount = await verifyDb.PerkSelectionCatalogs.CountAsync();
         catalogCount.Should().Be(2);
     }
 
     private async Task<Dictionary<PerkCatalogKey, int>> ResolveCatalogAsync(IReadOnlyCollection<PerkCatalogKey> keys)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repository = new MatchParticipantRepository(db);
         return await repository.GetOrCreatePerkCatalogIdsAsync(keys, CancellationToken.None);
     }

@@ -19,27 +19,16 @@ namespace TrueMain.IntegrationTests;
 /// positive total (falls through the normal query path).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
+public sealed class MatchSummariesQueryServiceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string NameTag = "TestSummoner-KR1";
-
-    private readonly PostgresFixture _fixture;
-
-    public MatchSummariesQueryServiceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetAsync_ZeroMatches_ReturnsTheRequestedClampedPage()
     {
         await SeedAccountAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new PageRequest(3, 20), position: null, championId: null, CancellationToken.None);
 
@@ -54,7 +43,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync("MATCH_ONE");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new PageRequest(3, 20), position: null, championId: null, CancellationToken.None);
 
@@ -76,7 +65,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         var seen = new List<string>();
         for (var page = 1; page <= 3; page++)
         {
-            await using var db = _fixture.CreateDbContext();
+            await using var db = Postgres.CreateDbContext();
             var response = await CreateService(db).GetAsync(
                 NameTag, new PageRequest(page, 1), position: null, championId: null, CancellationToken.None);
             seen.AddRange(response!.Matches.Select(m => m.MatchId));
@@ -95,7 +84,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync("LIVE_NEW", new DateTime(2026, 10, 20, 12, 0, 0, DateTimeKind.Utc));
         await SeedMatchAsync("LIVE_OLD", new DateTime(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc));
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             var accountId = await seed.RiotAccounts.Where(a => a.Puuid == "puuid-match-summaries-paging").Select(a => a.Id).SingleAsync();
             seed.TruncatedMatchSeats.AddRange(
@@ -109,7 +98,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         long? total = null;
         for (var page = 1; page <= 2; page++)
         {
-            await using var db = _fixture.CreateDbContext();
+            await using var db = Postgres.CreateDbContext();
             var response = await CreateService(db).GetAsync(
                 NameTag, new PageRequest(page, 3), position: null, championId: null, CancellationToken.None);
             total = response!.Total;
@@ -119,7 +108,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
         total.Should().Be(4);
         seen.Should().Equal(("LIVE_NEW", false), ("LIVE_OLD", false), ("OLD_1", true), ("OLD_2", true));
 
-        await using var filterDb = _fixture.CreateDbContext();
+        await using var filterDb = Postgres.CreateDbContext();
         var filtered = await CreateService(filterDb).GetAsync(
             NameTag, new PageRequest(1, 20), position: null, championId: 103, CancellationToken.None);
         filtered!.Matches.Select(m => m.MatchId).Should().Equal("OLD_2");
@@ -153,7 +142,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
 
     private async Task SeedAccountAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccountBuilder()
             .WithGameName("TestSummoner")
             .WithTagLine("KR1")
@@ -164,7 +153,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests : IAsyncLifetime
 
     private async Task SeedMatchAsync(string matchId, DateTime? gameStartTimeUtc = null)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var match = new MatchBuilder().WithId(matchId);
         if (gameStartTimeUtc is { } startedAt)
         {

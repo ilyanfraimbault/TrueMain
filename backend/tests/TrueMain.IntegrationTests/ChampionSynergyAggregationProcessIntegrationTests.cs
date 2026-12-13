@@ -16,7 +16,7 @@ namespace TrueMain.IntegrationTests;
 /// the per-match flag that has to make a re-run a no-op.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLifetime
+public sealed class ChampionSynergyAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Champion = 157; // Yone, MIDDLE, the tracked side.
@@ -43,17 +43,6 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
         (412, "UTILITY")
     ];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionSynergyAggregationProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_FoldsOneRowPerTeammate_AndNoneForOpponents()
     {
@@ -61,7 +50,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var pairs = await db.ChampionSynergyStats.AsNoTracking().ToListAsync();
         pairs.Should().HaveCount(Allies.Length, "one row per teammate lane, never one per opponent");
@@ -88,7 +77,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var baselines = await db.ChampionSynergyBaselineStats.AsNoTracking().ToListAsync();
 
         // Exactly one SELF row — the tracked player — so summing the SELF side
@@ -118,7 +107,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         (await db.ChampionSynergyStats.CountAsync()).Should().Be(Allies.Length);
         (await db.ChampionSynergyStats.AsNoTracking().MaxAsync(s => s.Games))
@@ -138,7 +127,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
         await SeedGamesAsync(games: 5, version: "16.4.521.123", wins: 2, matchPrefix: "m2");
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var pairs = await db.ChampionSynergyStats.AsNoTracking().ToListAsync();
         pairs.Should().HaveCount(Allies.Length, "the same keys must be updated, not duplicated");
@@ -162,7 +151,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionSynergyStats.AsNoTracking().MaxAsync(s => (int?)s.Games)).Should().Be(6);
     }
 
@@ -173,7 +162,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         (await db.ChampionSynergyStats.CountAsync()).Should().Be(0, "the pairing question is asked from a tracked player's seat");
         (await db.ChampionSynergyBaselineStats.CountAsync()).Should().Be(0);
@@ -191,7 +180,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
 
         // Simulate MatchDataRetention dropping the 16.4 match data, then a fresh
         // 16.5 patch arriving.
-        await using (var mutate = _fixture.CreateDbContext())
+        await using (var mutate = Postgres.CreateDbContext())
         {
             mutate.MatchParticipants.RemoveRange(await mutate.MatchParticipants.ToListAsync());
             mutate.Matches.RemoveRange(await mutate.Matches.ToListAsync());
@@ -201,7 +190,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
         await SeedGamesAsync(games: 11, version: "16.5.1", wins: 4, matchPrefix: "m2");
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var pairs = await db.ChampionSynergyStats.AsNoTracking().ToListAsync();
 
         pairs.Select(pair => pair.Patch).Distinct().Should().BeEquivalentTo(["16.4", "16.5"]);
@@ -213,7 +202,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new SynergyAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -229,7 +218,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests : IAsyncLi
         bool tracked = true,
         bool timelineIngested = true)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The account's Id is assigned client-side by the builder, so it is usable
         // for the participant rows below before SaveChanges.

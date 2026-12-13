@@ -21,7 +21,8 @@ namespace TrueMain.IntegrationTests;
 /// actually carried.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsyncLifetime
+public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests(PostgresFixture fixture)
+    : PostgresIntegrationTest(fixture)
 {
     private const string NameTag = "PerfSummoner-KR1";
     private const string Puuid = "puuid-player-champion-performance";
@@ -31,30 +32,21 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
     // the option's default, so the thin-sample case seeds one game under that.
     private static readonly int MinGames = new ChampionsListOptions().MinPlayerBuildGames;
 
-    private readonly PostgresFixture _fixture;
-
     // One cache for the class, disposed with it. Entries are keyed by the
     // account's id, which a fresh seed regenerates on every reset, so no test
     // can be served another's response.
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 1024 });
 
-    public PlayerChampionPerformanceQueryServiceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync()
+    public override ValueTask DisposeAsync()
     {
         _cache.Dispose();
-        return ValueTask.CompletedTask;
+        return base.DisposeAsync();
     }
 
     [Fact]
     public async Task GetAsync_ReturnsNullForAnUnknownAccount()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             "NoSuchPlayer-KR1", new ChampionScope(ChampionId, null, null), CancellationToken.None);
 
@@ -67,7 +59,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         await SeedAccountAsync();
         await SeedGamesAsync(count: MinGames - 1);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new ChampionScope(ChampionId, null, null), CancellationToken.None);
 
@@ -84,7 +76,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         await SeedAccountAsync();
         await SeedGamesAsync(count: 6, timelineOnFirstGamesOnly: 4);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new ChampionScope(ChampionId, null, null), CancellationToken.None);
 
@@ -116,7 +108,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         await SeedAccountAsync();
         await SeedGamesAsync(count: 6);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new ChampionScope(ChampionId, "TOP", null), CancellationToken.None);
 
@@ -132,7 +124,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         await SeedAccountAsync();
         await SeedGamesAsync(count: 6);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var service = CreateService(db);
 
         // The seeded games carry the full Riot GameVersion "16.4.521.123". This was
@@ -165,7 +157,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
             timelineOnFirstGamesOnly: 1,
             fixedStartUtc: new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc));
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new ChampionScope(ChampionId, null, null), CancellationToken.None);
 
@@ -187,7 +179,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
 
     private async Task SeedAccountAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccountBuilder()
             .WithGameName("PerfSummoner")
             .WithTagLine("KR1")
@@ -218,7 +210,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         var positions = new[] { "TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY" };
         var withTimeline = timelineOnFirstGamesOnly ?? count;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         for (var game = 0; game < count; game++)
         {

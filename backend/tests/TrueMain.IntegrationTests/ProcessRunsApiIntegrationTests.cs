@@ -10,32 +10,16 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
+public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public ProcessRunsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetProcessRunsAsync_ShouldReturnRunsNewestFirstWithRollup()
     {
         await SeedProcessRunsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/ops/process-runs");
@@ -116,7 +100,7 @@ public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
     {
         await SeedProcessRunsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         // An explicit 7-day `since` narrows BOTH the runs list and the rollup's
@@ -167,7 +151,7 @@ public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
             BuildRunning("MatchIngestion", now.AddMinutes(-1))
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/ops/process-runs");
@@ -211,7 +195,7 @@ public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
             BuildRun("LegacyJob", ProcessRunStatus.Success, now.AddDays(-30), error: null, summary: null)
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         // No `since`, limit=2: the two NEWEST runs come back even though all rows
@@ -260,7 +244,7 @@ public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
             BuildRun("PagedJob", ProcessRunStatus.Success, now.AddHours(-5), error: null, summary: null)
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         // Page 1: the two newest runs.
@@ -279,7 +263,6 @@ public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
         pageTwo.Runs[1].StartedAtUtc.Should().BeCloseTo(now.AddHours(-4), TimeSpan.FromSeconds(5));
         pageTwo.Total.Should().Be(5);
         pageTwo.Page.Should().Be(2);
-
 
         // Last page: a partial slice, not an error.
         var pageThree = await GetPayloadAsync(client, "/ops/process-runs?page=3&pageSize=2");
@@ -311,7 +294,7 @@ public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
     {
         await SeedProcessRunsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         // Filter to MatchIngestion failures only. Two failures exist (a recent one
@@ -345,7 +328,7 @@ public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetProcessRunsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -406,7 +389,7 @@ public sealed class ProcessRunsApiIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<ProcessRunDocument> Runs()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     private static ProcessRunDocument BuildRun(
         string processName,

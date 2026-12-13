@@ -11,15 +11,11 @@ namespace TrueMain.IntegrationTests;
 /// cover.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MeterRollupStoreIntegrationTests(MongoFixture mongo) : IAsyncLifetime
+public sealed class MeterRollupStoreIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
     private const string Meter = "TrueMain.Ingestor";
     private const string Wait = "ingestor.riot.ratelimit.wait";
     private static readonly DateTime Minute = new(2026, 10, 6, 12, 34, 0, DateTimeKind.Utc);
-
-    public async ValueTask InitializeAsync() => await mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task WriteAsync_TwoFlushesOfOneMinute_AddUpIntoOneDocument()
@@ -30,7 +26,7 @@ public sealed class MeterRollupStoreIntegrationTests(MongoFixture mongo) : IAsyn
         await store.WriteAsync([Rollup(Minute, "europe", count: 2, sum: 200, max: 120)], CancellationToken.None);
         await store.WriteAsync([Rollup(Minute, "europe", count: 1, sum: 300, max: 300)], CancellationToken.None);
 
-        var documents = await mongo.GetCollection<MeterRollupDocument>(MongoFixture.MeterRollupsCollection)
+        var documents = await Mongo.GetCollection<MeterRollupDocument>(MongoFixture.MeterRollupsCollection)
             .Find(FilterDefinition<MeterRollupDocument>.Empty).ToListAsync();
         var document = documents.Should().ContainSingle().Subject;
         document.Count.Should().Be(3);
@@ -93,9 +89,9 @@ public sealed class MeterRollupStoreIntegrationTests(MongoFixture mongo) : IAsyn
             bucket.AddSeconds(30));
 
     private MeterRollupStore BuildStore(MongoLogContext context)
-        => new(context, Microsoft.Extensions.Options.Options.Create(Settings(mongo.ConnectionString)));
+        => new(context, Microsoft.Extensions.Options.Options.Create(Settings(Mongo.ConnectionString)));
 
-    private MongoLogContext BuildContext() => new(Microsoft.Extensions.Options.Options.Create(Settings(mongo.ConnectionString)));
+    private MongoLogContext BuildContext() => new(Microsoft.Extensions.Options.Options.Create(Settings(Mongo.ConnectionString)));
 
     private static MongoLoggingOptions Settings(string connectionString) => new()
     {

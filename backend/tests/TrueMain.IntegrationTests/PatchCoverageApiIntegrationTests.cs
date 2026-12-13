@@ -27,18 +27,12 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
 
     /// <summary>Mirrors <c>ChampionsList:MinSampleGames</c>, the floor the public reads apply.</summary>
     private const int Floor = 10;
-
-    private readonly PostgresFixture _fixture = fixture;
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetPatchCoverage_SeparatesAnUnaggregatedPatchFromAThinOne()
@@ -214,7 +208,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task GetPatchCoverage_ReportsUnknown_OnAnEmptyCorpus()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<PatchCoverageContract>("/ops/patch-coverage", ApiJson.Options);
@@ -229,7 +223,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task GetPatchCoverage_RejectsAnUnauthenticatedCaller()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -246,7 +240,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<PatchCoverageContract>("/ops/patch-coverage", ApiJson.Options);
@@ -258,7 +252,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     private async Task SeedAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = BuildAccount("EUW1");
         db.RiotAccounts.Add(account);

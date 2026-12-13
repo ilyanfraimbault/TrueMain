@@ -15,26 +15,15 @@ namespace TrueMain.IntegrationTests;
 /// to the rows that carry both of its ends.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidateQueueLatencyApiIntegrationTests : IAsyncLifetime
+public sealed class CandidateQueueLatencyApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
-    private readonly PostgresFixture _fixture;
-
-    public CandidateQueueLatencyApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetQueueLatency_MeasuresEachLegOverTheRowsThatCarryBothOfItsEnds()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.MainCandidates.AddRange(
                 // Scored after 1h, validated 2h later.
@@ -49,7 +38,7 @@ public sealed class CandidateQueueLatencyApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var payload = await client.GetFromJsonAsync<CandidateQueueLatencyReadModel>(
@@ -74,7 +63,7 @@ public sealed class CandidateQueueLatencyApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetQueueLatency_ReportsNoSamplesRatherThanZeroLatency_WhenNothingHasMoved()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var payload = await client.GetFromJsonAsync<CandidateQueueLatencyReadModel>(
@@ -90,7 +79,7 @@ public sealed class CandidateQueueLatencyApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetQueueLatency_ShouldRequireOpsApiKey()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")

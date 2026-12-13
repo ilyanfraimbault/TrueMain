@@ -15,17 +15,13 @@ namespace TrueMain.IntegrationTests;
 /// batch in. These writers overlap on every row and shuffle their batches on purpose.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class BenchmarkCounterLockOrderIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class BenchmarkCounterLockOrderIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Writers = 6;
     private const int Rounds = 4;
 
     private static readonly string[] Positions = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
     private static readonly RankTier[] Tiers = [RankTier.Gold, RankTier.Diamond];
-
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task PaceAddCounts_DoesNotDeadlock_WhenConcurrentBatchesOverlapInDifferentOrders()
@@ -41,7 +37,7 @@ public sealed class BenchmarkCounterLockOrderIntegrationTests(PostgresFixture fi
 
         await RaceAsync(counts, (session, batch, now) => session.PaceBenchmarkStats.AddCountsAsync(batch, now, CancellationToken.None));
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         (await verify.PaceBenchmarkStats.CountAsync()).Should().Be(counts.Length);
         (await verify.PaceBenchmarkStats.SumAsync(stat => stat.Count)).Should().Be(counts.Length * Writers * Rounds);
     }
@@ -59,7 +55,7 @@ public sealed class BenchmarkCounterLockOrderIntegrationTests(PostgresFixture fi
 
         await RaceAsync(counts, (session, batch, now) => session.FormBenchmarkStats.AddCountsAsync(batch, now, CancellationToken.None));
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         (await verify.FormBenchmarkStats.CountAsync()).Should().Be(counts.Length);
         (await verify.FormBenchmarkStats.SumAsync(stat => stat.Count)).Should().Be(counts.Length * Writers * Rounds);
     }
@@ -68,7 +64,7 @@ public sealed class BenchmarkCounterLockOrderIntegrationTests(PostgresFixture fi
         TCount[] counts,
         Func<IDataSession, IReadOnlyCollection<TCount>, DateTime, Task> addCounts)
     {
-        var sessionFactory = fixture.CreateSessionFactory();
+        var sessionFactory = Postgres.CreateSessionFactory();
         var random = new Random(2448);
         var now = DateTime.UtcNow;
 

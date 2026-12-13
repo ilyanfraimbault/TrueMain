@@ -15,25 +15,9 @@ namespace TrueMain.IntegrationTests;
 /// keeps working without a frontend change.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class LogsApiIntegrationTests : IAsyncLifetime
+public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _postgres;
-    private readonly MongoFixture _mongo;
-
-    public LogsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo)
-    {
-        _postgres = postgres;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _postgres.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetLogsAsync_ShouldReturnNewestFirstWithStableShape()
@@ -193,7 +177,7 @@ public sealed class LogsApiIntegrationTests : IAsyncLifetime
         // Two named domain events among the plain diagnostics (#444). The filter
         // must return exactly the matching event rows — case-insensitively — and
         // never the plain rows, even when their levels would match.
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
         await collection.InsertManyAsync(
         [
             BuildDocument(
@@ -304,7 +288,7 @@ public sealed class LogsApiIntegrationTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_postgres, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {
@@ -319,7 +303,7 @@ public sealed class LogsApiIntegrationTests : IAsyncLifetime
     private async Task SeedLogsAsync()
     {
         var now = DateTime.UtcNow;
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
 
         await collection.InsertManyAsync(
         [

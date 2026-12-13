@@ -15,19 +15,8 @@ namespace TrueMain.IntegrationTests;
 /// wrong-but-plausible number this whole feature exists to stop showing.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MongoStorageStatsReaderIntegrationTests : IAsyncLifetime
+public sealed class MongoStorageStatsReaderIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public MongoStorageStatsReaderIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetAsync_ReportsRealPerCollectionAndDatabaseSizes()
     {
@@ -69,8 +58,8 @@ public sealed class MongoStorageStatsReaderIntegrationTests : IAsyncLifetime
         // error rather than an empty answer — so one appearing in this database must
         // not take the whole snapshot step down with it. Dropped first because
         // ResetAsync only knows about the real collections.
-        await _mongo.GetDatabase().DropCollectionAsync("logs_view");
-        await _mongo.GetDatabase().CreateViewAsync(
+        await Mongo.GetDatabase().DropCollectionAsync("logs_view");
+        await Mongo.GetDatabase().CreateViewAsync(
             "logs_view", MongoFixture.LogsCollection, new EmptyPipelineDefinition<BsonDocument>());
 
         using var context = BuildContext();
@@ -99,7 +88,7 @@ public sealed class MongoStorageStatsReaderIntegrationTests : IAsyncLifetime
         // Padded so the collection has genuinely non-trivial storage: WiredTiger
         // compresses hard, and a handful of tiny documents can round to nothing.
         var payload = new string('x', 512);
-        await _mongo.GetCollection<BsonDocument>(collection).InsertManyAsync(
+        await Mongo.GetCollection<BsonDocument>(collection).InsertManyAsync(
             Enumerable.Range(0, documents).Select(index => new BsonDocument
             {
                 ["seq"] = index,
@@ -110,7 +99,7 @@ public sealed class MongoStorageStatsReaderIntegrationTests : IAsyncLifetime
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
             Enabled = true
         }));

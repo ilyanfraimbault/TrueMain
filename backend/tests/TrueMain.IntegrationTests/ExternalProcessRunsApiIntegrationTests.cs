@@ -10,30 +10,14 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ExternalProcessRunsApiIntegrationTests : IAsyncLifetime
+public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public ExternalProcessRunsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task ExternalRun_ShouldStartHeartbeatAndFinish_AndReadLikeAnyRun()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var start = await client.PostAsJsonAsync("/ops/process-runs", new
@@ -75,7 +59,7 @@ public sealed class ExternalProcessRunsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Finish_ShouldKeepTheLastHeartbeatSummary_WhenNoneIsSent()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
         var id = await StartAsync(client, "OtpSeeder");
         (await client.PostAsJsonAsync($"/ops/process-runs/{id}/heartbeat", new { summary = new { seeded = 7 } }))
@@ -93,7 +77,7 @@ public sealed class ExternalProcessRunsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task FinishedRun_ShouldRefuseHeartbeatsAndASecondFinish()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
         var id = await StartAsync(client, "OtpSeeder");
         (await client.PostAsJsonAsync($"/ops/process-runs/{id}/finish", new { status = "Cancelled" }))
@@ -109,7 +93,7 @@ public sealed class ExternalProcessRunsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Start_ShouldRejectProcessesOutsideTheAllowList()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         (await client.PostAsJsonAsync("/ops/process-runs", new { processName = "MatchIngestion" }))
@@ -134,7 +118,7 @@ public sealed class ExternalProcessRunsApiIntegrationTests : IAsyncLifetime
         };
         await RunsCollection().InsertOneAsync(ingestorRun);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         (await client.PostAsJsonAsync($"/ops/process-runs/{ingestorRun.Id}/heartbeat", new { summary = new { x = 1 } }))
@@ -152,7 +136,7 @@ public sealed class ExternalProcessRunsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Writes_ShouldValidateStatusAndSummary()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
         var id = await StartAsync(client, "PersonaScraper");
 
@@ -169,7 +153,7 @@ public sealed class ExternalProcessRunsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Writes_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -197,7 +181,7 @@ public sealed class ExternalProcessRunsApiIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<ProcessRunDocument> RunsCollection()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {

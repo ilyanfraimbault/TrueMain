@@ -5,19 +5,8 @@ using AwesomeAssertions;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
+public sealed class RiotAccountClaimIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public RiotAccountClaimIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task ClaimAccountsForMatchIngestAtomicallyAsync_ShouldClaimDisjointAccountsAcrossParallelWorkers()
     {
@@ -37,7 +26,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
         claimed1.Intersect(claimed2).Should().BeEmpty();
         (claimed1.Count + claimed2.Count).Should().Be(4);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.RiotAccounts.Count(account => account.MatchIngestStatus == MatchIngestStatus.Processing).Should().Be(4);
     }
 
@@ -48,7 +37,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
 
         await SeedClaimableAccountsAsync(1, MatchIngestStatus.Processing, now.AddHours(-2));
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var claimed = await repo.ClaimAccountsForMatchIngestAtomicallyAsync(
@@ -74,7 +63,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
         await SeedEstablishedMainsAsync(4, lastMatchIngestAtUtc: now.AddHours(-1));
         await SeedClaimableAccountsAsync(4, MatchIngestStatus.Idle, null);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var claimed = await repo.ClaimAccountsForMatchIngestAtomicallyAsync(
@@ -103,7 +92,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
             await SeedClaimableAccountsAsync(4, MatchIngestStatus.Idle, null, platform);
         }
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var claimed = await repo.ClaimAccountsForMatchIngestAtomicallyAsync(
@@ -130,7 +119,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
 
         await SeedEstablishedMainsAsync(2, lastMatchIngestAtUtc: now.AddDays(-5), isActive: false);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var claimed = await repo.ClaimAccountsForMatchIngestAtomicallyAsync(
@@ -151,7 +140,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
         // whole batch still goes to queued candidates rather than staying idle.
         await SeedClaimableAccountsAsync(3, MatchIngestStatus.Idle, null);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var claimed = await repo.ClaimAccountsForMatchIngestAtomicallyAsync(
@@ -171,7 +160,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
         bool isActive = true,
         string platformId = "KR")
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         for (var i = 1; i <= count; i++)
@@ -218,7 +207,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
         DateTime? claimedAtUtc,
         string platformId = "KR")
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         for (var i = 1; i <= count; i++)
@@ -257,7 +246,7 @@ public sealed class RiotAccountClaimIntegrationTests : IAsyncLifetime
 
     private async Task<List<AccountKey>> ClaimAsync(DateTime nowUtc, TimeSpan lease)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
         return await repo.ClaimAccountsForMatchIngestAtomicallyAsync(
             new Dictionary<string, int> { ["KR"] = 2 }, 2, new Dictionary<string, double> { ["KR"] = 0.7 }, nowUtc, lease, CancellationToken.None);

@@ -17,26 +17,9 @@ namespace TrueMain.IntegrationTests;
 /// path lets a secret out.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class EffectiveConfigurationApiIntegrationTests : IAsyncLifetime
+public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
-    private readonly PostgresFixture _postgres;
-    private readonly MongoFixture _mongo;
-
-    public EffectiveConfigurationApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo)
-    {
-        _postgres = postgres;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _postgres.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RequiresTheOpsApiKey()
@@ -103,7 +86,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests : IAsyncLifetime
         // string is a live, working value in this host — if the include-list ever widened,
         // the real secret would be in this response.
         json.Should().NotContain("ConnectionString");
-        json.Should().NotContain(_mongo.ConnectionString);
+        json.Should().NotContain(Mongo.ConnectionString);
         json.Should().NotContain("ApiKey");
         json.Should().NotContain(OpsApiKey);
 
@@ -133,8 +116,8 @@ public sealed class EffectiveConfigurationApiIntegrationTests : IAsyncLifetime
         unsetCapacity.Notice.Should().NotBeNullOrWhiteSpace();
 
         await using var overridden = new ApiWebApplicationFactory(
-            _postgres,
-            _mongo,
+            Postgres,
+            Mongo,
             [new KeyValuePair<string, string?>("StorageHistory:DiskCapacityBytes", "1099511627776")]);
         using var overriddenClient = CreateClient(overridden);
         var overriddenPayload = await overriddenClient.GetFromJsonAsync<ConfigurationTestContract>(
@@ -208,7 +191,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests : IAsyncLifetime
 
     private async Task PublishAsync(string processName, DateTime capturedAtUtc, string version)
     {
-        var store = _mongo.GetCollection<EffectiveConfigurationDocument>(
+        var store = Mongo.GetCollection<EffectiveConfigurationDocument>(
             MongoFixture.EffectiveConfigurationCollection);
 
         await store.InsertOneAsync(new EffectiveConfigurationDocument
@@ -241,7 +224,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests : IAsyncLifetime
         });
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_postgres, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {

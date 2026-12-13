@@ -16,25 +16,9 @@ namespace TrueMain.IntegrationTests;
 /// removal and takedown — each holding when the scrapers send the same batches again, and audited.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
+public sealed class PersonaEditsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public PersonaEditsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Create_AddsAManualPersona_WhoseNameTheSourcesNoLongerOverwrite()
@@ -261,7 +245,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
 
     private async Task SeedTrackedAsync(string puuid, string gameName, string tagLine, string platformId = "EUW1")
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = Guid.NewGuid(),
@@ -280,13 +264,13 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
 
     private async Task<Guid> IdAsync(string slug)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.Personas.AsNoTracking().Where(p => p.Slug == slug).Select(p => p.Id).SingleAsync();
     }
 
     private async Task<List<string>> AuditActionsAsync()
     {
-        var events = await _mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection)
+        var events = await Mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection)
             .Find(FilterDefinition<AuditEventDocument>.Empty)
             .ToListAsync();
         events.Should().OnlyContain(e => e.TargetType == "Persona" && e.Metadata!.ContainsKey("slug"));
@@ -333,7 +317,7 @@ public sealed class PersonaEditsApiIntegrationTests : IAsyncLifetime
     private static async Task<PersonaReadModel> PlayerAsync(HttpClient client, string slug) =>
         (await client.GetFromJsonAsync<PersonaReadModel>($"/players/{slug}", ApiJson.Options))!;
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {

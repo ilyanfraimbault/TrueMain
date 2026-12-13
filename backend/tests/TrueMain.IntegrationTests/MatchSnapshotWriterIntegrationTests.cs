@@ -11,15 +11,8 @@ using Ingestor.Riot.Dto;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
+public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
     /// <summary>
     /// The two phases the process runs back to back: fetch outside the transaction, then
     /// write (#1229). Kept together here so these tests keep asserting the end-to-end
@@ -40,14 +33,10 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         return await service.WriteAsync(session, plan, platformId, puuid, saveBatchSize, ct);
     }
 
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task IngestSnapshotsAsync_ShouldPersistRawMatchParticipantsAndPerks()
     {
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var service = new MatchSnapshotWriter(
             new FakeRiotMatchClient(),
             TimeProvider.System,
@@ -69,7 +58,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         result.Skipped.Should().Be(0);
         result.AllMatchIds.Should().ContainSingle().Which.Should().Be("KR_100");
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var match = verifyDb.Matches.Single(m => m.Id == "KR_100");
         var participants = verifyDb.MatchParticipants.Where(p => p.MatchId == "KR_100").OrderBy(p => p.ParticipantId).ToList();
         var perkLinks = verifyDb.ParticipantPerkSelections.Where(p => p.MatchId == "KR_100").ToList();
@@ -113,7 +102,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new MainActivityOptions()));
 
-        await using (var firstSession = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var firstSession = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             var first = await IngestSnapshotsAsync(
                 service,
@@ -129,7 +118,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             first.Inserted.Should().Be(1);
         }
 
-        await using var secondSession = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var secondSession = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var second = await IngestSnapshotsAsync(
             service,
             secondSession,
@@ -144,7 +133,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         second.Inserted.Should().Be(0);
         second.Skipped.Should().Be(1);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.Matches.Should().ContainSingle();
         verifyDb.MatchParticipants.Should().HaveCount(2);
     }
@@ -159,7 +148,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             Microsoft.Extensions.Options.Options.Create(new MainActivityOptions()));
         var now = DateTime.UtcNow;
 
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.RiotAccounts.AddRange(
                 new RiotAccount
@@ -191,7 +180,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             await seedDb.SaveChangesAsync();
         }
 
-        await using (var firstSession = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var firstSession = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             var first = await IngestSnapshotsAsync(
                 service,
@@ -207,7 +196,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             first.Inserted.Should().Be(1);
         }
 
-        await using (var secondSession = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var secondSession = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             var second = await IngestSnapshotsAsync(
                 service,
@@ -224,7 +213,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             second.Skipped.Should().Be(1);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var participants = verifyDb.MatchParticipants
             .Where(participant => participant.MatchId == "KR_100")
             .OrderBy(participant => participant.ParticipantId)
@@ -244,7 +233,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             Microsoft.Extensions.Options.Options.Create(new MainActivityOptions()));
         var now = DateTime.UtcNow;
 
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.RiotAccounts.AddRange(
                 new RiotAccount
@@ -276,7 +265,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             await seedDb.SaveChangesAsync();
         }
 
-        await using (var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             var result = await IngestSnapshotsAsync(
                 service,
@@ -292,7 +281,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
             result.Inserted.Should().Be(1);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var participants = verifyDb.MatchParticipants
             .Where(participant => participant.MatchId == "KR_100")
             .OrderBy(participant => participant.ParticipantId)
@@ -305,7 +294,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task IngestSnapshotsAsync_ShouldSkipMatchesFromOtherQueues()
     {
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var service = new MatchSnapshotWriter(
             new FakeRiotMatchClient(queueId: (int)LolQueueId.RankedFlex),
             TimeProvider.System,
@@ -334,7 +323,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         result.SkippedWrongQueue.Should().Be(1);
         result.Skipped.Should().Be(0);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.Matches.Should().BeEmpty();
         verifyDb.MatchParticipants.Should().BeEmpty();
         verifyDb.ParticipantPerkSelections.Should().BeEmpty();
@@ -343,7 +332,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task IngestSnapshotsAsync_ShouldRejectAShellMatch()
     {
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var service = new MatchSnapshotWriter(
             new FakeRiotMatchClient(endOfGameResult: "Abort_Unexpected"),
             TimeProvider.System,
@@ -368,7 +357,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         result.SkippedShell.Should().Be(1);
         result.SkippedWrongQueue.Should().Be(0);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.Matches.Should().BeEmpty();
         verifyDb.MatchParticipants.Should().BeEmpty();
     }
@@ -376,7 +365,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task IngestSnapshotsAsync_ShouldStoreHowACompletedGameEnded()
     {
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var service = new MatchSnapshotWriter(
             new FakeRiotMatchClient(endOfGameResult: "GameComplete"),
             TimeProvider.System,
@@ -397,7 +386,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         result.Inserted.Should().Be(1);
         result.SkippedShell.Should().Be(0);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var match = verifyDb.Matches.Single();
         match.EndOfGameResult.Should().Be("GameComplete");
         match.EndedInEarlySurrender.Should().BeFalse();
@@ -416,14 +405,14 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         // Two days after the fake game: inside the 30-day activity window.
         var service = BuildActivityWriter(FakeGameStartUtc.AddDays(2));
 
-        await using (var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             var result = await IngestSnapshotsAsync(
                 service, session, "KR", "puuid-1", RegionalRoute.Asia, 10, 10, 4, CancellationToken.None);
             result.MainsReactivated.Should().Be(1);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var stats = verifyDb.MainChampionStats.Where(s => s.Puuid == "puuid-2").ToDictionary(s => s.ChampionId, s => s.IsActive);
         stats[51].Should().BeTrue();
 
@@ -446,13 +435,13 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
 
         var service = BuildActivityWriter(FakeGameStartUtc.AddDays(2));
 
-        await using (var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             await IngestSnapshotsAsync(
                 service, session, "KR", "puuid-1", RegionalRoute.Asia, 10, 10, 4, CancellationToken.None);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-2").LastSeenInMatchAtUtc.Should().Be(FakeGameStartUtc);
     }
 
@@ -466,14 +455,14 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         // activity, so the mastery check's deactivation stands.
         var service = BuildActivityWriter(FakeGameStartUtc.AddDays(45));
 
-        await using (var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             var result = await IngestSnapshotsAsync(
                 service, session, "KR", "puuid-1", RegionalRoute.Asia, 10, 10, 4, CancellationToken.None);
             result.MainsReactivated.Should().Be(0);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.MainChampionStats.Single(s => s.Puuid == "puuid-2").IsActive.Should().BeFalse();
 
         // Still stamped: the selection compares it against the window itself.
@@ -487,13 +476,13 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         await SeedAccountAsync("puuid-1");
         await SeedAccountAsync("puuid-2");
 
-        await using (var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             await IngestSnapshotsAsync(
                 BuildActivityWriter(FakeGameStartUtc.AddDays(2)), session, "KR", "puuid-1", RegionalRoute.Asia, 10, 10, 4, CancellationToken.None);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var tracked = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-1");
         tracked.ProfileIconId.Should().Be(4568);
         tracked.SummonerLevel.Should().Be(250);
@@ -511,13 +500,13 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         await SeedAccountAsync("puuid-1");
         await SeedAccountAsync("puuid-2", profileIconId: 29, summonerLevel: 300, summonerObservedAtUtc: FakeGameStartUtc.AddDays(1));
 
-        await using (var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None))
+        await using (var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None))
         {
             await IngestSnapshotsAsync(
                 BuildActivityWriter(FakeGameStartUtc.AddDays(2)), session, "KR", "puuid-1", RegionalRoute.Asia, 10, 10, 4, CancellationToken.None);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var opponent = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-2");
         opponent.ProfileIconId.Should().Be(29);
         opponent.SummonerLevel.Should().Be(300);
@@ -540,7 +529,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
         DateTime? summonerObservedAtUtc = null,
         DateTime? lastMatchIngestAtUtc = null)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             LastMatchIngestAtUtc = lastMatchIngestAtUtc,
@@ -559,7 +548,7 @@ public sealed class MatchSnapshotWriterIntegrationTests : IAsyncLifetime
 
     private async Task SeedMainStatAsync(string puuid, int championId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.MainChampionStats.Add(new MainChampionStat
         {
             PlatformId = "KR",

@@ -10,19 +10,8 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task List_OrdersByRankScoreLPAwareAndSkipsUnranked()
     {
@@ -37,7 +26,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         //
         // All ranked accounts also need an IsMain=true row to clear the
         // strict truemain filter (issue #184).
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var masterHigh = Account("master-high", "MasterHigh", "EUW1");
             var masterLow = Account("master-low", "MasterLow", "EUW1");
@@ -94,7 +83,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // their stat to inactive they must disappear, without the row being deleted.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var active = Account("active-main", "ActiveMain", "EUW1");
             var retired = Account("retired-main", "RetiredMain", "EUW1");
@@ -143,7 +132,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // WR of 0.6 proves the cell tracks the snapshot and not the scopes.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var player = Account("scoped", "ScopedMain", "EUW1");
             db.RiotAccounts.Add(player);
@@ -190,7 +179,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // doesn't render with a blank win rate.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var player = Account("staleMain", "StaleMain", "EUW1");
             db.RiotAccounts.Add(player);
@@ -224,7 +213,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var euw = Account("euw-1", "Euw1Player", "EUW1");
             var eun = Account("eun-1", "Eun1Player", "EUN1");
@@ -284,7 +273,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var midYasuo = Account("mid-yasuo", "MidYasuo", "EUW1");
             var topGaren = Account("top-garen", "TopGaren", "EUW1");
@@ -343,7 +332,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // include any player who plays the queried position at least the
         // configured share of the time with a main champion (20%), not only
         // the player whose top lane is the queried position.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var flexTop = Account("flex-top", "FlexTop", "EUW1");
             var cameoTop = Account("cameo-top", "CameoTop", "EUW1");
@@ -409,7 +398,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // surfaces when it clears the 20% share floor (and sits below the
         // primary). Shares are summed across the player's mains, matching the
         // profile's #205 aggregation.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var flex = Account("flex", "FlexPlayer", "EUW1");
             var cameo = Account("cameo", "CameoPlayer", "EUW1");
@@ -488,7 +477,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // requests; ComputePositions breaks the tie by ordinal Position, so
         // MIDDLE (< TOP) is always the primary and TOP the secondary. Both
         // sit at 50% share, clearing the 20% floor.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var tied = Account("tied", "TiedPlayer", "EUW1");
             db.RiotAccounts.Add(tied);
@@ -531,7 +520,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // window by play rate, plus a seventh TOP main that sits *below* the cut
         // (lowest play rate) yet carries far more games. Counting the seventh
         // would flip the primary lane to TOP; capping to the top-6 keeps MIDDLE.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var capped = Account("capped", "CappedPlayer", "EUW1");
             db.RiotAccounts.Add(capped);
@@ -577,7 +566,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             for (var i = 0; i < 7; i++)
             {
@@ -629,7 +618,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // (== the threshold) and "six" appear while "one" and "four" don't —
         // the equal-to-threshold row guards the floor's `>=` against an
         // off-by-one slip to `>`.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var oneGame = Account("one", "OneGame", "EUW1");
             var fourGames = Account("four", "FourGames", "EUW1");
@@ -658,7 +647,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactoryWithMinGames(_fixture, minRankedGames: 5);
+        await using var factory = new ApiWebApplicationFactoryWithMinGames(Postgres, minRankedGames: 5);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -680,7 +669,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // leaderboard. See issue #184.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var realMain = Account("real-main", "RealMain", "EUW1");
             var notMain = Account("not-main", "NotMain", "EUW1");
@@ -719,7 +708,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // Two Yasuo (157) mains: one flagged OTP by main analysis, one not.
         // The IsOtp flag must ride through to the top-champions cell, and
         // ?otpOnly=true must drop the non-OTP main.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var oneTrick = Account("one-trick", "OneTrick", "EUW1");
             var flexMain = Account("flex-main", "FlexMain", "EUW1");
@@ -762,7 +751,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // (157). ?otpOnly=true&championId=157 must return nothing — the OTP
         // predicate and the champion predicate land on the same
         // main_champion_stats row, so it means "OTP of Yasuo", which they aren't.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var ahriOtp = Account("ahri-otp", "AhriOtp", "EUW1");
 
@@ -800,7 +789,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // first — which only happens if it came back from the cache.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var first = Account("first", "First", "EUW1");
             var korean = Account("korean", "Korean", "KR");
@@ -821,7 +810,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
 
         // Rename an account on the page. If the response wasn't cached, the next
         // request would read the new name: a page's rows are read fresh otherwise.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var first = await db.RiotAccounts.SingleAsync(account => account.Puuid == "first");
             first.GameName = "Renamed";
@@ -846,7 +835,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var first = Account("first", "First", "EUW1");
             db.RiotAccounts.Add(first);
@@ -860,7 +849,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
 
         (await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?region=europe", ApiJson.Options))!.Total.Should().Be(1);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var second = Account("second", "Second", "EUW1");
             db.RiotAccounts.Add(second);
@@ -997,7 +986,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
             AggregatedAtUtc = now,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
         => factory.CreateClient(new WebApplicationFactoryClientOptions

@@ -23,7 +23,7 @@ namespace TrueMain.IntegrationTests;
 /// plus the per-archetype damage sums folded in the same pass (#1905).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLifetime
+public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const string Version = "16.4.521.123";
@@ -33,17 +33,6 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
     private const int CritItem = 3031;
     private const int TankItem = 3068;
     private const int ApItem = 3089;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionProfileAggregationProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_FoldsTheContextSums_LaneLeads_Archetypes_AndRangedFlag()
@@ -55,7 +44,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var top = await db.ChampionProfileStats.AsNoTracking()
             .SingleAsync(p => p.ChampionId == Aatrox && p.Position == "TOP");
 
@@ -104,7 +93,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
 
         var summary = await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionProfileStats.CountAsync()).Should().Be(0, "a pre-#1448 row and a remake both fold to nothing");
         (await db.ChampionDamageProfileStats.CountAsync()).Should().Be(0, "nor do they reach the per-archetype damage sums");
         (await db.Matches.CountAsync(m => m.ProfileAggregated)).Should().Be(2, "both are still flagged as done");
@@ -127,7 +116,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
         // Same gate as the profile: a second run folds nothing twice.
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var rows = await db.ChampionDamageProfileStats.AsNoTracking()
             .Where(row => row.ChampionId == Aatrox && row.Position == "TOP")
             .ToListAsync();
@@ -161,7 +150,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
         await CreateProcess(staticsAvailable: false).RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var top = await db.ChampionProfileStats.AsNoTracking()
             .SingleAsync(p => p.ChampionId == Aatrox && p.Position == "TOP");
         top.Games.Should().Be(2, "the third run found nothing pending");
@@ -175,7 +164,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var top = await db.ChampionProfileStats.AsNoTracking()
             .SingleAsync(p => p.ChampionId == Aatrox && p.Position == "TOP");
         top.Games.Should().Be(1);
@@ -190,7 +179,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
             Microsoft.Extensions.Options.Options.Create(new ChampionProfileAggregationOptions()),
             new FakeItemMetadataProvider(),
             new FakeChampionStaticsProvider(staticsAvailable),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -201,7 +190,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
     private async Task SeedMatchAsync(
         string matchId, int durationSeconds, bool withContext, bool topWins, int[] topItems, bool snapshots)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new MatchBuilder()
             .WithId(matchId)

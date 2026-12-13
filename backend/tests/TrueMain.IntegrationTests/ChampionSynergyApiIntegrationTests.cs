@@ -21,7 +21,7 @@ namespace TrueMain.IntegrationTests;
 /// through the real fold, since its answer is a live join over participant rows.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const string TrackedPuuid = "synergy-api-puuid";
@@ -34,23 +34,12 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     private const int ThinSampleChampion = 99; // Lux, MIDDLE — seeded below every floor.
     private const string Patch = "16.4";
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionSynergyApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetChampionSynergiesAsync_RanksByExcessOverExpected_NotByRawPairWinRate()
     {
         await SeedAggregateAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync($"/champions/{Champion}/synergies?position={Position}");
@@ -92,7 +81,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     {
         await SeedAggregateAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var synergies = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
@@ -123,7 +112,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
         // which no reader can act on however good the win rate is.
         await SeedOffRolePartnerAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var synergies = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
@@ -146,7 +135,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
         // top of the ranking with pairings nobody has played.
         await SeedHighVolumeChampionAsync(championGames: 3_000, thinPairGames: 25, thickPairGames: 60);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var synergies = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
@@ -165,7 +154,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     {
         await SeedAggregateAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var all = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
@@ -188,7 +177,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     {
         await SeedAggregateAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         // Lux has a SELF baseline of 12 games — below the 20-game baseline floor —
@@ -204,7 +193,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetChampionSynergiesAsync_RejectsAnUnknownPartnerPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync(
@@ -218,7 +207,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     {
         await SeedFoldedGamesAsync(games: 24, wins: 12);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var trios = await client.GetFromJsonAsync<ChampionTrioSynergiesResponse>(
@@ -245,7 +234,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     {
         await SeedFoldedGamesAsync(games: 3, wins: 2);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var trios = await client.GetFromJsonAsync<ChampionTrioSynergiesResponse>(
@@ -260,7 +249,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetChampionTrioSynergiesAsync_RejectsAPartnerInTheSameLane()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync(
@@ -274,7 +263,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     {
         await SeedTiedSynergyPartnersAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var first = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
@@ -299,7 +288,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedTiedSynergyPartnersAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionSynergyBaselineStats.AddRange(
             Baseline(Champion, Position, SynergyBaselineSide.Self, games: 100, wins: 50),
@@ -321,7 +310,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedAggregateAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionSynergyBaselineStats.AddRange(
             Baseline(Champion, Position, SynergyBaselineSide.Self, games: 100, wins: 50),
@@ -352,7 +341,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedOffRolePartnerAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionSynergyBaselineStats.AddRange(
             Baseline(Champion, Position, SynergyBaselineSide.Self, games: 100, wins: 50),
@@ -373,7 +362,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedHighVolumeChampionAsync(int championGames, int thinPairGames, int thickPairGames)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionSynergyBaselineStats.AddRange(
             Baseline(Champion, Position, SynergyBaselineSide.Self, championGames, wins: championGames / 2),
@@ -440,7 +429,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
             (412, "UTILITY")
         ];
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = new RiotAccountBuilder()
                 .WithGameName("SynergyMain")
@@ -486,7 +475,7 @@ public sealed class ChampionSynergyApiIntegrationTests : IAsyncLifetime
         var process = new ChampionSynergyAggregationProcess(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new SynergyAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);

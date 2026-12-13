@@ -18,26 +18,15 @@ namespace TrueMain.IntegrationTests;
 /// <c>ChampionOverviewQueryServiceTests</c> against a mocked summaries result.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetOverviewAsync_SumsEveryAggregatedGame_IncludingBelowFloorAndPositionLessRows()
     {
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -82,9 +71,9 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
             await seeder.SaveAsync(db);
         }
 
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, minSampleGames: 20);
+        await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 20);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -109,7 +98,7 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("66666666-6666-6666-6666-666666666666");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -140,9 +129,9 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
             await seeder.SaveAsync(db);
         }
 
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, minSampleGames: 0);
+        await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 0);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -171,7 +160,7 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
         await SeedThinNewPatchAsync(Guid.Parse("77777777-7777-7777-7777-777777777777"), "overview-puuid-3");
 
         await using var factory = new ApiWebApplicationFactory(
-            _fixture, minSampleGames: 20, minServablePatchLines: 5);
+            Postgres, minSampleGames: 20, minServablePatchLines: 5);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -202,7 +191,7 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("99999999-9999-9999-9999-999999999999");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -235,10 +224,10 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
             await seeder.SaveAsync(db);
         }
 
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
         await using var factory = new ApiWebApplicationFactory(
-            _fixture, minSampleGames: 20, minServablePatchLines: 5);
+            Postgres, minSampleGames: 20, minServablePatchLines: 5);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -260,7 +249,7 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
         await SeedThinNewPatchAsync(Guid.Parse("88888888-8888-8888-8888-888888888888"), "overview-puuid-4");
 
         await using var factory = new ApiWebApplicationFactory(
-            _fixture, minSampleGames: 20, minServablePatchLines: 0);
+            Postgres, minSampleGames: 20, minServablePatchLines: 0);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -282,7 +271,7 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = accountId,
@@ -319,7 +308,7 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
         }
 
         await seeder.SaveAsync(db);
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
     }
 
     private static void Add(

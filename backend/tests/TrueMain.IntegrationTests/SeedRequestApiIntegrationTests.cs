@@ -10,30 +10,14 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
+public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public SeedRequestApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task PostSeed_ShouldRecordPendingRequestAndReturn202()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -60,7 +44,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostSeed_ShouldBeIdempotent_ForAnUnprocessedDuplicate()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var first = await client.PostAsJsonAsync(
@@ -84,7 +68,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostSeed_ShouldReturn400_ForUnknownPlatform()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -99,7 +83,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostSeed_ShouldReturn400_ForMissingGameName()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -126,7 +110,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
             ResolvedRiotAccountId = Guid.NewGuid()
         });
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync($"/ops/accounts/seed/{id}");
@@ -148,7 +132,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetSeedById_ShouldReturn404_WhenUnknown()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync($"/ops/accounts/seed/{Guid.NewGuid()}");
@@ -166,7 +150,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
             Build("Done", SeedRequestStatus.Ingested, now.AddMinutes(-20))
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var all = await client.GetFromJsonAsync<SeedRequestPageContract>("/ops/accounts/seed", ApiJson.Options);
@@ -196,7 +180,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
                 .Select(index => Build($"Bulk{index}", SeedRequestStatus.Pending, sameInstant))
                 .ToList());
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         var first = await client.GetFromJsonAsync<SeedRequestPageContract>(
@@ -230,7 +214,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
             Build("Somebody", "KR4", SeedRequestStatus.Pending, now.AddMinutes(-10))
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         // The search box's placeholder is "Riot ID", and no document stores the
@@ -262,7 +246,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
         await Requests().InsertOneAsync(
             Build("Somebody", SeedRequestStatus.Pending, DateTime.UtcNow));
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateClient(factory);
 
         // The region filter is an exact match, so silently ignoring a typo would return an
@@ -274,7 +258,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task SeedEndpoints_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -287,7 +271,7 @@ public sealed class SeedRequestApiIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<SeedRequestDocument> Requests()
-        => _mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection);
+        => Mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection);
 
     private static SeedRequestDocument Build(string gameName, SeedRequestStatus status, DateTime requestedAtUtc)
         => Build(gameName, "EUW1", status, requestedAtUtc);

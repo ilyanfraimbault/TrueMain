@@ -15,26 +15,9 @@ namespace TrueMain.IntegrationTests;
 /// log tail, and the derived explanation.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CrashesApiIntegrationTests : IAsyncLifetime
+public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
-    private readonly PostgresFixture _postgres;
-    private readonly MongoFixture _mongo;
-
-    public CrashesApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo)
-    {
-        _postgres = postgres;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _postgres.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RequiresTheOpsApiKey()
@@ -244,7 +227,7 @@ public sealed class CrashesApiIntegrationTests : IAsyncLifetime
         entry.Explanation.Should().Contain("out-of-memory");
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_postgres, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {
@@ -259,7 +242,7 @@ public sealed class CrashesApiIntegrationTests : IAsyncLifetime
     private async Task SeedAsync()
     {
         var now = DateTime.UtcNow;
-        var collection = _mongo.GetCollection<CrashReportDocument>(MongoFixture.CrashesCollection);
+        var collection = Mongo.GetCollection<CrashReportDocument>(MongoFixture.CrashesCollection);
 
         await collection.InsertManyAsync(
         [

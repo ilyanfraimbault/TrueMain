@@ -12,12 +12,8 @@ namespace TrueMain.IntegrationTests;
 /// visits while idle accounts consumed slots.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Claim_PrefersTheAccountThatPlayed_OverTheOneVisitedLongestAgo()
     {
@@ -174,13 +170,13 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
 
         await SeedMainAsync("played", lastMatchIngestAtUtc: now.AddDays(-1), ladderGames: 560, ladderGamesAtLastIngest: 500);
 
-        await using (var db = fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await new RiotAccountRepository(db)
                 .UpdateLastMatchIngestAtAsync("KR", "puuid-played", now, CancellationToken.None);
         }
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var account = verify.RiotAccounts.Single(row => row.Puuid == "puuid-played");
 
         // Without this the account reads as freshly ingested while still owing every game it
@@ -191,7 +187,7 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
 
     private async Task<List<AccountKey>> ClaimAsync(DateTime now, int take)
     {
-        await using var db = fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await new RiotAccountRepository(db).ClaimAccountsForMatchIngestAtomicallyAsync(
             new Dictionary<string, int> { ["KR"] = take },
             take,
@@ -208,7 +204,7 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
         int? ladderGames,
         int? ladderGamesAtLastIngest)
     {
-        await using var db = fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
         var puuid = $"puuid-{name}";
 

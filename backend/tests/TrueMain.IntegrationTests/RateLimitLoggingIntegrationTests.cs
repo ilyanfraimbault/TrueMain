@@ -11,28 +11,15 @@ namespace TrueMain.IntegrationTests;
 /// <c>OnRejected</c>, the rejection recorder, the Mongo sink.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RateLimitLoggingIntegrationTests : IAsyncLifetime
+public sealed class RateLimitLoggingIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly PostgresFixture _postgres;
-    private readonly MongoFixture _mongo;
-
-    public RateLimitLoggingIntegrationTests(PostgresFixture postgres, MongoFixture mongo)
-    {
-        _postgres = postgres;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RejectedRequest_IsPersistedAsARateLimitRejectedRow()
     {
         await using var factory = new TrueMainWebApplicationFactory<Program>(
-            _postgres,
+            postgres,
             [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", _mongo.ConnectionString),
+                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", Mongo.ConnectionString),
                 new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
                 new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "Warning"),
                 new KeyValuePair<string, string?>("MongoLogging:FlushInterval", "00:00:00.100"),
@@ -49,7 +36,7 @@ public sealed class RateLimitLoggingIntegrationTests : IAsyncLifetime
         // The fixed-window lease knows when the window reopens, and the client is told.
         rejected.Headers.RetryAfter.Should().NotBeNull();
 
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
         var rejections = Builders<MongoLogDocument>.Filter.Eq(doc => doc.EventType, nameof(OpsEvents.RateLimitRejected));
         await AsyncWait.UntilAsync(
             async () => await collection.CountDocumentsAsync(rejections) == 1,

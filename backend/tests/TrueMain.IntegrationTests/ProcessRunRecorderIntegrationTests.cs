@@ -16,19 +16,8 @@ namespace TrueMain.IntegrationTests;
 /// of the admin-portal data).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
+public sealed class ProcessRunRecorderIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public ProcessRunRecorderIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RecordStartThenSuccess_StampsTheCurrentIteration_OnTheFinalisedRun()
     {
@@ -322,7 +311,7 @@ public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<ProcessRunDocument> Collection()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     private async Task<ProcessRunDocument> GetRunAsync(Guid id)
         => await Collection().Find(doc => doc.Id == id).SingleAsync();
@@ -330,7 +319,7 @@ public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
             Enabled = true
         }));

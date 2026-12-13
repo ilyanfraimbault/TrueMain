@@ -20,7 +20,7 @@ namespace TrueMain.IntegrationTests;
 /// verdicts the fold wrote (#1450), projected — no statistics on this side.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionItemContextApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 266;
     private const string Position = "TOP";
@@ -31,17 +31,6 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
     private const int Visage = 3065;
     private const int Kindlegem = 3067;
     private const int Cowl = 3211;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionItemContextApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetItemContext_ProjectsTheVerdictWithItsFindings()
@@ -80,7 +69,7 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
     public async Task GetItemContext_CarriesTheBuildPathOfEachBuildItem()
     {
         await SeedAsync();
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Measured on the patch before, which the served one reaches back to: the Cowl first.
             db.ChampionItemComponentOrders.AddRange(
@@ -133,7 +122,7 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetItemContext_RequiresAPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync($"/champions/{Champion}/item-context");
@@ -143,7 +132,7 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
 
     private async Task<ChampionItemContextResponse> GetAsync(string url)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
         return (await client.GetFromJsonAsync<ChampionItemContextResponse>(url, ApiJson.Options))!;
     }
@@ -227,7 +216,7 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
         int branchGames,
         List<ItemContextAxisFinding> axes)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.ChampionItemContextVerdicts.Add(new ChampionItemContextVerdict
         {
             ChampionId = Champion,

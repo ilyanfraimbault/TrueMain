@@ -15,25 +15,9 @@ namespace TrueMain.IntegrationTests;
 /// as different people.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
+public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Batch_MergesASameNameConflict_IntoTheOlderPersona()
@@ -49,7 +33,7 @@ public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
         var page = await PlayerAsync(client, "reksaiking-reksaiking");
         page.Slug.Should().Be("reksaiking");
         page.DisplayName.Should().Be("RekSaiKing");
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.Personas.CountAsync(p => p.MergedIntoPersonaId == null)).Should().Be(1);
         (await db.PersonaAccounts.CountAsync(a => a.Persona!.Slug == "reksaiking")).Should().Be(2);
         var conflict = await db.PersonaAccountConflicts.SingleAsync();
@@ -83,7 +67,7 @@ public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
         swept.Skipped.Should().Be(0);
         var open = await GetAsync<PersonaConflictsReadModel>(client, "/ops/personas/conflicts?status=Open");
         open.Conflicts.Single().Claimant.Slug.Should().Be("claimer");
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.Personas.SingleAsync(p => p.Slug == "capsdpm")).MergedIntoPersonaId.Should().Be(await PersonaIdAsync("caps"));
         (await PostAsync<PersonaAutoMergeResponse>(client, "/ops/personas/conflicts/auto-merge", new { })).Merged.Should().Be(0);
     }
@@ -160,7 +144,7 @@ public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
         await BatchAsync(client, "irelking-irelking", "IRELKING", "dpm", [Chzzk("http://www.chzzk.naver.com/993DB7ED/")], ("Kasumi", "1899"));
 
         (await GetAsync<PersonaChannelConflictsReadModel>(client, "/ops/personas/channel-conflicts")).Total.Should().Be(0);
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.Personas.SingleAsync(p => p.Slug == "irelking-irelking")).MergedIntoPersonaId.Should().Be(await PersonaIdAsync("irelking"));
         (await db.PersonaAccounts.CountAsync(a => a.Persona!.Slug == "irelking")).Should().Be(2);
         (await db.PersonaLinks.CountAsync(l => l.Persona!.Slug == "irelking")).Should().Be(1);
@@ -216,7 +200,7 @@ public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
         await PostAsync<PersonaHomonymDistinctResponse>(client, "/ops/personas/homonyms/distinct", new { personaIds = new[] { a, b } });
 
         // kim-c shares a channel with each: merging the three would undo the operator's mark.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.PersonaLinks.AddRange(
                 new PersonaLink { PersonaId = a, Kind = PersonaLinkKind.Twitch, Url = "https://twitch.tv/kim", Source = PersonaSource.Leaguepedia },
@@ -250,7 +234,7 @@ public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
 
         // b was different from c, so a is too: the group of a and c is settled.
         (await GetAsync<PersonaHomonymsReadModel>(client, "/ops/personas/homonyms")).Total.Should().Be(0);
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.PersonaDistinctPairs.CountAsync()).Should().Be(1);
     }
 
@@ -285,7 +269,7 @@ public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
 
     private async Task SeedTrackedAsync(string puuid, string gameName, string tagLine)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = Guid.NewGuid(),
@@ -304,7 +288,7 @@ public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
 
     private async Task<Guid> PersonaIdAsync(string slug)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.Personas.Where(p => p.Slug == slug).Select(p => p.Id).SingleAsync();
     }
 
@@ -346,7 +330,7 @@ public sealed class PersonaHomonymsApiIntegrationTests : IAsyncLifetime
     private static async Task<PersonaReadModel> PlayerAsync(HttpClient client, string slug) =>
         (await client.GetFromJsonAsync<PersonaReadModel>($"/players/{slug}", ApiJson.Options))!;
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {

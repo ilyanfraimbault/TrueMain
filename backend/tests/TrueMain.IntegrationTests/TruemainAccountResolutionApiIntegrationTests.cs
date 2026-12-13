@@ -21,7 +21,7 @@ namespace TrueMain.IntegrationTests;
 /// from quietly reintroducing the split.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 157; // Yone
 
@@ -30,17 +30,6 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     private const string StoredTagLine = "EuW1";
 
     private static readonly Guid AccountId = Guid.Parse("aaaaaaaa-1230-4000-8000-000000000001");
-
-    private readonly PostgresFixture _fixture;
-
-    public TruemainAccountResolutionApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Theory]
     [InlineData("PhantasmMain-EuW1")] // exactly as stored
@@ -51,7 +40,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     {
         await SeedAccountAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var profileResponse = await client.GetAsync($"/truemains/{nameTag}/profile");
@@ -94,7 +83,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     {
         await SeedAccountAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var comparison = await client.GetFromJsonAsync<ChampionMainsComparisonResponse>(
@@ -119,7 +108,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
         // active row wins, exactly as it did when the comparison was on `==`.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -150,7 +139,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var profile = await client.GetFromJsonAsync<ProfileReadModel>("/truemains/RIVALS-KR1/profile", ApiJson.Options);
@@ -168,7 +157,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
         // "we don't hold this account" into anything but a 404.
         await SeedAccountAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/truemains/phantasmmain-na1/profile");
@@ -182,7 +171,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
         // The resolver's `lower(col) = @p` only seeks with this index (#1570). It is
         // declared in a migration, not in the model, so nothing else would notice a
         // later migration dropping it and every name-tag route scanning riot_accounts again.
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var definitions = await db.Database
             .SqlQueryRaw<string>(
                 "SELECT indexdef AS \"Value\" FROM pg_indexes "
@@ -198,7 +187,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = AccountId,

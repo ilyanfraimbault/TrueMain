@@ -25,20 +25,9 @@ namespace TrueMain.IntegrationTests;
 /// benchmark (#2076) folded beside it from the same games, read back per tier.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
+public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int GameMinutes = 25;
-
-    private readonly PostgresFixture _fixture;
-
-    public PaceBenchmarkIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task TimelineIngestion_FoldsTheLobbyAtTheTrackedAccountsTier_Once()
@@ -48,7 +37,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
 
         await IngestTimelineAsync(matchId);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var stats = await db.PaceBenchmarkStats.AsNoTracking().ToListAsync();
             // Two laners (one tracked, one not), minutes 1..25, two metrics, one sample per bin.
@@ -81,7 +70,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
 
         await IngestTimelineAsync(matchId);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         (await verify.PaceBenchmarkStats.SumAsync(stat => stat.Count)).Should().Be(2 * GameMinutes * 2);
         (await verify.FormBenchmarkStats.SumAsync(stat => stat.Count)).Should().Be(2 * 5);
     }
@@ -94,7 +83,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
 
         await IngestTimelineAsync(matchId);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.PaceBenchmarkStats.AnyAsync()).Should().BeFalse();
         (await db.FormBenchmarkStats.AnyAsync()).Should().BeFalse();
         (await db.Matches.SingleAsync(match => match.Id == matchId)).PaceBenchmarkAggregated.Should().BeTrue();
@@ -103,7 +92,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PaceBenchmark_ServesQuartilesAboveTheFloor_OverTheNewestPatches()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Minute 10: 30 laners in [60, 65) CS and 30 in [70, 75), all at [4000, 4200) gold.
             db.PaceBenchmarkStats.AddRange(
@@ -124,7 +113,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
         var response = await client.GetFromJsonAsync<PaceBenchmarkResponse>("/benchmarks/pace?position=mid", ApiJson.Options);
 
@@ -147,7 +136,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task FormBenchmark_ServesQuartilesAboveTheFloor_PerTier()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             foreach (var metric in Enum.GetValues<FormMetric>())
             {
@@ -164,7 +153,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
         var response = await client.GetFromJsonAsync<FormBenchmarkResponse>("/benchmarks/form?position=mid", ApiJson.Options);
 
@@ -189,7 +178,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PaceBenchmark_RejectsAnUnknownPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/benchmarks/pace?position=MID%20LANE");
@@ -199,7 +188,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
 
     private async Task IngestTimelineAsync(string matchId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         await using var session = new DataSession(db);
         var service = new TimelineIngestionService(new TimelineClient(), TimeProvider.System, NullLogger<TimelineIngestionService>.Instance);
 
@@ -211,7 +200,7 @@ public sealed class PaceBenchmarkIntegrationTests : IAsyncLifetime
 
     private async Task SeedMatchAsync(string matchId, string? trackedTier)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var gameStart = new DateTime(2026, 10, 1, 20, 0, 0, DateTimeKind.Utc);
 
         var account = new RiotAccount

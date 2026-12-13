@@ -17,32 +17,16 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
+public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public AccountFreshnessApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task PostFreshness_ReportsKnownUnknownInvalidAndNeverIngested_InOneCall()
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Account("puuid-fresh", "Ingested", "KR1", "KR", now, now.AddDays(-2)));
             db.RiotAccounts.Add(Account("puuid-stale", "Forgotten", "KR1", "KR", now, now.AddDays(-90)));
@@ -55,7 +39,7 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateAuthedClient(factory);
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
@@ -98,13 +82,13 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Account("puuid-kr", "Aileri", "KR1", "KR", now, now.AddDays(-90)));
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateAuthedClient(factory);
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
@@ -130,7 +114,7 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostFreshness_RejectsAnOversizedBatchAndAnUnknownPlatform()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateAuthedClient(factory);
 
         var oversized = await client.PostAsJsonAsync("/ops/accounts/freshness", new
@@ -158,7 +142,7 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
         // name coexist until AccountRefresh resolves them. Ranking the never-ingested row below
         // any ever-ingested one would let the stale row mask the live one — and "tracked but its
         // claim has never come up" is the case this endpoint exists to surface.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var abandoned = Account("puuid-abandoned", "Twice", "KR1", "KR", now, now.AddDays(-200));
             abandoned.UpdatedAtUtc = now.AddDays(-200);
@@ -170,7 +154,7 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateAuthedClient(factory);
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
@@ -187,7 +171,7 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostFreshness_ReturnsEmpty_ForAnEmptyBatch()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = CreateAuthedClient(factory);
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new { accounts = Array.Empty<object>() });

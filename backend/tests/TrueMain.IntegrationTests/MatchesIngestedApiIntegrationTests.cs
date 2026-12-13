@@ -19,7 +19,7 @@ namespace TrueMain.IntegrationTests;
 /// rewrite the run that ingested it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
+public sealed class MatchesIngestedApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
 
@@ -30,23 +30,6 @@ public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
     /// and the current day keeps them inside the run-retention TTL Mongo reaps by.
     /// </summary>
     private static readonly DateTimeOffset Now = new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
-
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public MatchesIngestedApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetMatchesIngested_SumsRunSummariesPerDayAndReportsTheRetentionBound()
@@ -127,7 +110,7 @@ public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
     }
 
     private ApiWebApplicationFactory CreateFactory()
-        => new(_fixture, _mongo) { TimeProvider = new FixedTimeProvider(Now) };
+        => new(Postgres, Mongo) { TimeProvider = new FixedTimeProvider(Now) };
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {
@@ -140,7 +123,7 @@ public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<ProcessRunDocument> Runs()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     // Summary shaped exactly like MatchIngestionSummary serializes — camelCase, as
     // locked by ProcessRunSummaryJsonTests.

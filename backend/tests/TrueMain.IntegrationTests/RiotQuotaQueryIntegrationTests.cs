@@ -14,19 +14,8 @@ namespace TrueMain.IntegrationTests;
 /// server-side.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotQuotaQueryIntegrationTests : IAsyncLifetime
+public sealed class RiotQuotaQueryIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public RiotQuotaQueryIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetAsync_SplitsCallsPerRoute_WithActiveMinutesConsumersAndFreshestHeaders()
     {
@@ -130,7 +119,7 @@ public sealed class RiotQuotaQueryIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
         var since = now.AddHours(-1);
-        var runs = _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        var runs = Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
         await runs.InsertManyAsync(
         [
             Run("MatchIngestion", "FetchLane", now.AddMinutes(-30), now.AddMinutes(-10), ProcessRunStatus.Success),
@@ -154,14 +143,14 @@ public sealed class RiotQuotaQueryIntegrationTests : IAsyncLifetime
 
     private async Task SeedAsync(params RiotApiCallRollupDocument[] documents)
     {
-        var collection = _mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
+        var collection = Mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
         await collection.InsertManyAsync(documents);
     }
 
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
             Enabled = true
         }));

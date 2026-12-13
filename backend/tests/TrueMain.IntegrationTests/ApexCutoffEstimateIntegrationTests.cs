@@ -12,25 +12,14 @@ namespace TrueMain.IntegrationTests;
 /// the measured-day precedence and the run-once guard are only provable on a real database.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ApexCutoffEstimateIntegrationTests : IAsyncLifetime
+public sealed class ApexCutoffEstimateIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly DateTime NowUtc = new(2026, 10, 20, 15, 0, 0, DateTimeKind.Utc);
-
-    private readonly PostgresFixture _fixture;
-
-    public ApexCutoffEstimateIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task EstimatesEachPastDayFromItsLowestTrackedSnapshotOnce()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Three days back: twelve Grandmaster players, the lowest at 410 LP.
             Seed(db, "EUW1", "GRANDMASTER", NowUtc.AddDays(-3), Enumerable.Range(0, 12).Select(i => 410 + (i * 15)));
@@ -54,14 +43,14 @@ public sealed class ApexCutoffEstimateIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var written = await new ApexCutoffSnapshotRepository(db)
                 .EstimateHistoryAsync(NowUtc.AddDays(-30), NowUtc, minSnapshots: 10, CancellationToken.None);
             written.Should().Be(1);
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var rows = await db.ApexCutoffSnapshots.AsNoTracking().OrderBy(row => row.CapturedOnUtc).ToListAsync();
             rows.Select(row => (row.CapturedOnUtc, row.Tier, row.MinLeaguePoints, row.EntryCount, row.IsEstimated)).Should().Equal(
@@ -79,7 +68,7 @@ public sealed class ApexCutoffEstimateIntegrationTests : IAsyncLifetime
     public async Task AMeasurementReplacesAnEstimate()
     {
         var day = DateOnly.FromDateTime(NowUtc);
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.ApexCutoffSnapshots.Add(new ApexCutoffSnapshot
             {
@@ -94,13 +83,13 @@ public sealed class ApexCutoffEstimateIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await new ApexCutoffSnapshotRepository(db)
                 .UpsertAsync("KR", RankTier.Challenger, 1150, 300, NowUtc, CancellationToken.None);
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var row = await db.ApexCutoffSnapshots.AsNoTracking().SingleAsync();
             (row.MinLeaguePoints, row.EntryCount, row.IsEstimated).Should().Be((1150, 300, false));

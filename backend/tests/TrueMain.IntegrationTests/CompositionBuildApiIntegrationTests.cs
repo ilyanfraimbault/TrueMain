@@ -21,23 +21,12 @@ namespace TrueMain.IntegrationTests;
 /// metadata is faked so the test never talks to CommunityDragon.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
+public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 157; // Yone
     private const int RoleOpponent = 238; // Zed
     private const int OtherOpponent = 91; // Talon
     private const string Position = "MIDDLE";
-
-    private readonly PostgresFixture _fixture;
-
-    public CompositionBuildApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task PostCompositionBuild_ReturnsWinWeightedRecommendationWithConfidence()
@@ -50,7 +39,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
         await SeedGameAsync("COMPE_WIN2", win: true, enemyMid: RoleOpponent, buildOrder: [3031, 3153]);
         await SeedGameAsync("COMPE_LOSS", win: false, enemyMid: OtherOpponent, buildOrder: [3072, 3026]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -100,7 +89,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
         await SeedGameAsync("COMPP_THEIRS2", win: false, enemyMid: RoleOpponent, buildOrder: [3072, 3026]);
         await SeedPilotAsync("COMPP_MINE", gameName: "Sheiden", tagLine: "1234", isMain: false);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -125,7 +114,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     {
         await SeedGameAsync("COMPP_ANY", win: true, enemyMid: RoleOpponent, buildOrder: [3031, 3153]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -154,7 +143,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
         // the selection order, and the row says so.
         await SeedPilotAsync("COMPG_MAIN", gameName: "Sheiden", tagLine: "1234", isMain: true);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -193,7 +182,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostCompositionBuildGames_InvalidDraft_Returns400()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         // Same validation as the recommendation itself — the two share it.
@@ -207,7 +196,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostCompositionBuild_EmptyPoolAndDraft_ReturnsHonestlyEmptyRecommendation()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -227,7 +216,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostCompositionBuild_ExplicitNullSlotLists_AreTreatedAsEmpty()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         // An explicit "allies": null / "enemies": null in the body overrides
@@ -245,7 +234,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostCompositionBuild_NullSlotEntry_Returns400()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -260,7 +249,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     [InlineData("NOT_A_LANE")]
     public async Task PostCompositionBuild_InvalidPlayerPosition_Returns400(string? position)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -273,7 +262,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostCompositionBuild_InvalidSlots_Return400()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         // Non-positive champion id in a slot.
@@ -335,7 +324,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
         await SeedLaneSnapshotsAsync("COMPL_LOST", selfGold: 5_000, opponentGold: 6_000, selfXp: 7_000, opponentXp: 8_000);
         await SeedLaneSnapshotsAsync("COMPL_EVEN", selfGold: 5_100, opponentGold: 5_000, selfXp: 8_000, opponentXp: 8_000);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -367,7 +356,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
         // anyone can call. Zeroes here would print a dead-even lane out of nothing.
         await SeedGameAsync("COMPL_NOSNAP", win: true, enemyMid: RoleOpponent, buildOrder: [3031, 3153]);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var payload = await (await client.PostAsJsonAsync(
@@ -394,7 +383,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     private async Task SeedLaneSnapshotsAsync(
         string matchId, int selfGold, int opponentGold, int selfXp, int opponentXp)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.MatchParticipantTimelineSnapshots.AddRange(
             LaneSnapshot(matchId, participantId: 1, selfGold, selfXp),
@@ -422,7 +411,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
 
     private async Task SeedGameAsync(string matchId, bool win, int enemyMid, int[] buildOrder)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new MatchBuilder()
             .WithId(matchId)
@@ -488,7 +477,7 @@ public sealed class CompositionBuildApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedPilotAsync(string matchId, string gameName, string tagLine, bool isMain)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var puuid = $"puuid-{matchId}-1";
         db.RiotAccounts.Add(new RiotAccountBuilder()

@@ -13,19 +13,8 @@ namespace TrueMain.IntegrationTests;
 /// production accumulated 386 permanently unreachable accounts over three months.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
+public sealed class ExpiredClaimReleaseIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ExpiredClaimReleaseIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task ReleaseExpiredClaimsAsync_ShouldReleaseEveryCandidateRowOfAnExpiredClaim()
     {
@@ -35,13 +24,13 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
         await SeedCandidateAsync("KR", "puuid-expired", championId: 22, MainCandidateStatus.Processing);
         await SeedCandidateAsync("KR", "puuid-expired", championId: 51, MainCandidateStatus.Processing);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var released = await new MainCandidateRepository(db)
             .ReleaseExpiredClaimsAsync(now.AddMinutes(-30), CancellationToken.None);
 
         released.Should().Be(2, "an account carries one candidate row per champion and the claim covered all of them");
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.MainCandidates
             .Where(c => c.Puuid == "puuid-expired")
             .Select(c => c.Status)
@@ -58,13 +47,13 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
         await SeedAccountAsync("KR", "puuid-live", MatchIngestStatus.Processing, now.AddMinutes(-5));
         await SeedCandidateAsync("KR", "puuid-live", championId: 22, MainCandidateStatus.Processing);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var released = await new MainCandidateRepository(db)
             .ReleaseExpiredClaimsAsync(now.AddMinutes(-30), CancellationToken.None);
 
         released.Should().Be(0, "a run still inside its lease owns its candidates — reaping them would double-ingest the account");
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.MainCandidates.Single(c => c.Puuid == "puuid-live").Status
             .Should().Be(MainCandidateStatus.Processing);
     }
@@ -81,13 +70,13 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
         await SeedCandidateAsync("KR", "puuid-idle", championId: 22, MainCandidateStatus.Processing);
         await SeedCandidateAsync("KR", "puuid-no-account", championId: 22, MainCandidateStatus.Processing);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var released = await new MainCandidateRepository(db)
             .ReleaseExpiredClaimsAsync(now.AddMinutes(-30), CancellationToken.None);
 
         released.Should().Be(2);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.MainCandidates
             .Select(c => c.Status)
             .ToList()
@@ -104,13 +93,13 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
         await SeedAccountAsync("KR", "puuid-unstamped", MatchIngestStatus.Processing, claimedAtUtc: null);
         await SeedAccountAsync("KR", "puuid-live", MatchIngestStatus.Processing, now.AddMinutes(-5));
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var released = await new RiotAccountRepository(db)
             .ReleaseExpiredMatchIngestClaimsAsync(now.AddMinutes(-30), CancellationToken.None);
 
         released.Should().Be(2, "a Processing row with no stamp is as unheld as one whose stamp aged out");
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var released1 = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-expired");
         released1.MatchIngestStatus.Should().Be(MatchIngestStatus.Idle);
         released1.MatchIngestClaimedAtUtc.Should().BeNull("the stale stamp is what made the next claim's age reading a lie");
@@ -133,7 +122,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
         await SeedCandidateAsync("KR", "puuid-asia", championId: 22, MainCandidateStatus.Processing);
 
         IReadOnlyCollection<string> europe = ["EUW1", "EUN1"];
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             (await new MainCandidateRepository(db).ReleaseExpiredClaimsAsync(now, europe, CancellationToken.None))
                 .Should().Be(1);
@@ -141,7 +130,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
                 .Should().Be(1);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-europe").MatchIngestStatus.Should().Be(MatchIngestStatus.Idle);
         verifyDb.MainCandidates.Single(c => c.Puuid == "puuid-europe").Status.Should().Be(MainCandidateStatus.Queued);
         verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-asia").MatchIngestStatus.Should().Be(MatchIngestStatus.Processing);
@@ -162,7 +151,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
 
         (await ClaimAsync(now)).Should().BeEmpty("this is the leak: nothing can reach the account while its only candidate sits at Processing");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await new MainCandidateRepository(db).ReleaseExpiredClaimsAsync(now.AddMinutes(-30), CancellationToken.None);
             await new RiotAccountRepository(db).ReleaseExpiredMatchIngestClaimsAsync(now.AddMinutes(-30), CancellationToken.None);
@@ -186,7 +175,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
         await SeedAccountAsync("KR", "puuid-fresh", MatchIngestStatus.Processing, now.AddSeconds(-20));
         await SeedCandidateAsync("KR", "puuid-fresh", championId: 22, MainCandidateStatus.Processing);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var candidates = await new MainCandidateRepository(db).ReleaseExpiredClaimsAsync(now, CancellationToken.None);
             var accounts = await new RiotAccountRepository(db).ReleaseExpiredMatchIngestClaimsAsync(now, CancellationToken.None);
@@ -202,7 +191,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
 
     private async Task<List<AccountKey>> ClaimAsync(DateTime nowUtc)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await new RiotAccountRepository(db).ClaimAccountsForMatchIngestAtomicallyAsync(
             new Dictionary<string, int> { ["KR"] = 5 },
             5,
@@ -214,7 +203,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
 
     private async Task SeedAccountAsync(string platformId, string puuid, MatchIngestStatus status, DateTime? claimedAtUtc)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.RiotAccounts.Add(new RiotAccount
@@ -237,7 +226,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests : IAsyncLifetime
 
     private async Task SeedCandidateAsync(string platformId, string puuid, int championId, MainCandidateStatus status)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.MainCandidates.Add(new MainCandidate

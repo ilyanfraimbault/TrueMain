@@ -22,21 +22,16 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture = fixture;
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetDetectors_CollapsesEveryPermutationOntoOneCanonicalKey()
     {
         await using var guards = await SeedDuplicateDimensionsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
@@ -69,7 +64,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await SeedCanonicalDimensionsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
@@ -84,7 +79,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await using var guards = await SeedNonCanonicalOnlyAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
@@ -105,7 +100,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await SeedZeroSampleScopeAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
@@ -125,7 +120,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await SeedOrphanSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
@@ -161,7 +156,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     [Fact]
     public async Task GetDetectors_ReturnsEveryDetectorWithItsThresholds_OnAnEmptyDatabase()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
@@ -210,7 +205,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await SeedAggregateScopesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<FreshnessContract>("/ops/data-quality/aggregate-freshness", ApiJson.Options);
@@ -235,7 +230,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     [Fact]
     public async Task DetectorEndpoints_RejectAnUnauthenticatedCaller()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -251,8 +246,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
 
     private async Task<IAsyncDisposable> SeedDuplicateDimensionsAsync()
     {
-        var guards = await _fixture.SuspendChampionDimensionGuardsAsync();
-        await using var db = _fixture.CreateDbContext();
+        var guards = await Postgres.SuspendChampionDimensionGuardsAsync();
+        await using var db = Postgres.CreateDbContext();
 
         // The #911 pair: identical pages whose two secondary perks are swapped. Only
         // reachable now that the canonical index and CHECK are gone.
@@ -282,7 +277,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
 
     private async Task SeedCanonicalDimensionsAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionDimRunePages.Add(BuildRunePage(secondary1: 8444, secondary2: 8451));
         db.ChampionDimSpellPairs.Add(new ChampionDimSpellPair { Id = Guid.NewGuid(), Spell1Id = 4, Spell2Id = 14 });
@@ -301,8 +296,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     /// </summary>
     private async Task<IAsyncDisposable> SeedNonCanonicalOnlyAsync()
     {
-        var guards = await _fixture.SuspendChampionDimensionGuardsAsync();
-        await using var db = _fixture.CreateDbContext();
+        var guards = await Postgres.SuspendChampionDimensionGuardsAsync();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionDimRunePages.Add(BuildRunePage(secondary1: 8451, secondary2: 8444));
         db.ChampionDimSpellPairs.Add(new ChampionDimSpellPair { Id = Guid.NewGuid(), Spell1Id = 14, Spell2Id = 4 });
@@ -314,7 +309,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     /// <summary>A scope row that was written with no games behind it.</summary>
     private async Task SeedZeroSampleScopeAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = BuildAccount("EUW1");
         db.RiotAccounts.Add(account);
@@ -330,7 +325,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     private async Task SeedOrphanSampleAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The platforms the sample iterates come from riot_accounts, not from a DISTINCT
         // over matches — so a platform with no tracked account is not sampled at all.
@@ -371,7 +366,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     private async Task SeedAggregateScopesAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = BuildAccount("EUW1");
         db.RiotAccounts.Add(account);

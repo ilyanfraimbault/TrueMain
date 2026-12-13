@@ -15,25 +15,9 @@ namespace TrueMain.IntegrationTests;
 /// merge of exactly the previewed ids, each re-checked and audited like a single resolution.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PersonaConflictBulkResolveApiIntegrationTests : IAsyncLifetime
+public sealed class PersonaConflictBulkResolveApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public PersonaConflictBulkResolveApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Preview_ListsTheConflictsAtTheFloor_WithoutADifferingChannel_KeepingTheOlder()
@@ -68,7 +52,7 @@ public sealed class PersonaConflictBulkResolveApiIntegrationTests : IAsyncLifeti
         using var client = CreateClient(factory);
         await SeedConflictsAsync(client);
         // The claimant of the one-channel conflict is the older of its two: the merge keeps it.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await db.Personas.Where(p => p.Slug == "claimer-one")
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.CreatedAtUtc, DateTime.UtcNow.AddYears(-1)));
@@ -87,14 +71,14 @@ public sealed class PersonaConflictBulkResolveApiIntegrationTests : IAsyncLifeti
         result.Outcomes.Select(o => (o.Resolution!.HolderSlug, o.Resolution.MergedSlug))
             .Should().Equal(("holder-two", "claimer-two"), ("claimer-one", "holder-one"));
 
-        await using var check = _fixture.CreateDbContext();
+        await using var check = Postgres.CreateDbContext();
         var open = await check.PersonaAccountConflicts.AsNoTracking()
             .Where(c => c.Status == PersonaConflictStatus.Open)
             .Select(c => c.Claimant!.Slug)
             .ToListAsync();
         open.Should().BeEquivalentTo("claimer-diff", "claimer-refs");
 
-        var audited = await _mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection)
+        var audited = await Mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection)
             .Find(e => e.Action == AuditActions.ResolvePersonaConflict)
             .ToListAsync();
         audited.Select(e => e.TargetId).Should().BeEquivalentTo(ids.Select(id => id.ToString()));
@@ -215,7 +199,7 @@ public sealed class PersonaConflictBulkResolveApiIntegrationTests : IAsyncLifeti
         return (await response.Content.ReadFromJsonAsync<PersonaConflictBulkResolveResponse>(ApiJson.Options))!;
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {

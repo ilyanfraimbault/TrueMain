@@ -18,26 +18,16 @@ namespace TrueMain.IntegrationTests;
 /// (old-stuck-behind-newer-healthy, unprofiled-queue zero-duration).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
+public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-
-    public DataQualityApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetIncompleteMatches_GroupsFlaggedMatchesByIssue_AndScopesByQueue()
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
@@ -77,7 +67,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var groups = await client.GetFromJsonAsync<IncompleteMatchesContract>(
@@ -96,7 +86,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
@@ -119,7 +109,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
@@ -135,7 +125,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     public async Task GetIncompleteMatches_FindsOldStuckTimeline_BehindManyNewerHealthyMatches()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Many newer, fully-healthy SR matches (timeline ingested, complete
             // roster, valid duration) ordered ahead of the stuck one.
@@ -156,7 +146,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
@@ -177,7 +167,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     public async Task GetIncompleteMatches_FlagsZeroDuration_OnAnUnprofiledQueue()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // A queue id with NO data-quality profile. The queue-agnostic checks
             // (zero-duration here) must still flag it, even though the count/
@@ -202,7 +192,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
@@ -227,7 +217,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
@@ -249,7 +239,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     public async Task GetIncompleteMatches_FiltersByMinAgeHours_ExcludingMatchesYoungerThanTheFloor()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Two zero-duration SR matches straddling a 24h age floor: one played
             // 2h ago (younger than the floor) and one played 48h ago (older).
@@ -262,7 +252,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
@@ -283,7 +273,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
         // Five zero-duration SR matches with strictly descending start times so the
         // newest-first order is deterministic: DQ_PAGE_0 newest … DQ_PAGE_4 oldest.
         var expectedNewestFirst = new List<string>();
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             for (var i = 0; i < 5; i++)
             {
@@ -296,7 +286,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         // pageSize=2 over 5 matches → page 2 is the third+fourth newest. Filter to
@@ -320,7 +310,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var detail = await client.GetFromJsonAsync<MatchDetailContract>(
@@ -360,7 +350,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var detail = await client.GetFromJsonAsync<MatchDetailContract>(
@@ -383,7 +373,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var detail = await client.GetFromJsonAsync<MatchDetailContract>(
@@ -409,7 +399,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetMatchDetail_ReturnsNotFound_ForUnknownMatch()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateAuthedClient(factory);
 
         var response = await client.GetAsync("/ops/data-quality/match/DOES_NOT_EXIST");
@@ -419,7 +409,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task DataQualityEndpoints_RequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -445,7 +435,7 @@ public sealed class DataQualityApiIntegrationTests : IAsyncLifetime
     private async Task SeedAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // 1) Healthy SR match: 10 players, all 5 lanes per team, timeline ingested.
         db.Matches.Add(BuildMatch("DQ_HEALTHY", LolQueueId.RankedSoloDuo, now.AddDays(-1), 1800, timelineIngested: true));

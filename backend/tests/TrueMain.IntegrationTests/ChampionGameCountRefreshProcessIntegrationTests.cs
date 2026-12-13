@@ -16,12 +16,8 @@ namespace TrueMain.IntegrationTests;
 /// and a participant the lane fix moved counted under its new position.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionGameCountRefreshProcessIntegrationTests(PostgresFixture postgres) : IAsyncLifetime
+public sealed class ChampionGameCountRefreshProcessIntegrationTests(PostgresFixture postgres) : PostgresIntegrationTest(postgres)
 {
-    public async ValueTask InitializeAsync() => await postgres.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunCoreAsync_CountsStoredParticipantsPerSlice()
     {
@@ -48,7 +44,7 @@ public sealed class ChampionGameCountRefreshProcessIntegrationTests(PostgresFixt
         await SeedAsync();
         await BuildProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var db = postgres.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Retention drops the whole 16.5 flex slice, and the lane fix moves one of the
             // two EUW1 16.4 MIDDLE games to TOP.
@@ -79,12 +75,12 @@ public sealed class ChampionGameCountRefreshProcessIntegrationTests(PostgresFixt
 
     private ChampionGameCountRefreshProcess BuildProcess()
         => new(
-            new TestDbContextFactory(postgres),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     private async Task<List<ChampionGameCount>> LoadAsync()
     {
-        await using var db = postgres.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.ChampionGameCounts.AsNoTracking().ToListAsync();
     }
 
@@ -105,7 +101,7 @@ public sealed class ChampionGameCountRefreshProcessIntegrationTests(PostgresFixt
     private async Task SeedAsync()
     {
         var start = DateTime.UtcNow.AddDays(-1);
-        await using var db = postgres.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.AddRange(
             Match("GC_1", "EUW1", "16.4.1", 420, start),

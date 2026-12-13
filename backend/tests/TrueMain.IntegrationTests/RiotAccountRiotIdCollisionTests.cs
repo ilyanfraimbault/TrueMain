@@ -4,20 +4,9 @@ using AwesomeAssertions;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotAccountRiotIdCollisionTests : IAsyncLifetime
+public sealed class RiotAccountRiotIdCollisionTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string Platform = "KR";
-
-    private readonly PostgresFixture _fixture;
-
-    public RiotAccountRiotIdCollisionTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RenamingAnAccountOntoAnotherRowsRiotId_DoesNotViolateAConstraint()
@@ -30,14 +19,14 @@ public sealed class RiotAccountRiotIdCollisionTests : IAsyncLifetime
         // in the batch unrefreshed cycle after cycle.
         var now = DateTime.UtcNow;
 
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.RiotAccounts.Add(NewAccount("puuid-stale", "Faker", "KR1", now));
             seed.RiotAccounts.Add(NewAccount("puuid-renamed", "Someone", "KR2", now));
             await seed.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var renamed = db.RiotAccounts.Single(a => a.Puuid == "puuid-renamed");
             renamed.GameName = "Faker";
@@ -48,7 +37,7 @@ public sealed class RiotAccountRiotIdCollisionTests : IAsyncLifetime
             await save.Should().NotThrowAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         verify.RiotAccounts
             .Count(a => a.GameName == "Faker" && a.TagLine == "KR1" && a.PlatformId == Platform)
             .Should().Be(2);

@@ -14,16 +14,8 @@ namespace TrueMain.IntegrationTests;
 /// median of the recent successful runs of the same process and mode, read from Mongo.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ProcessRunBaselineApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : IAsyncLifetime
+public sealed class ProcessRunBaselineApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    public async ValueTask InitializeAsync()
-    {
-        await fixture.ResetDatabaseAsync();
-        await mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetProcessRunsAsync_FlagsTheAbnormallySlowRunAgainstItsMedian()
     {
@@ -36,9 +28,9 @@ public sealed class ProcessRunBaselineApiIntegrationTests(PostgresFixture fixtur
             .Concat(Enumerable.Range(1, 3)
                 .Select(i => Run("Harvest", "Full", ProcessRunStatus.Success, now.AddDays(-i), 1_000, null)))
             .ToList();
-        await mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(runs);
+        await Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(runs);
 
-        await using var factory = new ApiWebApplicationFactory(fixture, mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")

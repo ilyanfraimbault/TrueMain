@@ -15,22 +15,11 @@ using Npgsql;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
+public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     // Raised by the trigger the rollback test installs on main_candidates, and
     // asserted on the exception it expects — one literal so the two cannot drift.
     private const string DemotionFailureMessage = "main_candidates update rejected by test trigger";
-
-    private readonly PostgresFixture _fixture;
-
-    public MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_ShouldPersistReusableMainAndOtpClassification()
@@ -39,7 +28,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         var process = new MainAnalysisProcess(
             NullLogger<MainAnalysisProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new MainStatsCalculator(),
             new ChampionCoverageProvider(Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
             TimeProvider.System,
@@ -58,7 +47,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.PlatformId == "KR" && a.Puuid == "puuid-main-1");
         var stats = verifyDb.MainChampionStats
             .Where(s => s.PlatformId == "KR" && s.Puuid == "puuid-main-1")
@@ -86,14 +75,14 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
     public async Task RunAsync_ShouldSendANewMainsMatchesBackToThePatternAggregation()
     {
         await SeedValidatedAccountWithMatchesAsync();
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             await seedDb.Matches.ExecuteUpdateAsync(setters => setters.SetProperty(match => match.PatternAggregated, true));
         }
 
         var process = new MainAnalysisProcess(
             NullLogger<MainAnalysisProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new MainStatsCalculator(),
             new ChampionCoverageProvider(Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
             TimeProvider.System,
@@ -115,7 +104,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
         // The account became a main of 22 and not of 51 (asserted above). A mains-only
         // pattern run folds nothing of a non-main, so its 22 games have to be rebuilt
         // (#1367); its 51 game did not change population and is left alone.
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var flags = await (
             from participant in verifyDb.MatchParticipants
             join match in verifyDb.Matches on participant.MatchId equals match.Id
@@ -136,7 +125,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         var process = new MainAnalysisProcess(
             NullLogger<MainAnalysisProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new MainStatsCalculator(),
             new ChampionCoverageProvider(
                 Microsoft.Extensions.Options.Options.Create(new CoverageOptions { TargetMainsPerChampion = 20 })),
@@ -157,7 +146,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var stat = verifyDb.MainChampionStats
             .Single(s => s.PlatformId == "KR" && s.Puuid == "puuid-extended-1" && s.ChampionId == 22);
 
@@ -187,7 +176,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await RunProcessAsync();
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var stats = verifyDb.MainChampionStats
             .Where(s => s.PlatformId == "KR" && s.Puuid == "puuid-stale-1")
             .ToList();
@@ -208,7 +197,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await RunProcessAsync();
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var stats = verifyDb.MainChampionStats
             .Where(s => s.PlatformId == "KR" && s.Puuid == "puuid-demoted-1")
             .ToList();
@@ -226,7 +215,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await RunProcessAsync();
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         verifyDb.MainChampionStats.Should().NotContain(s => s.Puuid == "puuid-demoted-2");
         var account = verifyDb.RiotAccounts.Single(a => a.PlatformId == "KR" && a.Puuid == "puuid-demoted-2");
         account.LastMainCalcAtUtc.Should().BeBefore(DateTime.UtcNow.AddDays(-30),
@@ -248,7 +237,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
         var seenInMatch = DateTime.UtcNow.AddHours(-1);
         var calculator = new ConcurrentWriteCalculator(() =>
         {
-            using var concurrent = _fixture.CreateDbContext();
+            using var concurrent = Postgres.CreateDbContext();
             concurrent.RiotAccounts
                 .Where(a => a.Puuid == "puuid-race-1")
                 .ExecuteUpdate(s => s.SetProperty(a => a.LastSeenInMatchAtUtc, seenInMatch));
@@ -256,7 +245,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await RunProcessAsync(calculator);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-race-1");
         account.LastMainCalcAtUtc.Should().BeAfter(DateTime.UtcNow.AddMinutes(-5));
         account.LastSeenInMatchAtUtc.Should().BeCloseTo(seenInMatch, TimeSpan.FromMilliseconds(1),
@@ -282,7 +271,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await RunProcessAsync();
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.PlatformId == "KR" && a.Puuid == "puuid-thin-1");
         var stats = verifyDb.MainChampionStats
             .Where(s => s.PlatformId == "KR" && s.Puuid == "puuid-thin-1")
@@ -315,7 +304,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await RunProcessAsync();
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var stats = verifyDb.MainChampionStats
             .Where(s => s.PlatformId == "KR" && s.Puuid == "puuid-retired-1")
             .ToList();
@@ -341,7 +330,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await RunProcessAsync();
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var stats = verifyDb.MainChampionStats
             .Where(s => s.PlatformId == "KR" && s.Puuid == "puuid-restored-1")
             .ToList();
@@ -370,7 +359,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
         await RunProcessAsync();
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var stats = verifyDb.MainChampionStats
             .Where(s => s.PlatformId == "KR" && s.Puuid == "puuid-kept-1")
             .ToList();
@@ -397,7 +386,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
             recentGameCount: 10);
 
         DateTime? stampBeforeRun;
-        await using (var beforeDb = _fixture.CreateDbContext())
+        await using (var beforeDb = Postgres.CreateDbContext())
         {
             stampBeforeRun = beforeDb.RiotAccounts
                 .Single(a => a.PlatformId == "KR" && a.Puuid == "puuid-rollback-1")
@@ -439,7 +428,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
             thrown.Which.SqlState.Should().Be(PostgresErrorCodes.RaiseException);
             thrown.Which.MessageText.Should().Be(DemotionFailureMessage);
 
-            await using var verifyDb = _fixture.CreateDbContext();
+            await using var verifyDb = Postgres.CreateDbContext();
             var stats = verifyDb.MainChampionStats
                 .Where(s => s.PlatformId == "KR" && s.Puuid == "puuid-rollback-1")
                 .ToList();
@@ -461,7 +450,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
     private async Task ExecuteSqlAsync(string sql)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         await db.Database.ExecuteSqlRawAsync(sql);
     }
 
@@ -469,7 +458,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
     {
         var process = new MainAnalysisProcess(
             NullLogger<MainAnalysisProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             calculator ?? new MainStatsCalculator(),
             new ChampionCoverageProvider(Microsoft.Extensions.Options.Options.Create(new CoverageOptions())),
             TimeProvider.System,
@@ -497,7 +486,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
         int recentGameCount,
         bool staleSampleRetired = false)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.RiotAccounts.Add(new RiotAccount
@@ -621,7 +610,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
             recentChampionId: 200,
             recentGameCount: 10);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         await db.MainChampionStats.Where(s => s.Puuid == puuid).ExecuteDeleteAsync();
         var lastCalc = await db.RiotAccounts.Where(a => a.Puuid == puuid).Select(a => a.LastMainCalcAtUtc!.Value).SingleAsync();
         await db.RiotAccounts
@@ -633,7 +622,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
     private async Task SeedValidatedAccountWithMatchesAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.RiotAccounts.Add(new RiotAccount
@@ -729,7 +718,7 @@ public sealed class MainAnalysisProcessIntegrationTests : IAsyncLifetime
 
     private async Task SeedUnderCoveredScenarioAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         // A covered champion (99) already has a main, so the coverage snapshot is non-empty.

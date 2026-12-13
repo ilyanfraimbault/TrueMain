@@ -10,32 +10,16 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
+public sealed class PipelineHealthApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public PipelineHealthApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetPipelineHealthAsync_ShouldReturnProcessAndFreshnessSignals()
     {
         await SeedPipelineHealthAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -82,7 +66,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetPipelineHealthAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -95,7 +79,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetPipelineHealthAsync_ShouldRejectInvalidOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -110,7 +94,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(
+        await Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(
         [
             BuildProcessRun("Discovery", ProcessRunStatus.Success, now.AddMinutes(-40), now.AddMinutes(-39)),
             BuildProcessRun("Scoring", ProcessRunStatus.Success, now.AddMinutes(-35), now.AddMinutes(-34)),
@@ -120,7 +104,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
             BuildProcessRun("AccountRefresh", ProcessRunStatus.Success, now.AddMinutes(-10), now.AddMinutes(-9))
         ]);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.MainChampionStats.Add(
             new MainChampionStat

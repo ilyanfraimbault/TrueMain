@@ -19,19 +19,8 @@ namespace TrueMain.IntegrationTests;
 /// margin: the service builds its lower bound from the wall clock at request time.
 /// </remarks>
 [Collection(IntegrationCollection.Name)]
-public sealed class ApexCutoffsApiIntegrationTests : IAsyncLifetime
+public sealed class ApexCutoffsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ApexCutoffsApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Returns400ForAnUnknownPlatform()
     {
@@ -58,7 +47,7 @@ public sealed class ApexCutoffsApiIntegrationTests : IAsyncLifetime
     public async Task ReturnsOneEntryPerDayOldestFirstForThePlatformAndWindow()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.ApexCutoffSnapshots.AddRange(
                 Cutoff("EUW1", RankTier.Grandmaster, today, 402),
@@ -99,7 +88,7 @@ public sealed class ApexCutoffsApiIntegrationTests : IAsyncLifetime
         UpdatedAtUtc = DateTime.UtcNow,
     };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
         => factory.CreateClient(new WebApplicationFactoryClientOptions

@@ -33,7 +33,7 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
+public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const string Platform = "KR";
@@ -62,17 +62,6 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
         (122, "TOP"), (60, "JUNGLE"), (Opponent, Position), (222, "BOTTOM"), (412, "UTILITY")
     ];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task EveryPanelOnTheChampionPageCountsTheSameGames()
     {
@@ -80,7 +69,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
         await RunEveryFoldAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The header: champion_aggregate_scopes, the truemains population the page
         // opens on.
@@ -132,7 +121,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
         await RunEveryFoldAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // Every remade game was still flagged as folded, or the folds would re-read
         // them on every cycle for ever.
@@ -156,7 +145,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
     private async Task RunEveryFoldAsync()
     {
-        var factory = new TestDbContextFactory(_fixture);
+        var factory = new TestDbContextFactory(Postgres);
 
         await new ChampionMatchupLeadAggregationProcess(
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
@@ -192,7 +181,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
     private async Task SeedCorpusAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var main = new RiotAccountBuilder()
             .WithPlatformId(Platform).WithPuuid(MainPuuid)

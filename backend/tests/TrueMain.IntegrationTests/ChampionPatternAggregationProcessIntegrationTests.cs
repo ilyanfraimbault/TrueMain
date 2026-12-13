@@ -15,19 +15,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLifetime
+public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
     private readonly Guid _riotAccountId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-
-    public ChampionPatternAggregationProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_ShouldPersistAccountScopedChampionPatternAggregates()
@@ -37,7 +27,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         // Both seeded matches (16.5.2, 16.5.1) normalise to patch "16.5",
         // same account / champion / position / platform / queue → one scope
         // with two patterns (one per distinct build combo).
@@ -78,7 +68,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var scopes = await verifyDb.ChampionAggregateScopes.AsNoTracking().ToListAsync();
         var patterns = await verifyDb.ChampionAggregatePatterns.AsNoTracking().ToListAsync();
 
@@ -102,7 +92,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var mutateDb = _fixture.CreateDbContext())
+        await using (var mutateDb = Postgres.CreateDbContext())
         {
             foreach (var stat in await mutateDb.MainChampionStats.ToListAsync())
             {
@@ -116,7 +106,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         (await verifyDb.ChampionAggregateScopes.ToListAsync()).Should().BeEmpty();
         (await verifyDb.ChampionAggregatePatterns.ToListAsync()).Should().BeEmpty();
         await PatchStatsShouldMirrorScopesAsync();
@@ -135,7 +125,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess(aggregateNonMains: true);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var mutateDb = _fixture.CreateDbContext())
+        await using (var mutateDb = Postgres.CreateDbContext())
         {
             var stats = await mutateDb.MainChampionStats.ToListAsync();
             foreach (var stat in stats)
@@ -150,7 +140,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var scopes = await verifyDb.ChampionAggregateScopes.ToListAsync();
 
         // Before #1346 this purged the aggregate outright, because the pipeline
@@ -177,7 +167,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var dimBuilds = await verifyDb.ChampionDimBuilds.AsNoTracking().ToListAsync();
         var dimRunes = await verifyDb.ChampionDimRunePages.AsNoTracking().ToListAsync();
         var dimSpellPairs = await verifyDb.ChampionDimSpellPairs.AsNoTracking().ToListAsync();
@@ -193,7 +183,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         // Re-running must NOT add duplicate dim rows (get-or-create idempotency).
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var rerunDb = _fixture.CreateDbContext();
+        await using var rerunDb = Postgres.CreateDbContext();
         (await rerunDb.ChampionDimBuilds.CountAsync()).Should().Be(dimBuilds.Count);
         (await rerunDb.ChampionDimRunePages.CountAsync()).Should().Be(dimRunes.Count);
         (await rerunDb.ChampionDimSpellPairs.CountAsync()).Should().Be(dimSpellPairs.Count);
@@ -211,7 +201,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         // Simulate MatchDataRetention: the 16.5 matches/participants fall out of
         // the retention window and are purged, while a fresh 16.6 patch arrives.
-        await using (var mutateDb = _fixture.CreateDbContext())
+        await using (var mutateDb = Postgres.CreateDbContext())
         {
             mutateDb.MatchParticipants.RemoveRange(await mutateDb.MatchParticipants.ToListAsync());
             mutateDb.Matches.RemoveRange(await mutateDb.Matches.ToListAsync());
@@ -221,7 +211,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         await SeedSecondPatchDataAsync();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var scopes = await verifyDb.ChampionAggregateScopes.AsNoTracking().ToListAsync();
 
         // The 16.5 scope is frozen (its matches are gone so it can't be rebuilt),
@@ -250,7 +240,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess(retainedPatchCount: 1);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var mutateDb = _fixture.CreateDbContext())
+        await using (var mutateDb = Postgres.CreateDbContext())
         {
             mutateDb.MatchParticipants.RemoveRange(await mutateDb.MatchParticipants.ToListAsync());
             mutateDb.Matches.RemoveRange(await mutateDb.Matches.ToListAsync());
@@ -267,7 +257,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         await SeedStragglerOnFrozenPatchAsync();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var scopes = await verifyDb.ChampionAggregateScopes.AsNoTracking().ToListAsync();
 
         scopes.Select(scope => scope.GameVersion).Should().BeEquivalentTo(["16.5", "16.6"]);
@@ -290,7 +280,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var scopes = await verifyDb.ChampionAggregateScopes.ToListAsync();
 
         // Both 16.5.x matches collapse to one "16.5" scope; the 16.6 match
@@ -307,7 +297,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var scopes = await verifyDb.ChampionAggregateScopes.AsNoTracking().ToListAsync();
 
         // Same account / champion / patch / position, two stamps: one scope per bracket,
@@ -335,14 +325,14 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var firstDb = _fixture.CreateDbContext())
+        await using (var firstDb = Postgres.CreateDbContext())
         {
             (await firstDb.ChampionAggregateScopes.SingleAsync()).EloBracket.Should().Be(EloBracket.Unranked);
         }
 
         // The account's first snapshot arrives; the enrichment step stamps both games and
         // sends their match back, so the next pattern run moves them out of UNRANKED.
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.RankSnapshots.Add(new RankSnapshot
             {
@@ -356,10 +346,10 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         }
 
         await new MatchParticipantEloBracketEnrichmentProcess(
-            new TestDbContextFactory(_fixture)).RunCoreAsync(RunInput.Whole, CancellationToken.None);
+            new TestDbContextFactory(Postgres)).RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var scope = await verifyDb.ChampionAggregateScopes.SingleAsync();
         scope.EloBracket.Should().Be(EloBracket.Gold);
         scope.Games.Should().Be(2);
@@ -374,7 +364,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
         Guid scopeId;
-        await using (var firstDb = _fixture.CreateDbContext())
+        await using (var firstDb = Postgres.CreateDbContext())
         {
             scopeId = (await firstDb.ChampionAggregateScopes.SingleAsync()).Id;
             (await firstDb.Matches.AllAsync(match => match.PatternAggregated)).Should().BeTrue();
@@ -384,7 +374,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         summary.Should().BeOfType<Ingestor.Processes.Summaries.ChampionPatternNoWorkSummary>(
             "every match is aggregated, so the run has nothing to rebuild");
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         (await verifyDb.ChampionAggregateScopes.SingleAsync()).Id.Should().Be(scopeId,
             "an untouched slice keeps its rows instead of being deleted and rebuilt");
     }
@@ -398,7 +388,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
         Guid untouchedScopeId;
-        await using (var firstDb = _fixture.CreateDbContext())
+        await using (var firstDb = Postgres.CreateDbContext())
         {
             untouchedScopeId = (await firstDb.ChampionAggregateScopes.SingleAsync(scope => scope.GameVersion == "16.6")).Id;
         }
@@ -410,7 +400,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         summary.Should().BeOfType<Ingestor.Processes.Summaries.ChampionPatternAggregationSummary>()
             .Which.Slices.Should().Be(1);
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var scopes = await verifyDb.ChampionAggregateScopes.AsNoTracking().ToListAsync();
         var rebuilt = scopes.Single(scope => scope.GameVersion == "16.5");
         rebuilt.Games.Should().Be(3);
@@ -430,7 +420,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         summary.Should().BeOfType<Ingestor.Processes.Summaries.ChampionPatternAggregationSummary>()
             .Which.Slices.Should().Be(1);
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         (await verifyDb.ChampionAggregateScopes.SingleAsync()).Games.Should().Be(2);
         (await verifyDb.Matches.AllAsync(match => match.PatternAggregated)).Should().BeTrue(
             "each step flags its own matches as it completes");
@@ -442,7 +432,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         await SeedChampionPatternDataAsync();
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var mutateDb = _fixture.CreateDbContext())
+        await using (var mutateDb = Postgres.CreateDbContext())
         {
             // A slice that drifted from its games, the way a dimension repair leaves one.
             var scope = await mutateDb.ChampionAggregateScopes.SingleAsync();
@@ -452,7 +442,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess(rebuildAll: true).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         (await verifyDb.ChampionAggregateScopes.SingleAsync()).Games.Should().Be(2);
         await PatchStatsShouldMirrorScopesAsync();
     }
@@ -463,7 +453,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         await SeedChampionPatternDataAsync();
 
         // A frozen patch aggregated before the light record existed: only its scope is left.
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             await new TrueMain.TestKit.EntityBuilders.ChampionAggregateSeeder()
                 .AddPatternDefaults(
@@ -476,7 +466,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         await PatchStatsShouldMirrorScopesAsync();
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         (await verifyDb.ChampionPatchStats.Select(stat => stat.Patch).OrderBy(patch => patch).ToListAsync())
             .Should().Equal("16.1", "16.5");
     }
@@ -487,7 +477,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
     /// </summary>
     private async Task PatchStatsShouldMirrorScopesAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var fromScopes = await db.ChampionAggregateScopes
             .AsNoTracking()
             .GroupBy(scope => new { scope.QueueId, scope.GameVersion, scope.ChampionId, scope.Position, scope.EloBracket, scope.IsMain })
@@ -529,7 +519,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
     private async Task StampBracketsAsync(params (string MatchId, string Bracket)[] stamps)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         foreach (var (matchId, bracket) in stamps)
         {
             await db.MatchParticipants
@@ -541,7 +531,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
     private async Task SeedExtraMatchAsync(string matchId, string gameVersion, bool win)
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new Match
         {
@@ -588,7 +578,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var pages = await db.ChampionDimRunePages.AsNoTracking().ToListAsync();
 
         pages.Should().ContainSingle(
@@ -604,7 +594,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
     /// </summary>
     private async Task SeedSecondaryPerkSelectionsAsync(string matchId, int firstPerkId, int secondPerkId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The primary tree is seeded too, in its natural order: it is unaffected by
         // #911 (there the selection index *is* the tree row) and including it keeps the
@@ -656,7 +646,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
         bool rebuildAll = false,
         int matchesPerStep = 2000)
     {
-        var dbContextFactory = new TestDbContextFactory(_fixture);
+        var dbContextFactory = new TestDbContextFactory(Postgres);
         return new ChampionPatternAggregationProcess(
             NullLogger<ChampionPatternAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions
@@ -685,7 +675,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.Add(new RiotAccount
         {
@@ -783,7 +773,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new Match
         {
@@ -813,7 +803,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests : IAsyncLi
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new Match
         {

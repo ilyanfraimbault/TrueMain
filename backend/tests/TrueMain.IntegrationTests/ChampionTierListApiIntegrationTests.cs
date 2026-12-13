@@ -9,20 +9,9 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string[] ValidTiers = ["S", "A", "B", "C", "D"];
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionTierListApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetTierList_GroupsEveryRowIntoOrderedTiersForActivePatch()
@@ -212,14 +201,14 @@ public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, minSampleGames: 0);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, minSampleGames: 0);
 
     private async Task SeedManyChampionsAsync()
     {
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = accountId,

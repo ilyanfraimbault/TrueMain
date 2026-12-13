@@ -20,30 +20,14 @@ namespace TrueMain.IntegrationTests;
 /// read it, and a change to the person's channels, a merge or a removal takes effect on it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
+public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private const string YouTubePicture = "https://yt3.ggpht.com/youtube";
     private const string TwitchPicture = "https://static-cdn.jtvnw.net/twitch";
     private const string YouTubeUrl = "https://www.youtube.com/@caps";
     private const string TwitchUrl = "https://www.twitch.tv/caps";
 
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
     private readonly FakeReaders _readers = new();
-
-    public PersonaPicturesIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task APass_WritesTheFirstChannelsPicture_ThePageAndTheSearchReadIt_AndItIsNotDueAgain()
@@ -52,7 +36,7 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
         _readers.Answer(YouTubeUrl, YouTubePicture);
         _readers.Answer(TwitchUrl, TwitchPicture);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var client = factory.CreateClient();
         (await PlayerAsync(client, "caps")).PictureUrl.Should().BeNull();
 
@@ -72,7 +56,7 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
         await SeedAsync("caps", tracked: false, (PersonaLinkKind.YouTube, YouTubeUrl));
         _readers.Answer(YouTubeUrl, YouTubePicture);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
 
         using var worker = Worker(factory);
         (await worker.RunPassAsync(CancellationToken.None)).Should().Be(0);
@@ -83,18 +67,18 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
     public async Task AnUnreadableChannel_KeepsThePicture_AndRetriesSooner()
     {
         await SeedAsync("caps", tracked: true, (PersonaLinkKind.YouTube, YouTubeUrl));
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await db.Personas.ExecuteUpdateAsync(set => set.SetProperty(p => p.PictureUrl, YouTubePicture));
         }
 
         _readers.Unreadable(YouTubeUrl);
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
 
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
-        await using var read = _fixture.CreateDbContext();
+        await using var read = Postgres.CreateDbContext();
         var persona = await read.Personas.AsNoTracking().SingleAsync();
         persona.PictureUrl.Should().Be(YouTubePicture);
         persona.PictureRefreshAtUtc.Should().BeCloseTo(DateTime.UtcNow + PersonaPictureWorker.RetryInterval, TimeSpan.FromMinutes(1));
@@ -104,16 +88,16 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
     public async Task AChannelThatLostItsPicture_ClearsIt_AndWaitsForTheFullRefresh()
     {
         await SeedAsync("caps", tracked: true, (PersonaLinkKind.YouTube, YouTubeUrl));
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await db.Personas.ExecuteUpdateAsync(set => set.SetProperty(p => p.PictureUrl, YouTubePicture));
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
-        await using var read = _fixture.CreateDbContext();
+        await using var read = Postgres.CreateDbContext();
         var persona = await read.Personas.AsNoTracking().SingleAsync();
         persona.PictureUrl.Should().BeNull();
         persona.PictureRefreshAtUtc.Should().BeCloseTo(DateTime.UtcNow + PersonaPictureWorker.RefreshInterval, TimeSpan.FromMinutes(1));
@@ -126,7 +110,7 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
         _readers.Answer(TwitchUrl, TwitchPicture);
         _readers.Answer(YouTubeUrl, YouTubePicture);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
@@ -145,7 +129,7 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
 
         (await worker.RunPassAsync(CancellationToken.None)).Should().Be(1);
 
-        await using var read = _fixture.CreateDbContext();
+        await using var read = Postgres.CreateDbContext();
         (await read.Personas.AsNoTracking().SingleAsync()).PictureUrl.Should().Be(YouTubePicture);
     }
 
@@ -155,12 +139,12 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
         await SeedAsync("caps", tracked: true, (PersonaLinkKind.YouTube, YouTubeUrl));
         _readers.Answer(YouTubeUrl, YouTubePicture);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
         Guid id;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             id = await db.Personas.Select(p => p.Id).SingleAsync();
         }
@@ -170,7 +154,7 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<IPersonaRemovalService>().RemoveAsync(id, takedown: false, CancellationToken.None);
         }
 
-        await using var read = _fixture.CreateDbContext();
+        await using var read = Postgres.CreateDbContext();
         var persona = await read.Personas.AsNoTracking().SingleAsync();
         persona.RemovedAtUtc.Should().NotBeNull();
         persona.PictureUrl.Should().BeNull();
@@ -185,12 +169,12 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
         _readers.Answer(TwitchUrl, TwitchPicture);
         _readers.Answer(YouTubeUrl, YouTubePicture);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
         Guid keptId, mergedId;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             keptId = await db.Personas.Where(p => p.Slug == "caps").Select(p => p.Id).SingleAsync();
             mergedId = await db.Personas.Where(p => p.Slug == "caps-2").Select(p => p.Id).SingleAsync();
@@ -203,7 +187,7 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
 
         (await worker.RunPassAsync(CancellationToken.None)).Should().Be(1);
 
-        await using var read = _fixture.CreateDbContext();
+        await using var read = Postgres.CreateDbContext();
         (await read.Personas.AsNoTracking().SingleAsync(p => p.Id == mergedId)).PictureUrl.Should().BeNull();
         (await read.Personas.AsNoTracking().SingleAsync(p => p.Id == keptId)).PictureUrl.Should().Be(YouTubePicture);
     }
@@ -219,7 +203,7 @@ public sealed class PersonaPicturesIntegrationTests : IAsyncLifetime
 
     private async Task SeedAsync(string slug, bool tracked, params (PersonaLinkKind Kind, string Url)[] links)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var persona = new Persona { Slug = slug, DisplayName = slug, Source = PersonaSource.Leaguepedia };
         foreach (var (kind, url) in links)
         {

@@ -17,26 +17,15 @@ namespace TrueMain.IntegrationTests;
 /// Mongo rather than with mocked collections) (#93).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotApiMetricsSinkIntegrationTests : IAsyncLifetime
+public sealed class RiotApiMetricsSinkIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public RiotApiMetricsSinkIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Sink_FoldsRecordedCalls_IntoPerMinuteRollupsAndCreatesIndexes()
     {
         using var host = BuildHost();
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
+        var collection = Mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
 
         // The sink creates its indexes once on startup; wait for the supporting
         // indexes (including the unique upsert key) so the assertion below is not
@@ -99,7 +88,7 @@ public sealed class RiotApiMetricsSinkIntegrationTests : IAsyncLifetime
         using var host = BuildHost();
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
+        var collection = Mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
         var at = DateTime.UtcNow;
         var recorder = host.Services.GetRequiredService<IRiotApiCallRecorder>();
 
@@ -136,7 +125,7 @@ public sealed class RiotApiMetricsSinkIntegrationTests : IAsyncLifetime
         using var host = BuildHost();
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
+        var collection = Mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
         var at = DateTime.UtcNow;
         var recorder = host.Services.GetRequiredService<IRiotApiCallRecorder>();
 
@@ -170,7 +159,7 @@ public sealed class RiotApiMetricsSinkIntegrationTests : IAsyncLifetime
         using var host = BuildHost();
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
+        var collection = Mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
         var at = DateTime.UtcNow;
         var recorder = host.Services.GetRequiredService<IRiotApiCallRecorder>();
 
@@ -205,7 +194,7 @@ public sealed class RiotApiMetricsSinkIntegrationTests : IAsyncLifetime
         builder.Services.AddMongoLogging(builder.Configuration, processName: "Test");
         builder.Services.Configure<MongoLoggingOptions>(options =>
         {
-            options.ConnectionString = _mongo.ConnectionString;
+            options.ConnectionString = Mongo.ConnectionString;
             options.Database = MongoFixture.DatabaseName;
             options.Enabled = true;
             options.FlushInterval = TimeSpan.FromMilliseconds(100);

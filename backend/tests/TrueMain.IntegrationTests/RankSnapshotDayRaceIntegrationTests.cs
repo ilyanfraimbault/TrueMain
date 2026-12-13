@@ -14,20 +14,16 @@ namespace TrueMain.IntegrationTests;
 /// whole save slice. The day already holds a row, so the newest reading has to land in it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RankSnapshotDayRaceIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class RankSnapshotDayRaceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly DateTime Morning = new(2026, 11, 9, 8, 0, 0, DateTimeKind.Utc);
-
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Save_KeepsTheNewestReading_WhenAnotherWriterFilledTheDayAfterThePreload()
     {
         var account = await SeedAccountAsync();
         var writer = new RankSnapshotWriter();
-        var sessions = fixture.CreateSessionFactory();
+        var sessions = Postgres.CreateSessionFactory();
 
         await using var slow = await sessions.CreateAsync(CancellationToken.None);
         var preloaded = await slow.RankSnapshots.GetLatestForAccountsAsync([account.Id], CancellationToken.None);
@@ -47,7 +43,7 @@ public sealed class RankSnapshotDayRaceIntegrationTests(PostgresFixture fixture)
         var save = () => slow.SaveChangesAsync(CancellationToken.None);
 
         await save.Should().NotThrowAsync();
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var row = await verify.RankSnapshots.SingleAsync(s => s.RiotAccountId == account.Id);
         row.LeaguePoints.Should().Be(55);
         row.CapturedAtUtc.Should().Be(Morning.AddMinutes(5));
@@ -57,17 +53,17 @@ public sealed class RankSnapshotDayRaceIntegrationTests(PostgresFixture fixture)
     public async Task Save_KeepsTheStoredRow_WhenTheStagedReadingIsOlderThanIt()
     {
         var account = await SeedAccountAsync();
-        await using (var seed = fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.RankSnapshots.Add(Snapshot(account.Id, Morning.AddHours(2), 70));
             await seed.SaveChangesAsync();
         }
 
-        await using var session = await fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         session.RankSnapshots.Add(Snapshot(account.Id, Morning, 40));
         await session.SaveChangesAsync(CancellationToken.None);
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var row = await verify.RankSnapshots.SingleAsync(s => s.RiotAccountId == account.Id);
         row.LeaguePoints.Should().Be(70);
     }
@@ -77,13 +73,13 @@ public sealed class RankSnapshotDayRaceIntegrationTests(PostgresFixture fixture)
     {
         var account = await SeedAccountAsync();
 
-        await using var session = await fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         session.RankSnapshots.Add(Snapshot(account.Id, Morning.AddHours(1), 60));
         session.RankSnapshots.Add(Snapshot(account.Id, Morning, 40));
         session.RankSnapshots.Add(Snapshot(account.Id, Morning.AddDays(-1), 20));
         await session.SaveChangesAsync(CancellationToken.None);
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var rows = await verify.RankSnapshots
             .Where(s => s.RiotAccountId == account.Id)
             .OrderBy(s => s.CapturedAtUtc)
@@ -97,12 +93,12 @@ public sealed class RankSnapshotDayRaceIntegrationTests(PostgresFixture fixture)
     {
         var account = await SeedAccountAsync();
 
-        await using var session = await fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         session.RankSnapshots.Add(Snapshot(account.Id, Morning, 40));
         session.ClearTracking();
         await session.SaveChangesAsync(CancellationToken.None);
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         (await verify.RankSnapshots.AnyAsync(s => s.RiotAccountId == account.Id)).Should().BeFalse();
     }
 
@@ -117,7 +113,7 @@ public sealed class RankSnapshotDayRaceIntegrationTests(PostgresFixture fixture)
             CreatedAtUtc = Morning.AddDays(-2),
             UpdatedAtUtc = Morning.AddDays(-2)
         };
-        await using var db = fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(account);
         await db.SaveChangesAsync();
         return account;

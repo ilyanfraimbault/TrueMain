@@ -19,7 +19,7 @@ namespace TrueMain.IntegrationTests;
 /// rewrite the bucket that discovered it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
+public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
 
@@ -30,23 +30,6 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
     /// and the current day keeps them inside the run-retention TTL Mongo reaps by.
     /// </summary>
     private static readonly DateTimeOffset Now = new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
-
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public CandidateFunnelApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetCandidateFunnel_SplitsEachProcessIntoItsOwnSeries()
@@ -208,7 +191,7 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
     }
 
     private ApiWebApplicationFactory CreateFactory()
-        => new(_fixture, _mongo) { TimeProvider = new FixedTimeProvider(Now) };
+        => new(Postgres, Mongo) { TimeProvider = new FixedTimeProvider(Now) };
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {
@@ -221,7 +204,7 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<ProcessRunDocument> Runs()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     // Summaries are handed in as anonymous objects shaped exactly like the records
     // serialize — camelCase, as locked by ProcessRunSummaryJsonTests.

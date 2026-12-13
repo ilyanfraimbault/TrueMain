@@ -32,7 +32,7 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLifetime
+public sealed class ChampionScalingAggregationParityIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int OtherQueueId = 440;
@@ -47,17 +47,6 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
     private static readonly string?[] BracketFilters = [null, "GOLD", "EMERALD_PLUS", "MASTER"];
     private static readonly int[] EdgeDurations = [299, 300, 1199, 1200, 1499, 1500, 1799, 1800, 2099, 2100];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionScalingAggregationParityIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task TheAggregateAnswersWhatTheLiveFoldAnswered_ForEveryCell()
     {
@@ -67,7 +56,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
         // batch, and the drain has to stop on the short last one.
         await CreateProcess(batchSize: 37).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var service = new ChampionScalingQueryService(
             db,
             Microsoft.Extensions.Options.Options.Create(new ChampionsListOptions { MinMatchupGames = MinGames }),
@@ -114,7 +103,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
         var process = CreateProcess(batchSize: 50);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var gamesAfterFirstRun = await db.ChampionScalingStats.AsNoTracking().SumAsync(s => s.Games);
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -205,7 +194,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(
                 new ScalingAggregationOptions { MatchBatchSize = batchSize, MaxMatchesPerRun = 0 }),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -215,7 +204,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
     /// </summary>
     private async Task SeedCorpusAsync(Random random, int matches)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var players = new List<(string Platform, string Puuid, Guid AccountId)>();
         for (var i = 0; i < 30; i++)

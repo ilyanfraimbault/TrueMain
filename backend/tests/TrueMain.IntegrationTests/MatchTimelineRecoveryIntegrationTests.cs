@@ -12,15 +12,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
+public sealed class MatchTimelineRecoveryIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public MatchTimelineRecoveryIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
     /// <summary>
     /// The two phases the process runs back to back: download outside the transaction,
     /// then write (#1229).
@@ -38,10 +31,6 @@ public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
         return await service.WriteAsync(session, plan, saveBatchSize, ct);
     }
 
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task TimelineIngestionService_ShouldRepairPendingTimelineAndMarkMatchAsIngested()
     {
@@ -49,7 +38,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
 
         await SeedPendingMatchAsync(matchId);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         await using var session = new DataSession(db);
         var service = new TimelineIngestionService(new FakeRiotMatchClient(), TimeProvider.System, NullLogger<TimelineIngestionService>.Instance);
 
@@ -64,7 +53,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
 
         updated.Should().Be(1);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var participant = verifyDb.MatchParticipants.Single(p => p.MatchId == matchId && p.ParticipantId == 1);
         participant.ItemEvents.Should().ContainSingle();
         participant.SkillEvents.Should().ContainSingle();
@@ -84,7 +73,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
         await SeedPendingMatchAsync(truncatedMatchId);
         await SeedPendingMatchAsync(healthyMatchId);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         await using var session = new DataSession(db);
         var service = new TimelineIngestionService(
             new FakeRiotMatchClient(truncatedMatchIds: [truncatedMatchId]),
@@ -102,7 +91,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
 
         updated.Should().Be(1);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         // The healthy match commits — the bad payload no longer takes it down with it.
         verifyDb.Matches.Single(m => m.Id == healthyMatchId).TimelineIngested.Should().BeTrue();
         // The truncated one stays pending so a later run re-fetches it.
@@ -111,7 +100,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests : IAsyncLifetime
 
     private async Task SeedPendingMatchAsync(string matchId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.Matches.Add(new Match

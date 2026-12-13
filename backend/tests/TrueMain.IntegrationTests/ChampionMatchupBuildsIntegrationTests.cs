@@ -30,19 +30,13 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 157;
     private const int Opponent = 122;
     private const int OtherOpponent = 86;
     private const string Position = "MIDDLE";
     private const string KnownVersion = "16.4.521.123";
-
-    private readonly PostgresFixture _fixture = fixture;
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetAsync_FoldsOnlyTheGamesAgainstThatOpponent()
@@ -153,7 +147,7 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
         // #2368: a patch that left the full-match window only lives on as truncated seats.
         // The matchup is still answered from them, on that patch, and an opponent of the same
         // team or in another lane still does not count.
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.TruncatedMatchSeats.AddRange(
                 Seat("TR_1", 1, 100, Champion, Position, win: true, buildItems: [3031, 3153]),
@@ -218,7 +212,7 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
 
     private ChampionMatchupBuildsQueryService CreateService()
     {
-        var db = _fixture.CreateDbContext();
+        var db = Postgres.CreateDbContext();
         return new ChampionMatchupBuildsQueryService(
             db,
             new ParticipantBuildFactsLoader(
@@ -239,7 +233,7 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
         string gameVersion = KnownVersion,
         string eloBracket = "")
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new Match
         {

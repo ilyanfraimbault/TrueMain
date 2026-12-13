@@ -14,23 +14,12 @@ namespace TrueMain.IntegrationTests;
 /// game's platform.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainLookupApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task FindsATrueMainOfTheChampionAndLeavesEveryoneElseOut()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var ahri = Ranked(Account("ahri", "AhriMain", "EUW1", "EUW"));
             var other = Ranked(Account("other", "ZedMain", "EUW1", "EUW"));
@@ -43,7 +32,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         // ZedMain is on Ahri this game: a true main of another champion gets no mark.
@@ -64,14 +53,14 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task MatchesTheRiotIdCaseInsensitively()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Ranked(Account("ahri", "AhriMain", "EUW1", "EUW")));
             db.MainChampionStats.Add(MainStat("ahri", "EUW1", 103));
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("euw1", "aHRImain#euw:103"), ApiJson.Options);
@@ -82,14 +71,14 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ARiotIdOnAnotherPlatformIsNotMatched()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Ranked(Account("kr", "Faker", "KR", "KR1")));
             db.MainChampionStats.Add(MainStat("kr", "KR", 7));
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var elsewhere = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("EUW1", "Faker#KR1:7"), ApiJson.Options);
@@ -102,7 +91,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task AnInactiveOrUnrankedMainIsNotMarked()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(
                 Ranked(Account("inactive", "Retired", "EUW1", "EUW")),
@@ -113,7 +102,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(
@@ -126,7 +115,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     public async Task TheMostRecentlyActiveHolderOfARiotIdDecides()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // A recycled Riot ID: the stale row was a true main, the current holder is not.
             var stale = Ranked(Account("stale", "Recycled", "EUW1", "EUW"));
@@ -138,7 +127,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("EUW1", "Recycled#EUW:103"), ApiJson.Options);
@@ -153,7 +142,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [InlineData("/truemains/lookup?platformId=EUW1&player=A%23EUW:0")]
     public async Task RejectsAMalformedRequest(string url)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync(url);
@@ -164,7 +153,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RejectsMoreThanTenPlayers()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var players = Enumerable.Range(1, 11).Select(i => $"P{i}#EUW:{i}").ToArray();

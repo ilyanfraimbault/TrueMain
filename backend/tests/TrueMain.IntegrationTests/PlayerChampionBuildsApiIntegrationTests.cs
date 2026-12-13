@@ -17,21 +17,10 @@ namespace TrueMain.IntegrationTests;
 /// requested player's games — proving the scope actually narrows.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
+public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly Guid AccountOneId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static readonly Guid AccountTwoId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
-
-    private readonly PostgresFixture _fixture;
-
-    public PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetPlayerChampion_ScopesAggregatesToTheRequestedPlayer()
@@ -144,7 +133,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
     public async Task GetPlayerChampion_WithNoPatchFallsBackToTheLatestPatchAboveTheFloor()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(BuildAccount(AccountOneId, "EUW1", "phantasm-puuid", "Phantasm", "EUW1", now));
             await db.SaveChangesAsync();
@@ -234,7 +223,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.AddRange(
             BuildAccount(AccountOneId, "EUW1", "phantasm-puuid", "Phantasm", "EUW1", now),
@@ -283,7 +272,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
             UpdatedAtUtc = now.AddDays(-1)
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
         => factory.CreateClient(new WebApplicationFactoryClientOptions

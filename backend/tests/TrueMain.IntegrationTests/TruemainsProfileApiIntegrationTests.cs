@@ -9,19 +9,8 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetProfile_Returns404ForUnknownNameTag()
     {
@@ -59,7 +48,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var accountId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -212,7 +201,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         var measuredAt = now.AddDays(-23);
 
         var accountId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -298,7 +287,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         // Same (gameName, tagLine), two platforms. The EUW1 row was last
         // ingested 30 minutes ago; the KR row was last ingested 30 days ago.
         // The resolver should prefer EUW1 — the more recently active record.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -348,7 +337,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         matchesResponse.StatusCode.Should().Be(HttpStatusCode.OK, "the account exists; an empty match list is still a 200");
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

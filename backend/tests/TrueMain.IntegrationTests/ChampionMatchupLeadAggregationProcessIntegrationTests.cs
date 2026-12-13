@@ -11,7 +11,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsyncLifetime
+public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Champion = 157; // Yone
@@ -28,17 +28,6 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
     private const int XpLead = 200;
     private const int DamageLead = 300;
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionMatchupLeadAggregationProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_AggregatesMatchupsFromRawRows()
     {
@@ -46,7 +35,7 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var matchup = await db.ChampionMatchupStats.AsNoTracking().SingleAsync();
         matchup.ChampionId.Should().Be(Champion);
@@ -70,7 +59,7 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The single global pass must land each champion's rows separately and
         // untangled — counts stay per (champion, opponent), never merged.
@@ -104,7 +93,7 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var matchup = await db.ChampionMatchupStats.AsNoTracking().SingleAsync();
         matchup.ChampionId.Should().Be(Champion, "only the champion the account mains is folded");
@@ -124,7 +113,7 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionMatchupStats.CountAsync()).Should().Be(1, "the second run finds nothing pending (flag-gated) so no new rows are written");
 
         var matchup = await db.ChampionMatchupStats.AsNoTracking().SingleAsync();
@@ -145,7 +134,7 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
         await SeedGamesAsync(games: 5, version: "16.4.521.123", wins: 2, matchPrefix: "m2");
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var matchup = await db.ChampionMatchupStats.AsNoTracking().SingleAsync();
         matchup.Games.Should().Be(17, "the second batch's games must add to the first, not replace them");
@@ -162,7 +151,7 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
 
         // Simulate MatchDataRetention dropping the 16.4 match data, then a fresh
         // 16.5 patch arriving.
-        await using (var mutate = _fixture.CreateDbContext())
+        await using (var mutate = Postgres.CreateDbContext())
         {
             mutate.MatchParticipantTimelineSnapshots.RemoveRange(await mutate.MatchParticipantTimelineSnapshots.ToListAsync());
             mutate.MatchParticipants.RemoveRange(await mutate.MatchParticipants.ToListAsync());
@@ -173,7 +162,7 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
         await SeedGamesAsync(games: 11, version: "16.5.1", wins: 4, matchPrefix: "m2");
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var matchups = await db.ChampionMatchupStats.AsNoTracking().ToListAsync();
 
         // The 16.4 row is frozen (its matches are gone so it can't be rebuilt) and
@@ -187,14 +176,14 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests : IAsy
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new MatchupLeadAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     private async Task SeedGamesAsync(
         int games, string version, int wins, string matchPrefix = "m", int champion = Champion, int opponent = Opponent,
         bool main = true)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // First seed creates the tracked account; later seeds (freeze test,
         // multi-champion test) reuse it (its Id is set client-side by the

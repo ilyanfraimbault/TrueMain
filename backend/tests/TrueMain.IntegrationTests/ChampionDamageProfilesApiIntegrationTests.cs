@@ -20,7 +20,7 @@ namespace TrueMain.IntegrationTests;
 /// served whole, with the per-archetype split and a static class for unprofiled champions.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionDamageProfilesApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionDamageProfilesApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string Patch = "16.19";
     private const string OlderPatch = "16.18";
@@ -31,17 +31,6 @@ public sealed class ChampionDamageProfilesApiIntegrationTests : IAsyncLifetime
     private const int Leona = 89;
     private const int Zed = 238;
     private const int Unrated = 999;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionDamageProfilesApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task DamageProfiles_ServeEveryResolvedProfile_WithSharesSummingToOne_AndThePatchUsed()
@@ -131,7 +120,7 @@ public sealed class ChampionDamageProfilesApiIntegrationTests : IAsyncLifetime
         var clientShare = resolved.Sum(p => p.MagicShare!.Value * p.DamagePerGame!.Value)
             / resolved.Sum(p => p.DamagePerGame!.Value);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var snapshot = await ChampionProfileSnapshotRules.LoadAsync(db, Patch, CancellationToken.None);
         var facts = enemies.Select(enemy => snapshot.Find(enemy.ChampionId, enemy.Position)).ToList();
         var side = new DraftSide([.. facts.OfType<ChampionProfileFacts>()], facts.Count(f => f is null));
@@ -157,7 +146,7 @@ public sealed class ChampionDamageProfilesApiIntegrationTests : IAsyncLifetime
 
     private async Task<ChampionDamageProfilesResponse> GetAsync()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
@@ -169,7 +158,7 @@ public sealed class ChampionDamageProfilesApiIntegrationTests : IAsyncLifetime
 
     private async Task SeedAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionProfileStats.AddRange(
             Profile(KaiSa, "BOTTOM", Patch, 1_000, physical: 13_000, magic: 9_000),

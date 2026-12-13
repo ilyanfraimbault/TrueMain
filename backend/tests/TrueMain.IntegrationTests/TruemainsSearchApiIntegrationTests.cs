@@ -9,25 +9,14 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsSearchApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Search_MatchesGameNameSubstringCaseInsensitivelyAndRanksExactFirst()
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var phantasm = Account("phantasm", "Phantasm", "EUW1");
             var phantomLord = Account("phantom", "PhantomLord", "EUW1");
@@ -72,7 +61,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
 
         // Same game name on two regions → two distinct Riot ids. The tag in the
         // query (Name#TAG) must pick exactly one.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var euw = Account("twin-euw", "Twin", "EUW1", tagLine: "EUW");
             var na = Account("twin-na", "Twin", "NA1", tagLine: "NA1");
@@ -106,7 +95,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var realMain = Account("real", "Searchy", "EUW1");
             var noMain = Account("nomain", "SearchyTwo", "EUW1");
@@ -140,7 +129,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = Account("hydra", "Hydrate", "EUW1");
             db.RiotAccounts.Add(account);
@@ -219,7 +208,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         // only the first — if the '%' leaked through unescaped it would act as a
         // wildcard and pull in the decoy too, so the decoy is what makes this
         // assertion meaningful rather than a single-row tautology.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var literal = Account("literal", "100%Real", "EUW1");
             var decoy = Account("decoy", "RealDeal", "EUW1");
@@ -252,7 +241,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         // '_'; "100XReal" is a decoy where the 'X' would be caught by an
         // unescaped '_' (LIKE's single-char wildcard). A "100_Real" query must
         // match only the literal one — the decoy is what makes this bite.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var literal = Account("underscore", "100_Real", "EUW1");
             var decoy = Account("wildcard", "100XReal", "EUW1");
@@ -285,7 +274,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         // no tag line is literally "%". If the tag were fed to a LIKE without
         // escaping, '%' would act as a wildcard and pull in both, so the second
         // account is what makes this assertion bite.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var euw = Account("zed-euw", "Zed", "EUW1", tagLine: "EUW");
             var na = Account("zed-na", "Zed", "NA1", tagLine: "NA1");
@@ -321,7 +310,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
 
         // 30 eligible accounts that all share the "Clamp" substring — enough to
         // exercise both the explicit-limit cap and the MaxLimit ceiling.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             for (var i = 0; i < 30; i++)
             {
@@ -408,7 +397,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
             CalculatedAtUtc = DateTime.UtcNow,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
         => factory.CreateClient(new WebApplicationFactoryClientOptions

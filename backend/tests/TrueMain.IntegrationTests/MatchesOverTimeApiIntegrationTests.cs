@@ -9,26 +9,16 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchesOverTimeApiIntegrationTests : IAsyncLifetime
+public sealed class MatchesOverTimeApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-
-    public MatchesOverTimeApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetMatchesOverTime_Month_ShouldBucketByGameMonthInAscendingOrder()
     {
         await SeedMatchesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/ops/stats/matches-over-time?granularity=month");
@@ -63,7 +53,7 @@ public sealed class MatchesOverTimeApiIntegrationTests : IAsyncLifetime
     {
         await SeedMatchesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/ops/stats/matches-over-time?granularity=patch");
@@ -90,7 +80,7 @@ public sealed class MatchesOverTimeApiIntegrationTests : IAsyncLifetime
     {
         await SeedMatchesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         // region=KR isolates the single KR match (16.4, March).
@@ -110,7 +100,7 @@ public sealed class MatchesOverTimeApiIntegrationTests : IAsyncLifetime
     {
         await SeedMatchesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/ops/stats/matches-over-time?granularity=day");
@@ -137,7 +127,7 @@ public sealed class MatchesOverTimeApiIntegrationTests : IAsyncLifetime
     [InlineData("/ops/stats/matches-over-time?granularity=quarter")]
     public async Task GetMatchesOverTime_InvalidGranularity_ShouldReturn400ProblemDetails(string url)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync(url);
@@ -148,7 +138,7 @@ public sealed class MatchesOverTimeApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetMatchesOverTime_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -173,7 +163,7 @@ public sealed class MatchesOverTimeApiIntegrationTests : IAsyncLifetime
     // chronologically-later one, which is what makes the ordering assertions meaningful.
     private async Task SeedMatchesAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.AddRange(
             // March 2026, patch 16.4

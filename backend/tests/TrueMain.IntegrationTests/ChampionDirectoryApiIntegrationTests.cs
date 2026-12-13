@@ -15,20 +15,9 @@ namespace TrueMain.IntegrationTests;
 /// paging, filters, the 400s and the lenient sort.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionDirectoryApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int SeededLines = 60;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionDirectoryApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetDirectoryPageAsync_DefaultsToTheFirstFiftyLinesByPickRate()
@@ -136,7 +125,7 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
         return page!;
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     /// <summary>
     /// The directory test seed (<c>ChampionSummariesApiIntegrationTests</c>): one account,
@@ -147,7 +136,7 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = accountId,

@@ -27,14 +27,10 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class AccountRefreshSliceIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class AccountRefreshSliceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string Platform = "KR";
     private static readonly string[] Puuids = ["refresh-slice-1", "refresh-slice-2"];
-
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_WithMultipleSaveSlices_PersistsTheInPlaceRankUpdateOfEverySlice()
@@ -45,7 +41,7 @@ public sealed class AccountRefreshSliceIntegrationTests(PostgresFixture fixture)
         // sends RankSnapshotWriter down its overwrite-in-place branch rather than the insert
         // one, and stale rank bookkeeping is what stops the freshness gate from skipping the
         // league call altogether.
-        await using (var seed = fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             foreach (var puuid in Puuids)
             {
@@ -86,7 +82,7 @@ public sealed class AccountRefreshSliceIntegrationTests(PostgresFixture fixture)
             NullLogger<AccountRefreshProcess>.Instance,
             new StaticRiotAccountClient(),
             new PromotedRiotPlatformClient(),
-            fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new RankSnapshotWriter(),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new AccountRefreshOptions
@@ -99,7 +95,7 @@ public sealed class AccountRefreshSliceIntegrationTests(PostgresFixture fixture)
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         foreach (var puuid in Puuids)
         {
             var account = await verify.RiotAccounts.AsNoTracking().SingleAsync(a => a.Puuid == puuid);

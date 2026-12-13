@@ -22,20 +22,14 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture = fixture;
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Merge_FoldsTheSplitBasketsGamesOntoOneRow_AndLeavesNoOrphanPattern()
     {
-        await using var guards = await _fixture.SuspendChampionDimensionGuardsAsync();
+        await using var guards = await Postgres.SuspendChampionDimensionGuardsAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var scope = SeedScope(db);
         var build = SeedBuild(db);
         var runes = SeedRunePage(db, secondary1: 8444, secondary2: 8451);
@@ -78,9 +72,9 @@ public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixt
     [Fact]
     public async Task Merge_CollapsesAGroupLargerThanAPair()
     {
-        await using var guards = await _fixture.SuspendChampionDimensionGuardsAsync();
+        await using var guards = await Postgres.SuspendChampionDimensionGuardsAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var scope = SeedScope(db);
         var build = SeedBuild(db);
         var runes = SeedRunePage(db, secondary1: 8444, secondary2: 8451);
@@ -119,7 +113,7 @@ public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixt
     [Fact]
     public async Task Merge_IsANoOp_WhenNothingIsSplit()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var scope = SeedScope(db);
         var build = SeedBuild(db);
         var runes = SeedRunePage(db, secondary1: 8444, secondary2: 8451);

@@ -32,7 +32,7 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </remarks>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionDraftApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string Position = "MIDDLE";
     private const string Current = "16.20";
@@ -61,23 +61,12 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
 
     private static readonly string[] TextFreeStringFields = ["kind", "position", "axis", "bucket"];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionDraftApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task PostDraftAsync_WithAnEnemyOnOurLane_RanksByTheMatchupIntoIt_AndKeepsTheShippedFields()
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         // Zed is unpinned: the solver places him from his lane prior, MIDDLE on every
@@ -130,7 +119,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var draft = await PostDraftAsync(client, new
@@ -175,7 +164,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var draft = await PostDraftAsync(client, new
@@ -226,7 +215,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
         await SeedAsync();
         await SeedTeamFitAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync("/champions/draft", new
@@ -268,7 +257,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var draft = await PostDraftAsync(client, new
@@ -309,7 +298,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync("/champions/draft/bans", new
@@ -347,7 +336,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         var pool = new[]
@@ -384,7 +373,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
         using var client = CreateClient(factory);
 
         // Nothing to protect: the lane's most banned champions on the current patch,
@@ -504,7 +493,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionMatchupStats.AddRange(
             // Ahri on the current patch: 600 of 1,200 — +10 pts into Zed, −10 into
@@ -578,7 +567,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedTeamFitAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionProfileStats.AddRange(
             Profile(LeeSin, "JUNGLE", magicShare: 0.1, tankRate: 0.1),

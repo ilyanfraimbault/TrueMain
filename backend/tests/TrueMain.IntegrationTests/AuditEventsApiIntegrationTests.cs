@@ -13,25 +13,9 @@ namespace TrueMain.IntegrationTests;
 /// worded, and filtered the way the admin Audit page and the known-player History ask for it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class AuditEventsApiIntegrationTests : IAsyncLifetime
+public sealed class AuditEventsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _postgres;
-    private readonly MongoFixture _mongo;
-
-    public AuditEventsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo)
-    {
-        _postgres = postgres;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _postgres.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task ARename_ShowsUpWorded_InTheTrailAndInThePlayersHistory()
@@ -113,7 +97,7 @@ public sealed class AuditEventsApiIntegrationTests : IAsyncLifetime
 
     private async Task InsertAsync(
         string action, string actor, string? targetType, string? targetId, int minutesAgo, params (string Key, string Value)[] metadata) =>
-        await _mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection).InsertOneAsync(new AuditEventDocument
+        await Mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection).InsertOneAsync(new AuditEventDocument
         {
             Id = ObjectId.GenerateNewId(),
             Action = action,
@@ -131,7 +115,7 @@ public sealed class AuditEventsApiIntegrationTests : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<AuditEventsReadModel>(ApiJson.Options))!;
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_postgres, _mongo);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory)
     {

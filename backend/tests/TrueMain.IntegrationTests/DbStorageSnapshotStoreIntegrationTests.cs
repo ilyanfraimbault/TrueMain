@@ -12,20 +12,9 @@ namespace TrueMain.IntegrationTests;
 /// discriminator, and the fact that two engines genuinely share object names.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class DbStorageSnapshotStoreIntegrationTests : IAsyncLifetime
+public sealed class DbStorageSnapshotStoreIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
     private static readonly DateTime Day = new(2026, 8, 5, 9, 30, 0, DateTimeKind.Utc);
-
-    private readonly MongoFixture _mongo;
-
-    public DbStorageSnapshotStoreIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task UpsertDayAsync_KeepsBothEnginesForAnObjectNameTheyShare()
@@ -80,7 +69,7 @@ public sealed class DbStorageSnapshotStoreIntegrationTests : IAsyncLifetime
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
             Enabled = true
         }));

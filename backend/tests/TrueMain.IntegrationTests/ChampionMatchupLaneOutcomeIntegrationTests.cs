@@ -23,7 +23,7 @@ namespace TrueMain.IntegrationTests;
 /// land on the same row, whatever happens to its elo bracket between runs.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
+public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Champion = 157;    // The tracked side.
@@ -34,17 +34,6 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
     /// <summary>Experience both sides carry unless a case sets them apart.</summary>
     private const int DefaultXp = 8_000;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_CountsALaneWonPastTheThreshold()
@@ -141,7 +130,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         stat.LaneGames.Should().Be(0, "no reading, no verdict");
         stat.LaneGoldDiffGames.Should().Be(0);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.Matches.CountAsync(m => !m.MatchupLeadAggregated))
             .Should().Be(0, "an unproductive match is still flagged, or it would be re-read forever");
     }
@@ -161,7 +150,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var afterFirstRun = _fixture.CreateDbContext())
+        await using (var afterFirstRun = Postgres.CreateDbContext())
         {
             (await afterFirstRun.ChampionMatchupStats.AsNoTracking().CountAsync())
                 .Should().Be(0, "there is nothing to judge without the 15-minute readings");
@@ -170,7 +159,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         }
 
         // The timeline lands, exactly as a later MatchIngestion run writes it.
-        await using (var timelineArrival = _fixture.CreateDbContext())
+        await using (var timelineArrival = Postgres.CreateDbContext())
         {
             foreach (var match in await timelineArrival.Matches.ToListAsync())
             {
@@ -197,7 +186,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
         // The row an earlier pass left for this grain — a patch is folded over many
         // runs, so every counter has to land additively on the row already there.
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.ChampionMatchupStats.Add(new ChampionMatchupStat
             {
@@ -240,7 +229,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         // Enrichment stamps the band, and two more games of the same matchup arrive.
-        await using (var stamping = _fixture.CreateDbContext())
+        await using (var stamping = Postgres.CreateDbContext())
         {
             await stamping.MatchParticipants
                 .Where(p => p.RiotAccountId != null)
@@ -253,7 +242,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stats = await db.ChampionMatchupStats.AsNoTracking().ToListAsync();
 
         stats.Should().HaveCount(2, "the bracket is part of the key, so the two bands are two rows");
@@ -281,7 +270,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
     private async Task<ChampionMatchupStat> SingleStatAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.ChampionMatchupStats.AsNoTracking().SingleAsync();
     }
 
@@ -289,7 +278,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new MatchupLeadAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -309,7 +298,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         string idPrefix = "lane",
         bool seedAccount = true)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = seedAccount
             ? SeedAccount(db, games)

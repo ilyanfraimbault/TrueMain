@@ -6,21 +6,10 @@ using Ingestor.Persistence;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
+public sealed class HarvestCandidatesQueryIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int RankedSolo = 420;
     private const int Aram = 450;
-
-    private readonly PostgresFixture _fixture;
-
-    public HarvestCandidatesQueryIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetHarvestCandidatesAsync_AggregatesOrphanRows_ApplyingQueueAndThresholdFilters()
@@ -28,7 +17,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
         await SeedAsync(now);
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var batch = await session.MatchParticipants.GetHarvestCandidatesAsync(
             ["KR"], RankedSolo, minObservedGames: 5, maxRowsPerBucket: 100, DateTime.UnixEpoch, CancellationToken.None);
 
@@ -54,7 +43,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
     {
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Same puuid, two champions, each above the gate -> two distinct rows.
             for (var i = 0; i < 5; i++)
@@ -66,7 +55,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var batch = await session.MatchParticipants.GetHarvestCandidatesAsync(
             ["KR"], RankedSolo, minObservedGames: 5, maxRowsPerBucket: 100, DateTime.UnixEpoch, CancellationToken.None);
 
@@ -80,7 +69,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
     {
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // PR: 6 recent orphan games (within the window). POLD: 6 games all older than the
             // cutoff -> excluded entirely by the date filter.
@@ -93,7 +82,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var batch = await session.MatchParticipants.GetHarvestCandidatesAsync(
             ["KR"], RankedSolo, minObservedGames: 5, maxRowsPerBucket: 100, sinceUtc: now.AddDays(-10), CancellationToken.None);
 
@@ -106,7 +95,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
     {
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Three eligible (puuid, champion): 8, 7 and 6 observed games respectively.
             SeedGames(db, "PA", gameCount: 8, now);
@@ -115,7 +104,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var batch = await session.MatchParticipants.GetHarvestCandidatesAsync(
             ["KR"], RankedSolo, minObservedGames: 5, maxRowsPerBucket: 2, DateTime.UnixEpoch, CancellationToken.None);
 
@@ -133,7 +122,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
     {
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Eligible (puuid, champion) spread across the three harvested platforms with
             // distinct observed-game counts. The per-platform chunking (#632) must still
@@ -146,7 +135,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var batch = await session.MatchParticipants.GetHarvestCandidatesAsync(
             ["KR", "EUW1", "NA1"], RankedSolo, minObservedGames: 5, maxRowsPerBucket: 1, DateTime.UnixEpoch, CancellationToken.None);
 
@@ -171,7 +160,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
     {
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // The starvation setup (#495): three heavily-observed pairs that are ALREADY
             // harvest candidates, and one pair that just crossed the gate with the fewest
@@ -187,7 +176,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var batch = await session.MatchParticipants.GetHarvestCandidatesAsync(
             ["KR"], RankedSolo, minObservedGames: 5, maxRowsPerBucket: 2, DateTime.UnixEpoch, CancellationToken.None);
 
@@ -206,7 +195,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
     {
         var now = new DateTime(2026, 6, 14, 12, 0, 0, DateTimeKind.Utc);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             SeedGames(db, "QUEUED", gameCount: 25, now);
             SeedGames(db, "LADDER", gameCount: 20, now);
@@ -223,7 +212,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var batch = await session.MatchParticipants.GetHarvestCandidatesAsync(
             ["KR"], RankedSolo, minObservedGames: 5, maxRowsPerBucket: 100, DateTime.UnixEpoch, CancellationToken.None);
 
@@ -275,7 +264,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests : IAsyncLifetime
 
     private async Task SeedAsync(DateTime now)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // A tracked account so P3's participant rows can carry a non-null RiotAccountId FK.
         var trackedAccountId = Guid.NewGuid();

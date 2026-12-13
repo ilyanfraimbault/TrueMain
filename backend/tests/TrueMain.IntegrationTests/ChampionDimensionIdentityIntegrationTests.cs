@@ -19,18 +19,12 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture = fixture;
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunePageDimension_RejectsAPageItAlreadyHolds()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.ChampionDimRunePages.Add(BuildRunePage(secondary1: 8444, secondary2: 8451));
         await db.SaveChangesAsync();
 
@@ -42,7 +36,7 @@ public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fi
     [Fact]
     public async Task RunePageDimension_RejectsThePermutationOfAPageItAlreadyHolds_EvenWithoutTheCheck()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.ChampionDimRunePages.Add(BuildRunePage(secondary1: 8444, secondary2: 8451));
         await db.SaveChangesAsync();
 
@@ -88,7 +82,7 @@ public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fi
     [Fact]
     public async Task SpellPairDimension_RejectsBothTheSwapAndTheUnsortedRow()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.ChampionDimSpellPairs.Add(new ChampionDimSpellPair { Spell1Id = 4, Spell2Id = 14 });
         await db.SaveChangesAsync();
 
@@ -104,7 +98,7 @@ public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fi
     [Fact]
     public async Task StarterItemsDimension_RejectsTheSameBasketInAnotherOrder()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.ChampionDimStarterItems.Add(new ChampionDimStarterItems { StarterItems = [1055, 2003, 2003] });
         await db.SaveChangesAsync();
 
@@ -121,7 +115,7 @@ public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fi
     [Fact]
     public async Task StarterItemsDimension_KeepsMultiplicityAndKeepsTheEmptyBasketSingle()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.ChampionDimStarterItems.Add(new ChampionDimStarterItems { StarterItems = [2003, 1055] });
         db.ChampionDimStarterItems.Add(new ChampionDimStarterItems { StarterItems = [2003, 2003, 1055] });
         db.ChampionDimStarterItems.Add(new ChampionDimStarterItems { StarterItems = [] });
@@ -144,7 +138,7 @@ public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fi
     [Fact]
     public async Task Resolver_ReturnsTheExistingRow_WhenAskedForItsPermutation()
     {
-        var resolver = new ChampionDimensionResolver(new TestDbContextFactory(_fixture));
+        var resolver = new ChampionDimensionResolver(new TestDbContextFactory(Postgres));
 
         var first = await resolver.ResolveAsync(
             [BuildIntent(secondary1: 8444, secondary2: 8451, spell1: 4, spell2: 14, starters: [1055, 2003])],
@@ -161,7 +155,7 @@ public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fi
         second.SpellPairs.Values.Single().Should().Be(first.SpellPairs.Values.Single());
         second.StarterItems.Values.Single().Should().Be(first.StarterItems.Values.Single());
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionDimRunePages.CountAsync()).Should().Be(1);
         (await db.ChampionDimSpellPairs.CountAsync()).Should().Be(1);
         (await db.ChampionDimStarterItems.CountAsync()).Should().Be(1);
@@ -216,7 +210,7 @@ public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fi
     /// </summary>
     private async Task<PostgresException> InsertRawAsync(string sql)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var insert = async () => await db.Database.ExecuteSqlRawAsync(sql);
 

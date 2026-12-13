@@ -19,7 +19,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int ChampionId = 157; // Yone
     private const int OtherChampionId = 238; // Zed — fattens the MIDDLE lane total
@@ -38,23 +38,12 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         ("16.4", 50, 30),
     ];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionTrendApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetChampionTrendAsync_ReturnsPerPatchSeriesOldestToNewest()
     {
         await SeedTrendAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -87,7 +76,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrendAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -109,7 +98,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
     {
         await SeedSevenMiddlePatchesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -133,7 +122,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrendAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -155,7 +144,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         await SeedTrendAggregatesAsync(includeCorruptPatchRow: true);
 
         using var logs = new CapturingLoggerProvider(typeof(ChampionTrendQueryService).FullName!);
-        await using var factory = new ApiWebApplicationFactory(_fixture, logs);
+        await using var factory = new ApiWebApplicationFactory(Postgres, logs);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -190,7 +179,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrendAggregatesAsync(includeNonMainRows: true);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
@@ -214,7 +203,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = accountId,
@@ -308,7 +297,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
 
         await seeder.SaveAsync(db);
 
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
     }
 
     // Seven consecutive MIDDLE patches for the champion under test so the
@@ -319,7 +308,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = accountId,
@@ -348,7 +337,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         }
 
         await seeder.SaveAsync(db);
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
     }
 
     private sealed class ApiWebApplicationFactory(
