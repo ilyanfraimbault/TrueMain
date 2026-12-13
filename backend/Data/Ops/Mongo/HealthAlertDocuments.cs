@@ -4,7 +4,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// The health alerter's memory (#2292), one document in <c>health_alert_state</c>: what each
+/// The health alerter's memory, one document in <c>health_alert_state</c>: what each
 /// watched signal and process looked like at the last evaluation, so a deploy neither sends an
 /// alert again for an incident already announced nor forgets one still open.
 /// </summary>
@@ -65,7 +65,7 @@ public sealed class HealthAlertTrackedDocument
     public DateTime? LastAnnouncedAtUtc { get; set; }
 }
 
-/// <summary>One alert the Api sent (#2292), persisted in <c>health_alerts</c> for the <c>/health</c> panel.</summary>
+/// <summary>One alert the Api sent, persisted in <c>health_alerts</c> for the <c>/health</c> panel.</summary>
 public sealed class HealthAlertDocument
 {
     [BsonId]

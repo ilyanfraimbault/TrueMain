@@ -8,7 +8,7 @@ using Ingestor.Riot.Dto;
 namespace Ingestor.Processes.Components.MatchIngestion;
 
 /// <summary>
-/// Turns one match timeline into pace benchmark bin increments (#1912): for every whole
+/// Turns one match timeline into pace benchmark bin increments: for every whole
 /// minute the game reached, each laner's cumulative CS and gold earned, binned by
 /// <see cref="PaceHistogram"/> and keyed by the lobby's tier. Pure — the per-minute values
 /// live only in memory and leave as counters.

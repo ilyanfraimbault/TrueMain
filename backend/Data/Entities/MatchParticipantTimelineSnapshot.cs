@@ -4,9 +4,9 @@ namespace Data.Entities;
 /// A participant's game state captured at a fixed minute mark (5/10/15/20/30) of
 /// a match, sourced from the Riot timeline. Stores raw per-interval values; the
 /// "lead vs lane opponent" is computed at read time by joining the opposing
-/// teamPosition for the same match + interval (see issue #525). End-of-game
+/// teamPosition for the same match + interval. End-of-game
 /// totals are not duplicated here — they already live on <see cref="MatchParticipant"/>.
-/// Keyed by (MatchId, ParticipantId, IntervalMinute) — no surrogate id (#1697).
+/// Keyed by (MatchId, ParticipantId, IntervalMinute) — no surrogate id.
 /// </summary>
 public class MatchParticipantTimelineSnapshot
 {

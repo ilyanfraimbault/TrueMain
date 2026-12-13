@@ -13,7 +13,7 @@ public sealed class ChampionDimStarterItemsConfiguration : IEntityTypeConfigurat
 
         entity.Property(e => e.StarterItems).HasColumnType("jsonb");
 
-        // Identity, computed by Postgres from the basket itself (#1418). The writer
+        // Identity, computed by Postgres from the basket itself. The writer
         // supplies only StarterItems; a basket stored in another order — or with the
         // key computed by a future writer that gets it wrong — lands on the same
         // generated value and is rejected by the index below.

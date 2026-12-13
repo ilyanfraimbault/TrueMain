@@ -7,7 +7,7 @@ namespace Ingestor.Services;
 /// <summary>
 /// Folds the measurements a <see cref="MeterListener"/> hands over into per-minute
 /// <see cref="MeterRollup"/>s, one per instrument and tag set, until the exporter drains
-/// them (#1636). Thread-safe: instruments are recorded from every ingestor loop at once.
+/// them. Thread-safe: instruments are recorded from every ingestor loop at once.
 /// </summary>
 /// <remarks>
 /// A lock, not a lock-free map: the instruments it serves fire on failures, 429s and

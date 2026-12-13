@@ -5,7 +5,7 @@ using Ingestor.Processes.Components.IncrementalFolds;
 namespace Ingestor.Processes.Components.ProfileAggregation;
 
 /// <summary>
-/// The grain of one <c>champion_damage_profile_stats</c> row (#1905).
+/// The grain of one <c>champion_damage_profile_stats</c> row.
 /// </summary>
 public readonly record struct DamageProfileKey(int ChampionId, string Position, string Patch, ItemArchetype Archetype);
 

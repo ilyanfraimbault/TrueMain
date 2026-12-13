@@ -8,24 +8,17 @@ using MongoDB.Driver;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// Mongo adapter for the seed-request queue. The claim (Pending→Resolving) is a
-/// single guarded update — the same no-TOCTOU semantics the Postgres
-/// <c>ExecuteUpdate</c> gave — and the Riot-ID idempotency lookup uses a
-/// strength-2 collation (case-insensitive, accent-sensitive) instead of the
-/// escaped-ILIKE dance the SQL implementation needed.
+/// Mongo adapter for the seed-request queue. The claim (Pending→Resolving) is a single guarded update,
+/// and the Riot-ID idempotency lookup uses a strength-2 collation (case-insensitive, accent-sensitive).
 /// </summary>
 internal sealed class SeedRequestStore(MongoLogContext context) : ISeedRequestStore
 {
-    /// <summary>
-    /// Case-insensitive but accent-sensitive equality, matching Postgres ILIKE's
-    /// simple case folding closely enough for Riot IDs.
-    /// </summary>
+    /// <summary>Case-insensitive but accent-sensitive equality, close enough to simple case folding for Riot IDs.</summary>
     private static readonly Collation CaseInsensitive = new("en", strength: CollationStrength.Secondary);
 
     /// <summary>
-    /// Newest-first; id breaks ties so paging is stable when several documents
-    /// share a RequestedAtUtc — which a bulk seeder run makes routine rather than
-    /// exceptional, and without which a row could appear on two pages or on none.
+    /// Newest-first; id breaks ties so paging is stable when several documents share a RequestedAtUtc,
+    /// which bulk seeding makes routine. Without it a row could appear on two pages or on none.
     /// </summary>
     private static readonly SortDefinition<SeedRequestDocument> NewestFirst =
         Builders<SeedRequestDocument>.Sort
@@ -116,10 +109,8 @@ internal sealed class SeedRequestStore(MongoLogContext context) : ISeedRequestSt
 
         var filter = BuildFilter(status, search, platformId);
 
-        // Counted before the page is read, with the same filter and no skip/take.
-        // CountDocuments rather than EstimatedDocumentCount: the latter ignores the
-        // filter entirely and would report the whole collection for every filtered
-        // view, which is exactly the number the pager must not show.
+        // Counted with the same filter and no skip/take. CountDocuments rather than EstimatedDocumentCount:
+        // the latter ignores the filter and would report the whole collection for every filtered view.
         var total = await context.SeedRequests.CountDocumentsAsync(filter, cancellationToken: ct);
 
         var requests = await context.SeedRequests
@@ -184,11 +175,10 @@ internal sealed class SeedRequestStore(MongoLogContext context) : ISeedRequestSt
             return 0;
         }
 
-        // Every Resolving request is a claim. The ingestor lane that owns ManualSeed is
-        // single-instance, so at its boot none of them can belong to a live run: each was
-        // stranded by a predecessor killed between its claim and its terminal write, and
-        // until given back it is invisible to GetPendingAsync and keeps answering the
-        // create endpoint's idempotency check — that Riot ID could never be seeded again.
+        // Every Resolving request is a claim. The ingestor lane that owns ManualSeed is single-instance, so at
+        // its boot none can belong to a live run: each was stranded by a predecessor killed between claim and
+        // terminal write, and until given back it is invisible to GetPendingAsync while still answering the
+        // create endpoint's idempotency check, so that Riot ID could never be seeded again.
         var result = await context.SeedRequests.UpdateManyAsync(
             Builders<SeedRequestDocument>.Filter.In(
                 doc => doc.Status, SeedRequestTransitions.SourcesOf(SeedRequestStatus.Pending)),
@@ -302,18 +292,14 @@ internal sealed class SeedRequestStore(MongoLogContext context) : ISeedRequestSt
         return filter;
     }
 
-    /// <summary>
-    /// Case-insensitive contains-match. Regex-escaped so a user typing '.' or
-    /// '*' searches literally (the ILIKE-escaping equivalent).
-    /// </summary>
+    /// <summary>Case-insensitive contains-match, regex-escaped so '.' or '*' are searched literally.</summary>
     private static BsonRegularExpression Contains(string fragment)
         => new(Regex.Escape(fragment), "i");
 
     /// <summary>
-    /// One guarded write: applies <paramref name="update"/> only while the request is in a
-    /// status <see cref="SeedRequestTransitions"/> allows to move to <paramref name="to"/>, so
-    /// the check and the write are one atomic operation (#2474). False when the request is in
-    /// any other status, or gone.
+    /// One guarded write: applies <paramref name="update"/> only while the request is in a status
+    /// <see cref="SeedRequestTransitions"/> allows to move to <paramref name="to"/>, so the check and the
+    /// write are atomic. False when the request is in any other status, or gone.
     /// </summary>
     private async Task<bool> TransitionAsync(
         Guid id,
@@ -368,10 +354,8 @@ internal sealed class SeedRequestStore(MongoLogContext context) : ISeedRequestSt
                     .Ascending(doc => doc.ResolvedPuuid)
                     .Ascending(doc => doc.PlatformId),
                 new CreateIndexOptions { Name = "ix_resolved_puuid", Sparse = true }),
-            // The admin list's region filter (#1166). Platform first, then the list's
-            // own sort key, so a region-scoped page is served from the index instead of
-            // scanning a collection the weekly OTP seeder now grows by tens of
-            // thousands of documents a run.
+            // The admin list's region filter: platform first, then the list's own sort key, so a region-scoped
+            // page is served from the index.
             new(Builders<SeedRequestDocument>.IndexKeys
                     .Ascending(doc => doc.PlatformId)
                     .Descending(doc => doc.RequestedAtUtc),

@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes.Components.Retention;
 
 /// <summary>
-/// The end of a <c>MatchDataRetentionProcess</c> run that deleted a mass of participants
-/// (#2444). A platform's patch dropping out of the window clears the visibility map across
+/// The end of a <c>MatchDataRetentionProcess</c> run that deleted a mass of participants.
+/// A platform's patch dropping out of the window clears the visibility map across
 /// <c>match_participants</c>, and <c>ChampionGameCountRefreshProcess</c>, next in the lane,
 /// reads that table through an index-only scan: until a vacuum has passed, that scan fetches
 /// the heap for each index entry, competing with the autovacuum the purge just woke up.

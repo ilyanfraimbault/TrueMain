@@ -7,8 +7,8 @@ namespace Ingestor.Riot;
 
 /// <summary>
 /// <see cref="DelegatingHandler"/> that records one Riot API usage metric per HTTP
-/// attempt (#93): endpoint key, status code, latency, rate-limit response headers,
-/// and the calling process's name from <see cref="ICallerContext"/> (#1035).
+/// attempt: endpoint key, status code, latency, rate-limit response headers,
+/// and the calling process's name from <see cref="ICallerContext"/>.
 /// Registered on each typed Riot client <em>inside</em> the resilience handler, so
 /// it sees every physical attempt — including the retried 429s the resilience
 /// pipeline backs off on — which is exactly what the rate-limit and status-code
@@ -74,8 +74,8 @@ internal sealed class RiotApiMetricsHandler(
         }
         catch (Exception ex)
         {
-            // Telemetry must never surface as a failure on the Riot call path — but a recorder
-            // that keeps failing must not go unnoticed either (#2481, F27).
+            // Telemetry must never surface as a failure on the Riot call path, but a recorder that keeps failing must
+            // not go unnoticed either.
             logger.LogWarning(ex, "Could not record a Riot API call metric.");
         }
     }

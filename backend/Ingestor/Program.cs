@@ -29,9 +29,8 @@ builder.Services.AddRiotClient<IRiotMatchClient, RiotMatchClient>();
 builder.Services.AddRiotClient<IRiotPlatformClient, RiotPlatformClient>();
 builder.Services.AddRiotClient<IRiotAccountClient, RiotAccountClient>();
 
-// Single clock source for the whole ingestor: every process and component that
-// needs "now" injects TimeProvider and calls GetUtcNow().UtcDateTime instead of
-// DateTime.UtcNow, so time-dependent business logic can be frozen under test (#270).
+// Single clock source: every component that needs "now" injects TimeProvider instead of reading
+// DateTime.UtcNow, so time-dependent logic can be frozen under test.
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddScoped<ILadderDiscoveryService, LadderDiscoveryService>();
@@ -45,18 +44,16 @@ builder.Services.AddScoped<IMatchSnapshotWriter, MatchSnapshotWriter>();
 builder.Services.AddScoped<ITimelineIngestionService, TimelineIngestionService>();
 builder.Services.AddScoped<IAccountValidationService, AccountValidationService>();
 builder.Services.AddSingleton<MatchFetchWorkerPool>();
-// One brake for every worker, so a backpressure transition is announced once (#1459).
+// One brake for every worker, so a backpressure transition is announced once.
 builder.Services.AddSingleton<IHostResourceProbe, HostResourceProbe>();
 builder.Services.AddSingleton<IngestionBackpressure>();
 
 builder.Services.AddScoped<IMainStatsCalculator, MainStatsCalculator>();
 builder.Services.AddScoped<IChampionCoverageProvider, ChampionCoverageProvider>();
-// Static game data (CommunityDragon item metadata, Data Dragon champion statics and item
-// stats) rides one client behind the standard resilience handler (#251, #1449, #1750):
-// community-run or static-file CDNs, flakier than the Riot API and late on patch day, with
-// no Retry-After semantics. The providers load with CancellationToken.None (the in-flight
-// task is shared), so the pipeline's total timeout — and the client timeout above it — are
-// the only bounds on a load.
+// Static game data (CommunityDragon item metadata, Data Dragon statics and item stats) rides one client
+// behind the standard resilience handler: community-run or static CDNs, flakier than the Riot API and
+// late on patch day, with no Retry-After semantics. The providers load with CancellationToken.None (the
+// in-flight task is shared), so the pipeline's total timeout and the client timeout are the only bounds.
 builder.Services
     .AddHttpClient(StaticGameDataServiceCollectionExtensions.ClientName, ConfigureCommunityDragonClient)
     .AcceptCompressedResponses()
@@ -72,60 +69,47 @@ builder.Services.AddScoped<ChampionDimensionResolver>();
 // singletons; the AsyncLocal inside keeps the value isolated to each pass's flow.
 builder.Services.AddSingleton<IterationContext>();
 builder.Services.AddSingleton<IProcessRunRecorder, ProcessRunRecorder>();
-// Same shape as IterationContext, but carries the running process's name for
-// RiotApiMetricsHandler to attribute Riot API consumption per caller (#1035).
+// Same shape as IterationContext, carrying the running process's name so RiotApiMetricsHandler can
+// attribute Riot API consumption per caller.
 builder.Services.AddSingleton<ICallerContext, CallerContext>();
 builder.Services.AddIngestorProcesses();
 
 builder.Services.AddTrueMainData(builder.Configuration);
-// Startup migrations run as the first hosted service (#258), so they finish before the
-// Worker — registered last, below — touches the schema. Gated on
-// Database:ApplyMigrationsOnStartup, which prod and preprod keep disabled.
+// Startup migrations run as the first hosted service, so they finish before the Worker touches the
+// schema. Gated on Database:ApplyMigrationsOnStartup, which prod and preprod keep disabled.
 builder.Services.AddDatabaseMigrationsOnStartup();
 
 builder.Services.AddSingleton<IDataSessionFactory, DataSessionFactory>();
 
-// Persist Warning+ logs to MongoDB (see Data/Logging/Mongo). This is what makes
-// Ingestor process failures queryable from /ops/logs: a failed run is logged via
-// ILogger.LogError in Worker.RunOnceAsync, which now flows through this provider.
-// Also exposes the lossless IAuditLog used by ManualSeedProcess. ProcessName
-// "Ingestor" tags diagnostic rows apart from the API's.
+// Persist Warning+ logs to MongoDB, so process failures are queryable from /ops/logs. Also exposes the
+// IAuditLog used by ManualSeedProcess. ProcessName tags diagnostic rows apart from the API's.
 builder.Services.AddMongoLogging(builder.Configuration, processName: "Ingestor");
-// Durable crash capture (file first, then Mongo) layered on the Mongo logging it
-// depends on. This is what makes a silent ingestor crash visible: a fault that
-// escapes the worker, or an OOM/SIGKILL the restart policy hides, leaves a record.
+// Durable crash capture (file first, then Mongo): a fault that escapes the worker, or an OOM/SIGKILL the
+// restart policy hides, leaves a record.
 builder.Services.AddCrashReporting();
-// Publishes this process's bound options to Mongo once at boot (#1034), so the admin
-// configuration page can show what the Ingestor is actually running with — the Api
-// cannot introspect this container's options classes, so this is the only side that
-// can report them. Registered ahead of the Worker below: hosted services start in
+// Publishes this process's bound options to Mongo once at boot for the admin configuration page; the Api
+// cannot introspect this container's options. Registered ahead of the Worker: hosted services start in
 // registration order, and the Worker can end the process after its first pass.
 builder.Services.AddEffectiveConfigurationPublisher(IngestorEffectiveConfigurationCatalog.Instance);
-// Appends this boot's version to the boot log the admin deploy markers read (#2297), keyed by
-// the job mode because the fetch and aggregate lanes are two containers of one image.
+// Appends this boot's version to the boot log the admin deploy markers read, keyed by the job mode
+// because the fetch and aggregate lanes are two containers of one image.
 builder.Services.AddProcessBootRecorder(
     services => JobModeParser.Parse(services.GetRequiredService<IOptions<JobOptions>>().Value.Mode).ToString());
-// Metrics pipeline: AddMetrics registers the IMeterFactory that IngestorMetrics builds
-// the "TrueMain.Ingestor" meter from, so the meter's lifetime is the host's instead of a
-// process-wide static. It is idempotent (TryAdd), so calling it explicitly here is safe
-// and keeps the registration visible next to its consumer.
+// AddMetrics registers the IMeterFactory the "TrueMain.Ingestor" meter is built from, so the meter lives
+// as long as the host. Idempotent (TryAdd); explicit here to sit next to its consumer.
 builder.Services.AddMetrics();
 builder.Services.AddSingleton<IngestorMetrics>();
-// Folds that meter into per-minute Mongo rollups the admin reads (#1636). Ahead of the
-// Worker so it stops after it, and the final flush holds the last pass's measurements.
+// Folds that meter into per-minute Mongo rollups the admin reads. Ahead of the Worker so it stops after
+// it, and the final flush holds the last pass's measurements.
 builder.Services.AddHostedService<IngestorMeterExporter>();
 
-// Resolved once at construction from INGESTOR_HEARTBEAT_PATH, rather than read from the
-// environment on every beat: the environment is process-global and a worker is not (#1348).
+// Resolved once from INGESTOR_HEARTBEAT_PATH: the environment is process-global and a worker is not.
 builder.Services.AddSingleton<IHeartbeatFile, EnvironmentHeartbeatFile>();
 
-// A redeploy stops the container, and until #1513 the stop was a 10-second SIGTERM →
-// SIGKILL: Docker's default grace period, which nothing overrode. The work is cooperative
-// — stoppingToken is threaded through every process and every write is transactional — so
-// what it lacked was the time to unwind, record the cancelled run and let the in-flight
-// transaction settle. The compose files now grant a 120 s stop grace period; this budget
-// sits below it so the host finishes on its own terms rather than being killed halfway
-// through the finalisation. Only a ceiling: a cancelled pass normally stops in seconds.
+// The work is cooperative (stoppingToken is threaded everywhere, every write is transactional), so a
+// stop needs time to unwind, record the cancelled run and let the in-flight transaction settle. This
+// budget sits below the compose files' stop grace period so the host finishes on its own terms rather
+// than being killed mid-finalisation. Only a ceiling: a cancelled pass normally stops in seconds.
 builder.Services.Configure<HostOptions>(options =>
     options.ShutdownTimeout = TimeSpan.FromSeconds(100));
 
@@ -160,11 +144,8 @@ static void ConfigureCommunityDragonClient(IServiceProvider serviceProvider, Htt
 {
     var options = serviceProvider.GetRequiredService<IOptions<CommunityDragonOptions>>().Value;
 
-    // HttpClient.Timeout wraps the whole resilience pipeline, and its 100s default would
-    // silently cut a longer pipeline short — surfacing an opaque TaskCanceledException
-    // instead of the handler's timeout. Sizing it just above the configured total keeps
-    // the pipeline the single authority on how long a metadata fetch may take. The
-    // handler never raises the total above this value (it clamps the per-attempt timeout
-    // instead), so this margin always holds.
+    // HttpClient.Timeout wraps the whole resilience pipeline, and its 100s default would cut a longer
+    // pipeline short with an opaque TaskCanceledException. Sizing it just above the configured total keeps
+    // the pipeline the single authority; the handler never raises the total above it.
     client.Timeout = TimeSpan.FromSeconds(options.TotalRequestTimeoutSeconds + 5);
 }

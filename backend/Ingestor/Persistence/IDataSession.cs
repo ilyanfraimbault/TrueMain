@@ -23,7 +23,7 @@ public interface IDataSession : IAsyncDisposable
     /// <summary>
     /// Detaches everything the change tracker holds, so a long batched loop stops
     /// re-running <c>DetectChanges</c> over every entity it has ever touched — a cost
-    /// that grows quadratically with the number of batches (#1229).
+    /// that grows quadratically with the number of batches.
     /// </summary>
     /// <remarks>
     /// Only call it right after a <see cref="SaveChangesAsync"/>, and only when nothing

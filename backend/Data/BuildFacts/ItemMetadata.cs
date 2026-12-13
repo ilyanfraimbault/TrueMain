@@ -54,8 +54,8 @@ public sealed record ItemMetadata(
     /// <summary>
     /// CommunityDragon's semantic categories for the item, verbatim ("Armor",
     /// "SpellBlock", "CriticalStrike", "ArmorPenetration", "OnHit", "SpellDamage",
-    /// "Tenacity", ...). The raw material of <see cref="ItemArchetypes"/> (#1449) and of
-    /// the situational whitelist (#1450), kept as the source publishes them rather than
+    /// "Tenacity", ...). The raw material of <see cref="ItemArchetypes"/> and of
+    /// the situational whitelist, kept as the source publishes them rather than
     /// pre-digested into booleans so a new consumer needs no provider change.
     /// </summary>
     public IReadOnlySet<string> Categories { get; init; } = FrozenSet<string>.Empty;
@@ -72,7 +72,7 @@ public sealed record ItemMetadata(
     /// <summary>
     /// The item's recipe, verbatim from CommunityDragon's <c>from</c>: the components it is
     /// built from, a component listed twice when the recipe takes two of it. Empty for a
-    /// basic item. Read by <see cref="ComponentOrderResolver"/> (#2183) to tell which
+    /// basic item. Read by <see cref="ComponentOrderResolver"/> to tell which
     /// purchases went into an item, and by the API to lay its components out.
     /// </summary>
     public IReadOnlyList<int> Components { get; init; } = [];

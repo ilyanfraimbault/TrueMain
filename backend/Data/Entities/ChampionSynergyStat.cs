@@ -2,7 +2,7 @@ namespace Data.Entities;
 
 /// <summary>
 /// Pre-aggregated same-team co-occurrence record backing the champion synergies
-/// panel (#922). One row per
+/// panel. One row per
 /// (champion, position, partner champion, partner position, patch, elo bracket)
 /// slice: how often a tracked player on <see cref="ChampionId"/> at
 /// <see cref="TeamPosition"/> had <see cref="PartnerChampionId"/> at

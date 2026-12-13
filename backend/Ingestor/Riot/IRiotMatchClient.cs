@@ -4,7 +4,7 @@ using Ingestor.Riot.Dto;
 namespace Ingestor.Riot;
 
 /// <summary>
-/// Everything the match-ids endpoint is asked to narrow by (#1358). A record rather than a
+/// Everything the match-ids endpoint is asked to narrow by. A record rather than a
 /// growing positional parameter list, because every field here exists to stop the ingestor
 /// paying for ids it will not store: a call that returns nothing storable is a bug, not a cost.
 /// </summary>

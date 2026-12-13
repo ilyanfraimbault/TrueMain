@@ -1,6 +1,6 @@
 namespace Data.Entities;
 
-/// <summary>Where a <see cref="PersonaAccountConflict"/> stands. Stored as text (#1251).</summary>
+/// <summary>Where a <see cref="PersonaAccountConflict"/> stands. Stored as text.</summary>
 public enum PersonaConflictStatus
 {
     Open,

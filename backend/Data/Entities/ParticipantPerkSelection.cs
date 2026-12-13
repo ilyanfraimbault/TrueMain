@@ -2,7 +2,7 @@ namespace Data.Entities;
 
 /// <summary>
 /// One rune selection of one participant. Keyed by (MatchId, ParticipantId, PerkSelectionCatalogId)
-/// — no surrogate id (#124).
+/// — no surrogate id.
 /// </summary>
 public class ParticipantPerkSelection
 {

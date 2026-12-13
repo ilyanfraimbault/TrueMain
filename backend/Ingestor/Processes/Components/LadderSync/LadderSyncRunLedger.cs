@@ -7,7 +7,7 @@ namespace Ingestor.Processes.Components.LadderSync;
 
 /// <summary>
 /// What the ladder sync has already spent and refreshed recently, read back from its own run
-/// summaries (#1474). The daily ceiling and the apex cadence both need to know about runs other
+/// summaries. The daily ceiling and the apex cadence both need to know about runs other
 /// than the current one, and the summaries are the only record of them.
 /// </summary>
 internal sealed record LadderSyncRunLedger(int PagedCallsToday, DateTime? LastApexRunUtc)

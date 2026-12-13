@@ -4,15 +4,15 @@ using Data.Logging.Mongo;
 namespace Data.Configuration;
 
 /// <summary>
-/// The sections both hosts bind, declared once (#1034).
+/// The sections both hosts bind, declared once.
 ///
 /// <para>
-/// <c>MainAnalysis</c>, <c>Database</c> and <c>MongoLogging</c> are read by the Api and by the
-/// Ingestor from the same keys, and the two can genuinely hold different values — preprod
-/// shortens <c>MongoLogging:LogsRetention</c> on the Api container only, and the page exists to
-/// make that visible. What must not diverge is the *description* of a section, and above all
-/// <c>MongoLogging</c>'s include-list: two hand-maintained copies of "which properties are safe
-/// to publish" is exactly the shape of mistake that eventually publishes a connection string.
+/// <c>MainAnalysis</c>, <c>Database</c> and <c>MongoLogging</c> are read by the Api and by the Ingestor
+/// from the same keys, and the two can genuinely hold different values (an environment may shorten
+/// <c>MongoLogging:LogsRetention</c> on the Api container only); the page exists to make that visible.
+/// What must not diverge is the *description* of a section, and above all <c>MongoLogging</c>'s
+/// include-list: two hand-maintained copies of "which properties are safe to publish" is exactly the shape
+/// of mistake that eventually publishes a connection string.
 /// </para>
 /// </summary>
 public static class SharedEffectiveConfigurationSections

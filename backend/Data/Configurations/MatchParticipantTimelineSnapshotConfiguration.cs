@@ -11,7 +11,7 @@ public sealed class MatchParticipantTimelineSnapshotConfiguration : IEntityTypeC
         entity.ToTable("match_participant_timeline_snapshots");
 
         // One snapshot per participant per interval: the natural key is the primary
-        // key — the lookup key and the dedup guard for timeline re-ingestion (#1697).
+        // key — the lookup key and the dedup guard for timeline re-ingestion.
         entity.HasKey(e => new { e.MatchId, e.ParticipantId, e.IntervalMinute });
 
         entity.Property(e => e.MatchId)

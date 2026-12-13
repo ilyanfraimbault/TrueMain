@@ -4,7 +4,7 @@ using Data.ItemContext;
 namespace Ingestor.Processes.Components.ItemContextAggregation;
 
 /// <summary>
-/// Places each build decision of one participant on the in-game axes (#1750): what its five
+/// Places each build decision of one participant on the in-game axes: what its five
 /// enemies — and its lane opponent — had completed when the decision opened.
 /// </summary>
 /// <remarks>

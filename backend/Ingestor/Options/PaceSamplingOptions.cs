@@ -4,7 +4,7 @@ using Data.Configuration;
 namespace Ingestor.Options;
 
 /// <summary>
-/// The low-tier pace sampler (#1912): how many Riot calls it may spend reading games of the
+/// The low-tier pace sampler: how many Riot calls it may spend reading games of the
 /// tiers TrueMain does not otherwise ingest, folded into the pace benchmark and never stored.
 /// </summary>
 public class PaceSamplingOptions : IIngestorOptions
@@ -13,7 +13,7 @@ public class PaceSamplingOptions : IIngestorOptions
 
     static string IIngestorOptions.Section => SectionName;
 
-    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    /// <summary>Its entry on the admin configuration page.</summary>
     public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
     {
         SectionName = SectionName,

@@ -1,6 +1,6 @@
 namespace Data.Ops.Mongo;
 
-/// <summary>A boot as a process reports it (#2297), before the store classifies it.</summary>
+/// <summary>A boot as a process reports it, before the store classifies it.</summary>
 public sealed record ProcessBoot(
     string ProcessName,
     string? Role,
@@ -8,7 +8,7 @@ public sealed record ProcessBoot(
     string? Version,
     DateTime StartedAtUtc);
 
-/// <summary>A boot that changed its process's version: a deploy (#2297).</summary>
+/// <summary>A boot that changed its process's version: a deploy.</summary>
 public sealed record ProcessDeployment(
     string ProcessName,
     string? Role,
@@ -24,7 +24,7 @@ public sealed record ProcessDeploymentWindow(
     IReadOnlyList<ProcessDeployment> InWindow);
 
 /// <summary>
-/// The boot log behind the admin charts' deploy markers (#2297): every Api and Ingestor appends
+/// The boot log behind the admin charts' deploy markers: every Api and Ingestor appends
 /// its boot, the Api reads the version changes back.
 /// </summary>
 public interface IProcessBootStore

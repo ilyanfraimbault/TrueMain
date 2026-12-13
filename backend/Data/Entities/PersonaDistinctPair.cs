@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// Two live personas with the same name that an operator marked as different people (#2271). The
+/// Two live personas with the same name that an operator marked as different people. The
 /// admin's homonyms queue groups personas by name and leaves out a group once every pair in it is
 /// marked, so the decision holds until a new persona with that name appears.
 /// </summary>

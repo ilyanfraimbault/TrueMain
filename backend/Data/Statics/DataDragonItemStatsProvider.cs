@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Data.Statics;
 
 /// <summary>
-/// Reads item stats from Data Dragon's <c>item.json</c> (#1750), through the shared per-patch
+/// Reads item stats from Data Dragon's <c>item.json</c>, through the shared per-patch
 /// cache (<see cref="PerPatchStaticCache{T}"/>): an item's armour rarely moves between two patches,
 /// so the newest published version answering a patch-day request beats no in-game axis at all.
 /// </summary>

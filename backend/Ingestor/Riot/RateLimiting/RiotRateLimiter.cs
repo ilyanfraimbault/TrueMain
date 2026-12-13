@@ -10,31 +10,24 @@ using Microsoft.Extensions.Options;
 namespace Ingestor.Riot.RateLimiting;
 
 /// <summary>
-/// Paces outbound Riot API calls against the limits Riot advertises, one budget per
-/// routing value (#1359).
+/// Paces outbound Riot API calls against the limits Riot advertises, one budget per routing value.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Before #1359 the only pacing was reactive: send, take a 429, honour
-/// <c>Retry-After</c>. The standard resilience handler's "rate limiter" is a
-/// concurrency bulkhead, not a request-rate limiter, so nothing bounded the rate.
+/// Pacing is proactive: reacting to 429s alone (honouring <c>Retry-After</c>) bounds nothing, and the
+/// standard resilience handler's "rate limiter" is a concurrency bulkhead, not a request-rate limiter.
 /// </para>
 /// <para>
-/// The decision "may I send now" is serialized per routing value by a lock. That is
-/// deliberate: the application budget is a property of the routing value, so the decision
-/// has to be taken one caller at a time to stay correct. The <em>wait</em> is not serialized
-/// (#1457): a caller that may not send releases the lock, sleeps until its permit frees and
-/// decides again. Holding the routing value while waiting made every caller queue behind
-/// whoever happened to be first — harmless while one process ran at a time, starvation once
-/// a permanent match-fetch worker keeps several acquisitions open on the same route. Regions
-/// never wait on each other, which is the whole point — three regional budgets are three
-/// times the throughput of the one the pipeline used to use.
+/// The decision "may I send now" is serialized per routing value by a lock: the application budget
+/// belongs to the routing value, so the decision must be taken one caller at a time. The wait is
+/// not serialized: a caller that may not send releases the lock, sleeps until its permit frees and
+/// decides again, so callers never queue behind whoever was first. Regions never wait on each other.
 /// </para>
 /// <para>
-/// On the regional routes, the decision is also taken per caller (#1457): the shares
-/// <c>RiotRateLimit:ReservedShares</c> reserves are held back from everyone else while their
-/// owner is active, and a caller can be held to a ceiling of its own
-/// (<see cref="SetCallerCeiling"/>) — the permanent workers' target rate.
+/// On the regional routes the decision is also taken per caller: the shares
+/// <c>RiotRateLimit:ReservedShares</c> reserves are held back from everyone else while their owner
+/// is active, and a caller can be held to a ceiling of its own (<see cref="SetCallerCeiling"/>), the
+/// permanent workers' target rate.
 /// </para>
 /// </remarks>
 public interface IRiotRateLimiter
@@ -55,8 +48,8 @@ public interface IRiotRateLimiter
     IReadOnlyList<RiotRateLimitSnapshot> Snapshot();
 
     /// <summary>
-    /// Holds <paramref name="caller"/> to at most <paramref name="requestsPerMinute"/> requests
-    /// a minute on every routing value it calls, or lifts its ceiling when null (#1457).
+    /// Holds <paramref name="caller"/> to at most <paramref name="requestsPerMinute"/> requests a minute
+    /// on every routing value it calls, or lifts its ceiling when null.
     /// </summary>
     void SetCallerCeiling(string caller, int? requestsPerMinute);
 }
@@ -70,9 +63,8 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
     private const string MethodCountHeader = "X-Method-Rate-Limit-Count";
     private const string LimitTypeHeader = "X-Rate-Limit-Type";
 
-    // The regional routing values, as Core routes them. The reservations are scoped to these:
-    // they are the routes the permanent workers live on (#1457), and the platform routes have
-    // neither the contention nor a caller that asked for a share.
+    // The regional routing values, as Core routes them. Reservations are scoped to these: they are the
+    // routes the permanent workers live on, and the platform routes have no contention.
     private static readonly FrozenSet<string> RegionalRoutingValues = Enum.GetValues<RegionalRoute>()
         .Select(route => route.ToRegionalHost())
         .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
@@ -197,10 +189,9 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
         var limitType = Header(response, LimitTypeHeader);
         var retryAfter = RetryAfter(response);
 
-        // "method" penalises just that endpoint. Everything else — "application",
-        // "service", or a 429 with no type at all — penalises the whole routing value:
-        // a service-level throttle is not ours to attribute, and guessing narrowly
-        // would keep hammering the budget that is actually exhausted.
+        // "method" penalises just that endpoint. Everything else ("application", "service", or a 429 with
+        // no type) penalises the whole routing value: a service-level throttle is not ours to attribute,
+        // and guessing narrowly would keep hammering the budget that is actually exhausted.
         if (string.Equals(limitType, "method", StringComparison.OrdinalIgnoreCase) && method is not null)
         {
             method.ApplyPenalty(retryAfter, now);
@@ -228,8 +219,8 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
             .ToList();
     }
 
-    // Nothing left to release since the decision moved from a semaphore to a lock (#1457);
-    // kept so the limiter's owners still end its budgets with the scope that created it.
+    // Nothing to release (the decision is a lock, not a semaphore); kept so the limiter's owners still
+    // end its budgets with the scope that created it.
     public void Dispose() => _budgets.Clear();
 
     private TimeSpan RetryAfter(HttpResponseMessage response)
@@ -334,11 +325,9 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
                             return hold;
                         });
 
-                // A reservation can lapse long before the window frees a permit: its owner
-                // goes idle once its run ends. Sleeping until the window's own expiry would
-                // keep the share unused for up to a whole window, so a caller held back by
-                // one decides again after at most a linger — that is what hands an unused
-                // share back to whoever can use it.
+                // A reservation can lapse long before the window frees a permit: its owner goes idle once its run
+                // ends. A caller held back by one decides again after at most a linger, which hands an unused share
+                // back to whoever can use it.
                 if (heldBack)
                 {
                     wait = Min(wait, linger > TimeSpan.FromSeconds(1) ? linger : TimeSpan.FromSeconds(1));
@@ -357,11 +346,9 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
                 var remainingBudget = TimeSpan.FromSeconds(options.MaxPermitWaitSeconds) - alreadyWaited;
                 if (wait > remainingBudget)
                 {
-                    // Waiting longer than the configured ceiling means our model of the budget
-                    // and Riot's have diverged badly. Proceeding takes a 429 if we were wrong,
-                    // and the response's count headers resynchronise the window — which
-                    // recovers, where an unbounded wait would stall the pipeline behind one
-                    // call and recover nothing.
+                    // Waiting longer than the configured ceiling means our model of the budget and Riot's have
+                    // diverged. Proceeding takes a 429 if we were wrong, and the response's count headers resynchronise
+                    // the window; an unbounded wait would stall the pipeline and recover nothing.
                     limiter._logger.PermitWaitCeilingExceeded(routingValue, endpoint, options.MaxPermitWaitSeconds);
                     wait = TimeSpan.Zero;
                 }

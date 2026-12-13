@@ -17,20 +17,18 @@ public interface IMatchClaimService
     /// <see cref="ClaimAsync"/> so what it frees is claimable in the same pass.
     /// </summary>
     /// <remarks>
-    /// The lease is the only promise the pipeline makes about a claim, and until #1344
-    /// nothing kept it: a hard stop left the rows Processing, and because the claim query
-    /// only reaches accounts holding an active main or a <c>Queued</c> candidate, an account
-    /// whose candidates were all stuck there became permanently invisible to the one
-    /// mechanism that would have settled them. Idempotent and cheap once drained — a
-    /// steady-state pass matches nothing and writes nothing.
+    /// The lease is the only promise the pipeline makes about a claim. Without this, a hard stop leaves the
+    /// rows Processing, and because the claim query only reaches accounts holding an active main or a
+    /// <c>Queued</c> candidate, an account whose candidates are all stuck there becomes permanently invisible
+    /// to the one mechanism that would settle them. Idempotent and cheap once drained: a steady-state pass
+    /// matches nothing and writes nothing.
     /// </remarks>
     Task<ExpiredClaimRelease> ReleaseExpiredClaimsAsync(TimeSpan lease, CancellationToken ct);
 
     /// <summary>
     /// <see cref="ReleaseExpiredClaimsAsync(TimeSpan, CancellationToken)"/> narrowed to the
     /// claims of <paramref name="platforms"/>: what a permanent match-fetch worker, which owns
-    /// those platforms and no others, may reap without touching another worker's live claims
-    /// (#1457).
+    /// those platforms and no others, may reap without touching another worker's live claims.
     /// </summary>
     Task<ExpiredClaimRelease> ReleaseExpiredClaimsAsync(
         TimeSpan lease,
@@ -39,7 +37,7 @@ public interface IMatchClaimService
 
     /// <summary>
     /// Releases every claim there is, regardless of how much of its lease was left.
-    /// Called once at startup, before the first pass (#1513).
+    /// Called once at startup, before the first pass.
     /// </summary>
     /// <remarks>
     /// A restart is the one moment when "held" and "orphaned" mean the same thing: the
@@ -54,7 +52,7 @@ public interface IMatchClaimService
 
     /// <summary>
     /// Releases every claim on <paramref name="platforms"/>, whatever is left of its lease.
-    /// What a permanent match-fetch worker calls on its way out of a cancelled batch (#1457):
+    /// What a permanent match-fetch worker calls on its way out of a cancelled batch:
     /// between batches it holds nothing, and it is the only claimant of its platforms, so
     /// every claim on them is the batch it just abandoned.
     /// </summary>

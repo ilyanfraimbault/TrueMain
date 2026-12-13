@@ -12,9 +12,9 @@ public sealed class MatchParticipantRepository(TrueMainDbContext db) : IMatchPar
         string TeamPosition);
 
     /// <summary>
-    /// <see cref="HarvestedCandidateRow"/> plus the per-class size the harvest query
-    /// carries on every row (#495). Kept private: the class total is a scan detail that
-    /// is folded into <see cref="HarvestPlatformEligibility"/> before leaving the repository.
+    /// <see cref="HarvestedCandidateRow"/> plus the per-class size the harvest query carries on every row.
+    /// Private: the class total is folded into <see cref="HarvestPlatformEligibility"/> before leaving the
+    /// repository.
     /// </summary>
     private sealed record HarvestCandidateScanRow(
         string PlatformId,
@@ -141,52 +141,35 @@ public sealed class MatchParticipantRepository(TrueMainDbContext db) : IMatchPar
         var harvestSource = (int)MainCandidateSource.Harvest;
         var queuedStatus = (int)MainCandidateStatus.Queued;
 
-        // Aggregate one platform at a time instead of PlatformId = ANY(...) (#632). The
-        // cross-platform statement hash-aggregated the orphan rows of the whole live
-        // match_participants table in a single command; with parallel query disabled
-        // (max_parallel_workers_per_gather=0, #589) that ran single-threaded and outgrew
-        // Command Timeout=300 as orphan volume climbed. Chunking per platform keeps each
-        // command's scope — and therefore its runtime — bounded, mirroring the per-champion
-        // chunking of #601. The durable complement is a partial index on the orphan scan
-        // (#498), built CONCURRENTLY out-of-band.
+        // Aggregate one platform at a time instead of PlatformId = ANY(...): a cross-platform statement
+        // hash-aggregates the orphan rows of the whole table in one command, single-threaded with parallel query
+        // off, and outgrows the command timeout as orphan volume climbs. Per platform keeps each command bounded.
+        // The durable complement is a partial index on the orphan scan, built CONCURRENTLY out-of-band.
         //
-        // Each per-platform query returns that platform's own top safeMaxRows PER CLASS
-        // (new / known, #495); the union is re-ordered and budgeted by the caller. Any row
-        // in a global top-N of one class is necessarily within its own platform's top-N of
-        // that class (at most N-1 rows outrank it globally, hence at most N-1 within its
-        // platform), so the per-platform slices stay a superset of the caller's selection.
+        // Each per-platform query returns that platform's top safeMaxRows per class (new / known); the caller
+        // re-orders and budgets the union. A row in a global top-N of one class is necessarily within its own
+        // platform's top-N of that class, so the per-platform slices are a superset of the caller's selection.
         var merged = new List<HarvestedCandidateRow>(safeMaxRows * normalizedPlatforms.Length * 2);
         var eligibility = new List<HarvestPlatformEligibility>(normalizedPlatforms.Length);
         foreach (var platform in normalizedPlatforms)
         {
-            // `observed`: index-friendly GROUP BY over orphan participant rows (RiotAccountId
-            // IS NULL = untracked players). The GameStartTimeUtc >= sinceUtc predicate bounds
-            // the scan explicitly (a caller-supplied lookback) instead of relying on
-            // MatchDataRetention having physically deleted older rows. The (Puuid, MatchId)
-            // index supports the join. SUM over the bool Win column needs an explicit CASE for
-            // Postgres. PlatformId is constant here but kept in the projection/GROUP BY so the
-            // row shape is unchanged.
+            // `observed`: GROUP BY over orphan participant rows (RiotAccountId IS NULL = untracked players). The
+            // GameStartTimeUtc >= sinceUtc predicate bounds the scan explicitly instead of relying on retention. The
+            // (Puuid, MatchId) index supports the join. SUM over the bool Win column needs an explicit CASE for
+            // Postgres. PlatformId is constant here but kept in the projection/GROUP BY so the row shape is unchanged.
             //
-            // `classified`: anti-starvation split (#495). Ordering the whole pool by observed
-            // games and cutting at the cap hands every slot to the most-observed players, who
-            // are already candidates — a pair that just crossed MinObservedGames would never
-            // reach the window once the pool outgrows the cap. Tagging each pair with whether
-            // it already has a candidate lets the caller budget discovery separately from
-            // refresh. The join is on the unique (PlatformId, Puuid, ChampionId) index, with
-            // the platform pinned to the literal (equal to o.platform_id here) so the planner
-            // gets a sargable leading-column predicate. Pairs whose candidate exists but is
-            // NOT refreshable are dropped from both classes: a ladder/manual-seed candidate is
-            // left untouched by the harvest on purpose (observed stats stay 0 outside Harvest),
-            // and a Queued one is already past scoring
-            // (#1361) — refreshing its observed stats rewrites a row whose score nothing will
-            // read again before the claim reaches it, which is what made this the pipeline's
-            // single largest write source. Returning any of them would only burn budget on a
-            // no-op.
+            // `classified`: anti-starvation split. Cutting the whole pool by observed games hands every slot to the
+            // most-observed players, who are already candidates; tagging each pair with whether it has a candidate
+            // lets the caller budget discovery separately from refresh. The join is on the unique (PlatformId,
+            // Puuid, ChampionId) index, with the platform pinned to the literal so the planner gets a sargable
+            // leading-column predicate. Pairs whose candidate exists but is not refreshable are dropped from both
+            // classes: a ladder/manual-seed candidate is left alone on purpose (observed stats stay 0 outside
+            // Harvest), and a Queued one is past scoring, so refreshing it would rewrite a row whose score nothing
+            // reads before the claim reaches it.
             //
-            // `ranked`: rank within each class and carry the class's exact size. The window
-            // COUNT is computed before the LIMIT, so the caller can report what it dropped
-            // instead of truncating silently. The puuid/champion tiebreak keeps the cut
-            // deterministic when observed games and last-seen collide.
+            // `ranked`: rank within each class and carry the class's exact size. The window COUNT is computed before
+            // the LIMIT, so the caller can report what it dropped. The puuid/champion tiebreak keeps the cut
+            // deterministic.
             var scanRows = await db.Database
                 .SqlQuery<HarvestCandidateScanRow>(
                     $"""
@@ -292,13 +275,10 @@ public sealed class MatchParticipantRepository(TrueMainDbContext db) : IMatchPar
             return existingMap;
         }
 
-        // Insert the missing rows with a raw ON CONFLICT DO NOTHING so the unique
-        // index collisions that occur under concurrent ingestion are absorbed by
-        // Postgres instead of surfacing as a DbUpdateException. This avoids the
-        // previous catch + ChangeTracker.Clear() recovery, which silently discarded
-        // any pending changes the caller had staged on this context (a lost-update
-        // anti-pattern). The insert never touches the change tracker; IDs are
-        // reloaded by key below for both pre-existing and freshly inserted rows.
+        // Insert the missing rows with a raw ON CONFLICT DO NOTHING so unique-index collisions under concurrent
+        // ingestion are absorbed by Postgres instead of surfacing as a DbUpdateException, whose recovery
+        // (ChangeTracker.Clear()) would discard changes the caller staged on this context. The insert never
+        // touches the change tracker; IDs are reloaded by key below.
         var styleIds = new int[missingKeys.Length];
         var selectionIndexes = new int[missingKeys.Length];
         var perkIds = new int[missingKeys.Length];

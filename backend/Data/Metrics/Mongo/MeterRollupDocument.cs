@@ -5,7 +5,7 @@ namespace Data.Metrics.Mongo;
 
 /// <summary>
 /// One minute of one instrument's measurements for one tag set, persisted in the
-/// <c>meter_rollups</c> collection (#1636). Written by the Ingestor's meter exporter, which
+/// <c>meter_rollups</c> collection. Written by the Ingestor's meter exporter, which
 /// listens to its own <c>TrueMain.Ingestor</c> meter, and read back by the admin Riot API tab.
 /// </summary>
 /// <remarks>

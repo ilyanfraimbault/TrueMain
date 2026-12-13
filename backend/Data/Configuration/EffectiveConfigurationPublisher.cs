@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Data.Configuration;
 
 /// <summary>
-/// Publishes this process's effective configuration once, at boot (#1034), so the admin portal
+/// Publishes this process's effective configuration once, at boot, so the admin portal
 /// can show what a host it cannot introspect is actually running with.
 ///
 /// <para>

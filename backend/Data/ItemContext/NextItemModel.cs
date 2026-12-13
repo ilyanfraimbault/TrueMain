@@ -29,7 +29,7 @@ public sealed record NextItemBranch(
     IReadOnlyList<NextItemCandidate> Candidates);
 
 /// <summary>
-/// The next-item model of one champion at one position on one patch (#1749), assembled
+/// The next-item model of one champion at one position on one patch, assembled
 /// from its <see cref="ChampionNextItemTerm"/> rows. Immutable once built, so a read can
 /// cache it and answer every purchase of every game against it without touching the
 /// database again.
@@ -143,7 +143,7 @@ public sealed class NextItemModel
     }
 
     /// <summary>
-    /// The completed items the mains would not have taken where the game took them (#2371):
+    /// The completed items the mains would not have taken where the game took them:
     /// those that are no candidate of the branch the build stood on, walked exactly as
     /// <see cref="ResolveBuildPath"/> walks it. An item the cohort never completes as a build
     /// step at all is off-advice too; telling a component or a boot from a legendary is the
@@ -182,7 +182,7 @@ public sealed class NextItemModel
     public bool IsBuildItem(int itemId) => _buildItems.Contains(itemId);
 
     /// <summary>
-    /// The step of the build order the mains most often complete their boots at (#2101) —
+    /// The step of the build order the mains most often complete their boots at —
     /// 1 before the first legendary, 2 right after it — or null when fewer than
     /// <paramref name="minGames"/> games say when.
     /// </summary>

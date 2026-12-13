@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Data.Configurations;
 
-/// <summary>The component order of #2183: one additive counter per (scope, item, recipe slot, rank).</summary>
+/// <summary>The component order: one additive counter per (scope, item, recipe slot, rank).</summary>
 public sealed class ChampionItemComponentOrderConfiguration : IEntityTypeConfiguration<ChampionItemComponentOrder>
 {
     public void Configure(EntityTypeBuilder<ChampionItemComponentOrder> entity)

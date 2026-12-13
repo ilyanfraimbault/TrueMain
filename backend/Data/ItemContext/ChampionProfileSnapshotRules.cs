@@ -4,7 +4,7 @@ namespace Data.ItemContext;
 /// The one definition of how a <see cref="ChampionProfileSnapshot"/> is resolved — how far
 /// back it reaches and how many games a profile needs — shared by every reader that
 /// classifies a champion: the item-context fold, the next-item read and the damage-profile
-/// endpoint (#1905). A bar the player sees and the axis that drives the build advice are
+/// endpoint. A bar the player sees and the axis that drives the build advice are
 /// read through the same rule, so they cannot disagree.
 /// </summary>
 /// <remarks>
@@ -22,11 +22,9 @@ public static class ChampionProfileSnapshotRules
     public const int LookbackPatches = 2;
 
     /// <summary>
-    /// Games a profile row must hold to be trusted. Measured: on production, patch 16.16
-    /// held 858 <c>(champion, position)</c> lines, of which 544 clear 100 games and 459
-    /// clear 200; on preprod, whose corpus is ~140x smaller, 34 of 1 002 clear 100 and 7
-    /// clear 200. 100 is where both hold — the floor's real job is excluding the
-    /// three-game line, not sharpening a mean.
+    /// Games a profile row must hold to be trusted. Chosen so that most lines of a full corpus clear it while a
+    /// small corpus still keeps some: the floor's real job is excluding the three-game line, not sharpening a
+    /// mean.
     /// </summary>
     public const int MinGames = 100;
 

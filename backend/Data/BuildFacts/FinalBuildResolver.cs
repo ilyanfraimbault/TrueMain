@@ -20,7 +20,7 @@ public static class FinalBuildResolver
     /// <summary>
     /// <see cref="Resolve"/>, each item with the timestamp the timeline completed it at — null
     /// when the timeline never shows it (an item read off the final inventory alone). The
-    /// in-game item context (#1750) reads the moment each decision of the build opened from it.
+    /// in-game item context reads the moment each decision of the build opened from it.
     /// </summary>
     public static IReadOnlyList<(int ItemId, int? CompletedAtMs)> ResolveTimed(
         IReadOnlyList<ItemEvent> itemEvents,
@@ -158,7 +158,7 @@ public static class FinalBuildResolver
     /// true of potions, wards, trinkets, Doran's and support-quest items. Anything
     /// reading purchases to talk about a *build* has to apply this whole predicate,
     /// so it is public and lives here: a fold that restated a looser version of it
-    /// surfaced consumables as build items (#1021).
+    /// surfaced consumables as build items.
     /// </summary>
     public static bool IsEligibleFinalBuildItem(ItemMetadata metadata)
         => metadata is { IsFinalItem: true, IsConsumable: false }

@@ -5,7 +5,7 @@ using Ingestor.Options;
 namespace Ingestor.Processes.Components.ItemContextAggregation;
 
 /// <summary>
-/// Turns the item-context counters into the next-item model's terms (#1749): for every
+/// Turns the item-context counters into the next-item model's terms: for every
 /// candidate of every branch, its base log-share and the log-ratio by which each draft
 /// situation shifts it.
 /// </summary>

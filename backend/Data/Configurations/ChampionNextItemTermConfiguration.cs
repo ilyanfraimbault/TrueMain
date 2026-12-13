@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Data.Configurations;
 
 /// <summary>
-/// The next-item model's terms (#1749), derived from the item-context counters like the
+/// The next-item model's terms, derived from the item-context counters like the
 /// verdicts and stored the same way: enum columns as text, one range per served scope.
 /// </summary>
 public sealed class ChampionNextItemTermConfiguration : IEntityTypeConfiguration<ChampionNextItemTerm>

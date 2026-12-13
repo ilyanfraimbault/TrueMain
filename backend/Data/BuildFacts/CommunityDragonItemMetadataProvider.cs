@@ -17,7 +17,7 @@ namespace Data.BuildFacts;
 /// CommunityDragon mirrors a patch hours-to-days after Riot ships it, so on every patch day the
 /// first games on the new patch reach aggregation while <c>/&lt;patch&gt;/</c> still 404s; its
 /// <c>latest</c> branch answers them — item ids are stable across patches, and treating the 404
-/// as fatal aborted the pattern fold over a handful of new-patch rows (#1107).
+/// as fatal aborted the pattern fold over a handful of new-patch rows.
 /// </remarks>
 public sealed class CommunityDragonItemMetadataProvider : IItemMetadataProvider
 {

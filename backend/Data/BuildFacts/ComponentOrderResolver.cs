@@ -12,7 +12,7 @@ public readonly record struct ComponentRank(int ComponentId, int Occurrence, int
 public sealed record ComponentOrder(int ItemId, IReadOnlyList<ComponentRank> Ranks);
 
 /// <summary>
-/// The order a game bought an item's components in (#2183): for each item it completed, which
+/// The order a game bought an item's components in: for each item it completed, which
 /// of the recipe's components it started with, which came second, and so on — the order a
 /// player walks to the shop with, which the recipe alone does not say.
 /// </summary>

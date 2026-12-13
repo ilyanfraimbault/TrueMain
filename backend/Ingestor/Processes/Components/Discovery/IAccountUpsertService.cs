@@ -19,7 +19,7 @@ public interface IAccountUpsertService
     /// <param name="ct">Cancellation token.</param>
     /// <param name="profileResolved">
     /// False when <paramref name="summoner"/> is not a summoner-v4 response but a PUUID lifted
-    /// from the ladder entry, the call having been skipped as redundant (#1358). The cosmetics
+    /// from the ladder entry, the call having been skipped as redundant. The cosmetics
     /// and <see cref="RiotAccount.LastProfileSyncAtUtc"/> are then left untouched instead of
     /// being overwritten with blanks and a stamp no call backs.
     /// </param>

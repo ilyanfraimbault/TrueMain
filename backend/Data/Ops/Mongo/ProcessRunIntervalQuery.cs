@@ -6,7 +6,7 @@ namespace Data.Ops.Mongo;
 
 /// <summary>
 /// The wall-clock interval of every recorded process run overlapping a window, for the
-/// lane duty-cycle view of the admin Riot API panel (#1458). Returns raw intervals only:
+/// lane duty-cycle view of the admin Riot API panel. Returns raw intervals only:
 /// clipping them to the window and taking their union is arithmetic, done by the Api.
 /// </summary>
 public interface IProcessRunIntervalQuery

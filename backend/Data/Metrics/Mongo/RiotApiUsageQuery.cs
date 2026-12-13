@@ -5,24 +5,17 @@ using MongoDB.Driver;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Purpose-built read query over the <c>riot_api_call_rollups</c> collection
-/// backing the admin <c>/ops/riot-usage</c> panel (#93). Keeps Mongo concerns in
-/// the Data layer: the Api stays persistence-ignorant and consumes the
-/// <see cref="RiotApiUsage"/> read-model. Reuses the shared
-/// <see cref="MongoLogContext"/> Mongo client (the metrics collection lives in the
-/// same database as the diagnostic logs). Each document already aggregates a
-/// minute of calls, so the group stages sum <c>count</c>/<c>sumLatencyMs</c>
-/// instead of counting raw documents.
+/// Read query over <c>riot_api_call_rollups</c> backing the admin <c>/ops/riot-usage</c> panel, on the
+/// shared <see cref="MongoLogContext"/> client. Each document already aggregates a minute of calls, so
+/// the group stages sum <c>count</c>/<c>sumLatencyMs</c> instead of counting documents.
 /// </summary>
 public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQuery
 {
     private static readonly FilterDefinitionBuilder<RiotApiCallRollupDocument> Filter =
         Builders<RiotApiCallRollupDocument>.Filter;
 
-    // Errored-call count contributed by a rollup: 0 when the status is a success
-    // (200 <= statusCode < 400), else the whole rollup's count — transport faults
-    // (0), 429 and 5xx all count. Reused across every group stage so the breakdowns
-    // stay consistent.
+    // Errored-call count of a rollup: 0 for a success (200 <= statusCode < 400), else the rollup's count
+    // (transport faults (0), 429 and 5xx all count). Shared by every group stage so breakdowns agree.
     private static readonly BsonDocument ErrorCount = new("$cond", new BsonArray
     {
         new BsonDocument("$and", new BsonArray
@@ -34,9 +27,8 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
         "$count"
     });
 
-    // Retry count contributed by a rollup: the whole rollup's count when the
-    // status is 429 (Riot's rate-limit rejection — a retried call that spent
-    // budget for no data), else 0. #1035.
+    // Retry count of a rollup: its count when the status is 429 (a call that spent budget for no data),
+    // else 0.
     private static readonly BsonDocument RetryCount = new("$cond", new BsonArray
     {
         new BsonDocument("$eq", new BsonArray { "$statusCode", 429 }),
@@ -51,8 +43,6 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
     {
         var (since, unit, binSize) = ResolveWindow(window);
 
-        // An inactive store (no Mongo configured) yields an empty result rather
-        // than throwing, so /ops/riot-usage degrades gracefully.
         if (!context.IsActive)
         {
             return new RiotApiUsage(since, 0, 0, 0, [], [], [], null, []);
@@ -66,18 +56,15 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
             filter &= Filter.Eq(doc => doc.Endpoint, normalizedEndpoint);
         }
 
-        // The six reads are independent, so run them concurrently — the Mongo
-        // driver is thread-safe and pools connections, so this cuts the panel's
-        // latency to the slowest single aggregation instead of their sum.
+        // The six reads are independent: run them concurrently (the driver is thread-safe and pools
+        // connections), so the panel waits for the slowest aggregation, not their sum.
         var endpointsTask = AggregateEndpointsAsync(filter, ct);
         var statusCodesTask = AggregateStatusCodesAsync(filter, ct);
         var timeSeriesTask = AggregateTimeSeriesAsync(filter, unit, binSize, ct);
         var callerBreakdownTask = AggregateByCallerAsync(filter, ct);
         var methodLimitsTask = AggregateLatestMethodLimitsAsync(filter, ct);
-        // The rate-limit snapshot uses the window-only filter, NOT the endpoint
-        // filter: X-App-Rate-Limit[-Count] is app-wide (not per endpoint), so the
-        // freshest snapshot in the window reflects true current app consumption
-        // regardless of which endpoint the user is inspecting.
+        // The rate-limit snapshot uses the window-only filter, not the endpoint filter: X-App-Rate-Limit[-Count]
+        // is app-wide, so the freshest snapshot reflects current app consumption whatever endpoint is inspected.
         var rateLimitTask = LatestRateLimitAsync(windowFilter, ct);
 
         await Task.WhenAll(endpointsTask, statusCodesTask, timeSeriesTask, callerBreakdownTask, methodLimitsTask, rateLimitTask);
@@ -98,10 +85,8 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
                 : e)
             .ToList();
 
-        // Totals are derived from the per-endpoint rollup so the collection is only
-        // grouped once for them (avoids a redundant whole-window aggregation). The
-        // mean uses the unrounded latency sums (Σ sum / Σ calls), not a re-weighting
-        // of the per-endpoint averages, so no floating-point error accumulates.
+        // Totals derive from the per-endpoint rollup so the collection is grouped once. The mean uses the
+        // unrounded latency sums (Σ sum / Σ calls), not a re-weighting of per-endpoint averages.
         var totalCalls = endpoints.Sum(e => e.Calls);
         var totalErrors = endpoints.Sum(e => e.Errors);
         var totalLatency = endpoints.Sum(e => e.SumLatencyMs);
@@ -158,15 +143,12 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
     }
 
     /// <summary>
-    /// Latest <c>X-Method-Rate-Limit[-Count]</c> headers seen per endpoint in the
-    /// window (#1035), merged onto the endpoint rows by <see cref="GetAsync"/>.
-    /// Kept separate from <see cref="AggregateEndpointsAsync"/> rather than folded
-    /// into it via <c>$first</c>: that group's sums must stay order-independent,
-    /// and a rollup whose freshest minute happens to carry no method-limit headers
-    /// would otherwise shadow an earlier real value. Filtering to
-    /// <c>methodRateLimitCount != null</c> first and sorting descending means
-    /// <c>$first</c> per endpoint group is the freshest rollup that actually carried
-    /// the headers.
+    /// Latest <c>X-Method-Rate-Limit[-Count]</c> headers per endpoint in the window, merged onto the
+    /// endpoint rows by <see cref="GetAsync"/>. Separate from <see cref="AggregateEndpointsAsync"/> rather
+    /// than a <c>$first</c> there: that group's sums must stay order-independent, and a freshest minute
+    /// without the headers would shadow an earlier real value. Filtering to
+    /// <c>methodRateLimitCount != null</c> and sorting descending makes <c>$first</c> the freshest rollup
+    /// that carried them.
     /// </summary>
     private async Task<IReadOnlyDictionary<string, (string? Limit, string? Count)>> AggregateLatestMethodLimitsAsync(
         FilterDefinition<RiotApiCallRollupDocument> filter,
@@ -196,11 +178,9 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
     }
 
     /// <summary>
-    /// Calls attributed to each caller process in the window (#1035), for the
-    /// "who is spending the budget" breakdown. <c>callerProcess</c> is null for
-    /// calls made outside a tracked pipeline pass or recorded before caller
-    /// attribution shipped; those collapse into a single <c>"unknown"</c> row
-    /// rather than being dropped.
+    /// Calls attributed to each caller process in the window. <c>callerProcess</c> is null for calls
+    /// outside a tracked pipeline pass or recorded before attribution existed; those collapse into one
+    /// <c>"unknown"</c> row rather than being dropped.
     /// </summary>
     private async Task<IReadOnlyList<RiotApiCallerUsage>> AggregateByCallerAsync(
         FilterDefinition<RiotApiCallRollupDocument> filter,
@@ -256,10 +236,8 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
         int binSize,
         CancellationToken ct)
     {
-        // $dateTrunc (Mongo 5.0+) snaps each minute-rollup down to the display
-        // bucket boundary so calls group into fixed windows for the volume chart.
-        // The display bins (5 min / 1 h / 6 h) are all multiples of the 1-minute
-        // rollup granularity, so re-bucketing stays exact.
+        // $dateTrunc (Mongo 5.0+) snaps each minute-rollup to the display bucket boundary. The display bins
+        // are multiples of the 1-minute rollup granularity, so re-bucketing is exact.
         var bucket = new BsonDocument("$dateTrunc", new BsonDocument
         {
             { "date", "$bucketStartUtc" },
@@ -295,17 +273,13 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
         FilterDefinition<RiotApiCallRollupDocument> filter,
         CancellationToken ct)
     {
-        // The app rate-limit count is on (almost) every Riot response, so the newest
-        // rollup carries the most recent "current" consumption seen in the window.
-        // $ne null (not $exists) so a rollup whose field is present-but-null can never
-        // mask an older rollup with a real value.
+        // The app rate-limit count is on (almost) every Riot response, so the newest rollup carries the
+        // current consumption. $ne null (not $exists) so a present-but-null field never masks an older value.
         var withHeaders = filter & Filter.Ne(doc => doc.AppRateLimitCount, (string?)null);
 
-        // Sort on BucketStartUtc (not LastCalledAtUtc) so the ix_timestamp_desc index
-        // serves both the range filter and the sort — no in-memory sort. The two are
-        // always in the same minute, far below the 5-minute display bin, so the
-        // sub-minute skew is immaterial; ObservedAtUtc below still reports the precise
-        // last-call time.
+        // Sort on BucketStartUtc (not LastCalledAtUtc) so the ix_timestamp_desc index serves both filter and
+        // sort. The two are always in the same minute, so the skew is immaterial; ObservedAtUtc still reports
+        // the precise last-call time.
         var doc = await context.RiotApiCallRollups
             .Find(withHeaders)
             .Sort(Builders<RiotApiCallRollupDocument>.Sort.Descending(d => d.BucketStartUtc))

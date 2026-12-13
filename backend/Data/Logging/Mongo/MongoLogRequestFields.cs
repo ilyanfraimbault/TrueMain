@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Data.Logging.Mongo;
 
 /// <summary>
-/// The request an HTTP-side log record belongs to (#1555): which call failed, with
+/// The request an HTTP-side log record belongs to: which call failed, with
 /// what status, how slowly, and the trace identifier the client was handed. Read
 /// from two places, because the two kinds of rows carry it differently.
 /// </summary>

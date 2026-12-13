@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// One seat of a ranked match that match retention deleted, kept truncated (#2368, #2358):
+/// One seat of a ranked match that match retention deleted, kept truncated:
 /// the build facts the matchup and draft reads fold, and the end-of-game line a profile row
 /// draws — no timeline, no participant JSON. Written by match retention in the same
 /// transaction that deletes the match, and purged on its own two-tier window: every seat

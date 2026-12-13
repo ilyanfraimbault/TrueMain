@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// A Riot account one persona claims while another already holds it (#2253). The persona intake
+/// A Riot account one persona claims while another already holds it. The persona intake
 /// never moves an account on its own: it records the claim here for an operator to settle from the
 /// admin, and a repeat of the same claim only bumps <see cref="LastSeenAtUtc"/> and
 /// <see cref="TimesSeen"/>.

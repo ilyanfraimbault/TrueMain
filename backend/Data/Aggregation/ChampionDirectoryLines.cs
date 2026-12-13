@@ -1,36 +1,29 @@
 namespace Data.Aggregation;
 
 /// <summary>
-/// What a <c>(champion, lane)</c> <b>line</b> is on a patch — the unit the public
-/// directory renders, the unit the admin's patch-coverage page counts, and now the
-/// unit the serving decision itself rests on (#1109).
+/// What a <c>(champion, lane)</c> <b>line</b> is on a patch: the unit the public directory renders, the
+/// admin's patch-coverage page counts, and the serving decision rests on.
 ///
 /// <para>
-/// Three consumers have to agree on it. <c>ChampionSummariesQueryService</c> renders
-/// the lines that clear the floor, <c>PatchCoverageQueryService</c> reports how many
-/// clear it, and <c>ChampionAggregateScopeResolver</c> decides whether a patch has
-/// enough of them to be served at all. If the count that gates serving ever drifts
-/// from the count that renders, the site switches onto a patch its own directory
-/// then declares empty — which is the exact failure #1109 exists to remove, so the
-/// definition lives here rather than three times over.
+/// Three consumers have to agree on it. <c>ChampionSummariesQueryService</c> renders the lines that
+/// clear the floor, <c>PatchCoverageQueryService</c> reports how many clear it, and
+/// <c>ChampionAggregateScopeResolver</c> decides whether a patch has enough of them to be served. If the
+/// count that gates serving drifted from the count that renders, the site would switch onto a patch its
+/// own directory then declares empty.
 /// </para>
 ///
 /// <para>
-/// Neither rule is guessable from the schema. A <c>champion_aggregate_scopes</c> row
-/// is per (account, champion, patch, platform, queue, lane, elo), so one line is the
-/// sum of many rows — on production a settled patch folds ~50 000 rows into ~560
-/// lines. And a blank <c>Position</c> is the "no lane" sentinel (the column is
-/// non-nullable), carrying nothing a lane-relative page can rank: the directory drops
-/// it, so it is not coverage either.
+/// Neither rule is guessable from the schema. A <c>champion_aggregate_scopes</c> row is per (account,
+/// champion, patch, platform, queue, lane, elo), so one line is the sum of many rows. And a blank
+/// <c>Position</c> is the "no lane" sentinel (the column is non-nullable): the directory drops it, so it
+/// is not coverage either.
 /// </para>
 /// </summary>
 public static class ChampionDirectoryLines
 {
     /// <summary>
-    /// Whether a scope row carries a lane at all. Trimmed rather than compared
-    /// against <c>""</c>: the no-lane sentinel is a non-nullable column that has been
-    /// written both empty and blank over the life of the table, and a whitespace row
-    /// counted as a lane is a line the directory will never show.
+    /// Whether a scope row carries a lane at all. Trimmed rather than compared against <c>""</c>: the
+    /// no-lane sentinel has been written both empty and blank.
     /// </summary>
     public static bool CarriesLane(string position) => position.Trim().Length > 0;
 
@@ -52,11 +45,9 @@ public static class ChampionDirectoryLines
     /// ties break on the lane name so the answer is deterministic.
     /// </para>
     /// <para>
-    /// Everything else is the off-role tail (#1442): short of games because nobody plays the
-    /// champion there, not because the patch is short of matches. Listing it turns the one
-    /// list that gives a thin patch a cause into a wall of one-game picks — on the two patches
-    /// production had actually filled, all 146 and 194 below-floor lines were off-role. It is
-    /// left out of this list, never out of the count of lines below the floor.
+    /// Everything else is the off-role tail: short of games because nobody plays the champion there, not
+    /// because the patch is short of matches. Listing it would bury the lines that explain a thin patch
+    /// under one-game picks. It is left out of this list, never out of the count of lines below the floor.
     /// </para>
     /// </summary>
     public static IReadOnlyList<ChampionDirectoryLine> BelowFloorOnPrimaryLane(
