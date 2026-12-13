@@ -44,7 +44,7 @@ const myPool = defineModel<boolean>('myPool', { default: true })
 const emit = defineEmits<{ 'preview': [championId: number], 'choose-lane': [lane: string | null] }>()
 
 const { nameOf, champions } = useChampionStatics()
-const { writable, kind, hovered: clientHovered } = useChampSelectActions()
+const { writable, kind, hovered: clientHovered, availability } = useChampSelectActions()
 const { hovers, status, click } = useDraftCardClick(() => props.mode, championId => emit('preview', championId))
 const { entryOf, status: tierListStatus } = useTierList()
 const { profileOf } = useDamageProfiles()
@@ -111,6 +111,17 @@ const others = computed(() => {
   const hover = selected.value !== null && !onPodium.has(selected.value) ? champions.value.get(selected.value) : undefined
   return hover ? [hover, ...named.filter(champion => champion.id !== hover.id)] : named
 })
+
+/**
+ * On our ban, why a searched champion cannot be banned ("Your Mid's pick",
+ * "Banned"), written on its row in place of a control that could only say it
+ * in a tooltip. Being out of turn is the strip's to say, not each row's.
+ */
+function banBlocked(championId: number) {
+  if (props.mode !== 'ban') return null
+  const { allowed, reason } = availability(championId)
+  return !allowed && reason && !reason.startsWith('Not your turn') ? reason : null
+}
 
 /** The card in focus: the hovered one, else the best. */
 const focused = computed(() => hovered.value ?? shown.value[0]?.championId ?? null)
@@ -239,7 +250,8 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
             <span v-if="status(champion.id)" class="shrink-0 text-[10px]" :class="status(champion.id)!.tone === 'muted' ? 'text-dimmed' : 'text-primary'">
               {{ status(champion.id)!.text }}
             </span>
-            <DraftChampionAction v-if="mode === 'ban'" :champion-id="champion.id" />
+            <span v-if="banBlocked(champion.id)" class="shrink-0 text-[10px] text-dimmed">{{ banBlocked(champion.id) }}</span>
+            <DraftChampionAction v-else-if="mode === 'ban'" :champion-id="champion.id" />
             <DraftLockButton v-else-if="selected === champion.id" />
           </component>
         </div>
