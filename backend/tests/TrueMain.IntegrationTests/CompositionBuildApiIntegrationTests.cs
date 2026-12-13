@@ -40,7 +40,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
         await SeedGameAsync("COMPE_LOSS", win: false, enemyMid: OtherOpponent, buildOrder: [3072, 3026]);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build",
@@ -90,7 +90,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
         await SeedPilotAsync("COMPP_MINE", gameName: "Sheiden", tagLine: "1234", isMain: false);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build",
@@ -115,7 +115,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
         await SeedGameAsync("COMPP_ANY", win: true, enemyMid: RoleOpponent, buildOrder: [3031, 3153]);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build",
@@ -144,7 +144,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
         await SeedPilotAsync("COMPG_MAIN", gameName: "Sheiden", tagLine: "1234", isMain: true);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build/games?page=1&pageSize=10",
@@ -183,7 +183,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     public async Task PostCompositionBuildGames_InvalidDraft_Returns400()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Same validation as the recommendation itself — the two share it.
         var response = await client.PostAsJsonAsync(
@@ -197,7 +197,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     public async Task PostCompositionBuild_EmptyPoolAndDraft_ReturnsHonestlyEmptyRecommendation()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build",
@@ -217,7 +217,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     public async Task PostCompositionBuild_ExplicitNullSlotLists_AreTreatedAsEmpty()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // An explicit "allies": null / "enemies": null in the body overrides
         // the DTO's empty-list default at binding time — it must read as an
@@ -235,7 +235,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     public async Task PostCompositionBuild_NullSlotEntry_Returns400()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build",
@@ -250,7 +250,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     public async Task PostCompositionBuild_InvalidPlayerPosition_Returns400(string? position)
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build",
@@ -263,7 +263,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     public async Task PostCompositionBuild_InvalidSlots_Return400()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Non-positive champion id in a slot.
         (await client.PostAsJsonAsync(
@@ -297,12 +297,6 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
             })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
-
     /// <summary>
     /// Seeds a full 10-participant ranked game: the searched champion mid on
     /// team 100 (participant 1) with timeline events, spells, and the
@@ -325,7 +319,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
         await SeedLaneSnapshotsAsync("COMPL_EVEN", selfGold: 5_100, opponentGold: 5_000, selfXp: 8_000, opponentXp: 8_000);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build",
@@ -357,7 +351,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
         await SeedGameAsync("COMPL_NOSNAP", win: true, enemyMid: RoleOpponent, buildOrder: [3031, 3153]);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await (await client.PostAsJsonAsync(
             $"/champions/{Champion}/composition-build",

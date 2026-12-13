@@ -147,10 +147,7 @@ public sealed class ChampionDamageProfilesApiIntegrationTests(PostgresFixture fi
     private async Task<ChampionDamageProfilesResponse> GetAsync()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
         var response = await client.GetAsync("/champions/damage-profiles");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<ChampionDamageProfilesResponse>(ApiJson.Options))!;

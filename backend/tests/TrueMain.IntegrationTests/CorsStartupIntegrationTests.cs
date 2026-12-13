@@ -46,10 +46,7 @@ public sealed class CorsStartupIntegrationTests
     {
         const string allowedOrigin = "https://app.truemain.test";
         await using var factory = new CorsStartupFactory(_fixture, environment: "Testing", origin: allowedOrigin);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // A CORS preflight exercises the policy directly through the CORS
         // middleware, so the assertion stays on the header that matters

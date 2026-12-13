@@ -114,7 +114,7 @@ public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : Pos
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
         var response = await client.GetFromJsonAsync<PaceBenchmarkResponse>("/benchmarks/pace?position=mid", ApiJson.Options);
 
         response!.Position.Should().Be("MIDDLE");
@@ -154,7 +154,7 @@ public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : Pos
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
         var response = await client.GetFromJsonAsync<FormBenchmarkResponse>("/benchmarks/form?position=mid", ApiJson.Options);
 
         response!.Position.Should().Be("MIDDLE");
@@ -179,7 +179,7 @@ public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : Pos
     public async Task PaceBenchmark_RejectsAnUnknownPosition()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/benchmarks/pace?position=MID%20LANE");
 
@@ -300,9 +300,6 @@ public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : Pos
         Count = count,
         AggregatedAtUtc = DateTime.UtcNow,
     };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

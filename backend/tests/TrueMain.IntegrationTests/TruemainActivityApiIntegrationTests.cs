@@ -38,7 +38,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
     public async Task Returns404ForAnUnknownOrMalformedNameTag()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         (await client.GetAsync("/truemains/Unknown-NA1/activity")).StatusCode
             .Should().Be(HttpStatusCode.NotFound);
@@ -73,7 +73,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Grinder-EUW1/activity", ApiJson.Options);
@@ -128,7 +128,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Pruned-EUW1/activity", ApiJson.Options);
@@ -158,7 +158,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Veteran-EUW1/activity", ApiJson.Options);
@@ -185,7 +185,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/ThreeWays-EUW1/activity", ApiJson.Options);
@@ -228,7 +228,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Resting-EUW1/activity", ApiJson.Options);
@@ -266,7 +266,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Absent-EUW1/activity", ApiJson.Options);
@@ -302,7 +302,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/TwoPatch-EUW1/activity", ApiJson.Options);
@@ -334,7 +334,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/FlexPlayer-EUW1/activity", ApiJson.Options);
@@ -358,7 +358,7 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Fresh-EUW1/activity", ApiJson.Options);
@@ -430,12 +430,6 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
         };
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

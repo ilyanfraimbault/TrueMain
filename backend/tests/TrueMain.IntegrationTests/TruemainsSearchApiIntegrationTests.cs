@@ -36,7 +36,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Lowercase substring "phant" matches both Phantasm and PhantomLord but
         // not Garen — case-insensitive, served by the trigram index. Neither is
@@ -78,7 +78,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var bare = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Twin", ApiJson.Options);
         bare!.Results.Should().HaveCount(2);
@@ -115,7 +115,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Searchy", ApiJson.Options);
         response!.Results.Should().ContainSingle();
@@ -150,7 +150,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Hydrate", ApiJson.Options);
         response!.Results.Should().ContainSingle();
@@ -173,7 +173,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
     public async Task Search_ReturnsEmpty200ForTooShortOrMissingQuery(string url)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -188,7 +188,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         // A query far longer than any real Riot id is rejected before it reaches
         // EscapeLike / the ILIKE — a normal empty 200, never a 500.
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var longQuery = new string('a', 100);
         var response = await client.GetAsync($"/truemains/search?q={longQuery}");
@@ -225,7 +225,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=%25Real", ApiJson.Options);
         response!.Results.Should().ContainSingle("the literal '%' must not widen the match to the decoy");
@@ -258,7 +258,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=100_Real", ApiJson.Options);
         response!.Results.Should().ContainSingle("a literal '_' must not act as a single-char wildcard");
@@ -291,7 +291,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Wildcard tag must not widen the filter…
         var wildcard = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Zed%23%25", ApiJson.Options);
@@ -325,7 +325,7 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Explicit small limit caps the slice.
         var three = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Clamp&limit=3", ApiJson.Options);
@@ -398,12 +398,6 @@ public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) 
         };
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

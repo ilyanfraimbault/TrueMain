@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
 
 namespace TrueMain.IntegrationTests;
@@ -12,13 +11,11 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task ExternalRun_ShouldStartHeartbeatAndFinish_AndReadLikeAnyRun()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var start = await client.PostAsJsonAsync("/ops/process-runs", new
         {
@@ -59,8 +56,8 @@ public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixtu
     [Fact]
     public async Task Finish_ShouldKeepTheLastHeartbeatSummary_WhenNoneIsSent()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
         var id = await StartAsync(client, "OtpSeeder");
         (await client.PostAsJsonAsync($"/ops/process-runs/{id}/heartbeat", new { summary = new { seeded = 7 } }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -77,8 +74,8 @@ public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixtu
     [Fact]
     public async Task FinishedRun_ShouldRefuseHeartbeatsAndASecondFinish()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
         var id = await StartAsync(client, "OtpSeeder");
         (await client.PostAsJsonAsync($"/ops/process-runs/{id}/finish", new { status = "Cancelled" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -93,8 +90,8 @@ public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixtu
     [Fact]
     public async Task Start_ShouldRejectProcessesOutsideTheAllowList()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         (await client.PostAsJsonAsync("/ops/process-runs", new { processName = "MatchIngestion" }))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -118,8 +115,8 @@ public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixtu
         };
         await RunsCollection().InsertOneAsync(ingestorRun);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         (await client.PostAsJsonAsync($"/ops/process-runs/{ingestorRun.Id}/heartbeat", new { summary = new { x = 1 } }))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -136,8 +133,8 @@ public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixtu
     [Fact]
     public async Task Writes_ShouldValidateStatusAndSummary()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
         var id = await StartAsync(client, "PersonaScraper");
 
         (await client.PostAsJsonAsync($"/ops/process-runs/{id}/finish", new { status = "Running" }))
@@ -153,11 +150,8 @@ public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixtu
     [Fact]
     public async Task Writes_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         (await client.PostAsJsonAsync("/ops/process-runs", new { processName = "OtpSeeder" }))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -182,25 +176,6 @@ public sealed class ExternalProcessRunsApiIntegrationTests(PostgresFixture fixtu
 
     private IMongoCollection<ProcessRunDocument> RunsCollection()
         => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 
     private sealed class StartedContract
     {

@@ -45,7 +45,7 @@ public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixtu
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var profile = await client.GetFromJsonAsync<ProfileReadModel>("/truemains/Devoted-EUW1/profile", ApiJson.Options);
 
@@ -92,7 +92,7 @@ public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixtu
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var profile = await client.GetFromJsonAsync<ProfileReadModel>("/truemains/Fresh-EUW1/profile", ApiJson.Options);
 
@@ -131,7 +131,7 @@ public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixtu
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var byRank = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         byRank!.Rows.Select(r => r.Identity.GameName)
@@ -173,7 +173,7 @@ public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixtu
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var unfiltered = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         unfiltered!.Rows.Single().Dedication!.ChampionId.Should().Be(157);
@@ -216,7 +216,7 @@ public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixtu
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var byRank = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=MIDDLE", ApiJson.Options);
         var byDedication = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=MIDDLE&sort=dedication", ApiJson.Options);
@@ -276,7 +276,7 @@ public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixtu
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page1 = await client.GetFromJsonAsync<LeaderboardResponse>(
             "/truemains?sort=dedication&pageSize=2&page=1", ApiJson.Options);
@@ -329,7 +329,7 @@ public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixtu
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // A stale bookmark or a typo must render the leaderboard, not a 400.
         var response = await client.GetAsync("/truemains?sort=whatever");
@@ -404,12 +404,6 @@ public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixtu
         };
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

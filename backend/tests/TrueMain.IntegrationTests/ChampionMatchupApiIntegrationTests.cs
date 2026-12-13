@@ -38,7 +38,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedMatchupSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/matchups?position={Position}");
@@ -70,7 +70,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedMatchupSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // 10 of the 12 Yone-vs-Zed games are on 16.4 (full GameVersion
         // "16.4.521.123"); the patch filter must match the major.minor prefix.
@@ -95,7 +95,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedBracketedMatchupSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // ALL sums both cohorts: 12 Gold + 12 Iron Yone-vs-Zed games.
         var all = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
@@ -121,7 +121,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedMatchupSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/matchups?position={Position}");
@@ -142,7 +142,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedMatchupSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Only one Yone-vs-Talon game is seeded — far below the leaderboard
         // floor, so it never appears in the unfiltered list. A deliberate
@@ -172,7 +172,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedGoldGapRowsAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -198,7 +198,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedGoldGapRowsAsync(measured: false);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -219,7 +219,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await StampLaneCountersAsync(OtherOpponent, laneWins: 9, laneLosses: 3, goldDiffSum: 3300, goldDiffGames: 12);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Both halves come off the same aggregate rows. They used to come from two
         // sources — games from a live self-join over the retention window, lane
@@ -243,7 +243,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedMatchupSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -275,7 +275,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedShareFloorRowsAsync(zedGames: 9_980, talonGames: 20);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -303,7 +303,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedShareFloorRowsAsync(zedGames: 9_980, talonGames: 20, zedWins: 5_589, talonWins: 12);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}&opponent={OtherOpponent}", ApiJson.Options);
@@ -332,7 +332,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedThinLaneRowAsync(games: 40, wins: 22, laneWins: 6, laneLosses: 0);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -350,7 +350,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await StampLaneCountersAsync(OtherOpponent, laneWins: 9, laneLosses: 3, goldDiffSum: 3300, goldDiffGames: 12);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // The same aggregate row is right there, and must stay out of a player's row:
         // it is folded over every tracked account, so lending it here would tell this
@@ -371,7 +371,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         var nameTag = await SeedPlayerLaneSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/truemains/{nameTag}/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -391,7 +391,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetChampionMatchupsAsync_ReturnsBadRequestForInvalidPosition()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/matchups?position=NOTALANE");
@@ -404,7 +404,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetChampionMatchupsAsync_ReturnsBadRequestForNonPositiveOpponent(int opponent)
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // A champion id is always positive; 0 / negative must be a 400, not a 200
         // with an empty list ([Range] on the opponent query param).
@@ -419,7 +419,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         var nameTag = await SeedScopedMatchupSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // The account owns 11 of the Yone-vs-Zed games (6 won); a second tracked
         // account's 5 games and the 3 anonymous games must not leak into its slice.
@@ -450,7 +450,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         var nameTag = await SeedPlayerFloorSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Five owned Yone-vs-Zed games and a single Yone-vs-Talon one: the player
         // slice has no games floor, so both opponents are listed...
@@ -476,7 +476,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         var nameTag = await SeedPlayerAllPositionsSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Two Yone-vs-Zed games in MIDDLE, one Yone-vs-Zed in TOP and one Yone-vs-Talon
         // in TOP: across every position Zed is one line of three games.
@@ -501,7 +501,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetPlayerChampionMatchupsAsync_ReturnsBadRequestForMissingPosition()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // ALL is accepted, but an absent position is not silently read as one.
         var response = await client.GetAsync($"/truemains/Nobody-KR1/champions/{Champion}/matchups");
@@ -514,7 +514,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         var nameTag = await SeedOpponentScopeSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // The opponent-lookup branch drops the floor to one but must keep the
         // player narrowing: this account owns 1 Yone-vs-Talon game, a second
@@ -544,7 +544,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         var nameTag = await SeedPlayerFieldSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // The search used to force the total to zero and report a play rate of 0 —
         // "a matchup this player never plays", out of a head-to-head they asked for
@@ -574,7 +574,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedShareFloorRowsAsync(zedGames: 20, talonGames: 20, zedWins: 10, talonWins: 10);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var first = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -595,7 +595,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await SeedBracketedMatchupSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // A typo used to resolve to "no restriction", so this answered with both
         // cohorts' 24 games under a Gold label — a rank-scoped number drawn from a
@@ -615,7 +615,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetPlayerChampionMatchupsAsync_ReturnsNotFoundForUnknownNameTag()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/truemains/Nobody-KR1/champions/{Champion}/matchups?position={Position}");
@@ -626,7 +626,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetPlayerChampionMatchupsAsync_ReturnsBadRequestForInvalidPosition()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Position is validated before the account lookup, so an unknown player
         // with an unrecognised position is still a 400, not a 404.
@@ -641,7 +641,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetPlayerChampionMatchupsAsync_ReturnsBadRequestForNonPositiveOpponent(int opponent)
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // [Range] runs at model binding, before the account lookup — so a
         // non-positive opponent is a 400 even for an unknown player.
@@ -1256,12 +1256,6 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
             TimeProvider.System);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

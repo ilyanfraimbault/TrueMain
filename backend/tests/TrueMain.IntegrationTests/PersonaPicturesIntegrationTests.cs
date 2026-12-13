@@ -36,7 +36,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
         _readers.Answer(YouTubeUrl, YouTubePicture);
         _readers.Answer(TwitchUrl, TwitchPicture);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        await using var factory = new ApiFactory(Postgres, Mongo);
         using var client = factory.CreateClient();
         (await PlayerAsync(client, "caps")).PictureUrl.Should().BeNull();
 
@@ -56,7 +56,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
         await SeedAsync("caps", tracked: false, (PersonaLinkKind.YouTube, YouTubeUrl));
         _readers.Answer(YouTubeUrl, YouTubePicture);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        await using var factory = new ApiFactory(Postgres, Mongo);
 
         using var worker = Worker(factory);
         (await worker.RunPassAsync(CancellationToken.None)).Should().Be(0);
@@ -73,7 +73,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
         }
 
         _readers.Unreadable(YouTubeUrl);
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        await using var factory = new ApiFactory(Postgres, Mongo);
 
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
@@ -93,7 +93,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
             await db.Personas.ExecuteUpdateAsync(set => set.SetProperty(p => p.PictureUrl, YouTubePicture));
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        await using var factory = new ApiFactory(Postgres, Mongo);
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
@@ -110,7 +110,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
         _readers.Answer(TwitchUrl, TwitchPicture);
         _readers.Answer(YouTubeUrl, YouTubePicture);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        await using var factory = new ApiFactory(Postgres, Mongo);
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
@@ -139,7 +139,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
         await SeedAsync("caps", tracked: true, (PersonaLinkKind.YouTube, YouTubeUrl));
         _readers.Answer(YouTubeUrl, YouTubePicture);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        await using var factory = new ApiFactory(Postgres, Mongo);
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
@@ -169,7 +169,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
         _readers.Answer(TwitchUrl, TwitchPicture);
         _readers.Answer(YouTubeUrl, YouTubePicture);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        await using var factory = new ApiFactory(Postgres, Mongo);
         using var worker = Worker(factory);
         await worker.RunPassAsync(CancellationToken.None);
 
@@ -192,7 +192,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
         (await read.Personas.AsNoTracking().SingleAsync(p => p.Id == keptId)).PictureUrl.Should().Be(YouTubePicture);
     }
 
-    private PersonaPictureWorker Worker(ApiWebApplicationFactory factory) => new(
+    private PersonaPictureWorker Worker(ApiFactory factory) => new(
         factory.Services.GetRequiredService<IServiceScopeFactory>(),
         new PersonaPictureResolver(PersonaPictureResolver.Priority.Select(kind => new FakeReader(kind, _readers))),
         MicrosoftOptions.Create(new PersonaPictureOptions()),
@@ -262,13 +262,4 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
 
         public Task<PersonaPictureLookup> ReadAsync(string channelUrl, CancellationToken ct) => Task.FromResult(readers.Read(channelUrl));
     }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
-            ]);
 }

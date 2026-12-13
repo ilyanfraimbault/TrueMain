@@ -17,16 +17,11 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task RequiresTheOpsApiKey()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/crashes");
 
@@ -39,7 +34,7 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/crashes");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -84,7 +79,7 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CrashesTestContract>("/ops/crashes?process=Ingestor", ApiJson.Options);
 
@@ -98,7 +93,7 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // Lowercase on purpose: the casing is resolved against the CrashSource catalog so
         // the filter stays an indexable $eq.
@@ -119,7 +114,7 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // "npgsql" appears in one message and, on a different row, only in the stack
         // trace — both must come back.
@@ -138,7 +133,7 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // The seed spans now-50m .. now-5m. A 25-minute cutoff sits between the -30m row
         // (excluded) and the -20m row (included), with wide margin on both sides so
@@ -157,7 +152,7 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var first = await client.GetFromJsonAsync<CrashesTestContract>("/ops/crashes?page=1&pageSize=2", ApiJson.Options);
         var second = await client.GetFromJsonAsync<CrashesTestContract>("/ops/crashes?page=2&pageSize=2", ApiJson.Options);
@@ -182,7 +177,7 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CrashesTestContract>("/ops/crashes?source=HostRun", ApiJson.Options);
         var entry = payload!.Entries.Should().ContainSingle().Subject;
@@ -211,7 +206,7 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CrashesTestContract>("/ops/crashes?source=UncleanShutdown", ApiJson.Options);
         var entry = payload!.Entries.Should().ContainSingle().Subject;
@@ -228,16 +223,6 @@ public sealed class CrashesApiIntegrationTests(PostgresFixture postgres, MongoFi
     }
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
 
     private async Task SeedAsync()
     {

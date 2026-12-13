@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Logging.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using MongoDB.Driver;
 using TrueMain.ReadModels.Ops;
@@ -17,13 +16,11 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class PersonaConflictBulkResolveApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task Preview_ListsTheConflictsAtTheFloor_WithoutADifferingChannel_KeepingTheOlder()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await SeedConflictsAsync(client);
 
         var at20 = await PreviewAsync(client, 20);
@@ -49,7 +46,7 @@ public sealed class PersonaConflictBulkResolveApiIntegrationTests(PostgresFixtur
     public async Task Resolve_MergesExactlyThePreviewedIds_AndAuditsEachOne()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await SeedConflictsAsync(client);
         // The claimant of the one-channel conflict is the older of its two: the merge keeps it.
         await using (var db = Postgres.CreateDbContext())
@@ -89,7 +86,7 @@ public sealed class PersonaConflictBulkResolveApiIntegrationTests(PostgresFixtur
     public async Task Resolve_SkipsWhatChangedSinceThePreview_WithItsReason()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await SeedConflictsAsync(client);
         var preview = await PreviewAsync(client, 10);
         var two = preview.Conflicts.Single(c => c.Conflict.Claimant.Slug == "claimer-two").Conflict.Id;
@@ -123,7 +120,7 @@ public sealed class PersonaConflictBulkResolveApiIntegrationTests(PostgresFixtur
     public async Task Resolve_RejectsAnEmptyOrOversizedBatch_ALowFloor_AndNeedsTheOpsKey()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         (await client.PostAsJsonAsync("/ops/personas/conflicts/bulk-resolve", new { ids = Array.Empty<Guid>(), minScore = 20 }))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -133,7 +130,7 @@ public sealed class PersonaConflictBulkResolveApiIntegrationTests(PostgresFixtur
         (await client.PostAsJsonAsync("/ops/personas/conflicts/bulk-resolve", new { ids = new[] { Guid.NewGuid() }, minScore = 3 }))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var anonymous = factory.CreateHttpsClient();
         (await anonymous.PostAsJsonAsync("/ops/personas/conflicts/bulk-resolve", new { ids = new[] { Guid.NewGuid() }, minScore = 20 }))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.GetAsync("/ops/personas/conflicts/bulk-resolve/preview?minScore=20"))
@@ -199,21 +196,5 @@ public sealed class PersonaConflictBulkResolveApiIntegrationTests(PostgresFixtur
         return (await response.Content.ReadFromJsonAsync<PersonaConflictBulkResolveResponse>(ApiJson.Options))!;
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
-            ]);
+    private ApiFactory CreateFactory() => new(Postgres, Mongo);
 }

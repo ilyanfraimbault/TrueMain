@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
@@ -21,8 +20,6 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     /// <summary>
     /// The host's clock, frozen at midday of the current UTC day. The runs are seeded and the
     /// buckets asserted relative to it, so a suite that straddles UTC midnight can no longer
@@ -95,7 +92,7 @@ public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, 
         ]);
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/candidates/funnel?granularity=day&windowDays=7");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -136,7 +133,7 @@ public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, 
         ]);
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateFunnelReadModel>(
             "/ops/candidates/funnel?granularity=day&windowDays=7", ApiJson.Options);
@@ -152,7 +149,7 @@ public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, 
     public async Task GetCandidateFunnel_ReturnsNoBucketsWhenNoRunSurvives()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateFunnelReadModel>(
             "/ops/candidates/funnel?granularity=day", ApiJson.Options);
@@ -170,7 +167,7 @@ public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, 
     public async Task GetCandidateFunnel_InvalidGranularity_ShouldReturn400ProblemDetails(string url)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -181,27 +178,14 @@ public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, 
     public async Task GetCandidateFunnel_ShouldRequireOpsApiKey()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/candidates/funnel?granularity=day");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    private ApiWebApplicationFactory CreateFactory()
+    private ApiFactory CreateFactory()
         => new(Postgres, Mongo) { TimeProvider = new FixedTimeProvider(Now) };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
 
     private IMongoCollection<ProcessRunDocument> Runs()
         => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
@@ -220,16 +204,4 @@ public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, 
             Host = "test-host",
             SummaryJson = JsonSerializer.Serialize(summary)
         };
-
-    // Point the host at the test Mongo container (the series is read from the Mongo
-    // process-run store, not from Postgres) and mute the diagnostic sink so incidental
-    // host warnings never write extra documents.
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 }

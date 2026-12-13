@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Logging.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Bson;
 using TrueMain.ReadModels.Ops;
 
@@ -15,13 +14,11 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class AuditEventsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task ARename_ShowsUpWorded_InTheTrailAndInThePlayersHistory()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         var created = await client.PostAsJsonAsync("/ops/personas", new { slug = "caps", displayName = "Caps" });
         created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
         var id = (await created.Content.ReadFromJsonAsync<PersonaEditedResponse>(ApiJson.Options))!.Id;
@@ -60,7 +57,7 @@ public sealed class AuditEventsApiIntegrationTests(PostgresFixture postgres, Mon
         await InsertAsync(AuditActions.ResolvePersonaConflict, AuditActors.Operator, AuditTargets.PersonaAccountConflict, Guid.NewGuid().ToString(), 10);
         await InsertAsync(AuditActions.SeedAccountIngested, AuditActors.Ingestor, AuditTargets.SeedRequest, Guid.NewGuid().ToString(), 1);
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         (await GetAsync(client, "/ops/audit-events?action=MERGE_PERSONAS")).Entries.Should().ContainSingle()
             .Which.Label.Should().Be("Merged known players");
@@ -85,13 +82,13 @@ public sealed class AuditEventsApiIntegrationTests(PostgresFixture postgres, Mon
     {
         await InsertAsync("retired_action", "system", null, null, 1);
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var entry = (await GetAsync(client, "/ops/audit-events")).Entries.Single();
         entry.Label.Should().Be("retired_action");
         entry.Metadata.Should().BeEmpty();
 
-        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var anonymous = factory.CreateHttpsClient();
         (await anonymous.GetAsync("/ops/audit-events")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -115,21 +112,5 @@ public sealed class AuditEventsApiIntegrationTests(PostgresFixture postgres, Mon
         return (await response.Content.ReadFromJsonAsync<AuditEventsReadModel>(ApiJson.Options))!;
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture postgres, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            postgres,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
-            ]);
+    private ApiFactory CreateFactory() => new(Postgres, Mongo);
 }

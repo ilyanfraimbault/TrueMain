@@ -28,7 +28,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Account one (Phantasm-EUW1): 8 games, all on first item 3153 + Lethal
         // Tempo (8008). Account two (Rival-EUW1): 6 games, all on first item
@@ -59,7 +59,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var scoped = await client.GetAsync("/truemains/Phantasm-EUW1/champions/157");
         scoped.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -87,7 +87,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Champion 103 has a single Phantasm game seeded — under the 5-game
         // preference floor. A champion the profile lists as a main must not
@@ -110,7 +110,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Nobody-EUW1/champions/157");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -122,7 +122,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // 9999 has no scope for any account — the player simply has no data.
         var response = await client.GetAsync("/truemains/Phantasm-EUW1/champions/9999");
@@ -155,7 +155,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // No patch requested: the latest patch (16.6) is below the floor, so a
         // player view falls back to the newest patch that clears it (16.5)
@@ -180,7 +180,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
                 games: 4, wins: 1, aggregatedAtUtc: DateTime.UtcNow.AddMinutes(-7)));
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // No position: still the dominant one, MIDDLE's 8 games alone.
         var dominant = await client.GetFromJsonAsync<ChampionResponse>("/truemains/Phantasm-EUW1/champions/157", ApiJson.Options);
@@ -203,7 +203,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // The score has no dominant-position default: ALL is every position, like
         // an absent value — accepted, and echoed back as no position filter.
@@ -273,12 +273,6 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
         };
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

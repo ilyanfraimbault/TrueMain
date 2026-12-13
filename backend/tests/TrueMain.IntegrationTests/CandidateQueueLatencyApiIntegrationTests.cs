@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
 
@@ -17,8 +16,6 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class CandidateQueueLatencyApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetQueueLatency_MeasuresEachLegOverTheRowsThatCarryBothOfItsEnds()
     {
@@ -39,7 +36,7 @@ public sealed class CandidateQueueLatencyApiIntegrationTests(PostgresFixture fix
         }
 
         await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateQueueLatencyReadModel>(
             "/ops/candidates/queue-latency", ApiJson.Options);
@@ -64,7 +61,7 @@ public sealed class CandidateQueueLatencyApiIntegrationTests(PostgresFixture fix
     public async Task GetQueueLatency_ReportsNoSamplesRatherThanZeroLatency_WhenNothingHasMoved()
     {
         await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateQueueLatencyReadModel>(
             "/ops/candidates/queue-latency", ApiJson.Options);
@@ -80,23 +77,10 @@ public sealed class CandidateQueueLatencyApiIntegrationTests(PostgresFixture fix
     public async Task GetQueueLatency_ShouldRequireOpsApiKey()
     {
         await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/candidates/queue-latency");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 
     private static MainCandidate Candidate(

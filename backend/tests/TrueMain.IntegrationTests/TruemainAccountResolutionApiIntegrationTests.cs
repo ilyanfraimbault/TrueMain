@@ -41,7 +41,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture
         await SeedAccountAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var profileResponse = await client.GetAsync($"/truemains/{nameTag}/profile");
         profileResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -84,7 +84,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture
         await SeedAccountAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var comparison = await client.GetFromJsonAsync<ChampionMainsComparisonResponse>(
             $"/champions/{Champion}/mains-comparison?account={Uri.EscapeDataString(riotId)}", ApiJson.Options);
@@ -140,7 +140,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var profile = await client.GetFromJsonAsync<ProfileReadModel>("/truemains/RIVALS-KR1/profile", ApiJson.Options);
 
@@ -158,7 +158,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture
         await SeedAccountAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/phantasmmain-na1/profile");
 
@@ -216,12 +216,6 @@ public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture
 
         await db.SaveChangesAsync();
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

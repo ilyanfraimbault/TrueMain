@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
 
 namespace TrueMain.IntegrationTests;
@@ -12,13 +11,11 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task PostSeed_ShouldRecordPendingRequestAndReturn202()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync(
             "/ops/accounts/seed",
@@ -44,8 +41,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task PostSeed_ShouldBeIdempotent_ForAnUnprocessedDuplicate()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var first = await client.PostAsJsonAsync(
             "/ops/accounts/seed",
@@ -68,8 +65,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task PostSeed_ShouldReturn400_ForUnknownPlatform()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync(
             "/ops/accounts/seed",
@@ -83,8 +80,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task PostSeed_ShouldReturn400_ForMissingGameName()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync(
             "/ops/accounts/seed",
@@ -110,8 +107,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
             ResolvedRiotAccountId = Guid.NewGuid()
         });
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync($"/ops/accounts/seed/{id}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -132,8 +129,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task GetSeedById_ShouldReturn404_WhenUnknown()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync($"/ops/accounts/seed/{Guid.NewGuid()}");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -150,8 +147,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
             Build("Done", SeedRequestStatus.Ingested, now.AddMinutes(-20))
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var all = await client.GetFromJsonAsync<SeedRequestPageContract>("/ops/accounts/seed", ApiJson.Options);
         all.Should().NotBeNull();
@@ -180,8 +177,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
                 .Select(index => Build($"Bulk{index}", SeedRequestStatus.Pending, sameInstant))
                 .ToList());
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var first = await client.GetFromJsonAsync<SeedRequestPageContract>(
             "/ops/accounts/seed?page=1&pageSize=2", ApiJson.Options);
@@ -214,8 +211,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
             Build("Somebody", "KR4", SeedRequestStatus.Pending, now.AddMinutes(-10))
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // The search box's placeholder is "Riot ID", and no document stores the
         // joined "Name#TAG" string — so without the split this returns nothing,
@@ -246,8 +243,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
         await Requests().InsertOneAsync(
             Build("Somebody", SeedRequestStatus.Pending, DateTime.UtcNow));
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // The region filter is an exact match, so silently ignoring a typo would return an
         // empty page — which reads as "no requests in this region", a very different claim.
@@ -258,11 +255,8 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task SeedEndpoints_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync(
             "/ops/accounts/seed",
@@ -290,28 +284,6 @@ public sealed class SeedRequestApiIntegrationTests(PostgresFixture fixture, Mong
             Status = status,
             RequestedAtUtc = requestedAtUtc
         };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    // Point the host at the test Mongo container (the seed-request queue lives
-    // there) and mute the diagnostic sink so incidental host warnings never
-    // write extra documents.
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 
     private sealed class SeedAcceptedContract
     {

@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Core.Lol.Ranking;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Ladder;
 
 namespace TrueMain.IntegrationTests;
@@ -25,7 +24,7 @@ public sealed class ApexCutoffsApiIntegrationTests(PostgresFixture fixture) : Po
     public async Task Returns400ForAnUnknownPlatform()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ladder/MOON1/apex-cutoffs");
 
@@ -36,7 +35,7 @@ public sealed class ApexCutoffsApiIntegrationTests(PostgresFixture fixture) : Po
     public async Task ReturnsAnEmptyListWhenNothingWasMeasured()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<ApexCutoffsReadModel>("/ladder/EUW1/apex-cutoffs", ApiJson.Options);
 
@@ -59,7 +58,7 @@ public sealed class ApexCutoffsApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ladder/EUW1/apex-cutoffs?days=30");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -88,14 +87,5 @@ public sealed class ApexCutoffsApiIntegrationTests(PostgresFixture fixture) : Po
         UpdatedAtUtc = DateTime.UtcNow,
     };
 
-    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
+    private ApiFactory CreateFactory() => new(Postgres);
 }

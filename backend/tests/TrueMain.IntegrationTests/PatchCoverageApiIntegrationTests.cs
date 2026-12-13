@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
@@ -29,8 +28,6 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     /// <summary>Mirrors <c>ChampionsList:MinSampleGames</c>, the floor the public reads apply.</summary>
     private const int Floor = 10;
 
@@ -208,8 +205,8 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task GetPatchCoverage_ReportsUnknown_OnAnEmptyCorpus()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<PatchCoverageContract>("/ops/patch-coverage", ApiJson.Options);
 
@@ -223,11 +220,8 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task GetPatchCoverage_RejectsAnUnauthenticatedCaller()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/patch-coverage");
 
@@ -240,8 +234,8 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<PatchCoverageContract>("/ops/patch-coverage", ApiJson.Options);
 
@@ -421,19 +415,6 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         ItemEvents = [],
         SkillEvents = []
     };
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     // ---- wire contracts ------------------------------------------------------
 

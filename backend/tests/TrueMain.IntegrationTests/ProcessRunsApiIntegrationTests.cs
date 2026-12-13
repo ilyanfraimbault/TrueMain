@@ -4,7 +4,6 @@ using System.Text.Json;
 using Data.Entities;
 using Data.Ops.Mongo;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
 
 namespace TrueMain.IntegrationTests;
@@ -12,15 +11,13 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetProcessRunsAsync_ShouldReturnRunsNewestFirstWithRollup()
     {
         await SeedProcessRunsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/process-runs");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -100,8 +97,8 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
     {
         await SeedProcessRunsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // An explicit 7-day `since` narrows BOTH the runs list and the rollup's
         // in-window counts. MatchIngestion's 30-day-old failure now falls outside
@@ -151,8 +148,8 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
             BuildRunning("MatchIngestion", now.AddMinutes(-1))
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/process-runs");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -195,8 +192,8 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
             BuildRun("LegacyJob", ProcessRunStatus.Success, now.AddDays(-30), error: null, summary: null)
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // No `since`, limit=2: the two NEWEST runs come back even though all rows
         // are older than 7 days.
@@ -244,8 +241,8 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
             BuildRun("PagedJob", ProcessRunStatus.Success, now.AddHours(-5), error: null, summary: null)
         ]);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // Page 1: the two newest runs.
         var pageOne = await GetPayloadAsync(client, "/ops/process-runs?page=1&pageSize=2");
@@ -294,8 +291,8 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
     {
         await SeedProcessRunsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // Filter to MatchIngestion failures only. Two failures exist (a recent one
         // and a 30-day-old one); with no `since` both come back, newest first.
@@ -328,24 +325,11 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task GetProcessRunsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/process-runs");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 
     private static async Task<ProcessRunsTestContract> GetPayloadAsync(HttpClient client, string url)
@@ -429,18 +413,6 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
             LastHeartbeatAtUtc = startedAtUtc,
             SummaryJson = null
         };
-
-    // Point the host at the test Mongo container (process runs are read from the
-    // Mongo store) and mute the diagnostic sink so incidental host warnings never
-    // write extra documents.
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 
     private static async Task<IReadOnlyList<ProcessRunRollupTestContract>> GetRollupAsync(HttpClient client, string query)
         => (await client.GetFromJsonAsync<IReadOnlyList<ProcessRunRollupTestContract>>($"/ops/process-runs/rollup{query}", ApiJson.Options))!;

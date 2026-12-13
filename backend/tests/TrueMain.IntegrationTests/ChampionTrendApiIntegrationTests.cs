@@ -44,10 +44,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         await SeedTrendAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // No position → the endpoint defaults to the champion's dominant lane
         // on its latest patch (MIDDLE here; the BOTTOM noise row is smaller).
@@ -77,10 +74,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         await SeedTrendAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // BOTTOM has a single seeded patch for this champion; the filter must
         // pin the series to it instead of the dominant MIDDLE lane.
@@ -99,10 +93,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         await SeedSevenMiddlePatchesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{ChampionId}/trend?position=middle");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -123,10 +114,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         await SeedTrendAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // A champion the directory never observed gets a 200 with no points,
         // so the chart renders its own empty state rather than a 404.
@@ -145,10 +133,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
 
         using var logs = new CapturingLoggerProvider(typeof(ChampionTrendQueryService).FullName!);
         await using var factory = new ApiWebApplicationFactory(Postgres, logs);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{ChampionId}/trend");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -180,10 +165,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         await SeedTrendAggregatesAsync(includeNonMainRows: true);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var mains = await client.GetFromJsonAsync<ChampionTrendReadModel>($"/champions/{ChampionId}/trend?position=middle", ApiJson.Options);
         var everyone = await client.GetFromJsonAsync<ChampionTrendReadModel>(

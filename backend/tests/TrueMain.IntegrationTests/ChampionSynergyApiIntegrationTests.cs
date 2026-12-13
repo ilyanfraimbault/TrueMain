@@ -40,7 +40,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedAggregateAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/synergies?position={Position}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -82,7 +82,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedAggregateAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var synergies = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
             $"/champions/{Champion}/synergies?position={Position}", ApiJson.Options);
@@ -113,7 +113,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedOffRolePartnerAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var synergies = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
             $"/champions/{Champion}/synergies?position={Position}", ApiJson.Options);
@@ -136,7 +136,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedHighVolumeChampionAsync(championGames: 3_000, thinPairGames: 25, thickPairGames: 60);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var synergies = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
             $"/champions/{Champion}/synergies?position={Position}", ApiJson.Options);
@@ -155,7 +155,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedAggregateAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var all = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
             $"/champions/{Champion}/synergies?position={Position}", ApiJson.Options);
@@ -178,7 +178,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedAggregateAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Lux has a SELF baseline of 12 games — below the 20-game baseline floor —
         // so no expected win rate can be built for her, and the response says so
@@ -194,7 +194,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetChampionSynergiesAsync_RejectsAnUnknownPartnerPosition()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/synergies?position={Position}&partnerPosition=BANANA");
@@ -208,7 +208,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedFoldedGamesAsync(games: 24, wins: 12);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var trios = await client.GetFromJsonAsync<ChampionTrioSynergiesResponse>(
             $"/champions/{Champion}/synergies/trios?position={Position}&partner={Support}&partnerPosition=UTILITY", ApiJson.Options);
@@ -235,7 +235,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedFoldedGamesAsync(games: 3, wins: 2);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var trios = await client.GetFromJsonAsync<ChampionTrioSynergiesResponse>(
             $"/champions/{Champion}/synergies/trios?position={Position}&partner={Support}&partnerPosition=UTILITY", ApiJson.Options);
@@ -250,7 +250,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetChampionTrioSynergiesAsync_RejectsAPartnerInTheSameLane()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/synergies/trios?position={Position}&partner={Support}&partnerPosition={Position}");
@@ -264,7 +264,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
         await SeedTiedSynergyPartnersAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var first = await client.GetFromJsonAsync<ChampionSynergiesResponse>(
             $"/champions/{Champion}/synergies?position={Position}", ApiJson.Options);
@@ -507,12 +507,6 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
             ItemEvents = [],
             SkillEvents = []
         };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

@@ -196,7 +196,7 @@ public sealed class ChampionNextItemApiIntegrationTests(PostgresFixture fixture)
     public async Task NextItem_RequiresALane()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync($"/champions/{Champion}/next-item", new { position = "MID LANE" });
 
@@ -211,7 +211,7 @@ public sealed class ChampionNextItemApiIntegrationTests(PostgresFixture fixture)
         await SeedAsync();
         using var communityDragon = new CountingCommunityDragonHandler();
         await using var factory = new CountingCommunityDragonFactory(Postgres, communityDragon);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         foreach (var items in new[] { Array.Empty<int>(), new[] { Armor } })
         {
@@ -226,17 +226,11 @@ public sealed class ChampionNextItemApiIntegrationTests(PostgresFixture fixture)
     private async Task<ChampionNextItemResponse> PostAsync(object body)
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
         var response = await client.PostAsJsonAsync($"/champions/{Champion}/next-item", body);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<ChampionNextItemResponse>(ApiJson.Options))!;
     }
-
-    private static HttpClient CreateClient(WebApplicationFactory<Program> factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     /// <summary>
     /// API factory with a deterministic item-metadata source, so the build paths never call

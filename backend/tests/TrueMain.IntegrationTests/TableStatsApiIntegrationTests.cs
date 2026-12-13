@@ -2,26 +2,19 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
 public sealed class TableStatsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetTableStatsAsync_ShouldReturnPublicSchemaTableSizes()
     {
         // The schema is migrated by the fixture; reset just clears data. The
         // catalog still reports every public table.
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/db/tables");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -66,18 +59,12 @@ public sealed class TableStatsApiIntegrationTests(PostgresFixture fixture) : Pos
     [Fact]
     public async Task GetTableStatsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/db/tables");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     private sealed class TableStatRowTestContract
     {

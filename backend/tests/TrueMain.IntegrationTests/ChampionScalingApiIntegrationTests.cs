@@ -31,7 +31,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
         await SeedScalingSampleAsync(shortGames: 12, shortWins: 4, longGames: 12, longWins: 9);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/scaling?position={Position}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -63,7 +63,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
         await SeedScalingSampleAsync(shortGames: 12, shortWins: 6, longGames: 5, longWins: 3);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/scaling?position={Position}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -80,7 +80,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
         await SeedScalingSampleAsync(shortGames: 12, shortWins: 6, longGames: 0, longWins: 0);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var onPatch = await client.GetAsync($"/champions/{Champion}/scaling?position={Position}&patch=16.4");
         onPatch.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -99,7 +99,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetChampionScalingAsync_ReturnsEmptyWhenNoGames()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/scaling?position={Position}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -115,7 +115,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
         await SeedBracketedScalingSampleAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // ALL (no bracket) sums both slices: 12 Gold + 12 Iron short games.
         var all = await client.GetFromJsonAsync<ChampionScalingResponse>(
@@ -141,7 +141,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
         await SeedMixedPopulationAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var scaling = await client.GetFromJsonAsync<ChampionScalingResponse>(
             $"/champions/{Champion}/scaling?position={Position}", ApiJson.Options);
@@ -157,7 +157,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetChampionScalingAsync_ReturnsBadRequestForInvalidPosition()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/scaling?position=NOTALANE");
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -299,12 +299,6 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
             ItemEvents = [],
             SkillEvents = []
         };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

@@ -4,22 +4,19 @@ using System.Text.Json;
 using Data.Entities;
 using Data.Ops.Mongo;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
 public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetAggregationsAsync_ShouldReturnFamiliesRunsAndBacklog()
     {
         await SeedAggregationsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/stats/aggregations");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -93,11 +90,8 @@ public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, Mon
     [Fact]
     public async Task GetAggregationsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/stats/aggregations");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -299,23 +293,4 @@ public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, Mon
             ItemEvents = [],
             SkillEvents = []
         };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 }

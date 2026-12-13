@@ -468,10 +468,7 @@ public sealed class PersonasApiIntegrationTests(PostgresFixture fixture, MongoFi
 
     private static HttpClient CreateClient(ApiWebApplicationFactory factory, bool authed)
     {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        var client = factory.CreateHttpsClient();
         if (authed)
         {
             client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);

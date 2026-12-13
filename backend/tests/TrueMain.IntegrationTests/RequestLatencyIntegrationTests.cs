@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Logging.Mongo;
 using Data.Metrics.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
 using TrueMain.ReadModels.Ops;
@@ -19,7 +18,6 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class RequestLatencyIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
     private static readonly DateTime Minute = new(2026, 10, 6, 12, 34, 0, DateTimeKind.Utc);
 
     [Fact]
@@ -74,8 +72,8 @@ public sealed class RequestLatencyIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task OpsRequests_AreTimedPerRouteTemplate_AndServedSlowestFirst()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // Two real ops requests, then a seeded slow route: the middleware times the first, the
         // store sorts them against the second.
@@ -113,8 +111,8 @@ public sealed class RequestLatencyIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task GetRequestLatency_WithNothingRecorded_HasNoOldestMinute()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<RequestLatencyReadModel>("/ops/request-latency", ApiJson.Options);
 
@@ -128,11 +126,8 @@ public sealed class RequestLatencyIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task GetRequestLatency_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/request-latency");
 
@@ -160,16 +155,6 @@ public sealed class RequestLatencyIntegrationTests(PostgresFixture fixture, Mong
             minute.AddSeconds(30));
     }
 
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
     private RequestLatencyStore BuildStore(MongoLogContext context)
         => new(context, Microsoft.Extensions.Options.Options.Create(Settings(Mongo.ConnectionString)));
 
@@ -182,13 +167,4 @@ public sealed class RequestLatencyIntegrationTests(PostgresFixture fixture, Mong
         ProcessName = "Api",
         Enabled = true
     };
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 }

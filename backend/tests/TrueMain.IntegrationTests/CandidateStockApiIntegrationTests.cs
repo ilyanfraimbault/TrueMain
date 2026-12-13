@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
 
@@ -15,13 +14,11 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetStock_ReturnsAnEmptySeriesRatherThanZeros_WhenNothingWasSnapshotted()
     {
         await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateStockReadModel>(
             "/ops/candidates/stock?granularity=hour&windowDays=7", ApiJson.Options);
@@ -40,7 +37,7 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     public async Task GetStock_AcceptsEveryGranularityThePanelOffers(string granularity)
     {
         await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync($"/ops/candidates/stock?granularity={granularity}");
 
@@ -51,7 +48,7 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     public async Task GetStock_RejectsAnUnknownGranularity()
     {
         await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/candidates/stock?granularity=fortnight");
 
@@ -62,22 +59,9 @@ public sealed class CandidateStockApiIntegrationTests(PostgresFixture fixture) :
     public async Task GetStock_ShouldRequireOpsApiKey()
     {
         await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/candidates/stock?granularity=day");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 }

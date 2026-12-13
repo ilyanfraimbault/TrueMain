@@ -33,7 +33,7 @@ public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) :
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // ZedMain is on Ahri this game: a true main of another champion gets no mark.
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(
@@ -61,7 +61,7 @@ public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) :
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("euw1", "aHRImain#euw:103"), ApiJson.Options);
 
@@ -79,7 +79,7 @@ public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) :
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var elsewhere = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("EUW1", "Faker#KR1:7"), ApiJson.Options);
         elsewhere!.Players.Should().BeEmpty();
@@ -103,7 +103,7 @@ public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) :
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(
             Url("EUW1", "Retired#EUW:103", "Unranked#EUW:103"), ApiJson.Options);
@@ -128,7 +128,7 @@ public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) :
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("EUW1", "Recycled#EUW:103"), ApiJson.Options);
 
@@ -143,7 +143,7 @@ public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) :
     public async Task RejectsAMalformedRequest(string url)
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(url);
 
@@ -154,7 +154,7 @@ public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) :
     public async Task RejectsMoreThanTenPlayers()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var players = Enumerable.Range(1, 11).Select(i => $"P{i}#EUW:{i}").ToArray();
         var response = await client.GetAsync(Url("EUW1", players));
@@ -214,12 +214,6 @@ public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) :
             PositionBreakdown = [new PositionStat { Position = "MIDDLE", Games = 38, Rate = 1d }],
             CalculatedAtUtc = DateTime.UtcNow,
         };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

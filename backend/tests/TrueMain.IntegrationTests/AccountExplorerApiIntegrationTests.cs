@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
@@ -21,8 +20,6 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     private const string TrackedPuuid = "puuid-tracked-euw";
     private const string CandidateOnlyPuuid = "puuid-candidate-only-euw";
     private const string RetiredPuuid = "puuid-retired-euw";
@@ -56,8 +53,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Phantasm-EUW");
         using var document = JsonDocument.Parse(json);
@@ -98,8 +95,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Faker%23KR1?region=KR");
         using var document = JsonDocument.Parse(json);
@@ -141,8 +138,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/OldMain-EUW");
         using var document = JsonDocument.Parse(json);
@@ -170,8 +167,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Ghost-EUW");
         using var document = JsonDocument.Parse(json);
@@ -215,8 +212,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/StaleGhost-EUW");
         using var document = JsonDocument.Parse(json);
@@ -250,8 +247,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
                 ProcessedAtUtc = now.AddHours(-2)
             });
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/NotYetResolved-EUW");
         using var document = JsonDocument.Parse(json);
@@ -289,8 +286,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Casual-EUW");
         using var document = JsonDocument.Parse(json);
@@ -312,8 +309,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/JustHere-EUW");
         using var document = JsonDocument.Parse(json);
@@ -344,8 +341,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Recycled-EUW");
         using var document = JsonDocument.Parse(json);
@@ -360,8 +357,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
     [Fact]
     public async Task GetAccountExplorer_UnknownRiotId_Returns200WithNeverDiscoveredState()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/accounts/NoOneHere-9999");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -440,8 +437,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Pruned-EUW");
         using var document = JsonDocument.Parse(json);
@@ -457,8 +454,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
     [Fact]
     public async Task GetAccountExplorer_MalformedRiotId_Returns400()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // No '#' and no '-' — cannot be split into a game name and a tag.
         var response = await client.GetAsync("/ops/accounts/NotARiotId");
@@ -469,8 +466,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
     [Fact]
     public async Task GetAccountExplorer_UnknownRegion_Returns400()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/accounts/Phantasm-EUW?region=NOT_A_PLATFORM");
 
@@ -480,8 +477,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
     [Fact]
     public async Task AccountsSeedLiteralRoute_StillResolvesToSeedList_NotAccountExplorer()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // "seed" would parse as a one-segment nameTag if the literal route lost
         // to {nameTag} in routing precedence — assert it still lands on the
@@ -501,11 +498,8 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
     [Fact]
     public async Task GetAccountExplorer_RequiresOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/accounts/Phantasm-EUW");
 
@@ -527,25 +521,4 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
             UpdatedAtUtc = now,
             LastMatchIngestAtUtc = now.AddHours(-1)
         };
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    // Disable the database logging sink in the test host so incidental host
-    // warnings never write log rows (kept consistent with the other ops API tests).
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 }

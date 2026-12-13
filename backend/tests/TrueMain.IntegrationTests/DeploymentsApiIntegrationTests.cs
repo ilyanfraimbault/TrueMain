@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
 
 namespace TrueMain.IntegrationTests;
@@ -15,8 +14,6 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     private IMongoCollection<ProcessBootDocument> Boots =>
         Mongo.GetCollection<ProcessBootDocument>(MongoFixture.ProcessBootsCollection);
 
@@ -24,10 +21,7 @@ public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, Mon
     public async Task RequiresTheOpsApiKey()
     {
         await using var factory = CreateFactory(version: null);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/deployments");
 
@@ -48,7 +42,7 @@ public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, Mon
         });
 
         await using var factory = CreateFactory(version: "2.0.0");
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<DeploymentsTestContract>("/ops/deployments", ApiJson.Options);
 
@@ -72,7 +66,7 @@ public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, Mon
             .Should().Be(3, "every boot is appended, restarts included");
 
         await using var factory = CreateFactory(version: "2.0.0");
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         var payload = await client.GetFromJsonAsync<DeploymentsTestContract>("/ops/deployments", ApiJson.Options);
 
         payload!.Deployments.Should().ContainSingle().Which.Version.Should().Be("2.0.0");
@@ -90,7 +84,7 @@ public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, Mon
         ]);
 
         await using var factory = CreateFactory(version: null);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         var from = now.AddDays(-15).ToString("O");
         var to = now.AddDays(-5).ToString("O");
 
@@ -106,7 +100,7 @@ public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, Mon
     public async Task RejectsAWindowThatEndsBeforeItStarts()
     {
         await using var factory = CreateFactory(version: null);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/deployments?from=2026-10-20T00:00:00Z&to=2026-10-01T00:00:00Z");
 
@@ -118,7 +112,7 @@ public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, Mon
     {
         var before = await Boots.CountDocumentsAsync(FilterDefinition<ProcessBootDocument>.Empty);
         await using var factory = CreateFactory(version);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         (await client.GetAsync("/ops/deployments")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await Boots.CountDocumentsAsync(FilterDefinition<ProcessBootDocument>.Empty)).Should().Be(before + 1);
     }
@@ -144,16 +138,6 @@ public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, Mon
         };
 
         return new TrueMainWebApplicationFactory<Program>(Postgres, settings);
-    }
-
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 
     private sealed class DeploymentsTestContract

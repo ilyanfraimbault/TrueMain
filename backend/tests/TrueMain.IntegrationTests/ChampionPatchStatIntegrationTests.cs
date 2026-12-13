@@ -5,7 +5,6 @@ using Data;
 using Data.Entities;
 using Ingestor.Processes.Components.PatternAggregation;
 using Ingestor.Processes.Components.Retention;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.ReadModels.Champions;
@@ -128,10 +127,7 @@ public sealed class ChampionPatchStatIntegrationTests(PostgresFixture fixture) :
     {
         await using var api = new TrueMainWebApplicationFactory<Program>(
             Postgres, [new KeyValuePair<string, string?>("MainAnalysis:QueueId", "420")]);
-        using var client = api.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = api.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{ChampionId}/trend?position=middle&eloBracket=WOOD");
 
@@ -174,10 +170,7 @@ public sealed class ChampionPatchStatIntegrationTests(PostgresFixture fixture) :
     {
         await using var api = new TrueMainWebApplicationFactory<Program>(
             Postgres, [new KeyValuePair<string, string?>("MainAnalysis:QueueId", "420")]);
-        using var client = api.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = api.CreateHttpsClient();
 
         var query = eloBracket is null ? string.Empty : $"&eloBracket={eloBracket}";
         var trend = await client.GetFromJsonAsync<ChampionTrendReadModel>(

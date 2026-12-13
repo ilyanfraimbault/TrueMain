@@ -15,10 +15,7 @@ public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
     public async Task GetProfile_Returns404ForUnknownNameTag()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Unknown-NA1/profile");
 
@@ -32,10 +29,7 @@ public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
     public async Task GetProfile_Returns404ForMalformedNameTag(string nameTag)
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/{nameTag}/profile");
 
@@ -140,10 +134,7 @@ public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Phantasm-EUW1/profile");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -257,10 +248,7 @@ public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Retired-EUW1/profile");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -319,10 +307,7 @@ public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var profileResponse = await client.GetAsync("/truemains/Faker-KR1/profile");
         profileResponse.StatusCode.Should().Be(HttpStatusCode.OK);

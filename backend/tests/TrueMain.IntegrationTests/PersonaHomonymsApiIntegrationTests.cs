@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
 using TrueMain.ReadModels.Personas;
@@ -17,14 +16,12 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task Batch_MergesASameNameConflict_IntoTheOlderPersona()
     {
         await SeedTrackedAsync("puuid-rsk", "RekSai King", "EUW");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "reksaiking", "RekSaiKing", "deeplol", ("RekSai King", "EUW"));
 
         var claim = await BatchAsync(client, "reksaiking-reksaiking", "reksaiking", "dpm", ("reksai king", "euw"), ("RSK Smurf", "EUW"));
@@ -49,7 +46,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     public async Task AutoMerge_SweepsTheBacklog_AndLeavesConflictsBetweenDifferentNames()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "Caps", "leaguepedia", ("G2 Caps", "1323"));
         await BatchAsync(client, "capsdpm", "Caps Dpm", "dpm", ("G2 Caps", "1323"));
         await BatchAsync(client, "holder", "Holder", "leaguepedia", ("Someone", "EUW"));
@@ -77,7 +74,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     {
         await SeedTrackedAsync("puuid-rain-2", "Rain Two", "EUW");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "rain", "Rain", "leaguepedia", ("Rain One", "EUW"));
         await BatchAsync(client, "rain-dpm", "rain", "dpm", ("Rain Two", "EUW"));
         await BatchAsync(client, "rain-helena-ruiz", "R.A.I.N", "leaguepedia", ("Helena", "EUW"));
@@ -118,7 +115,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     public async Task Homonyms_ListTheGroupsSharingALinkFirst()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "alpha", "Alpha", "leaguepedia", ("Alpha One", "EUW"));
         await BatchAsync(client, "alpha-dpm", "alpha", "dpm", ("Alpha Two", "EUW"));
         // A shared reference page, not a social channel: that one would merge them (#2286).
@@ -136,7 +133,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     public async Task Batch_MergesSameNamePlayersSharingASocialChannel_IntoTheOlder()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "irelking", "IRELKING", "deeplol", [Chzzk("https://chzzk.naver.com/993db7ed")], ("aileri", "KR1"));
         await BatchAsync(client, "unrelated", "Unrelated", "deeplol", [Chzzk("https://chzzk.naver.com/other")], ("Unrelated", "KR1"));
 
@@ -154,7 +151,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     public async Task ChannelConflicts_ListDifferentNamesSharingAChannel_UntilMarkedDifferent()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "faker", "Faker", "leaguepedia", [Twitch("https://www.twitch.tv/faker")], ("Hide on bush", "KR1"));
         await BatchAsync(client, "unrelated", "Unrelated", "dpm", [Twitch("https://www.twitch.tv/someone")], ("Unrelated", "KR1"));
         await BatchAsync(
@@ -190,7 +187,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     public async Task AutoMerge_LeavesASameNameChannelGroup_HoldingAPairMarkedDifferent()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "kim-a", "Kim", "leaguepedia", ("Kim A", "KR1"));
         await BatchAsync(client, "kim-b", "Kim", "dpm", ("Kim B", "KR1"));
         await BatchAsync(client, "kim-c", "KIM", "deeplol", ("Kim C", "KR1"));
@@ -221,7 +218,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     public async Task Merge_CarriesTheMergedPersonasMarks_ToTheKeptOne()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "zed-a", "Zed", "leaguepedia", ("Zed A", "EUW"));
         await BatchAsync(client, "zed-b", "zed", "dpm", ("Zed B", "EUW"));
         await BatchAsync(client, "zed-c", "ZED", "deeplol", ("Zed C", "EUW"));
@@ -242,7 +239,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     public async Task HomonymActions_RejectBadRequests_AndNeedTheOpsKey()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "one", "Same", "leaguepedia", ("One", "EUW"));
         await BatchAsync(client, "two", "Same", "dpm", ("Two", "EUW"));
         var one = await PersonaIdAsync("one");
@@ -258,7 +255,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
         (await client.PostAsJsonAsync("/ops/personas/homonyms/distinct", new { personaIds = new[] { one, two } }))
             .StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var anonymous = factory.CreateHttpsClient();
         (await anonymous.GetAsync("/ops/personas/homonyms")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.PostAsJsonAsync("/ops/personas/conflicts/auto-merge", new { })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -330,21 +327,5 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
     private static async Task<PersonaReadModel> PlayerAsync(HttpClient client, string slug) =>
         (await client.GetFromJsonAsync<PersonaReadModel>($"/players/{slug}", ApiJson.Options))!;
 
-    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
-            ]);
+    private ApiFactory CreateFactory() => new(Postgres, Mongo);
 }

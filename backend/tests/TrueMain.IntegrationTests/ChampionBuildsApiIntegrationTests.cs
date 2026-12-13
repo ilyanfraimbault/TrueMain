@@ -19,10 +19,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedChampionBuildsAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/157");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -92,10 +89,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
     public async Task GetChampionAsync_ReturnsNotFoundForUnknownChampion()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/9999");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -107,10 +101,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedMultiTierAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // No eloBracket query → the synthetic ALL union across every tier.
         var payload = await client.GetFromJsonAsync<ChampionResponse>("/champions/777", ApiJson.Options);
@@ -133,10 +124,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedMultiTierAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // A bare tier reads that tier only — Diamond's 30 games and its lone tab.
         var payload = await client.GetFromJsonAsync<ChampionResponse>(
@@ -154,10 +142,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedMultiTierAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // "Diamond and above" unions Diamond (30) + Master (20); Silver is below
         // it and drops out.
@@ -176,10 +161,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedMultiTierAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // No Iron games were seeded, so a bare Iron filter has an empty slice → 404.
         var response = await client.GetAsync("/champions/777?eloBracket=IRON");
@@ -221,10 +203,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var latest = await client.GetFromJsonAsync<ChampionResponse>("/champions/777", ApiJson.Options);
         latest!.Patch.Should().Be("16.5", "the newest patch with builds left is served, not a purged one");
@@ -240,10 +219,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedThinNewestPatchAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // 16.6 holds 30 games, under both MinDefaultPatchGames (500) and half of 16.5's
         // 600: the page opens on 16.5, the patch that can fill it (#2249).
@@ -264,10 +240,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedMixedPopulationAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // Default: the main's 40 games alone. The non-main account's 10 are in the
         // same slice and must not be counted — that default is what keeps every
@@ -289,10 +262,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedMixedPopulationAggregatesAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         // The matchup aggregate's champion side is mains-only, so "everyone" is not
         // an answer it can give — rejected rather than silently served as mains.

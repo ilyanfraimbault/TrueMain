@@ -25,10 +25,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture po
     public async Task RequiresTheOpsApiKey()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/configuration");
 
@@ -39,7 +36,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture po
     public async Task ReturnsTheApiSnapshotWithAStableShapeEvenWhenNothingWasPublished()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/configuration");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -77,7 +74,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture po
     public async Task NeverExposesASecretBearingKeyFromASectionThatHoldsOne()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/configuration");
 
@@ -106,7 +103,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture po
     public async Task MarksAValueTheContainerReallyOverridesAndClearsItsNotice()
     {
         await using var unset = CreateFactory();
-        using var unsetClient = CreateClient(unset);
+        using var unsetClient = unset.CreateOpsClient();
         var unsetPayload = await unsetClient.GetFromJsonAsync<ConfigurationTestContract>("/ops/configuration", ApiJson.Options);
         var unsetCapacity = ValueOf(unsetPayload!, "StorageHistory", "DiskCapacityBytes");
 
@@ -115,11 +112,11 @@ public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture po
         unsetCapacity.Source.Should().BeNull();
         unsetCapacity.Notice.Should().NotBeNullOrWhiteSpace();
 
-        await using var overridden = new ApiWebApplicationFactory(
+        await using var overridden = new ApiFactory(
             Postgres,
             Mongo,
             [new KeyValuePair<string, string?>("StorageHistory:DiskCapacityBytes", "1099511627776")]);
-        using var overriddenClient = CreateClient(overridden);
+        using var overriddenClient = overridden.CreateOpsClient();
         var overriddenPayload = await overriddenClient.GetFromJsonAsync<ConfigurationTestContract>(
             "/ops/configuration", ApiJson.Options);
         var setCapacity = ValueOf(overriddenPayload!, "StorageHistory", "DiskCapacityBytes");
@@ -141,7 +138,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture po
         await PublishAsync("Ingestor", publishedAt, "9.9.9");
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<ConfigurationTestContract>("/ops/configuration", ApiJson.Options);
 
@@ -169,7 +166,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture po
         await PublishAsync("Api", DateTime.UtcNow.AddDays(-30), "0.0.1-stale");
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<ConfigurationTestContract>("/ops/configuration", ApiJson.Options);
 
@@ -224,47 +221,7 @@ public sealed class EffectiveConfigurationApiIntegrationTests(PostgresFixture po
         });
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory : TrueMainWebApplicationFactory<Program>
-    {
-        public ApiWebApplicationFactory(
-            PostgresFixture postgres,
-            MongoFixture mongo,
-            IReadOnlyCollection<KeyValuePair<string, string?>>? extra = null)
-            : base(postgres, Compose(mongo, extra))
-        {
-        }
-
-        private static List<KeyValuePair<string, string?>> Compose(
-            MongoFixture mongo,
-            IReadOnlyCollection<KeyValuePair<string, string?>>? extra)
-        {
-            var settings = new List<KeyValuePair<string, string?>>
-            {
-                new("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new("MongoLogging:Database", MongoFixture.DatabaseName),
-                new("MongoLogging:MinimumLevel", "None")
-            };
-
-            if (extra is { Count: > 0 })
-            {
-                settings.AddRange(extra);
-            }
-
-            return settings;
-        }
-    }
+    private ApiFactory CreateFactory() => new(Postgres, Mongo);
 
     private sealed class ConfigurationTestContract
     {

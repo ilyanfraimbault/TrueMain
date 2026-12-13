@@ -12,19 +12,13 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class PipelineHealthApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetPipelineHealthAsync_ShouldReturnProcessAndFreshnessSignals()
     {
         await SeedPipelineHealthAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/pipeline-health");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -67,10 +61,7 @@ public sealed class PipelineHealthApiIntegrationTests(PostgresFixture fixture, M
     public async Task GetPipelineHealthAsync_ShouldRequireOpsApiKey()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/pipeline-health");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -80,10 +71,7 @@ public sealed class PipelineHealthApiIntegrationTests(PostgresFixture fixture, M
     public async Task GetPipelineHealthAsync_ShouldRejectInvalidOpsApiKey()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
         client.DefaultRequestHeaders.Add("X-Ops-Key", "wrong-ops-key-0123456789-abcdefghij");
 
         var response = await client.GetAsync("/ops/pipeline-health");

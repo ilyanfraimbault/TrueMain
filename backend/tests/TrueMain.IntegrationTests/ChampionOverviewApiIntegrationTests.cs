@@ -74,10 +74,7 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
         await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
         await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 20);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/overview");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -132,10 +129,7 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
         await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
         await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 0);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var defaultResponse = await client.GetAsync("/champions/overview");
         var defaultOverview = await defaultResponse.Content.ReadFromJsonAsync<ChampionOverviewReadModel>(ApiJson.Options);
@@ -161,10 +155,7 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
 
         await using var factory = new ApiWebApplicationFactory(
             Postgres, minSampleGames: 20, minServablePatchLines: 5);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/overview");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -228,10 +219,7 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
 
         await using var factory = new ApiWebApplicationFactory(
             Postgres, minSampleGames: 20, minServablePatchLines: 5);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var overview = await (await client.GetAsync("/champions/overview"))
             .Content.ReadFromJsonAsync<ChampionOverviewReadModel>(ApiJson.Options);
@@ -250,10 +238,7 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
 
         await using var factory = new ApiWebApplicationFactory(
             Postgres, minSampleGames: 20, minServablePatchLines: 0);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var overview = await (await client.GetAsync("/champions/overview"))
             .Content.ReadFromJsonAsync<ChampionOverviewReadModel>(ApiJson.Options);

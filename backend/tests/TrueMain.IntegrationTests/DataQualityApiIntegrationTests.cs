@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
@@ -20,15 +19,13 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetIncompleteMatches_GroupsFlaggedMatchesByIssue_AndScopesByQueue()
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
             "/ops/data-quality/incomplete-matches", ApiJson.Options);
@@ -67,8 +64,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var groups = await client.GetFromJsonAsync<IncompleteMatchesContract>(
             "/ops/data-quality/incomplete-matches", ApiJson.Options);
@@ -86,8 +83,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
             "/ops/data-quality/incomplete-matches", ApiJson.Options);
@@ -109,8 +106,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
             "/ops/data-quality/incomplete-matches?issue=zeroDuration", ApiJson.Options);
@@ -146,8 +143,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
             "/ops/data-quality/incomplete-matches", ApiJson.Options);
@@ -192,8 +189,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
             "/ops/data-quality/incomplete-matches", ApiJson.Options);
@@ -217,8 +214,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
             $"/ops/data-quality/incomplete-matches?queue={(int)LolQueueId.Aram}", ApiJson.Options);
@@ -252,8 +249,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<IncompleteMatchesContract>(
             "/ops/data-quality/incomplete-matches?minAgeHours=24", ApiJson.Options);
@@ -286,8 +283,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         // pageSize=2 over 5 matches → page 2 is the third+fourth newest. Filter to
         // the single zero-duration group so the slice is unambiguous.
@@ -310,8 +307,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var detail = await client.GetFromJsonAsync<MatchDetailContract>(
             "/ops/data-quality/match/DQ_NO_LANE", ApiJson.Options);
@@ -350,8 +347,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var detail = await client.GetFromJsonAsync<MatchDetailContract>(
             "/ops/data-quality/match/DQ_SHORT", ApiJson.Options);
@@ -373,8 +370,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var detail = await client.GetFromJsonAsync<MatchDetailContract>(
             "/ops/data-quality/match/DQ_HALF_TEAM", ApiJson.Options);
@@ -399,8 +396,8 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     [Fact]
     public async Task GetMatchDetail_ReturnsNotFound_ForUnknownMatch()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/data-quality/match/DOES_NOT_EXIST");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -409,27 +406,14 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
     [Fact]
     public async Task DataQualityEndpoints_RequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var list = await client.GetAsync("/ops/data-quality/incomplete-matches");
         list.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         var detail = await client.GetAsync("/ops/data-quality/match/DQ_HEALTHY");
         detail.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 
     private async Task SeedAsync()
@@ -585,9 +569,6 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
             ItemEvents = [],
             SkillEvents = []
         };
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     private sealed class IncompleteMatchesContract
     {

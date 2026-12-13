@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
 using Data.Pipeline;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
 
 namespace TrueMain.IntegrationTests;
@@ -30,11 +29,8 @@ public sealed class ProcessRunBaselineApiIntegrationTests(PostgresFixture fixtur
             .ToList();
         await Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(runs);
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
         client.DefaultRequestHeaders.Add("X-Ops-Key", TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey);
 
         var response = await client.GetAsync("/ops/process-runs?processName=Harvest");
@@ -77,13 +73,4 @@ public sealed class ProcessRunBaselineApiIntegrationTests(PostgresFixture fixtur
         Host = "test-host",
         SummaryJson = summary,
     };
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 }

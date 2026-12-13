@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Data.Entities;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
@@ -11,19 +10,13 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class OverviewApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetOverviewAsync_ShouldReturnCorpusCounters()
     {
         await SeedOverviewAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/stats/overview");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -80,11 +73,8 @@ public sealed class OverviewApiIntegrationTests(PostgresFixture fixture) : Postg
     [Fact]
     public async Task GetOverviewAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/stats/overview");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -196,9 +186,6 @@ public sealed class OverviewApiIntegrationTests(PostgresFixture fixture) : Postg
             .WithPuuid(puuid)
             .WithChampionId(championId)
             .Build();
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     private sealed class OverviewTestContract
     {

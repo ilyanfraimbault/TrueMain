@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
@@ -24,15 +23,13 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetDetectors_CollapsesEveryPermutationOntoOneCanonicalKey()
     {
         await using var guards = await SeedDuplicateDimensionsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
 
@@ -64,8 +61,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await SeedCanonicalDimensionsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
 
@@ -79,8 +76,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await using var guards = await SeedNonCanonicalOnlyAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
 
@@ -100,8 +97,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await SeedZeroSampleScopeAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
 
@@ -120,8 +117,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await SeedOrphanSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
 
@@ -156,8 +153,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     [Fact]
     public async Task GetDetectors_ReturnsEveryDetectorWithItsThresholds_OnAnEmptyDatabase()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<DetectorsContract>("/ops/data-quality/detectors", ApiJson.Options);
 
@@ -205,8 +202,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     {
         await SeedAggregateScopesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<FreshnessContract>("/ops/data-quality/aggregate-freshness", ApiJson.Options);
 
@@ -230,11 +227,8 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
     [Fact]
     public async Task DetectorEndpoints_RejectAnUnauthenticatedCaller()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         (await client.GetAsync(new Uri("/ops/data-quality/detectors", UriKind.Relative)))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -472,19 +466,6 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
         Wins = 5,
         AggregatedAtUtc = aggregatedAt
     };
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     private sealed class DetectorsContract
     {

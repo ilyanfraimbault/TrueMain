@@ -19,10 +19,7 @@ public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture)
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/tierlist");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -70,10 +67,7 @@ public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture)
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/tierlist?position=MIDDLE");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -101,10 +95,7 @@ public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture)
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var directoryResponse = await client.GetAsync("/champions");
         directoryResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -157,10 +148,7 @@ public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture)
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var allResponse = await client.GetAsync("/champions/tierlist");
         allResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -192,10 +180,7 @@ public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture)
     public async Task GetTierList_RejectsAnUnknownPosition()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/tierlist?position=not-a-lane");
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);

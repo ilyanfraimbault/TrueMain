@@ -123,7 +123,7 @@ public sealed class ChampionItemContextApiIntegrationTests(PostgresFixture fixtu
     public async Task GetItemContext_RequiresAPosition()
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/item-context");
 
@@ -133,15 +133,9 @@ public sealed class ChampionItemContextApiIntegrationTests(PostgresFixture fixtu
     private async Task<ChampionItemContextResponse> GetAsync(string url)
     {
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
         return (await client.GetFromJsonAsync<ChampionItemContextResponse>(url, ApiJson.Options))!;
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     /// <summary>API factory with a deterministic item-metadata source: the build paths never call CommunityDragon from the suite.</summary>
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)

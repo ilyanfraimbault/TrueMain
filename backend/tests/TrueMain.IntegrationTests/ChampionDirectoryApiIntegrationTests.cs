@@ -24,7 +24,7 @@ public sealed class ChampionDirectoryApiIntegrationTests(PostgresFixture fixture
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page = await GetPageAsync(client, "/champions/directory");
 
@@ -41,7 +41,7 @@ public sealed class ChampionDirectoryApiIntegrationTests(PostgresFixture fixture
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var first = await GetPageAsync(client, "/champions/directory?pageSize=40");
         var second = await GetPageAsync(client, "/champions/directory?pageSize=40&page=2");
@@ -60,7 +60,7 @@ public sealed class ChampionDirectoryApiIntegrationTests(PostgresFixture fixture
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page = await GetPageAsync(client, "/champions/directory?sort=games&order=asc&pageSize=100");
 
@@ -73,7 +73,7 @@ public sealed class ChampionDirectoryApiIntegrationTests(PostgresFixture fixture
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page = await GetPageAsync(client, "/champions/directory?sort=name&order=sideways");
 
@@ -85,7 +85,7 @@ public sealed class ChampionDirectoryApiIntegrationTests(PostgresFixture fixture
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var topLane = await GetPageAsync(client, "/champions/directory?position=TOP");
         topLane.Total.Should().Be(SeededLines / 5);
@@ -106,15 +106,12 @@ public sealed class ChampionDirectoryApiIntegrationTests(PostgresFixture fixture
     public async Task GetDirectoryPageAsync_RejectsAnInvalidParameter(string query)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/directory?{query}");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
     private static async Task<ChampionDirectoryPageReadModel> GetPageAsync(HttpClient client, string url)
     {

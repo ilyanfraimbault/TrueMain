@@ -17,10 +17,7 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
         await SeedSummariesAcrossManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -45,10 +42,7 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var summaries = await client.GetFromJsonAsync<IReadOnlyList<ChampionSummaryReadModel>>("/champions?patch=16.5", ApiJson.Options);
         summaries.Should().BeEmpty("a purged patch would otherwise list totals and tiers over builds that are gone");
@@ -60,10 +54,7 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
         var seededAtUtc = await SeedSummariesAcrossManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -187,10 +178,7 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 20);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -252,10 +240,7 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -343,10 +328,7 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
         }
 
         await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 20);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -402,10 +384,7 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
 
         await using var factory = new ApiWebApplicationFactory(
             Postgres, minSampleGames: 20, minServablePatchLines: 5);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);

@@ -53,7 +53,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -105,7 +105,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await (await client.GetAsync("/truemains"))
             .Content.ReadFromJsonAsync<LeaderboardResponse>(ApiJson.Options);
@@ -152,7 +152,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         leaderboard!.Rows.Should().ContainSingle();
@@ -192,7 +192,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         leaderboard!.Rows.Should().ContainSingle();
@@ -241,7 +241,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // No filter → JP1 row is excluded (Korea pill is KR-only in V1).
         var all = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
@@ -295,7 +295,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Position=MIDDLE → Yasuo + Ahri.
         var middles = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=MIDDLE", ApiJson.Options);
@@ -374,7 +374,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var middles = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=MIDDLE", ApiJson.Options);
         middles!.Total.Should().Be(2);
@@ -447,7 +447,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         leaderboard!.Total.Should().Be(3);
@@ -495,7 +495,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         var row = leaderboard!.Rows.Single(r => r.Identity.GameName == "TiedPlayer");
@@ -549,7 +549,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         var row = leaderboard!.Rows.Single(r => r.Identity.GameName == "CappedPlayer");
@@ -584,7 +584,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page1 = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?pageSize=3&page=1", ApiJson.Options);
         page1!.Total.Should().Be(7);
@@ -648,10 +648,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = new ApiWebApplicationFactoryWithMinGames(Postgres, minRankedGames: 5);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         response!.Total.Should().Be(2, "accounts with TotalMatches >= 5 should appear (5 sits on the boundary)");
@@ -693,7 +690,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         response!.Total.Should().Be(1);
@@ -725,7 +722,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Unfiltered: both rows appear, each carrying the right IsOtp flag on
         // their Yasuo top-champion cell.
@@ -765,7 +762,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // OTP of Ahri → shows under otpOnly + championId=103.
         var ahri = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?otpOnly=true&championId=103", ApiJson.Options);
@@ -802,7 +799,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // First request — populates the cache for this (platforms, …) shape.
         var firstResponse = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
@@ -845,7 +842,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         (await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?region=europe", ApiJson.Options))!.Total.Should().Be(1);
 
@@ -987,12 +984,6 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         };
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

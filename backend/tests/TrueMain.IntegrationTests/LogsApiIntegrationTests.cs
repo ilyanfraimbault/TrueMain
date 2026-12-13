@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Data.Logging;
 using Data.Logging.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
@@ -17,15 +16,13 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetLogsAsync_ShouldReturnNewestFirstWithStableShape()
     {
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/logs");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -67,7 +64,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // level=Error is a minimum threshold: Error + Critical, not the two
         // Warning rows and not Information.
@@ -84,7 +81,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // "timeout" appears in one message; the search is a case-insensitive regex
         // and also scans the exception text, where "TimeoutException" lives on a
@@ -103,7 +100,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // Prefix match, case-insensitive: "ingestor" matches the two
         // "TrueMain.Ingestor.*" warning categories (not the "Ingestor.Worker" one,
@@ -121,7 +118,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // The seed spans now-50m .. now-10m. A 25-minute cutoff sits between the
         // -30m row (excluded) and the -20m row (included), with a wide margin on
@@ -149,7 +146,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var firstPage = await client.GetFromJsonAsync<LogsTestContract>("/ops/logs?page=1&pageSize=2", ApiJson.Options);
         var secondPage = await client.GetFromJsonAsync<LogsTestContract>("/ops/logs?page=2&pageSize=2", ApiJson.Options);
@@ -197,7 +194,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         ]);
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // Lowercase on purpose: eventType is an exact match but case-insensitive.
         var payload = await client.GetFromJsonAsync<LogsTestContract>("/ops/logs?eventType=seedrequestresolved", ApiJson.Options);
@@ -224,7 +221,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // Only the "Ingestor.Worker" row is stamped Ingestor by the seed; the
         // filter is an exact match resolved case-insensitively against the
@@ -248,7 +245,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // hasException=true keeps only rows with a formatted exception — one in
         // the seed; hasException=false is a no-op (same as omitting it).
@@ -267,7 +264,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
         await SeedLogsAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         // Above the 200 ceiling clamps to 200.
         var payload = await client.GetFromJsonAsync<LogsTestContract>("/ops/logs?pageSize=10000", ApiJson.Options);
@@ -279,26 +276,13 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
     public async Task GetLogsAsync_ShouldRequireOpsApiKey()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/logs");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
+    private ApiFactory CreateFactory() => new(Postgres, Mongo);
 
     private async Task SeedLogsAsync()
     {
@@ -340,19 +324,6 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
             TimestampUtc = timestampUtc,
             EventType = eventType
         };
-
-    // Point the host at the test Mongo container and mute the diagnostic sink
-    // (MinimumLevel=None) so incidental host warnings never write extra log
-    // documents; the seeded counts then stay deterministic. The store stays
-    // active (Enabled + connection string), so the read path serves the seed.
-    private sealed class ApiWebApplicationFactory(PostgresFixture postgres, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            postgres,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 
     private sealed class LogsTestContract
     {

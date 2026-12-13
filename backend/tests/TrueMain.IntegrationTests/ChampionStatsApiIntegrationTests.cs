@@ -20,15 +20,13 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class ChampionStatsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task GetChampionStatsAsync_ShouldAggregateGamesAndMainCountsUnfiltered()
     {
         await SeedChampionStatsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/stats/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -68,8 +66,8 @@ public sealed class ChampionStatsApiIntegrationTests(PostgresFixture fixture) : 
     {
         await SeedChampionStatsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         // region=EUW1 + patch=16.4 + position=MIDDLE + queue=420 isolates exactly
         // one champion-22 participant (the EUW1 16.4 MIDDLE soloq game). The mains
@@ -97,7 +95,7 @@ public sealed class ChampionStatsApiIntegrationTests(PostgresFixture fixture) : 
     public async Task GetChampionStatsAsync_ShouldAnswer503WithRetryAfter_WhileTheReadBacksOff()
     {
         await using var factory = new BackingOffApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/stats/champions");
 
@@ -116,24 +114,11 @@ public sealed class ChampionStatsApiIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task GetChampionStatsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/stats/champions");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 
     private async Task SeedChampionStatsAsync()
@@ -216,9 +201,6 @@ public sealed class ChampionStatsApiIntegrationTests(PostgresFixture fixture) : 
             PrimaryPosition = "MIDDLE",
             CalculatedAtUtc = DateTime.UtcNow.AddHours(-1)
         };
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     /// <summary>API factory whose champion stats read is inside its failure backoff window.</summary>
     private sealed class BackingOffApiWebApplicationFactory(PostgresFixture fixture)

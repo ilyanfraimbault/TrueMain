@@ -18,7 +18,7 @@ public sealed class MatchDetailApiIntegrationTests(PostgresFixture fixture) : Po
     public async Task GetMatchDetail_Returns404ForUnknownNameTag()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Unknown-NA1/matches/{MatchId}");
 
@@ -31,7 +31,7 @@ public sealed class MatchDetailApiIntegrationTests(PostgresFixture fixture) : Po
         await SeedFullMatchAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Phantasm-EUW1/matches/EUW1_DOES_NOT_EXIST");
 
@@ -61,7 +61,7 @@ public sealed class MatchDetailApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Outsider-NA1/matches/{MatchId}");
 
@@ -74,7 +74,7 @@ public sealed class MatchDetailApiIntegrationTests(PostgresFixture fixture) : Po
         await SeedFullMatchAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Phantasm-EUW1/matches/{MatchId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -389,12 +389,6 @@ public sealed class MatchDetailApiIntegrationTests(PostgresFixture fixture) : Po
             Catalog = catalog,
         });
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 

@@ -37,7 +37,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixt
         await SeedBoardAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var board = await client.GetFromJsonAsync<LeaderboardResponse>($"/truemains?sort={sort}", ApiJson.Options);
 
@@ -52,7 +52,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixt
         await SeedBoardAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var firstPage = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?sort=kda&pageSize=2&page=1", ApiJson.Options);
         var secondPage = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?sort=kda&pageSize=2&page=2", ApiJson.Options);
@@ -74,7 +74,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixt
         await SeedBoardAsync();
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Diamond is the only NA1 account: the region filter must narrow the
         // stat ranking (and its total) exactly as it narrows the default one.
@@ -201,12 +201,6 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixt
             LastGameStartTimeUtc = now,
             AggregatedAtUtc = now,
         };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

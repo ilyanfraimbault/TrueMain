@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
 using TrueMain.ReadModels.Personas;
@@ -17,14 +16,12 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task Batch_RecordsTheConflict_WithBothPersonas_AndARepeatOnlyCountsIt()
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"), ("Caps Alt", "EUW"));
         var claim = await BatchAsync(client, "capsdpm", "dpm", ("g2 caps", "1323"));
@@ -56,7 +53,7 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"));
         await BatchAsync(client, "capsdpm", "dpm", ("G2 Caps", "1323"));
         var id = (await GetConflictsAsync(client, "")).Conflicts.Single().Id;
@@ -84,7 +81,7 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"));
         await BatchAsync(client, "notcaps", "deeplol", ("g2 caps", "1323"), ("Not Caps", "EUW"));
         var id = (await GetConflictsAsync(client, "")).Conflicts.Single().Id;
@@ -103,7 +100,7 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
     {
         await SeedTrackedAsync("puuid-shared", "Shared Acc", "EUW");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "first", "leaguepedia", ("Shared Acc", "EUW"));
         await BatchAsync(client, "second", "dpm", ("Shared Acc", "EUW"));
         var id = (await GetConflictsAsync(client, "")).Conflicts.Single().Id;
@@ -123,7 +120,7 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
         await SeedTrackedAsync("puuid-peng", "twtv Peng04", "NMIXX");
         await SeedTrackedAsync("puuid-peng2", "Peng Smurf", "EUW");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "peng", "leaguepedia", ("twtv Peng04", "NMIXX"));
         await BatchAsync(
             client, "peng-dpm", "dpm",
@@ -156,7 +153,7 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
     public async Task UntrackedRiotIds_ConflictByName_AndMoveRespectsTheRiotIdIndex()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "holder", "leaguepedia", ("Untracked One", "KR1"));
         (await BatchAsync(client, "claimer", "dpm", ("untracked one", "kr1"))).Accounts.Single().Status.Should().Be("conflict");
         var conflict = (await GetConflictsAsync(client, "")).Conflicts.Single();
@@ -175,7 +172,7 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
     public async Task OpenQueue_ListsTheMostCertainConflictsFirst()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         object[] Link(string kind, string url) => [new { kind, url }];
         // Seen oldest first, so the last-seen order would be the reverse of the expected one.
         await BatchAsync(client, "holder-a", "leaguepedia", Link("twitch", "https://www.twitch.tv/same"), ("Account A", "EUW"));
@@ -201,7 +198,7 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
     public async Task Resolve_RejectsBadRequests_AndNeedsTheOpsKey()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "holder", "leaguepedia", ("Someone", "EUW"));
         await BatchAsync(client, "claimer", "dpm", ("Someone", "EUW"));
         var id = (await GetConflictsAsync(client, "")).Conflicts.Single().Id;
@@ -214,7 +211,7 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await client.GetAsync($"/ops/personas/conflicts/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var anonymous = factory.CreateHttpsClient();
         (await anonymous.GetAsync("/ops/personas/conflicts")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.PostAsJsonAsync($"/ops/personas/conflicts/{id}/resolve", new { action = "keep" }))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -288,21 +285,5 @@ public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture,
     private static async Task<PersonaReadModel> PlayerAsync(HttpClient client, string slug) =>
         (await client.GetFromJsonAsync<PersonaReadModel>($"/players/{slug}", ApiJson.Options))!;
 
-    private ApiWebApplicationFactory CreateFactory() => new(Postgres, Mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
-            ]);
+    private ApiFactory CreateFactory() => new(Postgres, Mongo);
 }

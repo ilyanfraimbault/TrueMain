@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace TrueMain.IntegrationTests;
 
@@ -19,8 +18,6 @@ namespace TrueMain.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     [Fact]
     public async Task PostFreshness_ReportsKnownUnknownInvalidAndNeverIngested_InOneCall()
     {
@@ -39,8 +36,8 @@ public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture,
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
         {
@@ -88,8 +85,8 @@ public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture,
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
         {
@@ -114,8 +111,8 @@ public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture,
     [Fact]
     public async Task PostFreshness_RejectsAnOversizedBatchAndAnUnknownPlatform()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var oversized = await client.PostAsJsonAsync("/ops/accounts/freshness", new
         {
@@ -154,8 +151,8 @@ public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture,
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
         {
@@ -171,8 +168,8 @@ public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture,
     [Fact]
     public async Task PostFreshness_ReturnsEmpty_ForAnEmptyBatch()
     {
-        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new { accounts = Array.Empty<object>() });
 
@@ -196,25 +193,6 @@ public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture,
             UpdatedAtUtc = now,
             LastMatchIngestAtUtc = lastIngest
         };
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 
     private sealed record FreshnessResponse(IReadOnlyList<FreshnessRow> Accounts);
 

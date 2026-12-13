@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Core.Lol.Ranking;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
 
 namespace TrueMain.IntegrationTests;
@@ -28,7 +27,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
     public async Task Returns404ForAnUnknownAccount()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Unknown-NA1/rank-history");
 
@@ -42,7 +41,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
     public async Task Returns404ForAMalformedNameTag(string nameTag)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/{nameTag}/rank-history");
 
@@ -59,7 +58,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Silent-EUW1/rank-history");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -90,7 +89,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Climber-EUW1/rank-history");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -131,7 +130,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         foreach (var query in new[] { string.Empty, "?days=0", "?days=-30" })
         {
@@ -160,7 +159,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Recent-EUW1/rank-history?days=7", ApiJson.Options);
@@ -186,7 +185,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Ancient-EUW1/rank-history?days=999999", ApiJson.Options);
@@ -210,7 +209,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Twin-EUW1/rank-history", ApiJson.Options);
@@ -249,7 +248,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Reused-EUW1/rank-history", ApiJson.Options);
@@ -276,7 +275,7 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Plateau-EUW1/rank-history", ApiJson.Options);
@@ -318,14 +317,5 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
             Losses = 10,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
+    private ApiFactory CreateFactory() => new(Postgres);
 }
