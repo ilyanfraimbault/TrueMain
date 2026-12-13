@@ -3,9 +3,8 @@ using Data.BuildFacts;
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// How every profiled champion splits its damage to champions by type (#1905) — one payload,
-/// identical for every caller, so the desktop draft builds its team bars locally instead of
-/// asking once per pick.
+/// How every profiled champion splits its damage to champions by type. One payload,
+/// identical for every caller, so the desktop draft builds its team bars locally.
 /// </summary>
 public sealed record ChampionDamageProfilesResponse
 {
@@ -17,8 +16,7 @@ public sealed record ChampionDamageProfilesResponse
 
     /// <summary>
     /// Per-position entries, then one champion-wide entry (<c>position: null</c>) per champion
-    /// for a pick at a position it has no entry for — the same resolution the item-context
-    /// fold applies — and the static fallbacks.
+    /// for a pick at a position it has no entry for, and the static fallbacks.
     /// </summary>
     public IReadOnlyList<ChampionDamageProfileReadModel> Profiles { get; init; } = [];
 }
@@ -40,7 +38,7 @@ public sealed record ChampionDamageProfileReadModel
     /// <summary><c>measured</c> (folded from games) or <c>fallback</c> (a static classification, no shares).</summary>
     public ChampionDamageProfileSource Source { get; init; } = ChampionDamageProfileSource.Measured;
 
-    /// <summary>The patch the profile was folded on — may be older than the response's, by design of the snapshot.</summary>
+    /// <summary>The patch the profile was folded on; may be older than the response's.</summary>
     public string? Patch { get; init; }
 
     public int? Games { get; init; }

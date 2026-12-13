@@ -9,10 +9,10 @@ using TrueMain.Services.Personas.Editing;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The operator's management of known players (#2019): the admin list and edit panel, manual add
-/// and edit (source <c>manual</c>), unlinking an account, removing a link, and removing a persona
-/// — optionally as a takedown. Every edit holds against the scrapers' next
-/// <c>POST /ops/personas/batch</c> and is audited.
+/// The operator's management of known players: the admin list and edit panel, manual add and edit
+/// (source <c>manual</c>), unlinking an account, removing a link, and removing a persona, optionally
+/// as a takedown. Every edit holds against the scrapers' next <c>POST /ops/personas/batch</c> and
+/// is audited.
 /// </summary>
 public sealed class OpsPersonaEditsController(
     PersonaAdminQueryService queryService,

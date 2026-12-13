@@ -6,27 +6,21 @@ using TrueMain.Services.Truemains.PlayerChampions;
 namespace TrueMain.Services.Truemains.Matches;
 
 /// <summary>
-/// The projection half of the single-match detail page: turns the rows
+/// The projection half of the match detail page: turns the rows
 /// <see cref="MatchDetailQueryService"/> loaded into the ten
-/// <see cref="MatchDetailParticipantReadModel"/>s, computing the derived
-/// per-minute rates, KP%, laning diffs, first-to-level-2 flag, ordered rune
-/// page and the performance score / placement / MVP / ACE accolades.
-///
-/// Pure and database-free — the same split as <see cref="MatchSummaryHydrator"/>
-/// for the collapsed row, so what the page shows can be reasoned about (and
-/// tested) apart from the reads that feed it. Scoring goes through
-/// <see cref="PerformanceInputs"/>, shared with the match-history feed so a
-/// collapsed row and this payload cannot disagree.
+/// <see cref="MatchDetailParticipantReadModel"/>s, with the per-minute rates, KP%, laning diffs,
+/// first-to-level-2 flag, ordered rune page and accolades. Pure, so what the page shows is
+/// testable apart from the reads; scoring goes through <see cref="PerformanceInputs"/>, shared
+/// with the match history.
 /// </summary>
 internal static class MatchDetailHydrator
 {
     private const int LaningIntervalMinute = 15;
 
     /// <summary>
-    /// Builds every participant of one match, ordered by team then participant id.
-    /// <paramref name="accountsById"/> and <paramref name="rankByAccount"/> are keyed
-    /// by tracked Riot account id; an untracked participant simply gets no name tag
-    /// and no rank.
+    /// Every participant of one match, by team then participant id. <paramref name="accountsById"/>
+    /// and <paramref name="rankByAccount"/> are keyed by tracked account id; an untracked participant
+    /// gets no name tag and no rank.
     /// </summary>
     public static List<MatchDetailParticipantReadModel> HydrateParticipants(
         List<MatchParticipant> participants,
@@ -36,16 +30,13 @@ internal static class MatchDetailHydrator
         IReadOnlyDictionary<Guid, MatchDetailRankReadModel> rankByAccount,
         IReadOnlyDictionary<Guid, (string GameName, string? TagLine)> accountsById)
     {
-        // Group raw rune rows per participant; the final keystone-first,
-        // primary-tree-then-secondary-tree ordering is applied per participant
-        // below, where the participant's PrimaryStyleId is known (SelectionIndex
-        // resets to 0 within each tree, so it alone can't order across trees).
+        // Ordered per participant below, where its PrimaryStyleId is known: SelectionIndex resets within
+        // each tree, so it alone cannot order across trees.
         var perkRowsByParticipant = perkRows
             .GroupBy(r => r.ParticipantId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        // Team kills per side, for the displayed KP%. The share components of the
-        // score fold their own totals inside the shared input builder.
+        // For the displayed KP%; the score's share components fold their own totals.
         var teamKills = participants
             .GroupBy(p => p.TeamId)
             .ToDictionary(g => g.Key, g => g.Sum(p => p.Kills));
@@ -54,14 +45,11 @@ internal static class MatchDetailHydrator
             ? gameDurationSeconds / 60d
             : 0d;
 
-        // Lane opponent = the participant on the other team sharing the same
-        // non-empty TeamPosition. Built once; used here for first-to-2 (the
-        // shared input builder resolves the same pairing for the lead curve).
+        // Used for first-to-2; the shared input builder resolves the same pairing for the lead curve.
         var opponentByParticipant = BuildOpponentMap(participants);
 
-        // Scoring inputs for all 10 participants, through the one builder every
-        // scoring surface shares. The payload's `laning15` is the @15 point of
-        // the lead curve the score itself consumes, so the two cannot diverge.
+        // The payload's `laning15` is the @15 point of the lead curve the score consumes, so the two
+        // cannot diverge.
         var scoringInputs = PerformanceInputs.BuildMatchInputs(
             participants.Select(ScoredParticipantOf).ToList(), gameDurationSeconds, marksByKey);
 
@@ -69,8 +57,6 @@ internal static class MatchDetailHydrator
             built => built.Participant.ParticipantId,
             built => Laning15Of(built.Input.LaneLeads));
 
-        // Performance score for all 10 participants, then the match-wide
-        // placement (1..10) and the MVP / ACE accolades derived from it.
         var placementByParticipant = MatchScoring.Rank(scoringInputs);
 
         return participants
@@ -176,9 +162,7 @@ internal static class MatchDetailHydrator
 
     private static List<MatchDetailRuneReadModel> OrderedRunes(MatchParticipant p, List<PerkRow> rows)
         => rows
-            // Primary tree first (keystone-first within it), then the
-            // secondary tree — SelectionIndex resets per tree, so the
-            // primary-style flag must lead the sort.
+            // Primary tree first: SelectionIndex resets per tree, so the primary-style flag leads the sort.
             .OrderBy(r => r.StyleId == p.PrimaryStyleId ? 0 : 1)
             .ThenBy(r => r.SelectionIndex)
             .ThenBy(r => r.PerkId)
@@ -217,15 +201,10 @@ internal static class MatchDetailHydrator
         => minutes <= 0 ? 0d : value / minutes;
 
     /// <summary>
-    /// Maps each participant id to its lane opponent — the participant on the
-    /// other team sharing the same non-empty <c>TeamPosition</c>, and only when
-    /// there is exactly one. Positions with anything else (an empty / unparsed
-    /// TeamPosition, a remake, or anomalous data putting two enemies on one
-    /// position) get no opponent.
-    ///
-    /// <para>The "exactly one" rule is enforced here, not assumed, and matches
-    /// <see cref="PerformanceInputs.FindLaneOpponent"/> — so the first-to-level-2
-    /// flag and the score's lead curve always talk about the same duel.</para>
+    /// Each participant's lane opponent: the other team's participant on the same non-empty
+    /// <c>TeamPosition</c>, only when there is exactly one, as
+    /// <see cref="PerformanceInputs.FindLaneOpponent"/> rules, so first-to-level-2 and the lead curve
+    /// talk about the same duel.
     /// </summary>
     private static Dictionary<int, MatchParticipant?> BuildOpponentMap(
         List<MatchParticipant> participants)
@@ -264,9 +243,8 @@ internal static class MatchDetailHydrator
     }
 
     /// <summary>
-    /// Projects the @15 point out of the full lead curve for the payload's
-    /// <c>laning15</c> field. Null when that mark is not covered on both sides,
-    /// even if earlier or later marks are.
+    /// The @15 point of the lead curve, for <c>laning15</c>. Null when that mark is not covered on
+    /// both sides, even if others are.
     /// </summary>
     private static MatchDetailLaning15ReadModel? Laning15Of(IReadOnlyList<LaneLead> leads)
     {
@@ -287,9 +265,8 @@ internal static class MatchDetailHydrator
     }
 
     /// <summary>
-    /// True when <paramref name="self"/> hit their 2nd skill point (level 2)
-    /// strictly before their lane opponent. Null when there is no opponent or
-    /// either side has fewer than two skill events.
+    /// True when <paramref name="self"/> reached level 2 strictly before their lane opponent. Null
+    /// with no opponent or fewer than two skill events on either side.
     /// </summary>
     private static bool? ComputeFirstToLevelTwo(
         MatchParticipant self,
@@ -312,9 +289,7 @@ internal static class MatchDetailHydrator
 
     private static int? LevelTwoTimestamp(MatchParticipant p)
     {
-        // The 2nd skill level-up event is the moment the champion reached level
-        // 2. SkillEvents are stored in skill-up order; sort by timestamp to be
-        // safe before taking the second.
+        // The second skill-up is level 2; sorted by timestamp to be safe.
         var ordered = p.SkillEvents
             .OrderBy(e => e.TimestampMs)
             .ToList();

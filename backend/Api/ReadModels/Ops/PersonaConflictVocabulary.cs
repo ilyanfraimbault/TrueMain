@@ -12,7 +12,7 @@ public enum PersonaConflictSide
     Owner
 }
 
-/// <summary>What an operator does with a conflict (#2253).</summary>
+/// <summary>What an operator does with a conflict.</summary>
 public enum PersonaConflictAction
 {
     /// <summary>The account goes to the claiming persona.</summary>

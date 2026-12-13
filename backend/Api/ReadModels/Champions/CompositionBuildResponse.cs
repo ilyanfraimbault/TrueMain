@@ -1,11 +1,9 @@
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// Response of <c>POST /champions/{id}/composition-build</c>: the win-weighted
-/// build recommendation for the requested draft plus the confidence signals
-/// the frontend surfaces — how much data backs it and how close the sample
-/// actually got to the requested composition. Sparse data must read as
-/// sparse, never as fabricated certainty.
+/// The win-weighted build recommendation for the requested draft plus its confidence signals:
+/// how much data backs it and how close the sample got to the requested composition. Sparse
+/// data must read as sparse.
 /// </summary>
 public sealed record CompositionBuildResponse
 {
@@ -20,26 +18,22 @@ public sealed record CompositionBuildResponse
     public required string EloBracket { get; init; }
 
     /// <summary>
-    /// True when the draft pinned the role opponent — the matchup is then a
-    /// hard requirement on the sampled games, not a ranking signal.
+    /// True when the draft pinned the role opponent: the matchup is then a hard requirement on
+    /// the sampled games, not a ranking signal.
     /// </summary>
     public required bool MatchupRequested { get; init; }
 
     /// <summary>
-    /// False only when the role opponent was requested and no recorded game
-    /// has that matchup — the build is then empty and the client should fall
-    /// back to the champion's baseline build.
+    /// False only when the role opponent was requested and no recorded game has that matchup;
+    /// the build is then empty and the client falls back to the champion's baseline build.
     /// </summary>
     public required bool MatchupFound { get; init; }
 
     public required CompositionConfidenceReadModel Confidence { get; init; }
 
     /// <summary>
-    /// How the lane went in the sampled games (#1117) — measured over exactly the games
-    /// <see cref="Confidence"/> counts, so the tool's stat line describes one population
-    /// throughout. It used to read the matchup aggregate instead, whose champion side is
-    /// mains-only (#1087), which showed "—" beside a sample of eight games whenever no
-    /// main had played the matchup.
+    /// How the lane went over exactly the games <see cref="Confidence"/> counts, so the stat line
+    /// describes one population.
     /// </summary>
     public required CompositionLaneReadModel Lane { get; init; }
 
@@ -47,10 +41,8 @@ public sealed record CompositionBuildResponse
 }
 
 /// <summary>
-/// Confidence signals of one recommendation: the sample that was aggregated,
-/// the pool it was drawn from, and how similar the sample is to the requested
-/// draft (0 when no composition slot was provided — the recommendation then
-/// degrades to the champion's most recent games at the position).
+/// Confidence signals of one recommendation. Similarity is 0 when no composition slot was
+/// provided: the recommendation then degrades to the champion's most recent games at the position.
 /// </summary>
 public sealed record CompositionConfidenceReadModel
 {
@@ -61,8 +53,7 @@ public sealed record CompositionConfidenceReadModel
     public required int CandidatePoolSize { get; init; }
 
     /// <summary>
-    /// How many of the aggregated games were piloted by a main of the champion
-    /// (mains are preferred in selection).
+    /// How many of the aggregated games were piloted by a main of the champion.
     /// </summary>
     public required int TruemainGameCount { get; init; }
 
@@ -74,10 +65,9 @@ public sealed record CompositionConfidenceReadModel
 }
 
 /// <summary>
-/// The lane at 15 minutes over a recommendation's own sample. Three denominators
-/// because they are three different questions: how many of the sampled games could be
-/// judged at all, how many of those were actually decided, and — for the gaps — the
-/// judged ones again, evens included.
+/// The lane at 15 minutes over a recommendation's own sample. Three denominators for three
+/// questions: games that could be judged, lanes actually decided, and the judged games again
+/// (evens included) for the gaps.
 /// </summary>
 public sealed record CompositionLaneReadModel
 {
@@ -85,38 +75,31 @@ public sealed record CompositionLaneReadModel
     public static CompositionLaneReadModel Empty { get; } = new();
 
     /// <summary>
-    /// Sampled games where both lane sides had a 15-minute reading. Smaller than the
-    /// sample: a game that ended before the mark, or whose timeline was never ingested,
-    /// is a game but not a judgeable lane.
+    /// Sampled games where both lane sides had a 15-minute reading: a game that ended before the
+    /// mark, or has no timeline, is not a judgeable lane.
     /// </summary>
     public int MeasuredGames { get; init; }
 
     /// <summary>
-    /// Of <see cref="MeasuredGames"/>, those settled past the gold threshold either
-    /// way. Lanes inside the band are decided by neither side and belong to neither —
-    /// which is why this is stored rather than derived from the measured count.
+    /// Of <see cref="MeasuredGames"/>, those settled past the gold threshold either way. Lanes
+    /// inside the band belong to neither side, so this cannot be derived from the measured count.
     /// </summary>
     public int DecidedGames { get; init; }
 
     /// <summary>
-    /// Share of <see cref="DecidedGames"/> the champion was ahead in.
-    /// <see langword="null"/> when none were decided — never 0, which would read as
-    /// "the lane is always lost".
+    /// Share of <see cref="DecidedGames"/> the champion was ahead in. <see langword="null"/> when
+    /// none were decided, never 0.
     /// </summary>
     public double? WinRate { get; init; }
 
     /// <summary>
-    /// Mean gold gap over the lane opponent at 15 minutes, across
-    /// <see cref="MeasuredGames"/> — evens included, since an even lane is exactly what
-    /// the counters above cannot express. <see langword="null"/> when nothing was
-    /// measured.
+    /// Mean gold gap over the lane opponent at 15 minutes, across <see cref="MeasuredGames"/>,
+    /// evens included. <see langword="null"/> when nothing was measured.
     /// </summary>
     public double? AverageGoldDiffAt15 { get; init; }
 
     /// <summary>
-    /// Mean experience gap over the same games. Beside the gold rather than derived
-    /// from it: gold is who bought more, XP is who is bigger, and a lane won on kills
-    /// while losing waves shows one ahead and the other behind.
+    /// Mean experience gap over the same games.
     /// </summary>
     public double? AverageXpDiffAt15 { get; init; }
 }

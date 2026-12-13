@@ -6,9 +6,8 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The ingestor's own record of what it did: completed runs and the iterations inside them.
-/// The pair is how a stalled pass is told from a slow one — a run that is still claimed but no
-/// longer iterating.
+/// The ingestor's own record of what it did: completed runs and the iterations inside them,
+/// which together tell a stalled pass from a slow one.
 /// </summary>
 public sealed class OpsProcessesController(
     ProcessRunsQueryService processRunsQueryService,
@@ -21,14 +20,12 @@ public sealed class OpsProcessesController(
     /// <param name="processName">Restrict to a single process. Omit for all.</param>
     /// <param name="status">A <c>ProcessRunStatus</c> name (case-insensitive). Omit for all.</param>
     /// <param name="since">
-    /// Lower bound on <c>StartedAtUtc</c>; also the rollup's in-window cutoff. Omit
-    /// for no time floor, in which case the rollup's in-window counts are true
-    /// all-time totals (no hidden default window).
+    /// Lower bound on <c>StartedAtUtc</c>; also the rollup's in-window cutoff. Omit for no time
+    /// floor: the rollup's in-window counts are then all-time totals.
     /// </param>
     /// <param name="limit">
-    /// Legacy page size, kept for backward compatibility: honoured as
-    /// <paramref name="pageSize"/> when that param is absent, superseded by it
-    /// otherwise. Prefer <paramref name="pageSize"/>.
+    /// Legacy page size: honoured as <paramref name="pageSize"/> when that is absent. Prefer
+    /// <paramref name="pageSize"/>.
     /// </param>
     /// <param name="page">1-based page index (backend clamps to ≥ 1).</param>
     /// <param name="pageSize">Rows per page (backend clamps to [1, 500], default 100).</param>
@@ -77,11 +74,9 @@ public sealed class OpsProcessesController(
         => Ok(await processIterationsQueryService.GetLatestPerLaneAsync(ct));
 
     /// <summary>
-    /// Recent pipeline iterations for the admin chain view: one full pass of the
-    /// ingestor pipeline per iteration, newest first, each carrying its ordered
-    /// process runs (status / duration / summary). Only iteration-stamped runs are
-    /// grouped; historical un-grouped rows are surfaced through
-    /// <c>GET /ops/process-runs</c> instead.
+    /// Recent pipeline iterations for the admin chain view, newest first, each with its ordered
+    /// process runs. Only iteration-stamped runs are grouped; the others are served by
+    /// <c>GET /ops/process-runs</c>.
     /// </summary>
     /// <param name="page">1-based page index (backend clamps to ≥ 1).</param>
     /// <param name="pageSize">Iterations per page (backend clamps to [1, 50], default 10).</param>

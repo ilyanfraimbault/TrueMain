@@ -30,13 +30,13 @@ public sealed record NextItemRequestParticipant
 
     public string? Position { get; init; }
 
-    /// <summary>The items it holds, as the live game reports them — sent for the enemies in game (#1750), never in champion select.</summary>
+    /// <summary>The items it holds, as the live game reports them: sent for the enemies in game, never in champion select.</summary>
     public IReadOnlyList<int>? Items { get; init; }
 }
 
 /// <summary>
-/// Turns a <see cref="NextItemRequest"/> into the criteria the next-item read takes — or into
-/// nothing when the player's lane is not a position, which the controller answers with a 400.
+/// Turns a <see cref="NextItemRequest"/> into the criteria the next-item read takes, or into nothing
+/// when the player's lane is not a position (a 400).
 /// </summary>
 internal static class NextItemRequestMapper
 {

@@ -19,10 +19,9 @@ internal static class PlatformParameter
         => $"{parameterName} '{value}' is not a known platform route (e.g. EUW1, KR, NA1).";
 
     /// <summary>
-    /// Normalises a platform identifier to the canonical Riot upper-case form (e.g.
-    /// <c>EUW1</c>). Returns <c>null</c> for null / whitespace input or for any value that
-    /// doesn't parse to a known platform — the alternative, passing the raw string through,
-    /// would cause a silent empty result downstream.
+    /// Normalises a platform identifier to Riot's upper-case form (e.g. <c>EUW1</c>). Returns
+    /// <c>null</c> for blank input or an unknown platform: passing the raw string through would cause
+    /// a silent empty result downstream.
     /// </summary>
     public static string? Normalize(string? raw)
     {

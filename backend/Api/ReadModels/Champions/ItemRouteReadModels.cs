@@ -1,8 +1,8 @@
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// One component on the way to an item (#2183), at its place in the order the champion's
-/// mains buy them — or, when too few games measured it, at its place in the recipe.
+/// One component on the way to an item, at its place in the order the champion's mains buy
+/// them, or in the recipe when too few games measured it.
 /// </summary>
 public sealed record ItemRouteStepReadModel
 {
@@ -24,7 +24,7 @@ public sealed record ItemRouteStepReadModel
     public IReadOnlyList<ItemRouteStepReadModel> Components { get; init; } = [];
 }
 
-/// <summary>An item and the order its components are bought in — the champion page's form of the build path.</summary>
+/// <summary>An item and the order its components are bought in.</summary>
 public sealed record ChampionItemRouteReadModel
 {
     public int ItemId { get; init; }

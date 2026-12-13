@@ -1,10 +1,7 @@
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// Result of the composition match search: the top-K most similar games plus
-/// the confidence signals the recommendation layer surfaces — how many games
-/// were scanned, how close the selection got to the requested draft. Sparse
-/// data must read as sparse, never as fabricated certainty.
+/// The top-K most similar games plus the confidence signals the recommendation layer surfaces.
 /// </summary>
 public sealed class CompositionMatchesResult
 {
@@ -15,15 +12,11 @@ public sealed class CompositionMatchesResult
     /// <summary>Normalised patch filter applied, null when unfiltered.</summary>
     public string? Patch { get; init; }
 
-    /// <summary>
-    /// Candidate games actually scanned (bounded by the configured pool cap).
-    /// </summary>
+    /// <summary>Candidate games actually scanned (bounded by the configured pool cap).</summary>
     public required int CandidatePoolSize { get; init; }
 
     /// <summary>
     /// How many of the selected games were piloted by a main of the champion.
-    /// Games by mains are preferred over incidental games, so this is the share
-    /// of the build that comes from dedicated players.
     /// </summary>
     public required int TruemainGameCount { get; init; }
 
@@ -40,34 +33,29 @@ public sealed class CompositionMatchesResult
     public required double MeanSimilarity { get; init; }
 
     /// <summary>
-    /// True when the request pinned the role opponent (an enemy at the
-    /// player's own position). The matchup is then a hard requirement, not a
-    /// ranking signal: only games with that exact matchup are selectable.
+    /// True when the request pinned the role opponent. The matchup is then a hard requirement:
+    /// only games with that exact matchup are selectable.
     /// </summary>
     public required bool MatchupRequested { get; init; }
 
     /// <summary>
-    /// False only when the role opponent was requested and no scanned game
-    /// contains that matchup — <see cref="Matches"/> is then empty and the
-    /// caller should fall back to the champion's baseline build.
+    /// False only when the role opponent was requested and no scanned game contains that matchup;
+    /// <see cref="Matches"/> is then empty.
     /// </summary>
     public required bool MatchupFound { get; init; }
 
     /// <summary>
-    /// Selected games. With a pinned role opponent that is every game of the matchup the
-    /// retained window holds, newest first, bounded by the pool cap; without one, the
-    /// most similar games of the champion at the position — mains first, then best score,
-    /// recency breaking ties.
+    /// Selected games. With a pinned role opponent, every game of the matchup in the retained
+    /// window, newest first, bounded by the pool cap; without one, the most similar games at the
+    /// position: mains first, then best score, recency breaking ties.
     /// </summary>
     public required IReadOnlyList<CompositionMatchRef> Matches { get; init; }
 }
 
 /// <summary>
-/// One selected game: the keys the aggregation step (#559) needs to load the
-/// participant's build, plus its similarity weight, outcome, and who piloted
-/// it — the provenance drawer (#940) lists the selection back to the user, so
-/// the pilot and the main flag have to survive the selection, not be
-/// re-derived from it.
+/// One selected game: the keys needed to load the participant's build, its similarity weight,
+/// outcome and pilot. The provenance drawer lists the selection back, so the pilot and the main
+/// flag survive the selection rather than being re-derived.
 /// </summary>
 public sealed class CompositionMatchRef
 {
@@ -85,22 +73,20 @@ public sealed class CompositionMatchRef
     public required string Puuid { get; init; }
 
     /// <summary>
-    /// True when the game only lives on as truncated seats past match retention (#2368): its
-    /// build facts are read from them, and it has no timeline and no row to list.
+    /// True when the game only lives on as truncated seats past match retention: its build facts
+    /// are read from them, and it has no timeline and no row to list.
     /// </summary>
     public bool IsTruncated { get; init; }
 
     /// <summary>
-    /// True when <see cref="Puuid"/> is an active main of the champion. Worth a vote
-    /// multiplier in the aggregation, and the first selection tier when the pool is
-    /// capped (see <c>CompositionMatchQueryService</c>).
+    /// True when <see cref="Puuid"/> is an active main of the champion: a vote multiplier in the
+    /// aggregation and the first selection tier when the pool is capped.
     /// </summary>
     public required bool IsTruemain { get; init; }
 
     /// <summary>
-    /// True when the game was played on the patch the recommendation is for (#1659).
-    /// Carries the patch vote multiplier without making the aggregation re-derive a
-    /// patch from a game version.
+    /// True when the game was played on the recommendation's patch: carries the patch vote
+    /// multiplier without re-deriving a patch from a game version.
     /// </summary>
     public required bool IsCurrentPatch { get; init; }
 }

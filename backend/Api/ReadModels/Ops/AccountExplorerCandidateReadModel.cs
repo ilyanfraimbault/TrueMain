@@ -15,9 +15,8 @@ public sealed record AccountExplorerCandidateReadModel
     public MainCandidateStatus Status { get; init; }
 
     /// <summary>
-    /// The <c>MainCandidateSource</c> name. Note that <c>ManualSeed</c> is never
-    /// assigned in production — <c>ManualSeedProcess</c> reuses the ladder
-    /// upsert, so a manually seeded candidate reads <c>Ladder</c>. Read
+    /// The <c>MainCandidateSource</c> name. <c>ManualSeed</c> is never assigned: the manual seed
+    /// reuses the ladder upsert, so a manually seeded candidate reads <c>Ladder</c>. Read
     /// <see cref="AccountExplorerReadModel.SeedRequest"/> for the manual trail.
     /// </summary>
     public MainCandidateSource Source { get; init; }
@@ -26,11 +25,8 @@ public sealed record AccountExplorerCandidateReadModel
     public double Score { get; init; }
 
     /// <summary>
-    /// The persisted inputs the score was computed from.
-    /// <strong>The score's components are not stored</strong> — only the final
-    /// blend is — so they cannot be shown. Recomputing them here would mix
-    /// today's champion-scarcity snapshot into a number produced against an older
-    /// one, and would silently disagree with <see cref="Score"/>.
+    /// The persisted inputs the score was computed from. The score's components are not stored,
+    /// and recomputing them would mix today's champion-scarcity snapshot into an older score.
     /// </summary>
     public AccountExplorerCandidateScoreInputsReadModel ScoreInputs { get; init; } = new();
 

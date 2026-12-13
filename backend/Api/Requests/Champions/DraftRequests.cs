@@ -24,7 +24,7 @@ public sealed record DraftRequest
     /// <summary>Allies already locked, keyed by lane.</summary>
     public IReadOnlyDictionary<string, int>? Allies { get; init; }
 
-    /// <summary>Allies hovering a champion they have not locked, keyed by lane (#1906).</summary>
+    /// <summary>Allies hovering a champion they have not locked, keyed by lane.</summary>
     public IReadOnlyDictionary<string, int>? HoveredAllies { get; init; }
 
     public IReadOnlyList<int>? Bans { get; init; }
@@ -72,21 +72,20 @@ public sealed record PoolEntry
 }
 
 /// <summary>
-/// Turns the draft bodies into the criteria the draft services take — or into nothing when
-/// the player's lane is not a position, which the controller answers with a 400.
+/// Turns the draft bodies into the criteria the draft services take, or into nothing when the
+/// player's lane is not a position (a 400).
 /// </summary>
 internal static class DraftRequestMapper
 {
     /// <summary>Maximum candidates scored in one request.</summary>
     /// <remarks>
-    /// A player's pool, not the whole roster. The ceiling bounds the synergy
-    /// work, which is one query per locked ally over this set.
+    /// A player's pool, not the whole roster: the ceiling bounds the synergy work, one query per
+    /// locked ally over this set.
     /// </remarks>
     private const int MaxCandidates = 40;
 
     /// <summary>
-    /// A side has five cells. The solver enumerates placements into five lanes
-    /// and has none to offer a sixth champion, so a client sending more is cut
+    /// A side has five cells and the solver has no lane for a sixth champion, so a longer list is cut
     /// to the first five rather than answered with a 500.
     /// </summary>
     private const int MaxEnemies = 5;

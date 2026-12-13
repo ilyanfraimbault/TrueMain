@@ -1,63 +1,42 @@
 namespace Core.Lol.Performance;
 
 /// <summary>
-/// TrueMain's per-player match performance score: an integer 0–100 graded from
-/// data the database already stores. Deliberately a pure, deterministic function
-/// of its <see cref="PerformanceScoreInput"/> — same input, same score, forever —
-/// so it can be recomputed on any read path without a schema change.
-///
-/// <para><b>Shape.</b> Eight components are each normalized to 0..1, then folded
-/// into a weighted average that is rescaled to 0..100. A component whose input is
-/// missing (no team kills, no timeline snapshot, a zero-length game…) is
-/// <em>dropped</em> and its weight redistributed over the survivors — never scored
-/// as a zero, which would silently punish a player for a gap in our data.</para>
-///
-/// <para><b>Components and how each is normalized.</b></para>
-/// <list type="bullet">
-///   <item><description><b>Combat</b> — <c>(kills + assists) / max(1, deaths)</c>,
-///   linear up to <c>6.0</c> KDA = full marks. Capping is intentional: one blowout
-///   stat must not swamp the other seven components.</description></item>
-///   <item><description><b>Kill participation</b> — <c>(kills + assists) / teamKills</c>,
-///   clamped to 0..1 (shared assists can push the raw ratio past 1).</description></item>
-///   <item><description><b>Damage share</b> — this player's share of the team's damage
-///   to champions, mapped linearly from 5% (0) to 35% (1). An even five-way split is
-///   20%, so the average player lands at 0.5.</description></item>
-///   <item><description><b>Gold share</b> — share of the team's gold, mapped from 10% (0)
-///   to 30% (1). Tighter band than damage because passive income compresses gold share.
-///   Weighted lower than damage share since the two are correlated.</description></item>
-///   <item><description><b>Farming</b> — CS per minute against a role-specific reference
-///   (see <see cref="RoleProfile"/>), so a support is not graded on a mid laner's wave count.</description></item>
-///   <item><description><b>Vision</b> — vision score per minute against a role-specific
-///   reference, for the same reason.</description></item>
-///   <item><description><b>Laning</b> — the leads over the lane opponent at the canonical
-///   timeline marks up to and including minute <see cref="LaningPhaseLastMinute"/>
-///   (5 / 10 / 15). Each mark blends gold 50% / cs 25% / xp 25%, is centred so a dead-even
-///   lane scores 0.5, and saturates at a lead of <see cref="GoldSpanPerMinute"/> gold,
-///   <see cref="CsSpanPerMinute"/> cs and <see cref="XpSpanPerMinute"/> xp <em>per elapsed
-///   minute</em>. Marks are then averaged weighted by their own minute, so the state of the
-///   lane at 15 counts three times what it did at 5.</description></item>
-///   <item><description><b>Mid game</b> — the same construction over the marks after the
-///   laning phase (20 / 30): did the lead survive, grow, or evaporate once the lane broke.
-///   A game that ends before minute 20 has no such mark and simply drops the
-///   component.</description></item>
-/// </list>
-///
-/// <para><b>Role weights.</b> Each position gets its own weight profile summing to 100
-/// (see <see cref="RoleProfile.For"/>): supports lean on kill participation and vision,
-/// bot lane on damage and farm, jungle on kill participation and the mid game. An empty
-/// or unknown <c>TeamPosition</c> (ARAM, unparsed roles) falls back to a neutral profile.</para>
-///
-/// <para><b>Deliberate exclusions.</b> No objective participation (dragon / baron /
-/// turret takedowns are not stored — Riot exposes them, we do not ingest them), no
-/// damage taken, no heal/shield, no ward counts: inventing them would mean fabricating
-/// numbers. No win bonus either — the score grades the individual, and winners already
-/// score higher organically through KDA, farm and the lead components.</para>
+/// The per-player match performance score, an integer 0–100 graded from stored data. A pure
+/// function of its <see cref="PerformanceScoreInput"/>, so any read path can recompute it without
+/// a schema change.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Eight components are normalized to 0..1 and folded into a weighted average rescaled to
+/// 0..100. A component whose input is missing is dropped and its weight redistributed, never
+/// scored as zero, which would punish a player for a gap in our data.
+/// </para>
+/// <list type="bullet">
+///   <item><description><b>Combat</b>: KDA, linear up to <see cref="KdaFullMarks"/>; capped so
+///   one blowout stat cannot swamp the rest.</description></item>
+///   <item><description><b>Kill participation</b>: clamped to 1, since shared assists can push
+///   the raw ratio past it.</description></item>
+///   <item><description><b>Damage share</b> and <b>gold share</b>: linear bands; gold's is
+///   tighter because passive income compresses it, and weighs less because the two
+///   correlate.</description></item>
+///   <item><description><b>Farming</b> and <b>vision</b>: per minute, against a role-specific
+///   reference, so a support is not graded on a mid laner's wave count.</description></item>
+///   <item><description><b>Laning</b> and <b>mid game</b>: leads over the lane opponent at the
+///   timeline marks up to <see cref="LaningPhaseLastMinute"/>, and after it (a game that ends
+///   before the first later mark drops the mid game).</description></item>
+/// </list>
+/// <para>
+/// Each position has its own weights (<see cref="RoleProfile.For"/>). Excluded on purpose:
+/// objective participation, damage taken, heal/shield and ward counts are not ingested, and
+/// inventing them would fabricate numbers; no win bonus either, since winners already score
+/// higher through KDA, farm and leads.
+/// </para>
+/// </remarks>
 public static class PerformanceScore
 {
     /// <summary>
-    /// Last canonical timeline mark that counts as laning phase. Marks at or below
-    /// it feed the laning component, later ones feed the mid-game component.
+    /// Last timeline mark of the laning phase: marks at or below it feed the laning component, later
+    /// ones the mid game.
     /// </summary>
     public const int LaningPhaseLastMinute = 15;
 
@@ -87,18 +66,15 @@ public static class PerformanceScore
     private const double LeadXpWeight = 0.25d;
 
     /// <summary>
-    /// Grades one participant on 0–100. The floor is reached when every component
-    /// that <em>is</em> available grades 0 — a 0/20/0 line with no farm, no vision
-    /// and a lost lane — and the ceiling when they all grade 1. Combat is always
-    /// available, so at least one component always contributes.
+    /// Grades one participant on 0–100. Combat is always available, so at least one component always
+    /// contributes.
     /// </summary>
     public static int Compute(PerformanceScoreInput input) => Explain(input).Score;
 
     /// <summary>
-    /// The same grading as <see cref="Compute"/>, keeping the per-component detail:
-    /// every component's nominal role weight, its 0..1 grade (or <c>null</c> when it
-    /// was dropped for want of data) and the share of the published score it carried
-    /// once the dropped weight was redistributed.
+    /// The same grading as <see cref="Compute"/>, keeping each component's nominal weight, its 0..1
+    /// grade (<c>null</c> when dropped for want of data) and the share of the score it carried after
+    /// redistribution.
     /// </summary>
     public static PerformanceScoreBreakdown Explain(PerformanceScoreInput input)
     {
@@ -107,10 +83,8 @@ public static class PerformanceScore
         var profile = RoleProfile.For(input.TeamPosition);
         var minutes = input.GameDurationMinutes;
 
-        // (kind, weight, value) triples — a null value means "we don't have this
-        // input for this player", so the component drops out and its weight is
-        // redistributed. Order matches PerformanceComponentKind so callers may
-        // index the result positionally.
+        // A null value means the input is missing, so the component drops out. Order matches
+        // PerformanceComponentKind so callers may index the result positionally.
         var graded = new (PerformanceComponentKind Kind, double Weight, double? Value)[]
         {
             (PerformanceComponentKind.Combat, profile.Combat, Combat(input)),
@@ -152,15 +126,11 @@ public static class PerformanceScore
             };
         }
 
-        // Unreachable by construction: Combat is never null and every role profile
-        // weights it above 0, so totalWeight is always >= 18. Kept as a guard on the
-        // division below — should a future profile ever zero the combat weight, this
-        // degrades to 0 instead of dividing by zero and returning the unspecified
-        // int cast of a NaN.
+        // Unreachable while every profile weights Combat, which is never null; guards the division so a
+        // profile that zeroes it degrades to 0 instead of casting a NaN.
         var score = totalWeight <= 0d
             ? 0
-            // AwayFromZero rather than the .NET default (banker's rounding) so the
-            // published score is the one a reader reproduces by hand from the weights.
+            // AwayFromZero rather than banker's rounding, so a reader reproduces the score by hand.
             : (int)Math.Round(100d * weighted / totalWeight, MidpointRounding.AwayFromZero);
 
         return new PerformanceScoreBreakdown
@@ -188,13 +158,10 @@ public static class PerformanceScore
         => minutes <= 0d || fullMarks <= 0d ? null : Clamp01(total / minutes / fullMarks);
 
     /// <summary>
-    /// Folds the lane leads of one phase into a single 0..1 grade. Each mark is
-    /// graded independently against a saturation span proportional to its own
-    /// minute — a 1 000 gold lead is dominant at 10 minutes and ordinary at 30 —
-    /// then the marks are averaged weighted by that same minute, so the later,
-    /// more decisive marks of a phase carry more. Null when the phase has no
-    /// usable mark, and marks at a non-positive minute are ignored rather than
-    /// dividing by zero.
+    /// Folds one phase's lane leads into a 0..1 grade. Each mark saturates at a span proportional to
+    /// its minute (a gold lead dominant early is ordinary late), then the marks are averaged weighted
+    /// by that minute, so later marks carry more. Null when the phase has no usable mark; marks at a
+    /// non-positive minute are ignored.
     /// </summary>
     private static double? Leads(PerformanceScoreInput input, bool laningPhase)
     {
@@ -230,9 +197,8 @@ public static class PerformanceScore
     private static double Clamp01(double value) => Math.Clamp(value, 0d, 1d);
 
     /// <summary>
-    /// Per-role weight profile. The eight weights sum to 100 for every role, and the
-    /// two "full marks" references calibrate the per-minute components so each role is
-    /// graded against its own realistic ceiling rather than a single global one.
+    /// Per-role weights, summing to 100, plus the per-minute references that grade each role against
+    /// its own realistic ceiling.
     /// </summary>
     private readonly record struct RoleProfile(
         double Combat,
@@ -247,16 +213,9 @@ public static class PerformanceScore
         double VisionPerMinuteFullMarks)
     {
         /// <summary>
-        /// Weight profile for a Riot team position. Case-insensitive; an empty or
-        /// unrecognised position (ARAM, unparsed roles) gets the neutral profile —
-        /// roughly the average of the five lanes, so nothing is graded on a role
+        /// Weight profile for a Riot team position, case-insensitive. An empty or unknown position gets
+        /// a neutral profile, roughly the average of the five lanes, so nothing is graded on a role
         /// assumption we cannot back.
-        ///
-        /// <para>The weight that used to grade early out-of-lane kill participations
-        /// sits on kill participation now that the roam axis is gone: both measure
-        /// "was this player there when the team got kills", so folding it there keeps
-        /// each role's balance rather than diluting it across seven unrelated
-        /// axes.</para>
         /// </summary>
         public static RoleProfile For(string? teamPosition) => teamPosition?.Trim().ToUpperInvariant() switch
         {

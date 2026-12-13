@@ -1,14 +1,9 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// The admin portal's view of the desktop app (#1805): installers downloaded from the site and
-/// what the installed apps did, over a chosen window of UTC days ending today.
-///
-/// <para>
-/// <b>Measured from the first day anything was recorded, never before.</b> The series starts at
-/// <see cref="EarliestDayUtc"/>: the app did not report anything before the version that sends
-/// telemetry, and those days were unmeasured, not empty.
-/// </para>
+/// The admin portal's view of the desktop app: installers downloaded from the site and what
+/// the installed apps did, over a window of UTC days ending today. The series starts at
+/// <see cref="EarliestDayUtc"/>: days before telemetry existed were unmeasured, not empty.
 /// </summary>
 public sealed record DesktopUsageReadModel
 {

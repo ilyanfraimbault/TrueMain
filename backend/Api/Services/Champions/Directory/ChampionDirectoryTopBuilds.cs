@@ -10,19 +10,15 @@ using TrueMain.Services.Champions.Builds;
 namespace TrueMain.Services.Champions.Directory;
 
 /// <summary>
-/// The directory's top-build read: every grouped pattern of a patch, kept once per
-/// aggregation version, and <see cref="Resolve"/> to fold it into one
-/// <see cref="TopBuildReadModel"/> per <c>(champion, position)</c> row under the same elo
-/// and population filters as the summaries it sits beside.
-///
-/// <para>
-/// <b>One read per patch, not one per slice</b> (#2425). Each (patch, rank, population) used
-/// to run the same scan with a different filter, and bring the same dimensions up with it:
-/// cheap for one slice, seconds of Postgres times every slice the warm-up has to fill. Games
-/// and wins add up across rank bands and populations, so the rows are grouped by those two
-/// as well and a slice is a sum over the ones it selects, with no further SQL.
-/// </para>
+/// The directory's top-build read: every grouped pattern of a patch, kept once per aggregation
+/// version, and <see cref="Resolve"/> to fold it into one <see cref="TopBuildReadModel"/> per
+/// <c>(champion, position)</c> under the summaries' elo and population filters.
 /// </summary>
+/// <remarks>
+/// One read per patch, not per slice: running the same scan per (rank, population) costs every
+/// slice the warm-up fills. Games and wins add up across bands and populations, so rows are
+/// grouped by both too and a slice is a sum over those it selects, with no further SQL.
+/// </remarks>
 internal sealed class ChampionDirectoryTopBuilds
 {
     private const string Surface = ChampionSummariesQueryService.Surface;
@@ -105,16 +101,14 @@ internal sealed class ChampionDirectoryTopBuilds
     }
 
     /// <summary>
-    /// Streams the rows straight off the connection: a patch holds a million or more of them,
-    /// and going through EF would buffer them all under the API's retrying strategy and then
-    /// materialise each one, strings included, for one array of a tenth of the size.
+    /// Streams the rows straight off the connection: going through EF would buffer them all under the
+    /// retrying strategy and materialise each one, strings included, for a much smaller array.
     /// </summary>
     /// <remarks>
-    /// The one read allowed past the API's 60 s <c>statement_timeout</c>, in a transaction of
-    /// its own so it stays that way on a pooled connection. It runs once per patch and version,
-    /// and a smaller host takes close to a minute over it (#2425): chunking it per champion
-    /// makes every statement short, at the price of a random heap read per row where this one
-    /// scans the table.
+    /// The one read allowed past the API's <c>statement_timeout</c>, in a transaction of its own so it
+    /// stays that way on a pooled connection. It runs once per patch and version; chunking it per
+    /// champion would make every statement short at the price of a random heap read per row where
+    /// this one scans the table.
     /// </remarks>
     private static async Task<Builder> ReadPatternsAsync(
         TrueMainDbContext db, int queueId, string activePatch, CancellationToken ct)
@@ -173,16 +167,13 @@ internal sealed class ChampionDirectoryTopBuilds
     }
 
     /// <summary>
-    /// The dominant <c>(firstItem, primaryKeystone)</c> bucket of every
-    /// <c>(champion, position)</c> pair under the filter, and the consensus item path for that
-    /// bucket via <see cref="ChampionBuildPathAnalyzer"/> — the same tree-walk used to build the
-    /// "core" path on the champion detail page, so the path shown on each list row matches the
-    /// path on that champion's detail page for the same slice.
+    /// The dominant <c>(firstItem, primaryKeystone)</c> bucket of every <c>(champion, position)</c>
+    /// under the filter, with its consensus item path from <see cref="ChampionBuildPathAnalyzer"/>,
+    /// the detail page's own tree-walk, so a list row and its detail page show the same path.
     /// </summary>
     /// <param name="bracketBands">
-    /// Mirrors the summaries elo filter so the row's shown build matches the slice its WR / PR
-    /// are computed from: null = ALL; a non-null set, empty included, restricts — see
-    /// <see cref="EloBracket.ResolveFilterOrEmpty"/>.
+    /// The summaries' elo filter, so the shown build matches the slice its rates come from: null is
+    /// ALL; a non-null set, empty included, restricts (see <see cref="EloBracket.ResolveFilterOrEmpty"/>).
     /// </param>
     /// <param name="truemainsOnly">Same population as the WR / PR beside it, for the same reason.</param>
     public IReadOnlyDictionary<(int ChampionId, string Position), TopBuildReadModel> Resolve(
@@ -219,8 +210,8 @@ internal sealed class ChampionDirectoryTopBuilds
 
     /// <summary>
     /// Sums the (lane, build, rune) run starting at <paramref name="start"/> under the filter and
-    /// answers where the next run starts. A pair the filter selects nothing of, or whose build or
-    /// rune is malformed or missing (transient state during ingest), adds no row.
+    /// returns where the next run starts. A pair the filter selects nothing of, or with a missing or
+    /// malformed build or rune (transient during ingest), adds no row.
     /// </summary>
     private int SumPair(int start, bool[] bandSelected, bool truemainsOnly, List<SliceRow> laneRows)
     {
@@ -255,9 +246,8 @@ internal sealed class ChampionDirectoryTopBuilds
 
     private static TopBuildReadModel TopBuildOf(List<SliceRow> laneRows)
     {
-        // Same first-tie ordering as ChampionBuildsQueryService: games
-        // desc, firstItemId asc, keystoneId asc — so a champion's list
-        // row and its detail page land on the same dominant bucket.
+        // ChampionBuildsQueryService's tie order (games desc, firstItemId, keystoneId), so a list row and
+        // its detail page land on the same bucket.
         var topBucket = laneRows
             .GroupBy(row => (row.Build.BuildItem0, row.Rune.PrimaryKeystoneId))
             .Select(group => new
@@ -273,8 +263,7 @@ internal sealed class ChampionDirectoryTopBuilds
             .ThenBy(bucket => bucket.Keystone)
             .First();
 
-        // Consensus item path via the same tree-walk + threshold logic
-        // the detail page uses for its core build path.
+        // The detail page's tree-walk and threshold for its core path.
         var sequences = topBucket.Rows
             .Select(row => new ChampionBuildPathAnalyzer.BuildSequence(
                 row.Build.BuildItem1, row.Build.BuildItem2, row.Build.BuildItem3,
@@ -285,7 +274,6 @@ internal sealed class ChampionDirectoryTopBuilds
         var (itemPath, _, _) = ChampionBuildPathAnalyzer.WalkPath(
             tree, topBucket.FirstItem, topBucket.Games, topBucket.Wins);
 
-        // Dominant secondary tree within the top bucket.
         var secondaryStyleId = topBucket.Rows
             .GroupBy(row => row.Rune.SecondaryStyleId)
             .OrderByDescending(group => group.Sum(row => row.Games))

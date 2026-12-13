@@ -3,12 +3,9 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// Response of <c>POST /champions/{id}/composition-build/games</c>: the games
-/// the recommendation was actually computed from, in selection order, one page
-/// at a time (#940). Separate from the recommendation payload on purpose — the
-/// matchup page refetches the build on every draft edit, and hydrating a
-/// hundred match rows on each keystroke for a panel most visits never open
-/// would be paid by everyone.
+/// The games a composition recommendation was computed from, in selection order, one page at
+/// a time. Separate from the recommendation because the matchup page refetches the build on
+/// every draft edit, and most visits never open this panel.
 /// </summary>
 public sealed record CompositionBuildGamesResponse
 {
@@ -29,16 +26,15 @@ public sealed record CompositionBuildGamesResponse
     public required long Total { get; init; }
 
     /// <summary>
-    /// Selected games past match retention (#2368): they count in the recommendation but keep
-    /// nothing to list, so they are outside <see cref="Total"/> and the pages.
+    /// Selected games past match retention: they count in the recommendation but keep nothing to
+    /// list, so they are outside <see cref="Total"/> and the pages.
     /// </summary>
     public int TruncatedGames { get; init; }
 
     /// <summary>
-    /// Score a game reproducing every requested slot would reach; the
-    /// denominator of each game's <see cref="CompositionGameReadModel.Score"/>.
-    /// Zero when the draft carried no composition slot — every game then
-    /// scores 0 and the ratio is undefined rather than 0%.
+    /// Score a game reproducing every requested slot would reach; the denominator of each game's
+    /// <see cref="CompositionGameReadModel.Score"/>. Zero when the draft carried no composition
+    /// slot: the ratio is then undefined rather than 0%.
     /// </summary>
     public required int MaxPossibleScore { get; init; }
 
@@ -50,8 +46,7 @@ public sealed record CompositionBuildGamesResponse
 }
 
 /// <summary>
-/// One sampled game: the collapsed match row, its similarity score, and who
-/// piloted it — the two things the aggregation weighed it on.
+/// One sampled game: the collapsed match row, its similarity score, and its pilot.
 /// </summary>
 public sealed record CompositionGameReadModel
 {
@@ -62,8 +57,7 @@ public sealed record CompositionGameReadModel
     public required bool IsTruemain { get; init; }
 
     /// <summary>
-    /// The pilot's Riot identity, null when the game's participant carries no
-    /// resolved Riot account (harvested rows can pre-date account resolution).
+    /// The pilot's Riot identity, null when the participant has no resolved Riot account.
     /// </summary>
     public CompositionGamePilotReadModel? Pilot { get; init; }
 
