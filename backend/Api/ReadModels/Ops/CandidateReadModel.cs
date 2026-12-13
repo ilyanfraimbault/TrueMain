@@ -2,11 +2,9 @@ using Data.Entities;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// A page of main-candidate rows for the admin Candidates panel. Rows are
-/// newest/most-relevant first. <see cref="Total"/> is the count of the rows
-/// matching the active filters (before paging) so the panel can render a pager,
-/// counted up to a cap (#2304): past it, <see cref="Total"/> is the cap and
-/// <see cref="TotalCapped"/> is true.
+/// A page of main-candidate rows for the admin Candidates panel, most relevant first.
+/// <see cref="Total"/> counts the rows matching the active filters up to a cap: past it,
+/// <see cref="Total"/> is the cap and <see cref="TotalCapped"/> is true.
 /// </summary>
 public sealed record CandidatesReadModel
 {
@@ -15,8 +13,7 @@ public sealed record CandidatesReadModel
     public long Total { get; init; }
 
     /// <summary>
-    /// True when more rows match than the count reads: <see cref="Total"/> is then
-    /// a lower bound ("10,000+"), not the exact figure.
+    /// True when more rows match than the count reads: <see cref="Total"/> is then a lower bound.
     /// </summary>
     public bool TotalCapped { get; init; }
 
@@ -26,12 +23,9 @@ public sealed record CandidatesReadModel
 }
 
 /// <summary>
-/// A single <c>MainCandidate</c> as surfaced to the list. <see cref="Status"/> is
-/// the <c>MainCandidateStatus</c> name ("New"/"Scored"/"Queued"/"Processing"/
-/// "Validated"). The Riot ID fields (<see cref="GameName"/>,
-/// <see cref="TagLine"/>) are populated from the joined <c>RiotAccount</c> when one
-/// exists for the candidate's PUUID; null when the account hasn't been resolved
-/// yet (a candidate is discovered from mastery before its account is upserted).
+/// A single <c>MainCandidate</c> in the list. The Riot ID fields come from the joined
+/// <c>RiotAccount</c>, null while the account is not resolved yet (a candidate is discovered
+/// from mastery before its account is upserted).
 /// </summary>
 public sealed record CandidateRowReadModel
 {
@@ -67,12 +61,9 @@ public sealed record CandidateRowReadModel
 }
 
 /// <summary>
-/// Full detail for one main-candidate: the candidate's own pipeline fields plus
-/// the joined account identity, the count of match-participant rows already
-/// ingested for the account's PUUID, and the linked <c>SeedRequest</c> when the
-/// candidate's account was brought in by a manual "add a main" request (matched on
-/// <c>ResolvedPuuid</c> + <c>PlatformId</c>). All three of the linked pieces are
-/// optional: an organically-discovered, not-yet-ingested candidate carries none.
+/// Full detail for one main-candidate: its pipeline fields plus the joined account identity,
+/// the count of participant rows already ingested for its PUUID, and the linked manual
+/// <c>SeedRequest</c>. All three linked pieces are optional.
 /// </summary>
 public sealed record CandidateDetailReadModel
 {
@@ -105,16 +96,14 @@ public sealed record CandidateDetailReadModel
     public DateTime LastPlayTimeUtc { get; init; }
 
     /// <summary>
-    /// Number of <c>MatchParticipant</c> rows recorded for this candidate's PUUID,
-    /// i.e. how many of the account's games have already been ingested. Zero before
-    /// the Ingestor has processed the account.
+    /// <c>MatchParticipant</c> rows recorded for this candidate's PUUID: how many of the account's
+    /// games have been ingested.
     /// </summary>
     public long IngestedMatchCount { get; init; }
 
     /// <summary>
-    /// The manual seed request that brought this candidate's account into the
-    /// pipeline, matched on <c>ResolvedPuuid</c> + <c>PlatformId</c>; null when the
-    /// candidate was surfaced organically by ladder discovery (no manual request).
+    /// The manual seed request that brought this account in, matched on <c>ResolvedPuuid</c> +
+    /// <c>PlatformId</c>; null for a candidate discovered organically.
     /// </summary>
     public SeedRequestReadModel? SeedRequest { get; init; }
 }

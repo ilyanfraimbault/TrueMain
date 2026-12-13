@@ -1,8 +1,8 @@
 namespace TrueMain.ReadModels.Personas;
 
 /// <summary>
-/// The persona a tracked account belongs to, as the leaderboard row and the profile carry it
-/// (#2016): enough to show the person's name and picture and link to <c>/players/{slug}</c>.
+/// The persona a tracked account belongs to, as the leaderboard row and the profile carry it:
+/// enough to show the person's name and picture and link to <c>/players/{slug}</c>.
 /// </summary>
 public sealed record PersonaTagReadModel
 {
@@ -10,11 +10,11 @@ public sealed record PersonaTagReadModel
 
     public string DisplayName { get; init; } = string.Empty;
 
-    /// <summary>The picture of the person's first channel that has one (#2446); null when none does.</summary>
+    /// <summary>The picture of the person's first channel that has one; null when none does.</summary>
     public string? PictureUrl { get; init; }
 }
 
-/// <summary>The known players worth a sitemap entry (<c>GET /players</c>, #2018).</summary>
+/// <summary>The known players worth a sitemap entry (<c>GET /players</c>).</summary>
 public sealed record PersonaDirectoryResponse
 {
     public IReadOnlyList<PersonaDirectoryEntryReadModel> Players { get; init; } = Array.Empty<PersonaDirectoryEntryReadModel>();
@@ -24,7 +24,7 @@ public sealed record PersonaDirectoryEntryReadModel
 {
     public string Slug { get; init; } = string.Empty;
 
-    /// <summary>The persona's last upsert — the sitemap's <c>lastmod</c>.</summary>
+    /// <summary>The persona's last upsert: the sitemap's <c>lastmod</c>.</summary>
     public DateTime UpdatedAtUtc { get; init; }
 }
 
@@ -55,7 +55,7 @@ public sealed record PersonaLinkReadModel
 
 public sealed record PersonaAccountReadModel
 {
-    /// <summary>The account's current Riot ID — it follows renames, unlike the one the source published.</summary>
+    /// <summary>The account's current Riot ID: it follows renames, unlike the one the source published.</summary>
     public string GameName { get; init; } = string.Empty;
 
     public string TagLine { get; init; } = string.Empty;

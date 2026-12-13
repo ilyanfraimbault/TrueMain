@@ -6,8 +6,8 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Alerting;
 
 /// <summary>
-/// One alert, channel-agnostic (#2292): a title naming what changed, the cockpit's own
-/// headline, one line per signal or process that changed, and where to look.
+/// One alert, channel-agnostic: a title naming what changed, the cockpit's own headline, one line
+/// per signal or process that changed, and where to look.
 /// </summary>
 internal sealed record HealthAlertMessage(
     string Title,

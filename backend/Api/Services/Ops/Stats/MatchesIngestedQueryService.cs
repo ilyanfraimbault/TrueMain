@@ -8,16 +8,12 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.Services.Ops.Stats;
 
 /// <summary>
-/// Buckets the recorded <c>MatchIngestion</c> run summaries into a throughput series
-/// (#1025). See <see cref="MatchesIngestedReadModel"/> for why the source is the run
-/// summaries rather than <c>matches.CreatedAtUtc</c>.
-///
+/// Buckets the recorded <c>MatchIngestion</c> run summaries into a throughput series (see
+/// <see cref="MatchesIngestedReadModel"/> for why not <c>matches.CreatedAtUtc</c>).
 /// <para>
-/// The counters are summed in memory because they live inside
-/// <c>ProcessRunDocument.SummaryJson</c>, which is stored as opaque JSON <em>text</em>
-/// so the admin receives byte-identical bytes to what the recorder wrote. Mongo cannot
-/// sum a field inside a string, so the split is: the server does the indexed range
-/// scan and projects two fields, this does the parsing and the arithmetic.
+/// The counters are summed in memory: they live inside <c>ProcessRunDocument.SummaryJson</c>,
+/// stored as opaque JSON text so the admin receives the recorder's exact bytes, and Mongo cannot
+/// sum a field inside a string. Mongo does the indexed range scan, this does the arithmetic.
 /// </para>
 /// </summary>
 public sealed class MatchesIngestedQueryService(
@@ -31,8 +27,8 @@ public sealed class MatchesIngestedQueryService(
     private const int DefaultWindowDays = 30;
 
     /// <summary>
-    /// Upper bound on the requested window. Beyond the run-retention TTL there is
-    /// nothing to find anyway, and an unbounded value would only widen the scan.
+    /// Upper bound on the requested window: past the run-retention TTL there is nothing to find, and an
+    /// unbounded value would only widen the scan.
     /// </summary>
     private const int MaxWindowDays = 365;
 
@@ -68,9 +64,8 @@ public sealed class MatchesIngestedQueryService(
             var bucket = RunTimeBuckets.Truncate(run.StartedAtUtc, granularity);
             var counters = totals.TryGetValue(bucket, out var existing) ? existing : new Counters();
 
-            // A run always counts, summary or not: a failed or still-running pass is
-            // an attempt the period genuinely contains, and dropping it would make a
-            // crash-looping ingestor look like an idle one.
+            // A run always counts, summary or not: dropping failed or running passes would make a
+            // crash-looping ingestor look idle.
             counters.Runs++;
 
             if (TryReadCounters(run.SummaryJson, out var inserted, out var skipped, out var timelines))
@@ -83,9 +78,8 @@ public sealed class MatchesIngestedQueryService(
             totals[bucket] = counters;
         }
 
-        // Zero-fill from the oldest run we actually have, never from the window's
-        // edge: a period older than that was not measured (retention took it), and
-        // filling it with zeros would assert an idle pipeline we have no record of.
+        // Zero-fill from the oldest run we have, not the window's edge: an older period was not measured,
+        // and zeros there would assert an idle pipeline we have no record of.
         var earliest = runs[0].StartedAtUtc;
         var buckets = new List<MatchesIngestedBucket>();
         var cursor = RunTimeBuckets.Truncate(earliest, granularity);
@@ -112,10 +106,9 @@ public sealed class MatchesIngestedQueryService(
     }
 
     /// <summary>
-    /// Reads the three counters off the stored summary. Returns false when the run
-    /// recorded none (a failure, an abandoned run, or a no-work pass whose summary has
-    /// a different shape) — the run still counts, its counters are simply absent
-    /// rather than zero-by-assumption.
+    /// Reads the three counters off the stored summary; false when the run recorded none (a failure,
+    /// an abandoned run, or a no-work pass with another shape). The run still counts, its counters
+    /// absent rather than assumed zero.
     /// </summary>
     private static bool TryReadCounters(string? summaryJson, out long inserted, out long skipped, out long timelines)
     {

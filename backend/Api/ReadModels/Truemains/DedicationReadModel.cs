@@ -3,13 +3,10 @@ using System.Text.Json.Serialization;
 namespace TrueMain.ReadModels.Truemains;
 
 /// <summary>
-/// TrueMain's signature metric for a player's signature champion — shown as the
-/// <em>Truemain score</em>; the wire name stays <c>dedication</c> so existing
-/// links (<c>?sort=dedication</c>) keep working (#1701). Ships the raw facts and
-/// each part's contribution in score points, so the UI explains the number with
-/// figures that add up instead of asserting it — the formula lives in
-/// <see cref="Core.Truemains.DedicationScore"/> and is documented in
-/// <c>docs/dedication-score.md</c>.
+/// The Truemain score of a player's signature champion; the wire name stays <c>dedication</c> so
+/// <c>?sort=dedication</c> links keep working. Ships the raw facts and each part's contribution
+/// in score points, so the UI explains the number with figures that add up. The formula lives in
+/// <see cref="Core.Truemains.DedicationScore"/> and <c>docs/dedication-score.md</c>.
 /// </summary>
 public sealed record DedicationReadModel
 {
@@ -20,9 +17,8 @@ public sealed record DedicationReadModel
     public int ChampionId { get; init; }
 
     /// <summary>
-    /// The verdict: true when the player is a one-trick on <see cref="ChampionId"/>.
-    /// The same <c>main_champion_stats.IsOtp</c> flag the OTP badge and the
-    /// <c>otpOnly</c> filter read, so the three can never disagree.
+    /// True when the player is a one-trick on <see cref="ChampionId"/>: the same
+    /// <c>main_champion_stats.IsOtp</c> flag the OTP badge and the <c>otpOnly</c> filter read.
     /// </summary>
     public bool IsOtp { get; init; }
 
@@ -56,7 +52,7 @@ public sealed record DedicationPartReadModel
     /// <summary>Score points this part contributed (unrounded; the parts sum to the score).</summary>
     public double Points { get; init; }
 
-    /// <summary>Score points this part can contribute at most — its weight × 100.</summary>
+    /// <summary>Score points this part can contribute at most: its weight × 100.</summary>
     public double MaxPoints { get; init; }
 }
 

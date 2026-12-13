@@ -7,29 +7,27 @@ namespace TrueMain.Services.Champions.ItemRoutes;
 public readonly record struct ComponentOrderCount(int ItemId, int ComponentId, int Occurrence, int Rank, int Games);
 
 /// <summary>
-/// The build paths of one champion at one position (#2183): for each item, its components in
-/// the order the mains buy them, read off the component-order counters the item-context fold
-/// keeps (<c>champion_item_component_orders</c>).
+/// The build paths of one champion at one position: each item's components in the order the mains
+/// buy them, from the counters of <c>champion_item_component_orders</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The order is the mean rank.</b> Every game an item is counted for ranks every slot of its
-/// recipe — a component never bought on its own ranks after the ones that were — so a slot's
-/// mean rank over those games is comparable across slots; ties go to the slot bought first
-/// more often, then to the recipe. A step's share is how often it was bought at the rank the
-/// path puts it at.
+/// The order is the mean rank: every counted game ranks every slot of the recipe (a component never
+/// bought alone ranks after those that were), so mean ranks compare across slots; ties go to the
+/// slot bought first more often, then to the recipe. A step's share is how often it was bought at
+/// the rank the path puts it at.
 /// </para>
 /// <para>
-/// <b>Each item reaches back on its own.</b> The served patch alone when it holds the floor,
-/// otherwise the patches before it are added one at a time until it does, up to the window the
-/// book was given: a component order moves far less between patches than a pick rate, and a
-/// patch day must not blank every path. Below the floor, or when the recipe changed so a slot
-/// was never counted, the path is the recipe's order and says so (<c>Measured = false</c>).
+/// Each item reaches back on its own: the served patch alone when it holds the floor, else earlier
+/// patches added one at a time up to the book's window, since a component order moves far less
+/// between patches than a pick rate and a patch day must not blank every path. Below the floor, or
+/// when a recipe change left a slot uncounted, the path is the recipe's order with
+/// <c>Measured = false</c>.
 /// </para>
 /// </remarks>
 public sealed class ItemRouteBook
 {
-    /// <summary>Games below which an order is the recipe's — the floor the build order's boots step uses (#2101).</summary>
+    /// <summary>Games below which an order is the recipe's: the floor the build order's boots step uses.</summary>
     public const int MinGames = 20;
 
     /// <summary>Deeper than any recipe the shop has.</summary>
@@ -128,8 +126,8 @@ public sealed class ItemRouteBook
                 byRank[count.Rank] = byRank.GetValueOrDefault(count.Rank) + count.Games;
             }
 
-            // Every counted game ranks every slot, so any slot's total is the item's games; the
-            // largest one is, should the recipe have changed inside the window.
+            // Every counted game ranks every slot, so any slot's total is the item's games; the largest one,
+            // should the recipe have changed inside the window.
             games = ranks.Count == 0 ? 0 : ranks.Values.Max(byRank => byRank.Values.Sum());
             if (games >= MinGames)
             {

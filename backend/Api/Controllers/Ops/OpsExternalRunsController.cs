@@ -7,11 +7,11 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The runs of the ops scripts kept outside the repo — the persona scraper and the OTP seeder
-/// (#2119). A script starts a run, heartbeats it with its current step and counters at least
-/// once a minute, and finishes it with its report; the run then reads like an Ingestor run on
-/// the admin Processes page. A script whose host dies stops heartbeating and its run reads as
-/// Abandoned after two minutes. Reading goes through <c>GET /ops/process-runs</c>.
+/// The runs of the ops scripts kept outside the repo (the persona scraper, the OTP seeder). A
+/// script starts a run, heartbeats it with its current step and counters at least once a minute,
+/// and finishes it with its report; the run then reads like an Ingestor run on the Processes page.
+/// A script that stops heartbeating reads as Abandoned after two minutes. Reads go through
+/// <c>GET /ops/process-runs</c>.
 /// </summary>
 public sealed class OpsExternalRunsController(ExternalProcessRunService service) : OpsControllerBase
 {

@@ -1,9 +1,9 @@
 namespace Core.Lol.Benchmarks;
 
 /// <summary>
-/// A whole-game figure the form benchmark (#2076) keeps a histogram of — the figures the
-/// desktop dashboard's form tiles show, each read off one participant's end-of-game line
-/// the way the tiles compute it (<c>utils/match-form.ts</c>).
+/// A whole-game figure the form benchmark keeps a histogram of: the figures the desktop dashboard's
+/// form tiles show, each read off one participant's end-of-game line the way the tiles compute it
+/// (<c>utils/match-form.ts</c>).
 /// </summary>
 public enum FormMetric
 {

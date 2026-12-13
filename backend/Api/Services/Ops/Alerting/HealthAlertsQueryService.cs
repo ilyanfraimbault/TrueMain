@@ -11,7 +11,7 @@ public interface IHealthAlertsQueryService
     Task<HealthAlertsReadModel> GetAsync(int? limit, CancellationToken ct);
 }
 
-/// <summary>The <c>/health</c> alerts panel (#2292): the alerter's settings, open incidents and last alerts.</summary>
+/// <summary>The <c>/health</c> alerts panel: the alerter's settings, open incidents and last alerts.</summary>
 internal sealed class HealthAlertsQueryService(
     IHealthAlertStore store,
     IHealthAlertNotifier notifier,

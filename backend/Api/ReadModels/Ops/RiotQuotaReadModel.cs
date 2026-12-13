@@ -3,10 +3,9 @@ using System.Text.Json.Serialization;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Riot quota utilisation for the admin Riot API panel (#1458): one row per routing host
-/// — Riot keeps one app budget per host — with its measured call rate against the limit
-/// that host advertised, its 429 rate and who spent it, plus the duty cycle of each
-/// ingestor lane over the same window.
+/// Riot quota utilisation: one row per routing host (Riot keeps one app budget per host) with its
+/// measured call rate against the limit that host advertised, its 429 rate and who spent it, plus
+/// the duty cycle of each ingestor lane over the same window.
 /// </summary>
 public sealed record RiotQuotaReadModel
 {
@@ -18,10 +17,9 @@ public sealed record RiotQuotaReadModel
     public DateTime GeneratedAtUtc { get; init; }
 
     /// <summary>
-    /// Where the rates are measured from: <see cref="SinceUtc"/>, or the oldest
-    /// route-keyed rollup when the retention or the #1458 cutover ends inside the window
-    /// (now, with <see cref="CoveredHours"/> at zero, when there is none yet). Every
-    /// per-host rate divides by <see cref="CoveredHours"/>, never by the nominal window.
+    /// Where the rates are measured from: <see cref="SinceUtc"/>, or the oldest route-keyed rollup
+    /// when retention ends inside the window (now, with <see cref="CoveredHours"/> at zero, when there
+    /// is none). Every per-host rate divides by <see cref="CoveredHours"/>, never the nominal window.
     /// </summary>
     public DateTime CoverageStartUtc { get; init; }
 
@@ -41,11 +39,9 @@ public sealed record RiotQuotaReadModel
 }
 
 /// <summary>
-/// One routing host's budget. <see cref="Kind"/> is <c>regional</c> (americas, europe,
-/// asia, sea — account-v1 and match-v5), <c>platform</c> (euw1, na1, kr… — summoner,
-/// league, mastery) or <c>unknown</c>. The utilisation fields are null when the host
-/// returned no parseable <c>X-App-Rate-Limit</c> in the window: without the advertised
-/// limit there is nothing to divide by.
+/// One routing host's budget. <see cref="Kind"/> is <c>regional</c> (account-v1, match-v5),
+/// <c>platform</c> (summoner, league, mastery) or <c>unknown</c>. The utilisation fields are null
+/// when the host returned no parseable <c>X-App-Rate-Limit</c> in the window.
 /// </summary>
 public sealed record RiotRouteQuotaReadModel
 {
@@ -53,7 +49,7 @@ public sealed record RiotRouteQuotaReadModel
 
     public RiotRouteKind Kind { get; init; }
 
-    /// <summary>Every physical attempt, 429s included — a rejected request still counted.</summary>
+    /// <summary>Every physical attempt, 429s included.</summary>
     public long Calls { get; init; }
 
     public long RateLimited { get; init; }
@@ -76,8 +72,8 @@ public sealed record RiotRouteQuotaReadModel
     public double? Utilisation { get; init; }
 
     /// <summary>
-    /// The freshest <c>X-App-Rate-Limit-Count</c> on the binding window divided by its
-    /// limit — the instantaneous fill of the host's budget at <see cref="ObservedAtUtc"/>.
+    /// The freshest <c>X-App-Rate-Limit-Count</c> on the binding window divided by its limit: the
+    /// instantaneous fill of the host's budget at <see cref="ObservedAtUtc"/>.
     /// </summary>
     public double? CurrentUtilisation { get; init; }
 

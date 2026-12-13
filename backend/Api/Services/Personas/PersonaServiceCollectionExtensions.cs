@@ -9,8 +9,8 @@ using TrueMain.Services.Personas.Pictures;
 namespace TrueMain.Services.Personas;
 
 /// <summary>
-/// Registers the known-players surface (#2016): the public read, the ops write, the conflict queue
-/// (#2253), its bulk resolution (#2295) and its channel conflicts (#2286), the operator's edits (#2019) and the homonyms queue (#2271).
+/// Registers the known-players surface: the public read, the ops write, the conflict queue, its bulk
+/// resolution and its channel conflicts, the operator's edits and the homonyms queue.
 /// </summary>
 public static class PersonaServiceCollectionExtensions
 {

@@ -15,7 +15,7 @@ public enum LolQueueId
 
 /// <summary>
 /// The league-v4 queue keys (<c>queue</c> in Riot's league endpoints), the string twin of
-/// <see cref="LolQueueId"/>. Only ranked solo/duo is stored (#680), so it is the only one.
+/// <see cref="LolQueueId"/>. Only ranked solo/duo is stored, so it is the only one.
 /// </summary>
 public static class LeagueQueueType
 {

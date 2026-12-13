@@ -14,15 +14,9 @@ public static class RateLimitingServiceCollectionExtensions
 {
     public static IServiceCollection AddTrueMainRateLimiting(this IServiceCollection services)
     {
-        // Rate limiting: one global per-visitor fixed window shields the public
-        // champion endpoints from casual abuse. There is no separate ops policy — the
-        // ops endpoints share this window.
-        //
-        // "Per visitor", not per connection: both frontends proxy every call through
-        // their own server, so the connection address is one of two containers and
-        // keying on it would throttle the whole site as if it were a single client.
-        // RateLimitOptions carries the reasoning and the reason the header is read
-        // back-to-front.
+        // One global per-visitor fixed window, shared by the public and ops endpoints. Per visitor, not
+        // per connection: both frontends proxy every call, so the connection address is one of two
+        // containers (see RateLimitOptions).
         services.AddApiOptions<RateLimitOptions>();
         services.AddSingleton<TrustedProxyNetworks>();
         services.AddSingleton<RateLimitRejectionRecorder>();
@@ -30,9 +24,8 @@ public static class RateLimitingServiceCollectionExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            // The middleware only reports a rejection at Debug, which never reaches
-            // the ops logs; the recorder turns it into rows an operator can count
-            // without letting a flood of 429s fill the log channel (#1555).
+            // The middleware only reports a rejection at Debug, which never reaches the ops logs; the
+            // recorder turns it into rows an operator can count without a flood of 429s filling the channel.
             options.OnRejected = (rejection, _) =>
             {
                 var context = rejection.HttpContext;
@@ -52,8 +45,8 @@ public static class RateLimitingServiceCollectionExtensions
             };
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             {
-                // The API warming its own cache (#2425): thousands of loopback requests, each
-                // carrying a key drawn for this process. Not a visitor to limit.
+                // The API warming its own cache: loopback requests carrying a key drawn for this process, not a
+                // visitor to limit.
                 if (context.RequestServices.GetRequiredService<ChampionReadVersion>().IsWarming)
                 {
                     return RateLimitPartition.GetNoLimiter("champion-warmup");

@@ -40,14 +40,9 @@ public readonly record struct ScoredParticipant(
     int VisionScore);
 
 /// <summary>
-/// Turns the raw timeline rows the read paths already load into the
-/// timeline-derived input of <see cref="PerformanceScore"/>: the per-mark leads
-/// over the lane opponent.
-///
-/// <para>Shared by every surface that scores a match (single-match detail, the
-/// match-history feed, the player-scoped champion page) so all three grade the
-/// same game identically — a row that says MVP and a detail panel that disagrees
-/// is the bug this file exists to make unrepresentable.</para>
+/// Turns the timeline rows the read paths already load into the timeline input of
+/// <see cref="PerformanceScore"/>: the per-mark leads over the lane opponent. Shared by every
+/// surface that scores a match, so a row that says MVP cannot disagree with its detail panel.
 /// </summary>
 public static class PerformanceInputs
 {
@@ -56,11 +51,8 @@ public static class PerformanceInputs
         = new Dictionary<(int ParticipantId, int Minute), TimelineMark>();
 
     /// <summary>
-    /// Builds the scoring input of every participant of one match: side totals
-    /// for the share components and the lane opponent's timeline marks for the
-    /// lead components. One place, so the match feed, the detail page and the
-    /// player-scoped champion panel cannot drift into grading the same game
-    /// differently.
+    /// The scoring input of every participant of one match: side totals for the share components and
+    /// the lane opponent's marks for the lead components.
     /// </summary>
     /// <param name="participants">Every participant of the match.</param>
     /// <param name="durationSeconds">Game length in seconds; 0 disables the per-minute components.</param>
@@ -110,17 +102,13 @@ public static class PerformanceInputs
     }
 
     /// <summary>
-    /// The lane opponent of <paramref name="self"/>: the participant on the
-    /// other side sharing the same non-empty team position, <b>only when there
-    /// is exactly one</b>. Null otherwise — an empty or unparsed position, a
-    /// remake, or anomalous data with two enemies on one position.
-    ///
-    /// <para>The "exactly one" part is enforced rather than assumed: taking the
-    /// first match would silently compare the player against an arbitrary row
-    /// whose identity depends on Postgres' row order, which is exactly the kind
-    /// of non-determinism the scorer must not have. No opponent means the lead
-    /// components drop, which the model already handles.</para>
+    /// The lane opponent of <paramref name="self"/>: the other side's participant on the same
+    /// non-empty position, only when there is exactly one; null otherwise.
     /// </summary>
+    /// <remarks>
+    /// "Exactly one" is enforced: taking the first would compare the player against a row chosen by
+    /// Postgres' row order. No opponent drops the lead components, which the model handles.
+    /// </remarks>
     /// <param name="participants">Every participant of the match.</param>
     /// <param name="self">The participant whose opponent is being resolved.</param>
     public static int? FindLaneOpponent(
@@ -144,8 +132,7 @@ public static class PerformanceInputs
 
             if (found is not null)
             {
-                // A second candidate: the pairing is ambiguous, so there is no
-                // lane opponent rather than a coin-flip one.
+                // Two candidates: no lane opponent rather than a coin-flip one.
                 return null;
             }
 
@@ -156,12 +143,10 @@ public static class PerformanceInputs
     }
 
     /// <summary>
-    /// Leads over the lane opponent at every canonical mark both sides have a
-    /// snapshot for. Empty when there is no opponent (an unparsed team position,
-    /// a remake) or when no mark is covered on both sides — which drops the
-    /// laning and mid-game components rather than scoring them 0. Iterates
-    /// <see cref="TimelineSnapshotMarks.Minutes"/> rather than the rows, so the
-    /// leads stay sorted and bounded even if the table ever holds an off-grid mark.
+    /// Leads over the lane opponent at every mark both sides have a snapshot for. Empty with no
+    /// opponent or no shared mark, which drops the laning and mid-game components rather than scoring
+    /// them 0. Iterates <see cref="TimelineSnapshotMarks.Minutes"/>, so the leads stay sorted and
+    /// bounded even if an off-grid mark is ever stored.
     /// </summary>
     public static IReadOnlyList<LaneLead> BuildLaneLeads(
         int participantId,

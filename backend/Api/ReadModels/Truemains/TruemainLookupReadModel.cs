@@ -1,9 +1,8 @@
 namespace TrueMain.ReadModels.Truemains;
 
 /// <summary>
-/// Answer of <c>GET /truemains/lookup</c> (#1910): of the players asked about,
-/// the ones who are true mains of the champion they were asked with. A player
-/// who is not is simply absent, so the response says nothing about anyone else.
+/// Of the players asked about, the ones who are true mains of the champion they were asked with.
+/// Anyone else is simply absent.
 /// </summary>
 public sealed record TruemainLookupResponse
 {
@@ -11,9 +10,9 @@ public sealed record TruemainLookupResponse
 }
 
 /// <summary>
-/// One player found to be a true main of the champion they were asked with:
-/// the figures the desktop app's mark explains itself with, all read off the
-/// same <c>main_champion_stats</c> row the leaderboard admits them on.
+/// A player found to be a true main of the champion they were asked with: the figures the desktop
+/// app's mark explains itself with, read off the <c>main_champion_stats</c> row the leaderboard
+/// admits them on.
 /// </summary>
 public sealed record TruemainLookupEntryReadModel
 {

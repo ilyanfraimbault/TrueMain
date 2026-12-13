@@ -6,9 +6,8 @@ using TrueMain.Services.Ops.Diagnostics;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// What went wrong: the application log, the crash reports and the operator-action trail. All read Mongo rather than the
-/// relational side, all are paged and filtered the same way, and all are what an incident
-/// starts from.
+/// What went wrong: the application log, the crash reports and the operator-action trail. All
+/// read Mongo and are paged and filtered the same way.
 /// </summary>
 public sealed class OpsDiagnosticsController(
     LogsQueryService logsQueryService,
@@ -44,13 +43,10 @@ public sealed class OpsDiagnosticsController(
     }
 
     /// <summary>
-    /// One page of recorded process crashes, newest-first. Each row carries the full
-    /// report (exception chain, environment + memory/GC snapshot, and the last log
-    /// lines before the crash), so the admin Crashes panel needs no separate detail
-    /// call. <paramref name="process"/> ("Api"/"Ingestor") and <paramref name="source"/>
-    /// (a <c>CrashSource</c> name, case-insensitive) are exact filters;
-    /// <paramref name="search"/> matches message/stack-trace case-insensitively;
-    /// <paramref name="since"/> is a lower bound on the crash time.
+    /// One page of recorded process crashes, newest first. Each row carries the full report, so the
+    /// panel needs no detail call. <paramref name="process"/> and <paramref name="source"/> (a
+    /// <c>CrashSource</c> name, case-insensitive) are exact filters; <paramref name="search"/> matches
+    /// message/stack trace case-insensitively; <paramref name="since"/> bounds the crash time.
     /// </summary>
     [HttpGet("crashes")]
     [ProducesResponseType(typeof(CrashesReadModel), StatusCodes.Status200OK)]
@@ -68,7 +64,7 @@ public sealed class OpsDiagnosticsController(
     }
 
     /// <summary>
-    /// One page of the operator-action trail (#2288), newest-first. <paramref name="action"/>,
+    /// One page of the operator-action trail, newest first. <paramref name="action"/>,
     /// <paramref name="targetType"/>, <paramref name="targetId"/> and <paramref name="actor"/> are
     /// exact filters; <paramref name="since"/> (inclusive) and <paramref name="until"/> (exclusive)
     /// bound the time; <paramref name="search"/> matches any metadata value case-insensitively.

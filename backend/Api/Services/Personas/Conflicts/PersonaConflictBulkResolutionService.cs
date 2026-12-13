@@ -8,10 +8,10 @@ using TrueMain.Requests.Ops;
 namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
-/// The bulk side of the conflict queue (#2295). The operator confirms an explicit list; each id is
-/// checked again here — still open, still free of a differing channel, still at the floor — because
-/// the links may have moved since the preview. A conflict with a differing channel is never merged
-/// in bulk, whatever its score.
+/// The bulk side of the conflict queue. The operator confirms an explicit list; each id is checked
+/// again here (still open, still free of a differing channel, still at the floor) because the links
+/// may have moved since the preview. A conflict with a differing channel is never merged in bulk,
+/// whatever its score.
 /// </summary>
 public sealed class PersonaConflictBulkResolutionService(
     TrueMainDbContext db,

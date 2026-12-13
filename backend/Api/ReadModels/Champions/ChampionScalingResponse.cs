@@ -1,10 +1,9 @@
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// How a champion's win rate changes with game length, at a position. Win rate
-/// is bucketed by game duration; <see cref="ScalingIndex"/> is the win-rate gap
-/// between the longest and shortest qualifying bucket (positive = scales into
-/// the late game). Read from the <c>champion_scaling_stats</c> aggregate (#1368).
+/// How a champion's win rate changes with game length, at a position. <see cref="ScalingIndex"/>
+/// is the win-rate gap between the longest and shortest qualifying duration bucket
+/// (positive = scales into the late game).
 /// </summary>
 public sealed record ChampionScalingResponse
 {

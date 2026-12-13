@@ -3,12 +3,10 @@ using System.ComponentModel.DataAnnotations;
 namespace TrueMain.Requests.Champions;
 
 /// <summary>
-/// Query parameters for <c>GET /champions/directory</c> (#1734). <see cref="Page"/>,
-/// <see cref="PageSize"/> and <see cref="ChampionId"/> carry <see cref="RangeAttribute"/>s
-/// so <c>[ApiController]</c> rejects an out-of-range value with a 400 at binding time, the
-/// same contract as <c>GET /truemains</c>. <see cref="Sort"/> and <see cref="Order"/> are
-/// presentation preferences: an unknown value falls back to the default order instead of
-/// failing the request.
+/// Query parameters for <c>GET /champions/directory</c>. <see cref="Page"/>, <see cref="PageSize"/>
+/// and <see cref="ChampionId"/> carry <see cref="RangeAttribute"/>s, so an out-of-range value is a
+/// 400 at binding time. <see cref="Sort"/> and <see cref="Order"/> are presentation preferences: an
+/// unknown value falls back to the default order.
 /// </summary>
 public sealed record ChampionDirectoryQuery
 {

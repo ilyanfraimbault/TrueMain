@@ -2,24 +2,21 @@ using System.Text.Json.Serialization;
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// A champion worth banning, and why (#1906).
+/// A champion worth banning, and why.
 /// </summary>
 public sealed record DraftBanCandidateReadModel
 {
     public int ChampionId { get; init; }
 
     /// <summary>
-    /// The ranking key: how far behind our pick (or pool) is into this champion,
-    /// shrunk by its games, times how often it is played on our lane. Zero for a
-    /// suggestion from the ban-rate fallback. Not a win probability and not meant
-    /// to be displayed.
+    /// The ranking key: how far behind our pick (or pool) is into this champion, shrunk by its
+    /// games, times how often it is played on our lane. Zero for a ban-rate fallback suggestion.
+    /// Not a win probability; not meant to be displayed.
     /// </summary>
     public double Score { get; init; }
 
     /// <summary>
-    /// The facts behind the suggestion, strongest first: <c>laneThreat</c> (our
-    /// pick is behind into it) or <c>banRate</c> (the fallback: how often it is
-    /// banned) — see <see cref="DraftReasonKind"/>.
+    /// The facts behind the suggestion, strongest first; see <see cref="DraftReasonKind"/>.
     /// </summary>
     public IReadOnlyList<DraftReasonReadModel> Reasons { get; init; } = [];
 }

@@ -2,23 +2,15 @@ using Data.ItemContext;
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// The situational build context of one champion slice (#1450, read surface #1451): for
-/// each step the slice's builds actually take, whether the item is core, situational or a
-/// preference, and — when situational — the draft situations that measurably move it.
+/// The situational build context of one champion slice: for each step the slice's builds
+/// take, whether the item is core, situational or a preference, and the draft situations
+/// that measurably move a situational one. A projection of the fold's verdicts, with no
+/// statistics of its own.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Read straight from the verdicts.</b> Everything here was decided by the fold; this
-/// response is a projection, with no statistics of its own. That is deliberate: the page
-/// hovers an item and expects an answer, not a computation.
-/// </para>
-/// <para>
-/// <b>Every rank together.</b> The verdicts carry no elo dimension — a situation is far
-/// rarer than a champion, and splitting the games by rank starves the buckets the feature
-/// rests on — so this response describes the whole population whatever rank the page
-/// beside it is showing. <see cref="AllRanks"/> is that fact, carried explicitly so the
-/// card can say it rather than letting a reader assume the filter applied.
-/// </para>
+/// The verdicts carry no elo dimension (splitting by rank starves the situation buckets),
+/// so this describes every rank whatever the page beside it shows; <see cref="AllRanks"/>
+/// says so explicitly.
 /// </remarks>
 public sealed record ChampionItemContextResponse
 {
@@ -29,29 +21,26 @@ public sealed record ChampionItemContextResponse
     /// <summary>The patch the verdicts describe, resolved when the caller sent none.</summary>
     public string? Patch { get; init; }
 
-    /// <summary>Always true today — see the remarks. Present so the client never has to assume it.</summary>
+    /// <summary>Always true: see the remarks. Present so the client never has to assume it.</summary>
     public bool AllRanks { get; init; } = true;
 
     public IReadOnlyList<ChampionItemContextItemReadModel> Items { get; init; } = [];
 
     /// <summary>
-    /// The build path of every build item and boots above (#2183): its components in the order
-    /// the mains buy them. Served for the site to show later; the desktop app reads the same
-    /// order on the next-item answer.
+    /// The build path of every build item and boots: its components in the order the mains buy them.
     /// </summary>
     public IReadOnlyList<ChampionItemRouteReadModel> Routes { get; init; } = [];
 }
 
-/// <summary>One step's verdict — one edge of the build tree (#1496).</summary>
+/// <summary>One step's verdict: one edge of the build tree.</summary>
 public sealed record ChampionItemContextItemReadModel
 {
     /// <summary>The decision this verdict is about.</summary>
     public ItemContextSlot Slot { get; init; }
 
     /// <summary>
-    /// The item this step followed, 0 on the branch every build starts from (and on every
-    /// boots and starter verdict, which are decided before any item exists). A client looks a
-    /// verdict up by slot <em>and</em> parent <em>and</em> item: the same item after a
+    /// The item this step followed, 0 on the branch every build starts from (and on every boots
+    /// and starter verdict). A verdict is keyed by slot, parent and item: the same item after a
     /// different parent is a different decision.
     /// </summary>
     public int ParentItemId { get; init; }
@@ -72,9 +61,7 @@ public sealed record ChampionItemContextItemReadModel
     public double? WinRate { get; init; }
 
     /// <summary>
-    /// Widest patch window behind the findings below: 1 when the served patch carried them
-    /// on its own. The card prints it, because "over the last three patches" is a different
-    /// claim from "this patch".
+    /// Widest patch window behind the findings below: 1 when the served patch carried them alone.
     /// </summary>
     public int PatchWindow { get; init; } = 1;
 
@@ -88,13 +75,12 @@ public sealed record ChampionItemContextAxisReadModel
     /// <summary>The situation, e.g. <c>EnemyMagicDamage</c>. The client owns the wording.</summary>
     public ItemContextAxis Axis { get; init; }
 
-    /// <summary><c>High</c> or <c>Low</c> — the end of the axis where the item is picked more.</summary>
+    /// <summary><c>High</c> or <c>Low</c>: the end of the axis where the item is picked more.</summary>
     public ItemContextBucket Bucket { get; init; }
 
     /// <summary>
     /// Whether a draft alone determines this situation. False for the gold-lead axis, which
-    /// a reader can only act on once the game is under way — the card has to say which kind
-    /// of advice it is giving.
+    /// can only be acted on once the game is under way.
     /// </summary>
     public bool DraftTime { get; init; }
 
@@ -115,6 +101,6 @@ public sealed record ChampionItemContextAxisReadModel
     /// <summary><see cref="RateIn"/> minus <see cref="RateOut"/>, always positive.</summary>
     public double Lift { get; init; }
 
-    /// <summary>Patches folded into this finding — 1 when the served patch was deep enough alone.</summary>
+    /// <summary>Patches folded into this finding; 1 when the served patch was deep enough alone.</summary>
     public int PatchWindow { get; init; } = 1;
 }

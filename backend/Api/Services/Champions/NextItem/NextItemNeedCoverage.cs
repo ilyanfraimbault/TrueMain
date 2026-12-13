@@ -3,11 +3,9 @@ using Data.ItemContext;
 namespace TrueMain.Services.Champions.NextItem;
 
 /// <summary>
-/// The advice is a need, not an item (#2371). A player who completes an item the mains
-/// rarely take there has still answered whatever situational need that item meets — magic
-/// resistance, armour, anti-heal, penetration, tenacity — so the next suggestion must not
-/// ask for that need again: buying one magic-resist item instead of the suggested one closes
-/// the magic-resist need.
+/// The advice is a need, not an item. A player who completes an item the mains rarely take there has
+/// still answered the situational need it meets (magic resistance, armour, anti-heal, penetration,
+/// tenacity), so the next suggestion must not ask for that need again.
 /// </summary>
 public static class NextItemNeedCoverage
 {

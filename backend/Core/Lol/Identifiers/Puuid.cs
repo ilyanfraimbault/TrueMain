@@ -5,20 +5,17 @@ using System.Text.Json.Serialization;
 namespace Core.Lol.Identifiers;
 
 /// <summary>
-/// Value object wrapping a Riot encrypted PUUID — 78 base64url characters.
+/// Value object wrapping a Riot encrypted PUUID: 78 base64url characters.
 /// <para>
-/// <c>default(Puuid)</c> is intentionally invalid: <see cref="Value"/>, the
-/// implicit string conversion and <see cref="ToString"/> all throw rather than
-/// returning an empty string, so a default never silently passes for a real id
-/// (matching <see cref="PlatformId"/>).
+/// <c>default(Puuid)</c> is invalid on purpose: <see cref="Value"/>, the implicit string conversion
+/// and <see cref="ToString"/> all throw rather than return an empty string, so a default never
+/// passes for a real id (as <see cref="PlatformId"/>).
 /// </para>
 /// </summary>
 [JsonConverter(typeof(PuuidJsonConverter))]
 public readonly record struct Puuid
     : IParsable<Puuid>, ISpanParsable<Puuid>, IComparable<Puuid>, IComparable
 {
-    // Riot encrypted PUUIDs are a fixed 78 characters from the base64url
-    // alphabet. Kept as a named constant so the bound is easy to retune.
     private const int Length = 78;
 
     private readonly string? _value;
@@ -50,9 +47,8 @@ public readonly record struct Puuid
         return true;
     }
 
-    // IParsable / ISpanParsable: the format provider is ignored (a PUUID has no
-    // culture-sensitive form). These delegate to the overloads above so generic
-    // callers — minimal-API route binding, configuration, etc. — can build one.
+    // IParsable / ISpanParsable, for generic callers such as route binding: a PUUID has no
+    // culture-sensitive form, so the format provider is ignored.
     public static Puuid Parse(string s, IFormatProvider? provider) => Parse(s);
 
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Puuid result)
@@ -72,8 +68,7 @@ public readonly record struct Puuid
         _ => throw new ArgumentException($"Object must be of type {nameof(Puuid)}.", nameof(obj)),
     };
 
-    // Uniform with Value (the old ToString returned "" on default, which Value
-    // never did): both now surface the invalid-default contract.
+    // Throws on default, like Value.
     public override string ToString() => Value;
 
     public static implicit operator string(Puuid puuid) => puuid.Value;
@@ -106,10 +101,9 @@ internal sealed class PuuidJsonConverter : JsonConverter<Puuid>
 {
     public override Puuid Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        // A non-nullable Puuid still routes a JSON null through here (the
-        // serializer only short-circuits null for reference types and Puuid?).
-        // Returning default(Puuid) would smuggle in the invalid sentinel whose
-        // Value/ToString both throw on first use, so reject it at the boundary.
+        // A non-nullable Puuid still routes a JSON null through here (the serializer only short-circuits
+        // null for reference types and Puuid?). default(Puuid) would be the invalid sentinel, so reject it
+        // at the boundary.
         var value = reader.GetString()
             ?? throw new JsonException("Puuid cannot be null.");
         return Puuid.Parse(value);

@@ -29,19 +29,15 @@ public enum PerformanceComponentKind
 }
 
 /// <summary>
-/// One graded axis of a <see cref="PerformanceScoreBreakdown"/>: what the role
-/// profile weights it at, what the player scored on it, and how much of the
-/// published score it ended up carrying once the dropped components' weight was
-/// redistributed.
+/// One graded axis of a <see cref="PerformanceScoreBreakdown"/>: its role weight, the player's
+/// grade, and the share of the published score it carried after redistribution.
 /// </summary>
 public sealed record PerformanceComponentScore
 {
     public PerformanceComponentKind Kind { get; init; }
 
     /// <summary>
-    /// The role profile's nominal weight for this component, on the 0..100 scale
-    /// the profiles are written in. Constant for a given position — it does not
-    /// change with the player's stat line.
+    /// The role profile's nominal weight, on the profiles' 0..100 scale. Constant for a position.
     /// </summary>
     public double Weight { get; init; }
 
@@ -52,19 +48,16 @@ public sealed record PerformanceComponentScore
     public double? Value { get; init; }
 
     /// <summary>
-    /// Fraction of the published score this component actually carried, 0..1.
-    /// Zero for a dropped component; the non-zero entries sum to 1. This is
-    /// <see cref="Weight"/> renormalised over the components that survived, so
+    /// Fraction of the published score this component carried, 0..1: <see cref="Weight"/>
+    /// renormalised over the surviving components, zero when dropped, so
     /// <c>sum(EffectiveWeight × Value) × 100</c> reproduces the score.
     /// </summary>
     public double EffectiveWeight { get; init; }
 }
 
 /// <summary>
-/// The published score together with the per-component detail behind it — the
-/// explainable form of <see cref="PerformanceScore.Compute"/>, used by the
-/// surfaces that show <em>why</em> a game graded the way it did rather than just
-/// the number.
+/// The published score with the per-component detail behind it: the explainable form of
+/// <see cref="PerformanceScore.Compute"/>.
 /// </summary>
 public sealed record PerformanceScoreBreakdown
 {
@@ -72,9 +65,8 @@ public sealed record PerformanceScoreBreakdown
     public int Score { get; init; }
 
     /// <summary>
-    /// One entry per <see cref="PerformanceComponentKind"/>, always all eight and
-    /// always in enum order, so a caller can index them positionally. Dropped
-    /// components are present with a <c>null</c> value.
+    /// One entry per <see cref="PerformanceComponentKind"/>, always all eight in enum order, so a caller
+    /// can index them positionally. Dropped components carry a <c>null</c> value.
     /// </summary>
     public IReadOnlyList<PerformanceComponentScore> Components { get; init; }
         = Array.Empty<PerformanceComponentScore>();

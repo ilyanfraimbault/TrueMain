@@ -6,13 +6,12 @@ namespace TrueMain.Http;
 
 /// <summary>
 /// A Riot ID passed as a query parameter or route segment (<c>Name#TAG</c>, or the URL form
-/// <c>Name-TAG</c>). Only well-formedness is checked
-/// here — whether an account exists is an answer the query services give, not a client error.
+/// <c>Name-TAG</c>). Only well-formedness is checked here: whether an account exists is an answer
+/// the query services give, not a client error.
 /// </summary>
 /// <remarks>
-/// Keeping the two apart is the point: a caller's "we don't track this account yet" state must
-/// never fire on a string that is not a Riot ID at all. Validated with the same parser the
-/// services resolve with, so the two cannot disagree on what they accept.
+/// Kept apart so a "we don't track this account yet" state never fires on a string that is not a
+/// Riot ID, and validated with the parser the services resolve with, so the two agree.
 /// </remarks>
 internal static class RiotIdParameter
 {

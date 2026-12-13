@@ -8,7 +8,7 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Alerting;
 
-/// <summary>Where an alert goes (#2292). Throws when the channel did not take it.</summary>
+/// <summary>Where an alert goes. Throws when the channel did not take it.</summary>
 internal interface IHealthAlertNotifier
 {
     /// <summary>The channel's name as recorded with each alert, e.g. <c>discord</c>.</summary>
@@ -18,12 +18,12 @@ internal interface IHealthAlertNotifier
 }
 
 /// <summary>
-/// Posts alerts to a Discord webhook (#2292) — the channel decided for the operator's phone.
-/// One embed per alert: red for a failure, green for a recovery, linked to <c>/health</c>.
+/// Posts alerts to a Discord webhook. One embed per alert: red for a failure, green for a recovery,
+/// linked to <c>/health</c>.
 /// </summary>
 /// <remarks>
-/// The webhook URL is a credential, so its HTTP client is registered without the request
-/// loggers (which would print it) and nothing here puts it in a log or an exception message.
+/// The webhook URL is a credential, so its HTTP client is registered without the request loggers
+/// (which would print it) and nothing here puts it in a log or an exception message.
 /// </remarks>
 internal sealed class DiscordHealthAlertNotifier(IHttpClientFactory httpClientFactory, IOptions<AlertingOptions> options)
     : IHealthAlertNotifier

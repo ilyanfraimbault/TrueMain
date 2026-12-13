@@ -5,8 +5,8 @@ using TrueMain.Requests.Internal;
 namespace TrueMain.Services.Desktop;
 
 /// <summary>
-/// The write side of the desktop telemetry (#1805). Model validation checks the shape; this
-/// checks what needs the catalog, then hands the store a batch it can write as is.
+/// The write side of the desktop telemetry. Model validation checks the shape; this checks what
+/// needs the catalog, then hands the store a batch it can write as is.
 /// </summary>
 public sealed class DesktopTelemetryService(IDesktopTelemetryStore store, TimeProvider timeProvider)
 {

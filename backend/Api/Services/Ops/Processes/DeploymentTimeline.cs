@@ -3,11 +3,10 @@ using Data.Ops.Mongo;
 namespace TrueMain.Services.Ops.Processes;
 
 /// <summary>
-/// Reduces the recorded version changes to the deploys (#2297). The store already flags a boot
-/// as a change against its process's previous versioned boot; what is left here is the case that
-/// flag cannot see — two containers of one process (same role) booting the same release at
-/// once both read the old version and both flag themselves. Kept pure so it is tested apart
-/// from Mongo.
+/// Reduces the recorded version changes to the deploys. The store already flags a boot as a change
+/// against its process's previous versioned boot; this handles what that flag cannot see: two
+/// containers of one process booting the same release at once both read the old version and both
+/// flag themselves. Pure, so it is tested apart from Mongo.
 /// </summary>
 public static class DeploymentTimeline
 {

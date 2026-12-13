@@ -4,12 +4,10 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Truemains.Leaderboard;
 
 /// <summary>
-/// The Games / KDA / win-rate figures of every account the leaderboard admits,
-/// read in one scan so the three stat sorts can order the whole board rather
-/// than one page (#1737). The numbers come from the same sources the page
-/// hydration shows — the main-champion aggregate scopes for games and KDA, the
-/// latest rank snapshot for the win rate — so a row's rank under a stat sort
-/// always agrees with the figure printed on it.
+/// The Games / KDA / win-rate figures of every account the leaderboard admits, read in one scan so
+/// the stat sorts order the whole board, not one page. The sources are those the page hydration
+/// shows (main-champion aggregate scopes, latest rank snapshot), so a row's rank under a stat sort
+/// agrees with the figure printed on it.
 /// </summary>
 internal static class LeaderboardStatLines
 {
@@ -27,12 +25,9 @@ internal static class LeaderboardStatLines
         var (platforms, championFilter, position, minGames, otpOnly) = filter;
         var minPositionShare = LeaderboardEligibility.MinPositionShare;
 
-        // Same sums as LeaderboardPageHydration.FetchStatsAsync (mains-only
-        // scopes of the ranked queue) and the same latest snapshot as
-        // LatestRankSnapshots, over the whole eligible set instead of a page.
-        // The latest snapshot is a LATERAL seek on
-        // (RiotAccountId, CapturedAtUtc) per account rather than a DISTINCT ON
-        // over the whole snapshots table, which holds many rows per account.
+        // Same sums as LeaderboardPageHydration.FetchStatsAsync and the same latest snapshot as
+        // LatestRankSnapshots, over the whole eligible set. The latest snapshot is a LATERAL seek on
+        // (RiotAccountId, CapturedAtUtc) per account rather than a DISTINCT ON over the whole table.
         FormattableString sql = $"""
             WITH eligible AS (
                 SELECT a."Id", a."Score"
@@ -96,11 +91,9 @@ internal static class LeaderboardStatLines
     /// The board's account ids, best first, under one of the stat sorts.
     /// </summary>
     /// <remarks>
-    /// Descending on the figure the row prints; an account without one (no
-    /// aggregate games yet, or a snapshot without a W-L) sinks to the bottom
-    /// rather than ranking as a zero. Ties fall back to the default ranked
-    /// standing, then the account id, so paging a tied stretch never repeats
-    /// or skips a row.
+    /// Descending on the printed figure; an account without one sinks to the bottom rather than ranking
+    /// as a zero. Ties fall back to the default ranked standing, then the account id, so paging a tied
+    /// stretch never repeats or skips a row.
     /// </remarks>
     public static List<Guid> Order(IReadOnlyList<Line> lines, LeaderboardSort sort)
     {

@@ -1,8 +1,8 @@
 namespace TrueMain.Requests.Ops;
 
 /// <summary>
-/// Body of <c>POST /ops/personas</c> (#2019): a known player an operator adds by hand. Everything it
-/// writes carries the source <c>manual</c>, and its name is the operator's from then on.
+/// Body of <c>POST /ops/personas</c>: a known player an operator adds by hand. Everything it writes
+/// carries the source <c>manual</c>, and its name is the operator's from then on.
 /// </summary>
 public sealed record PersonaCreateRequest
 {
@@ -16,7 +16,7 @@ public sealed record PersonaCreateRequest
     public IReadOnlyList<PersonaAccountEntry>? Accounts { get; init; }
 }
 
-/// <summary>Body of <c>PATCH /ops/personas/{id}</c> (#2019): the operator's name for the person.</summary>
+/// <summary>Body of <c>PATCH /ops/personas/{id}</c>: the operator's name for the person.</summary>
 public sealed record PersonaRenameRequest
 {
     public string? DisplayName { get; init; }

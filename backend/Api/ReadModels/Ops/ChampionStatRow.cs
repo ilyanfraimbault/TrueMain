@@ -1,13 +1,9 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Per-champion corpus row for the admin champions panel. <see cref="Games"/> is
-/// the raw participation count over <c>match_participants</c> (honouring the
-/// region/patch/position/queue filters); the main/otp/extended-sample counts come
-/// from <c>main_champion_stats</c> and are scoped by region only — patch, position
-/// and queue do not apply to that table (it is computed per account-champion, not
-/// per match). Champion names are intentionally omitted: the frontend resolves them
-/// via DDragon.
+/// Per-champion corpus row for the admin champions panel. <see cref="Games"/> counts
+/// <c>match_participants</c> under every filter; the main/otp/extended-sample counts come from
+/// <c>main_champion_stats</c>, computed per account-champion, so only the region filter applies.
 /// </summary>
 public sealed record ChampionStatRow
 {

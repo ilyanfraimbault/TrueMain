@@ -1,10 +1,9 @@
 namespace TrueMain.ReadModels.Benchmarks;
 
 /// <summary>
-/// The pace benchmark of one position (#1912): for every tier with data, per whole minute,
-/// how many laners were sampled and the quartiles of their cumulative CS and gold earned.
-/// The desktop overlay picks the player's tier locally — the rank it reads from the League
-/// client never leaves the machine — and divides by the minute to show a per-minute rate.
+/// The pace benchmark of one position: for every tier with data, per whole minute, the
+/// sample size and the quartiles of cumulative CS and gold earned. The desktop overlay picks
+/// the player's tier locally, so the rank it reads from the League client never leaves the machine.
 /// </summary>
 public sealed record PaceBenchmarkResponse
 {
