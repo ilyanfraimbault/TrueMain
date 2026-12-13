@@ -2,18 +2,17 @@
 import type { BulletLegendItemInterface } from 'vue-chrts/types'
 
 // Sibling of <ChartsBarChart> for area and line series. Every admin area chart
-// goes through it — never <NcAreaChart> directly (#1404), or the chart loses
+// goes through it — never <NcAreaChart> directly, or the chart loses
 // three things this wrapper is here to guarantee:
 //
 //   1. the shared styling, applied here instead of `v-bind`-ed at each call
 //      site, so a chart cannot silently drift off the palette;
 //   2. a fixed-height container, so a loading or empty chart never collapses
-//      the surrounding layout (the pattern from #192);
+//      the surrounding layout;
 //   3. `ClientOnly`, because @unovis/ts measures the DOM at mount.
 //
-// Tick formatters pass through as written: since 1.7, @unovis/ts sets tick text
-// with `textContent`, so the escaping #842 added would display its entities
-// (#2688).
+// Tick formatters pass through as written, unescaped: since 1.7, @unovis/ts sets
+// tick text with `textContent`, so escaped text would display its entities.
 //
 // The upstream chart is referenced as <NcAreaChart> (see `nuxtCharts.prefix` in
 // nuxt.config.ts) so this wrapper does not resolve against its own
@@ -51,7 +50,7 @@ interface Props {
   yFormatter?: (value: number | Date) => string
   /** Builds the tooltip title from the hovered row; see `ChartTooltip`. */
   tooltipTitleFormatter?: (row: any) => string | number
-  /** Deploy markers (#2297), by row index; see `DeployMarkers`. */
+  /** Deploy markers, by row index; see `DeployMarkers`. */
   markers?: readonly ChartMarker[]
 }
 

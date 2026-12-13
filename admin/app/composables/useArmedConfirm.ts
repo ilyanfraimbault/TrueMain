@@ -20,7 +20,7 @@ interface ArmedConfirmOptions {
 }
 
 /**
- * The two-click confirmation of the known-players actions (#2471) as one
+ * The two-click confirmation of the known-players actions as one
  * `ArmedConfirm` union. Two ways to send:
  * - the component emits and its container calls the API: pass `busy`, call
  *   `press(key)` and emit when it answers true;

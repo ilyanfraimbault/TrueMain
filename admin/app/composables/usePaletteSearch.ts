@@ -8,7 +8,7 @@ import { opsCache } from '~/utils/ops-cache'
 import { entitySearchGroups, isEntityTerm, PERSONA_RESULT_LIMIT } from '~/utils/palette-search'
 
 /**
- * The ⌘K palette's groups for the typed term (#2290): the entity groups of
+ * The ⌘K palette's groups for the typed term: the entity groups of
  * `utils/palette-search.ts` above the pages of `utils/navigation.ts`.
  *
  * Riot IDs, match IDs and champions are recognised on every keystroke; the known

@@ -1,6 +1,6 @@
 /**
- * The Audit page's filters and the paged `GET /api/ops/audit-events` they drive
- * (#2288). `?targetType=&targetId=` narrows it to one entity — a link from
+ * The Audit page's filters and the paged `GET /api/ops/audit-events` they drive.
+ * `?targetType=&targetId=` narrows it to one entity — a link from
  * elsewhere lands on that entity's trail — and stays until cleared.
  */
 export function useAuditList() {

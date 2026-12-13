@@ -10,11 +10,11 @@ const INSECURE_DEFAULT = 'truemain'
 const MIN_SESSION_PASSWORD_LENGTH = 32
 const MIN_OPS_KEY_LENGTH = 32
 // Optional — unset turns error forwarding off — but a key that is set must be a
-// secret: the same floor the API applies to it (#1556).
+// secret: the same floor the API applies to it.
 const MIN_LOG_INGEST_KEY_LENGTH = 32
 // Shorter than the two machine secrets above because an operator types this one
-// by hand, but a floor all the same: the check used to reject `truemain` and
-// accept `a`, which the login throttle alone does not save (#1225).
+// by hand, but a floor all the same: the login throttle alone does not make a
+// one-character password safe.
 const MIN_ADMIN_PASSWORD_LENGTH = 12
 
 export default defineNitroPlugin(() => {

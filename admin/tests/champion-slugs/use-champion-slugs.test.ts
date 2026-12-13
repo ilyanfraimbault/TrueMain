@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useChampionSlugs } from '~~/app/composables/useChampionSlugs'
 
-// The admin's champion slug map (#2291): the site's endpoint, kept in the shared
+// The admin's champion slug map: the site's endpoint, kept in the shared
 // cache so a return to /champions draws its links without a request.
 
 interface FetchOptions {

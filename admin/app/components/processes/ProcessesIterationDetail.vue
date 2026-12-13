@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Iteration detail slide-over of the Processes page: a formatted per-process
 // breakdown of one finished pass (outcome, duration, summary fields, error)
-// instead of raw JSON. Split out of `pages/processes.vue` (#1436).
+// instead of raw JSON.
 import type { ProcessIterationReadModel } from '#site-shared/contract/api'
 import type { ChainLink } from '~~/shared/utils/pipeline-lanes'
 
@@ -43,10 +43,8 @@ const entries = computed<IterationEntry[]>(() =>
 
 // Per-iteration outcome tallies for the detail header. Only finished iterations reach
 // this view (the in-flight one is excluded from the list), so there is no `running`
-// bucket — every run has settled. Rendered from one list rather than a badge per status:
-// the five were the same markup five times, and a status added later (Cancelled was, in
-// #1513) is a row here instead of a sixth copy. `Success` shows even at zero — "0 ok" is
-// the point when a pass went wrong — while the rest appear only when they happened.
+// bucket — every run has settled. `runTally` reads `RUN_TALLIES`, so a status added
+// later is a row there rather than another badge here.
 
 const tally = computed(() => runTally((props.iteration?.runs ?? []).map(run => run.status)))
 </script>

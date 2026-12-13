@@ -1,5 +1,4 @@
-// Presentation shared by the Data Quality page and its cards (split out of
-// `pages/data-quality.vue`, #1436).
+// Presentation shared by the Data Quality page and its cards.
 import type { DataQualityIssueType } from '#site-shared/contract/api'
 import type { BadgeColor } from '~~/shared/utils/badge-color'
 import { getQueueLabel } from '#site-shared/utils/queues'

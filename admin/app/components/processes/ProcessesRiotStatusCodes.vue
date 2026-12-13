@@ -44,7 +44,7 @@ const statusTotal = computed(() =>
 /**
  * A status code's share of the window, or `null` when the window counted no calls at
  * all. A share needs a denominator: with nothing to divide by there is no share, and
- * the `0%` this used to print was a measured claim — "this status never happened" —
+ * a `0%` would be a measured claim — "this status never happened" —
  * that no reading supports. `formatPercentOrDash` turns the null into the portal's
  * "not measured" dash.
  */

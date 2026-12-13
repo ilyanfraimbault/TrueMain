@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // The Logs tab's table: one server page of `GET /api/ops/logs` entries, the
-// checkbox selection copyable as JSON (#722), and a click on a row to open its
-// detail. Split out of `pages/logs.vue` (#1436); the filters, the fetch and the
-// selection state stay in `useLogsList`.
+// checkbox selection copyable as JSON, and a click on a row to open its
+// detail. The filters, the fetch and the selection state stay in `useLogsList`.
 import type { TableColumn } from '@nuxt/ui'
 import type { LogEntryReadModel } from '#site-shared/contract/api'
 

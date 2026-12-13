@@ -10,7 +10,7 @@ export const LOG_LEVELS = ['Trace', 'Debug', 'Information', 'Warning', 'Error', 
 export type LogLevel = typeof LOG_LEVELS[number]
 
 /**
- * The Logs page opens on Warning and above (#1415): the operator lands there to
+ * The Logs page opens on Warning and above: the operator lands there to
  * see what failed, and `Information` rows drown that out on first paint. The
  * backend's `level` filter is a minimum threshold, so this one value asks for
  * Warning + Error + Critical. "All levels" stays one click away.

@@ -4,7 +4,7 @@ import { nextTick, shallowReactive } from 'vue'
 import OpsCacheAgeNotice from '~~/app/components/OpsCacheAgeNotice.vue'
 import { OPS_CACHE_LABEL_AFTER_MS } from '~/utils/ops-cache'
 
-// The age label of the navigation cache (#2306): silent while what is on screen is
+// The age label of the navigation cache: silent while what is on screen is
 // recent, a minute-ladder label once a cached payload outlives the threshold, gone the
 // moment its revalidation lands.
 

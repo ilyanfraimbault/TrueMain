@@ -4,10 +4,10 @@
 // empty page just because a sibling group has more rows — each group paginates
 // independently against its own match count.
 //
-// Rendered inside the accordion item that names the group (#992), so it carries
+// Rendered inside the accordion item that names the group, so it carries
 // no header of its own: the summary lives on the always-visible trigger, and the
 // accordion mounts this component only once its group is opened — which is what
-// makes the fetch lazy, one table's worth of rows instead of five on arrival.
+// makes the fetch lazy, one table's worth of rows instead of one per group on arrival.
 import type { OpsQueryOf } from '~/composables/useOps'
 import type { TableColumn } from '@nuxt/ui'
 import type { IssueMeta } from '~/utils/data-quality'

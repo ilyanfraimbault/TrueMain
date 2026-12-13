@@ -211,8 +211,7 @@ describe('a deliberate single-process run', () => {
   // The ingestor records the mode it opened the pass with, because a one-off
   // `RetentionOnly` and an aggregate lane that has only reached its first step are
   // indistinguishable by their contents. Drawing the one-off against a whole lane
-  // would put eleven "Not run" chips beside it and claim they were skipped — the
-  // misreading the lane split exists to remove, just narrower.
+  // would put a row of "Not run" chips beside it and claim they were skipped.
   it('is drawn as only the step that ran', () => {
     const branches = buildLaneBranches(CATALOG, [
       run('MatchDataRetention', { jobMode: 'MatchDataRetentionOnly' }),
@@ -241,7 +240,7 @@ describe('a deliberate single-process run', () => {
   })
 })
 
-// FetchWorkers (#1457) records two kinds of pass under one mode: the fetch lane's
+// FetchWorkers records two kinds of pass under one mode: the fetch lane's
 // maintenance pass, which no longer sequences match fetching, and every batch of the
 // permanent match-fetch workers running beside it.
 describe('a FetchWorkers host', () => {

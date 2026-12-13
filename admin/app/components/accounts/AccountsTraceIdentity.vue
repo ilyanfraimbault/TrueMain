@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Identity card of the Trace tab: when each half of the pipeline last touched the
-// account. Split out of `AccountsTrace.vue` (#1436).
+// account.
 import type { AccountExplorerIdentityReadModel } from '#site-shared/contract/api'
 
 defineProps<{
