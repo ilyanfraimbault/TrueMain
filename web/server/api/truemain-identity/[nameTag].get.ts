@@ -2,7 +2,7 @@ import type { ProfileReadModel } from '#shared/contract/api'
 import type { TruemainIdentity } from '#shared/types/truemain-identity'
 import { truemainNameTag } from '#shared/utils/truemain-path'
 import { RIOT_ID_MAX_LENGTH } from '#shared/utils/riot-id'
-import { readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
+import { readOrAbsent, upstreamStatus, visitorAddress } from '~~/server/utils/upstream'
 
 /**
  * Who a `/truemains/{nameTag}` URL names, resolved on the server (#2335, #2336).
@@ -26,9 +26,12 @@ import { readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
  *
  * **Only an answer is cached.** Found and unknown are both the account's state;
  * a 429, a 5xx or an unreachable API is the moment's, so it fails the loader,
- * which stores nothing, and this route answers `502`. The page reads that as "no
- * verdict": it keeps a `200` and the slug from the URL, never a `404` — an outage
- * must not tell a crawler that every profile is gone.
+ * which stores nothing. A 5xx or an unreachable API answers `502`; a 429 is the
+ * API refusing this visitor's own address (the read forwards it), so it stays a
+ * `429`, with the API's `Retry-After` — a throttled client is not a server
+ * failure, and the error hook files every 5xx as one (#2784). The page reads
+ * anything but a `404` as "no verdict": it keeps a `200` and the slug from the
+ * URL — an outage must not tell a crawler that every profile is gone.
  */
 
 /**
@@ -67,7 +70,13 @@ export default defineEventHandler(async (event): Promise<TruemainIdentity> => {
   try {
     lookup = await lookupTruemainIdentity(nameTag, visitorAddress(event))
   }
-  catch {
+  catch (error) {
+    if (upstreamStatus(error) === 429) {
+      const retryAfter = Number((error as { response?: { headers?: Headers } }).response?.headers?.get('retry-after') ?? Number.NaN)
+      // The API's rate limiter sends whole seconds; anything else is not forwarded.
+      if (Number.isInteger(retryAfter) && retryAfter >= 0) setResponseHeader(event, 'retry-after', retryAfter)
+      throw createError({ statusCode: 429, statusMessage: 'Too many requests' })
+    }
     throw createError({ statusCode: 502, statusMessage: 'Profile lookup unavailable' })
   }
 

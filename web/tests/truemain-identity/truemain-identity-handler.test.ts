@@ -18,9 +18,13 @@ const calls: FetchCall[] = []
 const cache = new Map<string, unknown>()
 let upstream: Upstream
 let visitorHeaders: Record<string, string> = {}
+let responseHeaders: Record<string, unknown> = {}
 
-function httpError(statusCode: number) {
-  return Object.assign(new Error(`HTTP ${statusCode}`), { statusCode })
+function httpError(statusCode: number, headers: Record<string, string> = {}) {
+  return Object.assign(new Error(`HTTP ${statusCode}`), {
+    statusCode,
+    response: { status: statusCode, headers: new Headers(headers) },
+  })
 }
 
 const profileOf = (gameName: string, tagLine: string | null) => () =>
@@ -45,6 +49,9 @@ Object.assign(globalThis, {
   getRouterParam: (event: { params: Record<string, string> }, name: string, options?: { decode?: boolean }) =>
     options?.decode ? decodeURIComponent(event.params[name]!) : event.params[name],
   getRequestHeader: (_event: unknown, name: string) => visitorHeaders[name],
+  setResponseHeader: (_event: unknown, name: string, value: unknown) => {
+    responseHeaders[name] = value
+  },
   createError: (input: { statusCode: number, statusMessage: string }) => Object.assign(new Error(input.statusMessage), input),
 })
 
@@ -65,6 +72,7 @@ describe('truemain identity handler', () => {
     calls.length = 0
     cache.clear()
     visitorHeaders = {}
+    responseHeaders = {}
     upstream = () => Promise.reject(httpError(404))
   })
 
@@ -95,8 +103,28 @@ describe('truemain identity handler', () => {
     expect(await statusOf(lookup('nobody-0000'))).toBe(404)
   })
 
+  it('answers the visitor\'s own 429 as a 429, never 404, and caches nothing', async () => {
+    upstream = () => Promise.reject(httpError(429, { 'retry-after': '42' }))
+
+    expect(await statusOf(lookup('Known Ghoster-False'))).toBe(429)
+    expect(responseHeaders).toEqual({ 'retry-after': 42 })
+
+    upstream = profileOf('Known Ghoster', 'False')
+    await expect(lookup('Known Ghoster-False')).resolves.toEqual({ nameTag: 'Known Ghoster-False' })
+    expect(calls).toHaveLength(2)
+  })
+
   it.each([
-    ['a 429', () => Promise.reject(httpError(429))],
+    ['no Retry-After', {}],
+    ['a Retry-After that is not whole seconds', { 'retry-after': 'Wed, 21 Oct 2026 07:28:00 GMT' }],
+  ])('answers a 429 with %s as a bare 429', async (_label, headers: Record<string, string>) => {
+    upstream = () => Promise.reject(httpError(429, headers))
+
+    expect(await statusOf(lookup('Known Ghoster-False'))).toBe(429)
+    expect(responseHeaders).toEqual({})
+  })
+
+  it.each([
     ['a 503', () => Promise.reject(httpError(503))],
     ['an unreachable API', () => Promise.reject(new TypeError('fetch failed'))],
   ])('answers 502, never 404, on %s, and caches nothing', async (_label, failure) => {

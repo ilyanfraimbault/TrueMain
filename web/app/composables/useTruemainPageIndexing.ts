@@ -32,7 +32,7 @@ export function useTruemainPageIndexing(
     { watch: [nameTag], default: () => null },
   )
 
-  // Only a definite 404 is "unknown": a 502 (API down) or a 429 is no verdict.
+  // Only a definite 404 is "unknown": a 502 (API down) or a 429 (throttled) is no verdict.
   const unknown = computed(() => lookup.error.value?.statusCode === 404)
 
   const canonicalPath = computed(() => pathFor(lookup.data.value?.nameTag ?? nameTag.value))
