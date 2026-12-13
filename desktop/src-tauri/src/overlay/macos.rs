@@ -1,4 +1,4 @@
-//! The overlay's windows on macOS, as the #1673 spike measured them over live
+//! The overlay's windows on macOS, as the overlay spike measured them over live
 //! games (`docs/desktop-overlay-spike.md`):
 //!
 //! - League's "Full Screen" captures the display: its windows sit at

@@ -1,10 +1,10 @@
 //! Cutting a range of a recording into a clip of its own: the recap's
 //! "Save" (`clip_save`); once a game's video is closed, the moments the
-//! player marked with the mark key (#2079) — each the length chosen before
-//! the press (#1767), saved like a clip cut by hand, so the disk budget never
+//! player marked with the mark key — each the length chosen before
+//! the press, saved like a clip cut by hand, so the disk budget never
 //! deletes it;
 //! and once the game is finalised, the plays the player chose to clip
-//! automatically (#1766, `game_recording::auto_clips`).
+//! automatically (`game_recording::auto_clips`).
 
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};

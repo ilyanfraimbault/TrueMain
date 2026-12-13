@@ -1,4 +1,4 @@
-//! Publishing a clip on YouTube (#1815) without YouTube's API: the app opens
+//! Publishing a clip on YouTube without YouTube's API: the app opens
 //! YouTube's own upload page in the player's browser, where they are already
 //! signed in, and lets them drag the clip's file straight onto it. No Google
 //! project, OAuth token or upload quota is involved — the API's quota is shared
@@ -6,7 +6,7 @@
 //! (`decisions/desktop.md`).
 //!
 //! The player gives the video's link back once it is up; the clip keeps it and
-//! shows as published. From then on its video file can go (#2005): the clip
+//! shows as published. From then on its video file can go: the clip
 //! stays listed, with its thumbnail, and plays from YouTube. So a link is only
 //! kept once YouTube's oEmbed endpoint — public, no key — answers for it with
 //! the clip's own title: it is the clip's video, and it can be played here.

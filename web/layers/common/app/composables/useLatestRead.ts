@@ -1,5 +1,5 @@
 /**
- * "Latest request wins" for the hand-rolled fetchers (#1234, #1712): each `run`
+ * "Latest request wins" for the hand-rolled fetchers: each `run`
  * aborts the request still in flight, and an answer is only handed back while no
  * newer `run` (nor `cancel`, nor the scope's disposal) came after it — `$fetch`
  * resolutions are not ordered, so a slow older answer would otherwise land under
@@ -8,8 +8,10 @@
  *
  * Disposing the scope cancels: leaving the page stops whatever is in flight, and
  * the aborted request's rejection is a stale one, so it never reaches an `error`.
+ * `cancelOnDispose: false` is for an answer written to state that outlives the
+ * scope (`useState`): it still lands once the caller is gone.
  */
-export function useLatestRequest() {
+export function useLatestRequest(options: { cancelOnDispose?: boolean } = {}) {
   let seq = 0
   let controller: AbortController | null = null
 
@@ -38,7 +40,7 @@ export function useLatestRequest() {
     }
   }
 
-  onScopeDispose(cancel)
+  if (options.cancelOnDispose !== false) onScopeDispose(cancel)
 
   return { run, cancel }
 }

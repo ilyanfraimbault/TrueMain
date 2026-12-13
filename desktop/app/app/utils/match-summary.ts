@@ -11,7 +11,7 @@ import { killParticipation } from '~/utils/player-form'
  * detail panel are built on.
  *
  * Only what the client measured is filled in. The performance score, the
- * placement and MVP/ACE (#2075) are TrueMain's own when it holds the game, else
+ * placement and MVP/ACE are TrueMain's own when it holds the game, else
  * graded here with the site's model from the client's scoreboard and timeline
  * marks (`utils/match-performance`). A game without its scoreboard, or a
  * remake, is not graded: zero, and never shown.

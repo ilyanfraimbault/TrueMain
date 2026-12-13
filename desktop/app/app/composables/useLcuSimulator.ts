@@ -14,7 +14,7 @@ import { POSITIONS } from '#shared/utils/positions'
  * locked by hand; every other placed champion is locked.
  *
  * It also answers the app's champion select requests as the client would
- * (#1909, `answer`): the session, the pickable and bannable lists, a hover and
+ * (`answer`): the session, the pickable and bannable lists, a hover and
  * a lock on our own ban or pick — refused unless the "our turn" control has
  * that action open, like a client whose turn is elsewhere.
  */

@@ -5,8 +5,8 @@ import type { LoadingPlayer } from '~/types/loading'
 
 /**
  * One player on the board: champion with its level and summoner spells, then
- * who they are — standing, role, form on the champion, streak (#1828,
- * `GamePlayerIntel`). The items and K/D/A are left to the game's own
+ * who they are — standing, role, form on the champion, streak
+ * (`GamePlayerIntel`). The items and K/D/A are left to the game's own
  * scoreboard, which shows them already. The right-hand team is drawn
  * mirrored, so each lane reads as a face-off across the middle. A dead
  * player's portrait goes grey under the seconds left before they are back,

@@ -12,12 +12,12 @@ import type {
 import type { CompositionBuildRequest } from '~/types/build'
 import type { GamePlayer, GameState } from '~/types/game'
 
-/** `POST /champions/{id}/next-item` (#1749): the body, and the answer's parts by the names the app reads them under. */
+/** `POST /champions/{id}/next-item`: the body, and the answer's parts by the names the app reads them under. */
 export type { NextItemRequest }
 export type NextItemReason = NextItemReasonReadModel
 export type NextItemCandidate = NextItemCandidateReadModel
 export type NextItemSlot = NextItemSlotReadModel
-/** One step of the build as a row (#2101): completed, the one to complete next, or still to come. */
+/** One step of the build as a row: completed, the one to complete next, or still to come. */
 export type NextItemOrderStep = NextItemOrderStepReadModel
 export type NextItemResponse = ChampionNextItemResponse
 

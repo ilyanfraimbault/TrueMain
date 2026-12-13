@@ -8,7 +8,7 @@ import { useItemSetImport } from '~/composables/useItemSetImport'
 import { useRuneImport } from '~/composables/useRuneImport'
 
 /**
- * The build view's import buttons (#1678, #1908): the runes' in the core's
+ * The build view's import buttons: the runes' in the core's
  * corner and the item set's in the tree's, each shown only with the client
  * there, each writing through the shell on its click and saying how it went.
  */

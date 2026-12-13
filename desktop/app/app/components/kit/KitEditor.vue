@@ -6,8 +6,8 @@ import { cloneKit, KIT_BOOTS_MAX, KIT_NAME_MAX, kitIssues, withBoots } from '~/u
 import { addChild, blockedItems, maxDepth, removeSubtree, replaceItem, swapNodes } from '~/utils/kit-tree'
 
 /**
- * The kit editor (#2185): a draft of the kit, saved as a whole or dropped —
- * its name and the positions it is offered on (#2205) first.
+ * The kit editor: a draft of the kit, saved as a whole or dropped —
+ * its name and the positions it is offered on first.
  * Spells, starter and boots in their own slots over the rune page, then the
  * item tree, every node editable — legendaries only: what a build completes.
  * Several boots are the player's choice between them, the first the default. What keeps the kit from being saved is

@@ -3,7 +3,7 @@ import { KEY_LABELS as SHELL_KEY_LABELS } from '~/generated/shell'
 import type { Chord, OverlayPanel, PanelTrigger } from '~/types/overlay'
 
 /**
- * The keys a panel's chord is recorded from (#1915). What a chord may be is
+ * The keys a panel's chord is recorded from. What a chord may be is
  * the shell's rule (`crates/shell-state/src/keys.rs`, asked through
  * `overlay_check_trigger`); this only turns key presses into a chord.
  */

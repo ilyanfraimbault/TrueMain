@@ -1,4 +1,4 @@
-// The recording's sound, kept on the capture clock (#1832).
+// The recording's sound, kept on the capture clock.
 //
 // AVAssetWriter's AAC encoder lays the samples it is given end to end,
 // whatever their timestamps: a hole in what ScreenCaptureKit delivers — or a

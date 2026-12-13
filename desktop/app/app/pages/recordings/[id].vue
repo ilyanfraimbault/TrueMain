@@ -5,12 +5,12 @@ import { momentCast } from '~/utils/recording-moments'
 import { recapWinProbability } from '~/utils/recording-win-probability'
 
 /**
- * The recap of a recorded game (#1777): the video, the game's timeline under
+ * The recap of a recorded game: the video, the game's timeline under
  * it with the player's kills, deaths and assists and the objectives, and the
  * clips cut from it by hand — several ranges, each named and saved as its own
  * video — beside it; then the call on the full game, kept or deleted. A game
  * finalised from its timeline also gets its win-probability curve under the
- * moments and its turning points beside them (#1911). The end
+ * moments and its turning points beside them. The end
  * of a recorded game opens it (the shell's recap event, `useRecordings`); the
  * Recordings page and the dashboard's "Watch" open it later.
  */

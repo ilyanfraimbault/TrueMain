@@ -1,7 +1,7 @@
 //! Which of the player's monitors a window is on.
 //!
 //! The overlay's panels belong on the monitor the game runs on, which is not
-//! the primary one on every two-monitor desk (#1914). The shell measures the
+//! the primary one on every two-monitor desk. The shell measures the
 //! game's window and lists the monitors; the choice is made here, so it is
 //! tested anywhere.
 
@@ -29,7 +29,7 @@ pub fn holding(monitors: &[Monitor], window: Rect) -> Option<Monitor> {
 
 /// `window`, measured in `monitor`'s `bounds` unit, in the points of its
 /// `area`: where the game's own window is, for a panel placed on it rather
-/// than on the screen (the lane-gold plates, #2186).
+/// than on the screen (the lane-gold plates).
 pub fn in_points(monitor: &Monitor, window: Rect) -> Rect {
     let scale = if monitor.bounds.width > 0.0 {
         monitor.area.width / monitor.bounds.width

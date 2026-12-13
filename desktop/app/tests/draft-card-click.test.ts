@@ -4,7 +4,7 @@ import type { Availability, ChampSelectKind } from '~/composables/useChampSelect
 import { ARMED_MS, useDraftCardClick } from '~/composables/useDraftCardClick'
 
 /**
- * A click on a suggested champion (#2381): during our pick it hovers the
+ * A click on a suggested champion: during our pick it hovers the
  * champion, an ally's pick intent asks by arming the card; anywhere else it
  * previews the build.
  */

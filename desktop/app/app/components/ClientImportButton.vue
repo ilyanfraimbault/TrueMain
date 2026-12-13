@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A write into the League client from the corner of what it writes — a rune
- * page, an item set, a kit's spells (#1678, #1908, #2185): a small icon whose
+ * page, an item set, a kit's spells: a small icon whose
  * label lives in its tooltip, a check for a moment once it went through; the
  * toast says how it went (`useClientAction`).
  */

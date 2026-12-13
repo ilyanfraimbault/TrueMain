@@ -1,5 +1,5 @@
 //! The running game, read through its own API while the phase is
-//! `InProgress` (#1748), and handed to the frontend as changes.
+//! `InProgress`, and handed to the frontend as changes.
 //!
 //! The derivation, the diff and the rule for when a game ends live in
 //! `live_client::GameFeed`, shared by the live poll, a tape replay and the

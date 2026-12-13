@@ -2,7 +2,7 @@
 export const ARMED_MS = 4000
 
 /**
- * A click on a suggested champion (#2381). During our pick it hovers the
+ * A click on a suggested champion. During our pick it hovers the
  * champion in the client, as a click on it in the client would — no button
  * between the player and the hover; a champion an ally is showing as their
  * pick intent asks first, by arming the card until a second click. Anywhere
@@ -35,7 +35,7 @@ export function useDraftCardClick(mode: () => 'pick' | 'ban', preview: (champion
   /**
    * What the card says over its art: why it cannot be hovered, or the armed
    * question. The client's hover is said by the card itself — ringed, with its
-   * lock button (#2465).
+   * lock button.
    */
   function status(championId: number): { text: string, tone: 'primary' | 'warning' | 'muted' } | null {
     if (mode() !== 'pick' || !writable.value) return null

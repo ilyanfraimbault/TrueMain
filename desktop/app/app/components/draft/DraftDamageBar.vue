@@ -6,7 +6,7 @@ import { teamDamage } from '~/utils/damage-profile'
 import { dominant, isUsable } from '~/utils/draft-damage'
 
 /**
- * One team's damage mix in champion select (#1907): physical, magic and true
+ * One team's damage mix in champion select: physical, magic and true
  * damage as one thin bar, the type it deals most of as the only figure, the
  * pick-by-pick split on hover. Each pick weighs by the damage it deals per
  * game — the item-context fold's own arithmetic (`utils/draft-damage`).

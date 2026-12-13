@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * "Lock in" (#1909), under the card of the champion the client shows hovered
- * on our pick (#2465): a click on a card selects it, this button commits it.
+ * "Lock in", under the card of the champion the client shows hovered
+ * on our pick: a click on a card selects it, this button commits it.
  * Its own button, never the card's click, so a misclick on a card cannot lock.
  * It locks only what the client already shows hovered, and only when clicked —
  * never as the timer runs out: what the client does then is the client's rule,

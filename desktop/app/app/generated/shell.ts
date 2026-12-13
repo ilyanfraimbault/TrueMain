@@ -67,7 +67,7 @@ export const commands = {
 	setRecordingSettings: (settings: RecordingSettingsInput) => __TAURI_INVOKE<SettingsView>("set_recording_settings", { settings }),
 	/**
 	 *  Whether `chord` can be the mark key, and how it reads, before the page
-	 *  saves it — the overlay's `overlay_check_trigger` for the mark key (#2079).
+	 *  saves it — the overlay's `overlay_check_trigger` for the mark key.
 	 */
 	recordingCheckMarkKey: (chord: ChordInput) => __TAURI_INVOKE<TriggerCheck>("recording_check_mark_key", { chord }),
 	recordingStatus: () => __TAURI_INVOKE<RecordingStatusView>("recording_status"),
@@ -169,7 +169,7 @@ export const commands = {
 	importItemSet: (championId: number, champion: string, build: BuildItemsInput) => __TAURI_INVOKE<null>("import_item_set", { championId, champion, build }),
 	/**
 	 *  Write a kit's tree into the client as the same TrueMain item set, one
-	 *  block per path after the starter and the boots (#2185). Only ever called
+	 *  block per path after the starter and the boots. Only ever called
 	 *  from the button, like `import_item_set`.
 	 */
 	importKitItemSet: (championId: number, champion: string, blocks: NamedBlockInput[]) => __TAURI_INVOKE<null>("import_kit_item_set", { championId, champion, blocks }),
@@ -191,7 +191,7 @@ export const commands = {
 	champSelectLock: (kind: ActionKind, championId: number) => __TAURI_INVOKE<null>("champ_select_lock", { kind, championId }),
 	champSelectChoices: () => __TAURI_INVOKE<Choices>("champ_select_choices"),
 	/**
-	 *  Set a kit's two summoner spells in the player's champion select (#2185),
+	 *  Set a kit's two summoner spells in the player's champion select,
 	 *  from its import button only. The session is read first: outside champion
 	 *  select there is nothing to write to. The simulator does not model spells,
 	 *  and a replay is read-only.
@@ -247,7 +247,7 @@ export const RECORDING_SCHEME = "recording" as const;
 export type ActionKind = "pick" | "ban";
 
 /**
- *  What the runner is busy with (#2472): one state, read by the mark and
+ *  What the runner is busy with: one state, read by the mark and
  *  Flash keys, the status the sidebar shows and the library alike, so none of
  *  them can say a game records while another says it is over. Mirrored as
  *  `RecordingActivity` in `desktop/app/app/types/recordings.ts`.
@@ -493,8 +493,8 @@ export type Chord = {
 };
 
 /**
- *  Where a clip plays from (#2472): its file, YouTube once the player gave its
- *  link (#1815), or both until the file is deleted to free space (#2005). A
+ *  Where a clip plays from: its file, YouTube once the player gave its
+ *  link, or both until the file is deleted to free space. A
  *  clip with neither — its file deleted by hand, never published — is
  *  `Missing`, never a YouTube player with no video. Mirrored as `ClipVideo`
  *  in `desktop/app/app/types/recordings.ts`.
@@ -524,7 +524,7 @@ export type ClipViewInput = {
 	thumbnailPath?: string | null,
 	moments: MomentInput[],
 	video: ClipVideo,
-	/**  The plays an automatic clip holds (#1766); empty for the player's own. */
+	/**  The plays an automatic clip holds; empty for the player's own. */
 	automatic: AutoClipKind[],
 };
 
@@ -550,7 +550,7 @@ export type ClipView = {
 	thumbnailPath: string | null,
 	moments: Moment[],
 	video: ClipVideo,
-	/**  The plays an automatic clip holds (#1766); empty for the player's own. */
+	/**  The plays an automatic clip holds; empty for the player's own. */
 	automatic: AutoClipKind[],
 };
 
@@ -607,7 +607,7 @@ export type DetailParticipantInput = {
 	damagePerMin: number,
 	goldPerMin: number,
 	visionPerMin: number,
-	/**  Zero: the app grades the game itself (#2075). */
+	/**  Zero: the app grades the game itself. */
 	performanceScore: number,
 	placement: number,
 	isMvp: boolean,
@@ -656,7 +656,7 @@ export type DetailParticipant = {
 	damagePerMin: number,
 	goldPerMin: number,
 	visionPerMin: number,
-	/**  Zero: the app grades the game itself (#2075). */
+	/**  Zero: the app grades the game itself. */
 	performanceScore: number,
 	placement: number,
 	isMvp: boolean,
@@ -881,7 +881,7 @@ export type GameDetailInput = {
 	gameVersion: string,
 	participants: DetailParticipantInput[],
 	/**
-	 *  What the shared win-probability model reads (#1911); the app draws the
+	 *  What the shared win-probability model reads; the app draws the
 	 *  curve from it. `None` without the timeline.
 	 */
 	winProbabilityTimeline?: WinProbabilityTimelineInput | null,
@@ -896,7 +896,7 @@ export type GameDetail = {
 	gameVersion: string,
 	participants: DetailParticipant[],
 	/**
-	 *  What the shared win-probability model reads (#1911); the app draws the
+	 *  What the shared win-probability model reads; the app draws the
 	 *  curve from it. `None` without the timeline.
 	 */
 	winProbabilityTimeline: WinProbabilityTimeline | null,
@@ -912,7 +912,7 @@ export type GameItem = {
 /**
  *  One participant of a game: who played what, for a match row's composition
  *  strip, and their line of the scoreboard with their standing at the
- *  timeline's marks, which the site's performance score grades (#2075).
+ *  timeline's marks, which the site's performance score grades.
  */
 export type GameParticipantInput = {
 	participantId?: number,
@@ -937,7 +937,7 @@ export type GameParticipantInput = {
 /**
  *  One participant of a game: who played what, for a match row's composition
  *  strip, and their line of the scoreboard with their standing at the
- *  timeline's marks, which the site's performance score grades (#2075).
+ *  timeline's marks, which the site's performance score grades.
  */
 export type GameParticipant = {
 	participantId: number,
@@ -1331,7 +1331,7 @@ export type KnownInput = {
 	 */
 	rank: Read<RankedQueueInput | null>,
 	/**
-	 *  How they fare on the champion they are on (#1863): read once their
+	 *  How they fare on the champion they are on: read once their
 	 *  history is, failed with it.
 	 */
 	laning: Read<LaningFormInput>,
@@ -1347,7 +1347,7 @@ export type Known = {
 	 */
 	rank: Read<RankedQueue | null>,
 	/**
-	 *  How they fare on the champion they are on (#1863): read once their
+	 *  How they fare on the champion they are on: read once their
 	 *  history is, failed with it.
 	 */
 	laning: Read<LaningForm>,
@@ -1451,7 +1451,7 @@ export type LoadingViewInput = {
 	players: LoadingPlayerInput[],
 	/**
 	 *  The shard the game is played on, e.g. `EUW1`, from the first history
-	 *  read; empty until then. The true-main lookup is asked on it (#1910).
+	 *  read; empty until then. The true-main lookup is asked on it.
 	 */
 	platformId: string,
 };
@@ -1461,14 +1461,14 @@ export type LoadingView = {
 	players: LoadingPlayer[],
 	/**
 	 *  The shard the game is played on, e.g. `EUW1`, from the first history
-	 *  read; empty until then. The true-main lookup is asked on it (#1910).
+	 *  read; empty until then. The true-main lookup is asked on it.
 	 */
 	platformId: string,
 };
 
 /**
- *  How much of the game before a press its clip keeps: the short list of
- *  #1767, saved in the settings as seconds.
+ *  How much of the game before a press its clip keeps, from a short list,
+ *  saved in the settings as seconds.
  */
 export type MarkLength = number;
 
@@ -1502,7 +1502,7 @@ export type MomentInput = {
 	/**  An elemental drake's element. */
 	dragon?: DragonKind | null,
 	/**
-	 *  A marked moment's clip length, before the press (#1767); `None` for
+	 *  A marked moment's clip length, before the press; `None` for
 	 *  every other moment.
 	 */
 	windowMs?: number | null,
@@ -1533,7 +1533,7 @@ export type Moment = {
 	/**  An elemental drake's element. */
 	dragon: DragonKind | null,
 	/**
-	 *  A marked moment's clip length, before the press (#1767); `None` for
+	 *  A marked moment's clip length, before the press; `None` for
 	 *  every other moment.
 	 */
 	windowMs?: number,
@@ -1541,7 +1541,7 @@ export type Moment = {
 
 
 /**
- *  One block of a kit's set (#2185), titled by the app: the starter, the
+ *  One block of a kit's set, titled by the app: the starter, the
  *  boots, then one per path of the kit's tree.
  */
 export type NamedBlockInput = {
@@ -1550,7 +1550,7 @@ export type NamedBlockInput = {
 };
 
 /**
- *  One block of a kit's set (#2185), titled by the app: the starter, the
+ *  One block of a kit's set, titled by the app: the starter, the
  *  boots, then one per path of the kit's tree.
  */
 export type NamedBlock = {
@@ -2144,17 +2144,14 @@ export type RecordingSettingsInput = {
 	/**  `None` is the app's own data folder, decided by the shell. */
 	folder?: string | null,
 	/**
-	 *  The chord that marks the moment while a game records (#2079); `None`
+	 *  The chord that marks the moment while a game records; `None`
 	 *  turns marking off.
 	 */
 	markKey?: ChordInput | null,
-	/**
-	 *  How much of the game before a press of the mark key its clip keeps
-	 *  (#1767).
-	 */
+	/**  How much of the game before a press of the mark key its clip keeps. */
 	markLength: MarkLength,
 	/**
-	 *  The plays cut as clips of their own once a game is finalised (#1766);
+	 *  The plays cut as clips of their own once a game is finalised;
 	 *  empty turns automatic clips off. In [`AutoClipKind::ALL`]'s order.
 	 */
 	autoClips: AutoClipKind[],
@@ -2176,17 +2173,14 @@ export type RecordingSettings = {
 	/**  `None` is the app's own data folder, decided by the shell. */
 	folder: string | null,
 	/**
-	 *  The chord that marks the moment while a game records (#2079); `None`
+	 *  The chord that marks the moment while a game records; `None`
 	 *  turns marking off.
 	 */
 	markKey: Chord | null,
-	/**
-	 *  How much of the game before a press of the mark key its clip keeps
-	 *  (#1767).
-	 */
+	/**  How much of the game before a press of the mark key its clip keeps. */
 	markLength: MarkLength,
 	/**
-	 *  The plays cut as clips of their own once a game is finalised (#1766);
+	 *  The plays cut as clips of their own once a game is finalised;
 	 *  empty turns automatic clips off. In [`AutoClipKind::ALL`]'s order.
 	 */
 	autoClips: AutoClipKind[],
@@ -2270,7 +2264,7 @@ export type RuneImportRefusal =
 "no-slot";
 
 /**
- *  The screens the shell can show. `InGame` is the game page (`/game`, #1748),
+ *  The screens the shell can show. `InGame` is the game page (`/game`),
  *  and the only screen during which the running game is read: the shell's game
  *  feed follows this rule rather than a second test of the phase.
  */
@@ -2512,8 +2506,8 @@ export type WinProbabilityPlayerInput = {
 	cs: number,
 	level: number,
 	/**
-	 *  Gold earned so far (`totalGold`). Defaulted on read: recordings kept
-	 *  before #2102 carry no gold and no experience.
+	 *  Gold earned so far (`totalGold`). Defaulted on read: an older
+	 *  recording's timeline carries no gold and no experience.
 	 */
 	gold?: number,
 	xp?: number,
@@ -2525,8 +2519,8 @@ export type WinProbabilityPlayer = {
 	cs: number,
 	level: number,
 	/**
-	 *  Gold earned so far (`totalGold`). Defaulted on read: recordings kept
-	 *  before #2102 carry no gold and no experience.
+	 *  Gold earned so far (`totalGold`). Defaulted on read: an older
+	 *  recording's timeline carries no gold and no experience.
 	 */
 	gold: number,
 	xp: number,
@@ -2549,7 +2543,7 @@ export type WinProbabilityTimeline = {
 
 
 /**
- *  What the recap draws its win-probability curve from (#1911): the game's
+ *  What the recap draws its win-probability curve from: the game's
  *  reduced timeline, read for the player's side, and the anchor's segments
  *  that place its game time on the video the way the moments are placed
  *  (`Anchor::video_ms`, clamped to the video's length).
@@ -2563,7 +2557,7 @@ export type WinProbabilityViewInput = {
 };
 
 /**
- *  What the recap draws its win-probability curve from (#1911): the game's
+ *  What the recap draws its win-probability curve from: the game's
  *  reduced timeline, read for the player's side, and the anchor's segments
  *  that place its game time on the video the way the moments are placed
  *  (`Anchor::video_ms`, clamped to the video's length).

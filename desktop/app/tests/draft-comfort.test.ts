@@ -9,7 +9,7 @@ import { describeReason } from '~/utils/draft-reasons'
 import { winRateTone } from '#common/utils/rate-tone'
 
 /**
- * The player's comfort on a suggested pick (#1906): counted from their own
+ * The player's comfort on a suggested pick: counted from their own
  * recent games, said on the card's hover beside the measured reasons, never
  * part of the order.
  */
