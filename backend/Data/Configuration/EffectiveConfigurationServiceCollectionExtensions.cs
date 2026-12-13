@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Data.Configuration;
 
 /// <summary>
-/// Registration helper for the boot-time effective-configuration publisher (#1034).
+/// Registration helper for the boot-time effective-configuration publisher.
 /// </summary>
 public static class EffectiveConfigurationServiceCollectionExtensions
 {
@@ -31,8 +31,8 @@ public static class EffectiveConfigurationServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Makes this host append its boot (version, start time) to the boot log once at startup
-    /// (#2297). <paramref name="role"/> names which container of a multi-container process this
+    /// Makes this host append its boot (version, start time) to the boot log once at startup.
+    /// <paramref name="role"/> names which container of a multi-container process this
     /// is (the ingestor's job mode); omit it for a process that runs once.
     /// </summary>
     /// <remarks>

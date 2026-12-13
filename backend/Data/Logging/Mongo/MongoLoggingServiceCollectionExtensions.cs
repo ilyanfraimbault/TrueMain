@@ -9,13 +9,11 @@ using Microsoft.Extensions.Logging;
 namespace Data.Logging.Mongo;
 
 /// <summary>
-/// Registration helpers for the MongoDB-backed observability stores so the API
-/// and the Ingestor wire them up identically: bind <see cref="MongoLoggingOptions"/>,
-/// share one <see cref="MongoLogContext"/> + <see cref="MongoLogChannel"/>, plug
-/// the <see cref="MongoLoggerProvider"/> into the logging pipeline, run the
-/// draining <see cref="MongoLogSink"/>, expose the lossless <see cref="IAuditLog"/>,
-/// and wire the Riot API usage metrics store (#93): its channel, recorder, draining
-/// <see cref="RiotApiMetricsSink"/> and the <see cref="IRiotApiUsageQuery"/> read.
+/// Registration helpers for the MongoDB-backed observability stores, so the API and the Ingestor wire
+/// them identically: bind <see cref="MongoLoggingOptions"/>, share one <see cref="MongoLogContext"/> +
+/// <see cref="MongoLogChannel"/>, plug the <see cref="MongoLoggerProvider"/> into the logging pipeline,
+/// run the draining <see cref="MongoLogSink"/>, expose <see cref="IAuditLog"/>, and wire the Riot API
+/// usage metrics (channel, recorder, <see cref="RiotApiMetricsSink"/>, <see cref="IRiotApiUsageQuery"/>).
 /// </summary>
 public static class MongoLoggingServiceCollectionExtensions
 {
@@ -46,82 +44,68 @@ public static class MongoLoggingServiceCollectionExtensions
         services.TryAddSingleton<MongoLogContext>();
         services.TryAddSingleton<MongoLogChannel>();
 
-        // The lossless audit writer (synchronous insert, never the channel). The
-        // read queries for /ops/logs and /ops/audit-events. All reuse the singleton MongoLogContext.
+        // The audit writer (synchronous insert, never the channel) and the read queries for /ops/logs and
+        // /ops/audit-events.
         services.TryAddSingleton<IAuditLog, MongoAuditLog>();
         services.TryAddSingleton<IMongoLogQuery, MongoLogQuery>();
         services.TryAddSingleton<IAuditEventQuery, MongoAuditEventQuery>();
 
-        // Records reported by other processes (the frontends, through the API's
-        // POST /internal/logs, #1556), written to the same channel as this host's own.
+        // Records reported by other processes (the frontends, through the API's POST /internal/logs), written to
+        // the same channel as this host's own.
         services.TryAddSingleton<IForwardedLogWriter, ForwardedLogWriter>();
 
-        // Add the provider to the logging pipeline. Registering the concrete
-        // ILoggerProvider via the enumerable plugs a custom provider in without
-        // disturbing the console/debug providers already present.
+        // Registering the concrete ILoggerProvider via the enumerable plugs it in without disturbing the
+        // console/debug providers already present.
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<ILoggerProvider, MongoLoggerProvider>());
 
         services.AddHostedService<MongoLogSink>();
 
-        // Riot API usage metrics (#93): a separate non-blocking channel + draining
-        // sink folding calls into per-minute rollups in riot_api_call_rollups, the
-        // recorder the Ingestor's HTTP handler calls, and the read query for
-        // /ops/riot-usage.
-        // All reuse the singleton MongoLogContext (same Mongo client/database).
-        // Registered in both hosts like the log sink: the Ingestor produces the
-        // records, the Api only reads, but a host with no producers just idles.
+        // Riot API usage metrics: a separate non-blocking channel + draining sink folding calls into per-minute
+        // rollups, the recorder the Ingestor's HTTP handler calls, and the /ops/riot-usage read query.
+        // Registered in both hosts like the log sink: a host with no producers just idles.
         services.TryAddSingleton<RiotApiMetricsChannel>();
         services.TryAddSingleton<IRiotApiCallRecorder, RiotApiCallRecorder>();
         services.TryAddSingleton<IRiotApiUsageQuery, RiotApiUsageQuery>();
         services.TryAddSingleton<IRiotQuotaQuery, RiotQuotaQuery>();
         services.AddHostedService<RiotApiMetricsSink>();
 
-        // Daily storage snapshots (#925). No sink and no channel: the Ingestor's
-        // snapshot step calls the store directly once per pipeline run, and the Api
-        // only reads it for the admin growth charts. Since #1023 the snapshot also
-        // measures Mongo itself, through the stats reader — the Api uses it too, for
-        // the live sizes panel.
+        // Daily storage snapshots. No sink and no channel: the Ingestor's snapshot step calls the store directly
+        // once per run, and the Api reads it for the admin growth charts. The stats reader measuring Mongo itself
+        // also serves the Api's live sizes panel.
         services.TryAddSingleton<IDbStorageSnapshotStore, DbStorageSnapshotStore>();
         services.TryAddSingleton<IMongoStorageStatsReader, MongoStorageStatsReader>();
 
-        // Hourly candidate-stock snapshots (#1403): same direct-call shape as the
-        // storage snapshots above — the Ingestor's snapshot step writes, the Api reads
-        // for the admin candidates panel.
+        // Hourly candidate-stock snapshots, same direct-call shape: the Ingestor writes, the Api reads for the
+        // admin candidates panel.
         services.TryAddSingleton<ICandidateStockSnapshotStore, CandidateStockSnapshotStore>();
 
-        // Per-minute rollups of a process's own meter (#1636): the Ingestor's meter exporter
-        // writes, the Api reads for the admin Riot API tab. Direct-call like the snapshots.
+        // Per-minute rollups of a process's own meter: the Ingestor's meter exporter writes, the Api reads for
+        // the admin Riot API tab.
         services.TryAddSingleton<IMeterRollupStore, MeterRollupStore>();
 
-        // Per-minute latency rollups of the Api's ops routes (#2307): the Api's flusher writes,
-        // its ops query reads. Direct-call like the meter rollups.
+        // Per-minute latency rollups of the Api's ops routes: the Api's flusher writes, its ops query reads.
         services.TryAddSingleton<IRequestLatencyStore, RequestLatencyStore>();
 
-        // The Api's pipeline-health alerter (#2292): its state document and the alerts it
-        // sent, read back by the admin /health page.
+        // The Api's pipeline-health alerter: its state document and the alerts it sent, read by the admin
+        // /health page.
         services.TryAddSingleton<IHealthAlertStore, HealthAlertStore>();
 
-        // Admin-portal data moved off Postgres: recorded process runs (written by
-        // the Ingestor's ProcessRunRecorder, read by the admin process panels) and
-        // the seed-request queue (written by the API, claimed by ManualSeedProcess).
-        // Direct-call stores like the snapshots — no sink, no channel.
+        // Recorded process runs (written by ProcessRunRecorder, read by the admin process panels) and the
+        // seed-request queue (written by the API, claimed by ManualSeedProcess). Direct-call stores.
         services.TryAddSingleton<IProcessRunStore, ProcessRunStore>();
         services.TryAddSingleton<IExternalProcessRunStore, ExternalProcessRunStore>();
         services.TryAddSingleton<IProcessRunIntervalQuery, ProcessRunIntervalQuery>();
         services.TryAddSingleton<ISeedRequestStore, SeedRequestStore>();
 
-        // Effective-configuration snapshots (#1034): written by the Ingestor's boot-time
-        // publisher, read by the Api for the admin configuration page. Registered in both hosts
-        // like the stores above — the Api never writes, the Ingestor never reads.
+        // Effective-configuration snapshots: written by the Ingestor's boot-time publisher, read by the Api for
+        // the admin configuration page.
         services.TryAddSingleton<IEffectiveConfigurationStore, EffectiveConfigurationStore>();
 
-        // Process boots (#2297): appended by each host's ProcessBootRecorder, read by the Api
-        // for the deploy markers.
+        // Process boots: appended by each host's ProcessBootRecorder, read by the Api for the deploy markers.
         services.TryAddSingleton<IProcessBootStore, ProcessBootStore>();
 
-        // The desktop app's usage and the site's installer downloads (#1805): written by the
-        // Api from the app's batches and the site's download route, read by the admin page.
+        // The desktop app's usage and the site's installer downloads: written by the Api, read by the admin page.
         services.TryAddSingleton<IDesktopTelemetryStore, DesktopTelemetryStore>();
 
         return services;

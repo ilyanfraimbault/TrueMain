@@ -4,8 +4,8 @@ using Data.Pipeline;
 namespace Ingestor.Processes.Components.Intake;
 
 /// <summary>
-/// Returns to <c>Pending</c> the seed requests the previous incarnation left <c>Resolving</c>
-/// (#2474): killed between claim and terminal write, such a request never reached
+/// Returns to <c>Pending</c> the seed requests the previous incarnation left <c>Resolving</c>:
+/// killed between claim and terminal write, such a request never reached
 /// <c>GetPendingAsync</c> again and kept answering the create endpoint as "already queued", so
 /// its Riot ID could never be re-seeded.
 /// </summary>

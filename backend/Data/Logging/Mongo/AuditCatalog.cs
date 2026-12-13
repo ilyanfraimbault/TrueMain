@@ -2,7 +2,7 @@ namespace Data.Logging.Mongo;
 
 /// <summary>
 /// Every action name an <see cref="IAuditLog"/> writer records, with the plain words the admin
-/// Audit page shows for it (#2288). One table for the Api and the Ingestor: a writer passes one of
+/// Audit page shows for it. One table for the Api and the Ingestor: a writer passes one of
 /// these constants, so a new action without its wording fails <c>AuditCatalogTests</c>.
 /// </summary>
 public static class AuditActions

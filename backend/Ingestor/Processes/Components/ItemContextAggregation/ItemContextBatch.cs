@@ -22,7 +22,7 @@ internal sealed record ItemContextMatch(string GameVersion, string? Patch);
 
 /// <summary>
 /// What one batch of <c>ChampionItemContextAggregationProcess</c> reads, and its fold into the
-/// item-context and component-order counters (#1450, #2183).
+/// item-context and component-order counters.
 /// </summary>
 internal sealed class ItemContextBatch
 {
@@ -108,7 +108,7 @@ internal sealed class ItemContextBatch
                 p.ItemEvents))
             .ToDictionaryAsync(row => (row.MatchId, row.ParticipantId), ct);
 
-        // The enemies' timelines, for the in-game axes (#1750): one query per side, the tracked
+        // The enemies' timelines, for the in-game axes: one query per side, the tracked
         // ones already in hand with the builds.
         var enemyTimelines = await BuiltAxisTimelines.LoadAsync(
             db,
@@ -220,7 +220,7 @@ internal sealed class ItemContextBatch
             accumulator.Add(scope, slot, edges, axes, self.Win, slot == ItemContextSlot.Build ? branchAxes : null);
         }
 
-        // The component order (#2183) reads the same timeline, for the items just resolved.
+        // The component order reads the same timeline, for the items just resolved.
         componentOrders.Add(scope, ComponentOrderResolver.Resolve(build.ItemEvents, ItemContextSlotResolver.CompletedItems(slots), metadata));
     }
 

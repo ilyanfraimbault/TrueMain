@@ -3,7 +3,7 @@ using Data.Configuration;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// The channel a process uses to tell the admin portal what it is running with (#1034): the
+/// The channel a process uses to tell the admin portal what it is running with: the
 /// Ingestor writes its snapshot at boot, the Api reads every published snapshot back.
 /// </summary>
 public interface IEffectiveConfigurationStore

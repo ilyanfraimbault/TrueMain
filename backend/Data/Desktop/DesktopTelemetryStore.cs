@@ -5,7 +5,7 @@ using MongoDB.Driver;
 namespace Data.Desktop;
 
 /// <summary>
-/// Mongo adapter for the desktop app's telemetry (#1805). A direct-call store, like the
+/// Mongo adapter for the desktop app's telemetry. A direct-call store, like the
 /// snapshot stores: one write per request, with no channel to drain — the app sends a batch
 /// every few minutes and the site one row per download, nothing that needs smoothing.
 /// </summary>

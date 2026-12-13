@@ -10,7 +10,7 @@ public sealed class PersonaConfiguration : IEntityTypeConfiguration<Persona>
     public const int DisplayNameMaxLength = 64;
     public const int PictureUrlMaxLength = 512;
 
-    /// <summary>The homonym key of <c>"DisplayName"</c> (#2271), the generation expression of <c>"NameKey"</c>.</summary>
+    /// <summary>The homonym key of <c>"DisplayName"</c>, the generation expression of <c>"NameKey"</c>.</summary>
     public const string NameKeySql = "regexp_replace(lower(\"DisplayName\"), '[[:space:]._-]+', '', 'g')";
 
     /// <summary>A persona neither merged nor removed: the only ones homonym groups are made of.</summary>
@@ -50,8 +50,8 @@ public sealed class PersonaConfiguration : IEntityTypeConfiguration<Persona>
         entity.HasIndex(e => e.Slug)
             .IsUnique();
 
-        // The homonym groups (#2271) are a GROUP BY of the live personas' name keys: counted from
-        // this index alone for the admin's sidebar badge (#2294), with the id for the marked pairs.
+        // The homonym groups are a GROUP BY of the live personas' name keys: counted from
+        // this index alone for the admin's sidebar badge, with the id for the marked pairs.
         entity.HasIndex(e => e.NameKey)
             .HasFilter(LiveFilterSql)
             .IncludeProperties(e => e.Id);

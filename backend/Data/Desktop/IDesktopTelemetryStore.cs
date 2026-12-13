@@ -1,7 +1,7 @@
 namespace Data.Desktop;
 
 /// <summary>
-/// Write and read access to the desktop app's telemetry (#1805): the per-install daily usage
+/// Write and read access to the desktop app's telemetry: the per-install daily usage
 /// and the per-day download counters. One interface for both collections, like
 /// <see cref="Data.Metrics.Mongo.ICandidateStockSnapshotStore"/>: two small ends of one
 /// feature, and every method degrades to a no-op when Mongo is not configured.

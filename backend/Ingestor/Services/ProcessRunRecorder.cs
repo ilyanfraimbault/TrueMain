@@ -21,7 +21,7 @@ public sealed class ProcessRunRecorder(
             // this pass (null when recorded outside a pass), so every run of the
             // pass groups under one iteration in the admin chain view.
             IterationId = iterationContext.CurrentIterationId,
-            // The lane this pass covers (#1362). Recorded per run rather than derived
+            // The lane this pass covers. Recorded per run rather than derived
             // from the set of processes that happen to have run: a pass that has only
             // reached its first step is indistinguishable from a one-off single-process
             // run by its contents alone.
@@ -53,7 +53,7 @@ public sealed class ProcessRunRecorder(
         string? error,
         CancellationToken ct)
     {
-        // Source-generated metadata (#268), persisted as the raw JSON text.
+        // Source-generated metadata, persisted as the raw JSON text.
         var summaryJson = summary is null ? null : ProcessRunSummaryJson.Serialize(summary);
 
         // Clamp before the int cast: an extreme span (e.g. a very stale run) could
@@ -64,7 +64,7 @@ public sealed class ProcessRunRecorder(
         // Finalise the in-flight Running document in place. If no document has this id
         // (it was reaped by the TTL before completion, or runId isn't a real id) fall back
         // to inserting a fresh terminal document so the outcome is never lost. A document
-        // that is already terminal stays as it is (#2474): something closed it — the boot
+        // that is already terminal stays as it is: something closed it — the boot
         // reconcile, for a run that outlived its own host's restart — and a second terminal
         // write would rewrite an outcome the health alerting may already have acted on.
         var outcome = await store.FinalizeAsync(
@@ -103,10 +103,9 @@ public sealed class ProcessRunRecorder(
         => store.TouchHeartbeatAsync(runId, timeProvider.GetUtcNow().UtcDateTime, ct);
 
     public Task<int> ReconcileOrphanedRunsAsync(IReadOnlyCollection<string> processNames, CancellationToken ct)
-        // Anything still Running at startup among *this* instance's own processes was owned
-        // by the previous incarnation of it, which is gone, so it can never complete. The
-        // scoping matters since #1362: with a fetch lane and an aggregate lane in separate
-        // processes, an unscoped sweep would abandon runs that are very much alive.
+        // Anything still Running at startup among *this* instance's own processes was owned by the previous
+        // incarnation of it, which is gone, so it can never complete. Scoped because the fetch lane and the
+        // aggregate lane run in separate processes: an unscoped sweep would abandon runs that are very much alive.
         => store.AbandonRunningAsync(
             timeProvider.GetUtcNow().UtcDateTime,
             "Abandoned: ingestor restarted while this run was in flight.",

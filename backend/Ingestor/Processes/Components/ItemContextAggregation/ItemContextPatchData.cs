@@ -8,7 +8,7 @@ namespace Ingestor.Processes.Components.ItemContextAggregation;
 
 /// <summary>
 /// The per-patch reference data one item-context run folds against — item metadata, the
-/// champion profile snapshot and the completed-item catalogue (#1750) — each loaded once per
+/// champion profile snapshot and the completed-item catalogue — each loaded once per
 /// patch however many batches touch it.
 /// </summary>
 public sealed class ItemContextPatchData(

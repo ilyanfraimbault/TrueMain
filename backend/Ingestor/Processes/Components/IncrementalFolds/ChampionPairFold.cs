@@ -34,13 +34,13 @@ internal sealed class PairCounter
 internal readonly record struct ChampionPairFoldResult(int Matches, int Batches, int PairRows, int BaselineRows);
 
 /// <summary>
-/// The fold behind the two champion-pair aggregates — same-team synergy (#922) and opposing
-/// pairs (#1713). Each folds every pending match once, gated by its own flag, into additive pair
+/// The fold behind the two champion-pair aggregates — same-team synergy and opposing
+/// pairs. Each folds every pending match once, gated by its own flag, into additive pair
 /// rows and the baselines the pair metric is measured against.
 /// </summary>
 /// <remarks>
 /// The tracked side is the shared <see cref="ChampionCohort"/> — a main of the champion they are
-/// playing, in a game that is not a remake (#1365); the paired side is whoever sat in the seats
+/// playing, in a game that is not a remake; the paired side is whoever sat in the seats
 /// <c>isPartner</c> picks, main or not. A <c>SELF</c> baseline row counts the tracked seat and a
 /// partner-side row each paired seat. Pair and baseline rows are both keyed on the tracked
 /// player's elo band, never the partner's: the whole slice is "what a tracked player at this rank

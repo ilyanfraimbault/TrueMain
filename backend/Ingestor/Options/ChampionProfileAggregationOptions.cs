@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Ingestor.Options;
 
 /// <summary>
-/// Batch sizing and thresholds for <c>ChampionProfileAggregationProcess</c> (#1449), the
+/// Batch sizing and thresholds for <c>ChampionProfileAggregationProcess</c>, the
 /// incremental fold behind <c>champion_profile_stats</c>. A batch loads ten slim participant
 /// rows and up to twenty 10/15-minute snapshots per match, never the ItemEvents jsonb.
 /// </summary>

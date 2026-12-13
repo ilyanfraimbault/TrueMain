@@ -1,7 +1,7 @@
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// The fixed duration buckets the request-latency rollups count into (#2307), and the
+/// The fixed duration buckets the request-latency rollups count into, and the
 /// percentile estimate read back from them. One histogram per minute per route sums across
 /// minutes by adding bucket counts, which an exact percentile cannot do: p95 is computed at
 /// read time from the summed counts.
@@ -9,7 +9,7 @@ namespace Data.Metrics.Mongo;
 /// <remarks>
 /// The bounds are upper limits in milliseconds, inclusive; a final open bucket holds
 /// everything slower than the last one. They are dense around the one-second line the admin
-/// highlights and the five-second line the epic (#2300) calls slow. Changing them changes
+/// highlights and the five-second line the epic calls slow. Changing them changes
 /// what a stored array means, so a new bound is a new collection, not an edit.
 /// </remarks>
 public static class RequestLatencyHistogram

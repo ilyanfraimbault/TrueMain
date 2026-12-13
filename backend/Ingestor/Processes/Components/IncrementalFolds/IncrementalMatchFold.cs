@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes.Components.IncrementalFolds;
 
 /// <summary>
-/// The drain loop shared by the incremental per-match folds (#1239). Each of them folds every
+/// The drain loop shared by the incremental per-match folds. Each of them folds every
 /// pending match of the analysed queue exactly once: select the next batch of match ids whose
 /// per-fold flag is still false, fold it on a fresh <see cref="TrueMainDbContext"/>, and stop
 /// when the backlog is drained, a batch comes back short, or <c>maxPerRun</c> matches have been

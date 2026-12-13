@@ -53,7 +53,7 @@ public sealed partial class MongoLogContext
             // collection scan.
             new(Builders<MongoLogDocument>.IndexKeys.Ascending(doc => doc.EventType),
                 new CreateIndexOptions { Name = "ix_event_type", Sparse = true }),
-            // Back the /ops/logs process filter (#722) — an $eq on the stamped
+            // Back the /ops/logs process filter — an $eq on the stamped
             // producing host ("Api"/"Ingestor"), same shape as the crashes'
             // ix_process.
             new(Builders<MongoLogDocument>.IndexKeys.Ascending(doc => doc.ProcessName),
@@ -67,7 +67,7 @@ public sealed partial class MongoLogContext
         await MongoIndexes.ReconcileTtlAsync(Logs, doc => doc.TimestampUtc, Options.LogsRetention, ct);
 
         // audit_events: a descending timestamp index backs the newest-first audit read, and
-        // (targetType, targetId, timestamp) one entity's history, the known-player panel's (#2288).
+        // (targetType, targetId, timestamp) one entity's history, the known-player panel's.
         await AuditEvents.Indexes.CreateManyAsync(
             [
                 new CreateIndexModel<AuditEventDocument>(
@@ -82,12 +82,9 @@ public sealed partial class MongoLogContext
             ],
             ct);
 
-        // Routed through the same reconciler as every other collection even though
-        // AuditRetention defaults to zero: at zero this is a no-op that only ever drops
-        // a TTL index a previous configuration left behind, so today's behaviour
-        // (indefinite retention) is unchanged. It is here so enabling a window is a
-        // configuration change rather than a code change — #1023 requires every
-        // collection to declare its retention, and this was the one that could not.
+        // Routed through the same reconciler as every other collection even though AuditRetention defaults to
+        // zero: at zero this only drops a TTL index a previous configuration left behind. Every collection
+        // declares its retention, so enabling a window is a configuration change rather than a code change.
         await MongoIndexes.ReconcileTtlAsync(AuditEvents, doc => doc.TimestampUtc, Options.AuditRetention, ct);
 
         // crashes: a descending timestamp index for the newest-first listing, plus

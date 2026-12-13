@@ -9,7 +9,7 @@ public static class CompressedResponsesExtensions
 {
     /// <summary>
     /// Turns on automatic decompression on the client's primary handler, which is what makes
-    /// .NET send <c>Accept-Encoding</c> at all (#1601).
+    /// .NET send <c>Accept-Encoding</c> at all.
     /// </summary>
     /// <remarks>
     /// Without it the Riot API answers with raw JSON: a match timeline is ~790 KB raw against

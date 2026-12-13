@@ -5,7 +5,7 @@ namespace Data;
 
 /// <summary>
 /// Runs <see cref="DatabaseMigrator.ApplyPendingMigrationsAsync"/> as part of the host's
-/// startup (#258), instead of as an ad-hoc call between <c>Build</c> and <c>Run</c>.
+/// startup, instead of as an ad-hoc call between <c>Build</c> and <c>Run</c>.
 ///
 /// <para>
 /// As a hosted service the migration is part of the host lifecycle: it receives the startup

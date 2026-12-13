@@ -4,29 +4,18 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// A per-minute rollup of Riot API requests, persisted in the
-/// <c>riot_api_call_rollups</c> collection. One document aggregates every HTTP
-/// attempt sharing the same <see cref="BucketStartUtc"/> (the call timestamp
-/// truncated to the minute), <see cref="Endpoint"/>, <see cref="StatusCode"/>,
-/// <see cref="CallerProcess"/> and <see cref="Route"/>, so thousands of calls/minute
-/// collapse to a few dozen documents. Written by
-/// <see cref="RiotApiMetricsSink"/> (which <c>$inc</c>-upserts a drained batch)
-/// and read back by <see cref="RiotApiUsageQuery"/> for the admin
-/// <c>/ops/riot-usage</c> panel (#93).
+/// A per-minute rollup of Riot API requests in <c>riot_api_call_rollups</c>. One document aggregates
+/// every HTTP attempt sharing the same <see cref="BucketStartUtc"/>, <see cref="Endpoint"/>,
+/// <see cref="StatusCode"/>, <see cref="CallerProcess"/> and <see cref="Route"/>. Written by
+/// <see cref="RiotApiMetricsSink"/> and read by <see cref="RiotApiUsageQuery"/> for the admin
+/// <c>/ops/riot-usage</c> panel.
 /// </summary>
 /// <remarks>
-/// Retries still count: every physical request increments <see cref="Count"/>,
-/// and a retried 429 lands in the 429 status bucket, so the status-code breakdown
-/// and the rate-limit picture stay faithful. Replaces the per-call
-/// <c>RiotApiCallDocument</c>: storing one document per attempt made the
-/// collection (and the panel's whole-window aggregations) scale with raw call
-/// volume, pegging Mongo's CPU. A native TTL index on <see cref="BucketStartUtc"/>
-/// (see <c>MongoLogContext</c>) bounds retention; a unique index on
-/// <c>(bucketStartUtc, endpoint, statusCode, callerProcess, route)</c> makes the upsert
-/// target exactly one document (#1035 — <see cref="CallerProcess"/> joined the key
-/// so the same minute/endpoint/status can be split by which pipeline process
-/// spent the budget; #1458 — <see cref="Route"/> joined it because Riot's app limit
-/// is enforced per routing host).
+/// Retries still count: every physical request increments <see cref="Count"/>, and a retried 429
+/// lands in the 429 bucket. A TTL index on <see cref="BucketStartUtc"/> (see <c>MongoLogContext</c>)
+/// bounds retention; a unique index on <c>(bucketStartUtc, endpoint, statusCode, callerProcess,
+/// route)</c> makes the upsert target exactly one document. <see cref="Route"/> is in the key because
+/// Riot's app limit is enforced per routing host.
 /// </remarks>
 public sealed class RiotApiCallRollupDocument
 {
@@ -81,20 +70,18 @@ public sealed class RiotApiCallRollupDocument
     public string? Method { get; set; }
 
     /// <summary>
-    /// Routing value (regional host like <c>europe</c> or platform host like
-    /// <c>euw1</c>). Part of the rollup key since #1458, so each document counts
-    /// exactly one host's calls; rollups written before that carry the last-seen
-    /// route of their bucket. Optional.
+    /// Routing value (regional host like <c>europe</c> or platform host like <c>euw1</c>). Part of the
+    /// rollup key, so each document counts one host's calls; older rollups carry the last-seen route of
+    /// their bucket. Optional.
     /// </summary>
     [BsonElement("route")]
     [BsonIgnoreIfNull]
     public string? Route { get; set; }
 
     /// <summary>
-    /// True on rollups written since <see cref="Route"/> joined the key (#1458), set on
-    /// insert only. The per-host quota view counts these alone: an older rollup credits
-    /// its whole minute to the last route seen, which on prod piled several regional
-    /// hosts' match-v5 calls onto one and read as more than 100% of its limit.
+    /// True on rollups written since <see cref="Route"/> joined the key, set on insert only. The per-host
+    /// quota view counts these alone: an older rollup credits its whole minute to the last route seen,
+    /// which piles several hosts' calls onto one.
     /// </summary>
     [BsonElement("routeKeyed")]
     [BsonIgnoreIfDefault]
@@ -150,11 +137,9 @@ public sealed class RiotApiCallRollupDocument
     public string? ProcessName { get; set; }
 
     /// <summary>
-    /// The Ingestor pipeline process that made the call (e.g. <c>Discovery</c>,
-    /// <c>MatchIngestion</c>), read from the Ingestor's ambient caller context at
-    /// record time. Part of the rollup key (#1035), so consumption can be
-    /// attributed per caller; <see langword="null"/> for calls made outside a
-    /// tracked pipeline pass, or for rollups written before this field existed.
+    /// The Ingestor pipeline process that made the call (e.g. <c>Discovery</c>), read from the ambient
+    /// caller context at record time. Part of the rollup key, so consumption can be attributed per
+    /// caller; null for calls outside a tracked pipeline pass, or for older rollups.
     /// </summary>
     [BsonElement("callerProcess")]
     [BsonIgnoreIfNull]

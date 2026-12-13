@@ -8,7 +8,7 @@ namespace Data.Configuration;
 
 /// <summary>
 /// Reads a host's own bound options back out of its container and renders them for the admin
-/// configuration page (#1034).
+/// configuration page.
 ///
 /// <para>
 /// The values come from <c>IOptions&lt;T&gt;</c>, which is the same singleton every consumer in

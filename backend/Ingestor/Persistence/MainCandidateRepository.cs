@@ -35,7 +35,7 @@ public sealed class MainCandidateRepository(TrueMainDbContext db) : IMainCandida
         // Grouped by platform, mirroring RiotAccountRepository.GetByKeysAsync: the
         // round-trip count depends on the number of distinct platforms in the
         // batch (a handful in practice — KR/EUW1/NA1), not on the number of
-        // accounts (#858).
+        // accounts.
         foreach (var grouping in accounts
                      .Distinct()
                      .GroupBy(a => a.PlatformId, StringComparer.OrdinalIgnoreCase))
@@ -110,7 +110,7 @@ public sealed class MainCandidateRepository(TrueMainDbContext db) : IMainCandida
 
     public async Task<int> SettleQueuedForIngestedAccountsAsync(string platformId, int batchSize, CancellationToken ct)
     {
-        // Same two-step shape as DemoteLowestScoredQueuedAsync, for the same reason (#988).
+        // Same two-step shape as DemoteLowestScoredQueuedAsync, for the same reason.
         var ids = await MatchIngestClaimClasses.QueuedForIngestedAccounts(db, platformId, batchSize).ToListAsync(ct);
         if (ids.Count == 0)
         {
@@ -200,7 +200,7 @@ public sealed class MainCandidateRepository(TrueMainDbContext db) : IMainCandida
 
         // Two round-trips per batch instead of one UPDATE ... IN (subquery): EF cannot express
         // an ordered, limited subquery inside ExecuteUpdate, and an unbounded UPDATE over a
-        // ~700 k-row backlog is exactly the statement that blows Command Timeout=300 (#988).
+        // ~700 k-row backlog is exactly the statement that blows Command Timeout=300.
         // Selecting the ids first keeps every statement's row count explicit and bounded, and
         // the ingestor is a single sequential process, so nothing writes these rows in between.
         var ids = await db.MainCandidates
@@ -217,7 +217,7 @@ public sealed class MainCandidateRepository(TrueMainDbContext db) : IMainCandida
             return 0;
         }
 
-        // Back to Scored, never deleted (#900's reasoning): the row is the only record that
+        // Back to Scored, never deleted: the row is the only record that
         // this (platform, puuid, champion) was ever seen, and a demoted candidate re-enters
         // the promotion ranking on the next cycle instead of having to be re-discovered.
         return await db.MainCandidates

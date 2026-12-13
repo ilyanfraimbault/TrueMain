@@ -40,7 +40,7 @@ public sealed class ChampionAggregateScopeConfiguration : IEntityTypeConfigurati
         // flag rides the same index and the default read stays a single seek
         // rather than a seek plus a filter over every non-main row. It also serves
         // every (champion, patch, platform, queue) lookup, which therefore has no
-        // index of its own (#1244).
+        // index of its own.
         entity.HasIndex(e => new
         {
             e.ChampionId,

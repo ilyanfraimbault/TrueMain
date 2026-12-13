@@ -48,7 +48,7 @@ public sealed record RiotMatchInfoDto
 
     /// <summary>
     /// How the game ended: <c>GameComplete</c> for a played game, <c>Abort_*</c> for a shell
-    /// Riot recorded without one being played (#1364). Absent from old payloads, hence nullable.
+    /// Riot recorded without one being played. Absent from old payloads, hence nullable.
     /// </summary>
     [JsonPropertyName("endOfGameResult")]
     public string? EndOfGameResult { get; init; }
@@ -62,7 +62,7 @@ public sealed record RiotMatchInfoDto
 
 /// <summary>
 /// The per-team block of a match-v5 payload. Only the champion-select bans are
-/// bound (#920) — objectives and the team-level win flag are already derivable
+/// bound — objectives and the team-level win flag are already derivable
 /// from <see cref="RiotParticipantDto"/>, so binding them would duplicate state
 /// the participant rows already carry.
 /// </summary>
@@ -144,7 +144,7 @@ public sealed record RiotParticipantDto
     public int TotalDamageDealtToChampions { get; init; }
 
     /// <summary>
-    /// Per-participant context Riot reports alongside the totals (#1448): the
+    /// Per-participant context Riot reports alongside the totals: the
     /// damage split by type, healing and shielding, crowd control and damage
     /// taken. Nullable so a payload that omits one reads as "not measured"
     /// downstream instead of a zero.

@@ -1,7 +1,7 @@
 namespace Ingestor.Options;
 
 /// <summary>
-/// Batch sizing for <c>ChampionSynergyAggregationProcess</c> (#922), the incremental
+/// Batch sizing for <c>ChampionSynergyAggregationProcess</c>, the incremental
 /// fold behind <c>champion_synergy_stats</c>. Same batch size as the matchup/lead fold even
 /// though a synergy fold emits ~4 pair rows per tracked participant instead of one: the
 /// working set is still just the participant rows of the batch (no timeline JSON), and the

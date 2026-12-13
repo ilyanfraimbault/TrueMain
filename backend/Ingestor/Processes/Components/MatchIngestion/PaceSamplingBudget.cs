@@ -6,9 +6,9 @@ using Ingestor.Options;
 namespace Ingestor.Processes.Components.MatchIngestion;
 
 /// <summary>
-/// The Riot calls the pace sampler (#1912) may still spend this run: the per-run cap, bounded by
+/// The Riot calls the pace sampler may still spend this run: the per-run cap, bounded by
 /// what the day's earlier runs left of <see cref="PaceSamplingOptions.MaxRequestsPerDay"/>. The
-/// day's spend is read back from the run summaries, the same way the ladder sync's is (#1474).
+/// day's spend is read back from the run summaries, the same way the ladder sync's is.
 /// </summary>
 internal sealed class PaceSamplingBudget
 {

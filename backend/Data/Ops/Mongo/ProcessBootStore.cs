@@ -6,7 +6,7 @@ using MongoDB.Driver;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// Mongo adapter for the process boot log (#2297). Direct-call, one write per boot, and it owns
+/// Mongo adapter for the process boot log. Direct-call, one write per boot, and it owns
 /// its collection rather than adding it to <see cref="MongoLogContext"/> — the
 /// <see cref="Data.Metrics.Mongo.RequestLatencyStore"/> pattern.
 /// </summary>

@@ -8,37 +8,26 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Records how many candidates sit in each status, per platform, into the
-/// <c>candidate_stock_snapshots</c> Mongo collection (#1403), so the admin candidates
-/// panel can chart the funnel's <em>level</em> over time next to the throughput series
-/// that already chart its flow (#1024).
+/// Records how many candidates sit in each status, per platform, into <c>candidate_stock_snapshots</c>, so
+/// the admin candidates panel can chart the funnel's level over time next to the series that chart its flow.
 ///
 /// <para>
-/// <b>Why a snapshot and not a query over history.</b> The stock cannot be
-/// reconstructed from <c>main_candidates</c> after the fact: there is no
-/// <c>QueuedAtUtc</c>, so Scored and Queued cannot be told apart in the past, and
-/// retention's pruning and the demotion drain delete rows outright, so every past
-/// level would be understated by whatever has since been removed. The same reasoning
-/// that keeps the funnel off row counts (#1024) is what forces this to be measured
-/// forward-only.
+/// <b>A snapshot, not a query over history.</b> The stock cannot be reconstructed from
+/// <c>main_candidates</c> afterwards: there is no <c>QueuedAtUtc</c>, so Scored and Queued cannot be told
+/// apart in the past, and pruning and demotion delete rows outright, so every past level would be
+/// understated. It has to be measured forward-only.
 /// </para>
 ///
 /// <para>
-/// <b>Cheap enough to run every pass.</b> The whole step is one grouped scan of
-/// <c>main_candidates</c> — the row counts alone measured at ~190 ms over 745k rows in
-/// prod; the distinct-accounts count (#1534) adds a per-group sort on <c>Puuid</c> — and
-/// one small bulk upsert of well under a hundred documents. Like
-/// <see cref="StorageSnapshotProcess"/>, the store keys documents on the period rather
-/// than on the run, so the pipeline running back-to-back refreshes the hour's reading
-/// instead of appending a point per run, and no "have I already run this hour" guard
-/// is needed.
+/// <b>Cheap enough to run every pass.</b> One grouped scan of <c>main_candidates</c> and one small bulk
+/// upsert. Like <see cref="StorageSnapshotProcess"/>, documents are keyed on the period rather than the
+/// run, so back-to-back runs refresh the hour's reading and no "already ran this hour" guard is needed.
 /// </para>
 ///
 /// <para>
-/// It runs after <see cref="MatchDataRetentionProcess"/> for the same reason the
-/// storage snapshot does: retention prunes stale candidates and demotes the excess of
-/// an over-full queue back to <c>Scored</c>, so the reading taken before it is a peak
-/// the pipeline does not actually sit at.
+/// Runs after <see cref="MatchDataRetentionProcess"/>, like the storage snapshot: retention prunes stale
+/// candidates and demotes the excess of an over-full queue, so a reading taken before it is a peak the
+/// pipeline does not sit at.
 /// </para>
 /// </summary>
 [PipelineStep(JobMode.CandidateStockSnapshotOnly)]
@@ -78,20 +67,16 @@ public sealed class CandidateStockSnapshotProcess(
     }
 
     /// <summary>
-    /// Expands the grouped counts into one sample per (observed platform, <em>every</em>
-    /// status). A status with no rows produces no group, and leaving it out would make
-    /// the read side unable to tell "measured, and it was empty" from "this hour was
-    /// never measured" — which is exactly the distinction the panel has to draw, since
-    /// <c>New</c> and <c>Processing</c> read 0 whenever the pipeline is healthy. The
-    /// platform list is the observed one: a platform holding no candidates at all has
-    /// nothing to say about the funnel, and inventing a row for every platform the
-    /// configuration mentions would assert a measurement of a population that does not
-    /// exist.
+    /// Expands the grouped counts into one sample per (observed platform, every status). A status with no rows
+    /// produces no group, and leaving it out would blur "measured, and empty" with "never measured", which
+    /// the panel has to tell apart since <c>New</c> and <c>Processing</c> read 0 whenever the pipeline is
+    /// healthy. The platform list is the observed one: inventing a row for every configured platform would
+    /// assert a measurement of a population that does not exist.
     ///
     /// <para>
-    /// Each group carries two figures (#1534): its rows, and the distinct accounts holding
-    /// them. The grouping is per platform, so the accounts figure is already distinct on
-    /// <c>(PlatformId, Puuid)</c> and the read side can sum it across platforms.
+    /// Each group carries its rows and the distinct accounts holding them. The grouping is per platform, so
+    /// the accounts figure is distinct on <c>(PlatformId, Puuid)</c> and the read side can sum it across
+    /// platforms.
     /// </para>
     /// </summary>
     internal static List<CandidateStockSample> BuildSamples(

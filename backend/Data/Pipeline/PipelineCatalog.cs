@@ -71,7 +71,7 @@ public static class PipelineCatalog
         Lane = PipelineLane.Fetch,
         Label = "Match Ingestion",
         Description = "Claims queued accounts and fetches their matches and timelines — the raw rows every aggregation below reads.",
-        // MainActivity first, so the claim does not spend match-v5 on mains it is about to retire (#900).
+        // MainActivity first, so the claim does not spend match-v5 on mains it is about to retire.
         RunsAfter = [JobMode.ManualSeedOnly, JobMode.ScoringOnly, JobMode.MainActivityOnly]
     };
 
@@ -288,7 +288,7 @@ public static class PipelineCatalog
 
     /// <summary>
     /// The step <see cref="JobMode.FetchWorkers"/> runs as one permanent worker per regional
-    /// route instead of inside its sequenced pass (#1457).
+    /// route instead of inside its sequenced pass.
     /// </summary>
     public static PipelineProcess PermanentFetchWorkerStep => MatchIngestion;
 
@@ -340,7 +340,7 @@ public static class PipelineCatalog
     public static IReadOnlyList<PipelineProcess> SequencedStepsFor(JobMode mode)
         => RunsPermanentFetchWorkers(mode) ? FetchMaintenanceSteps : StepsOwnedBy(mode);
 
-    /// <summary>Whether <paramref name="mode"/> runs match fetching as permanent workers (#1457).</summary>
+    /// <summary>Whether <paramref name="mode"/> runs match fetching as permanent workers.</summary>
     public static bool RunsPermanentFetchWorkers(JobMode mode) => mode == JobMode.FetchWorkers;
 
     /// <summary>The composite modes whose passes run steps of <paramref name="lane"/>.</summary>

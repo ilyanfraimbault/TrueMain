@@ -10,9 +10,9 @@ namespace Ingestor.Processes.Components.ProfileAggregation;
 internal sealed record ProfileMatch(string GameVersion, int GameDurationSeconds, bool EndedInEarlySurrender);
 
 /// <summary>
-/// A participant of a profile batch: slim on purpose, never the ItemEvents/SkillEvents jsonb.
-/// The final inventory is what the archetypes read; the context fields are the #1448 columns,
-/// nullable so an unmeasured row can be told from a zero.
+/// A participant of a profile batch: slim on purpose, never the ItemEvents/SkillEvents jsonb. The final
+/// inventory is what the archetypes read; the context fields are nullable so an unmeasured row can be
+/// told from a zero.
 /// </summary>
 internal sealed record ProfileParticipant(
     string MatchId,
@@ -34,9 +34,9 @@ internal sealed record ProfileParticipant(
     int? DamageSelfMitigated)
 {
     /// <summary>
-    /// Whether every #1448 field is present. Riot sends them together, so a row is
-    /// measured or it is not; a partial row is treated as unmeasured rather than
-    /// folding some sums and not others under one Games count.
+    /// Whether every context field is present. Riot sends them together, so a row is measured or it is not;
+    /// a partial row is treated as unmeasured rather than folding some sums and not others under one Games
+    /// count.
     /// </summary>
     public bool HasContext =>
         PhysicalDamage.HasValue && MagicDamage.HasValue && TrueDamage.HasValue
@@ -49,8 +49,8 @@ internal sealed record ProfileParticipant(
 internal readonly record struct ProfileReading(int TotalGold, int Xp, int Kills);
 
 /// <summary>
-/// What one batch of <c>ChampionProfileAggregationProcess</c> reads: its matches, their
-/// participants, and the 10/15-minute snapshots of the matches that carry the #1448 fields.
+/// What one batch of <c>ChampionProfileAggregationProcess</c> reads: its matches, their participants, and
+/// the 10/15-minute snapshots of the matches that carry the context fields.
 /// </summary>
 internal sealed record ChampionProfileBatch(
     IReadOnlyDictionary<string, ProfileMatch> Matches,
@@ -103,8 +103,8 @@ internal sealed record ChampionProfileBatch(
             .GroupBy(p => p.MatchId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        // Only the matches with at least one measured participant need their snapshots:
-        // the pre-#1448 backlog folds to nothing and must not pay for a snapshot load.
+        // Only the matches with at least one measured participant need their snapshots: unmeasured matches fold
+        // to nothing and must not pay for a snapshot load.
         var measuredMatchIds = participantsByMatch
             .Where(kv => kv.Value.Any(p => p.HasContext))
             .Select(kv => kv.Key)
@@ -144,8 +144,8 @@ internal sealed record ChampionProfileBatch(
 }
 
 /// <summary>
-/// Accumulates one batch into the profile sums and the per-archetype damage sums (#1905).
-/// Nothing is divided here: shares, means and per-minute rates are read-time arithmetic.
+/// Accumulates one batch into the profile sums and the per-archetype damage sums. Nothing is divided
+/// here: shares, means and per-minute rates are read-time arithmetic.
 /// </summary>
 internal sealed class ChampionProfileFold
 {
@@ -284,7 +284,7 @@ internal sealed class ChampionProfileFold
         acc.TankGames += archetypes.HasFlag(ItemArchetype.Tank) ? 1 : 0;
     }
 
-    /// <summary>The same damage, filed under the one archetype the build leaned on (#1905).</summary>
+    /// <summary>The same damage, filed under the one archetype the build leaned on.</summary>
     private void AddDamageProfile(DamageProfileKey key, ProfileParticipant self)
     {
         if (!DamageProfiles.TryGetValue(key, out var damage))

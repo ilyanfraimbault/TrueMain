@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes.Components.Retention;
 
 /// <summary>
-/// Production's half of the two-level aggregate retention (#1467, #1958): a patch that
+/// Production's half of the two-level aggregate retention: a patch that
 /// has left every platform's live window loses its build-level champion aggregates —
 /// the patterns and the per-patch panel tables — and keeps its account-level scopes and
 /// its light record. 95% of the aggregates' weight is the patterns; the scopes are what
@@ -15,10 +15,9 @@ namespace Ingestor.Processes.Components.Retention;
 public static class BuildAggregateRetention
 {
     /// <summary>
-    /// Scopes whose patterns are deleted per transaction. A prod patch holds ~130k scopes
-    /// and ~700k patterns; one statement for all of them would hold its locks and WAL for
-    /// minutes, while a chunk commits in seconds and an interrupted run resumes where it
-    /// stopped (the scopes it already emptied simply match no pattern).
+    /// Scopes whose patterns are deleted per transaction. One statement for a whole patch would hold its locks
+    /// and WAL for minutes, while a chunk commits in seconds and an interrupted run resumes where it stopped
+    /// (the scopes it already emptied simply match no pattern).
     /// </summary>
     private const int ScopeChunkSize = 5000;
 
@@ -39,7 +38,7 @@ public static class BuildAggregateRetention
 
         // "Live" means what it means to the pattern aggregation: the most recent patches each
         // platform has played, ranked by their newest game so a straggler cannot revive a
-        // retired one (#466, #1549). A patch still live on any platform keeps its builds.
+        // retired one. A patch still live on any platform keeps its builds.
         var window = await RetainedPatchWindow.LoadAsync(db, queueId, retainedPatchCount, ct);
         var livePatches = window.Values.SelectMany(patches => patches).ToHashSet(StringComparer.Ordinal);
         if (livePatches.Count == 0)
@@ -65,7 +64,7 @@ public static class BuildAggregateRetention
 
             // The light record is what is left of a patch once its builds go, so a patch
             // without one keeps everything: purging first and backfilling later would lose
-            // the history for good (#1467).
+            // the history for good.
             if (!await db.ChampionPatchStats.AsNoTracking().AnyAsync(stat => stat.Patch == patch, ct))
             {
                 logger.LogWarning(

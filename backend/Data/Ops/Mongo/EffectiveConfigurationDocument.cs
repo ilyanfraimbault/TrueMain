@@ -4,15 +4,13 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// One process's effective configuration as published at its own boot (#1034), persisted in
+/// One process's effective configuration as published at its own boot, persisted in
 /// the <c>effective_configuration</c> collection.
 ///
 /// <para>
-/// It exists because the Api cannot see the Ingestor's options: production sets
-/// <c>Discovery__MaxAccountsPerPlatformPerRun</c>, <c>Scoring__TopNPerPlatform</c>,
-/// <c>Harvest__MaxCandidatesPerRun</c> and <c>MatchIngestion__BatchSize</c> on the ingestor
-/// container alone, and the option classes live in an assembly the Api does not reference. So
-/// the process that binds the values is the one that reports them, and the Api only relays.
+/// It exists because the Api cannot see the Ingestor's options: an environment can set them on the
+/// ingestor container alone, and the option classes live in an assembly the Api does not reference. So the
+/// process that binds the values is the one that reports them, and the Api only relays.
 /// </para>
 ///
 /// <para>
