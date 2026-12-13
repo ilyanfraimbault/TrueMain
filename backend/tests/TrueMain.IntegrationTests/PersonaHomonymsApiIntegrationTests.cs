@@ -9,7 +9,7 @@ using TrueMain.ReadModels.Personas;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Known players sharing a name (#2271): a conflict between two of them is merged without the
+/// Known players sharing a name: a conflict between two of them is merged without the
 /// operator, and the homonyms queue lists the ones with no account in common, to merge or to mark
 /// as different people.
 /// </summary>
@@ -118,7 +118,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
         using var client = factory.CreateOpsClient();
         await BatchAsync(client, "alpha", "Alpha", "leaguepedia", ("Alpha One", "EUW"));
         await BatchAsync(client, "alpha-dpm", "alpha", "dpm", ("Alpha Two", "EUW"));
-        // A shared reference page, not a social channel: that one would merge them (#2286).
+        // A shared reference page, not a social channel: that one would merge them.
         await BatchAsync(client, "yongi", "Yongi", "deeplol", [new { kind = "leaguepedia", url = "https://lol.fandom.com/wiki/Yongi" }], ("Yongi One", "KR"));
         await BatchAsync(client, "yongi-dpm", "yongi", "dpm", [new { kind = "leaguepedia", url = "https://lol.fandom.com/wiki/Yongi/" }], ("Yongi Two", "KR"));
 
@@ -137,7 +137,7 @@ public sealed class PersonaHomonymsApiIntegrationTests(PostgresFixture fixture, 
         await BatchAsync(client, "irelking", "IRELKING", "deeplol", [Chzzk("https://chzzk.naver.com/993db7ed")], ("aileri", "KR1"));
         await BatchAsync(client, "unrelated", "Unrelated", "deeplol", [Chzzk("https://chzzk.naver.com/other")], ("Unrelated", "KR1"));
 
-        // Another source, another account, the same channel spelled its own way: one person (#2286).
+        // Another source, another account, the same channel spelled its own way: one person.
         await BatchAsync(client, "irelking-irelking", "IRELKING", "dpm", [Chzzk("http://www.chzzk.naver.com/993DB7ED/")], ("Kasumi", "1899"));
 
         (await GetAsync<PersonaChannelConflictsReadModel>(client, "/ops/personas/channel-conflicts")).Total.Should().Be(0);

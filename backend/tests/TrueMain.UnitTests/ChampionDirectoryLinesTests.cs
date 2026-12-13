@@ -4,7 +4,7 @@ using Data.Aggregation;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The definition three consumers share (#1109) — the public directory, the admin
+/// The definition three consumers share — the public directory, the admin
 /// patch-coverage page and the servable-patch bar. These tests are the contract
 /// between them, not an implementation detail of any one.
 /// </summary>

@@ -10,9 +10,9 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The snapshot step end to end (#1403), over both real databases: the grouped count is
+/// The snapshot step end to end, over both real databases: the grouped count is
 /// an EF <c>GroupBy</c> that has to translate to SQL — a client-side fallback would load
-/// every candidate row into memory, which is how #600 took the VPS down — and the
+/// every candidate row into memory — and the
 /// documents it produces are what the panel later reads.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
@@ -56,7 +56,7 @@ public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixtur
         await using (var db = Postgres.CreateDbContext())
         {
             // One account validated on three champions, another on one: four rows, two
-            // accounts (#1534). The same PUUID on another platform is another account.
+            // accounts. The same PUUID on another platform is another account.
             db.MainCandidates.AddRange(
                 Candidate("euw-a", 1, "EUW1", MainCandidateStatus.Validated),
                 Candidate("euw-a", 2, "EUW1", MainCandidateStatus.Validated),

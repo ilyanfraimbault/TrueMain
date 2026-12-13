@@ -9,7 +9,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>GET /champions/{id}/mains-comparison</c> (#528): one Riot account's games
+/// <c>GET /champions/{id}/mains-comparison</c>: one Riot account's games
 /// on a champion set against the champion's mains. The endpoint never calls
 /// Riot, so every case here is a database-only lookup.
 /// </summary>
@@ -436,7 +436,7 @@ public sealed class ChampionMainsComparisonApiIntegrationTests(PostgresFixture f
             kills: 99, deaths: 0, assists: 99, gold: 99_000, minions: 999, monsters: 0, durationSeconds: 1_800);
 
         // Decoy 4: remakes, of a pool main and of the compared player — a remake is
-        // not a game on either side of the comparison (ChampionCohort, #1365).
+        // not a game on either side of the comparison (ChampionCohort).
         AddGame(db, "cmp-decoy-remake-main", Patch, QueueId, Position, win: true, mainOne,
             kills: 99, deaths: 0, assists: 99, gold: 99_000, minions: 999, monsters: 0,
             durationSeconds: Data.Aggregation.ChampionCohort.MinimumGameDurationSeconds - 1);

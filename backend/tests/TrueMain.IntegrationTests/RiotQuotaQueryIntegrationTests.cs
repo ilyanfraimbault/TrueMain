@@ -8,7 +8,7 @@ using Data.Pipeline;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The per-host quota read (#1458) and the process-run interval read behind the lane duty
+/// The per-host quota read and the process-run interval read behind the lane duty
 /// cycle, against a real Mongo: the two-stage per-minute group, the per-route consumers,
 /// the freshest headers per host and the run-end rule for still-running runs all execute
 /// server-side.
@@ -27,7 +27,7 @@ public sealed class RiotQuotaQueryIntegrationTests(MongoFixture mongo) : MongoIn
             Rollup(minute.AddMinutes(-5), "europe", "AccountRefresh", "account-v1.byPuuid", 200, 7, appCount: "1:1,10:120"),
             Rollup(minute, "asia", "MatchIngestion", "match-v5.match", 200, 90, appCount: "5:1,95:120"),
             Rollup(minute, "euw1", "Discovery", "summoner-v4.byPuuid", 503, 2),
-            // No route, no caller: a pre-#1035 rollup must still land under "unknown".
+            // No route, no caller: an older rollup must still land under "unknown".
             Rollup(minute, route: null, caller: null, "match-v5.match", 200, 1),
             // A legacy rollup (route = last seen in its minute): never counted per host.
             Rollup(minute.AddMinutes(-2), "asia", "MatchIngestion", "match-v5.match", 200, 1000, routeKeyed: false),

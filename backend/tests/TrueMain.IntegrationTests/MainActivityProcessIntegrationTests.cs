@@ -15,7 +15,7 @@ using NSubstitute;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #900: mains that stopped playing must leave the tracked pool, and come back on their
+/// Mains that stopped playing must leave the tracked pool, and come back on their
 /// own when their player returns — both decided from champion mastery, without spending
 /// a single match-v5 call.
 /// </summary>
@@ -47,7 +47,7 @@ public sealed class MainActivityProcessIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task RunAsync_ShouldStampTheCheck_WhenTheFetchLaneWritesTheAccountMidRun()
     {
-        // #2046: the fetch lane stamps LastSeenInMatchAtUtc in raw SQL while this run waits on
+        // The fetch lane stamps LastSeenInMatchAtUtc in raw SQL while this run waits on
         // mastery calls. That bumps the row's xmin, so a tracked stamp of LastActivityCheckAtUtc
         // matched 0 rows and failed the whole run.
         await SeedMainAsync("puuid-race-1", championId: 22, isActive: true, lastActivityCheckAtUtc: null);
@@ -161,7 +161,7 @@ public sealed class MainActivityProcessIntegrationTests(PostgresFixture fixture)
             await db.SaveChangesAsync();
         }
 
-        // ... while this one was checked more recently but never had it read (#1701).
+        //... while this one was checked more recently but never had it read.
         await SeedMainAsync("puuid-unread-1", championId: 22, isActive: true, lastActivityCheckAtUtc: lessLongAgo);
 
         await using var selection = Postgres.CreateDbContext();
@@ -176,7 +176,7 @@ public sealed class MainActivityProcessIntegrationTests(PostgresFixture fixture)
     {
         var now = DateTime.UtcNow;
 
-        // Seen in a match last week and mastery-read ten days ago: nothing left to ask (#1475).
+        // Seen in a match last week and mastery-read ten days ago: nothing left to ask.
         await SeedMainAsync("puuid-seen-1", championId: 22, isActive: true, lastActivityCheckAtUtc: now.AddDays(-10));
         await SetLastSeenInMatchAsync("puuid-seen-1", now.AddDays(-7));
 
@@ -234,7 +234,7 @@ public sealed class MainActivityProcessIntegrationTests(PostgresFixture fixture)
 
         await using var db = Postgres.CreateDbContext();
 
-        // The opposite of the transient failure above (#1223): no future run makes an
+        // The opposite of the transient failure above: no future run makes an
         // unparseable platform_id parse, and the selection is ordered by this very
         // column, so leaving it null parks the row at the head of every batch and burns
         // the slot of an account that could actually be checked.

@@ -13,7 +13,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The forecast (#925) is the one part of the storage dashboard that invents a number
+/// The forecast is the one part of the storage dashboard that invents a number
 /// rather than reporting one, so its refusals matter as much as its arithmetic: it
 /// must decline to project rather than guess when the data cannot support a line.
 /// </summary>
@@ -119,12 +119,12 @@ public sealed class StorageForecastCalculatorTests
     [Fact]
     public void Project_ReportsNoCrossing_WhenTheThresholdWasPassedFurtherBackThanACentury()
     {
-        // The mirror of the century-out case, and the one that used to throw: a
+        // The mirror of the century-out case: a
         // threshold far below the fitted intercept combined with a barely-positive
         // slope puts the crossing hundreds of thousands of years in the past, which
-        // underflows DateTime and took the whole /ops/db/history endpoint down with
-        // it — not just the forecast card. Exactly the "already near capacity, growth
-        // has plateaued" shape this panel exists to surface (#680).
+        // underflows DateTime and would take the whole /ops/db/history endpoint down
+        // with it — not just the forecast card. Exactly the "already near capacity, growth
+        // has plateaued" shape this panel exists to surface.
         var points = Enumerable.Range(0, 30)
             .Select(day => new StorageForecastPoint(Day0.AddDays(day), 500_000_000_000 + day))
             .ToList();

@@ -77,7 +77,7 @@ public sealed class AccountRefreshFairMixTests(PostgresFixture fixture) : Postgr
     [Fact]
     public async Task GetAccountsForRefreshAsync_DrainsIncompleteTruemainsBeforeFairMix()
     {
-        // Priority 0 (issue #188): truemains with an incomplete identity
+        // Priority 0: truemains with an incomplete identity
         // (empty GameName or null TagLine) jump the 75/25 fair-mix and take
         // the whole batch if their pool is large enough. Complete-identity
         // truemains and non-truemains do not get refreshed until every
@@ -200,7 +200,7 @@ public sealed class AccountRefreshFairMixTests(PostgresFixture fixture) : Postgr
     [Fact]
     public async Task GetAccountsForRefreshAsync_OrdersByRankScoreDescWithinBucket_WhenUpdatedAtIsEqual()
     {
-        // #194: within a bucket, after the identity-missing prefix, accounts
+        // Within a bucket, after the identity-missing prefix, accounts
         // are ordered by rank Score DESC (NULLS LAST) before the UpdatedAtUtc
         // tiebreaker. With all three truemains sharing the same UpdatedAtUtc
         // and a complete identity, Challenger (highest score) must come back
@@ -273,9 +273,9 @@ public sealed class AccountRefreshFairMixTests(PostgresFixture fixture) : Postgr
     [Fact]
     public async Task GetAccountsForRefreshAsync_GivesIncompleteNonTruemainsHalfBatchFloor()
     {
-        // #788: match-discovered PUUID-only accounts (identity-incomplete,
-        // non-truemains) used to be confined to the 25 % P1 bucket, so a large
-        // backlog never drained. They now get a dedicated priority-0.5 bucket
+        // Match-discovered PUUID-only accounts (identity-incomplete,
+        // non-truemains) confined to the 25 % P1 bucket would leave a large
+        // backlog that never drains. They get a dedicated priority-0.5 bucket
         // capped at half the remaining batch, on top of the identity-first
         // prefix of the P1 non-truemain bucket — so they land well above 25 %.
         await using (var db = Postgres.CreateDbContext())

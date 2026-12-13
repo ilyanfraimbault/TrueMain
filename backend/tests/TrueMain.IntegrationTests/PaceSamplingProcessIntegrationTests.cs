@@ -17,7 +17,7 @@ using MsOptions = Microsoft.Extensions.Options.Options;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The low-tier pace sampler (#1912) against a real database: what it folds, what it never
+/// The low-tier pace sampler against a real database: what it folds, what it never
 /// writes, how it avoids counting a match twice, and the caps it spends under.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
@@ -52,7 +52,7 @@ public sealed class PaceSamplingProcessIntegrationTests(PostgresFixture fixture)
         var stats = await db.PaceBenchmarkStats.AsNoTracking().ToListAsync();
         stats.Sum(stat => stat.Count).Should().Be(10 * GameMinutes * 2);
         stats.Should().OnlyContain(stat => stat.Tier == RankTier.Gold && stat.Patch == "16.19");
-        // The same game's end-of-game lines, at the same tier (#2076): ten laners, five metrics.
+        // The same game's end-of-game lines, at the same tier: ten laners, five metrics.
         var form = await db.FormBenchmarkStats.AsNoTracking().ToListAsync();
         form.Sum(stat => stat.Count).Should().Be(10 * 5);
         form.Should().OnlyContain(stat => stat.Tier == RankTier.Gold && stat.Patch == "16.19");

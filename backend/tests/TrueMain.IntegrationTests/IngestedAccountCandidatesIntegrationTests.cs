@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The candidate side of #1535: a candidate whose account was already ingested is no longer
+/// A candidate whose account was already ingested is not
 /// promoted, and retention returns its <c>Queued</c> rows to <c>Scored</c> — bounded per
 /// platform, never deleted — while a never-ingested account's rows are left alone.
 /// </summary>
@@ -49,7 +49,7 @@ public sealed class IngestedAccountCandidatesIntegrationTests(PostgresFixture fi
         var byPuuid = await verifyDb.MainCandidates.AsNoTracking()
             .ToDictionaryAsync(c => c.Puuid, c => c.Status);
 
-        // Settled, never deleted (#900): the row is still the record that the pair was seen.
+        // Settled, never deleted: the row is still the record that the pair was seen.
         byPuuid.Should().HaveCount(3);
         byPuuid["ingested"].Should().Be(MainCandidateStatus.Scored);
         byPuuid["never"].Should().Be(MainCandidateStatus.Queued);

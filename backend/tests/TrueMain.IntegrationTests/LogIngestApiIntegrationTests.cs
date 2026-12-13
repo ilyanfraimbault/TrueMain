@@ -8,7 +8,7 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>POST /internal/logs</c> end to end (#1556): who may call it, what it refuses, and
+/// <c>POST /internal/logs</c> end to end: who may call it, what it refuses, and
 /// the row an accepted report becomes.
 /// </summary>
 [Collection(IntegrationCollection.Name)]

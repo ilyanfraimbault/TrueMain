@@ -9,10 +9,10 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers <c>GET /champions/overview</c> (#972) — specifically the concern a
+/// Covers <c>GET /champions/overview</c> — specifically the concern a
 /// unit test can't: that <c>gamesAnalyzed</c> is a true SQL-level sum over
 /// every <c>champion_aggregate_scopes</c> row, on every patch — read from the light
-/// per-patch record they fold into (#1957) — including rows the
+/// per-patch record they fold into — including rows the
 /// ranked directory itself drops (below the sample floor, or with no
 /// <c>Position</c>). Ordering/limit/tier-fallback logic is covered by
 /// <c>ChampionOverviewQueryServiceTests</c> against a mocked summaries result.
@@ -147,8 +147,8 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task GetOverviewAsync_SkipsAPatchTooThinToRank_ButStillCountsItsGames()
     {
-        // The #1109 regression end to end. 16.16 exists and holds aggregate rows, but
-        // not one of its lines clears the sample floor: serving it printed an empty
+        // 16.16 exists and holds aggregate rows, but not one of its lines clears the
+        // sample floor: serving it would print an empty
         // directory, an empty tier list and a two-digit "games analyzed" on the
         // homepage while 16.15 sat beside it with a full patch of data.
         await SeedThinNewPatchAsync(Guid.Parse("77777777-7777-7777-7777-777777777777"), "overview-puuid-3");
@@ -232,8 +232,8 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task GetOverviewAsync_WithTheBarDisabled_ServesTheNewestPatchAgain()
     {
-        // The documented off-switch: MinServablePatchLines = 0 restores the pre-#1109
-        // rule, newest patch with any row at all.
+        // The documented off-switch: MinServablePatchLines = 0 serves the newest patch
+        // with any row at all.
         await SeedThinNewPatchAsync(Guid.Parse("88888888-8888-8888-8888-888888888888"), "overview-puuid-4");
 
         await using var factory = new ApiWebApplicationFactory(

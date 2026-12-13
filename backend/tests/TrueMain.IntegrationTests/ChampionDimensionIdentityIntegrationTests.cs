@@ -8,14 +8,14 @@ using Npgsql;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The guarantee behind #1418: a champion dimension cannot hold the same thing twice,
+/// A champion dimension cannot hold the same thing twice,
 /// whatever the writer does. Every assertion here is about the database refusing a row —
 /// the writer's own normalisation is asserted separately, in the unit tests, because a
 /// writer that stays correct is a habit and a constraint that holds is a guarantee.
 ///
 /// <para>
-/// This is the test the #911 rune-page split would have failed, and the one the starter
-/// baskets split across two price generations would have failed too.
+/// A rune page split into two rows by the order of its secondary perks, or a starter
+/// basket split by the order of its items, is refused here.
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
@@ -43,7 +43,7 @@ public sealed class ChampionDimensionIdentityIntegrationTests(PostgresFixture fi
         // With the CHECK in place a swapped page never reaches the index — it is refused
         // for being stored the player's way round. Dropping it is what shows the index is
         // itself a complete guard: the two lines of defence are independent, and it is the
-        // index that makes #911 unrepeatable rather than merely unfashionable.
+        // index that makes a split rune page impossible rather than merely unlikely.
         await db.Database.ExecuteSqlRawAsync(
             $"""
             ALTER TABLE champion_dim_rune_pages

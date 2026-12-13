@@ -13,10 +13,9 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The light per-patch record (#1956) must answer "Trend by patch" exactly as the full
-/// aggregates did, per elo bracket, and keep answering it once those are purged — the
-/// acceptance of #1956, of #1957 (the trend endpoint reads the record) and what #1958
-/// (purge) rests on.
+/// The light per-patch record must answer "Trend by patch" exactly as the full
+/// aggregates did, per elo bracket, and keep answering it once those are purged: the
+/// trend endpoint reads the record, and the purge of the full aggregates rests on it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class ChampionPatchStatIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
@@ -40,7 +39,7 @@ public sealed class ChampionPatchStatIntegrationTests(PostgresFixture fixture) :
         (await persister.BackfillPatchStatsIfEmptyAsync(DateTime.UtcNow, CancellationToken.None))
             .Should().BeGreaterThan(0, "the record is filled from the scopes already there");
 
-        // What the chart shows: the trend endpoint, reading the light record (#1957).
+        // What the chart shows: the trend endpoint, reading the light record.
         var served = await GetServedTrendAsync();
         served.Points.Select(point => point.Patch).Should().Equal(Patches);
 
@@ -92,9 +91,9 @@ public sealed class ChampionPatchStatIntegrationTests(PostgresFixture fixture) :
         await SeedFullAggregatesAsync();
         await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
-        // Every rank, each stored bracket, and an "and above" filter: the endpoint, now on
+        // Every rank, each stored bracket, and an "and above" filter: the endpoint, on
         // the light record, against ChampionTrendQueryService's arithmetic over the full
-        // aggregates — the read it replaced (#1957).
+        // aggregates.
         string?[] filters = [null, .. Brackets, "PLATINUM_PLUS"];
         var servedBefore = new Dictionary<string, ChampionTrendReadModel>(StringComparer.Ordinal);
         foreach (var filter in filters)
@@ -181,7 +180,7 @@ public sealed class ChampionPatchStatIntegrationTests(PostgresFixture fixture) :
 
     /// <summary>
     /// <c>ChampionTrendQueryService</c>'s arithmetic over the full aggregates, the read it
-    /// replaced (#1957) — mains only, lane total over every champion — with its rank filter.
+    /// replaced — mains only, lane total over every champion — with its rank filter.
     /// </summary>
     private static async Task<Dictionary<string, TrendFigures>> FromScopesAsync(TrueMainDbContext db, string[]? brackets)
     {
@@ -211,7 +210,7 @@ public sealed class ChampionPatchStatIntegrationTests(PostgresFixture fixture) :
         List<PatchRow> laneRows,
         string[]? brackets)
     {
-        // Unfiltered reads the stored ALL band, a bracket set sums its bands (#920).
+        // Unfiltered reads the stored ALL band, a bracket set sums its bands.
         var banBands = brackets ?? [EloBracket.All];
         var banMatches = await db.BanScopeTotals.AsNoTracking()
             .Where(total => banBands.Contains(total.EloBracket))

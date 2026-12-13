@@ -72,7 +72,7 @@ public sealed class MongoLoggingIntegrationTests(MongoFixture mongo) : MongoInte
         var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
         var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Test.OpsEvents");
 
-        // The floor stays Warning, yet registered ops events (#444) must be
+        // The floor stays Warning, yet registered ops events must be
         // persisted from Information up — and ONLY them: a plain Information line,
         // an unregistered EventId and a registered name with the wrong id all stay
         // below the floor and are dropped.

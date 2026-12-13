@@ -7,12 +7,10 @@ using Microsoft.Extensions.Options;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Covers <c>MainAnalysis:PlayRateFloor</c>'s upper bound (PR #930 review
-/// follow-up): the ingestor used to accept exactly <c>1</c>, disagreeing with
-/// the Api's stricter <c>&lt; 1</c> on the same configuration section —
+/// Covers <c>MainAnalysis:PlayRateFloor</c>'s upper bound: the ingestor and the Api
+/// read the same configuration section and must both reject exactly <c>1</c> —
 /// <see cref="Core.Truemains.DedicationScore.Commitment"/> divides by
-/// <c>(1 - floor)</c>, so a floor of exactly 1 would divide by zero there. Both
-/// hosts now reject it.
+/// <c>(1 - floor)</c>, so a floor of exactly 1 would divide by zero there.
 /// </summary>
 public sealed class MainAnalysisOptionsValidationTests
 {

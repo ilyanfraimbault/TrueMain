@@ -15,7 +15,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the read path of the player-scoped performance panel (#918)
+/// Exercises the read path of the player-scoped performance panel
 /// against real Postgres: the queries translate, the sample floor is honoured,
 /// and the per-component sample counts reflect which signals each game
 /// actually carried.
@@ -32,7 +32,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests(Postgr
     // the option's default, so the thin-sample case seeds one game under that.
     private static readonly int MinGames = new ChampionsListOptions().MinPlayerBuildGames;
 
-    // One cache for the class, disposed with it. Entries are keyed by the
+    // One cache per test, disposed with it. Entries are keyed by the
     // account's id, which a fresh seed regenerates on every reset, so no test
     // can be served another's response.
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 1024 });

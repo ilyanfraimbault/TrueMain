@@ -17,7 +17,7 @@ using TrueMain.Services.Ops.Health;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The pipeline-health alerter (#2292) against a real Mongo and the real cockpit evaluation: a
+/// The pipeline-health alerter against a real Mongo and the real cockpit evaluation: a
 /// failing process turns the verdict red, exactly one message reaches the (fake) Discord
 /// endpoint, one recovery follows, both are recorded, and the configuration page never shows
 /// the webhook.

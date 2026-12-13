@@ -15,14 +15,13 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The acceptance test of #1365: one corpus, four folds, one denominator.
+/// One corpus, four folds, one denominator.
 ///
 /// <para>
 /// A champion page stacks a header, a matchups panel and a synergies panel, and a reader compares their game counts by eye. They are written by
-/// different processes, and every time one of them restated the cohort in its own words
-/// they diverged while still looking comparable — 3.2x on production when the matchup
-/// folds gated on "an account we know" instead of "a main of this champion" (#1087),
-/// and the same defect survived on synergies until #1365.
+/// different processes, and a fold that restates the cohort in its own words — gating on
+/// "an account we know" instead of "a main of this champion" — diverges from the others
+/// while still looking comparable.
 /// </para>
 ///
 /// <para>
@@ -101,7 +100,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fi
                 && row.Patch == Patch)
             .SumAsync(row => row.Games);
 
-        // The scaling chart (#1368): every duration bucket, summed back to the games.
+        // The scaling chart: every duration bucket, summed back to the games.
         var scalingGames = await db.ChampionScalingStats
             .AsNoTracking()
             .Where(row => row.ChampionId == Champion && row.TeamPosition == Position && row.Patch == Patch)

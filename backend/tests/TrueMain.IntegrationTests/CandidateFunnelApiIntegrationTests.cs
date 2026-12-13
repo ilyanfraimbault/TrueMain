@@ -11,7 +11,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end candidate funnel (#1024): seeds recorded runs of the six contributing
+/// End-to-end candidate funnel: seeds recorded runs of the six contributing
 /// processes in Mongo and asserts the endpoint splits their summaries into the right
 /// series. Postgres is needed only because the API host requires it — the series never
 /// reads <c>main_candidates</c>, which is the whole point: pruning a candidate must not
@@ -23,7 +23,7 @@ public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, 
     /// <summary>
     /// The host's clock, frozen at midday of the current UTC day. The runs are seeded and the
     /// buckets asserted relative to it, so a suite that straddles UTC midnight can no longer
-    /// seed one day and query the next (#1246); midday keeps every seeded run in its past,
+    /// seed one day and query the next; midday keeps every seeded run in its past,
     /// and the current day keeps them inside the run-retention TTL Mongo reaps by.
     /// </summary>
     private static readonly DateTimeOffset Now = new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
@@ -120,7 +120,7 @@ public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, 
         var today = Now.UtcDateTime.Date;
         await Runs().InsertManyAsync(
         [
-            // The pre-#1024 shape: no accountsValidated key at all.
+            // An older summary shape: no accountsValidated key at all.
             Run("MatchIngestion", today.AddDays(-2).AddHours(4), new
             {
                 accountsProcessed = 9,

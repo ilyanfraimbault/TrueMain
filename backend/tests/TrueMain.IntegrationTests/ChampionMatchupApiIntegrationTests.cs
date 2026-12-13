@@ -192,7 +192,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     [Fact]
     public async Task GetChampionMatchupsAsync_ReportsNoGoldGapWhenNoneWasEverMeasured()
     {
-        // The shape every row folded before #976 has: lane outcomes, no gap. Dividing
+        // A row folded before the gap column existed: lane outcomes, no gap. Dividing
         // the empty sum by the judged lanes would print +0 gold — "dead even", the most
         // decisive-looking value the number takes — out of data that does not exist.
         await SeedGoldGapRowsAsync(measured: false);
@@ -221,11 +221,11 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateHttpsClient();
 
-        // Both halves come off the same aggregate rows. They used to come from two
-        // sources — games from a live self-join over the retention window, lane
-        // counters from an aggregate spanning every patch ever folded — which made
-        // rows like "13 games, gold gap averaged over 16 lanes" reachable, and made
-        // the same matchup answer differently here and on the leaderboard.
+        // Both halves come off the same aggregate rows. Two sources — games from a
+        // live self-join over the retention window, lane counters from an aggregate
+        // spanning every patch ever folded — would make rows like "13 games, gold gap
+        // averaged over 16 lanes" reachable, and the same matchup answer differently
+        // here and on the leaderboard.
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}&opponent={OtherOpponent}", ApiJson.Options);
 
@@ -250,15 +250,13 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         var searched = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}&opponent={Opponent}", ApiJson.Options);
 
-        // The two used to read different sources and disagreed on production by a
-        // factor of 1.7 on the same matchup — 22 games listed, 13 searched. Only the
-        // floors may differ between them now, never the counts.
+        // Only the floors may differ between the two, never the counts.
         var listed = leaderboard!.Matchups.Single(m => m.OpponentChampionId == Opponent);
         var found = searched!.Matchups.Should().ContainSingle().Subject;
         found.Games.Should().Be(listed.Games);
         found.Wins.Should().Be(listed.Wins);
-        // The share too (#1098): the search reads one row, so its denominator comes
-        // from a second scoped SUM rather than from the row. It used to report 0 —
+        // The share too: the search reads one row, so its denominator comes
+        // from a second scoped SUM rather than from the row. It must not report 0 —
         // "a matchup nobody plays", out of the matchup the leaderboard ranks.
         found.PlayRate.Should().BeApproximately(listed.PlayRate, 1e-9);
         found.PlayRate.Should().BeGreaterThan(0d);
@@ -326,9 +324,9 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     public async Task GetChampionMatchupsAsync_WithholdsTheLaneRateBelowItsOwnFloor()
     {
         // 40 games, of which only 6 lanes were ever decided. The games floors say
-        // nothing about that sample: it is roughly half the size on production, and
-        // was printing "100% lane" off seven decided lanes — the most confident cell
-        // on the panel resting on its smallest sample.
+        // nothing about that sample, which would print "100% lane" off a handful of
+        // decided lanes — the most confident cell on the panel resting on its
+        // smallest sample.
         await SeedThinLaneRowAsync(games: 40, wins: 22, laneWins: 6, laneLosses: 0);
 
         await using var factory = new ApiWebApplicationFactory(Postgres);
@@ -546,10 +544,9 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateHttpsClient();
 
-        // The search used to force the total to zero and report a play rate of 0 —
-        // "a matchup this player never plays", out of a head-to-head they asked for
-        // by name. #1098 fixed exactly this on the aggregate path; the live path kept
-        // the hole, and the comment beside it claimed the two agreed.
+        // Forcing the total to zero would report a play rate of 0 — "a matchup this
+        // player never plays" — out of a head-to-head they asked for by name. The live
+        // path must agree with the aggregate path here.
         var searched = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/truemains/{nameTag}/champions/{Champion}/matchups?position={Position}&opponent={OtherOpponent}", ApiJson.Options);
         var talon = searched!.Matchups.Should().ContainSingle().Subject;
@@ -597,7 +594,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         await using var factory = new ApiWebApplicationFactory(Postgres);
         using var client = factory.CreateHttpsClient();
 
-        // A typo used to resolve to "no restriction", so this answered with both
+        // A typo must not resolve to "no restriction", which would answer with both
         // cohorts' 24 games under a Gold label — a rank-scoped number drawn from a
         // population that is not the rank asked for.
         var response = await client.GetAsync(
@@ -982,7 +979,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
     /// <summary>
     /// Seeds two aggregate rows of the same matchup on different patches, carrying
     /// lane outcomes and — when <paramref name="measured"/> — the gold gap behind them
-    /// (#976). Written straight to the table so only the read-side fold is exercised.
+    ///. Written straight to the table so only the read-side fold is exercised.
     ///
     /// <para>
     /// The gap's sample is deliberately smaller than <c>LaneGames</c> on both rows: it
@@ -1011,7 +1008,7 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
                 LaneGoldDiffSum = measured ? 6000 : 0,
                 LaneGoldDiffGames = measured ? 20 : 0,
                 // Pointing the other way from the gold on this slice, which is the
-                // reading the two counters exist to keep separable (#1111).
+                // reading the two counters exist to keep separable.
                 LaneXpDiffSum = measured ? -3000 : 0,
                 LaneXpDiffGames = measured ? 20 : 0,
                 AggregatedAtUtc = now
@@ -1121,9 +1118,9 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
             && s.OpponentChampionId == opponentChampionId);
 
         // A judged lane is one of the row's games, and the schema refuses a row where
-        // lanes outnumber games (CK_champion_matchup_stats_LaneGamesWithinGames, #1365).
+        // lanes outnumber games (CK_champion_matchup_stats_LaneGamesWithinGames).
         // Every lane stamped here therefore comes with its game, as the fold writes them:
-        // in one pass, off one flag (#1445).
+        // in one pass, off one flag.
         row.Games = Math.Max(row.Games, laneWins + laneLosses);
         row.LaneGames = laneWins + laneLosses;
         row.LaneWins = laneWins;

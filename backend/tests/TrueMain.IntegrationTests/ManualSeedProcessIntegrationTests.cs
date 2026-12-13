@@ -159,7 +159,7 @@ public sealed class ManualSeedProcessIntegrationTests : PostgresMongoIntegration
         (await store.ClaimAsync(requestId, CancellationToken.None)).Should().BeTrue();
         (await store.GetPendingAsync(25, CancellationToken.None)).Should().BeEmpty();
 
-        // The next boot of the lane gives the claim back (#2474)...
+        // The next boot of the lane gives the claim back...
         (await store.ReturnOrphanedClaimsAsync(CancellationToken.None)).Should().Be(1);
         (await GetRequestAsync(requestId)).Status.Should().Be(SeedRequestStatus.Pending);
 
@@ -221,7 +221,7 @@ public sealed class ManualSeedProcessIntegrationTests : PostgresMongoIntegration
 
         (await store.MarkIngestedAsync(requestId, "puuid", Guid.NewGuid(), DateTime.UtcNow, CancellationToken.None))
             .Should().BeTrue();
-        // A stale writer's catch-all can no longer turn the seed that happened into a failure.
+        // A stale writer's catch-all cannot turn the seed that happened into a failure.
         (await store.MarkFailedAsync(requestId, "late failure", DateTime.UtcNow, CancellationToken.None))
             .Should().BeFalse();
 

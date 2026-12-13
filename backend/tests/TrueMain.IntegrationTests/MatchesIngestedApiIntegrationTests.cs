@@ -11,7 +11,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end ingestion-throughput series (#1025): seeds recorded
+/// End-to-end ingestion-throughput series: seeds recorded
 /// <c>MatchIngestion</c> runs in Mongo and asserts the endpoint buckets their
 /// summaries. Postgres is needed only because the API host requires it — the series
 /// itself never touches it, which is the whole point: deleting a match must not
@@ -23,7 +23,7 @@ public sealed class MatchesIngestedApiIntegrationTests(PostgresFixture fixture, 
     /// <summary>
     /// The host's clock, frozen at midday of the current UTC day. The runs are seeded and the
     /// buckets asserted relative to it, so a suite that straddles UTC midnight can no longer
-    /// seed one day and query the next (#1246); midday keeps every seeded run in its past,
+    /// seed one day and query the next; midday keeps every seeded run in its past,
     /// and the current day keeps them inside the run-retention TTL Mongo reaps by.
     /// </summary>
     private static readonly DateTimeOffset Now = new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);

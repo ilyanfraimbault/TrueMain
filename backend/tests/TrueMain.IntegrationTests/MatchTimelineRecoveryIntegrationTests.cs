@@ -17,7 +17,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests(PostgresFixture fixtur
 {
     /// <summary>
     /// The two phases the process runs back to back: download outside the transaction,
-    /// then write (#1229).
+    /// then write.
     /// </summary>
     private static async Task<int> IngestTimelinesAsync(
         TimelineIngestionService service,
@@ -93,7 +93,7 @@ public sealed class MatchTimelineRecoveryIntegrationTests(PostgresFixture fixtur
         updated.Should().Be(1);
 
         await using var verifyDb = Postgres.CreateDbContext();
-        // The healthy match commits — the bad payload no longer takes it down with it.
+        // The healthy match commits — the bad payload does not take it down with it.
         verifyDb.Matches.Single(m => m.Id == healthyMatchId).TimelineIngested.Should().BeTrue();
         // The truncated one stays pending so a later run re-fetches it.
         verifyDb.Matches.Single(m => m.Id == truncatedMatchId).TimelineIngested.Should().BeFalse();

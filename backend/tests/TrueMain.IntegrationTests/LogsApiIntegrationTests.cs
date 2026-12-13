@@ -9,9 +9,7 @@ namespace TrueMain.IntegrationTests;
 
 /// <summary>
 /// Verifies the <c>GET /ops/logs</c> contract against the MongoDB-backed log
-/// store (logs moved off Postgres in #416). The response shape and filter
-/// semantics are unchanged from the Postgres implementation, so the admin viewer
-/// keeps working without a frontend change.
+/// store: the response shape and filter semantics the admin viewer reads.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
@@ -171,7 +169,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
     {
         await SeedLogsAsync();
 
-        // Two named domain events among the plain diagnostics (#444). The filter
+        // Two named domain events among the plain diagnostics. The filter
         // must return exactly the matching event rows — case-insensitively — and
         // never the plain rows, even when their levels would match.
         var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
@@ -225,7 +223,7 @@ public sealed class LogsApiIntegrationTests(PostgresFixture postgres, MongoFixtu
 
         // Only the "Ingestor.Worker" row is stamped Ingestor by the seed; the
         // filter is an exact match resolved case-insensitively against the
-        // static catalog (#722).
+        // static catalog.
         var payload = await client.GetFromJsonAsync<LogsTestContract>("/ops/logs?process=ingestor", ApiJson.Options);
         payload.Should().NotBeNull();
 

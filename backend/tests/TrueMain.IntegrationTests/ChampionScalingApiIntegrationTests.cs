@@ -148,7 +148,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
 
         // 12 of the 48 seeded games: the off-main account, the remakes and the untracked
         // player each clear the bucket floor on their own, so any of them leaking in
-        // would show (#1365).
+        // would show.
         scaling!.Buckets.Should().ContainSingle()
             .Which.Games.Should().Be(12, "only the champion's mains count, and a remake is not a game");
     }
@@ -240,7 +240,7 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
     }
 
     /// <summary>
-    /// The endpoint reads <c>champion_scaling_stats</c> (#1368), so a seeded corpus only
+    /// The endpoint reads <c>champion_scaling_stats</c>, so a seeded corpus only
     /// reaches it once the ingestor's fold has run over it.
     /// </summary>
     private Task FoldAsync()

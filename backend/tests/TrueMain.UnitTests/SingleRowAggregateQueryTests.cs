@@ -13,9 +13,9 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// The whole-scope totals folded with <c>GroupBy(_ =&gt; 1)</c>: one group at most, read
-/// back as a single row. Taking it with <c>FirstOrDefault</c> made EF log
-/// <see cref="CoreEventId.FirstWithoutOrderByAndFilterWarning"/> at Warning, seen in
-/// production; the fold has no order to give, so the read states that it expects one row.
+/// back as a single row. Taking it with <c>FirstOrDefault</c> makes EF log
+/// <see cref="CoreEventId.FirstWithoutOrderByAndFilterWarning"/> at Warning; the fold has
+/// no order to give, so the read states that it expects one row.
 ///
 /// <para>No database is involved: the warning is raised while EF compiles the query, so a
 /// context that throws on it and refuses to open a connection tells the two apart.</para>

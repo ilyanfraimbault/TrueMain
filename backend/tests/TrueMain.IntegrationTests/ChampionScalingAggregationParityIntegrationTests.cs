@@ -20,7 +20,7 @@ namespace TrueMain.IntegrationTests;
 
 /// <summary>
 /// The scaling chart moved from a live fold over <c>match_participants</c> to the
-/// <c>champion_scaling_stats</c> aggregate (#1368). This pins that the move changed nothing a
+/// <c>champion_scaling_stats</c> aggregate. This pins that the move changed nothing a
 /// reader can see: on one seeded corpus — two platforms, two patches, mains and non-mains,
 /// untracked seats, remakes by duration and by Riot's flag, another queue, unstamped and
 /// stamped elo bands, durations on every bucket edge — the aggregate-backed read answers
@@ -130,7 +130,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests(PostgresFix
         => ChampionScalingBuckets.Of(durationSeconds).Should().Be(bucket);
 
     /// <summary>
-    /// The read <c>ChampionScalingQueryService</c> ran before #1368, kept as the oracle:
+    /// A live read over the cohort, kept as the oracle for the aggregate:
     /// the cohort composed live, joined to the cohort's games, grouped by the duration
     /// CASE, floored per bucket.
     /// </summary>

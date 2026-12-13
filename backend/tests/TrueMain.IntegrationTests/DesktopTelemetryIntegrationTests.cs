@@ -9,7 +9,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The desktop telemetry end to end (#1805) against real Postgres and Mongo: the app's batches
+/// The desktop telemetry end to end against real Postgres and Mongo: the app's batches
 /// adding up into one document per install and day, the site's downloads counted only with the
 /// ingest key, and the admin read requiring the ops key.
 /// </summary>

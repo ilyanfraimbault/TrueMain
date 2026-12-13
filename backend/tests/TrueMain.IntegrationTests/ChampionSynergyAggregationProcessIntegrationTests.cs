@@ -11,7 +11,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the synergy fold (#922) against real Postgres, which is where the
+/// Exercises the synergy fold against real Postgres, which is where the
 /// parts a unit test cannot reach live: the two <c>ON CONFLICT</c> upserts, and
 /// the per-match flag that has to make a re-run a no-op.
 /// </summary>
@@ -233,7 +233,7 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests(PostgresFi
             db.RiotAccounts.Add(account);
 
             // The queried side of a pairing is a main of the champion it is playing
-            // (ChampionCohort, #1365), not merely an account we track — so the cohort
+            // (ChampionCohort), not merely an account we track — so the cohort
             // row is part of the corpus, not decoration.
             db.MainChampionStats.Add(
                 MainChampionStatSeed.Row(account.PlatformId, TrackedPuuid, Champion, Position));

@@ -335,7 +335,7 @@ public sealed class CommunityDragonItemMetadataProviderTests
     public async Task GetItemsAsync_ShouldFallBackToLatestWhenThePatchBranchIsNotPublishedYet()
     {
         // Patch day: Riot has shipped 16.16 and games are already flowing, but
-        // CommunityDragon has not mirrored that branch yet (#1107).
+        // CommunityDragon has not mirrored that branch yet.
         using var handler = new RoutingHttpMessageHandler(branch =>
             branch == "16.16" ? null : OneItemPayload);
         var provider = CreateProvider(handler);
@@ -420,7 +420,7 @@ public sealed class CommunityDragonItemMetadataProviderTests
     [Fact]
     public async Task GetItemsAsync_ShouldServeAPatchFromCache_UntilTooManyPatchesHaveBeenAsked()
     {
-        // The Api holds one provider for its whole life (#2212), and the patch comes from the
+        // The Api holds one provider for its whole life, and the patch comes from the
         // request: the cache answers a repeated patch, but cannot grow with every patch named.
         using var handler = new RoutingHttpMessageHandler(_ => OneItemPayload);
         var provider = CreateProvider(handler);

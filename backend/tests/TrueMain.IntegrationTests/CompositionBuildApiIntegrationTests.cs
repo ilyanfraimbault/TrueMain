@@ -15,7 +15,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end coverage of <c>POST /champions/{id}/composition-build</c> (#563):
+/// End-to-end coverage of <c>POST /champions/{id}/composition-build</c>:
 /// the full pipeline — similarity selection over seeded games, win-weighted
 /// aggregation, confidence block — plus the input validation surface. Item
 /// metadata is faked so the test never talks to CommunityDragon.
@@ -33,7 +33,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     {
         // Two wins vs the requested role opponent on the same build, one loss
         // vs another mid on a different build. The role opponent is a hard
-        // requirement, applied in SQL since #1659: only the two matchup games are
+        // requirement, applied in SQL: only the two matchup games are
         // scanned at all, and the win build carries the recommendation.
         await SeedGameAsync("COMPE_WIN1", win: true, enemyMid: RoleOpponent, buildOrder: [3031, 3153]);
         await SeedGameAsync("COMPE_WIN2", win: true, enemyMid: RoleOpponent, buildOrder: [3031, 3153]);
@@ -83,7 +83,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     public async Task PostCompositionBuild_WithAPlayer_SamplesOnlyTheirGames()
     {
         // Three games of the matchup, one of them by the player: their draft build is read
-        // from that one game alone (#1987), the two others' losses never counted.
+        // from that one game alone, the two others' losses never counted.
         await SeedGameAsync("COMPP_MINE", win: true, enemyMid: RoleOpponent, buildOrder: [3031, 3153]);
         await SeedGameAsync("COMPP_THEIRS1", win: false, enemyMid: RoleOpponent, buildOrder: [3072, 3026]);
         await SeedGameAsync("COMPP_THEIRS2", win: false, enemyMid: RoleOpponent, buildOrder: [3072, 3026]);
@@ -369,7 +369,7 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
     }
 
     /// <summary>
-    /// The two 15-minute snapshots a lane is judged from (#1117): the searched
+    /// The two 15-minute snapshots a lane is judged from: the searched
     /// participant (always id 1) and the enemy on the same lane (id 8 — team 200 is
     /// seeded TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY from 6). Gold and XP are set apart
     /// independently so a game can be ahead in one and behind in the other.

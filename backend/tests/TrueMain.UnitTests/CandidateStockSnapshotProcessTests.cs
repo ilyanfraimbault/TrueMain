@@ -5,7 +5,7 @@ using Ingestor.Processes;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The snapshot's zero-fill (#1403). A status holding no rows produces no group, and a
+/// The snapshot's zero-fill. A status holding no rows produces no group, and a
 /// missing document is how the read side spells "this period was never measured" — so
 /// the healthy states, <c>New</c> and <c>Processing</c> at 0, have to be written
 /// explicitly or they would be indistinguishable from an ingestor that was down.

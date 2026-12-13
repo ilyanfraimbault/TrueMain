@@ -16,7 +16,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The second half of the Discovery saving in #1358: a candidate whose masteries were read
+/// A candidate whose masteries were read
 /// within the freshness window is re-read for nothing — the crawl's budget belongs to accounts
 /// we have never seen.
 /// </summary>

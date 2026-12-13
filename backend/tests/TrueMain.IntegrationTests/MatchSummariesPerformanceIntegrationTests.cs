@@ -13,15 +13,15 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the scoring half of the match-history feed (#918): the timeline-mark
+/// Covers the scoring half of the match-history feed: the timeline-mark
 /// and kill-position bulk loads, and the performance score / placement /
 /// MVP / ACE the collapsed row is badged from.
 ///
 /// <para>The headline case is <see cref="GetAsync_AgreesWithTheMatchDetailServiceOnTheSameGame"/>
-/// plus <see cref="GetAsync_DeniesTheAccoladeToTheBestRawKdaOnTheWinningSide"/>: the feed used to
-/// derive MVP/ACE from a raw KDA proxy while the detail payload behind the very
-/// same row used the real scorer, so a row could badge a player MVP and the
-/// expanded panel disagree. Those two tests pin that both services now read the
+/// plus <see cref="GetAsync_DeniesTheAccoladeToTheBestRawKdaOnTheWinningSide"/>: if the feed
+/// derived MVP/ACE from a raw KDA proxy while the detail payload behind the very
+/// same row used the real scorer, a row could badge a player MVP and the
+/// expanded panel disagree. Those two tests pin that both services read the
 /// same ranking, after a real Postgres round trip.</para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]

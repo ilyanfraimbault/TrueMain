@@ -14,7 +14,7 @@ namespace TrueMain.IntegrationTests;
 /// startup and folds the records into per-minute rollups (calls sharing a
 /// minute/endpoint/status collapse into one <c>$inc</c>-upserted document).
 /// Mirrors the diagnostic-sink integration test (the codebase tests sinks against
-/// Mongo rather than with mocked collections) (#93).
+/// Mongo rather than with mocked collections).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class RiotApiMetricsSinkIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
@@ -130,7 +130,7 @@ public sealed class RiotApiMetricsSinkIntegrationTests(MongoFixture mongo) : Mon
         var recorder = host.Services.GetRequiredService<IRiotApiCallRecorder>();
 
         // Same minute, endpoint and status, but two different callers: the widened
-        // (#1035) unique index must keep these as two documents, not collapse them
+        // unique index must keep these as two documents, not collapse them
         // into one the way the old 3-field key would have.
         recorder.Record(Record("match-v5.match", 200, 50, at, callerProcess: "Discovery"));
         recorder.Record(Record("match-v5.match", 200, 60, at, callerProcess: "MatchIngestion"));
@@ -164,7 +164,7 @@ public sealed class RiotApiMetricsSinkIntegrationTests(MongoFixture mongo) : Mon
         var recorder = host.Services.GetRequiredService<IRiotApiCallRecorder>();
 
         // match-v5 runs on several regional hosts at once, and Riot keeps one app budget
-        // per host (#1458): the same minute/endpoint/status/caller must stay split by route,
+        // per host: the same minute/endpoint/status/caller must stay split by route,
         // each document carrying its own host's rate-limit count.
         recorder.Record(Record("match-v5.match", 200, 50, at, appCount: "10:120", callerProcess: "MatchIngestion", route: "europe"));
         recorder.Record(Record("match-v5.match", 200, 60, at, appCount: "80:120", callerProcess: "MatchIngestion", route: "asia"));

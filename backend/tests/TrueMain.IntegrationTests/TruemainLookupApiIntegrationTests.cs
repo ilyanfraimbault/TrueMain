@@ -9,7 +9,7 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>GET /truemains/lookup</c> (#1910): the desktop app's true-main mark. It
+/// <c>GET /truemains/lookup</c>: the desktop app's true-main mark. It
 /// must admit exactly the leaderboard's population, matched by Riot ID on the
 /// game's platform.
 /// </summary>

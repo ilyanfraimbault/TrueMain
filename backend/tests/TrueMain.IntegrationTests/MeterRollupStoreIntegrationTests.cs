@@ -6,7 +6,7 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The meter rollups (#1636) against a real Mongo: the <c>$inc</c>-upsert, the unique
+/// The meter rollups against a real Mongo: the <c>$inc</c>-upsert, the unique
 /// per-minute key and the window's <c>$group</c> are server-side behaviour a mock could not
 /// cover.
 /// </summary>

@@ -161,7 +161,7 @@ public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
         profile.Mains[1].ChampionId.Should().Be(103);
         profile.Mains[0].IsOtp.Should().BeFalse();
         profile.Mains[0].PrimaryPosition.Should().Be("MIDDLE");
-        // #1498: the window the count is a share of has to survive the
+        // The window the count is a share of has to survive the
         // DB -> MainDto -> ProfileReadModel hop, or the profile card falls back
         // to the bare count that contradicted the champion page.
         profile.Mains[0].Games.Should().Be(80);
@@ -181,8 +181,8 @@ public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task GetProfile_CarriesTheRetiredSampleFlagAndItsMeasurementDate()
     {
-        // #1216 end-to-end: MainAnalysisProcess owns when the flag is written, but nothing
-        // checked that it survives the DB -> MainDto -> ProfileReadModel hop. MainDto is a
+        // MainAnalysisProcess owns when the flag is written; this checks that it survives
+        // the DB -> MainDto -> ProfileReadModel hop. MainDto is a
         // positional record whose IsOtp and IsSampleRetired sit next to each other as bools,
         // so transposing them would compile and read plausibly while telling every profile
         // the opposite of the truth. Pinned here with the two flags set differently, and

@@ -45,7 +45,6 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
         // GameName / TagLine are owned by AccountRefreshProcess via account-v1
         // — Discovery's upsert leaves them at the entity default so the next
         // refresh cycle backfills the identity from the authoritative source.
-        // See issue #182.
         account.GameName.Should().BeEmpty();
         account.TagLine.Should().BeNull();
         account.SummonerId.Should().Be("summoner-discovered-1");
@@ -140,7 +139,7 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
         var insertedAtUtc = new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc);
         var updatedAtUtc = insertedAtUtc.AddHours(1);
 
-        // #500: the upsert is a single INSERT … ON CONFLICT statement, so it lands
+        // The upsert is a single INSERT … ON CONFLICT statement, so it lands
         // without a SaveChanges call and its conflict target must match a real
         // constraint (the "discovery_cursors" primary key on "PlatformId").
         await using (var session = await sessionFactory.CreateAsync(CancellationToken.None))
@@ -266,13 +265,12 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
         // Two accounts, each with a same-day snapshot the ladder rank will change —
         // the update-in-place branch of RankSnapshotWriter, not the insert branch. The
         // capture time is clamped into today (TestInstants): "an hour ago" is yesterday
-        // for the first hour after midnight UTC, which took the insert branch instead and
-        // failed this test with a duplicate row.
+        // for the first hour after midnight UTC, which would take the insert branch
+        // instead and fail this test with a duplicate row.
         // With SaveBatchSize = 1 these land in two different save slices, so the
         // second slice's preload runs after the first slice's SaveChanges +
-        // ClearTracking. #1229 moved that preload inside the slice specifically so
-        // this update is not silently lost against a tracker drained for slice one;
-        // nothing before this test exercised more than a single slice.
+        // ClearTracking. The preload sits inside the slice so this update is not
+        // silently lost against a tracker drained for slice one.
         var accountIds = new Dictionary<string, Guid>();
         await using (var seedDb = Postgres.CreateDbContext())
         {
@@ -357,7 +355,7 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
                 NewAccountsTarget = 1
             }));
 
-        // Issue #443 follow-up: an EUW1 ladder stuck behind a Riot 429 backoff
+        // An EUW1 ladder stuck behind a Riot 429 backoff
         // must not abort KR/NA1 discovery.
         var payload = await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 

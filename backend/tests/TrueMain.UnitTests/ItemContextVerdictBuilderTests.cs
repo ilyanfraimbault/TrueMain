@@ -9,7 +9,7 @@ using Ingestor.Processes.Components.ItemContextAggregation;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The verdict rule of #1450 as #1496 rewrote it, one clause at a time: a verdict is about a
+/// The item-context verdict rule, one clause at a time: a verdict is about a
 /// step of the build, a step nothing competes with is not a decision, and on a real branch
 /// the three floors an axis has to clear together, how a thin bucket widens backwards, and
 /// which end of an axis a finding points at.
@@ -46,7 +46,7 @@ public sealed class ItemContextVerdictBuilderTests
     [Fact]
     public void AStepNoSiblingCompetesWithIsCore_HoweverStronglyAnAxisWouldMoveIt()
     {
-        // The Irelia case (#1496): 70% of the games that reach the parent continue into this
+        // The Irelia case: 70% of the games that reach the parent continue into this
         // item and nothing else on the branch clears the alternative floor. There is no
         // decision to explain, so no situation is looked for — even though the magic-damage
         // gap below would qualify on its own.
@@ -321,7 +321,7 @@ public sealed class ItemContextVerdictBuilderTests
     {
         // The feature answers a champion-select question, so a stronger in-game finding must
         // not take the first line from one the reader can act on before the game starts
-        // (#1496).
+        //.
         var options = Options();
         options.MaxAxesPerVerdict = 1;
 
@@ -385,7 +385,7 @@ public sealed class ItemContextVerdictBuilderTests
     [Fact]
     public void AnOverlayOnlyAxisIsNeverJudgedIntoASiteVerdict()
     {
-        // What the enemies built (#1750) feeds the next item only: the same gap that makes a
+        // What the enemies built feeds the next item only: the same gap that makes a
         // site axis a finding leaves the verdict without one.
         var verdict = Single(
             options: Options(),

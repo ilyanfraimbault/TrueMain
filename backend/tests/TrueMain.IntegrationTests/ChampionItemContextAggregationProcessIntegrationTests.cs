@@ -18,7 +18,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the situational item-context fold (#1450) against real Postgres: the two
+/// Exercises the situational item-context fold against real Postgres: the two
 /// additive upserts, the per-match flag, the whitelist applied at fold time, and the
 /// verdict rebuild that turns the counters into what the page reads.
 ///
@@ -59,7 +59,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
 
         // Two branches, because every seeded build is two steps: the root branch every game
         // starts from, then the branch after the core item. The item the build ends on opens
-        // no branch of its own — nobody decided anything after it (#1496).
+        // no branch of its own — nobody decided anything after it.
         var totals = await db.ChampionItemContextTotals.AsNoTracking()
             .Where(row => row.Slot == ItemContextSlot.Build)
             .ToListAsync();
@@ -178,7 +178,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
     {
         // The order is irrelevant to the end state — the counters are additive — but it
         // decides which patch becomes readable first, and a re-grain of this aggregate puts
-        // the whole corpus back in the queue (#1514). Draining oldest-first rebuilt the
+        // the whole corpus back in the queue. Draining oldest-first rebuilt the
         // patches nobody reads before the one the site serves.
         await SeedAsync(magicGames: 6, physicalGames: 6, seedProfiles: false);
 
@@ -239,7 +239,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
     [Fact]
     public async Task RunAsync_PlacesEachBranchOnWhatTheEnemiesHadBuiltWhenItOpened()
     {
-        // #1750. In half the games every enemy has completed an armour item by the time the
+        // In half the games every enemy has completed an armour item by the time the
         // main completes its core item (10:00), and the main goes on to the lethality item; in
         // the other half they hold a component only, and it goes on to its own armour item.
         await SeedAsync(magicGames: 0, physicalGames: 0);
@@ -397,7 +397,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
                 matchId, 1, Champion, 100, Position, win: i % 2 == 0,
                 riotAccountId: account.Id, puuid: account.Puuid,
                 items: [CoreItem, situationalItemId],
-                // The core item's components, the second of its recipe bought first (#2183).
+                // The core item's components, the second of its recipe bought first.
                 components: [Kindlegem, Ruby]));
 
             for (var slot = 1; slot < 5; slot++)
@@ -462,7 +462,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
             Item6 = 3363,
             TrinketItemId = 3363,
             // The purchases are what make the build an ordered chain, and the chain is what
-            // the branch grain is read off (#1496). Without them `FinalBuildResolver` falls
+            // the branch grain is read off. Without them `FinalBuildResolver` falls
             // back to sorting by item id, and the fixture's "first item" would be whichever
             // of the three has the smallest number.
             ItemEvents = [.. (components ?? []).Select((itemId, order) => new ItemEvent

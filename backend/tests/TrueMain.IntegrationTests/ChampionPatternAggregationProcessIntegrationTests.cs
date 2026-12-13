@@ -85,11 +85,10 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
     {
         await SeedChampionPatternDataAsync();
 
-        // Default pipeline: mains only (#1346's widening is gated on
-        // MainAnalysis:AggregateNonMainPopulation, off until the chunking has
-        // been measured at ~4.3x the rows). A demoted account stops producing
-        // source rows entirely, so replace-by-scope prunes its aggregates —
-        // the pre-#1346 behaviour, unchanged.
+        // Default pipeline: mains only (the non-main population is gated on
+        // MainAnalysis:AggregateNonMainPopulation, off by default). A demoted
+        // account stops producing source rows entirely, so replace-by-scope
+        // prunes its aggregates.
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
@@ -144,17 +143,14 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
         await using var verifyDb = Postgres.CreateDbContext();
         var scopes = await verifyDb.ChampionAggregateScopes.ToListAsync();
 
-        // Before #1346 this purged the aggregate outright, because the pipeline
-        // filtered on IsMain at the source and a demoted account simply stopped
-        // producing rows. It now carries both populations, so the rows survive —
-        // demoted, not deleted.
+        // With the non-main population on, the pipeline carries both populations,
+        // so a demoted account's rows survive — demoted, not deleted.
         scopes.Should().NotBeEmpty();
         scopes.Should().OnlyContain(scope => !scope.IsMain);
         (await verifyDb.ChampionAggregatePatterns.ToListAsync()).Should().NotBeEmpty();
 
-        // The guarantee the purge was protecting is unchanged, and is now the
-        // read's job: a demoted account's games no longer count towards the
-        // champion's truemain build.
+        // The read's job, not a purge's: a demoted account's games do not count
+        // towards the champion's truemain build.
         (await verifyDb.ChampionAggregateScopes.Where(scope => scope.IsMain).ToListAsync())
             .Should().BeEmpty();
         await PatchStatsShouldMirrorScopesAsync();
@@ -236,7 +232,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
         await SeedChampionPatternDataAsync();
 
         // A one-patch window, so 16.5 is unambiguously retired once 16.6 is out: with the
-        // production count of two and only two patches in the fixture, both would legitimately
+        // default count of two and only two patches in the fixture, both would legitimately
         // still be inside it and there would be nothing frozen to protect.
         var process = CreateProcess(retainedPatchCount: 1);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -253,8 +249,8 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
 
         // One old 16.5 game lands long after the patch retired — a harvested account's
         // history, or a backfill. Retention will sweep it on its next pass, but until
-        // then the row is there, and it used to be enough to make 16.5 "live" again:
-        // the whole frozen patch was deleted and rebuilt over this single straggler.
+        // then the row is there, and it must not make 16.5 "live" again: the whole
+        // frozen patch would be deleted and rebuilt over this single straggler.
         await SeedStragglerOnFrozenPatchAsync();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
@@ -303,7 +299,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
 
         // Same account / champion / patch / position, two stamps: one scope per bracket,
         // read off match_participants.elo_bracket rather than re-derived from the
-        // snapshots, so a scope and the live panels bucket a game the same way (#1367).
+        // snapshots, so a scope and the live panels bucket a game the same way.
         scopes.Should().HaveCount(2);
         scopes.Select(scope => scope.EloBracket)
             .Should().BeEquivalentTo([EloBracket.Silver, EloBracket.Master]);
@@ -473,7 +469,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
     }
 
     /// <summary>
-    /// The light per-patch record (#1956) is the scopes summed over the account and the
+    /// The light per-patch record is the scopes summed over the account and the
     /// platform — after any run, whatever the run replaced.
     /// </summary>
     private async Task PatchStatsShouldMirrorScopesAsync()
@@ -548,26 +544,25 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
     }
 
     /// <summary>
-    /// Guards the root-cause half of #911: the reader must store a rune page's two
+    /// The reader must store a rune page's two
     /// secondary perks in a canonical order, whatever order the player clicked them in.
     /// </summary>
     /// <remarks>
     /// This is the regression test the merge process cannot provide — those tests seed
     /// <c>champion_dim_rune_pages</c> rows directly and so assume the reader already
     /// emits canonical output. Reverting the reader to <c>OrderBy(SelectionIndex)</c>
-    /// would leave every one of them green while silently reproducing the bug: two rows
-    /// for one page, its games and wins split across them, which went unnoticed in
-    /// production until 48% of the dimension was duplicated precisely because the two
-    /// rows render identically.
+    /// would leave every one of them green while silently splitting one page into two
+    /// rows, its games and wins divided between them — and the two rows render
+    /// identically, so nothing on the page shows it.
     /// </remarks>
     [Fact]
     public async Task RunAsync_StoresSecondaryPerksInCanonicalOrder_WhateverTheSelectionOrder()
     {
         await SeedChampionPatternDataAsync();
 
-        // The pair from the issue — Second Wind (8444) and Overgrowth (8451) — picked in
-        // opposite orders in the two seeded matches. Same page, twice, described two
-        // ways: exactly the input that used to produce two dimension rows.
+        // Second Wind (8444) and Overgrowth (8451), picked in opposite orders in the two
+        // seeded matches. Same page, twice, described two ways: exactly the input that
+        // would produce two dimension rows.
         await SeedSecondaryPerkSelectionsAsync("KR_AGG_1", firstPerkId: 8451, secondPerkId: 8444);
         await SeedSecondaryPerkSelectionsAsync("KR_AGG_2", firstPerkId: 8444, secondPerkId: 8451);
 
@@ -592,7 +587,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
         await using var db = Postgres.CreateDbContext();
 
         // The primary tree is seeded too, in its natural order: it is unaffected by
-        // #911 (there the selection index *is* the tree row) and including it keeps the
+        // the click order (there the selection index *is* the tree row) and including it keeps the
         // row a realistic full page rather than a secondary-only fragment.
         (string Style, int StyleId, int Index, int PerkId)[] selections =
         [

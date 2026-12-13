@@ -35,7 +35,7 @@ public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, Mon
 
         root.GetProperty("measuredAtUtc").ValueKind.Should().Be(JsonValueKind.String);
 
-        // Row counts are planner estimates (#2303): every family lists its tables, each with
+        // Row counts are planner estimates: every family lists its tables, each with
         // a non-negative estimate, and the family total is their sum. The exact value
         // depends on when the statistics last caught up, so it is not asserted.
         foreach (var family in families)
@@ -193,7 +193,7 @@ public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, Mon
             EloBracket = "GOLD",
             // Mains: the population these fixtures have always described; a
             // non-nullable bool is always written, so the column default never
-            // applies and an unset flag would seed a non-main (#1346).
+            // applies and an unset flag would seed a non-main.
             IsMain = true,
             Games = 10,
             Wins = 6,

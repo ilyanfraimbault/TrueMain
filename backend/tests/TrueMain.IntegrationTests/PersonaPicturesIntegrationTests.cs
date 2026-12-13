@@ -16,7 +16,7 @@ using TrueMain.Services.Personas.Editing;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Known players' pictures (#2446): the worker writes what the channels gave, the page and the search
+/// Known players' pictures: the worker writes what the channels gave, the page and the search
 /// read it, and a change to the person's channels, a merge or a removal takes effect on it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]

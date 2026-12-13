@@ -9,7 +9,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #2448: every ingesting account upserts the same hot counter rows, and an upsert holds each
+/// Every ingesting account upserts the same hot counter rows, and an upsert holds each
 /// row it touched until its transaction ends. Two batches locking overlapping rows in different
 /// orders deadlock (40P01), so the order cannot be left to whatever order a caller built its
 /// batch in. These writers overlap on every row and shuffle their batches on purpose.

@@ -10,7 +10,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The champion game count rollup end to end (#2132). It replaces a live count of
+/// The champion game count rollup end to end. It stands in for a live count of
 /// <c>match_participants</c>, so what it has to get right is staying that count: a slice
 /// recomputed from the raw rows on every run, a patch retention deleted no longer counted,
 /// and a participant the lane fix moved counted under its new position.

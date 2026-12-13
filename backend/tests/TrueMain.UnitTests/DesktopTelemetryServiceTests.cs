@@ -8,7 +8,7 @@ using TrueMain.Services.Desktop;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// What a batch from the desktop app (#1805) may put in the usage collection, and what it
+/// What a batch from the desktop app may put in the usage collection, and what it
 /// cannot: anything outside the catalog, an unbounded counter, a malformed version.
 /// </summary>
 public class DesktopTelemetryServiceTests

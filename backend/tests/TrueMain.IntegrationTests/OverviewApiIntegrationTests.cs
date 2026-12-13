@@ -43,14 +43,14 @@ public sealed class OverviewApiIntegrationTests(PostgresFixture fixture) : Postg
         var payload = await response.Content.ReadFromJsonAsync<OverviewTestContract>(ApiJson.Options);
         payload.Should().NotBeNull();
         payload!.TrackedAccounts.Should().Be(2);
-        // Planner estimates (#2301): the statistics of a freshly seeded table trail its rows,
+        // Planner estimates: the statistics of a freshly seeded table trail its rows,
         // so only their presence is pinned here — the figure itself is the catalog's.
         payload.TotalMatches.Should().NotBeNull();
         payload.TotalParticipants.Should().NotBeNull();
         payload.EstimatesUnknownReason.Should().BeNull();
         payload.TotalMains.Should().Be(2);
         payload.TotalOtps.Should().Be(1);
-        // Read from champion_game_counts (#2301), never from match_participants: three
+        // Read from champion_game_counts, never from match_participants: three
         // champions have a slice there (one of them twice), the zero-game slice does not count.
         payload.DistinctChampionsWithGames.Should().Be(3);
         // Only IsMain rows count, on champions 22 and 64.

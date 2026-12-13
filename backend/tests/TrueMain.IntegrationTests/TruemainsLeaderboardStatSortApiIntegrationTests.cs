@@ -8,7 +8,7 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The Games / KDA / WR orders of <c>GET /truemains</c> (#1737): each ranks the
+/// The Games / KDA / WR orders of <c>GET /truemains</c>: each ranks the
 /// whole eligible board on the figure the row prints, pages it through the API,
 /// sinks a row without that figure to the bottom and breaks ties on the ranked
 /// standing.
@@ -111,7 +111,7 @@ public sealed class TruemainsLeaderboardStatSortApiIntegrationTests(PostgresFixt
             Scope(master, championId: 2, games: 15, kills: 12, deaths: 6, assists: 12, now, patch: "16.5"),
             Scope(master, championId: 2, games: 10, kills: 8, deaths: 4, assists: 8, now, patch: "16.4"),
             Scope(diamond, championId: 3, games: 40, kills: 40, deaths: 5, assists: 40, now),
-            // A non-main scope must not count, exactly as on the row (#1346).
+            // A non-main scope must not count, exactly as on the row.
             Scope(fresh, championId: 4, games: 99, kills: 99, deaths: 1, assists: 99, now, isMain: false));
         await db.SaveChangesAsync();
     }

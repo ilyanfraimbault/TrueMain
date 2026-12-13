@@ -18,7 +18,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The matchup-scoped champion page (#923). The unit tests pin the fold; these pin the
+/// The matchup-scoped champion page. The unit tests pin the fold; these pin the
 /// selection, which is the half that cannot be checked without Postgres: a self-join
 /// deciding which games count as "faced this opponent".
 ///
@@ -144,7 +144,7 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
     [Fact]
     public async Task GetAsync_ReadsAMatchupRetentionKeptTruncated()
     {
-        // #2368: a patch that left the full-match window only lives on as truncated seats.
+        // A patch that left the full-match window only lives on as truncated seats.
         // The matchup is still answered from them, on that patch, and an opponent of the same
         // team or in another lane still does not count.
         await using (var seed = Postgres.CreateDbContext())
@@ -327,8 +327,7 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
         => new() { TimestampMs = timestampMs, SkillSlot = slot };
 
     /// <summary>
-    /// Item metadata for <see cref="KnownVersion"/> only, so a game on another patch
-    /// exercises the loader's degrade-to-item-less path rather than reaching the network.
+    /// Item metadata served for every patch, so no test reaches the network.
     /// </summary>
     private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {

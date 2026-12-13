@@ -15,7 +15,7 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
 {
     /// <summary>
     /// The two phases the process runs back to back: fetch outside the transaction, then
-    /// write (#1229). Kept together here so these tests keep asserting the end-to-end
+    /// write. Kept together here so these tests keep asserting the end-to-end
     /// ingestion of an account rather than one half of it.
     /// </summary>
     private static async Task<SnapshotIngestionResult> IngestSnapshotsAsync(
@@ -314,11 +314,11 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
 
         // The flex match is fetched (so its id is in AllMatchIds) but never persisted,
         // and it must not leak into NewMatchIds — that set drives the timeline pass, so
-        // an entry there would trigger an orphan timeline fetch/write (#680).
+        // an entry there would trigger an orphan timeline fetch/write.
         result.Inserted.Should().Be(0);
         result.NewMatchIds.Should().BeEmpty();
         result.AllMatchIds.Should().ContainSingle().Which.Should().Be("KR_100");
-        // A call that stored nothing, counted as such (#1358) rather than folded into
+        // A call that stored nothing, counted as such rather than folded into
         // Skipped, which means "already stored" and is normally large enough to hide it.
         result.SkippedWrongQueue.Should().Be(1);
         result.Skipped.Should().Be(0);
@@ -351,7 +351,7 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
             CancellationToken.None);
 
         // An Abort_* shell is in the tracked queue, so it is not a wrong-queue skip: it is
-        // counted on its own (#1364), and neither it nor a timeline for it is written.
+        // counted on its own, and neither it nor a timeline for it is written.
         result.Inserted.Should().Be(0);
         result.NewMatchIds.Should().BeEmpty();
         result.SkippedShell.Should().Be(1);
@@ -428,7 +428,7 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task IngestSnapshotsAsync_ShouldStampAnIngestedAccountWithoutAMain()
     {
-        // #2039: puuid-2 was ingested once and holds no main (demoted, or never one). The
+        // Puuid-2 was ingested once and holds no main (demoted, or never one). The
         // stamp is what brings it back to main analysis, so the harvest must write it.
         await SeedAccountAsync("puuid-1");
         await SeedAccountAsync("puuid-2", lastMatchIngestAtUtc: FakeGameStartUtc.AddDays(-90));
@@ -472,7 +472,7 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task IngestSnapshotsAsync_ShouldGiveEveryKnownParticipantTheIconAndLevelTheMatchCarries()
     {
-        // Harvest-created accounts: puuid + platform, no summoner-v4 read ever (#2002).
+        // Harvest-created accounts: puuid + platform, no summoner-v4 read ever.
         await SeedAccountAsync("puuid-1");
         await SeedAccountAsync("puuid-2");
 

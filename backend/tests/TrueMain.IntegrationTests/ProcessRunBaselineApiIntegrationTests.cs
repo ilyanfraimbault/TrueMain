@@ -9,7 +9,7 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The <c>baseline</c> each run of <c>GET /ops/process-runs</c> carries (#2298): the
+/// The <c>baseline</c> each run of <c>GET /ops/process-runs</c> carries: the
 /// median of the recent successful runs of the same process and mode, read from Mongo.
 /// </summary>
 [Collection(IntegrationCollection.Name)]

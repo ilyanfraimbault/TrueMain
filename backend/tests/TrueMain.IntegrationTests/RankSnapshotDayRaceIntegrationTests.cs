@@ -8,7 +8,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #2587: Discovery, LadderSync and AccountRefresh all write rank snapshots, each deciding
+/// Discovery, LadderSync and AccountRefresh all write rank snapshots, each deciding
 /// insert / update against a latest snapshot it preloaded earlier. When another writer stored
 /// today's row in between, the insert hit <c>IX_rank_snapshots_account_day</c> and failed the
 /// whole save slice. The day already holds a row, so the newest reading has to land in it.

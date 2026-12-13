@@ -10,7 +10,7 @@ namespace TrueMain.IntegrationTests;
 /// <summary>
 /// Pins <see cref="ChampionCohort"/> directly, one clause of its predicate at a time.
 /// Four folds read this set and the champion aggregates the matchups panel is read
-/// beside depend on it agreeing with them; when it last drifted (#1087) it put 3.2×
+/// beside depend on it agreeing with them; when it last drifted it put 3.2×
 /// more games behind the panel than behind the header immediately above it, and the
 /// fold suites that exercise it end-to-end only caught that because someone compared
 /// the two numbers by eye.
@@ -88,8 +88,8 @@ public sealed class ChampionCohortIntegrationTests(PostgresFixture fixture) : Po
             var account = AddAccount(db, TrackedPuuid);
 
             // The off-main game: the account is known, and even has a row for this
-            // champion, but IsMain is false. Gating on "an account we know" instead is
-            // exactly the regression of #1087.
+            // champion, but IsMain is false. Gating on "an account we know" instead would
+            // count it.
             Seed(db, "EUW1_OFFMAIN", TrackedPuuid, Zed, account.Id, participantId: 1);
             db.MainChampionStats.Add(MainRow(TrackedPuuid, Zed, isMain: false));
 
@@ -139,7 +139,7 @@ public sealed class ChampionCohortIntegrationTests(PostgresFixture fixture) : Po
         {
             var account = AddAccount(db, "retired-puuid");
             Seed(db, "EUW1_RETIRED", "retired-puuid", Yone, account.Id, participantId: 6);
-            // IsActive=false says the player stopped playing this champion (#900). Testing
+            // IsActive=false says the player stopped playing this champion. Testing
             // it here would silently drop already-folded history the moment somebody moved
             // on — a retroactive answer to a question this gate does not ask.
             db.MainChampionStats.Add(MainRow("retired-puuid", Yone, isMain: true, isActive: false));
@@ -208,9 +208,9 @@ public sealed class ChampionCohortIntegrationTests(PostgresFixture fixture) : Po
         await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
-            // Under the 5-minute floor: the pre-vote remake every fold used to decide
-            // for itself whether to count; the duration floor is the signal for every
-            // match Riot's flag does not cover (#1365, #1364).
+            // Under the 5-minute floor: a pre-vote remake. No fold decides
+            // for itself whether to count it; the duration floor is the signal for every
+            // match Riot's flag does not cover.
             Seed(db, "EUW1_REMAKE", TrackedPuuid, Yone, account.Id, participantId: 1,
                 gameDurationSeconds: ChampionCohort.MinimumGameDurationSeconds - 1);
             Seed(db, "EUW1_GAME", TrackedPuuid, Yone, account.Id, participantId: 1,
@@ -237,7 +237,7 @@ public sealed class ChampionCohortIntegrationTests(PostgresFixture fixture) : Po
         await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
-            // Over the floor, but Riot's own remake vote says it was not a game (#1364).
+            // Over the floor, but Riot's own remake vote says it was not a game.
             Seed(db, "EUW1_FLAGGED", TrackedPuuid, Yone, account.Id, participantId: 1,
                 gameDurationSeconds: ChampionCohort.MinimumGameDurationSeconds + 60);
             Seed(db, "EUW1_GAME", TrackedPuuid, Yone, account.Id, participantId: 1);
@@ -282,7 +282,7 @@ public sealed class ChampionCohortIntegrationTests(PostgresFixture fixture) : Po
     /// <summary>
     /// The folds load the cohort per batch and the live reads compose it as a query; both
     /// are the one predicate, and this pins that they answer alike on a corpus holding
-    /// every case the clauses above separate (#1365).
+    /// every case the clauses above separate.
     /// </summary>
     [Fact]
     public async Task TheLiveReadQueryAndTheFoldLoadAdmitTheSameParticipants()

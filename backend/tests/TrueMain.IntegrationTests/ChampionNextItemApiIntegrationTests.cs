@@ -17,7 +17,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The read surface of the next-item model (#1749): the terms the fold derived, combined at
+/// The read surface of the next-item model: the terms the fold derived, combined at
 /// read time with the situation the posted game sits in.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
@@ -156,7 +156,7 @@ public sealed class ChampionNextItemApiIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task NextItem_PlacesTheGameOnWhatTheEnemiesHold_OnlyWhenTheyAreSent()
     {
-        // #1750: the live game reports every enemy's inventory, and the read places it on the
+        // The live game reports every enemy's inventory, and the read places it on the
         // in-game axes through the fold's own catalogue — completed items only.
         await SeedAsync();
 
@@ -206,7 +206,7 @@ public sealed class ChampionNextItemApiIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task NextItem_ReadsCommunityDragonOncePerPatch_AcrossRequests()
     {
-        // #2212: the build paths read the item metadata outside the champion read cache, on
+        // The build paths read the item metadata outside the champion read cache, on
         // every next-item call — the desktop app asks one on each item change of the game.
         await SeedAsync();
         using var communityDragon = new CountingCommunityDragonHandler();

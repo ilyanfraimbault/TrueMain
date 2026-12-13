@@ -19,7 +19,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// A Riot ID that resolves on the regional cluster but has no summoner on the submitted
-/// platform is an expected outcome of a wrong platform, not an unexpected failure (#2133):
+/// platform is an expected outcome of a wrong platform, not an unexpected failure:
 /// a readable error on the request, no stack trace in the ops log, its own counter.
 /// </summary>
 public sealed class ManualSeedProcessWrongPlatformTests

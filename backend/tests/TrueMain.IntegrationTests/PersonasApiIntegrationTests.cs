@@ -24,7 +24,7 @@ using TrueMain.Services.Personas.Merging;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Known players (#2016): the ops intake that links a person to the Riot accounts public sources
+/// Known players: the ops intake that links a person to the Riot accounts public sources
 /// list for them, the public <c>GET /players/{slug}</c>, and the persona tag the leaderboard row
 /// and the profile carry.
 /// </summary>
@@ -61,7 +61,7 @@ public sealed class PersonasApiIntegrationTests(PostgresFixture fixture, MongoFi
                     links = new[]
                     {
                         new { kind = "twitch", url = "https://www.twitch.tv/irelking/" },
-                        // The same channel in its legacy form, listed first: the handle still leads (#2177).
+                        // The same channel in its legacy form, listed first: the handle still leads.
                         new { kind = "youtube", url = "https://www.youtube.com/c/Irelking" },
                         new { kind = "youtube", url = "https://www.youtube.com/@Irelking" },
                         new { kind = "carrier-pigeon", url = "https://example.com" },
@@ -72,9 +72,9 @@ public sealed class PersonasApiIntegrationTests(PostgresFixture fixture, MongoFi
                         new { gameName = "irelking", tagLine = "euw", platformId = "EUW1" },
                         new { gameName = "IrelSmurf", tagLine = "EUW", platformId = "EUW1" },
                         new { gameName = "IrelKr", tagLine = "KR1", platformId = "MARS1" },
-                        // A platform the pipeline does not ingest: stored, never seeded (#2134).
+                        // A platform the pipeline does not ingest: stored, never seeded.
                         new { gameName = "IrelBr", tagLine = "BR1", platformId = "BR1" },
-                        // A source-side JavaScript `undefined` serialised as a name (#2134).
+                        // A source-side JavaScript `undefined` serialised as a name.
                         new { gameName = "undefined", tagLine = "0303", platformId = "EUW1" },
                     },
                 },
@@ -192,7 +192,7 @@ public sealed class PersonasApiIntegrationTests(PostgresFixture fixture, MongoFi
         await Upsert(client, "steady", "Steady", ("Steady", "EUW"));
         var created = await UpdatedAt("steady");
 
-        // The weekly scraper run resends the persona unchanged: the sitemap's lastmod must not move (#1538).
+        // The weekly scraper run resends the persona unchanged: the sitemap's lastmod must not move.
         await Upsert(client, "steady", "Steady", ("steady", "euw"));
         (await UpdatedAt("steady")).Should().Be(created);
 

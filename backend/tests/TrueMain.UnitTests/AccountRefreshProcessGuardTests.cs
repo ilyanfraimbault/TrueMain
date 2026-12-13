@@ -13,7 +13,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The two guards AccountRefresh was missing (#1223): the PUUID collision check that
+/// The two guards AccountRefresh was missing: the PUUID collision check that
 /// only looked at the database and never at the batch it was part of, and the
 /// invalid-platform path that skipped a row without moving it off the head of the
 /// selection.
@@ -28,8 +28,8 @@ public sealed class AccountRefreshProcessGuardTests
         // Both accounts 404 on by-puuid and both resolve, by Riot ID, to the same PUUID.
         // The database knows neither of them under that PUUID, so ExistsByPuuidAsync
         // answers false for both — nothing is persisted before the batch's single
-        // SaveChangesAsync. Before #1223 both rows took the PUUID and the save violated
-        // the unique index, failing the refresh of all 200 accounts in the batch.
+        // SaveChangesAsync. If both rows took the PUUID, the save would violate the
+        // unique index and fail the refresh of every account in the batch.
         const string sharedPuuid = "recovered-shared-puuid";
 
         var first = NewAccount("stale-puuid-1", tagLine: "KR1");
@@ -91,7 +91,7 @@ public sealed class AccountRefreshProcessGuardTests
     {
         // Every bucket of GetAccountsForRefreshAsync drains oldest-UpdatedAtUtc-first.
         // Skipping the row without touching that column parked it at the head of every
-        // batch forever, burning a slot on each cycle (#1223).
+        // batch forever, burning a slot on each cycle.
         var stale = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var account = NewAccount("corrupt-platform-puuid", tagLine: "KR1", platformId: "XX9");
         account.UpdatedAtUtc = stale;

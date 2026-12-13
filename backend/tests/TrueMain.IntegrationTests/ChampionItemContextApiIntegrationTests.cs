@@ -16,8 +16,8 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The read surface of the situational build context (#1451): one range read of the
-/// verdicts the fold wrote (#1450), projected — no statistics on this side.
+/// The read surface of the situational build context: one range read of the
+/// verdicts the fold wrote, projected — no statistics on this side.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class ChampionItemContextApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
@@ -25,7 +25,7 @@ public sealed class ChampionItemContextApiIntegrationTests(PostgresFixture fixtu
     private const int Champion = 266;
     private const string Position = "TOP";
     // A pair whose string order disagrees with the version order ("16.9" > "16.10"
-    // lexically), so the default-patch test catches a string sort (#2348).
+    // lexically), so the default-patch test catches a string sort.
     private const string Patch = "16.10";
     private const string OlderPatch = "16.9";
     private const int Visage = 3065;

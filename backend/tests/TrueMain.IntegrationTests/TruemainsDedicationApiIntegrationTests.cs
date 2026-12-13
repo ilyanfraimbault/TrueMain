@@ -10,7 +10,7 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for the truemain score (#530, reworked in #1701). The scoring
+/// End-to-end cover for the truemain score. The scoring
 /// maths itself is unit-tested (<c>DedicationScoreTests</c>); what needs a real
 /// Postgres is the query behind it — the <c>DISTINCT ON</c> that picks the
 /// signature champion and reads its play rate and mastery off the same

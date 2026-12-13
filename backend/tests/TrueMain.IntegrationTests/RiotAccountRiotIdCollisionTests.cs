@@ -14,9 +14,9 @@ public sealed class RiotAccountRiotIdCollisionTests(PostgresFixture fixture) : P
         // Riot IDs are recyclable: when a player renames, their old Riot ID is
         // free for someone else to take. Between two refresh cycles a stale row
         // and a freshly renamed one therefore legitimately carry the same
-        // GameName/TagLine on the same platform. This used to hit a unique index
-        // and fail the entire AccountRefresh batch (23505), leaving every account
-        // in the batch unrefreshed cycle after cycle.
+        // GameName/TagLine on the same platform. A unique index there would fail
+        // the entire AccountRefresh batch (23505), leaving every account in the
+        // batch unrefreshed cycle after cycle.
         var now = DateTime.UtcNow;
 
         await using (var seed = Postgres.CreateDbContext())

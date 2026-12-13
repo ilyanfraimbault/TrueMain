@@ -54,7 +54,7 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests(Postgr
     {
         await SeedGamesAsync(games: 12, version: "16.4.521.123", wins: 7);
         // A second champion the same account also mains: one pass must land both,
-        // which is the property the per-champion work-list used to break.
+        // which is the property a per-champion work-list would break.
         await SeedGamesAsync(games: 8, version: "16.4.521.123", wins: 3, matchPrefix: "ahri", champion: 103, opponent: 134);
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -83,10 +83,10 @@ public sealed class ChampionMatchupLeadAggregationProcessIntegrationTests(Postgr
     public async Task RunAsync_SkipsGamesWhereThePlayerIsNotAMainOfTheChampion()
     {
         await SeedGamesAsync(games: 12, version: "16.4.521.123", wins: 7);
-        // Same tracked account, a champion it is not a main of. This used to fold —
-        // the gate was "an account we know" — which is what put 3.2× more games
-        // behind the matchups panel than behind the champion header above it. The
-        // cohort is now the one the champion aggregates use: mains only.
+        // Same tracked account, a champion it is not a main of. Gating on "an account
+        // we know" would fold it and put more games behind the matchups panel than
+        // behind the champion header above it. The cohort is the one the champion
+        // aggregates use: mains only.
         await SeedGamesAsync(
             games: 8, version: "16.4.521.123", wins: 3,
             matchPrefix: "offmain", champion: 103, opponent: 134, main: false);

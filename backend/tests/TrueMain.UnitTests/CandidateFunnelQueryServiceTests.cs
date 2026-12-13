@@ -19,7 +19,7 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// The funnel's two hard parts: attributing six processes' counters to the right
 /// series, and the forward-only validated counter — which must read as absent, never
-/// as zero, for periods that predate it (#924, #1024).
+/// as zero, for periods that predate it.
 /// </summary>
 public sealed class CandidateFunnelQueryServiceTests
 {

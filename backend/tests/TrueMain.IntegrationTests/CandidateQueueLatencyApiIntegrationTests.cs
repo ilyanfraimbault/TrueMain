@@ -8,7 +8,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The queue-latency snapshot (#1024). Percentiles are computed in Postgres, so these
+/// The queue-latency snapshot. Percentiles are computed in Postgres, so these
 /// facts run against the real database rather than a fake: the point is that
 /// <c>percentile_cont</c> and the per-leg <c>FILTER</c> clauses actually keep each leg
 /// to the rows that carry both of its ends.

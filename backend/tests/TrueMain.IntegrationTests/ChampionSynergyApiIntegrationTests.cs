@@ -14,7 +14,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for the synergies endpoints (#922). The duo cases seed the
+/// End-to-end cover for the synergies endpoints. The duo cases seed the
 /// aggregate directly so the scoring model can be checked against numbers chosen
 /// to make the point: the partner with the <em>lower</em> raw pair win rate must
 /// still rank first when it is the one beating its expectation. The trio case goes
@@ -107,8 +107,8 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
     {
         // Garen at BOTTOM: the pairing clears the games floor and the baseline floor,
         // and BOTTOM holds 25 of his 325 ally games — 7.7%, under the 10% floor. This
-        // is the "Sylas BOTTOM" line that topped Viego JUNGLE's synergies on
-        // production: a real count of games behind a role the champion does not play,
+        // is an off-role line like "Sylas BOTTOM" topping a JUNGLE champion's synergies:
+        // a real count of games behind a role the champion does not play,
         // which no reader can act on however good the win rate is.
         await SeedOffRolePartnerAsync();
 
@@ -439,7 +439,7 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
             db.RiotAccounts.Add(account);
 
             // The queried side of a pairing is a main of the champion, not merely a
-            // tracked account (ChampionCohort, #1365).
+            // tracked account (ChampionCohort).
             db.MainChampionStats.Add(
                 MainChampionStatSeed.Row(account.PlatformId, TrackedPuuid, Champion, Position));
 

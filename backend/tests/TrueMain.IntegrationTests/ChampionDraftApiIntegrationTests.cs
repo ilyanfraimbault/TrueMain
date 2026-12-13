@@ -10,9 +10,9 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for the draft assistant (#1935): <c>POST /champions/draft</c> and
+/// End-to-end cover for the draft assistant: <c>POST /champions/draft</c> and
 /// <c>POST /champions/draft/bans</c> against Postgres, through the query services, their
-/// SQL and the patch fallback (#1923). The scoring arithmetic has unit tests of its own;
+/// SQL and the patch fallback. The scoring arithmetic has unit tests of its own;
 /// these pin what only the database can break — which rows are read, on which patch,
 /// and which champions are filtered out before anything is scored.
 /// </summary>
@@ -26,8 +26,7 @@ namespace TrueMain.IntegrationTests;
 /// <para>
 /// Three patches are stored. <see cref="Current"/> and <see cref="Previous"/> are the
 /// draft's window; <see cref="Stale"/> carries numbers that would visibly move every
-/// assertion if a read leaked past the window, the "every stored patch" read #1906
-/// removed.
+/// assertion if a read leaked past the window into every stored patch.
 /// </para>
 /// </remarks>
 [Collection(IntegrationCollection.Name)]

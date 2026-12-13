@@ -142,7 +142,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         trend.Should().NotBeNull();
         trend!.Position.Should().Be("MIDDLE", "the corrupt row does not disturb the dominant-lane pick");
 
-        // Sorting is deliberately unchanged (#394): the unparseable row still
+        // Sorting is deliberately unchanged: the unparseable row still
         // resolves to (0, 0) and therefore opens the series as the oldest patch.
         trend.Points.Select(point => point.Patch).Should().Equal(
             [CorruptPatch, "16.3", "16.4", "16.5"],
@@ -171,7 +171,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         var everyone = await client.GetFromJsonAsync<ChampionTrendReadModel>(
             $"/champions/{ChampionId}/trend?position=middle&truemainsOnly=false", ApiJson.Options);
 
-        // Mains only by default: the non-main games never reach the series (#2353).
+        // Mains only by default: the non-main games never reach the series.
         mains!.Points.Single(point => point.Patch == "16.5").Games.Should().Be(60);
         var latest = everyone!.Points.Single(point => point.Patch == "16.5");
         latest.Games.Should().Be(60 + 40, "every tracked player's rows count under truemainsOnly=false");
@@ -247,7 +247,7 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
                 games: games, wins: games / 2, aggregatedAtUtc: now);
         }
 
-        // Games by a tracked player who is not a main of the champion (#1346): another
+        // Games by a tracked player who is not a main of the champion: another
         // account, as the scope's unique key does not carry the population, and the same
         // seeder, which shares the dimension rows between both populations.
         if (includeNonMainRows)

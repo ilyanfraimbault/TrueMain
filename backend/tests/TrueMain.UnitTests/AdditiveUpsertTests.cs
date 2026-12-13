@@ -7,8 +7,8 @@ using Ingestor.Processes.Components.ProfileAggregation;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The statement the incremental folds' additive upserts are generated into (#1239).
-/// Pinned verbatim against the hand-written shape each fold used to carry, so a change to
+/// The statement the incremental folds' additive upserts are generated into.
+/// Pinned verbatim, so a change to
 /// the generator shows up as a diff of the SQL every aggregate table receives.
 /// </summary>
 public sealed class AdditiveUpsertTests
@@ -110,7 +110,7 @@ public sealed class AdditiveUpsertTests
     [Fact]
     public void PaceBenchmark_TakesItsRowsInConflictKeyOrder()
     {
-        // The hand-written statement's ORDER BY t.position, t.patch, t.tier, t.minute, t.metric, t.bucket (#2448).
+        // The hand-written statement's ORDER BY t.position, t.patch, t.tier, t.minute, t.metric, t.bucket.
         PaceBenchmarkStatRepository.Sql.Should().Be(
             """
             INSERT INTO pace_benchmark_stats
@@ -128,7 +128,7 @@ public sealed class AdditiveUpsertTests
     [Fact]
     public void FormBenchmark_TakesItsRowsInConflictKeyOrder()
     {
-        // The hand-written statement's ORDER BY t.position, t.patch, t.tier, t.metric, t.bucket (#2448).
+        // The hand-written statement's ORDER BY t.position, t.patch, t.tier, t.metric, t.bucket.
         FormBenchmarkStatRepository.Sql.Should().Be(
             """
             INSERT INTO form_benchmark_stats

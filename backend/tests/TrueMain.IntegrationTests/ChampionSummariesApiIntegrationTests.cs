@@ -36,7 +36,7 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
         await SeedSummariesAcrossManyChampionsAsync();
         await using (var db = Postgres.CreateDbContext())
         {
-            // The purge keeps the scopes (#1958): only the marker says the builds are gone.
+            // The purge keeps the scopes: only the marker says the builds are gone.
             db.ChampionBuildPurgedPatches.Add(new ChampionBuildPurgedPatch { Patch = "16.5", PurgedAtUtc = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
@@ -260,15 +260,15 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
     [Fact]
     public async Task ListChampionsAsync_TierIsUnaffectedByAnotherLanesPopulationSize()
     {
-        // #971 review finding: tiering percentile-ranks pick/ban/win *within*
-        // each lane, but if the S/A/B/C/D bucket cutoff were still computed
+        // Tiering percentile-ranks pick/ban/win *within* each lane, but if the
+        // S/A/B/C/D bucket cutoff were computed
         // across every lane mixed together, a thin lane (few rows clearing
         // the sample floor) could trivially top its own tiny peer group on
         // every metric and compete for S-tier against a much larger, genuinely
-        // contested lane it has nothing to do with. Prove the fix by seeding
-        // the exact same 20-row MIDDLE field twice — once beside a single thin
-        // UTILITY row, once beside a full 20-row UTILITY field — and asserting
-        // MIDDLE's own tiers don't move at all between the two runs.
+        // contested lane it has nothing to do with. The test seeds the exact
+        // same 20-row MIDDLE field twice — once beside a single thin UTILITY
+        // row, once beside a full 20-row UTILITY field — and asserts MIDDLE's
+        // own tiers don't move at all between the two runs.
         var middleTiersWithThinUtility = await GetMiddleTiersAsync(utilityRowCount: 1);
         var middleTiersWithFullUtility = await GetMiddleTiersAsync(utilityRowCount: 20);
 
@@ -344,10 +344,10 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
     [Fact]
     public async Task ListChampionsAsync_ServesThePreviousPatchWhenTheNewestCannotFillADirectory()
     {
-        // The directory is the surface #1109 was reported on: on patch day it went to
-        // "No champion stats for this patch yet" because the reads had switched onto a
-        // patch holding seven one-game lines. It must now stay on the patch that can
-        // still answer the question, and say so in every row's patchVersion.
+        // On patch day the newest patch can hold only a handful of one-game lines, and
+        // switching the directory onto it would show "No champion stats for this patch
+        // yet". It must stay on the patch that can still answer the question, and say so
+        // in every row's patchVersion.
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 

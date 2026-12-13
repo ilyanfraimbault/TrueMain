@@ -6,12 +6,11 @@ namespace TrueMain.IntegrationTests;
 
 /// <summary>
 /// Dedicated coverage for <see cref="MainCandidateRepository.SetStatusForAccountsAsync"/>
-/// (#858): the batch transition groups by platform and de-duplicates by puuid before
+///: the batch transition groups by platform and de-duplicates by puuid before
 /// mutating, so an account with several candidate rows (one per champion) must still
 /// only be reported once, and a batch spanning multiple platforms must update and
-/// report every platform's accounts. This was previously only exercised indirectly via
-/// <see cref="MainAnalysisProcessIntegrationTests"/>, where every test account has just
-/// one candidate champion.
+/// report every platform's accounts. <see cref="MainAnalysisProcessIntegrationTests"/>
+/// does not cover it: every test account there has just one candidate champion.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class MainCandidateRepositoryIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)

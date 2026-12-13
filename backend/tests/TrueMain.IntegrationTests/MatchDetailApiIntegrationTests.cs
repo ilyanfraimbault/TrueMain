@@ -164,7 +164,7 @@ public sealed class MatchDetailApiIntegrationTests(PostgresFixture fixture) : Po
         foe.Laning15.Should().NotBeNull();
         foe.Laning15!.CsDiff.Should().Be(-20);
 
-        // ── Performance score / placement / MVP / ACE (#639) ────────────────
+        // ── Performance score / placement / MVP / ACE ────────────────
         // The model itself is unit-tested (PerformanceScoreTests); here we only
         // assert the read path wires it up: every participant scored and placed,
         // one MVP on the winning side, one ACE on the losing side.

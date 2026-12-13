@@ -39,7 +39,7 @@ public sealed class TableStatsApiIntegrationTests(PostgresFixture fixture) : Pos
 
         // Mongo is unconfigured in this fixture, so the reader reports nothing and the
         // list is Postgres-only — an engine not measured, which is not the same as an
-        // engine measured as empty (#1023).
+        // engine measured as empty.
         rows!.Should().OnlyContain(row => row.Engine == "postgres");
 
         // The core mapped tables must be present in the public schema.

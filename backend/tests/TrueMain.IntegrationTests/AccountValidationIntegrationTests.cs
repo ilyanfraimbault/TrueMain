@@ -54,7 +54,7 @@ public sealed class AccountValidationIntegrationTests(PostgresFixture fixture) :
     [Fact]
     public async Task ValidateAsync_ShouldReportNothingValidated_WhenTheAccountHasNoProcessingCandidate()
     {
-        // The funnel counts validated *accounts* off this return value (#1024), so an
+        // The funnel counts validated *accounts* off this return value, so an
         // account whose candidates were already promoted — or reverted out from under
         // the claim — must not inflate the count on the way through.
         var accountKey = new Ingestor.Persistence.AccountKey("KR", "puuid-nothing-to-promote");
@@ -86,7 +86,7 @@ public sealed class AccountValidationIntegrationTests(PostgresFixture fixture) :
     [Fact]
     public async Task ReleaseUningestableAsync_ShouldStampTheIngestTimestamp_UnlikeARevert()
     {
-        // #1223: a claim released because the account cannot be ingested at all must not
+        // A claim released because the account cannot be ingested at all must not
         // behave like a revert. Claims are ordered never-ingested-first then
         // oldest-ingested-first, so leaving LastMatchIngestAtUtc null — which is exactly
         // what a revert does, on purpose, to retry a transient failure at once — hands

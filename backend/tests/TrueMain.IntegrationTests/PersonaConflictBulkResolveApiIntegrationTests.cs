@@ -10,7 +10,7 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The bulk resolution of the most certain conflicts (#2295): the preview at a score floor, then the
+/// The bulk resolution of the most certain conflicts: the preview at a score floor, then the
 /// merge of exactly the previewed ids, each re-checked and audited like a single resolution.
 /// </summary>
 [Collection(IntegrationCollection.Name)]

@@ -8,7 +8,7 @@ namespace TrueMain.IntegrationTests;
 
 /// <summary>
 /// Exercises <see cref="MongoStorageStatsReader"/> against a real Mongo container
-/// (#1023). It has to be an integration test: every value comes from server-side
+///. It has to be an integration test: every value comes from server-side
 /// <c>dbStats</c> / <c>$collStats</c> documents, and the reader reads them by BSON
 /// field name. A typo there — or a numeric type the reader fails to widen — would
 /// surface as a silent 0 through its defensive fallback, which is exactly the kind of

@@ -86,7 +86,7 @@ public sealed class AccountUpsertIntegrationTests(PostgresFixture fixture) : Pos
         // GameName / TagLine are owned by AccountRefreshProcess via account-v1.
         // The seeded values must survive a Discovery upsert — otherwise Discovery
         // and AccountRefresh enter a clobber loop that leaves the leaderboard
-        // without names. See issue #182.
+        // without names.
         account.GameName.Should().Be("seeded-player");
         account.TagLine.Should().Be("EUW");
         account.SummonerId.Should().Be("summoner-2");

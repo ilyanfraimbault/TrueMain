@@ -15,10 +15,10 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the lane half of the matchup fold (#919, merged into it by #1445) against
+/// Covers the lane half of the matchup fold against
 /// real Postgres: the three outcomes a gold *threshold* produces — won, lost, and the
 /// band in between that must end up in neither — the signed gap those outcomes came
-/// from (#976), summed over every judged lane rather than the decided ones, and the
+/// from, summed over every judged lane rather than the decided ones, and the
 /// invariant the merge exists for: a match's game counters and its lane counters always
 /// land on the same row, whatever happens to its elo bracket between runs.
 /// </summary>
@@ -88,7 +88,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
 
         // The gap is measured on every *judged* lane, evens included — it is what the
         // counters cannot express. Averaging it over decided lanes only would drop the
-        // very games that make a matchup even (#976).
+        // very games that make a matchup even.
         stat.LaneGoldDiffGames.Should().Be(5, "an even lane still has a measured gap");
         stat.LaneGoldDiffSum.Should().Be(5L * lead);
     }
@@ -96,7 +96,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
     [Fact]
     public async Task RunAsync_SumsTheExperienceGapOnItsOwnCounter()
     {
-        // Ahead in gold, behind in experience (#1111): a lane won on kills and lost on
+        // Ahead in gold, behind in experience: a lane won on kills and lost on
         // waves. This is the case both counters exist for — deriving XP from gold, or
         // banding it with the gold verdict, would report a very good lane where the
         // champion is a level down and the next all-in flips it.
@@ -142,7 +142,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
         // TimelineIngestionService leaves TimelineIngested false on a truncated payload
         // and re-fetches the match on a later run, so its 15-minute snapshots are simply
         // not there yet. Folding it now would flag it as done for a zero contribution and
-        // nothing would ever look at it again (#1223).
+        // nothing would ever look at it again.
         await SeedGamesAsync(
             games: 3, selfGold: 6000, opponentGold: 5000,
             withSnapshots: false, timelineIngested: false);
@@ -217,10 +217,9 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
     [Fact]
     public async Task RunAsync_KeepsAMatchsGameAndLaneCountersOnOneRowWhenItsBracketIsStampedLater()
     {
-        // The defect #1445 closes. elo_bracket is part of the row key and is stamped
-        // asynchronously (MatchParticipantEloBracketEnrichment), so while the two folds
-        // were separate a match could be counted as a game under one bracket and as a
-        // lane under another — leaving a row with more LaneGames than Games, which no
+        // elo_bracket is part of the row key and is stamped asynchronously
+        // (MatchParticipantEloBracketEnrichment), so two separate folds could count a
+        // match as a game under one bracket and as a lane under another — leaving a row with more LaneGames than Games, which no
         // count of anything can be. Here the bracket changes *between* two runs, the
         // hardest case for one fold and the ordinary one for two.
         await SeedGamesAsync(games: 2, selfGold: 6000, opponentGold: 5000, eloBracket: "");
@@ -341,7 +340,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
 
         // The fold's champion-side cohort is "main of this champion"
         // (Data.Aggregation.ChampionCohort), joined on (platform, puuid, champion) —
-        // so a tracked account alone no longer folds anything, and the participant
+        // so a tracked account alone folds nothing, and the participant
         // rows below must carry the account's real puuid the way RiotMatchMapper
         // writes them.
         db.MainChampionStats.Add(new MainChampionStat

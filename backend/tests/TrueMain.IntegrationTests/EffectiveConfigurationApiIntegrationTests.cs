@@ -10,7 +10,7 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Contract cover for <c>GET /ops/configuration</c> (#1034). The catalogue guard lives in
+/// Contract cover for <c>GET /ops/configuration</c>. The catalogue guard lives in
 /// <c>EffectiveConfigurationCatalogTests</c> — what needs a real host and a real Mongo is
 /// the other half: that the Api's snapshot is built live from the container it is answering
 /// from, that the Ingestor's is merged in from what it published at boot, and that neither

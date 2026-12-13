@@ -13,7 +13,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the paging-default consistency fixed by #222: an out-of-range page
+/// Covers the paging-default consistency: an out-of-range page
 /// must report the same clamped <c>Page</c> whether the account has zero
 /// matching matches (short-circuits before pagination) or a page past a
 /// positive total (falls through the normal query path).
@@ -79,7 +79,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests(PostgresFixture f
     [Fact]
     public async Task GetAsync_ListsTheGamesPastRetentionAfterTheLiveOnes_AcrossPages()
     {
-        // #2358: two live games, then two kept as truncated seats. Another player's seat in the
+        // Two live games, then two kept as truncated seats. Another player's seat in the
         // same match, and a filter on another champion, stay out.
         await SeedAccountAsync();
         await SeedMatchAsync("LIVE_NEW", new DateTime(2026, 10, 20, 12, 0, 0, DateTimeKind.Utc));

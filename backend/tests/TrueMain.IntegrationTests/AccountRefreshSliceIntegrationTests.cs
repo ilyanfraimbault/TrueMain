@@ -14,14 +14,14 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #1229 moved AccountRefresh's preload — the accounts and their latest rank snapshots —
-/// inside each save slice, because both are mutated in place and the per-slice
+/// AccountRefresh preloads the accounts and their latest rank snapshots inside each save
+/// slice, because both are mutated in place and the per-slice
 /// <c>ClearTracking()</c> would otherwise detach everything a later slice still has to
 /// write. A detached entity accepts property writes and persists none of them, so the
 /// failure mode is silent data loss rather than an error.
 /// <para>
 /// The sibling cover for <c>DiscoveryProcess</c> pins the same property on its own loop;
-/// this one exists because these are three independent loops (#1229 lists Discovery,
+/// this one exists because these are three independent loops (Discovery,
 /// AccountRefresh and the participant harvest), and one of them can be "optimised" back to
 /// a run-wide preload without the others noticing.
 /// </para>

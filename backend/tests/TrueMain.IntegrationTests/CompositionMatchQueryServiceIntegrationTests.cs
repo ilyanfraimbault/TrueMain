@@ -16,7 +16,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Service-level coverage of the composition match search (#563): hard filter
+/// Service-level coverage of the composition match search: hard filter
 /// on champion+position over the full pool (harvested rows included),
 /// similarity-ranked selection, and the graceful degradation to plain recency
 /// when the requested draft matches nothing.
@@ -41,7 +41,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests(PostgresFixture
         //   unrelated  — Talon mid: no matchup, hard-filtered out
         // The unrelated game is the most recent: with the role opponent
         // pinned, the matchup requirement must drop it entirely instead of
-        // merely out-scoring it. Since #1659 that happens in SQL, so it never
+        // merely out-scoring it. That happens in SQL, so it never
         // reaches the pool rather than being scored and discarded.
         await SeedGameAsync("COMP_FULLHIT", daysAgo: 3, win: true, enemyMid: RoleOpponent, enemyTop: EnemyTop, allyJungle: AllyJungle);
         await SeedGameAsync("COMP_LANEONLY", daysAgo: 2, win: false, enemyMid: RoleOpponent);
@@ -111,8 +111,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests(PostgresFixture
             },
             CancellationToken.None);
 
-        // Nothing has the matchup, so the SQL filter leaves an empty pool (#1659 — it
-        // used to scan the champion's game and discard it in memory): the caller falls
+        // Nothing has the matchup, so the SQL filter leaves an empty pool: the caller falls
         // back to the champion's baseline build and says so.
         result.CandidatePoolSize.Should().Be(0);
         result.MatchupRequested.Should().BeTrue();
@@ -185,7 +184,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests(PostgresFixture
         result.CandidatePoolSize.Should().Be(3, "the wrong-lane and wrong-queue games never enter the pool");
         // TopK is 2, and every one of the three games is still selected: with the matchup
         // filtered in SQL the pool is the matchup itself, so truncating it would drop
-        // games of the very thing that was asked about (#1659).
+        // games of the very thing that was asked about.
         result.Matches.Should().HaveCount(3);
         result.Matches.Select(m => m.MatchId).Should().Equal(
             "COMP_KEPT_0", "COMP_KEPT_1", "COMP_KEPT_2"); // equal scores → most recent first
@@ -221,7 +220,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests(PostgresFixture
     public async Task FindTopMatchesAsync_WithAPlayer_KeepsOnlyTheirGames()
     {
         // Two games of the matchup by the player, one by someone else — the most similar
-        // and the most recent, so only the player filter can keep it out (#1987).
+        // and the most recent, so only the player filter can keep it out.
         await SeedGameAsync("COMP_PLAYER_1", daysAgo: 3, win: true, enemyMid: RoleOpponent, candidatePuuid: "puuid-player");
         await SeedGameAsync("COMP_PLAYER_2", daysAgo: 2, win: false, enemyMid: RoleOpponent, candidatePuuid: "puuid-player");
         await SeedGameAsync("COMP_SOMEONE_ELSE", daysAgo: 1, win: true, enemyMid: RoleOpponent, enemyTop: EnemyTop);
@@ -270,7 +269,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests(PostgresFixture
     [Fact]
     public async Task FindTopMatchesAsync_ReadsTheTruncatedSeatsPastRetention_ScoredOnTheirMatch()
     {
-        // #2368: games past match retention still count, scored on the seats they kept. The
+        // Games past match retention still count, scored on the seats they kept. The
         // ally jungle pick is in TR_1 only; TR_2 has the matchup without it.
         await using (var seed = Postgres.CreateDbContext())
         {

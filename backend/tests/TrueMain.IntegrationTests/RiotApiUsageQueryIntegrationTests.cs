@@ -10,7 +10,7 @@ namespace TrueMain.IntegrationTests;
 /// mocked context could not cover them): totals, the weighted-latency mean, the
 /// per-endpoint and status-code breakdowns, the bucketed time-series, the latest
 /// rate-limit snapshot, the endpoint filter, the window lower bound and the
-/// empty-collection path (#93).
+/// empty-collection path.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class RiotApiUsageQueryIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)

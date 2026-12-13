@@ -85,7 +85,7 @@ public sealed class CandidatesApiIntegrationTests(PostgresFixture fixture, Mongo
         await using var factory = new ApiFactory(Postgres, Mongo);
         using var client = factory.CreateOpsClient();
 
-        // The page is cut from main_candidates before the account join (#2304):
+        // The page is cut from main_candidates before the account join:
         // page 2 of 1 is still the second-best score, with its own Riot ID.
         var second = await client.GetFromJsonAsync<CandidatesContract>("/ops/candidates?page=2&pageSize=1", ApiJson.Options);
 

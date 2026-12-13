@@ -145,7 +145,7 @@ public sealed class PerkSelectionCatalogIntegrationTests(PostgresFixture fixture
         columns.Should().NotContain("SelectionIndex");
         columns.Should().NotContain("PerkId");
         columns.Should().NotContain("StyleDescription");
-        // The natural key is the primary key; the surrogate Guid is gone (#124).
+        // The natural key is the primary key; the surrogate Guid is gone.
         columns.Should().NotContain("Id");
     }
 }

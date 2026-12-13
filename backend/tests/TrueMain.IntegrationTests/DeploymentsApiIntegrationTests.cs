@@ -7,7 +7,7 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Contract cover for the deploy markers' backend (#2297): the Api appends its own boot at
+/// Contract cover for the deploy markers' backend: the Api appends its own boot at
 /// startup, classified against the previous one, and <c>GET /ops/deployments</c> lists only the
 /// boots that changed the version.
 /// </summary>

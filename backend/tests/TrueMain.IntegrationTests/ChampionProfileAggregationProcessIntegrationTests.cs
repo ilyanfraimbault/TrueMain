@@ -14,12 +14,12 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the champion-profile fold (#1449) against real Postgres: the generated
+/// Exercises the champion-profile fold against real Postgres: the generated
 /// thirty-column upsert, the per-match flag that makes a re-run a no-op, and the rules
-/// that are specific to profiles — only participants carrying the #1448 context fields
+/// that are specific to profiles — only participants carrying the context fields
 /// count, remakes fold to nothing, lane leads need both sides' snapshots, archetypes
 /// come from the final inventory, and the ranged flag is a COALESCEd static attribute —
-/// plus the per-archetype damage sums folded in the same pass (#1905).
+/// plus the per-archetype damage sums folded in the same pass.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)

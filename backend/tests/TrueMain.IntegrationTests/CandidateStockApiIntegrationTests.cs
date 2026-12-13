@@ -7,7 +7,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The candidate-stock endpoint's contract (#1403): what it answers before anything has
+/// The candidate-stock endpoint's contract: what it answers before anything has
 /// ever been snapshotted — which is what prod returns until the step's first run — and
 /// that its granularity is a closed set rather than free text.
 /// </summary>

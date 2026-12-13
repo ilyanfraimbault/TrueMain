@@ -8,7 +8,7 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>GET /ops/audit-events</c> (#2288): the operator-action trail the writers record, newest first,
+/// <c>GET /ops/audit-events</c>: the operator-action trail the writers record, newest first,
 /// worded, and filtered the way the admin Audit page and the known-player History ask for it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]

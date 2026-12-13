@@ -55,7 +55,7 @@ public sealed class RiotAccountClaimIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task ClaimAccountsForMatchIngestAtomicallyAsync_ShouldGiveMostOfTheBatchToEstablishedMains()
     {
-        // #900: depth over breadth. Eight accounts compete for a batch of four — four are
+        // Depth over breadth. Eight accounts compete for a batch of four — four are
         // active established mains, four are brand-new queued candidates. With a 0.75 share
         // three of the four slots must go to the mains, whatever their ingest recency.
         var now = DateTime.UtcNow;
@@ -81,7 +81,7 @@ public sealed class RiotAccountClaimIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task ClaimAccountsForMatchIngestAtomicallyAsync_ShouldApplyEachPlatformItsOwnEstablishedShare()
     {
-        // #1533: a saturated platform spends on depth, a thin one on breadth. Both platforms
+        // A saturated platform spends on depth, a thin one on breadth. Both platforms
         // offer four established mains and four queued candidates for a quota of four; the
         // single scalar this replaced (their mean, 0.5) would have split both 2/2.
         var now = DateTime.UtcNow;
@@ -113,7 +113,7 @@ public sealed class RiotAccountClaimIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task ClaimAccountsForMatchIngestAtomicallyAsync_ShouldSkipInactiveMains()
     {
-        // An inactive main must stop consuming match-v5 calls entirely (#900); with no
+        // An inactive main must stop consuming match-v5 calls entirely; with no
         // queued candidate to fall back on, the claim comes back empty.
         var now = DateTime.UtcNow;
 

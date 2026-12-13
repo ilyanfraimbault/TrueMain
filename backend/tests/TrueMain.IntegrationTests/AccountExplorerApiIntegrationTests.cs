@@ -9,7 +9,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the admin account explorer (<c>GET /ops/accounts/{nameTag}</c>, #1032).
+/// Covers the admin account explorer (<c>GET /ops/accounts/{nameTag}</c>).
 /// The endpoint's whole point is that every distinct pipeline state renders a
 /// distinct, self-explanatory answer, so each fact seeds exactly one state:
 /// tracked (an active main), candidate-only (no main row at all), retired (every
@@ -478,7 +478,7 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
         // "seed" would parse as a one-segment nameTag if the literal route lost
         // to {nameTag} in routing precedence — assert it still lands on the
         // seed-request list endpoint. Both responses are objects since the list was
-        // paged (#1166), so the discriminator is the page envelope: the explorer
+        // paged, so the discriminator is the page envelope: the explorer
         // read-model has no `requests`/`total`.
         var response = await client.GetAsync("/ops/accounts/seed");
         response.StatusCode.Should().Be(HttpStatusCode.OK);

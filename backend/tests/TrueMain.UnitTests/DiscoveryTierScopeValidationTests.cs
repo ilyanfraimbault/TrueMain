@@ -7,13 +7,11 @@ using Microsoft.Extensions.Options;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Covers <see cref="DiscoveryOptions.TierScope"/> (#860): it used to default to
-/// <c>{Master, GM, Challenger}</c>, and <see cref="ConfigurationBinder"/> appends bound
-/// entries to a list that already has items — so an operator narrowing the scope in
-/// configuration silently got the hard-coded default unioned back in. The default is now
-/// empty, the same fix #496/#854 applied to <c>Platforms:Active</c>, so a narrowing
-/// override actually narrows and an empty (unconfigured) scope fails startup instead of
-/// quietly falling back to the old tiers.
+/// Covers <see cref="DiscoveryOptions.TierScope"/>. <see cref="ConfigurationBinder"/>
+/// appends bound entries to a list that already has items, so a non-empty default would be
+/// unioned back into an operator's narrower scope. The default is empty, as for
+/// <c>Platforms:Active</c>, so a narrowing override actually narrows and an empty
+/// (unconfigured) scope fails startup instead of quietly falling back to built-in tiers.
 /// </summary>
 public sealed class DiscoveryTierScopeValidationTests
 {
@@ -30,10 +28,10 @@ public sealed class DiscoveryTierScopeValidationTests
     [Fact]
     public void NarrowingOverride_YieldsExactlyTheConfiguredTiers()
     {
-        // The bug this pins: before #860, this override would have bound to
+        // With a non-empty default, this override would bind to
         // {"Challenger", "Master", "GM", "Challenger"} — the operator's single tier
-        // unioned with the old hard-coded default — because the default list already
-        // had items for ConfigurationBinder to append onto.
+        // unioned with the default — because ConfigurationBinder appends onto a list
+        // that already has items.
         using var provider = BuildProvider(BuildConfiguration(new Dictionary<string, string?>
         {
             ["Discovery:TierScope:0"] = "Challenger"
@@ -55,8 +53,8 @@ public sealed class DiscoveryTierScopeValidationTests
     [Fact]
     public void UnknownTier_FailsStartupValidation()
     {
-        // A typo (e.g. "Diamond", or "Grand Master" with a space) previously matched
-        // nothing in LadderDiscoveryService.FetchLadderEntriesAsync and was silently
+        // A typo (e.g. "Diamond", or "Grand Master" with a space) matches nothing in
+        // LadderDiscoveryService.FetchLadderEntriesAsync and would be silently
         // skipped — no warning, no error, just a smaller ladder scan than configured.
         var validate = () => ValidateOnStart(BuildConfiguration(new Dictionary<string, string?>
         {
@@ -98,11 +96,11 @@ public sealed class DiscoveryTierScopeValidationTests
     private static IConfiguration BuildConfiguration(Dictionary<string, string?> settings)
     {
         settings[ApiKeyOverride] = "test-key";
-        // Unrelated to what these tests exercise, but Platforms:Active (#496/#854) also
+        // Unrelated to what these tests exercise, but Platforms:Active also
         // fails startup validation when unconfigured. TryAdd so the EmptyTierScope test
         // (which deliberately supplies no TierScope) still fails for the reason it targets.
         settings.TryAdd("Platforms:Active:0", "KR");
-        // Same story for LadderSync:TierScope (#1312): deliberately empty in code so the
+        // Same story for LadderSync:TierScope: deliberately empty in code so the
         // binder cannot union a hard-coded default into a narrower configured scope, which
         // makes it another unrelated section that fails startup validation when unset.
         settings.TryAdd("LadderSync:TierScope:0", "Master");

@@ -174,7 +174,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await SeedMultiTierAggregatesAsync();
         await using (var db = Postgres.CreateDbContext())
         {
-            // A patch keeps its account-level scopes once its builds are purged (#1958). Both
+            // A patch keeps its account-level scopes once its builds are purged. Both
             // sides of 16.5 are purged here: the older one a reader can still ask for, and a
             // newer one that would otherwise win the default resolution.
             // Seeded as the purge leaves them: the scope and the marker, no pattern.
@@ -222,7 +222,7 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         using var client = factory.CreateHttpsClient();
 
         // 16.6 holds 30 games, under both MinDefaultPatchGames (500) and half of 16.5's
-        // 600: the page opens on 16.5, the patch that can fill it (#2249).
+        // 600: the page opens on 16.5, the patch that can fill it.
         var byDefault = await client.GetFromJsonAsync<ChampionResponse>("/champions/779?position=BOTTOM", ApiJson.Options);
         byDefault!.Patch.Should().Be("16.5");
         byDefault.TotalGames.Should().Be(600);
@@ -243,8 +243,8 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         using var client = factory.CreateHttpsClient();
 
         // Default: the main's 40 games alone. The non-main account's 10 are in the
-        // same slice and must not be counted — that default is what keeps every
-        // pre-#1346 caller returning the numbers it always did.
+        // same slice and must not be counted — that default keeps every caller that
+        // does not ask for the wider population on mains-only numbers.
         var truemains = await client.GetFromJsonAsync<ChampionResponse>("/champions/778", ApiJson.Options);
         truemains.Should().NotBeNull();
         truemains!.TotalGames.Should().Be(40);

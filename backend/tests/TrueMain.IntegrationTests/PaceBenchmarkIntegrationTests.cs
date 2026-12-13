@@ -21,9 +21,9 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The pace benchmark (#1912) end to end: folded from a timeline while it is ingested,
+/// The pace benchmark end to end: folded from a timeline while it is ingested,
 /// counted once per match, and read back as quartiles per tier and minute — and the form
-/// benchmark (#2076) folded beside it from the same games, read back per tier.
+/// benchmark folded beside it from the same games, read back per tier.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)

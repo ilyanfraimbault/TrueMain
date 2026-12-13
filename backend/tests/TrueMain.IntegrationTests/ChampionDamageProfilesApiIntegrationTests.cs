@@ -16,7 +16,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The damage-profile endpoint (#1905): the profile snapshot the item-context fold reads,
+/// The damage-profile endpoint: the profile snapshot the item-context fold reads,
 /// served whole, with the per-archetype split and a static class for unprofiled champions.
 /// </summary>
 [Collection(IntegrationCollection.Name)]

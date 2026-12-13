@@ -9,7 +9,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>GET /champions/directory</c> (#1734): the paged, sorted, filtered view over the same
+/// <c>GET /champions/directory</c>: the paged, sorted, filtered view over the same
 /// cached directory as <c>GET /champions</c>. The order rules themselves are pinned in
 /// <c>ChampionDirectoryQueryServiceTests</c>; this covers the wire contract — defaults,
 /// paging, filters, the 400s and the lenient sort.

@@ -46,7 +46,7 @@ public sealed class MatchIngestionProcessIntegrationTests(PostgresFixture fixtur
         participants[0].SkillEvents.Should().ContainSingle(e => e.SkillSlot == 1);
         participants[1].ItemEvents.Should().ContainSingle(e => e.ItemId == 1055 && e.EventType == "ITEM_PURCHASED");
         participants[1].SkillEvents.Should().ContainSingle(e => e.SkillSlot == 2);
-        // #1448 context fields: the values persist, and a participant the payload
+        // Context fields: the values persist, and a participant the payload
         // did not measure stays NULL rather than reading as zero.
         participants[0].PhysicalDamageDealtToChampions.Should().Be(18_200);
         participants[0].MagicDamageDealtToChampions.Should().Be(2_400);

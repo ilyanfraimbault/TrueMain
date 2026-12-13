@@ -14,7 +14,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the ban fold (#920) against real Postgres — the two <c>ON CONFLICT</c>
+/// Exercises the ban fold against real Postgres — the two <c>ON CONFLICT</c>
 /// upserts and the per-match flag that makes a re-run a no-op — plus the arithmetic
 /// that is specific to bans: a stored <c>ALL</c> band that is deliberately NOT the
 /// sum of the per-tier bands, and a denominator that counts matches which banned
@@ -152,7 +152,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests(PostgresFixtur
 
         // Batches of 2 under a cap of 5: 2 + 2 + 1 this run, the last 2 on the next. Every
         // batch upserts the same rows again, so the counters only add up if the conflict
-        // branch adds rather than replaces (#1239).
+        // branch adds rather than replaces.
         var process = CreateProcess(new BanAggregationOptions { MatchBatchSize = 2, MaxMatchesPerRun = 5 });
 
         var first = (BanAggregationSummary)(await process.RunCoreAsync(RunInput.Whole, CancellationToken.None))!;

@@ -9,7 +9,7 @@ using TrueMain.ReadModels.Personas;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The persona conflict queue (#2253): the intake records an account two personas claim, the admin
+/// The persona conflict queue: the intake records an account two personas claim, the admin
 /// settles it (move / keep / detach / merge), and the decision holds when the scrapers send the same
 /// batches again.
 /// </summary>

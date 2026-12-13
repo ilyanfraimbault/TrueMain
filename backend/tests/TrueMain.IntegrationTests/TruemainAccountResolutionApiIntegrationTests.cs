@@ -11,11 +11,10 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Riot ID resolution across every route that takes one (#1230). Nine truemain
-/// routes used to compare the name tag with <c>==</c> under Postgres' default
-/// case-sensitive collation while the mains comparison lowered both halves, so
-/// <c>Name#tag</c> answered in the comparison and 404'd on
-/// <c>/truemains/Name-tag/profile</c>. Every route now goes through
+/// Riot ID resolution across every route that takes one. A route comparing the
+/// name tag with <c>==</c> under Postgres' default case-sensitive collation, while the
+/// mains comparison lowers both halves, would answer <c>Name#tag</c> in the comparison
+/// and 404 on <c>/truemains/Name-tag/profile</c>. Every route goes through
 /// <c>TruemainAccountResolver</c>, and the settled semantics are
 /// case-insensitive — this fixture is what keeps a future copy of the lookup
 /// from quietly reintroducing the split.
@@ -168,7 +167,7 @@ public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture
     [Fact]
     public async Task TheLoweredRiotIdLookupHasItsFunctionalIndex()
     {
-        // The resolver's `lower(col) = @p` only seeks with this index (#1570). It is
+        // The resolver's `lower(col) = @p` only seeks with this index. It is
         // declared in a migration, not in the model, so nothing else would notice a
         // later migration dropping it and every name-tag route scanning riot_accounts again.
         await using var db = Postgres.CreateDbContext();

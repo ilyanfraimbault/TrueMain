@@ -253,11 +253,10 @@ public sealed class StarterItemAnalyzerTests
     [Fact]
     public void BuildStarterItems_IgnoresASupportCompletionThePlayerOnlySawDestroyed()
     {
-        // The production bug behind #923's report. A jungler's timeline carries six to
-        // eight ITEM_DESTROYED events naming a support completion they never owned —
-        // measured on preprod across Viego jungle games. Treating those as proof the
-        // quest was finished injected Bloodsong (400 g) into the basket, past the 500 g
-        // budget, and the page showed "Scorchclaw Pup + Bloodsong + Health Potion".
+        // A jungler's timeline can carry ITEM_DESTROYED events naming a support
+        // completion they never owned. Treating those as proof the quest was finished
+        // would inject Bloodsong (400 g) into the basket, past the 500 g budget, and the
+        // page would show "Scorchclaw Pup + Bloodsong + Health Potion".
         var starterItems = StarterItemAnalyzer.BuildStarterItems(
             [
                 new ItemEvent { TimestampMs = 1_000, ItemId = 1101, EventType = "ITEM_PURCHASED" },
@@ -308,10 +307,10 @@ public sealed class StarterItemAnalyzerTests
     [Fact]
     public void BuildStarterItems_IgnoresACompletionNamedOnlyAsAnUndosBeforeSide()
     {
-        // Flagged in review: EnumerateRelevantItemIds used to prove ownership of every
-        // candidate an ITEM_UNDO touched — ItemId, BeforeId and AfterId alike. BeforeId is
-        // what the player is giving back, not what they end up holding; trusting it would
-        // reopen the exact bug this PR fixes for ITEM_DESTROYED, just through undo instead.
+        // EnumerateRelevantItemIds must not prove ownership of every candidate an ITEM_UNDO
+        // touched — ItemId, BeforeId and AfterId alike. BeforeId is what the player is giving
+        // back, not what they end up holding; trusting it would let the ITEM_DESTROYED case
+        // back in through undo.
         // This isolates that: the completion appears solely as an undo's before-side (the
         // reverse transformation, intermediate -> completion undone back to intermediate),
         // never behind a real ITEM_PURCHASED of its own — so it must not surface.

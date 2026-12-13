@@ -5,13 +5,13 @@ using Ingestor.Persistence;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Per-platform allocation in the match-ingest claim (#1150).
+/// Per-platform allocation in the match-ingest claim.
 ///
 /// <para>
-/// The claim used to be one cross-platform ordering by <c>LastMatchIngestAtUtc</c>, nulls
-/// first. That is the right priority <em>within</em> a region — a never-ingested account
-/// before an already-ingested one — but across regions it made the batch a mirror of the
-/// account pool, and the pool was ~82% one region because the previous batch had just fed it.
+/// Ordering by <c>LastMatchIngestAtUtc</c>, nulls first, is the right priority
+/// <em>within</em> a region — a never-ingested account before an already-ingested one — but
+/// one cross-platform ordering makes the batch a mirror of the account pool, and the pool
+/// leans towards whichever region the previous batch just fed.
 /// These tests seed exactly that shape: one region with far more claimable accounts than the
 /// others, all never-ingested, so a claim without quotas takes essentially only that region.
 /// </para>
@@ -76,7 +76,7 @@ public sealed class RiotAccountClaimPlatformQuotaIntegrationTests(PostgresFixtur
         var now = DateTime.UtcNow;
 
         // Two KR accounts with a Queued candidate: one already ingested an hour ago, one never
-        // ingested. Breadth is for unseen players only (#1535) — the ingested one, without an
+        // ingested. Breadth is for unseen players only — the ingested one, without an
         // active main, is in neither class, even with a free slot left in the batch.
         await SeedQueuedAccountsAsync("KR", 1, now, puuidPrefix: "old", lastIngestAtUtc: now.AddHours(-1));
         await SeedQueuedAccountsAsync("KR", 1, now, puuidPrefix: "new");
@@ -118,7 +118,7 @@ public sealed class RiotAccountClaimPlatformQuotaIntegrationTests(PostgresFixtur
         var repo = new RiotAccountRepository(db);
 
         // establishedMainShare 0 keeps these tests on the queued-candidate arm only: the
-        // platform split is what is under test, not the class split (#900 covers that).
+        // platform split is what is under test, not the class split.
         return await repo.ClaimAccountsForMatchIngestAtomicallyAsync(
             quotas,
             batchSize,

@@ -6,7 +6,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #1368: <c>matches."Patch"</c> is a stored generated column whose SQL expression is
+/// <c>matches."Patch"</c> is a stored generated column whose SQL expression is
 /// meant to be the transcription of
 /// <c>PatchVersion.TryParse(gameVersion, out var v) ? v.ToMajorMinor() : null</c>.
 /// Nothing in the type system ties the two together, and the failure mode is silent —

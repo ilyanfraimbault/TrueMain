@@ -10,7 +10,7 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The <c>process_iterations</c> headers (#2124): written next to every iteration-stamped run
+/// The <c>process_iterations</c> headers: written next to every iteration-stamped run
 /// the ingestor records, built once from the runs written before them, and paged by
 /// <see cref="ProcessRunStore.QueryIterationsAsync"/> without grouping the runs.
 /// </summary>

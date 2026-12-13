@@ -86,7 +86,7 @@ public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task GetTierList_TierMatchesTheDirectoryForEveryRow()
     {
-        // #971 / #1240: the tier is computed once, by ChampionSummariesQueryService,
+        // The tier is computed once, by ChampionSummariesQueryService,
         // and GET /champions/tierlist only regroups the rows it already stamped.
         // A row's Tier must therefore be identical on both endpoints. The blended
         // score is not serialized on ChampionTierEntryReadModel, so it is checked
@@ -143,8 +143,8 @@ public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture)
     {
         // The position filter drops whole lanes, never rows inside a kept lane,
         // and the tier is lane-relative — so scoping to MIDDLE cannot move a
-        // MIDDLE row to another tier. This is the invariant that let #1240
-        // delete the tier list's own re-tiering pass.
+        // MIDDLE row to another tier. This invariant is why the tier list needs
+        // no re-tiering pass of its own.
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();

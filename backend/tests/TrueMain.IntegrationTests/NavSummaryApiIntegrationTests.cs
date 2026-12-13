@@ -7,7 +7,7 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The admin sidebar's summary (#2294): the open conflicts and pending homonym groups, counted and
+/// The admin sidebar's summary: the open conflicts and pending homonym groups, counted and
 /// cached a few seconds, and the health verdict as the warm cockpit payload holds it — unknown
 /// until a cockpit read has evaluated one, never evaluated here.
 /// </summary>

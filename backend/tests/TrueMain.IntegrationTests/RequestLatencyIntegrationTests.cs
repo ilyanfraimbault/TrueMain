@@ -11,7 +11,7 @@ using TrueMain.RequestLatency;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The ops request-latency rollups (#2307) against a real Mongo and the real Api pipeline: the
+/// The ops request-latency rollups against a real Mongo and the real Api pipeline: the
 /// keyed-histogram <c>$inc</c>-upsert, the binned <c>$group</c>, and the middleware timing an
 /// ops request end to end into <c>GET /ops/request-latency</c>.
 /// </summary>

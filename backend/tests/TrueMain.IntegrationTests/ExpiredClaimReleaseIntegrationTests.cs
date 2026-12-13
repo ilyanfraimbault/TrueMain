@@ -5,12 +5,12 @@ using AwesomeAssertions;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The lease reaper (#1344). <c>Processing</c> is a lease state, but nothing enforced the
-/// lease on the candidate rows: a run that died holding a claim left them there, and the
-/// claim query could not recover them either, because it only reaches accounts that hold an
+/// The lease reaper. <c>Processing</c> is a lease state, but nothing enforced the
+/// lease on the candidate rows: a run that dies holding a claim leaves them there, and the
+/// claim query cannot recover them either, because it only reaches accounts that hold an
 /// active main or a <see cref="MainCandidateStatus.Queued"/> candidate — which an account
-/// whose candidates are <em>all</em> stuck at Processing is not. The leak sealed itself, and
-/// production accumulated 386 permanently unreachable accounts over three months.
+/// whose candidates are <em>all</em> stuck at Processing is not. Without the reap the leak
+/// seals itself and the accounts stay unreachable for good.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class ExpiredClaimReleaseIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
@@ -111,7 +111,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task ReleaseExpiredClaims_NarrowedToPlatforms_ShouldLeaveTheOtherPlatformsClaimsAlone()
     {
-        // A permanent fetch worker (#1457) reaps while the other routing values' workers hold
+        // A permanent fetch worker reaps while the other routing values' workers hold
         // live claims of their own: narrowed to its platforms, it may never touch theirs,
         // however expired they look from here.
         var now = DateTime.UtcNow;
@@ -140,10 +140,10 @@ public sealed class ExpiredClaimReleaseIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task ReleaseExpiredClaimsAsync_ShouldMakeASelfSealedAccountClaimableAgain()
     {
-        // The regression that matters. Before the reap the account matches neither claim
+        // The case that matters. Before the reap the account matches neither claim
         // membership predicate — no active main, no Queued candidate — so it is invisible to
         // the only mechanism that would have settled its rows, however long its lease has
-        // been dead. This is the state 386 production accounts were stuck in.
+        // been dead.
         var now = DateTime.UtcNow;
 
         await SeedAccountAsync("KR", "puuid-sealed", MatchIngestStatus.Processing, now.AddHours(-2));
@@ -165,7 +165,7 @@ public sealed class ExpiredClaimReleaseIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task ReleasingWithNowAsTheCutoff_FreesAClaimTakenSecondsAgo()
     {
-        // The startup release (#1513) reaps with "now" rather than a lease ago, so a claim
+        // The startup release reaps with "now" rather than a lease ago, so a claim
         // whose lease has barely started comes back — which is the entire point at boot: the
         // process holding it is the one that just died. This is the shape the worker's
         // release relies on; the same cutoff at any other moment would free live work, which

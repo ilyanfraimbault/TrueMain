@@ -180,10 +180,9 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task GetProcessRunsAsync_WithoutSince_ShouldReturnOldRunsCappedByLimitNewestFirst()
     {
-        // Seed ONLY runs older than a week. The old behaviour (a default now-7d
-        // lower bound on the runs list) would return an empty list here — the bug.
-        // With the fix the runs list is unbounded by default, and so is the
-        // rollup's failure window.
+        // Seed ONLY runs older than a week. A default now-7d lower bound on the runs
+        // list would return an empty list here. The runs list is unbounded by default,
+        // and so is the rollup's failure window.
         var now = DateTime.UtcNow;
         await Runs().InsertManyAsync(
         [
@@ -357,14 +356,14 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
                 now.AddHours(-1),
                 error: "boom: ingest failed",
                 summary: "{\"processed\":42,\"stage\":\"fetch\"}"),
-            // MatchIngestion: a 30-day-old failure — present in the (now unbounded)
+            // MatchIngestion: a 30-day-old failure — present in the (unbounded)
             // runs list but OUTSIDE the 7-day failure window, so it must NOT be
             // counted in failureCountInWindow.
             BuildRun("MatchIngestion", ProcessRunStatus.Failed, now.AddDays(-30), error: "stale failure", summary: null),
             // MainAnalysis: single in-window success.
             BuildRun("MainAnalysis", ProcessRunStatus.Success, now.AddHours(-2), error: null, summary: null),
             // Discovery: a 10-day-old success — outside the 7-day failure window,
-            // but with no default lower bound it now appears in the runs list and
+            // but with no default lower bound it appears in the runs list and
             // still anchors the rollup's last-run/last-success for Discovery.
             BuildRun("Discovery", ProcessRunStatus.Success, now.AddDays(-10), error: null, summary: null),
             // Scoring: an in-window success.

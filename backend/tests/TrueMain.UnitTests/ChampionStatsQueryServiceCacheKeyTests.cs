@@ -15,7 +15,7 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// <see cref="ChampionStatsQueryService"/> caches its answer per
 /// (region, patch, position, queue) so a hot operator page — the Overview
-/// top-10 chart calls it unfiltered on every load (#1412) — does not re-scan
+/// top-10 chart calls it unfiltered on every load — does not re-scan
 /// match_participants ⋈ matches on every request. The one way that goes wrong
 /// is a key collision: if a filtered call ever resolved to the same cache
 /// entry as the unfiltered one (or another filter combination), operators

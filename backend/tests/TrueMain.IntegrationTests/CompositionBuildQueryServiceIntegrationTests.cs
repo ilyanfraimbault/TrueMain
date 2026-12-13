@@ -18,7 +18,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Service-level coverage of the composition build aggregation (#563): the
+/// Service-level coverage of the composition build aggregation: the
 /// top-K refs are folded into one coherent recommendation (runes, starter,
 /// boots, core path, spells, skill order), and sparse
 /// games — no timeline, no rune selections, no item metadata — abstain per
@@ -145,7 +145,7 @@ public sealed class CompositionBuildQueryServiceIntegrationTests(PostgresFixture
     [Fact]
     public async Task AggregateAsync_FoldsTheTruncatedGamesOfTheSelection()
     {
-        // #2368: a selected game past retention votes with the facts kept at truncation.
+        // A selected game past retention votes with the facts kept at truncation.
         await using (var seed = Postgres.CreateDbContext())
         {
             seed.TruncatedMatchSeats.Add(Seat("TR_1", 1, 100, Champion, Position, buildItems: [3031, 3153]));

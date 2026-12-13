@@ -42,10 +42,10 @@ public sealed class ProcessRunCadenceQueryIntegrationTests(MongoFixture mongo) :
         await Collection().InsertManyAsync(
         [
             Run("Discovery", lastRealRun, ProcessRunStatus.Success),
-            // The regression (#1149): the guard skipped every hourly iteration after the
-            // real run, and each skip used to be recorded as Success. Reading those back
-            // as "the last completed run" pushed the deadline forward on every iteration,
-            // so the interval never elapsed and discovery ran exactly once, ever.
+            // The guard skips every hourly iteration after the real run. Reading those
+            // skips back as "the last completed run" would push the deadline forward on
+            // every iteration, so the interval would never elapse and discovery would run
+            // exactly once, ever.
             Run("Discovery", now.AddHours(-3), ProcessRunStatus.Skipped),
             Run("Discovery", now.AddHours(-2), ProcessRunStatus.Skipped),
             Run("Discovery", now.AddHours(-1), ProcessRunStatus.Skipped)
@@ -120,7 +120,7 @@ public sealed class ProcessRunCadenceQueryIntegrationTests(MongoFixture mongo) :
         var deadRunStart = now.AddHours(-1);
 
         // A run whose host died an hour ago without anyone closing it: stored Running,
-        // effectively Abandoned (#2474), so it started its work and counts.
+        // effectively Abandoned, so it started its work and counts.
         var dead = Run("Discovery", deadRunStart, ProcessRunStatus.Running);
         dead.LastHeartbeatAtUtc = deadRunStart.AddMinutes(5);
         await Collection().InsertManyAsync(
@@ -166,8 +166,8 @@ public sealed class ProcessRunCadenceQueryIntegrationTests(MongoFixture mongo) :
         using var context = BuildContext();
         var store = new ProcessRunStore(context);
 
-        // Before #2474 the two dead hosts' rows counted for nothing: the streak read 1 and
-        // the per-process alert, which waits for a streak, never opened.
+        // If the two dead hosts' rows counted for nothing, the streak would read 1 and
+        // the per-process alert, which waits for a streak, would never open.
         (await store.CountFailuresSinceAsync("Discovery", lastSuccessFinish, now, CancellationToken.None))
             .Should().Be(3);
         (await store.CountFailuresSinceAsync("Discovery", null, now, CancellationToken.None))

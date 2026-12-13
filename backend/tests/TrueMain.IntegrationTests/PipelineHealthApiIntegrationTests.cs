@@ -35,7 +35,7 @@ public sealed class PipelineHealthApiIntegrationTests(PostgresFixture fixture, M
         payload!.Processes.Should().Contain(process => process.ProcessName == "MatchIngestion" && process.Status == "Success");
         payload.Processes.Should().Contain(process => process.ProcessName == "ChampionPatternAggregation" && process.Status == "Success");
         payload.RawData.QueueId.Should().Be(420);
-        // Planner estimates (#2132), not exact counts: the statistics behind them are flushed
+        // Planner estimates, not exact counts: the statistics behind them are flushed
         // asynchronously, so only their presence is deterministic here — not their value.
         payload.RawData.CountsUnknownReason.Should().BeNull();
         payload.RawData.RawMatchCount.Should().NotBeNull();
@@ -46,7 +46,7 @@ public sealed class PipelineHealthApiIntegrationTests(PostgresFixture fixture, M
         payload.Gaps.MatchIngestionToMainAnalysisMinutes.Should().NotBeNull();
         payload.Gaps.ChampionDataLagMinutes.Should().NotBeNull();
 
-        // Region balance (#1153): measured, not degraded, and every seeded match lands in the
+        // Region balance: measured, not degraded, and every seeded match lands in the
         // window by its ingestion day. No ingestor snapshot is published here, so the coverage
         // columns are unknown with a reason rather than computed against a guessed target.
         payload.RegionBalance.UnknownReason.Should().BeNull();

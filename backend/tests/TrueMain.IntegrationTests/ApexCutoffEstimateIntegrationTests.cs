@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The one-off estimate of past apex cutoffs from the tracked accounts' rank snapshots (#2181),
+/// The one-off estimate of past apex cutoffs from the tracked accounts' rank snapshots,
 /// against Postgres: it is one hand-written statement, so the day bucketing, the sample floor,
 /// the measured-day precedence and the run-once guard are only provable on a real database.
 /// </summary>

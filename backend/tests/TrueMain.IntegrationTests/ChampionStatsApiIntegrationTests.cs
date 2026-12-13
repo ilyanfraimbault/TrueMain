@@ -150,7 +150,7 @@ public sealed class ChampionStatsApiIntegrationTests(PostgresFixture fixture) : 
 
         await db.SaveChangesAsync();
 
-        // The games side reads the rollup the ingestor recomputes (#2132), so the seeded
+        // The games side reads the rollup the ingestor recomputes, so the seeded
         // raw rows only reach the endpoint once it has run.
         await new ChampionGameCountRefreshProcess(
                 new TestDbContextFactory(Postgres),

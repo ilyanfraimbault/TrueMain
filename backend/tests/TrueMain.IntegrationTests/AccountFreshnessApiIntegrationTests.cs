@@ -6,7 +6,7 @@ using Data.Entities;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the bulk account-freshness lookup (<c>POST /ops/accounts/freshness</c>, #1154).
+/// Covers the bulk account-freshness lookup (<c>POST /ops/accounts/freshness</c>).
 ///
 /// <para>
 /// The endpoint exists so a batch caller stops looping the per-Riot-ID explorer, so the facts

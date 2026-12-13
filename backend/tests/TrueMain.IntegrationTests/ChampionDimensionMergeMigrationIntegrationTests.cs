@@ -9,7 +9,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Locks the one-shot backfill in <c>EnforceChampionDimensionCanonicalIdentity</c> (#1418):
+/// Locks the one-shot backfill in <c>EnforceChampionDimensionCanonicalIdentity</c>:
 /// the merge that has to collapse every split dimension row before the UNIQUE indexes can
 /// be built. It runs the migration's own statements, not a re-typed copy of them.
 ///
@@ -136,7 +136,7 @@ public sealed class ChampionDimensionMergeMigrationIntegrationTests(PostgresFixt
 
     /// <summary>
     /// Runs the merge exactly as the migration does — same statements, same order, one
-    /// transaction — for the starter dimension, the one production had split.
+    /// transaction — for the starter dimension.
     /// </summary>
     private static async Task RunMergeAsync(TrueMainDbContext db)
     {

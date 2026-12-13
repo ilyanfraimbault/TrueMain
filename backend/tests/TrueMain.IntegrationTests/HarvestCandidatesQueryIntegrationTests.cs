@@ -31,7 +31,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests(PostgresFixture fixtu
         harvested.ObservedGames.Should().Be(6);
         harvested.ObservedWins.Should().Be(4);
         harvested.LastSeenUtc.Should().Be(now);
-        // No candidate row exists for it yet, so it is new discovery (#495).
+        // No candidate row exists for it yet, so it is new discovery.
         harvested.IsKnownCandidate.Should().BeFalse();
         batch.Eligibility.Should().ContainSingle();
         batch.Eligibility.Single().Should().BeEquivalentTo(
@@ -113,7 +113,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests(PostgresFixture fixtu
         batch.Rows.Select(r => r.ObservedGames).Should().Equal(8, 7);
         batch.Rows.Select(r => r.Puuid).Should().Equal("PA", "PB");
         // ...but the eligible total is counted before the cap, so the caller can report
-        // what it left behind instead of truncating silently (#495).
+        // what it left behind instead of truncating silently.
         batch.Eligibility.Single().EligibleNew.Should().Be(3);
     }
 
@@ -125,7 +125,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests(PostgresFixture fixtu
         await using (var db = Postgres.CreateDbContext())
         {
             // Eligible (puuid, champion) spread across the three harvested platforms with
-            // distinct observed-game counts. The per-platform chunking (#632) must still
+            // distinct observed-game counts. The per-platform chunking must still
             // return each platform's own top-N, since the caller's budget is applied over
             // the union: any row it can select is necessarily inside its platform's slice.
             SeedGamesOn(db, "KR", "PA", gameCount: 8, now);   // KR, 8 games
@@ -162,7 +162,7 @@ public sealed class HarvestCandidatesQueryIntegrationTests(PostgresFixture fixtu
 
         await using (var db = Postgres.CreateDbContext())
         {
-            // The starvation setup (#495): three heavily-observed pairs that are ALREADY
+            // The starvation setup: three heavily-observed pairs that are ALREADY
             // harvest candidates, and one pair that just crossed the gate with the fewest
             // games. Under a single top-N ordered by observed games and cut at the cap, the
             // known three would take every slot and the newcomer would never be harvested.
@@ -202,8 +202,8 @@ public sealed class HarvestCandidatesQueryIntegrationTests(PostgresFixture fixtu
             SeedGames(db, "SEEDED", gameCount: 15, now);
             SeedGames(db, "REFRESHABLE", gameCount: 10, now);
             // Ladder / manual-seed candidates must keep their own stats — the harvest can do
-            // nothing with them, so they must not consume the run's budget (#495).
-            // A Queued candidate is past scoring (#1361): refreshing its observed stats would
+            // nothing with them, so they must not consume the run's budget.
+            // A Queued candidate is past scoring: refreshing its observed stats would
             // rewrite a row whose score nothing reads again before the claim reaches it.
             AddCandidate(db, "QUEUED", MainCandidateSource.Harvest, MainCandidateStatus.Queued, now);
             AddCandidate(db, "LADDER", MainCandidateSource.Ladder, MainCandidateStatus.Scored, now);

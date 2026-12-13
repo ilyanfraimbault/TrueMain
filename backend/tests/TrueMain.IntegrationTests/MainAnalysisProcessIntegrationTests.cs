@@ -104,7 +104,7 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
 
         // The account became a main of 22 and not of 51 (asserted above). A mains-only
         // pattern run folds nothing of a non-main, so its 22 games have to be rebuilt
-        // (#1367); its 51 game did not change population and is left alone.
+        //; its 51 game did not change population and is left alone.
         await using var verifyDb = Postgres.CreateDbContext();
         var flags = await (
             from participant in verifyDb.MatchParticipants
@@ -162,7 +162,7 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task RunAsync_ShouldRecomputeEstablishedMain_EvenWhenCandidateNotValidated()
     {
-        // #825: an account whose candidate is stuck Queued (its own MatchIngestion
+        // An account whose candidate is stuck Queued (its own MatchIngestion
         // is backlogged) still keeps accruing passively-harvested recent games. It
         // must be re-analysed off the established-main eligibility path — otherwise
         // its displayed main freezes forever. Here the stale main (champ 100) has
@@ -191,7 +191,7 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task RunAsync_ShouldReclassifyADemotedIngestedAccount_SeenInAGameSinceItsLastCalc()
     {
-        // #2039: ingested once, demoted back to Scored after its games aged out, no main
+        // Ingested once, demoted back to Scored after its games aged out, no main
         // left — no claim class revisits it. Harvested games since its last calc are the
         // only way back, and they show it on champion 200 only.
         await SeedDemotedIngestedAccountAsync("puuid-demoted-1", seenSinceLastCalc: true);
@@ -226,7 +226,7 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task RunAsync_ShouldStampTheCalc_WhenTheFetchLaneWritesTheAccountMidRun()
     {
-        // #2046: a raw-SQL write of the fetch lane between this batch's reads and its save
+        // A raw-SQL write of the fetch lane between this batch's reads and its save
         // bumps the account row's xmin. A tracked LastMainCalcAtUtc stamp then matched 0 rows
         // and failed the whole run; the set-based stamp is not exposed to that race.
         await SeedEstablishedMainAsync(
@@ -257,7 +257,7 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task RunAsync_ShouldPreserveEstablishedMain_WhenRecentSampleTooSmall()
     {
-        // #825 guard: the same passive-harvest path can surface an account with a
+        // The same passive-harvest path can surface an account with a
         // recent sample too small to classify (< MinMatchesToEvaluate). Applying
         // the delta would wipe the established main and drop the player off the
         // leaderboard on a sample we deem insufficient, so the main must be left
@@ -290,9 +290,9 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task RunAsync_ShouldFlagSampleRetired_WhenTheAccountHasNoMatchesLeft()
     {
-        // #1216: raw matches age out of MatchDataRetention (two patches in prod), so an
-        // account nobody re-ingested recomputes to zero participants. That is not the thin
-        // sample #825 protects against — the evidence is gone, not merely weak — and left
+        // Raw matches age out of MatchDataRetention, so an account nobody re-ingested
+        // recomputes to zero participants. That is not the thin sample the guard above
+        // protects against — the evidence is gone, not merely weak — and left
         // unflagged the guard above holds forever, leaving the row asserting a game count
         // nothing can corroborate. The row must survive (deleting it would drop the player
         // off the leaderboard the moment their matches expire) but be marked.
@@ -344,12 +344,11 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task RunAsync_ShouldKeepSampleRetired_WhenGamesComeBackBelowTheEvaluationFloor()
     {
-        // The subtle half of #1216. A retired account that gets a couple of matches
-        // re-ingested — still under MinMatchesToEvaluate — takes the #825 early return,
+        // A retired account that gets a couple of matches re-ingested — still under
+        // MinMatchesToEvaluate — takes the thin-sample early return,
         // which deliberately leaves ChampionMatches / PlayRate / CalculatedAtUtc frozen.
         // Clearing the flag there would put the untouched, weeks-old count back on the
-        // profile as an undated current number: the original bug, on a narrower
-        // threshold. Only a real recompute (UpsertChampionStats) may un-retire a row.
+        // profile as an undated current number. Only a real recompute (UpsertChampionStats) may un-retire a row.
         await SeedEstablishedMainAsync(
             puuid: "puuid-kept-1",
             candidateStatus: MainCandidateStatus.Queued,
@@ -375,8 +374,8 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
     [Fact]
     public async Task RunAsync_ShouldRollBackStatWrites_WhenDemotionFails()
     {
-        // #264 narrowed the transaction so it wraps only the writes. The stat delta,
-        // the LastMainCalcAtUtc stamp and the candidate demotion must still commit —
+        // The transaction wraps only the writes. The stat delta, the
+        // LastMainCalcAtUtc stamp and the candidate demotion must still commit —
         // or roll back — as a single unit: a failing demotion may not leave the stat
         // writes committed on their own.
         await SeedEstablishedMainAsync(

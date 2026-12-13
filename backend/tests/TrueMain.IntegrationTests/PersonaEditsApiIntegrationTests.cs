@@ -11,7 +11,7 @@ using TrueMain.ReadModels.Personas;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The operator's management of known players (#2019): manual add and edit, unlink, link removal,
+/// The operator's management of known players: manual add and edit, unlink, link removal,
 /// removal and takedown — each holding when the scrapers send the same batches again, and audited.
 /// </summary>
 [Collection(IntegrationCollection.Name)]

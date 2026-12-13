@@ -16,7 +16,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #2448: AccountRefresh and Discovery hold accounts tracked across Riot round-trips while the
+/// AccountRefresh and Discovery hold accounts tracked across Riot round-trips while the
 /// fetch lane writes the same rows in raw SQL. Under a whole-row <c>xmin</c> token that write
 /// made the save match 0 rows: the slice rolled back and the rest of the run was dropped. The
 /// two writers touch different columns, so both writes have to land.

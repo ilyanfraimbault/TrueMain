@@ -9,7 +9,7 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for the profile activity grid (#927, reshaped in #1473). The
+/// End-to-end cover for the profile activity grid. The
 /// bucketing maths is unit-tested (<c>TruemainActivityBucketsTests</c>); what
 /// needs a real Postgres is the pair of reads behind it — the participant join
 /// that feeds every window, and the global group-by that measures the current

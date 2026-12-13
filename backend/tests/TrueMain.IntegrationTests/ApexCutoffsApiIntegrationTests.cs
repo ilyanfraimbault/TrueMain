@@ -9,7 +9,7 @@ using TrueMain.ReadModels.Ladder;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for <c>GET /ladder/{platformId}/apex-cutoffs</c> (#2174), the Grandmaster
+/// End-to-end cover for <c>GET /ladder/{platformId}/apex-cutoffs</c>, the Grandmaster
 /// and Challenger lines of the ranked card's LP curve: one entry per measured day, oldest
 /// first, scoped to the platform asked for and to the window.
 /// </summary>

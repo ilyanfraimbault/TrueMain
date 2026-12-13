@@ -84,7 +84,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests(PostgresFixture fi
 
         await BuildRecordedProcess(retainedPatchCount: 1).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        // #2368: RET_1 and RET_3 left the full-match window and are kept truncated, in the
+        // RET_1 and RET_3 left the full-match window and are kept truncated, in the
         // same transaction that deleted them; RET_5 (ARAM) is drained whole.
         await using var db = Postgres.CreateDbContext();
         var seats = await db.TruncatedMatchSeats.AsNoTracking().OrderBy(seat => seat.MatchId).ToListAsync();
@@ -166,7 +166,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests(PostgresFixture fi
         (await db.ChampionDamageProfileStats.AsNoTracking().Select(s => s.Patch).ToListAsync())
             .Should().BeEquivalentTo(["16.5"]);
 
-        // The light per-patch level (#1467, #1956) is what is left of a purged patch: the
+        // The light per-patch level is what is left of a purged patch: the
         // record and the ban pair are never deleted.
         (await db.ChampionPatchStats.AsNoTracking().Select(s => s.Patch).ToListAsync())
             .Should().BeEquivalentTo(["16.4", "16.5"]);
@@ -301,8 +301,8 @@ public sealed class MatchDataRetentionProcessIntegrationTests(PostgresFixture fi
     [InlineData(false)]
     public async Task SetTimelineIngested_FlagsTheTimelineAsPrunedWithIt(bool ingested)
     {
-        // Ingest writes the canonical marks only (#772): a timeline stored now is already what
-        // the dense prune reduces old ones to, so it is flagged with TimelineIngested (#2481).
+        // Ingest writes the canonical marks only: a timeline stored now is already what
+        // the dense prune reduces old ones to, so it is flagged with TimelineIngested.
         await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.Matches.Add(BuildMatch("INGEST_FLAG", "KR", DateTime.UtcNow.AddHours(-1), "16.4.1", timelineIngested: !ingested));

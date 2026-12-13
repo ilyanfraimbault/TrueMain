@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the startup CORS guard added for issue #209: outside Development an
+/// Covers the startup CORS guard: outside Development an
 /// empty <c>Cors:Origins</c> must fail the boot loudly (it would otherwise ship a
 /// no-op CORS policy that silently rejects the frontend in production), while a
 /// populated list boots and actually allows the configured origin.

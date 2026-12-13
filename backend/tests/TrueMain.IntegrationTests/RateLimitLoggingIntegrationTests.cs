@@ -7,7 +7,7 @@ using MongoDB.Driver;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// A real rejection travels the whole path to the ops logs (#1555): the limiter's
+/// A real rejection travels the whole path to the ops logs: the limiter's
 /// <c>OnRejected</c>, the rejection recorder, the Mongo sink.
 /// </summary>
 [Collection(IntegrationCollection.Name)]

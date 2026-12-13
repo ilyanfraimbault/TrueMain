@@ -25,7 +25,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         // when LP at apex is low) and the unranked account never appears.
         //
         // All ranked accounts also need an IsMain=true row to clear the
-        // strict truemain filter (issue #184).
+        // strict truemain filter.
         await using (var db = Postgres.CreateDbContext())
         {
             var masterHigh = Account("master-high", "MasterHigh", "EUW1");
@@ -78,8 +78,8 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
     [Fact]
     public async Task List_ExcludesMainsRetiredForInactivity()
     {
-        // #900: the leaderboard used to show mains who had stopped playing entirely
-        // — the "0 games" rows at the top of the board. Once MainActivityProcess flips
+        // Mains who have stopped playing entirely must not show as "0 games" rows
+        // at the top of the board. Once MainActivityProcess flips
         // their stat to inactive they must disappear, without the row being deleted.
         var now = DateTime.UtcNow;
 
@@ -119,14 +119,14 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
     [Fact]
     public async Task List_ServesGamesKdaFromAggregateScopesAndWinrateFromRankSnapshot()
     {
-        // Regression for #719: the Games / KDA cell used to COUNT over live
-        // match_participants, which retention hard-deletes beyond the last few
-        // patches — a high-LP main could read "0 games". It now sums the frozen
+        // The Games / KDA cell cannot COUNT over live match_participants, which
+        // retention hard-deletes beyond the last few patches — a high-LP main
+        // would read "0 games". It sums the frozen
         // champion_aggregate_scopes, so it must resolve even with zero
         // participant rows, and must sum across an account's scopes (patches /
         // brackets) without double-counting.
         //
-        // #824: the WR / W-L cell is sourced from the latest rank snapshot's
+        // The WR / W-L cell is sourced from the latest rank snapshot's
         // overall split totals, NOT the aggregate's win count. The snapshot here
         // carries 60/40 while the scopes only sum to 25 wins over 50 games, so a
         // WR of 0.6 proves the cell tracks the snapshot and not the scopes.
@@ -171,7 +171,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
     [Fact]
     public async Task List_ServesWinrateFromRankSnapshotWhenPlayerHasNoAggregateScopes()
     {
-        // #824: a main whose tracked-champion games have all aged out of
+        // A main whose tracked-champion games have all aged out of
         // champion_aggregate_scopes (or whose displayed main is a stale snapshot
         // they no longer play) has no aggregate to sum, so Games/KDA are empty —
         // but the account still has a live overall ranked W-L on its latest rank
@@ -228,7 +228,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
                 Snapshot(na, "PLATINUM", "III", 10, now),
                 Snapshot(kr, "CHALLENGER", "I", 1200, now),
                 Snapshot(jp, "MASTER", "I", 200, now));
-            // Strict truemain filter (issue #184) requires every visible row
+            // Strict truemain filter requires every visible row
             // to back an IsMain=true main_champion_stats entry. JP1 doesn't
             // need one — it's excluded by the region filter anyway.
             db.MainChampionStats.AddRange(
@@ -303,7 +303,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         middles.Rows.Select(r => r.Identity.GameName)
             .Should().BeEquivalentTo(["MidYasuo", "MidAhri"]);
 
-        // The short form filters the same lane rather than silently filtering nothing (#1232).
+        // The short form filters the same lane rather than silently filtering nothing.
         var mids = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=mid", ApiJson.Options);
         mids!.Total.Should().Be(2);
 
@@ -397,7 +397,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         // primary lane is the highest-share lane; the secondary lane only
         // surfaces when it clears the 20% share floor (and sits below the
         // primary). Shares are summed across the player's mains, matching the
-        // profile's #205 aggregation.
+        // profile's aggregation.
         await using (var db = Postgres.CreateDbContext())
         {
             var flex = Account("flex", "FlexPlayer", "EUW1");
@@ -513,7 +513,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         // MainStatsCalculator can flag more than the profile's 6-main cap as
         // IsMain when a player's coverage is thin (CriticalPlayRateThreshold can
         // drop to 0.1). ProfileQueryService derives the profile's lanes from only
-        // the top-6 mains (#205), so the leaderboard must aggregate over the same
+        // the top-6 mains, so the leaderboard must aggregate over the same
         // slice — otherwise the two views disagree for the same player.
         //
         // CappedPlayer has 7 mains: six MIDDLE mains that fill the entire top-6
@@ -574,7 +574,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
                 var account = Account(id, $"Player{i}", "EUW1");
                 db.RiotAccounts.Add(account);
                 db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "I", 99 - i, now));
-                // Strict truemain filter (issue #184): pagination is over the
+                // Strict truemain filter: pagination is over the
                 // truemains subset, so every paginated row needs an
                 // IsMain=true main_champion_stats entry.
                 db.MainChampionStats.Add(MainStat(id, "EUW1", 1, "MIDDLE", isMain: true));
@@ -631,7 +631,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
                 Snapshot(fourGames, "DIAMOND", "I", 50, now),
                 Snapshot(fiveGames, "DIAMOND", "I", 50, now),
                 Snapshot(sixGames, "DIAMOND", "I", 50, now));
-            // Strict truemain filter (issue #184): the min-games floor runs
+            // Strict truemain filter: the min-games floor runs
             // alongside the IsMain=true requirement inside the same EXISTS, so
             // every candidate needs a main_champion_stats row. The floor is
             // measured on main_champion_stats.TotalMatches (the ranked-solo
@@ -663,7 +663,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
         // account that has rank data but no IsMain=true row in
         // main_champion_stats (fresh ingest, or main analysis hasn't run yet,
         // or the player isn't a true main of anyone) must NOT appear on the
-        // leaderboard. See issue #184.
+        // leaderboard.
         var now = DateTime.UtcNow;
 
         await using (var db = Postgres.CreateDbContext())
@@ -972,7 +972,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
             EloBracket = EloBracket.Diamond,
             // Mains: the population these fixtures have always described; a
             // non-nullable bool is always written, so the column default never
-            // applies and an unset flag would seed a non-main (#1346).
+            // applies and an unset flag would seed a non-main.
             IsMain = true,
             Games = games,
             Wins = wins,

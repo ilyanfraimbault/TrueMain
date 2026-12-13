@@ -125,7 +125,7 @@ public sealed class HarvestProcessIntegrationTests(PostgresFixture fixture) : Po
                 MinObservedGames = 5,
                 LookbackDays = 0,
                 // One row per slice, so the second candidate is preloaded and mutated after
-                // the first slice's SaveChanges + ClearTracking (#1229). The preload sits
+                // the first slice's SaveChanges + ClearTracking. The preload sits
                 // inside the slice precisely so that update is not written to a detached
                 // entity and silently dropped; nothing here exercised more than one slice.
                 SaveBatchSize = 1
