@@ -42,6 +42,13 @@ infra details stay out of public GitHub artifacts too.
 - Talk to the user in French.
 - Everything committed or published — code, comments, commit messages, issues, PR titles/bodies — is in English.
 
+## Comments
+
+A comment says **why**: a non-obvious reason, an invariant, a constraint the code cannot express. It does not
+narrate history (what the code used to do, which incident or PR changed it — that is git, and `decisions/` for a
+settled decision), restate the code, or quote production figures. An issue reference only points at an open issue
+the code is waiting on. Class summaries stay a few lines.
+
 ## Git & PR workflow
 
 - Default branch: `develop`. All PRs target `develop`; the only PR allowed to target `master` is the release PR from `develop`.
