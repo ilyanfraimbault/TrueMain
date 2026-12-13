@@ -1,6 +1,6 @@
 /**
  * Whether a path the `/api` proxy would forward lands on the API's `/internal`
- * surface (#1556). That surface is for server-side callers holding their own key —
+ * surface. That surface is for server-side callers holding their own key —
  * this app's log forwarder among them — and is never reachable by a visitor
  * through the proxy, key or not.
  *

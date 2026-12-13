@@ -9,12 +9,11 @@ import type {
 
 /**
  * One named entity inside the build paragraph: its icon, its tone, and the same
- * hover card the icon grid above shows for it (#1143 for the mark, #1147 for
- * the card).
+ * hover card the icon grid above shows for it.
  *
  * The card is resolved **here, client-side**, from the static maps the champion
  * page has already fetched — not carried in the summary payload. That payload
- * exists precisely because naming an item server-side must not drag the ~373 KiB
+ * exists precisely because naming an item server-side must not drag the item
  * item map into the HTML, and a tooltip needs the whole record: stats, passive,
  * gold. So the paragraph server-renders its words and grows its hover cards at
  * hydration, which costs the page nothing it wasn't already paying.
@@ -27,12 +26,11 @@ import type {
  * never `v-if`-ed around the trigger. Reka snapshots the trigger element in
  * `onMounted` and binds the hoverable-content grace-area `pointerleave` to that
  * snapshot, so replacing the node when the item map arrives would leave every
- * mark able to open its card and unable to close it — the #1145 bug, one
- * paragraph later.
+ * mark able to open its card and unable to close it.
  */
 const props = defineProps<{
   token: BuildSummaryEntityToken
-  /** Client-only on this page (~373 KiB) — absent until it lands. */
+  /** Client-only on this page — absent until it lands. */
   itemsMap?: Record<number, StaticItemData> | null
   perks?: Record<number, StaticPerkData> | null
   summonersMap?: Record<number, StaticSummonerSpellData> | null
@@ -41,7 +39,7 @@ const props = defineProps<{
 
 const numericId = computed(() => (typeof props.token.id === 'number' ? props.token.id : null))
 
-// A champion named by id — an opponent in the matchup sentences (#1954) — links
+// A champion named by id — an opponent in the matchup sentences — links
 // to its own page. The pinned opponent of the build sentences carries no id and
 // stays plain text: it is already the page's filter, not somewhere to go.
 const { pathFor } = useChampionSlugs()

@@ -3,7 +3,7 @@
  * items, summoner spells) to. Extracted from `useChampionDetailStatics` so the
  * fallback below is unit-testable: those bundles are fetched lazily and only
  * once this returns non-null, so a null it never leaves is not a missing
- * number on screen but a page stuck on its loading bar forever (#1211).
+ * number on screen but a page stuck on its loading bar forever.
  *
  * Precedence:
  * 1. the loaded champion's own patch — what the page is actually showing;
@@ -15,7 +15,7 @@
  * real patch may yet arrive, and resolving to `latest` early would fetch the
  * (large) static payloads under one key and immediately refetch them under the
  * champion's — exactly the double round trip the deferred `immediate: false`
- * fetches exist to avoid (#817). Once the fetch has settled without a patch —
+ * fetches exist to avoid. Once the fetch has settled without a patch —
  * a champion we hold no aggregate for, on an unfiltered URL — no real patch is
  * coming, so falling back costs nothing and is the only thing that lets the
  * page render its no-build state.

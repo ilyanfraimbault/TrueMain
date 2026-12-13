@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// App-wide animated backdrop. One fixed WebGL layer behind every page: a
+// The home hero's animated backdrop, bounded by the section that mounts it: a
 // rose-gold eclipse. A dark orb drifts slowly around the upper-middle of the
-// viewport on two superposed oscillations — never still, never going
-// anywhere. Its rim burns champagne-rose, a corona of fbm streams breathes
-// around it, a whisper of limb light keeps the sphere reading as a body, and
-// sparse stars twinkle behind (masked by the disc). A soft elliptical
-// "reading shield" dims whatever crosses the hero text zone so the title
-// keeps its contrast on any screen.
+// hero on two superposed oscillations — never still, never going anywhere.
+// Its rim burns champagne-rose, a corona of fbm streams breathes around it, a
+// whisper of limb light keeps the sphere reading as a body, and sparse stars
+// twinkle behind (masked by the disc). A soft elliptical "reading shield" dims
+// whatever crosses the hero text zone so the title keeps its contrast on any
+// screen.
 //
 // Cursor-reactive: the corona surges on the side of the orb facing the
 // mouse while it moves, and settles a few seconds after it rests.
@@ -154,9 +154,8 @@ onMounted(() => {
     resize()
     syncPointerTarget()
     // Runs at ~24fps (loop is frame-gated). These per-frame factors act as
-    // time constants; they're scaled by 30/24 from the previous 30fps loop so
-    // the cursor response is unchanged in wall-clock time (~0.3s for the
-    // position trail, ~1s in / ~2s out for the cursor's influence).
+    // time constants: ~0.3s for the position trail, ~1s in / ~2s out for the
+    // cursor's influence.
     pointer.x += (pointerTarget.x - pointer.x) * 0.15
     pointer.y += (pointerTarget.y - pointer.y) * 0.15
     const pointerActive = performance.now() - lastPointerMoveAt < 3000
@@ -264,10 +263,10 @@ onBeforeUnmount(() => teardown?.())
 </script>
 
 <template>
-  <!-- `absolute`, not `fixed`: bounded by the home section that mounts it. As a
-       viewport-fixed layer behind every route the corona passed through the
-       data tables and rows changed luminance down their length, which cannot
-       be scanned. The host element owns the bounds and `overflow-hidden`. -->
+  <!-- `absolute`, not `fixed`: bounded by the home section that mounts it. As
+       a viewport-fixed layer the corona would pass through the data tables and
+       rows would change luminance down their length, which cannot be scanned.
+       The host element owns the bounds and `overflow-hidden`. -->
   <div
     aria-hidden="true"
     class="pointer-events-none absolute inset-0 -z-10 overflow-hidden"

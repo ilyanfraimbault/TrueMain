@@ -1,4 +1,4 @@
-// The server code the site and the admin portal share (#1625): the `/api`
+// The server code the site and the admin portal share: the `/api`
 // proxies' path guard and abandonment watch, the ops-log forwarder and its
 // plugin, the Data Dragon patch resolution and the champion list endpoint. The
 // site picks this layer up on its own (`web/layers/*`); the admin extends it by

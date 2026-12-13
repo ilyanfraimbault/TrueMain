@@ -2,7 +2,7 @@
 import type { DesktopPlatform, DesktopRelease } from '#shared/types/desktop'
 
 /**
- * Both installers as rows at the foot of `/download` (#2072): what each runs
+ * Both installers as rows at the foot of `/download`: what each runs
  * on and its download, the visitor's own first and marked as this computer.
  */
 const props = defineProps<{ release: DesktopRelease | null | undefined, platform: DesktopPlatform | null }>()

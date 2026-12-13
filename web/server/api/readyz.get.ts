@@ -1,6 +1,6 @@
 import { defineEventHandler, setResponseHeader, setResponseStatus } from 'h3'
 
-// What the edge probes to decide on the maintenance page (#2407, #2416): this request
+// What the edge probes to decide on the maintenance page: this request
 // covers web, and the API's own `/readyz` covers the API, PgBouncer and Postgres. It
 // answers before the edge's 10 s `health_timeout`, so a slow API is counted here too.
 const API_CHECK_TIMEOUT_MS = 8000
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const status = response?.status ?? null
 
   const up = status === 200
-  // Not ready, not a failure (#2425): the site stays on the maintenance page, nothing to report.
+  // Not ready, not a failure: the site stays on the maintenance page, nothing to report.
   if (!up && !isApiWarming(status, response?._data)) {
     reportToOpsLogs({
       level: 'Error',

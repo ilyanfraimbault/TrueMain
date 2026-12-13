@@ -3,7 +3,7 @@ import { formatLeaguePoints, formatRank, formatTierName } from '#shared/utils/ra
 
 /**
  * Every rank label on the site and in the app goes through these three, so a
- * player's rank reads the same on every surface (#2025): title case, no
+ * player's rank reads the same on every surface: title case, no
  * division at the apex, LP thousands-separated after a middle dot.
  */
 describe('formatTierName', () => {

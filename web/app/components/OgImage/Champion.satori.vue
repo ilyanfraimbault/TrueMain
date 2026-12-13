@@ -15,7 +15,7 @@ import {
 } from './theme'
 
 /**
- * Share card for `/champions/{id}` (#926).
+ * Share card for `/champions/{id}`.
  *
  * The props are *identifiers only* — everything the page knew at SSR time, which
  * is the route param plus whatever filters the shared URL pinned. The measured
@@ -26,7 +26,7 @@ import {
  *   - no stats  → the numbers block is not rendered at all (no 0%, no dashes
  *     standing in for a measurement, no "—" that could read as a real tier);
  *   - no name   → the card drops to the plain branded state;
- *   - no ban rate (a patch predating #920's ingestion) → that one tile is
+ *   - no ban rate (a patch with no ban data) → that one tile is
  *     dropped rather than zeroed, exactly as the directory renders an em dash;
  *   - portraits are painted as `background-image`, so a DDragon failure leaves
  *     an empty rose-gold plate instead of breaking the render.

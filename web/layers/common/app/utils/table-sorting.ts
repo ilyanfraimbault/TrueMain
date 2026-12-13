@@ -4,7 +4,7 @@ import type { ChampionDirectorySort, SortOrder } from '#shared/types/champion-di
 import { CHAMPION_DIRECTORY_SORTS } from '#shared/types/champion-directory'
 
 /**
- * The list tables' sort state (#1734), between the URL — the source of truth,
+ * The list tables' sort state, between the URL — the source of truth,
  * so a sorted page is a link — and `UTable`'s TanStack `sorting` model. The
  * tables sort *manually*: a header click changes the URL, the URL changes the
  * API request, and the rows that come back are already in order.

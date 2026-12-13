@@ -22,7 +22,7 @@ defineProps<{
   pageSize: number
   loading: boolean
   notFound: boolean
-  /** The page could not be read (#2476). */
+  /** The page could not be read. */
   error?: unknown
   /**
    * The static bundle the rows need. Passed in rather than fetched here so

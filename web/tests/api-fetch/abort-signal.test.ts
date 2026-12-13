@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * A backend request that nobody is waiting for any more must be cancelled, not
- * left to run (#1712). Nuxt aborts the `signal` it hands a `useAsyncData`
+ * left to run. Nuxt aborts the `signal` it hands a `useAsyncData`
  * handler on unmount, on a key change and on a superseding refresh, but the
  * HTTP request only stops if the handler forwards that signal to its fetcher;
  * otherwise every page left mid-load keeps its requests — and the backend reads

@@ -8,7 +8,7 @@
 // public static.developer.riotgames.com/docs/lol/queues.json, which
 // lags the live game data).
 
-/** Ranked Solo/Duo: the one queue TrueMain stores and scores (#680). */
+/** Ranked Solo/Duo: the one queue TrueMain stores and scores. */
 export const RANKED_SOLO_QUEUE_ID = 420
 
 export const RANKED_FLEX_QUEUE_ID = 440

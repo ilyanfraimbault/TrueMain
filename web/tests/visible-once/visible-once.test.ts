@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import * as vue from 'vue'
 
 /**
- * `useVisibleOnce` is the favorites page's fan-out bound (#872): each card's
+ * `useVisibleOnce` is the favorites page's fan-out bound: each card's
  * profile + matches fetch waits until the card approaches the viewport, so a
- * 30-favorite list no longer fires ~60 requests in one tick.
+ * full favorites list does not fire every card's requests in one tick.
  *
  * What is worth testing is the bookkeeping around the observer, not the
  * browser's geometry: the gate opens on the *first* intersection, latches (a

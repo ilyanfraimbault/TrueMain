@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Win rate by game duration (#537): held until the champion's lane resolves,
+// Win rate by game duration: held until the champion's lane resolves,
 // then read on the page's lane, patch and rank.
 const { requestFetch } = vi.hoisted(() => ({ requestFetch: vi.fn() }))
 mockNuxtImport('useRequestFetch', () => () => requestFetch)

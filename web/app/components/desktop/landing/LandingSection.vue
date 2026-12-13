@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * One moment of a game on `/download` (#2072): the moment as a plain title, a
- * line of lead, then whatever the page draws for it — no eyebrow (#2707, after
- * #2552). The header rises in once it reaches the viewport — once, never again
+ * One moment of a game on `/download`: the moment as a plain title, a
+ * line of lead, then whatever the page draws for it — no eyebrow. The header
+ * rises in once it reaches the viewport — once, never again
  * on the way back up.
  */
 defineProps<{ id: string, title: string, lead: string }>()

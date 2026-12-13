@@ -2,7 +2,7 @@
 import type { DesktopPlatform, DesktopRelease } from '#shared/types/desktop'
 
 /**
- * The download call to action (#1719): the visitor's installer first and the
+ * The download call to action: the visitor's installer first and the
  * other beside it once the platform is read; both side by side before that, on
  * a phone or on Linux. Installers go through the stable per-platform links
  * (`/api/desktop/download/{platform}`), so the page never names a file.
@@ -68,7 +68,7 @@ const releasedOn = computed(() => (props.release
       </div>
       <p class="text-sm text-dimmed">
         Free · Version {{ release.version }} · {{ releasedOn }}
-        <!-- Preprod serves the build made against preprod (#1779): a tester must know which data it reads. -->
+        <!-- Preprod serves the build made against preprod: a tester must know which data it reads. -->
         <template v-if="release.channel === 'beta'">
           <br>Test build: it reads this preprod's data, not truemain.lol's.
         </template>

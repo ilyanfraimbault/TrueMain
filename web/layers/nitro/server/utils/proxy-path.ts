@@ -2,7 +2,7 @@
  * Containment guard for the catch-all backend proxies: the site's `/api`
  * (`web/server/api/[...path].ts`) and the admin's `/api/ops`
  * (`admin/server/api/ops/[...path].ts`). One copy, in the layer both apps
- * extend (`web/layers/nitro`, #1625): a change here is a change on both sides.
+ * extend (`web/layers/nitro`): a change here is a change on both sides.
  */
 
 // WHATWG URL parsing — what `fetch` applies to the proxied target — folds `\`
@@ -35,7 +35,7 @@ const ENCODED_SEPARATOR = /%(?:2e|2f|5c)/i
  *
  * The patterns are tested against the **decoded** path as well as the raw one:
  * `%2e%2e%2f` is `../` to anything that decodes it, and testing the raw string
- * alone let it through all three patterns untouched (#1225).
+ * alone let it through all three patterns untouched.
  *
  * Only the path is inspected, never the query string: a query value that
  * happens to contain `../` is data — it cannot move the target URL — and

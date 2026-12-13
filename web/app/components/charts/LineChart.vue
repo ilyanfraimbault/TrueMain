@@ -9,7 +9,7 @@ import type { CurveType, LegendPosition } from 'vue-chrts/enums'
 //   1. apply the TrueMain palette (rose-gold primary, muted neutral guides)
 //      so callers don't repeat hex codes on every chart;
 //   2. fix the container size so an empty/loading state never collapses
-//      the surrounding layout (matches the pattern from issue #192);
+//      the surrounding layout;
 //   3. keep a stable surface so we can swap charting libraries later
 //      without touching every consumer.
 

@@ -5,7 +5,7 @@ import { buildChampionIdBySlug, resolveChampionParam } from '#shared/utils/champ
 const CHAMPION_KEYS = ['champion', 'opponent'] as const
 
 /**
- * `/matchup?champion=ahri&opponent=zed` (#2723): internal links write ids, but a
+ * `/matchup?champion=ahri&opponent=zed`: internal links write ids, but a
  * hand-written or shared link names the champion, and the page reads ids only.
  * Returns the query with each known slug rewritten to its id and each unknown
  * one dropped — so the URL never claims a pick the board does not show — or

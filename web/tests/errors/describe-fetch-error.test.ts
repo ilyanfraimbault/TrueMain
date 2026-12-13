@@ -33,7 +33,7 @@ describe('describeFetchError', () => {
   })
 
   // 404 is the one client error where "please try again" is wrong advice, and
-  // it is the status `error.vue` shows most often (#1661).
+  // it is the status `error.vue` shows most often.
   it('tells a 404 apart from the generic 4xx line', () => {
     expect(describeFetchError(fetchError(404))).toMatch(/couldn't find/i)
     expect(describeFetchError(fetchError(404))).not.toMatch(/try again/i)
@@ -54,10 +54,10 @@ describe('describeFetchError', () => {
 })
 
 describe('describeHttpStatus', () => {
-  // The regression that split this function out of describeFetchError (#1661):
-  // `error.vue` is handed a NuxtError that crossed the SSR payload, so it is a
-  // plain object and `instanceof Error` is false. Routed through the fetch
-  // helper, every error page — 404 included — printed the connectivity line.
+  // Why this is not describeFetchError: `error.vue` is handed a NuxtError
+  // that crossed the SSR payload, so it is a plain object and `instanceof
+  // Error` is false. Routed through the fetch helper, every error page — 404
+  // included — would print the connectivity line.
   it('reads a status the fetch helper cannot see on a payload-serialised error', () => {
     const serialised = { statusCode: 404, statusMessage: 'Page not found: /nope' }
     expect(fetchErrorStatus(serialised)).toBeUndefined()

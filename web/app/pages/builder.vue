@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Legacy route of the matchup page (#939). The page moved to `/matchup`; the
+ * Legacy route of the matchup page. The page moved to `/matchup`; the
  * three matchup inputs are deep-linked, so shared `/builder?champion=…` links
  * are in the wild and must keep resolving — hence a redirect that carries the
  * query over rather than a plain route rule. Excluded from the sitemap

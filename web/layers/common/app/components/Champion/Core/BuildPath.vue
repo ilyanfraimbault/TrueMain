@@ -8,19 +8,19 @@ import { resolveItemContext } from '#shared/utils/item-context'
 const props = defineProps<{
   path: BuildItemPathReadModel | null
   itemsMap: Record<number, StaticItemData>
-  /** Situational verdicts (#1451), keyed by slot + branch + item. Absent where the surface has no slice for them. */
+  /** Situational verdicts, keyed by slot + branch + item. Absent where the surface has no slice for them. */
   itemContext?: Map<string, ItemContextCard>
 }>()
 
 // One slot per id in the build, resolved or not — see `itemSlots`. Keying the
-// no-data state off the resolved list instead made a loaded build claim it had
-// no path for as long as the item map was in flight.
+// no-data state off the resolved list would make a loaded build claim it had
+// no path for as long as the item map is in flight.
 const items = computed(() => itemSlots(props.path?.itemIds, props.itemsMap))
 
 /**
  * This block only ever asks about the `Build` slot — the same id answers a different
  * question in each. The step is the edge, so the verdict is looked up under the item that
- * precedes it in the path: the first item hangs off branch 0 (#1496).
+ * precedes it in the path: the first item hangs off branch 0.
  */
 function contextFor(itemId: number, index: number): ItemContextCard | undefined {
   return resolveItemContext(props.itemContext, 'Build', itemId, items.value[index - 1]?.id ?? 0)

@@ -4,7 +4,7 @@ import { SAMPLE_CLOCK, SAMPLE_OBJECTIVES } from '~/utils/desktop-landing-sample'
 
 /**
  * The overlay's objectives strip, redrawn for `/download` the way the app draws
- * it (`desktop/app/app/components/overlay/OverlayObjectives.vue`, #2078, #2184):
+ * it (`desktop/app/app/components/overlay/OverlayObjectives.vue`):
  * a pill per camp still to come — the game's minimap icon and its countdown, grey
  * while it waits on the camp before it — then the soul race under it, each side's
  * drakes meeting at the pit's next one. The sample's clock does not run: the page

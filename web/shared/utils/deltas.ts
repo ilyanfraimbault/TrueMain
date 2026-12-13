@@ -1,5 +1,5 @@
 /**
- * Signed differences, the one way every surface writes them (#2031).
+ * Signed differences, the one way every surface writes them.
  *
  * - The sign is always written, as `+` or the typographic minus `−` (U+2212, the
  *   width of the plus, so a column of deltas stays aligned); a difference that

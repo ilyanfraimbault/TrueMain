@@ -1,11 +1,9 @@
 /**
  * The classes the placeholder behind an icon wears, per state.
  *
- * Loading and failed used to differ only by `animate-pulse`, which made a page
- * whose icons had all failed indistinguishable from one still loading — exactly
- * how the 1.20.0 `/_ipx` outage looked: every icon on the site dead, and the page
- * merely appearing slow. They are now different *shapes*: loading is solid and
- * moving, failed is hollow and still.
+ * Loading and failed are different *shapes*: loading is solid and moving,
+ * failed is hollow and still. Differing only by `animate-pulse`, a page whose
+ * icons had all failed would be indistinguishable from one still loading.
  *
  * Extracted from the component so the rule is pinned by a test rather than by
  * reading a template, and so the loading fill can be asserted to match
@@ -23,10 +21,9 @@ export const SKELETON_FILL = 'bg-ink-700'
  *
  * The case that matters is a static-data fetch that failed rather than one
  * still in flight — the map then resolves no id at all, so every icon it backs
- * has no source, permanently. Those slots used to pulse forever (the 1.20.0
- * lesson, one level up: a dead page must not read as a loading one) or print
- * the raw Riot id they could not resolve, "Spell 4", which tells a player
- * nothing.
+ * has no source, permanently. Those slots must neither pulse forever (a dead
+ * page must not read as a loading one) nor print the raw Riot id they could
+ * not resolve, "Spell 4", which tells a player nothing.
  *
  * `settled` is deliberately opt-in rather than inferred from "no `pending`
  * prop". Most call sites never wire `pending` at all and lean on the default —

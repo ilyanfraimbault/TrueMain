@@ -3,11 +3,11 @@ import * as vue from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 /**
- * Regression cover for #862: a full SSR load of `/truemains/{nameTag}` hung in
- * its skeletons forever because `useTruemainFetch` — documented as client-only —
- * also issued its request during SSR, so the server-rendered markup carried the
- * resolved profile while the client's first (hydration) render was the skeleton
- * branch. The resulting hydration mismatch crashed Vue's patch loop.
+ * `useTruemainFetch` must not issue its request during SSR: the
+ * server-rendered markup would carry the resolved profile while the client's
+ * first (hydration) render is the skeleton branch, and the resulting
+ * hydration mismatch crashes Vue's patch loop, leaving the page in its
+ * skeletons forever.
  *
  * The invariant is therefore about *sides*, not about the payload: the request
  * must not exist during a server render, and must fire once the component

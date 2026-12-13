@@ -11,16 +11,16 @@
 export interface SitePage {
   path: string
   /**
-   * Stored by the shared HTML cache (#2425), keyed on these query keys — the
+   * Stored by the shared HTML cache, keyed on these query keys — the
    * ones the page reads. A request carrying any other key renders without being
    * stored, so a crawler's junk parameters cannot fill the budget.
    */
   htmlCacheParams?: readonly string[]
-  /** Rendered by a worker before the edge opens the site (#2425). Static paths only. */
+  /** Rendered by a worker before the edge opens the site. Static paths only. */
   warm?: boolean
-  /** The sitemap family that lists it (#1538), or none. */
+  /** The sitemap family that lists it, or none. */
   sitemap: 'pages' | 'champions' | 'players' | 'truemains' | null
-  /** Served from the Nitro cache and re-rendered in the background after this many seconds (#1617). */
+  /** Served from the Nitro cache and re-rendered in the background after this many seconds. */
   swrSeconds?: number
 }
 
@@ -44,12 +44,12 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: '/truemains', htmlCacheParams: ['region', 'position', 'championId', 'otpOnly', 'sort', 'page'], warm: true, sitemap: 'pages' },
   // A per-visitor localStorage list: nothing stable to index (the page is `noindex`).
   { path: '/truemains/favorites', sitemap: null },
-  // Profiles are not advertised (#1337, `server/routes/__sitemap__/urls.ts`).
+  // Only the top of the leaderboard is advertised (`server/routes/__sitemap__/urls.ts`).
   { path: '/truemains/:nameTag', sitemap: 'truemains' },
   { path: '/truemains/:nameTag/champions/:slug', sitemap: null },
   { path: '/players/:slug', sitemap: 'players' },
   { path: '/matchup', warm: true, sitemap: 'pages' },
-  // The legacy redirect to `/matchup` (#939), kept for old links.
+  // The legacy redirect to `/matchup`, kept for old links.
   { path: '/builder', sitemap: null },
   { path: '/download', warm: true, sitemap: 'pages' },
   { path: '/about', warm: true, sitemap: 'pages', swrSeconds: TEXT_PAGE_SWR_SECONDS },

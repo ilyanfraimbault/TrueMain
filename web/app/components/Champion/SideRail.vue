@@ -11,7 +11,7 @@ import type { ChampionPanelSnapshots } from '~/composables/useChampionPanelSnaps
 
 // The champion page's right sidebar: the champion's truemains, the
 // account-vs-mains comparison and the build in words. Below xl it stacks
-// under the main column. The matchups moved to the main column's spread (#2094).
+// under the main column. The matchups are the main column's spread.
 defineProps<{
   championId: number
   position: ChampionPosition | null
@@ -35,7 +35,7 @@ defineProps<{
     />
 
     <!--
-      Account-vs-mains head-to-head (#528). Not lazily hydrated: it owns a
+      Account-vs-mains head-to-head. Not lazily hydrated: it owns a
       form the user types into, pulls no charting bundle, and takes no
       client-only props — so there is no SSR snapshot to freeze and
       nothing to defer.
@@ -46,8 +46,8 @@ defineProps<{
     />
 
     <!--
-      The build in words (#1123). Not lazy: being in the server HTML is the
-      point. Last and collapsed (#1466): at the top it read as the same
+      The build in words. Not lazy: being in the server HTML is the
+      point. Last and collapsed: at the top it would read as the same
       build said twice; here it is one click away for the prose reader.
     -->
     <ChampionBuildSummary

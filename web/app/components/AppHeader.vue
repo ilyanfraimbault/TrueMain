@@ -43,7 +43,7 @@ const items = computed<NavigationMenuItem[]>(() => [
     active: route.path === '/truemains/favorites',
   },
   {
-    // The desktop companion (#1719), flagged while it is a beta.
+    // The desktop companion, flagged while it is a beta.
     label: 'Desktop app',
     icon: 'i-lucide-monitor-down',
     to: '/download',

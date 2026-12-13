@@ -4,7 +4,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 /**
  * `useChampionsById` indexes the static champion list by id so rows can be
- * decorated without a linear scan each (#690).
+ * decorated without a linear scan each.
  *
  * Same auto-import stand-in as `tests/visible-once/visible-once.test.ts`.
  */

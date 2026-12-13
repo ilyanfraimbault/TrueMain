@@ -6,7 +6,7 @@ import type { ApexCutoffReadModel, RankHistoryEntryReadModel } from '#shared/con
 import { rankChartPoints } from '#common/utils/rank-chart'
 
 /**
- * The ranked card's LP curve (#2174), mounted: one clipped copy of the curve per
+ * The ranked card's LP curve, mounted: one clipped copy of the curve per
  * tier band in view, the thresholds as dashed lines, the crests beside it.
  */
 

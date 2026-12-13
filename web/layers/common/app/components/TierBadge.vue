@@ -2,7 +2,7 @@
 // The tier mark: the S/A/B/C/D letter in its medal colour (`--color-tier-*`,
 // theme.css), the one component every surface draws a tier with — the
 // directory and tier list, the champion banner, the home teaser, and the
-// desktop app's draft cards (#2026). The tier is computed server-side
+// desktop app's draft cards. The tier is computed server-side
 // (ChampionTierCalculator); this only maps the letter to its colour.
 // Lives at the top level so it auto-registers as <TierBadge>.
 //

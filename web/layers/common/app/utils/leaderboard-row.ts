@@ -9,7 +9,7 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
 
 // What a truemains leaderboard row shows beside the player, derived once for
 // both rows that draw it: the site's `/truemains` table (`TruemainsTable`) and
-// the champion page's truemains (`LeaderboardRow`) (#2028).
+// the champion page's truemains (`LeaderboardRow`).
 
 export interface LeaderboardLane {
   position: string

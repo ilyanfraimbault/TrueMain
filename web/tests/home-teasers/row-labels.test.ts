@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { tierlistTeaserRowLabel, truemainsTeaserRowLabel } from '~/utils/home-teasers'
 
 // The homepage teaser rows are links whose column heads are hidden from
-// assistive tech: the label is the only place the column names exist (#2729).
+// assistive tech: the label is the only place the column names exist.
 describe('tierlistTeaserRowLabel', () => {
   it('reads the line as one sentence with its column names', () => {
     expect(tierlistTeaserRowLabel({ place: 1, name: 'Lee Sin', lane: 'Jungle', tier: 'S', winRate: 0.523, pickRate: 0.061 }))

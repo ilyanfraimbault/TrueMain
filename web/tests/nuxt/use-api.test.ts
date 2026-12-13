@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { describeFetchError, fetchErrorStatus } from '#common/utils/errors'
 
 // `useRequestFetch()` is what forwards the visitor's `X-Forwarded-For` when a call runs
-// during SSR (#1557) — on the server Nuxt hands back a fetcher bound to the incoming
+// during SSR — on the server Nuxt hands back a fetcher bound to the incoming
 // request, in the browser the plain `$fetch`. The rule these tests pin is therefore
 // "every backend call goes through it": swapping it for a spy makes a call that
-// bypasses it (a bare `$fetch('/api/…')`, the #1557 bug) fail the assertion rather
+// bypasses it (a bare `$fetch('/api/…')`) fail the assertion rather
 // than reach the real proxy.
 const { requestFetch } = vi.hoisted(() => ({ requestFetch: vi.fn() }))
 mockNuxtImport('useRequestFetch', () => () => requestFetch)
@@ -49,7 +49,7 @@ describe('useApiFetch', () => {
       baseURL: '/api',
       query: { position: 'TOP' },
       // Nuxt's cancellation signal reaches the request, so leaving the page
-      // aborts it instead of letting it run to completion (#1712).
+      // aborts it instead of letting it run to completion.
       signal: expect.any(AbortSignal),
     })
   })

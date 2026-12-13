@@ -41,7 +41,7 @@ export interface StaticItemData {
   tags?: string[]
   /**
    * The maps the item is sold on (DDragon `item.maps`, the ids whose flag is true; 11 = Summoner's Rift). Read by the
-   * desktop app's kit editor to list the Rift's shop only (#2185); the site's own static endpoint does not fill it.
+   * desktop app's kit editor to list the Rift's shop only; the site's own static endpoint does not fill it.
    */
   maps?: number[]
 }
@@ -125,7 +125,7 @@ export interface ChampionStaticListItem {
 }
 
 /**
- * `championId → url slug` (#1124), served by `/api/static/champion-slugs` and
+ * `championId → url slug`, served by `/api/static/champion-slugs` and
  * held in app-wide state. Keys are the numeric ids stringified, since that is
  * what JSON does to numeric object keys either way — read it through
  * `useChampionSlugs()` rather than indexing it directly.

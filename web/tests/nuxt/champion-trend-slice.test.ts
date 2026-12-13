@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { championTrendKey } from '#common/composables/useChampionTrend'
 
 // The champion banner's moves and the trend chart read `/champions/{id}/trend`;
-// they must describe the page's rank and population, not every rank (#2353).
+// they must describe the page's rank and population, not every rank.
 const { requestFetch } = vi.hoisted(() => ({ requestFetch: vi.fn() }))
 mockNuxtImport('useRequestFetch', () => () => requestFetch)
 

@@ -53,7 +53,7 @@ const {
 
 // Skeleton only on the very first load — keep the rows on screen while a lane
 // filter refetches so the list doesn't flash out from under the cursor. `idle`
-// counts as loading for the same reason as the Matchups panel (#1954): the server
+// counts as loading for the same reason as the Matchups panel: the server
 // renders this before the client-only fetch ever ran, and must not claim the
 // champion has no games.
 const isLoading = computed(() => isLoadingStatus(status.value) && !data.value)
@@ -119,10 +119,7 @@ watch(() => [props.championId, props.position], () => {
         <USkeleton v-for="i in 6" :key="`syn-skel-${i}`" class="h-8 w-full rounded-md" />
       </template>
 
-      <!-- A failure, not an empty state: it had been hand-written as the same
-           muted line as the two below, with copy of its own that never saw the
-           real status — the #1661 sweep missed it because it was neither a
-           `UAlert` nor a `describeFetchError` call. -->
+      <!-- A failure, not an empty state. -->
       <FetchErrorAlert
         v-else-if="error"
         :error="error"

@@ -13,11 +13,11 @@ const props = defineProps<{
    * path stops rather than running to the deepest leaf. */
   itemPath: number[]
   itemsMap: Record<number, StaticItemData>
-  /** Situational verdicts (#1451), keyed by slot + branch + item. Absent where the page has no slice for them. */
+  /** Situational verdicts, keyed by slot + branch + item. Absent where the page has no slice for them. */
   itemContext?: Map<string, ItemContextCard>
   /**
    * The node size and the gaps between nodes, in px — the site's by default. The
-   * desktop app's narrow build pane draws a smaller, tighter tree (#1671).
+   * desktop app's narrow build pane draws a smaller, tighter tree.
    */
   itemSize?: number
   hGap?: number
@@ -29,7 +29,7 @@ const props = defineProps<{
  * lookup is always on the `Build` slot — the boots and starter verdicts belong to the
  * variation rows, which ask different questions of the same hover card.
  *
- * A verdict is about the *edge* into a node, not the node's item (#1496): the parent is part
+ * A verdict is about the *edge* into a node, not the node's item: the parent is part
  * of the key, and the tree is the one surface that has it for free. The root node is the
  * build's first item, on branch 0.
  */
@@ -52,7 +52,7 @@ const hasNodes = computed(() => layout.value.flat.length > 1)
 </script>
 
 <template>
-  <!-- No SectionCard (#1466): the tree carries its own visual language — the
+  <!-- No SectionCard: the tree carries its own visual language — the
        item icons and the edges between them say "build tree" without a heading,
        and a card around it made the panel read as four framed boxes stacked on
        each other. It sits directly under the core block, as the picture of the

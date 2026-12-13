@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The banner a detail page opens on — the desktop dashboard's (#1682), shared:
+ * The banner a detail page opens on — the desktop dashboard's, shared:
  * a splash art under two scrims (left for the title, bottom for the tiles), the
  * subject's portrait and name, actions in the top-right corner (on their own
  * line on a phone), and a row of `KpiTile`s in the default slot, four abreast
@@ -32,7 +32,7 @@ withDefaults(defineProps<{
 
     <div class="relative flex flex-col gap-5 p-4 pt-5">
       <!-- On a phone the actions take their own line under the identity: beside
-           it they left a short Riot ID one letter and an ellipsis (#2725). -->
+           it they would leave a short Riot ID one letter and an ellipsis. -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div class="flex min-w-0 grow basis-full items-center gap-4 sm:basis-0">
           <!-- `#identity` draws the portrait and the title block as one: a

@@ -1,7 +1,7 @@
 import type { ChampionMatchupEntry } from '../contract/api'
 
 /**
- * The champion page's matchup spread (#2094): every lane opponent placed on one
+ * The champion page's matchup spread: every lane opponent placed on one
  * axis by the **lane** win rate at 15 minutes — the share of decided lanes the
  * champion came out of ahead in gold — never by the game win rate. A lane is
  * judged against 50% rather than against the champion's own average: "am I ahead

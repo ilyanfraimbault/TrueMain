@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 /**
- * The champion page's SSR build summary (#1557): its fan-out must be attributed to
+ * The champion page's SSR build summary: its fan-out must be attributed to
  * the visitor who caused it, and a throttled or failing upstream must never be
  * cached as the slice's answer for everyone.
  *

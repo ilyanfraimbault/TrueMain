@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import { ChampionListStatus, ChampionPicker, FavoriteToggle, UApp } from '#components'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
 
-// The accessible names and status lines of #2752: what a screen reader hears on
+// The accessible names and status lines: what a screen reader hears on
 // the filter rows, the champion lists and the Follow toggle.
 
 const champions: ChampionStaticListItem[] = [
