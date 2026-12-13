@@ -14,7 +14,7 @@ import type { BulletLegendItemInterface } from 'vue-chrts/types'
 // `--vis-tooltip-*` fallbacks that painted a light card. The container those
 // variables style is neutralised in `main.css`, so the card is drawn here, with
 // the app's own tokens, and looks like every other elevated surface in the
-// portal (#1404).
+// portal.
 //
 // The markup is rendered into a hidden <div> whose `innerHTML` @unovis/ts
 // copies into its own tooltip container. Utility classes survive that copy —
@@ -32,8 +32,7 @@ const props = defineProps<{
    * Builds the tooltip title from the hovered row. `any` is deliberate, not
    * laziness: function parameters are contravariant under `strictFunctionTypes`,
    * so widening this to `Record<string, unknown>` makes the shared
-   * `labelTooltipTitle(d: { label: string })` unassignable — measured at 12
-   * errors, one per call site.
+   * `labelTooltipTitle(d: { label: string })` unassignable at every call site.
    */
   titleFormatter?: (row: any) => string | number
 }>()

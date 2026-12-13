@@ -1,4 +1,4 @@
-// What the known-players management (#2019) says about a known player and the
+// What the known-players management says about a known player and the
 // operator's edits. Kept under `shared/` so it is importable — and tested —
 // without the Nuxt runtime.
 import type { PersonaListView } from '~~/shared/types/ops/known-players'
@@ -25,7 +25,7 @@ export const LINK_KINDS: readonly string[] = [
 /**
  * Every Riot platform a source may list an account on — the tracked ones first;
  * the backend's `PlatformRoute`.
- * An account on another platform is stored, never seeded (#2134).
+ * An account on another platform is stored, never seeded.
  */
 export const ACCOUNT_PLATFORMS: string[] = [
   ...TRACKED_REGIONS,

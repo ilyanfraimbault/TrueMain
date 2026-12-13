@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// Budget headroom card of the Riot API tab (#1035): arithmetic on measured cost per
+// Budget headroom card of the Riot API tab: arithmetic on measured cost per
 // account, always over the last 7 days regardless of the tab's window — see
-// RiotApiUsageQueryService. Per routing host since #1894: Riot meters each host on its
+// RiotApiUsageQueryService. Per routing host: Riot meters each host on its
 // own, so every host is measured against the limit it advertised and the tightest one
-// caps the headline figure; no row adds two hosts' calls. Split out of ProcessesRiotApi.vue.
+// caps the headline figure; no row adds two hosts' calls.
 import type { RiotApiHeadroomReadModel, RiotRouteHeadroomReadModel } from '#site-shared/contract/api'
 import { computed } from 'vue'
 import { formatNumber } from '~~/shared/utils/format'
@@ -13,7 +13,7 @@ const props = defineProps<{ headroom: RiotApiHeadroomReadModel | null }>()
 function formatCallsPerDay(value: number | null): string {
   return value === null ? '—' : `${formatNumber(Math.round(value))}/day`
 }
-// A cost per account is a fraction of a call on a real roster (0.16/day), so it keeps
+// A cost per account is a fraction of a call on a real roster, so it keeps
 // two significant digits where a rounded integer would read 0.
 function formatCostPerAccount(value: number | null): string {
   if (value === null) {

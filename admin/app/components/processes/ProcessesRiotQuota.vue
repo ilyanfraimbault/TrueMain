@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Riot quota per routing host and lane duty cycle (#1458), from `GET /api/ops/riot-quota`.
+// Riot quota per routing host and lane duty cycle, from `GET /api/ops/riot-quota`.
 // Mounted by the Riot API tab only once a reading exists, so nothing here falls back to
-// a zero standing in for "not measured" (#1426). The coverage line states what the
+// a zero standing in for "not measured". The coverage line states what the
 // figures are measured over, so a window the retention cut short never reads as a trend.
 import type { RiotQuotaReadModel } from '#site-shared/contract/api'
 

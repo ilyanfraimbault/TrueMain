@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One budget family of the Riot quota view (#1458): the regional hosts or the platform
+// One budget family of the Riot quota view: the regional hosts or the platform
 // hosts. Riot keeps one app budget per routing host, so each host is its own row —
 // adding two hosts' figures would describe a pool that does not exist. A row expands
 // into the caller × endpoint pairs spending that host's budget.

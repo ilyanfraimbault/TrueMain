@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Tracking & ingestion card of the Trace tab: ingest-population membership, the
-// lease, and the three "games" populations — never shown as one number. Split out
-// of `AccountsTrace.vue` (#1436).
+// lease, and the three "games" populations — never shown as one number.
 import type { AccountExplorerMatchesIngestedReadModel, AccountExplorerTrackingReadModel } from '#site-shared/contract/api'
 
 const props = defineProps<{

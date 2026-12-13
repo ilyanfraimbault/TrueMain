@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Data Quality page's automated detectors (#924): what the database says about
+// The Data Quality page's automated detectors: what the database says about
 // itself, severity-ordered, one line each. Thresholds, source notes and healthy
 // rows sit behind a per-detector expand (`DataQualityDetectorItem`), and the
 // passing checks are collapsed by default.
@@ -24,7 +24,7 @@ const failingDetectors = computed(() => orderedDetectors.value.filter(d => d.sta
 const passingDetectors = computed(() => orderedDetectors.value.filter(d => d.status === 'green'))
 
 // Passing checks are collapsed by default: on a healthy corpus the section is
-// one line, and the operator's attention is never spent on the four checks that
+// one line, and the operator's attention is never spent on the checks that
 // found nothing.
 const showPassing = ref(false)
 const listedDetectors = computed(

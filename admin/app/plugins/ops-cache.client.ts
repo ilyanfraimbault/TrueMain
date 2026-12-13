@@ -1,5 +1,5 @@
 /**
- * Empty the navigation cache (#2306, `utils/ops-cache.ts`) the moment the session ends.
+ * Empty the navigation cache (`utils/ops-cache.ts`) the moment the session ends.
  *
  * Both ways out clear the client session — the user menu's logout and the session-expiry
  * interceptor's 401 sign-out (`session-expiry.client.ts`) — so watching `loggedIn` covers

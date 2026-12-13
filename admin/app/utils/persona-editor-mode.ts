@@ -1,8 +1,7 @@
 /**
- * What the known-player editor is doing (#2471), keyed by the player it does it to.
- * The two flags it replaces (`renaming`, `busy`) and the draft name carried no
- * player: a rename opened on A survived a ⌘K jump to B — Save renamed B to A's
- * name — and survived A's removal.
+ * What the known-player editor is doing, keyed by the player it does it to, so a
+ * rename opened on A cannot survive a ⌘K jump to B — Save would rename B to A's
+ * name — nor A's removal.
  *
  * - `view`: reading.
  * - `renaming`: the name field is open on `personaId` with `draft`.

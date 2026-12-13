@@ -16,7 +16,7 @@ function lookbackStart(): string {
   return new Date(today.getTime() - DEPLOYMENTS_LOOKBACK_DAYS * 86_400_000).toISOString()
 }
 
-/** `GET /api/ops/deployments` (#2297) — every backend version change over the lookback. */
+/** `GET /api/ops/deployments` — every backend version change over the lookback. */
 export function useDeployments() {
   return useOps('/deployments', { from: lookbackStart() })
 }

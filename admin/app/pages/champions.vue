@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Champions panel — per-champion games/mains/otps from
 // `GET /api/ops/stats/champions`, filterable by region/patch/position.
-// Ranked solo/duo (queue 420) only — the store keeps nothing else since #680,
+// Ranked solo/duo (queue 420) only — the store keeps nothing else,
 // so the page never sends `queue` (the backend still accepts it).
 // A sortable table plus two bar charts (top-N by games, top-N by mains).
 //
@@ -9,12 +9,11 @@
 // `mains`/`otps`/`extendedSamples` honor the `region` filter ONLY — they ignore
 // patch/position. The table header and a note make this explicit.
 //
-// `extendedSamples` has no column of its own (#1442). It counts the mains that only
+// `extendedSamples` has no column of its own. It counts the mains that only
 // cleared the *relaxed* per-champion play-rate threshold — a tuning diagnostic of the
-// coverage relaxation, not a property of the champion — and on production that is 111
-// rows out of 68k mains, at most 5 on any one champion and 0 on 123 of the 173. As a
-// sortable column it was a column of zeros; it rides under the Mains figure it
-// qualifies instead, and only when there is something to say.
+// coverage relaxation, not a property of the champion — and is zero on most champions,
+// so a sortable column of it would be a column of zeros; it rides under the Mains figure
+// it qualifies instead, and only when there is something to say.
 import type { TableColumn } from '@nuxt/ui'
 import type { ChampionStatRow } from '#site-shared/contract/api'
 import { getPositionIconUrl } from '#site-shared/utils/ddragon'
@@ -26,9 +25,9 @@ interface ChampionRowView extends ChampionStatRow {
 }
 
 // --- Filters -----------------------------------------------------------------
-// Store keeps queue 420 (ranked solo/duo) only since #680 — every other queue
-// id returns an empty page, so the page no longer offers a queue filter and
-// never sends `queue` at all (the backend still accepts it).
+// Store keeps queue 420 (ranked solo/duo) only — every other queue id returns
+// an empty page, so the page offers no queue filter and never sends `queue` at
+// all (the backend still accepts it).
 const region = ref<string>(ALL)
 const patch = ref<string>('')
 const position = ref<string>(ALL)
@@ -68,7 +67,7 @@ const rows = computed<ChampionRowView[]>(() =>
 // Client-side champion-name search. Scoped to the TABLE only — the charts keep
 // showing the full top-N so they stay a stable overview while you look one up.
 const search = ref('')
-// `?search=` prefills it — the ⌘K palette's champion results (#2290).
+// `?search=` prefills it — the ⌘K palette's champion results.
 useQueryValue('search', (value) => { search.value = value }, { immediate: true })
 const tableRows = computed<ChampionRowView[]>(() => {
   const q = search.value.trim().toLowerCase()

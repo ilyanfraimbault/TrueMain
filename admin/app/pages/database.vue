@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Database panel — sizes / row estimates from `GET /api/ops/db/tables`
-// (returned total-bytes desc). Covers BOTH engines since #1023: Postgres tables
-// and Mongo collections share one volume, so a Postgres-only list understated
-// the disk and made the forecast optimistic by construction. Sortable table with
+// (returned total-bytes desc). Covers BOTH engines: Postgres tables and Mongo
+// collections share one volume, so a Postgres-only list would understate the
+// disk and make the forecast optimistic by construction. Sortable table with
 // humanized sizes plus a bar chart of the largest objects by total size.
 //
 // The page owns both fetches and hands them to the cards (`components/database/`):
@@ -28,7 +28,7 @@ const totalDbBytes = computed(() =>
   (data.value ?? []).reduce((sum, t) => sum + (t.totalBytes ?? 0), 0),
 )
 
-// --- Growth history + disk forecast (#925) -----------------------------------
+// --- Growth history + disk forecast ------------------------------------------
 const windowDays = ref(90)
 const { data: history, pending: historyPending, error: historyError } = useOps('/db/history', () => ({ windowDays: windowDays.value }))
 </script>
@@ -68,7 +68,7 @@ const { data: history, pending: historyPending, error: historyError } = useOps('
         title="Failed to load storage history"
       />
 
-      <!-- Disk forecast (#925): the reason this panel keeps history at all. -->
+      <!-- Disk forecast: the reason this panel keeps history at all. -->
       <DatabaseForecast :history="history" :pending="historyPending" />
 
       <DatabaseGrowth v-model:window-days="windowDays" :history="history" :pending="historyPending" />

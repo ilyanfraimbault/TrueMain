@@ -12,7 +12,7 @@ const ORIGIN_META: Record<EffectiveConfigurationOrigin, OriginMeta> = {
   default: { label: 'Default', color: 'neutral' },
   override: { label: 'Override', color: 'primary' },
   // Not `warning`: amber means "needs attention" in the portal, and a derived value
-  // is only computed from another option (#2728).
+  // is only computed from another option.
   derived: { label: 'Derived', color: 'neutral' },
 }
 

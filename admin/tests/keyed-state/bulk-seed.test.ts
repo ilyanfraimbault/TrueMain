@@ -4,7 +4,7 @@ import { computed, effectScope, nextTick, ref, watch } from 'vue'
 import { useBulkSeed } from '~/composables/useBulkSeed'
 import { BULK_PREVIEW_LIMIT, BULK_SEED_CAP, rowsToSeed, seedButtonLabel } from '~/utils/seed-bulk'
 
-// "Seed all" spends Riot budget per row, so it has brakes (#2728): a cap per run, a
+// "Seed all" spends Riot budget per row, so it has brakes: a cap per run, a
 // second click above a threshold, and a Stop that ends the pulling.
 
 function lines(n: number): string {

@@ -479,7 +479,7 @@ describe('KnownPlayersDirectory', () => {
     expect(toast.success).toHaveBeenCalledWith('caps-new added', expect.stringContaining('Account added'))
     expect(wrapper.findComponent(KnownPlayersEditor).props('personaId')).toBe('p9')
 
-    // A ⌘K jump to another player while the tab is open only moves the query (#2290).
+    // A ⌘K jump to another player while the tab is open only moves the query.
     query.value = { player: 'p7' }
     await flushPromises()
     expect(wrapper.findComponent(KnownPlayersEditor).props('personaId')).toBe('p7')

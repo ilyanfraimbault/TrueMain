@@ -1,4 +1,4 @@
-// The bulk resolution of the most certain conflicts (#2295): the floors the operator
+// The bulk resolution of the most certain conflicts: the floors the operator
 // picks from, how the preview names each merge, and what the API's outcomes say.
 // Kept under `shared/` so it is importable — and tested — without the Nuxt runtime.
 import type { PersonaConflictBulkCandidateReadModel, PersonaConflictBulkResolveResponse, PersonaConflictBulkSkipReason } from '#site-shared/contract/api'

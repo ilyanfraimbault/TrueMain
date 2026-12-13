@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Deploy markers (#2297): a thin vertical rule and a version label over a chart, one per
+// Deploy markers: a thin vertical rule and a version label over a chart, one per
 // marker, drawn by <ChartsAreaChart> and <ChartsBarChart> when a call site passes `markers`.
 //
 // An OVERLAY rather than a unovis component inside the chart: vue-chrts builds its

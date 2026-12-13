@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Data Quality page's flagged matches, with the controls that actually govern
 // them: the match-ID search and the issue/queue/age filters live in this section
-// because they have never applied to the detectors, which audit the whole corpus
+// because they do not apply to the detectors, which audit the whole corpus
 // rather than a queue-and-age slice. Grouped by issue type in an accordion so one
 // table shows at a time. The page owns the filters (its overview fetch and the
 // verdict read them) and the match slide-over this section asks it to open.

@@ -2,7 +2,7 @@ import type { AuditEventReadModel } from '#site-shared/contract/api'
 import { describe, expect, it } from 'vitest'
 import { auditChips, auditTarget } from '~~/shared/utils/audit'
 
-// The operator-action trail's target links and chips (#2288); the timeline, the History
+// The operator-action trail's target links and chips; the timeline, the History
 // and the Audit page run in the app, `tests/nuxt/audit.test.ts`.
 
 const event = (overrides: Partial<AuditEventReadModel> = {}): AuditEventReadModel => ({
