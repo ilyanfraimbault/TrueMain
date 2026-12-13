@@ -5,10 +5,10 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Processes;
 
 /// <summary>
-/// The thresholds a run is judged against on the Processes page (#2298) — the one place
-/// to tune them. A metric is flagged when it is at least <see cref="HighDeviation"/>
-/// above its median (twice the usual) or at least <see cref="LowDeviation"/> below it
-/// (half the usual); nothing is compared before <see cref="MinSamples"/> successful runs.
+/// The thresholds a run is judged against on the Processes page, the one place to tune them. A
+/// metric is flagged at least <see cref="HighDeviation"/> above its median (twice the usual) or at
+/// least <see cref="LowDeviation"/> below it (half the usual); nothing is compared before
+/// <see cref="MinSamples"/> successful runs.
 /// </summary>
 internal static class ProcessRunBaselinePolicy
 {

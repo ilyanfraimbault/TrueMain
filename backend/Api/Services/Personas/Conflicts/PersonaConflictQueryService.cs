@@ -15,15 +15,15 @@ namespace TrueMain.Services.Personas.Conflicts;
 public sealed record PersonaConflictFilter(
     PersonaConflictStatus? Status, PersonaSource? Source, string? PlatformId, string? Search);
 
-/// <summary>Read side of the admin's persona conflict queue (#2253).</summary>
+/// <summary>Read side of the admin's persona conflict queue.</summary>
 public sealed class PersonaConflictQueryService(TrueMainDbContext db)
 {
     public const int DefaultPageSize = 25;
     private const int MaxPageSize = 100;
 
     /// <summary>
-    /// A page of conflicts with the table's open/resolved counts: the open queue most certain first
-    /// (#2277), anything else most recently seen first.
+    /// A page of conflicts with the table's open/resolved counts: the open queue most certain first,
+    /// anything else most recently seen first.
     /// </summary>
     public async Task<PersonaConflictsReadModel> GetPageAsync(
         PersonaConflictFilter filter, PageRequest paging, CancellationToken ct)
@@ -36,7 +36,6 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db)
         List<PersonaConflictReadModel> rows;
         if (filter.Status == PersonaConflictStatus.Open)
         {
-            // The queue to settle reads most certain first (#2277).
             var ranked = await RankOpenAsync(query, ct);
             rows = await ProjectRankedAsync(query, ranked.Skip(skip).Take(effective.PageSize).ToList(), ct);
         }
@@ -70,8 +69,8 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db)
     }
 
     /// <summary>
-    /// The open conflicts a bulk merge at <paramref name="minScore"/> would settle (#2295), most
-    /// certain first, at most <see cref="PersonaConflictBulk.BatchLimit"/>, each with the side it keeps.
+    /// The open conflicts a bulk merge at <paramref name="minScore"/> would settle, most certain first,
+    /// at most <see cref="PersonaConflictBulk.BatchLimit"/>, each with the side it keeps.
     /// </summary>
     public async Task<PersonaConflictBulkPreviewReadModel> GetBulkPreviewAsync(int minScore, CancellationToken ct)
     {
@@ -98,8 +97,8 @@ public sealed class PersonaConflictQueryService(TrueMainDbContext db)
     }
 
     /// <summary>
-    /// The open conflicts most certain first (#2277). The score comes from both personas' links, so
-    /// it is ranked here: an open queue holds dozens of rows, not millions.
+    /// The open conflicts most certain first. The score comes from both personas' links, so it is
+    /// ranked here, in memory: the open queue is small.
     /// </summary>
     private async Task<List<(Guid Id, PersonaConflictEvidence Evidence)>> RankOpenAsync(
         IQueryable<PersonaAccountConflict> query, CancellationToken ct)

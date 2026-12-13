@@ -32,8 +32,8 @@ internal sealed class RowSanityDetector(TrueMainDbContext db, IOptions<MainAnaly
                 stat => stat.Wins > stat.Games
                     || stat.LaneGames > stat.Games
                     || stat.LaneWins + stat.LaneLosses > stat.LaneGames
-                    // The gold gap is summed over a subset of the judged lanes — behind
-                    // on rows folded before #976, never ahead of them.
+                    // The gold gap is summed over a subset of the judged lanes: behind on rows folded before it was
+                    // recorded, never ahead.
                     || stat.LaneGoldDiffGames > stat.LaneGames,
                 ct);
 

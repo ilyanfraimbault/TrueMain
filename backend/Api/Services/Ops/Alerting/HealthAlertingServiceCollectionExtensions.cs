@@ -6,10 +6,10 @@ namespace TrueMain.Services.Ops.Alerting;
 public static class HealthAlertingServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the pipeline-health alerter (#2292): its options, the Discord channel, the
-    /// hosted loop and the <c>/ops/health-alerts</c> read. Always registered — the loop returns
-    /// at once when no webhook is configured, and the panel then says alerting is off. The
-    /// store is registered by <c>AddMongoLogging</c>.
+    /// Registers the pipeline-health alerter: its options, the Discord channel, the hosted loop and the
+    /// <c>/ops/health-alerts</c> read. Always registered: the loop returns at once when no webhook is
+    /// configured, and the panel then says alerting is off. The store is registered by
+    /// <c>AddMongoLogging</c>.
     /// </summary>
     public static IServiceCollection AddTrueMainHealthAlerting(this IServiceCollection services)
     {

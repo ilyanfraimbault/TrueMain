@@ -59,24 +59,19 @@ public interface IDraftLaneReader
 }
 
 /// <summary>
-/// The lane reads both draft answers share — picks and bans ask the same two
-/// questions of the same tables.
+/// The lane reads picks and bans share: the same two questions of the same tables.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Matchups come from <c>champion_matchup_stats</c>, the table the matchup page
-/// reads, scoped to the requested bracket. Lane shares come from the
-/// <c>ALLY</c> synergy baselines — every champion on a tracked player's team at
-/// that lane — for the reason <see cref="LanePriorQueryService"/> reads them: the
-/// matchup table only covers champions our population mains, and the opponents
-/// we need weighted are everybody's.
+/// Matchups come from <c>champion_matchup_stats</c>, scoped to the bracket. Lane shares come from
+/// the <c>ALLY</c> synergy baselines, as in <see cref="LanePriorQueryService"/>: the matchup table
+/// only covers champions our population mains, and the opponents to weigh are everybody's.
 /// </para>
 /// <para>
-/// <b>Patch fallback per champion.</b> A champion's record is read from the
-/// current patch when it has <see cref="MinCurrentPatchGames"/> there, and from
-/// the current and previous patches summed otherwise; the lane shares likewise
-/// against <see cref="MinCurrentPatchLaneGames"/>. Per champion, not per draft:
-/// on patch day the popular picks are already measured while a niche one is not.
+/// A champion's record is read from the current patch when it has
+/// <see cref="MinCurrentPatchGames"/> there, else from the current and previous patches summed;
+/// lane shares likewise against <see cref="MinCurrentPatchLaneGames"/>. Per champion, not per
+/// draft: on patch day the popular picks are measured while a niche one is not.
 /// </para>
 /// </remarks>
 public sealed class DraftLaneReader(TrueMainDbContext db, IChampionReadCache cache) : IDraftLaneReader
@@ -128,10 +123,8 @@ public sealed class DraftLaneReader(TrueMainDbContext db, IChampionReadCache cac
             ct);
 
     /// <summary>
-    /// From the <c>SELF</c> synergy baselines — the tracked players' own games at
-    /// the lane, the same population <c>champion_matchup_stats</c> counts — over
-    /// the whole window: an average over every champion is never thin. 0.5 when
-    /// nothing is stored.
+    /// From the <c>SELF</c> synergy baselines, the population <c>champion_matchup_stats</c> counts,
+    /// over the whole window: an average over every champion is never thin. 0.5 when nothing is stored.
     /// </summary>
     private async Task<double> ComputeLaneAverageAsync(
         string position,
@@ -155,8 +148,7 @@ public sealed class DraftLaneReader(TrueMainDbContext db, IChampionReadCache cac
             query = query.Where(b => bands.Contains(b.EloBracket));
         }
 
-        // One constant group, so one row at most: Single says so, where First would have
-        // EF warn about taking the first of an unordered set.
+        // One constant group, so one row at most; First would make EF warn about an unordered set.
         var totals = await query
             .GroupBy(_ => 1)
             .Select(g => new { Games = g.Sum(b => (long)b.Games), Wins = g.Sum(b => (long)b.Wins) })

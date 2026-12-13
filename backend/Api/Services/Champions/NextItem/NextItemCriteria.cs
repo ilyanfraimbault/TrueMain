@@ -4,13 +4,13 @@ namespace TrueMain.Services.Champions.NextItem;
 /// <param name="ChampionId">The champion.</param>
 /// <param name="Position">Its lane, when known.</param>
 /// <param name="Items">
-/// What it holds, when the caller can see it (an enemy, in game — #1750). Null is "not sent",
-/// which is not an empty inventory: champion select sends none and gets no in-game axis.
+/// What it holds, when the caller can see it (an enemy, in game). Null is "not sent", not an empty
+/// inventory: champion select sends none and gets no in-game axis.
 /// </param>
 public sealed record NextItemParticipant(int ChampionId, string? Position, IReadOnlyList<int>? Items = null);
 
 /// <summary>
-/// One live game as the desktop app sees it when an item changes hands (#1749).
+/// One live game as the desktop app sees it when an item changes hands.
 /// </summary>
 public sealed record NextItemCriteria
 {
@@ -30,8 +30,8 @@ public sealed record NextItemCriteria
     public IReadOnlyList<NextItemParticipant> Allies { get; init; } = [];
 
     /// <summary>
-    /// The five enemies; a missing lane is placed by the draft's lane solver around the given
-    /// ones. Their items, when all five carry them, place the game on the in-game axes (#1750).
+    /// The five enemies; a missing lane is placed by the draft's lane solver around the given ones.
+    /// Their items, when all five carry them, place the game on the in-game axes.
     /// </summary>
     public IReadOnlyList<NextItemParticipant> Enemies { get; init; } = [];
 

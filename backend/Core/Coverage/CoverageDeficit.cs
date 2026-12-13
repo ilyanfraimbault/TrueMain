@@ -1,15 +1,10 @@
 namespace Core.Coverage;
 
 /// <summary>
-/// The region-coverage arithmetic, spelled once (#1150, #1153).
-///
-/// <para>
-/// Two readers need it. The ingestor's claim allocator weights each platform's share of a
-/// batch by <see cref="Mean"/>, and the admin health cockpit shows that same number per
-/// platform so an operator can see the split the allocator is acting on. The second reader
-/// lives in the Api, which does not reference the Ingestor; keeping the formula here is what
-/// stops the panel from showing a deficit the allocator never used.
-/// </para>
+/// The region-coverage arithmetic, spelled once: the ingestor's claim allocator weights each
+/// platform's share by <see cref="Mean"/>, and the admin cockpit shows the same number. The Api does
+/// not reference the Ingestor, so the formula lives here, or the panel could show a deficit the
+/// allocator never used.
 /// </summary>
 public static class CoverageDeficit
 {

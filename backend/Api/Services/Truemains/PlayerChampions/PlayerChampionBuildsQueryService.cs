@@ -8,11 +8,9 @@ using TrueMain.Services.Truemains.Identity;
 namespace TrueMain.Services.Truemains.PlayerChampions;
 
 /// <summary>
-/// Player-scoped variant of the champion builds query. Resolves the
-/// <c>{gameName}-{tagLine}</c> name tag to a Riot account, then asks the
-/// shared <see cref="Champions.Builds.ChampionBuildsQueryService"/> for the same
-/// <see cref="ChampionResponse"/> the global champion page consumes — only
-/// every aggregate is computed from that player's games on the champion.
+/// Player-scoped variant of the champion builds query: resolves the <c>{gameName}-{tagLine}</c> name
+/// tag, then asks the shared <see cref="Champions.Builds.ChampionBuildsQueryService"/> for the
+/// global page's <see cref="ChampionResponse"/>, computed from that player's games on the champion.
 /// </summary>
 public sealed class PlayerChampionBuildsQueryService(
     TruemainAccountResolver resolver,
@@ -20,11 +18,10 @@ public sealed class PlayerChampionBuildsQueryService(
     IOptions<ChampionsListOptions> championsOptions)
 {
     /// <summary>
-    /// Returns the player-scoped builds for the <paramref name="scope"/>'s champion.
-    /// <see langword="null"/> means either the name tag is malformed, no
-    /// account matches, or the player has fewer than the configured minimum
-    /// games on the champion at the resolved patch + position — all of which
-    /// the controller maps to 404 and the page renders as an empty state.
+    /// The player-scoped builds for the <paramref name="scope"/>'s champion. <see langword="null"/> when
+    /// the name tag is malformed, no account matches, or the player has no aggregate scope for the
+    /// champion; the controller maps it to 404. A thin sample still renders, flagged by
+    /// <c>MinSampleMet</c>.
     /// </summary>
     public async Task<ChampionResponse?> GetAsync(
         string nameTag,

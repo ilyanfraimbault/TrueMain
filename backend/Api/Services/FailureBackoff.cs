@@ -3,18 +3,16 @@ using Microsoft.Extensions.Caching.Memory;
 namespace TrueMain.Services;
 
 /// <summary>
-/// A short negative cache in front of an expensive cached read (#2132). The response caches
-/// only store successes, so a read that fails — typically a cold pass cancelled by the API's
-/// 60 s <c>statement_timeout</c> (57014) — used to be re-run by the very next request, and an
-/// admin page refreshing every 30 s kept a scan running against Postgres for as long as it
-/// stayed open. After a failure, the read is not attempted again for the backoff window:
-/// callers get a <see cref="ReadBackoffException"/> at once instead of another identical
-/// timeout.
+/// A short negative cache in front of an expensive cached read. The response caches store only
+/// successes, so a failed read (typically a cold pass cancelled by the API's
+/// <c>statement_timeout</c>, 57014) would be re-run by the next request, and an auto-refreshing
+/// admin page would keep a scan running. After a failure, callers get a
+/// <see cref="ReadBackoffException"/> at once for the backoff window instead of another timeout.
 /// </summary>
 /// <remarks>
 /// Cancellation is not a failure of the read and records nothing. The marker goes through
-/// <see cref="ApiCache.Store{T}"/> like any entry, so it carries a size under the shared
-/// cache's <c>SizeLimit</c>.
+/// <see cref="ApiCache.Store{T}"/>, so it carries a size under the shared cache's
+/// <c>SizeLimit</c>.
 /// </remarks>
 internal static class FailureBackoff
 {

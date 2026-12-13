@@ -3,11 +3,11 @@ using Data.Entities;
 namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
-/// How sure a conflict's answer is (#2277), from the links the two known players list. A social
-/// channel both list is the strongest evidence of one person — nobody else streams on it or posts
-/// from it — so it weighs most; a reference page both list (Leaguepedia, LoLPros, DeepLoL, a
-/// website) is weaker, sources copying each other; a social kind both list with different channels
-/// counts against. The open queue is ordered by <see cref="PersonaConflictEvidence.Score"/>, most certain first.
+/// How sure a conflict's answer is, from the links the two known players list. A social channel both
+/// list is the strongest evidence of one person (nobody else streams on it or posts from it), so it
+/// weighs most; a reference page both list (Leaguepedia, LoLPros, DeepLoL, a website) is weaker,
+/// sources copying each other; a social kind both list with different channels counts against. The
+/// open queue is ordered by <see cref="PersonaConflictEvidence.Score"/>, most certain first.
 /// </summary>
 public static class PersonaConflictConfidence
 {
@@ -27,7 +27,7 @@ public static class PersonaConflictConfidence
         PersonaLinkKind.Chzzk,
     ];
 
-    /// <summary>The kinds whose channel belongs to one person: a shared one raises a channel conflict (#2286).</summary>
+    /// <summary>The kinds whose channel belongs to one person: a shared one raises a channel conflict.</summary>
     public static IReadOnlyCollection<PersonaLinkKind> SocialLinkKinds => SocialKinds;
 
     public static bool IsSocial(PersonaLinkKind kind) => SocialKinds.Contains(kind);

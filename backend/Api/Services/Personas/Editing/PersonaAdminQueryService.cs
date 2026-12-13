@@ -13,7 +13,7 @@ public enum PersonaListView
     /// <summary>Every live persona: neither removed nor merged into another.</summary>
     All,
 
-    /// <summary>Live personas in at least one open conflict, over an account or a channel (#2286).</summary>
+    /// <summary>Live personas in at least one open conflict, over an account or a channel.</summary>
     Conflicts,
 
     /// <summary>Live personas with an account no tracked account answers to yet.</summary>
@@ -29,7 +29,7 @@ public enum PersonaListView
 /// <param name="Search">Substring of the slug, the name or one of the listed Riot IDs.</param>
 public sealed record PersonaListFilter(PersonaListView View, PersonaSource? Source, string? Search);
 
-/// <summary>Read side of the admin's known-players list and edit panel (#2019).</summary>
+/// <summary>Read side of the admin's known-players list and edit panel.</summary>
 public sealed class PersonaAdminQueryService(TrueMainDbContext db, PersonaChannelConflictFinder channelFinder)
 {
     public const int DefaultPageSize = 25;

@@ -1,9 +1,8 @@
 namespace Core.Lol.Pace;
 
 /// <summary>
-/// A cumulative per-minute value the pace benchmark (#1912) keeps a histogram of. Both are
-/// read off a match-v5 timeline frame; the desktop overlay divides them by the minute to
-/// show a per-minute rate.
+/// A cumulative per-minute value the pace benchmark keeps a histogram of. Both are read off a
+/// match-v5 timeline frame; the desktop overlay divides them by the minute to show a per-minute rate.
 /// </summary>
 public enum PaceMetric
 {

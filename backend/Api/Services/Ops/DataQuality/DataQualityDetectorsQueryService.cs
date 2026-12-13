@@ -9,40 +9,32 @@ using TrueMain.Services.Ops.Health;
 namespace TrueMain.Services.Ops.DataQuality;
 
 /// <summary>
-/// Measures the data-quality detectors (#924). The judgement lives in the pure
-/// <see cref="DataQualityDetectorEvaluator"/>; each detector family's questions to the
-/// database and the wording of its card live in its own class
-/// (<see cref="DuplicateDimensionsDetector"/>, <see cref="AggregateFreshnessDetector"/>,
+/// Measures the data-quality detectors. The judgement lives in the pure
+/// <see cref="DataQualityDetectorEvaluator"/>; each family's queries and card wording live in its
+/// own class (<see cref="DuplicateDimensionsDetector"/>, <see cref="AggregateFreshnessDetector"/>,
 /// <see cref="OrphanParticipantsDetector"/>, <see cref="IngestionLagDetector"/>,
-/// <see cref="RowSanityDetector"/>); this class only runs them and contains their failures.
-///
+/// <see cref="RowSanityDetector"/>); this runs them and contains their failures.
+/// </summary>
+/// <remarks>
 /// <para>
-/// Read-only: every detector measures and judges, none of them repairs. The duplicate
-/// dimension rows it counts are not repairable here because they are no longer
-/// creatable: the schema enforces each dimension's canonical identity (#1418), and this
-/// card groups on the very expressions those constraints are built from — see
-/// <c>Data.DataQuality.ChampionDimensionCanonicalKeys</c> — so a non-zero count means a
+/// Read-only. Duplicate dimension rows are not creatable: the schema enforces each
+/// dimension's canonical identity, and the card groups on the expressions those constraints use
+/// (<c>Data.DataQuality.ChampionDimensionCanonicalKeys</c>), so a non-zero count means a
 /// constraint went missing, not that a repair is owed.
 /// </para>
-///
 /// <para>
-/// <b>Cost.</b> The panel loads on a page view, so no detector is allowed a scan it
-/// cannot afford. The duplicate detector groups the <c>champion_dim_*</c> tables (tens
-/// of thousands of rows), the orphan detector samples the newest matches per platform
-/// through <c>IX_matches_platform_queue_game_start</c> rather than ratioing the whole
-/// <c>match_participants</c> table, and the per-champion freshness breakdown — the one
-/// genuinely grouped scan — is a separate endpoint behind an explicit click, the same
-/// split #925 made for storage. The remaining counts are of the same order as the ones
-/// <see cref="OverviewQueryService"/> already runs on the overview panel.
+/// The panel loads on a page view, so no detector may run a scan it cannot afford: the orphan
+/// detector samples the newest matches per platform through
+/// <c>IX_matches_platform_queue_game_start</c>, and the per-champion freshness breakdown, the one
+/// grouped scan, is a separate endpoint behind a click. The other counts cost what
+/// <see cref="OverviewQueryService"/> already runs.
 /// </para>
-///
 /// <para>
-/// <b>Failure is not a pass.</b> Each detector is measured independently and a query
-/// that throws yields <c>unknown</c> with the reason attached, never green and never a
-/// 500 for the whole panel: one broken detector must not blind the other four. The
-/// detectors share one <see cref="TrueMainDbContext"/>, so they run one after another.
+/// Failure is not a pass: a detector whose query throws yields <c>unknown</c> with the reason, so
+/// one broken detector neither blinds the others nor fails the panel. They share one
+/// <see cref="TrueMainDbContext"/>, so they run one after another.
 /// </para>
-/// </summary>
+/// </remarks>
 public sealed class DataQualityDetectorsQueryService(
     TrueMainDbContext db,
     IProcessRunStore processRunStore,
@@ -113,8 +105,7 @@ public sealed class DataQualityDetectorsQueryService(
         Func<Task<DataQualityDetectorReadModel>> build,
         CancellationToken ct)
     {
-        // One detector's broken query must not blind the other four, and must not read as
-        // green either.
+        // One broken query must not blind the other detectors, nor read as green.
         var detector = await measurements.TryAsync($"Data-quality detector {key}", build, ct);
         return detector.IsMeasured
             ? detector.Value!

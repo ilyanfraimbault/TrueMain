@@ -10,11 +10,9 @@ public static class LolItemIds
 {
     public const int BootsOfSpeed = 1001;
 
-    // The Tear line: the reference case for an inventory transform. Manamune/Muramana
-    // exercise ItemMetadata.TransformFromItemId in the metadata provider's tests, and
-    // TearOfTheGoddess is the cheap root a starter basket can hold. Only the ids a rule
-    // or a fixture actually reads are listed — an id nothing resolves is one more thing
-    // to keep true across patches for nothing.
+    // Only the ids a rule or a fixture reads are listed: an id nothing resolves is one more thing to keep
+    // true across patches. Manamune/Muramana exercise ItemMetadata.TransformFromItemId; TearOfTheGoddess
+    // is the cheap root a starter basket can hold.
     public const int Manamune = 3004;
     public const int Muramana = 3042;
     public const int TearOfTheGoddess = 3070;
@@ -65,11 +63,9 @@ public static class LolItemIds
         public const string FeatsSpecialQuestBoot = "Feats_SpecialQuestBootBuff";
 
         /// <summary>
-        /// Riot's stable internal marker on the in-store root of the support
-        /// quest chain. Verified across patches 15.10 → 16.10. Used to detect
-        /// the support-quest family dynamically per patch — see
-        /// <c>CommunityDragonItemMetadataProvider</c>. The IDs themselves
-        /// (World Atlas, Bloodsong, etc.) are <em>not</em> hardcoded anywhere.
+        /// Riot's stable internal marker on the in-store root of the support quest chain, used to detect
+        /// the support-quest family per patch (<c>CommunityDragonItemMetadataProvider</c>), so the quest
+        /// item ids themselves are not hardcoded.
         /// </summary>
         public const string SupportItemPurchase = "SupportItemPurchaseBuff";
     }

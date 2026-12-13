@@ -58,10 +58,9 @@ public sealed class ApexCutoffsQueryService(TrueMainDbContext db, IMemoryCache c
     }
 
     /// <summary>
-    /// One tier's cutoff per day. A measured day is served as read; an estimated one (#2181) is
-    /// the median of itself and the neighbouring days on either side, so a single day whose
-    /// tracked sample happened to miss the league's last players — or caught one intraday,
-    /// before Riot's daily demotion — does not kink the line.
+    /// One tier's cutoff per day. A measured day is served as read; an estimated one is the median of
+    /// itself and its neighbours, so a day whose tracked sample missed the league's last players, or
+    /// caught one before Riot's daily demotion, does not kink the line.
     /// </summary>
     internal static Dictionary<DateOnly, int> Smoothed(IEnumerable<CutoffRow> rows)
     {
