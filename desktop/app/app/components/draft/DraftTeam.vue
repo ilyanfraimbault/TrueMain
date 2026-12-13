@@ -121,7 +121,6 @@ function label(row: TeamRow) {
         <template v-if="row.championId !== null">
           <div class="card-floor pointer-events-none absolute inset-0" />
           <TierBadge v-if="tierOf(row) && row.locked" stacked :tier="tierOf(row)!" class="absolute bottom-2 left-2" />
-          <span v-if="!row.locked" class="absolute inset-x-0 bottom-2 text-center stat-label text-muted!">Hovering</span>
         </template>
         <template v-if="row.me && suggested.length" #empty>
           <div class="absolute inset-x-0 bottom-2 flex flex-col items-center gap-1">

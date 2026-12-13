@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import DraftSuggestionCard from '../app/components/draft/DraftSuggestionCard.vue'
 import type { DraftReasonReadModel } from '#shared/contract/api'
 import type { PlayerGame } from '~/types/record'
-import { comfortOf, comfortText, COMFORT_GAMES } from '~/utils/draft-comfort'
+import { comfortOf, comfortShort, COMFORT_GAMES } from '~/utils/draft-comfort'
 import { describeReason } from '~/utils/draft-reasons'
 import { winRateTone } from '#common/utils/rate-tone'
 
@@ -28,9 +28,8 @@ describe('comfortOf', () => {
     expect(comfortOf(games, 2)).toEqual({ played: COMFORT_GAMES, of: COMFORT_GAMES, wins: COMFORT_GAMES })
   })
 
-  it('reads a sentence with the numbers it was given', () => {
-    expect(comfortText('Annie', { played: 12, of: 20, wins: 7 })).toBe('Your Annie: 12 of your last 20 games, 7 wins')
-    expect(comfortText('Annie', { played: 1, of: 20, wins: 1 })).toBe('Your Annie: 1 of your last 20 games, 1 win')
+  it('says the count in a few words', () => {
+    expect(comfortShort({ played: 12, of: 20, wins: 7 })).toBe('12 of last 20')
   })
 })
 
@@ -71,46 +70,42 @@ afterEach(() => vi.unstubAllGlobals())
 describe('DraftSuggestionCard', () => {
   const props = { championId: 103, thin: false, position: 'MIDDLE', entry: null, focused: true, height: 1 }
 
-  it('leads with its first reason and says the comfort line on hover', () => {
+  it('leads with its first reason, its comfort a chip, and no tooltip', () => {
     const wrapper = mount(DraftSuggestionCard, {
-      props: { ...props, reasons: [teamFit], comfort: 'Your Ahri: 12 of your last 20 games, 7 wins' },
+      props: { ...props, reasons: [teamFit], comfort: '12 of last 20' },
       global,
     })
 
     expect(wrapper.text()).toContain('+2.1')
     expect(wrapper.text()).toContain('Physical team')
-    expect(wrapper.attributes('title')).toBe(
-      '+2.1 pts with a mostly physical team, over 1,240 games\nYour Ahri: 12 of your last 20 games, 7 wins')
+    expect(wrapper.text()).toContain('12 of last 20')
+    expect(wrapper.find('[title]').exists()).toBe(false)
   })
 
-  it('still says the comfort line with no measured reason', () => {
+  it('carries no figure with no measured reason, never another kind of number', () => {
     const wrapper = mount(DraftSuggestionCard, {
-      props: { ...props, reasons: [], comfort: 'Your Ahri: 3 of your last 20 games, 1 win' },
+      props: { ...props, reasons: [], entry: { tier: 'A', winRate: 0.53, pickRate: 0.03, games: 900 } as never },
       global,
     })
 
-    expect(wrapper.attributes('title')).toBe('Your Ahri: 3 of your last 20 games, 1 win')
+    expect(wrapper.text()).not.toContain('%')
+    expect(wrapper.text()).not.toContain('WR')
   })
 
-  it('marks a thin card and keeps the comfort line after its figures', () => {
+  it('marks a thin card', () => {
     const wrapper = mount(DraftSuggestionCard, {
-      props: { ...props, reasons: [teamFit], thin: true, comfort: 'Your Ahri: 2 of your last 20 games, 2 wins' },
+      props: { ...props, reasons: [teamFit], thin: true },
       global,
     })
 
     expect(wrapper.find('.badge').exists()).toBe(true)
-    expect(wrapper.attributes('title')?.split('\n')).toEqual([
-      '+2.1 pts with a mostly physical team, over 1,240 games',
-      'Few games behind these figures',
-      'Your Ahri: 2 of your last 20 games, 2 wins',
-    ])
   })
 })
 
 describe('DraftSuggestions', () => {
   const stubs = {
     ...global.stubs,
-    DraftChampionAction: true,
+    DraftCommitButton: true,
     ChampionPortrait: true,
     UTooltip: { template: '<div><slot /></div>' },
     USwitch: true,
@@ -122,7 +117,7 @@ describe('DraftSuggestions', () => {
     vi.stubGlobal('ref', ref)
     vi.stubGlobal('useChampionStatics', () => ({ nameOf: (id: number) => (id === 103 ? 'Ahri' : 'Zed'), champions: ref(new Map()) }))
     vi.stubGlobal('useChampSelectActions', () => ({ writable: ref(true), kind: ref('pick'), hovered: ref(null) }))
-    vi.stubGlobal('useDraftCardClick', () => ({ hovers: () => false, status: () => null, click: () => {} }))
+    vi.stubGlobal('useDraftCardClick', () => ({ selects: () => false, status: () => null, click: () => {} }))
     vi.stubGlobal('useTierList', () => ({ entryOf: () => null, status: ref('ready') }))
     vi.stubGlobal('useDamageProfiles', () => ({ profileOf: () => null }))
     vi.stubGlobal('usePlayerRecord', () => ({ games: ref([game(103, true), game(103, false), game(64, true)]) }))
@@ -142,15 +137,13 @@ describe('DraftSuggestions', () => {
   }
 
   it('says the player\'s recent games on the picks they have played', async () => {
-    const titles = (await mountStrip('pick')).findAll('[title]').map(card => card.attributes('title'))
+    const cards = (await mountStrip('pick')).findAll('.group')
 
-    expect(titles[0]).toContain('Your Ahri: 2 of your last 3 games, 1 win')
-    expect(titles[1]).not.toContain('of your last')
+    expect(cards[0]!.text()).toContain('2 of last 3')
+    expect(cards[1]!.text()).not.toContain('of last')
   })
 
   it('says none on a ban', async () => {
-    const titles = (await mountStrip('ban')).findAll('[title]').map(card => card.attributes('title'))
-
-    expect(titles.join('\n')).not.toContain('of your last')
+    expect((await mountStrip('ban')).text()).not.toContain('of last')
   })
 })

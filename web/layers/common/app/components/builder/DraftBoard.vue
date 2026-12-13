@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { CompositionLaneReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
-import { POSITION_OPTIONS, type ChampionPosition } from '#shared/utils/positions'
-import { championLoadingUrlFromIcon } from '#shared/utils/ddragon'
+import { POSITION_OPTIONS, positionLabel, type ChampionPosition } from '#shared/utils/positions'
+import { championLoadingUrlFromIcon, getPositionIconUrl } from '#shared/utils/ddragon'
 
 /**
  * The matchup page's draft, laid out like the desktop app's champion select
@@ -153,12 +153,13 @@ function select(championId: number | null) {
           <li
             v-for="card in team.cards"
             :key="card.position"
+            class="flex min-w-0 flex-col items-center gap-1.5"
           >
             <DraftCard
-              variant="board"
               class="aspect-[308/560]"
               :champion="cardChampion(card.championId)"
               :lane="card.position"
+              :team="team.side"
               :ring="card.mark && RINGS[card.mark]"
               :aria-label="`${card.label} — ${championOf(card.championId)?.name ?? 'pick a champion'}`"
               @click="pickCard(team.side, card)"
@@ -174,6 +175,10 @@ function select(championId: number | null) {
                 >{{ TAGS[card.mark] }}</span>
               </template>
             </DraftCard>
+            <!-- The lane, under a placed champion — an empty card already carries it. -->
+            <div class="flex h-4 items-center justify-center">
+              <img v-if="card.championId !== null" :src="getPositionIconUrl(card.position)" :alt="positionLabel(card.position, { short: true })" class="size-4 opacity-70">
+            </div>
           </li>
         </ul>
       </div>
