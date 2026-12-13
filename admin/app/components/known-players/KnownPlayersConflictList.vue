@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// The conflict queue's rows (#2253): the disputed account, the known player whose
+// The conflict queue's rows: the disputed account, the known player whose
 // source claims it, the one holding it, what their links have in common — the open
-// queue is ordered by it, most certain first (#2277) — how often the claim came back.
+// queue is ordered by it, most certain first — how often the claim came back.
 // Presentational — the container fetches, pages and opens the detail. The row the
-// keyboard selects (#2293) is marked and kept in view.
+// keyboard selects is marked and kept in view.
 import type { PersonaConflictReadModel } from '#site-shared/contract/api'
 import { nextTick, ref, watch } from 'vue'
 import { formatNumber, formatTimeAgo } from '~~/shared/utils/format'

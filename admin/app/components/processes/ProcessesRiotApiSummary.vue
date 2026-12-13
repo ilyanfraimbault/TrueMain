@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Summary tiles of the Processes page's Riot API tab. Takes the whole payload and
 // nothing optional: the parent only mounts it once a reading exists, so no tile
-// ever falls back to a zero standing in for "not measured" (#1426).
+// ever falls back to a zero standing in for "not measured".
 import type { RiotApiUsageReadModel } from '#site-shared/contract/api'
 
 const props = defineProps<{ usage: RiotApiUsageReadModel }>()

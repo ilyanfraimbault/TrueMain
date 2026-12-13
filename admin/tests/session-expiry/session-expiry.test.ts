@@ -4,7 +4,7 @@ import { isSessionExpiry, LOGIN_PATH, loginRedirectTarget } from '~/utils/sessio
 // The rule the global `$fetch` interceptor (`app/plugins/session-expiry.client.ts`)
 // is built on. What matters here is the *narrowness* of the match: too wide and a
 // mistyped password logs the operator out mid-login, too narrow and an expired
-// session keeps painting the dashboard red as if the backend were down (#1225).
+// session keeps painting the dashboard red as if the backend were down.
 
 describe('isSessionExpiry', () => {
   it.each([
@@ -49,7 +49,7 @@ describe('loginRedirectTarget', () => {
   })
 
   it('remembers the query of the page the session expired on', () => {
-    // #2289: signing back in after an expiry on the Crashes tab lands on it again.
+    // Signing back in after an expiry on the Crashes tab lands on it again.
     expect(loginRedirectTarget('/logs', '/logs?view=crashes')).toEqual({
       path: LOGIN_PATH,
       query: { redirect: '/logs?view=crashes' },

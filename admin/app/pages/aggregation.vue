@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Aggregation panel — health and coverage of every aggregation pipeline from
 // `GET /api/ops/stats/aggregations`: per-family row estimates (≈, the planner's
-// figure, #2303), champion coverage, the latest recorded run (with its summary),
+// figure), champion coverage, the latest recorded run (with its summary),
 // and the ingestion backlogs that should sit at zero when the pipeline is
 // caught up.
 import type { AggregationFamilyKey, AggregationFamilyReadModel, AggregationRunReadModel } from '#site-shared/contract/api'
@@ -51,8 +51,8 @@ const totalAggregateRows = computed(() =>
 )
 
 // Newest successful run across every family — the "aggregation data is this
-// fresh" tile. A family writes its rows when its process succeeds, so this is
-// the freshness the per-row max() used to measure with a full scan (#2303).
+// fresh" tile. A family writes its rows when its process succeeds, so this
+// measures the data's freshness without a full scan.
 const latestSuccessAtUtc = computed<string | null>(() => {
   const timestamps = families.value
     .map(family => family.lastRun?.lastSuccessAtUtc)
@@ -64,7 +64,7 @@ const latestSuccessAtUtc = computed<string | null>(() => {
 })
 
 // The run summary is an arbitrary JSONB object of per-run counters (e.g.
-// { matchupRows: 22000, champions: 170 }). Render scalar entries as label:value
+// `matchupRows`, `champions`). Render scalar entries as label:value
 // chips and skip nested values — the raw payload lives on the Processes page.
 function summaryEntries(run: AggregationRunReadModel | null): { label: string, value: string }[] {
   const summary = run?.lastSuccessSummary
@@ -210,7 +210,7 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
             <dd class="text-right tabular-nums text-highlighted" :title="formatDateTime(family.lastRun?.lastSuccessAtUtc)">
               {{ formatTimeAgo(family.lastRun?.lastSuccessAtUtc) }}
             </dd>
-            <!-- An unfinished run has no duration yet (#2727): it read "0ms". -->
+            <!-- An unfinished run has no duration yet, which must not read as "0ms". -->
             <dt class="text-muted">
               {{ family.lastRun?.status === 'Running' ? 'Running for' : 'Duration' }}
             </dt>

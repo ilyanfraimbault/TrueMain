@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Process health rollup of the Processes page: one card per process with its last
-// status, last run, last success and failures in the window. Split out of
-// `pages/processes.vue` (#1436); the page owns the (live-refreshed) fetch.
+// status, last run, last success and failures in the window. The page owns the
+// (live-refreshed) fetch.
 import type { DetectorStatus, ProcessRunRollupReadModel } from '#site-shared/contract/api'
 
 defineProps<{

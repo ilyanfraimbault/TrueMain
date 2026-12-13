@@ -1,6 +1,6 @@
 import type { PersonaAccountEntry, PersonaConflictBulkResolveRequest, PersonaConflictResolveRequest, PersonaCreateRequest, PersonaHomonymDistinctRequest, PersonaHomonymMergeRequest, PersonaLinkEntry } from '#site-shared/contract/api'
 
-// The known-players one-off reads and edits of the ops API (#2019, #2253).
+// The known-players one-off reads and edits of the ops API.
 
 /** `GET /api/ops/personas/conflicts/{id}` — one conflict with both known players in full. */
 export function getPersonaConflict(id: string) {
@@ -18,7 +18,7 @@ export function resolvePersonaConflict(id: string, body: PersonaConflictResolveR
 
 /**
  * `GET /api/ops/personas/conflicts/bulk-resolve/preview` — the open conflicts a bulk
- * merge at `minScore` would settle (#2295), each with the known player it keeps.
+ * merge at `minScore` would settle, each with the known player it keeps.
  */
 export function previewBulkResolve(minScore: number) {
   return opsCall('get', '/personas/conflicts/bulk-resolve/preview', { query: { minScore } })
@@ -34,14 +34,14 @@ export function bulkResolvePersonaConflicts(body: PersonaConflictBulkResolveRequ
 
 /**
  * `POST /api/ops/personas/conflicts/auto-merge` — settle as merges the open
- * conflicts whose two known players share a name (#2271). The intake runs the
+ * conflicts whose two known players share a name. The intake runs the
  * same sweep after every batch; this one clears the backlog.
  */
 export function autoMergePersonaConflicts() {
   return opsCall('post', '/personas/conflicts/auto-merge')
 }
 
-// Known players sharing a name without a common account (#2271): the operator
+// Known players sharing a name without a common account: the operator
 // merges them or marks them as different people. Both throw a `FetchError`: 400
 // on a malformed body, 409 when one was merged or removed meanwhile.
 
@@ -55,13 +55,13 @@ export function markPersonaHomonymsDistinct(body: PersonaHomonymDistinctRequest)
   return opsCall('post', '/personas/homonyms/distinct', { body })
 }
 
-// The known-players management of the ops API (#2019). Every edit throws a
+// The known-players management of the ops API. Every edit throws a
 // `FetchError` the caller catches: 400 on a malformed body, 404 for an unknown
 // player or row, 409 when the slug or link exists or the player was merged or
 // removed meanwhile.
 
 /**
- * `GET /api/ops/personas?search=` as a one-shot read, for the ⌘K palette (#2290):
+ * `GET /api/ops/personas?search=` as a one-shot read, for the ⌘K palette:
  * it fires per debounced keystroke and its answer only lives while the palette is
  * open, so it stays out of `useOps` and its cache.
  */

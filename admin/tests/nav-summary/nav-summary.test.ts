@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { NAV_SUMMARY_REFRESH_MS, useNavSummary } from '~~/app/composables/useNavSummary'
 import { navBadges, withNavBadges } from '~/utils/nav-badges'
 
-// The sidebar's badges (#2294): a count on Known players, the verdict's icon on
+// The sidebar's badges: a count on Known players, the verdict's icon on
 // Health, in its colour and with its label as screen-reader text, nothing for a zero, a green verdict, an unmeasured one, or a
 // failed fetch.
 

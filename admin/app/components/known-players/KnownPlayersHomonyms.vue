@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The homonyms queue (#2271): known players sharing a name with no account in
+// The homonyms queue: known players sharing a name with no account in
 // common, which the conflict queue cannot see. Often one person two sources
 // published under two slugs, sometimes two pros with one handle — only the
 // operator can tell, and the call holds: a merged page redirects, a group marked

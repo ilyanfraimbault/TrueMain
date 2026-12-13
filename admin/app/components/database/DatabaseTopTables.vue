@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Database panel: the largest tables by total size, from the page's
-// `GET /api/ops/db/tables` payload (both engines, #1023).
+// `GET /api/ops/db/tables` payload (both engines).
 import type { TableStatRow } from '#site-shared/contract/api'
 
 const props = defineProps<{

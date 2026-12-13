@@ -22,7 +22,7 @@ afterEach(() => {
   stubbed.clear()
 })
 
-// Pins the Performance tab (#2307): how a duration reads, which routes are slow, that an idle
+// Pins the Performance tab: how a duration reads, which routes are slow, that an idle
 // bin breaks the sparkline instead of reading as fast, and that the table keeps the API's
 // slowest-first order with the slow routes marked.
 

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 // Pipeline chain of the Processes page: one branch per lane, each at its own
-// newest iteration, with the running step highlighted. Two lanes run concurrently
-// since #1362, so a flat chain would draw the idle lane's steps as phantom
-// "Not run" chips; a `Full` deployment lights up both branches of the same pass.
-// Split out of `pages/processes.vue` (#1436); the page owns the fetch so its live
-// refresh keeps driving it.
+// newest iteration, with the running step highlighted. Two lanes run concurrently,
+// so a flat chain would draw the idle lane's steps as phantom "Not run" chips; a
+// `Full` deployment lights up both branches of the same pass. The page owns the
+// fetch so its live refresh keeps driving it.
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
 import type { CurrentLane } from '~~/shared/utils/pipeline-lanes'
 
