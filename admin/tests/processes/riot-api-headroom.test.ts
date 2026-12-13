@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ProcessesRiotApiHeadroom from '~~/app/components/processes/ProcessesRiotApiHeadroom.vue'
 
-// Pins what an operator reads off the budget-headroom card (#1894): the headline is the
+// Pins what an operator reads off the budget-headroom card: the headline is the
 // binding host's figure, each routing host gets its own row against its own limit, and
 // the absent state names why no estimate is shown.
 

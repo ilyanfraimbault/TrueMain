@@ -10,7 +10,7 @@ import { useLastGoodPayload } from '~/composables/useLastGoodPayload'
 import { cleanQuery, opsCacheKey } from '~/utils/ops-cache'
 import { opsCacheFetchOptions, trackOpsCacheShown } from '~/utils/ops-cache-hooks'
 
-// The admin's one ops client (#2510): every read and write reaches the backend route the
+// The admin's one ops client: every read and write reaches the backend route the
 // contract names, with its `{name}` segments filled and encoded, its query and its body.
 
 const fetcher = vi.fn()

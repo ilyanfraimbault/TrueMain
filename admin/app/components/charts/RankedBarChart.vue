@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// A categorical top-N (#1218): one series, one horizontal bar per label, first at the
+// A categorical top-N: one series, one horizontal bar per label, first at the
 // top, the label on the left axis and the value along the bottom. The set-up every
-// ranked chart of the portal repeated — categories, height growing with the rows, the
+// ranked chart of the portal shares — categories, height growing with the rows, the
 // index -> label lookup, the tooltip title, `horizontalBarProps` — held once, on top of
 // `<ChartsBarChart>` and its tooltip repairs.
 

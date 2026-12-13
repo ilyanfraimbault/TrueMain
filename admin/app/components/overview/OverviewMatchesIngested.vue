@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// Overview card: matches ingested (#1025), from `GET /api/ops/stats/matches-ingested`.
+// Overview card: matches ingested, from `GET /api/ops/stats/matches-ingested`.
 // The pipeline's own throughput, bucketed by RUN date — a different question from
 // the matches-over-time card, which buckets by game date and therefore barely moves
 // when ingestion stalls. Kept as its own card and its own request so the two can
-// never be read as two views of one series. Bars, not an area (#1218): a stall has
+// never be read as two views of one series. Bars, not an area: a stall has
 // to read as a bucket that dropped to the floor, which is what this card exists for,
 // and a filled area slopes into the gap instead.
 import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
@@ -34,7 +34,7 @@ const ingestedChartData = computed(() =>
     inserted: b.matchesInserted,
   })),
 )
-// Deploy markers (#2297): did a drop start with a release?
+// Deploy markers: did a drop start with a release?
 const ingestedMarkers = useDeployMarkers(() => (ingested.value?.buckets ?? []).map(b => b.bucket))
 const ingestedChartCategories = {
   inserted: { name: 'Inserted', color: CHART_PRIMARY },

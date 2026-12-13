@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Retired route (#1410): the candidates panel is the "Pipeline" tab of the
+// Retired route: the candidates panel is the "Pipeline" tab of the
 // Accounts hub. A redirect rather than a deletion so an existing bookmark or a
 // link pasted into an issue still lands on the panel it named — including the
 // deep link to one candidate's slide-over (`?candidate=`), which is why the

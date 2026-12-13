@@ -5,8 +5,8 @@ import {
   detectorValueClass,
 } from '~~/shared/utils/detector-status'
 
-// This table is now shared by the data-quality detector lines and the health cockpit's
-// tiles (#1031). The property worth pinning is the fallback: an unrecognised status has to
+// This table is shared by the data-quality detector lines and the health cockpit's
+// tiles. The property worth pinning is the fallback: an unrecognised status has to
 // land on "not measured", because the alternative — falling through to green — would let a
 // backend that adds a status make the dashboard claim a pass it never measured.
 

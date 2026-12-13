@@ -16,7 +16,7 @@ import {
 } from '~/utils/ops-cache'
 import { opsCacheFetchOptions, trackOpsCacheShown } from '~/utils/ops-cache-hooks'
 
-// The navigation cache (#2306): what a panel draws when it mounts a key it fetched on
+// The navigation cache: what a panel draws when it mounts a key it fetched on
 // an earlier visit, and what it must never draw — a payload past its TTL, one stored
 // under another filter, or one from a session that ended.
 

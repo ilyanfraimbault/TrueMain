@@ -17,7 +17,7 @@ useHead({
   },
 })
 
-// One title per page and per tab (#2296), named from the sidebar's own table.
+// One title per page and per tab, named from the sidebar's own table.
 const route = useRoute()
 useHead({
   titleTemplate,

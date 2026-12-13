@@ -4,7 +4,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { useKeyedFetch } from '~/composables/useKeyedFetch'
 import { failKeyed, keyedId, keyedValue, startKeyed } from '~/utils/keyed-fetch'
 
-// One fetch for one entity (#2471): the entity travels with every phase, and only the
+// One fetch for one entity: the entity travels with every phase, and only the
 // latest request writes.
 
 function deferred<T>() {

@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import SiteLink from '~~/app/components/SiteLink.vue'
 import { championSitePath, knownPlayerPath, siteHref, truemainPath } from '~~/shared/utils/site-link'
 
-// "Open on the site" (#2291): the paths must be the site's own, and the button must
+// "Open on the site": the paths must be the site's own, and the button must
 // disappear rather than point at the admin when no site is configured.
 
 describe('siteHref', () => {

@@ -3,7 +3,7 @@ import type { PipelineCatalogReadModel } from '#site-shared/contract/api'
 let loading: Promise<void> | null = null
 
 /**
- * The ingestor's pipeline as the API declares it (`GET /ops/pipeline`, #2488): its steps in
+ * The ingestor's pipeline as the API declares it (`GET /ops/pipeline`): its steps in
  * the order a full pass runs them, with their labels and descriptions, and the lanes they
  * partition into. Read once per session — it changes only with a deploy — and shared by every
  * component that draws a step, so a step added to `PipelineCatalog` shows in place, under its

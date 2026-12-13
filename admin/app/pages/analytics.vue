@@ -1,14 +1,13 @@
 <script setup lang="ts">
-// Analytics panel (#728) — a window onto the self-hosted Umami instance,
+// Analytics panel — a window onto the self-hosted Umami instance,
 // which tracks visitors/sessions on the public site and lives fully outside
 // the TrueMain backend (own container + database). The iframe prefers the
 // public share URL (renders without an Umami login); when only the app URL
 // is configured it embeds that instead, and Umami's own login shows inside
 // the frame.
 //
-// No session replays or heatmaps: the public site stopped recording them to
-// stay within the CNIL's consent exemption (#2089), so the deep links #1013
-// added for them are gone too.
+// No session replays or heatmaps: the public site does not record them, to
+// stay within the CNIL's consent exemption.
 const config = useRuntimeConfig().public
 
 const umamiUrl = computed(() => config.umamiUrl)
@@ -32,7 +31,7 @@ const embedUrl = computed(() => config.umamiShareUrl || config.umamiUrl)
     <template #body>
       <!-- A browser cannot tell the page that Umami's `frame-ancestors` refused
            the embed — the frame just shows its broken-page placeholder — so the
-           way out is stated up front, permanently (#2723). -->
+           way out is stated up front, permanently. -->
       <div v-if="embedUrl" class="flex size-full flex-col">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-default px-4 py-2 text-sm text-muted">
           <span>If the dashboard below stays blank, Umami refused to be embedded here.</span>

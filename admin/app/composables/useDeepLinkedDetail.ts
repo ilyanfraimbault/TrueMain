@@ -24,7 +24,7 @@ export function useDeepLinkedDetail<T>(options: DeepLinkedDetailOptions<T>) {
   const router = useRouter()
 
   const detailOpen = ref(false)
-  // One keyed fetch (#2471): a slow answer for the previous id can neither land
+  // One keyed fetch: a slow answer for the previous id can neither land
   // under the one open now nor clear its loading state.
   const { state, load } = useKeyedFetch<string, T>(id => options.fetch(id))
   const detailId = computed(() => keyedId(state.value))
@@ -76,7 +76,7 @@ export function useDeepLinkedDetail<T>(options: DeepLinkedDetailOptions<T>) {
       await openDetail(id)
     }
   })
-  // …and when it changes on a page already open — a ⌘K jump (#2290). `openDetail`
+  // …and when it changes on a page already open — a ⌘K jump. `openDetail`
   // mirrors its own id into the URL, which lands here as the id already shown.
   useQueryValue(options.queryKey, async (id) => {
     if (id !== detailId.value || !detailOpen.value) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Riot API tab: consumption by caller (#1035), a horizontal categorical bar chart of
+// Riot API tab: consumption by caller, a horizontal categorical bar chart of
 // who is spending the budget.
 import type { RiotApiCallerUsageReadModel } from '#site-shared/contract/api'
 
