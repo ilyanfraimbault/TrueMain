@@ -10,14 +10,13 @@ import type {
  * Scaffolding for the build sections' loading state.
  *
  * The champion page has two loading phases it cannot merge: the build aggregate
- * and the static bundles are separate fetches, and the ~95 DDragon icons only
+ * and the static bundles are separate fetches, and the DDragon icons only
  * start downloading once the ids they resolve are on screen. So the page shows
  * *a* placeholder while the API answers, then the real panels with every icon
- * still pulsing while the images land. Those two used to be different pictures
- * — a hand-drawn grid of grey blocks, then the actual layout — and the swap
- * between them read as the page reloading itself.
+ * still pulsing while the images land. If those were two different pictures,
+ * the swap between them would read as the page reloading itself.
  *
- * Rather than keep re-drawing the panels by hand in a skeleton component (which
+ * Rather than re-drawing the panels by hand in a skeleton component (which
  * drifts from the real layout the moment a section moves), the skeleton renders
  * the *real* components with these placeholder aggregates and `pending` set.
  * Every icon then resolves to nothing and falls back to the same pulsing box
@@ -25,7 +24,7 @@ import type {
  * so phase one is pixel-for-pixel the layout of phase two, and the only visible
  * transition left is the icons filling in.
  *
- * Sizes are chosen to match the median real build (3 tabs, a 6-item path, 3
+ * Sizes are chosen to match a typical real build (3 tabs, a 6-item path, 3
  * boots / 3 starter alternatives, a 4-deep tree, 3 rune pages), so the space
  * reserved is close to what lands.
  *
@@ -108,8 +107,8 @@ function treeNode(itemId: number, children: BuildTreeNodeReadModel[] = []): Buil
 const CORE_PATH = [201, 202, 203, 204, 205, 206]
 
 /**
- * Five levels below the root, fanning out then narrowing — measured against a
- * well-covered champion's real tree (six rows, ~700 px wide), which is the
+ * Five levels below the root, fanning out then narrowing — shaped like a
+ * well-covered champion's real tree, which is the
  * tallest section of the card and therefore the one whose height matters most.
  * The leading child of each level reuses `CORE_PATH`, so `ChampionBuildPanelBuildTree`
  * draws its solid main-path edge exactly as it does with real data instead of a

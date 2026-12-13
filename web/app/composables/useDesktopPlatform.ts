@@ -7,7 +7,7 @@ export const DESKTOP_PLATFORMS: Record<DesktopPlatform, { label: string, icon: s
 }
 
 /**
- * The visitor's platform, read in the browser after hydration (#1719): the
+ * The visitor's platform, read in the browser after hydration: the
  * server cannot know it, and guessing from the user agent there would cache one
  * visitor's answer for the next. Null until then — and on a phone, or Linux —
  * so both installers are offered side by side.

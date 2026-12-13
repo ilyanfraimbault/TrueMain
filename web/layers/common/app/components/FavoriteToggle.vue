@@ -4,8 +4,8 @@ import type { FavoriteChampionInput } from '#common/utils/favorites'
 import { FAVORITE_CHAMPIONS_LIMIT, FAVORITES_LIMIT, favoriteNameTag } from '#common/utils/favorites'
 import { riotIdLabel } from '#shared/utils/truemain-path'
 
-// Follow / unfollow a truemain (#531) — the leaderboard rows and the player
-// profile — or star / unstar a champion on a position (#2080) when `champion`
+// Follow / unfollow a truemain — the leaderboard rows and the player
+// profile — or star / unstar a champion on a position when `champion`
 // is given. The lists live in `localStorage` behind `useFavoriteTruemains` and
 // `useFavoriteChampions`.
 const props = withDefaults(defineProps<{
@@ -33,7 +33,7 @@ const { isFavoriteChampion, championsFull, toggleChampion } = useFavoriteChampio
 
 const nameTag = computed(() => favoriteNameTag(props.gameName, props.tagLine))
 // A player reads by their Riot ID (`Name#TAG`), never the stored slug
-// (`Name-TAG`) a screen reader would spell out (#2752).
+// (`Name-TAG`) a screen reader would spell out.
 const subject = computed(() => props.champion ? (props.championLabel || 'this champion') : riotIdLabel(props.gameName, props.tagLine))
 
 /**
@@ -41,7 +41,7 @@ const subject = computed(() => props.champion ? (props.championLabel || 'this ch
  *
  * The stored list is client-only, so this button's *first* render must not
  * depend on it — otherwise the markup Vue reconciles against the server HTML
- * differs and we are back to #838 / #840. `useFavoriteTruemains` already seeds
+ * differs, a hydration mismatch. `useFavoriteTruemains` already seeds
  * an empty list for SSR, but that alone is not enough here: the control also
  * renders inside `LeaderboardRow`, which the champion page mounts through
  * `<LazyChampionTruemains hydrate-on-visible>`. That subtree hydrates long
@@ -53,9 +53,8 @@ const subject = computed(() => props.champion ? (props.championLabel || 'this ch
  * real state arrives as an ordinary post-hydration update. The markup itself is
  * identical either way — only `aria-pressed`, the colours and the title change.
  *
- * (`<ClientOnly>` works in isolation but not here: on the profile page, whose
- * SSR/client divergence predates this feature, mismatch recovery higher up the
- * tree left the swap unperformed and the control stayed invisible.)
+ * (`<ClientOnly>` is not enough here: mismatch recovery higher up the tree
+ * can leave its swap unperformed, and the control then stays invisible.)
  */
 const mounted = ref(false)
 onMounted(() => {

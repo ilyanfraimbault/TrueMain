@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 // `surface` is every card and every match row of the site and the app. A
 // `backdrop-filter` on it made the compositor blur the backdrop of each of them
-// on every scrolled frame, over a flat ground where the blur shows nothing
-// (#2129). The blur is an opt-in, `surface-blur`, for the panes something
+// on every scrolled frame, over a flat ground where the blur shows nothing.
+// The blur is an opt-in, `surface-blur`, for the panes something
 // moves behind.
 const theme = readFileSync(join(process.cwd(), 'layers/common/app/assets/css/theme.css'), 'utf8')
 

@@ -2,7 +2,7 @@
 import { groupedEntryCount } from '#common/utils/champion-list-status'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 import { championDisplayName } from '#shared/utils/champion-name'
-// The tier list, as the site and the desktop app both render it (#1732): each
+// The tier list, as the site and the desktop app both render it: each
 // app's route file wraps this with its own head tags and nothing else.
 import type { ChampionTierListReadModel } from '#shared/contract/api'
 import { isChampionPosition, type ChampionPosition } from '#shared/utils/positions'
@@ -20,8 +20,8 @@ const selectedPosition = computed<ChampionPosition | null>(() => {
 })
 
 // Tier list is computed server-side, so the fetch keys on patch + position +
-// elo bracket and the backend does the per-role tiering. Rendered on the server
-// (#2425), like the /champions directory: the first HTML holds the tiers.
+// elo bracket and the backend does the per-role tiering. Rendered on the server,
+// like the /champions directory: the first HTML holds the tiers.
 const apiFetch = useApiFetch()
 const tierListFetch = useAsyncData<ChampionTierListReadModel>(
   () => `champion-tierlist-${filters.value.patch ?? 'latest'}-${selectedPosition.value ?? 'all'}`
@@ -47,7 +47,7 @@ const tierListFetch = useAsyncData<ChampionTierListReadModel>(
 )
 const { status: tierListStatus, refresh: refreshTierList } = tierListFetch
 // A failed filter click keeps the previous tiers on screen and answers with a
-// toast (#1668); only a failed first load is the inline alert.
+// toast; only a failed first load is the inline alert.
 const actionToast = useActionToast()
 const { data: tierList, error: tierListError, staleError: tierListStaleError } = useRefetchFallback(tierListFetch, {
   onStaleFailure: failure => actionToast.failure('Could not update the tier list', describeStaleFetchError(failure)),
@@ -110,7 +110,7 @@ function championDestination(entry: { championId: number, position: string }) {
 }
 
 // A client-side navigation keeps the outgoing page under the loading bar until
-// the tier list is in (#1689); the static lookups keep their skeleton.
+// the tier list is in; the static lookups keep their skeleton.
 await tierListFetch
 </script>
 
@@ -119,7 +119,7 @@ await tierListFetch
     <!-- Same header and filter row as the /champions directory, so moving
          between the two pages keeps every control in place. -->
     <!-- A tier is a presence ranking (decisions: "Tier score is presence-first"),
-         so the header says so rather than letting S read as "strongest" (#2724). -->
+         so the header says so rather than letting S read as "strongest". -->
     <PageHeader
       eyebrow="Meta"
       title="Tier List"

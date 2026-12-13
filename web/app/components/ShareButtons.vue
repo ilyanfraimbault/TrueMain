@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /**
- * Share affordance for the pages that carry a dynamic OG card (#926):
+ * Share affordance for the pages that carry a dynamic OG card:
  * champion pages and truemain profiles.
  *
  * Three controls, in decreasing order of how often they are the right one:
  *   - **Copy link** — the universal one. Pasting the URL into Discord (or
  *     anywhere else that unfurls) is what produces the stats card, so this is
- *     also the "Discord button" the issue asks for; Discord has no share
- *     intent URL to link to.
+ *     also the "Discord button"; Discord has no share intent URL to link to.
  *   - **Share** — the native sheet, rendered only where `navigator.share`
  *     exists (essentially mobile). Mount-gated, since its availability is a
  *     client fact and branching on it during SSR is a hydration mismatch.
@@ -115,7 +114,7 @@ async function copyLink() {
   }, 2000)
 
   // A toast is right here and nowhere near a page load: copying is an action
-  // whose result is otherwise invisible — the clipboard says nothing (#1661).
+  // whose result is otherwise invisible — the clipboard says nothing.
   actionToast.success(
     'Link copied',
     'Paste it in Discord or X — it unfurls with a stats card.',

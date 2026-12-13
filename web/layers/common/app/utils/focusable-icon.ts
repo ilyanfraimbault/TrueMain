@@ -1,5 +1,5 @@
 /**
- * What makes a game-entity icon a keyboard stop (#2726): the card it carries
+ * What makes a game-entity icon a keyboard stop: the card it carries
  * (`GameTooltip/LazyTooltip.vue`) opens on focus, and the icon needs a name and a
  * visible focus to be one. Opt-in per call site: an icon inside a link, a row or a
  * tab that is itself the control must not become a second stop inside it.

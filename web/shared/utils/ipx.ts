@@ -7,7 +7,7 @@ export const IPX_CACHE_SECONDS = 60 * 60 * 24 * 7
 
 /**
  * The hosts IPX fetches from: Riot's static data, and the image hosts of the
- * channels a known player's picture is read from (#2446). The Api only ever
+ * channels a known player's picture is read from. The Api only ever
  * stores a picture from these (`PersonaPictureLookup`), and the desktop app's CSP
  * lists them too (`desktop/src-tauri/tauri.conf.json`): the three move together.
  */
@@ -55,7 +55,7 @@ export interface IpxShape {
 }
 
 /**
- * The shapes the site fetches images in (#1000): one fixed fetch per kind,
+ * The shapes the site fetches images in: one fixed fetch per kind,
  * whatever size it is displayed at, so one asset is one cache entry. The
  * components build their URLs from these through `useImage()`
  * (`app/composables/useCanonicalIcon.ts`); the warm-up and the disk cache's

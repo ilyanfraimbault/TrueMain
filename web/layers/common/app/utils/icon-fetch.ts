@@ -11,9 +11,8 @@ import { IPX_SHAPES } from '#shared/utils/ipx'
  * resolve to the same `/_ipx/f_webp&s_64x64/…` URL. Display size comes from
  * the caller's CSS, never from the fetch.
  *
- * Getting this wrong is not hypothetical: before #1000 the position glyphs
- * were fetched at 12, 20, 22 *and* 64 px by four different call sites — four
- * downloads and four cache entries for one image.
+ * Fetching at display size instead would cost one download and one cache
+ * entry per call site for the same image.
  */
 export const ICON_FETCH_SIZE = IPX_SHAPES.icon.width
 

@@ -32,8 +32,8 @@ const props = defineProps<{
    * loading skeleton up instead of the `fallback` label: an icon whose static
    * map hasn't landed yet is *loading*, and must look like every other loading
    * icon around it — a text label there reads as a broken image showing its
-   * alt, and it made one loading page show two different placeholders side by
-   * side (skeletons for items, labels for summoner spells). The label is the
+   * alt, and would put two different placeholders side by side on one loading
+   * page (skeletons for items, labels for summoner spells). The label is the
    * terminal state: the source settled and there is still no icon.
    */
   pending?: boolean
@@ -66,7 +66,7 @@ const failed = ref(false)
 
 // Reserve the box before the image loads so the skeleton (and the later image)
 // occupy their final size from first paint — no layout shift / forced reflow as
-// each of the ~95 icons on a champion page resolves. Callers usually also pass
+// each of the icons on a champion page resolves. Callers usually also pass
 // a Tailwind `size-*` class; this inline reservation is the robust fallback for
 // the few that size via width/height alone. Emitted only when both dimensions
 // are known so class-only call sites (e.g. `size-full`) keep governing layout.
@@ -99,12 +99,11 @@ const fetchSize = computed(() => props.fetchSize ?? ICON_FETCH_SIZE)
 // srcset/sizes attributes that a fixed 64×64 fetch (`densities="1x"`) never
 // needed. `useCanonicalIcon()` yields the identical `_ipx/…` URL, so browser
 // and server IPX caches are unaffected.
-// WebP for every icon that reaches this component. Measured on the live
-// assets at the 64×64 fetch size: champion 10194 B -> 1100 B, perk
-// 8933 B -> 3396 B, item 6096 B -> 2130 B, all indistinguishable from the PNG
-// at display size (the perk icons — thin bright line art on transparency —
-// are the demanding case and survive it). A champion page moves ~600 KB of
-// icons, so this is the cheapest large cut available to it.
+// WebP for every icon that reaches this component: at the 64×64 fetch size it
+// is several times smaller than the PNG and indistinguishable at display size
+// (the perk icons — thin bright line art on transparency — are the demanding
+// case and survive it). A champion page moves a lot of icons, so this is the
+// cheapest large cut available to it.
 //
 // Deliberately NOT applied globally: RankIcon's sources are `.svg`, which IPX
 // currently passes straight through as `image/svg+xml`. Forcing a raster
@@ -128,7 +127,7 @@ function onLoad() {
 // listener; without this check the skeleton would cover it forever.
 const imgEl = ref<HTMLImageElement | null>(null)
 // An image already complete at mount (served from memory: a cached icon, or the same
-// icon re-created when a hover arms its tooltip, #1585) is shown at once, without the
+// icon re-created when a hover arms its tooltip) is shown at once, without the
 // fade-in: the fade exists to soften an image arriving, not to replay on a remount.
 const instant = ref(repaint)
 onMounted(() => {
@@ -172,23 +171,22 @@ onMounted(() => {
            component instance per icon, which matters at hundreds of icons per
            page. **Keep the fill in sync with that override**: this is the most
            numerous skeleton on the site, so it is what "the page is loading"
-           actually looks like. It used to be `bg-elevated`, i.e. the exact fill
-           of every card it sits in — invisible.
+           actually looks like — `bg-elevated`, the fill of every card it sits
+           in, would make it invisible.
 
-           A failed image is a *different state* and now looks like one: hollow
+           A failed image is a *different state* and looks like one: hollow
            (a darker fill inside a ring) rather than solid-and-still. Dropping
-           the pulse alone was not enough to tell them apart — the two differed
-           only by animation, so a page whose icons had all failed read as a page
-           still loading. The `/_ipx` outage in 1.20.0 was exactly that: every
-           icon on the site dead, and the page merely looked slow.
+           the pulse alone is not enough to tell them apart — if the two
+           differed only by animation, a page whose icons had all failed would
+           read as a page still loading.
            A source that never arrives is the same final state, which is what
            `settled` says: when the static map behind an icon fails to load it
            resolves no id at all, so the slot has no `src` and never will. It
            gets the hollow box too, rather than pulsing forever — but only when
            the caller states it, never by inference.
            Kept to CSS on the existing element rather than a broken-image glyph:
-           a champion page carries ~470 of these, and an extra element or icon
-           component each is the cost this component exists to avoid. -->
+           a champion page carries hundreds of these, and an extra element or
+           icon component each is the cost this component exists to avoid. -->
       <span
         v-else-if="!src || !loaded || failed"
         class="absolute inset-0 size-full rounded-md"

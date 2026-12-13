@@ -2,8 +2,8 @@
  * Tailwind text colours for the three champion rates, on the `--color-data-*`
  * axis (rose gold above average → neutral below it) the palette reserves for
  * measurements — always through those tokens, never a raw `text-rosegold-*`.
- * The two share a hex today (#1096 made `--color-data-good` `rosegold-400`),
- * and the token is what keeps a future re-tint of the brand ramp from silently
+ * The two share a hex (`--color-data-good` is `rosegold-400`), and the
+ * token is what keeps a future re-tint of the brand ramp from silently
  * re-tinting every measurement with it. Class strings are written out in full
  * so Tailwind's static scan generates them; a computed `text-data-${tone}`
  * would be invisible to it.
@@ -62,21 +62,18 @@ export function winRateTone(value: number | null | undefined): string {
 /**
  * Pick and ban rate share a shape — "how present is this champion" — but not a
  * scale, so they get their own bands. Both are calibrated against the live
- * tier list on patch 16.15 (561 rows) rather than guessed, because a threshold
- * no row ever crosses is a colour that never appears.
+ * tier list rather than guessed, because a threshold no row ever crosses is a
+ * colour that never appears.
  *
- * Pick rate's denominator is mains' games *at that lane*, split across ~110
- * champion rows per lane: the median row sits at 0.3% and the busiest champion
- * on the patch reaches 7.6%. 2% is roughly the top sixth of the list, 4% its
- * top thirtieth.
+ * Pick rate's denominator is mains' games *at that lane*, split across every
+ * champion row of the lane, so even the busiest champion's figure stays small.
  */
 export const PICK_RATE_HIGH = 0.04
 export const PICK_RATE_NOTABLE = 0.02
 
 /**
  * Ban rate counts every observed match, so it runs an order of magnitude
- * higher — median 2.6%, and the most-hated champion of the patch is banned in
- * 59.5% of games. 5% is the third of the list anyone bothers to ban; 15% is a
+ * higher. 5% is the part of the list anyone bothers to ban; 15% is a
  * champion the lobby regularly spends a ban slot on.
  */
 export const BAN_RATE_HIGH = 0.15
@@ -109,8 +106,8 @@ export function banRateTone(value: number | null | undefined): string {
  * `variationOptions` (`shared/utils/build.ts`) drops everything below 10% and
  * keeps at most three options, so a chip's value lives in [0.10, 1] with a
  * typical card reading something like 59 / 33 / 15. Run through
- * {@link pickRateTone}, whose top band is 4%, *every* one of those chips came
- * out at the full accent — a colour that is always on encodes nothing.
+ * {@link pickRateTone}, whose top band is 4%, *every* one of those chips would
+ * come out at the full accent — a colour that is always on encodes nothing.
  *
  * The ramp is therefore centred rather than one-sided: an ordinary share is
  * plain text, a shrinking one fades into the neutral, and only a genuine

@@ -4,7 +4,7 @@ import { useRoute } from '#imports'
 import { ChampionListEmpty, FetchErrorAlert, HomeTierlistPanel, HomeTruemainsPanel, MatchHistoryEmpty } from '#components'
 
 /**
- * #2723: every failure or empty state carries its way out on the surface it
+ * Every failure or empty state carries its way out on the surface it
  * already uses — a Retry on the inline alert, the filter to drop on an empty
  * answer — and an outage never falls through to an empty state.
  */

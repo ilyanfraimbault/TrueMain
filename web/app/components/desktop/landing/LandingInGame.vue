@@ -9,7 +9,7 @@ import type { LandingOverlayPanelKind } from './LandingOverlayPanel.vue'
  * pinned beside the steps and the step crossing the middle of the viewport is
  * the one drawn; on a narrow one the screen shows every panel at once above the
  * list. Reduced motion keeps the steps — the visitor's own scroll drives them —
- * and only drops the transitions (#2707). One short line per step.
+ * and only drops the transitions. One short line per step.
  */
 defineProps<{ patch: string | null, items: Record<number, StaticItemData> | null }>()
 

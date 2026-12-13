@@ -5,10 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * Cover for what the sitemap source advertises — and, as much, for what it must
  * not.
  *
- * #1334: the leaderboard walk asked for a page size the API rejects, so the
- * rendered sitemap silently carried no player profile at all while still
- * validating. #1337 then dropped profiles altogether, their server-rendered
- * document being a skeleton; #2359 server-renders the profile and brings back the
+ * The leaderboard walk has to ask for a page size the API accepts, or the
+ * rendered sitemap silently carries no player profile at all while still
+ * validating. Profiles are server-rendered, and the sitemap advertises the
  * leaderboard's head only — the tests below pin both the head and its cap.
  *
  * The route is a Nitro handler written against auto-imported globals. Seeding
@@ -85,7 +84,7 @@ describe('sitemap urls', () => {
 
   it('advertises the slug, never the numeric id', async () => {
     // A numeric `loc` would put every champion in the sitemap as a 301 to
-    // somewhere else (#1124).
+    // somewhere else.
     const urls = locs(await loadSitemapUrls())
 
     expect(urls.some(loc => /\/champions\/\d+$/.test(loc))).toBe(false)
@@ -103,8 +102,8 @@ describe('sitemap urls', () => {
   })
 
   it('stops at the cap, never the whole leaderboard', async () => {
-    // #2359 brings profiles back for their server-rendered content; the tail of
-    // thinly sampled accounts is still what #1337 kept out.
+    // Profiles are advertised for their server-rendered content; the tail of
+    // thinly sampled accounts stays out.
     handleFetch = api(DIRECTORY, leaderboard(5000))
     const urls = locs(await loadSitemapUrls())
 
@@ -158,7 +157,7 @@ describe('sitemap urls', () => {
     const urls = await loadSitemapUrls()
 
     // Annie is folded on two lanes; the page shows both, so its freshness is
-    // the later of the two (#1256).
+    // the later of the two.
     expect(urls).toContainEqual({ loc: '/champions/annie', lastmod: '2026-08-26' })
     expect(urls).toContainEqual({ loc: '/champions/ahri', lastmod: '2026-08-25' })
   })
@@ -189,8 +188,8 @@ describe('sitemap urls', () => {
     handleFetch = () => Promise.reject(new Error('502'))
 
     // Losing the dynamic entries must not fail the sitemap — the static pages
-    // still ship — but it must not pass unnoticed either, which is exactly how
-    // #1334 stayed in production.
+    // still ship — but it must not pass unnoticed either, or a broken walk
+    // can sit in production unseen.
     await expect(loadSitemapUrls()).resolves.toEqual([])
     expect(warn).toHaveBeenCalledWith('[sitemap] champion source contributed no URLs')
     warn.mockRestore()

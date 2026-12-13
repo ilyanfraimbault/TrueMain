@@ -3,18 +3,18 @@ import type { PopoverProps } from '@nuxt/ui'
 
 /**
  * A game-entity card (item, rune, spell) that only exists once someone reaches
- * for its icon (#1585): hovered, focused or tapped (#2726).
+ * for its icon: hovered, focused or tapped.
  *
  * A champion page renders a few hundred item, rune and spell icons, and every
  * card is a Reka root, trigger and context with Nuxt UI's prop and class
- * machinery on top — measured, that per-icon machinery was a large share of the
- * page's main-thread work, for cards nobody opens. Until then the icon renders
+ * machinery on top — that per-icon machinery is a large share of the page's
+ * main-thread work, for cards nobody opens. Until then the icon renders
  * bare; the first `mouseover`, `focusin` or touch `pointerup` mounts the real
  * card around it.
  *
  * The card is Nuxt UI's `UPopover` in hover mode with `enable-touch` (the same
  * as `TapTooltip`): it opens on pointer enter and on focus, and a tap toggles it.
- * It used to be a `UTooltip`, which a phone could not open at all.
+ * Not a `UTooltip`, which a phone cannot open at all.
  *
  * Why this does not break "a tooltip trigger keeps the same DOM element"
  * (decisions/web-frontend-rules.md): Reka takes its trigger when the card mounts,
@@ -33,7 +33,7 @@ import type { PopoverProps } from '@nuxt/ui'
  * Arming does re-create the icon, though: Vue cannot move the slot from the bare
  * wrapper to the trigger, so the icon's `<img>` is replaced. The `ICON_REMOUNT_KEY`
  * it provides lets `SkeletonImage` draw the new one at once rather than load it
- * again, which blinked the icon out and back. Arming waits for the picture to be
+ * again, which would blink the icon out and back. Arming waits for the picture to be
  * warm first, or the new `<img>` has none for its first frames
  * (utils/icon-repaint.ts).
  */
@@ -42,7 +42,7 @@ import { keepOpenOnOwnTrigger } from '#common/utils/tap-card'
 
 defineOptions({ inheritAttrs: false })
 
-// Above by default (#1698): Nuxt UI prefers below, and Reka flips a card that does
+// Above by default: Nuxt UI prefers below, and Reka flips a card that does
 // not fit, so a tall card opened below or above depending on the scroll position.
 // Reka still flips this one below when the icon sits at the top edge.
 const props = withDefaults(defineProps<{

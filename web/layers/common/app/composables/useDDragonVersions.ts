@@ -5,12 +5,10 @@ export const DDRAGON_VERSIONS_KEY = 'ddragon-versions'
  * DDragon's version list, newest first. `[0]` is the latest patch, which is
  * what most callers want; the patch pickers read the whole list.
  *
- * Goes through `/api/static/versions`, not the CDN (#1231). It used to `$fetch`
- * `ddragon.leagueoflegends.com` straight from the browser — the only front-end
- * call that did — on nearly every page, so nothing was shared between visitors
- * and a DDragon outage was visible to them rather than being a server-side
- * cache miss. Behind the proxy it is a 1 h Nitro entry like every other
- * `/api/static/*` lookup, plus the same 1 h client-side TTL
+ * Goes through `/api/static/versions`, not the CDN, so the answer is shared
+ * between visitors and a DDragon outage is a server-side cache miss rather
+ * than something they see. Behind the proxy it is a 1 h Nitro entry like
+ * every other `/api/static/*` lookup, plus the same 1 h client-side TTL
  * (`getStaticCachedData`) so a remount on the next page reuses the payload
  * instead of re-issuing the request.
  *

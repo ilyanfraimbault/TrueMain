@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_DIRECTORY_ORDER } from '#common/utils/table-sorting'
 
 // A read's `useAsyncData` key is what its SSR payload and every other call of the same
-// read share an entry by (#1619). The reads moved onto `useApiRead` / `useStaticFetch`
+// read share an entry by. The reads moved onto `useApiRead` / `useStaticFetch`
 // keep the keys they had: each expectation below is the key the read built by hand
 // before, written out.
 const { requestFetch } = vi.hoisted(() => ({ requestFetch: vi.fn() }))

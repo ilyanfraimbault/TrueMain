@@ -15,12 +15,12 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
  *
  * The four figures come from the trend series (`/champions/{id}/trend`). On the
  * champion page that series follows the page's rank and population, so the
- * figures and their moves describe the slice the sample line names (#2353),
+ * figures and their moves describe the slice the sample line names,
  * and `trendFollowsSlice` drops the "every rank" caveat from the move tooltip.
  * The app's champion page reads the API's default series (every rank, mains),
  * and its tooltip says so.
  *
- * The one champion banner (#2026): the champion page, the player-scoped
+ * The one champion banner: the champion page, the player-scoped
  * champion page and the desktop app's champion page all draw it. What differs
  * comes in as props and slots — the player-scoped page passes its player's wins
  * (the line then carries their win rate) and no trend, since its numbers are
@@ -36,9 +36,9 @@ const props = withDefaults(defineProps<{
   /** The patch the page reads; the trend point it names is the current one. */
   patch?: string | null
   totalGames: number
-  /** Wins on the slice: given, the sample line ends on its win rate (whole percent, #1469). */
+  /** Wins on the slice: given, the sample line ends on its win rate (whole percent). */
   totalWins?: number | null
-  /** Which population the sample counts (#1466); undefined where no toggle exists. */
+  /** Which population the sample counts; undefined where no toggle exists. */
   truemainsOnly?: boolean
   lowSampleMessage?: string | null
   tier?: string | null
@@ -77,7 +77,7 @@ function move(now: number | null | undefined, before: number | null | undefined,
   if (now == null || before == null) return null
   const delta = now - before
   return {
-    // Signed as well as arrowed (#2726): the figure must read on its own, without the icon.
+    // Signed as well as arrowed: the figure must read on its own, without the icon.
     text: formatPointDelta(delta),
     direction: delta >= 0 ? 'up' : 'down',
     good: higherIsGood === null ? null : (delta >= 0) === higherIsGood,

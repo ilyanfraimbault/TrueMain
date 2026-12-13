@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The matchup page, as the site and the desktop app both render it (#1732):
+// The matchup page, as the site and the desktop app both render it:
 // each app's route file wraps this with its own head tags and nothing else.
 import { isChampionPosition } from '#shared/utils/positions'
 
@@ -69,16 +69,16 @@ const { isLoading, error, staleError, recommendation, shownDraftRequest, retryDr
 })
 
 // The provenance drawer's open state lives here because the two halves of it sit
-// in different components: the button is in the stat line above (#1111), the
+// in different components: the button is in the stat line above, the
 // drawer itself stays in `RecommendationPanel`, which already fetches the item /
 // rune / spell maps it needs at the recommendation's patch.
 const gamesDrawerOpen = ref(false)
 
 const isDraftReady = computed(() => playedChampionId.value !== null && playedPosition.value !== null)
 
-// The three picks the tool needs, in the board's order, each checked once made
-// (#2726). The empty page used to be ten blank cards with nothing saying what
-// they lead to; the cards themselves stay wordless (#1067, #1071).
+// The three picks the tool needs, in the board's order, each checked once
+// made: without them the empty page would be ten blank cards with nothing
+// saying what they lead to; the cards themselves stay wordless.
 const steps = computed(() => [
   { label: 'Choose your role', done: playedPosition.value !== null },
   { label: 'Pick your champion', done: playedChampionId.value !== null },
@@ -148,7 +148,7 @@ const stepsLeft = computed(() => steps.value.some(step => !step.done))
       </template>
     </UEmpty>
 
-    <!-- The page's one line of numbers (#1111): the recommendation's sample.
+    <!-- The page's one line of numbers: the recommendation's sample.
          Mounted on the champion / role / opponent triple alone, so it survives
          the standard-build fallback below — exactly the state where a reader
          needs to know how much (or how little) is behind the page. -->

@@ -8,9 +8,9 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
 
 // Homepage teaser of the champion tier list: the top rows of the active
 // patch, tier first — a presence ranking (pick and ban rate lead), so it is
-// labelled for what it measures, never as strength (#2356) — linking through
+// labelled for what it measures, never as strength — linking through
 // to the full /champions directory. Purely presentational — the page owns the fetch and passes the already-sorted,
-// already-limited rows down (`GET /champions/overview`, #972); this
+// already-limited rows down (`GET /champions/overview`); this
 // component only enriches them with name/icon and renders them. Loading is
 // the page's own concern too — see `HomeTierlistPanelSkeleton`, rendered by
 // the page instead of by this component, so there is exactly one place that
@@ -18,7 +18,7 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
 const props = defineProps<{
   topRows: ChampionOverviewRowReadModel[]
   championsById: Map<number, ChampionStaticListItem>
-  /** The overview fetch failed: an alert with Retry, never the empty state (#2723). */
+  /** The overview fetch failed: an alert with Retry, never the empty state. */
   error?: unknown
 }>()
 
@@ -69,7 +69,7 @@ const rows = computed(() =>
 
     <div class="surface surface-blur flex flex-1 flex-col rounded-2xl py-1.5">
       <!-- An outage is not an empty patch: the alert takes the empty state's
-           place so a failed fetch never reads as "no stats yet" (#2723). -->
+           place so a failed fetch never reads as "no stats yet". -->
       <div
         v-if="error != null"
         class="px-3 py-1.5"

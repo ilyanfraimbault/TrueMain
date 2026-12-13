@@ -5,7 +5,7 @@ import { MatchHistoryList, MatchRow, MatchRowTeams, UApp } from '#components'
 import type { MatchSummaryParticipantReadModel, MatchSummaryReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem, RuneTreeResponse } from '#shared/types/static-data'
 
-// The match row on a diet (#2129): its ten composition icons are plain <img>s
+// The match row on a diet: its ten composition icons are plain <img>s
 // on the canonical URL with the skeleton as their own background, the champion
 // lookup is built once by the list, and a row off screen is skipped by the
 // browser (`content-visibility: auto`) without losing its accordion.

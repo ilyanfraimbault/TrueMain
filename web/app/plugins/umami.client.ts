@@ -3,25 +3,24 @@ import { minimizeAnalyticsPayload } from '~/utils/analytics-payload'
 import { clearVisitorId, getOrCreateVisitorId } from '~/utils/analytics-visitor-id'
 
 /**
- * Umami analytics tracker (#728) — self-hosted, cookieless audience
+ * Umami analytics tracker — self-hosted, cookieless audience
  * measurement. Loaded only when the instance host and website id are
  * configured (see `runtimeConfig.public.umami` in nuxt.config.ts), so
  * unconfigured environments never load any tracker.
  *
- * Kept inside the CNIL's consent exemption for audience measurement (#2089),
+ * Kept inside the CNIL's consent exemption for audience measurement,
  * which is why there is no consent banner:
  * - A visitor is recognised across months by a random id stored on the device
- *   for 13 months at most, never extended (#2149, `utils/analytics-visitor-id`).
+ *   for 13 months at most, never extended (`utils/analytics-visitor-id`).
  *   Without storage, Umami falls back to its hash of site + IP + user agent + a
  *   monthly salt.
- * - No session replay or heatmaps: Umami's `recorder.js` used to load here
- *   (#1011) and was removed, since following one visitor's navigation is
- *   exactly what the exemption excludes.
+ * - No session replay or heatmaps (Umami's `recorder.js`): following one
+ *   visitor's navigation is exactly what the exemption excludes.
  * - A visitor who opted out on /privacy never gets the tracker loaded nor an
  *   id; the tracker itself also checks the same flag before every send.
  * - No campaign ids and no referrer path: every send drops `utm_*` and ad click
- *   ids from the URL and cuts the referrer down to its domain (#2092,
- *   `utils/analytics-payload`).
+ *   ids from the URL and cuts the referrer down to its domain
+ *   (`utils/analytics-payload`).
  *
  * The id rides on every send through the tracker's `before-send` hook rather
  * than `umami.identify()`: both set the payload `id` Umami derives its session
@@ -33,7 +32,7 @@ import { clearVisitorId, getOrCreateVisitorId } from '~/utils/analytics-visitor-
  * SSR role, and loading it client-side keeps it out of the server-rendered
  * HTML of environments that disable it.
  *
- * Loaded through Nuxt Scripts (#1622) with the registry entry
+ * Loaded through Nuxt Scripts with the registry entry
  * (`useScriptUmamiAnalytics`), pointed at our instance: its `proxy` queues a
  * `umami.track(…)` made before the script has loaded instead of dropping it,
  * which is what makes custom events possible at all.

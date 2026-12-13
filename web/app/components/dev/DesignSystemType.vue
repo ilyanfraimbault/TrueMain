@@ -73,7 +73,7 @@ const TEXT_TOKENS = [
         </div>
 
         <!--
-          What is left of Geist Mono after #1111: glyphs where the monospace
+          What Geist Mono is still used for: glyphs where the monospace
           *is* the meaning. Listed so the next reader can tell "still used" from
           "forgotten".
         -->

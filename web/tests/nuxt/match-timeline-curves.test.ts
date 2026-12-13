@@ -9,7 +9,7 @@ import fixture from '#shared/fixtures/win-probability-timeline.json'
 import { MATCH_DETAIL_SOURCE } from '#common/utils/match-detail-source'
 import { buildTimelineCurves, teamCurves, type CurveMetric } from '#common/utils/timeline-curves'
 
-// The match detail's gold / XP / CS curves (#2102): ten curves from the
+// The match detail's gold / XP / CS curves: ten curves from the
 // client's timeline, the viewer's on top, a switch, the lead band, the lists
 // whose rows pin a line — and no Timeline tab at all when the game carries no
 // timeline, as on the site.

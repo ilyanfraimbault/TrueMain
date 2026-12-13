@@ -2,7 +2,7 @@ import type { ChampionPosition } from '#shared/utils/positions'
 import { isChampionPosition } from '#shared/utils/positions'
 
 /**
- * Starred champions (#2080): the champion pages a player comes back to, next to
+ * Starred champions: the champion pages a player comes back to, next to
  * the players they follow.
  *
  * A key of their own rather than a second shape of `truemain:favorites:v1`.
@@ -42,7 +42,7 @@ export function favoriteChampionKey(champion: FavoriteChampionInput): string {
 /**
  * Resolve an input or a stored record into a valid entry (without its time),
  * or `null`. The one notion of a valid entry, shared by the write and read
- * paths so the store never writes what it would discard on the next read (#872).
+ * paths so the store never writes what it would discard on the next read.
  */
 export function resolveFavoriteChampion(value: unknown): FavoriteChampionInput | null {
   if (!value || typeof value !== 'object') return null

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 /**
- * The share-card routes (#926) cache for an hour, so they follow the #1557 rule:
+ * The share-card routes cache for an hour, so they follow the shared cache rule:
  * an absence is cached, a throttled or failing upstream is not, and the fan-out
  * carries the visitor's address. The cache stub behaves like Nitro's on the one
  * property under test — a resolved value is stored, a thrown one is not.

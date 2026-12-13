@@ -1,13 +1,13 @@
 import type { H3Event } from 'h3'
 
 /**
- * A client that leaves before this server answered (#1569): a visitor closing the
+ * A client that leaves before this server answered: a visitor closing the
  * tab, a proxy or load generator giving up. Nothing else sees it — the response is
  * never written, so neither the error hook nor the proxy's `onResponse` runs — and
  * the work behind it goes on: the proxied API call keeps a database connection
  * busy for nobody, exactly when the pool is saturated.
  *
- * Shared by the site and the admin through `web/layers/nitro` (#1625): a change
+ * Shared by the site and the admin through `web/layers/nitro`: a change
  * here is a change on both sides.
  */
 

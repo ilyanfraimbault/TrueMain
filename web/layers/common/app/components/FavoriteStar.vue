@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The favorite star itself: `FavoriteToggle` drives it from the stored lists,
-// and a host's own favorites — the app's clips (#2080) — drive it from theirs,
+// and a host's own favorites — the app's clips — drive it from theirs,
 // so every star on the favorites page reads the same.
 defineProps<{
   active: boolean

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Population toggle (#1346). On — the default — the numbers beside it are folded
+// Population toggle. On — the default — the numbers beside it are folded
 // only from *mains* of the champion: accounts that play it often enough to clear
 // the main-analysis threshold. Off widens to every tracked player who has games
 // on it.
@@ -9,8 +9,8 @@
 // mark is never the whole control: the label sits next to it, so the button
 // still reads without knowing the brand.
 //
-// Rendered only where the wider population is aggregated (`populationToggle`,
-// #2352): without the non-main rows, "off" would claim a population it does not
+// Rendered only where the wider population is aggregated (`populationToggle`):
+// without the non-main rows, "off" would claim a population it does not
 // count.
 const props = withDefaults(defineProps<{
   modelValue: boolean
@@ -29,8 +29,7 @@ const emit = defineEmits<{
 }>()
 
 // Two-part tooltip — a title naming the population currently shown, then one
-// line saying what it is and what flipping does. The same shape the thin-sample
-// alert used before it became a header tooltip: the title is the state, the body
+// line saying what it is and what flipping does: the title is the state, the body
 // is the consequence, and a reader who only takes the title still learns which
 // games they are looking at.
 const tooltip = computed<{ title: string, description: string }>(() => {

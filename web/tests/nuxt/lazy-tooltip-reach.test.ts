@@ -6,7 +6,7 @@ import { GameTooltipItemIcon, UApp } from '#components'
 import type { StaticItemData } from '#shared/types/static-data'
 
 // An item card must open for a keyboard and a touch reader too, not only on a mouse
-// hover (#2726) — while still mounting nothing until someone reaches for it (#1585).
+// hover — while still mounting nothing until someone reaches for it.
 
 const item = {
   id: 3078,

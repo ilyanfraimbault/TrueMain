@@ -7,9 +7,9 @@ export interface ReadinessGate {
 }
 
 /**
- * Consecutive failures, which the edge cannot count (#2416): Caddy's `health_fails`
+ * Consecutive failures, which the edge cannot count: Caddy's `health_fails`
  * adds failed probes up over the life of the process and a pass does not reset it, so
- * three slow probes days apart took the whole site offline. A fresh process starts as
+ * slow probes days apart would add up to taking the whole site offline. A fresh process starts as
  * down and counts as up from the API's first answer, so a rollout that brings web back
  * before the API does not flip the site back too early.
  */

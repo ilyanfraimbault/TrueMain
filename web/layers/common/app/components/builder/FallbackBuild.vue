@@ -11,7 +11,7 @@ import { isLoadingStatus } from '#common/utils/async-data'
  *   the same top build the champion page shows (its default tab). A 404 means we
  *   hold no aggregate at all for the champion — the empty state says so instead
  *   of looking like a failure.
- * - the **first answer** (#2361), with `opponentChampionId` and `refining`: the
+ * - the **first answer**, with `opponentChampionId` and `refining`: the
  *   champion page's `?vs=` matchup slice, which sits behind the champion read
  *   cache, shown while the composition build refines it with the draft — a cold
  *   recommendation runs for tens of seconds, and champion select does not wait
@@ -28,7 +28,7 @@ const props = defineProps<{
    * never as prose, so the caveat never pushes the build down the page.
    */
   notice?: string | null
-  /** The matchup slice instead of the standard build (#2361). */
+  /** The matchup slice instead of the standard build. */
   opponentChampionId?: number | null
   opponentName?: string | null
   /** The composition build is still refining this answer with the draft. */
@@ -86,7 +86,7 @@ const { data: championStatic } = useChampionStatic(
   () => assetsPatch.value,
 )
 
-// Same situational context as the recommendation panel (#1451). This fallback renders the
+// Same situational context as the recommendation panel. This fallback renders the
 // champion's standard build, so the cards describe exactly the scope it came from — which
 // is also why they are safe here: the fallback is shown precisely when the matchup has no
 // games, and a verdict measured on the champion at large is then the honest answer.

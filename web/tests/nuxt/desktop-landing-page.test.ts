@@ -13,7 +13,7 @@ import DownloadPage from '~/pages/download.vue'
 import { useSceneBeats } from '~/composables/useLandingMotion'
 import { useDesktopPlatform } from '~/composables/useDesktopPlatform'
 
-// `/download` (#2072): the download call to action and rows, the questions, the
+// `/download`: the download call to action and rows, the questions, the
 // section shell, the page as a whole, and the motion and platform composables
 // the scenes and the buttons stand on.
 

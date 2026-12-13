@@ -22,7 +22,7 @@ interface UseTruemainMatchesOptions {
  *
  * A 404 from the API (malformed nameTag or no matching Riot account) is
  * surfaced as <c>notFound = true</c> — the page renders an empty state — and
- * any other failure as <c>error</c> (#2476). Same contract as the profile
+ * any other failure as <c>error</c>. Same contract as the profile
  * composable, shared via {@link useTruemainFetch}.
  */
 export function useTruemainMatches(

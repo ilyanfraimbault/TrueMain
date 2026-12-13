@@ -14,7 +14,7 @@ import {
   type MatchupSpreadPoint,
 } from '#shared/utils/matchup-spread'
 
-// Every lane opponent on one axis, hardest left to easiest right (#2094). The
+// Every lane opponent on one axis, hardest left to easiest right. The
 // axis is the lane win rate at 15 minutes — ahead in gold over the opponent
 // holding the same role — not the game win rate: the question this answers is
 // "do I win the lane", which a game won by the jungler does not.
@@ -45,7 +45,7 @@ const { data, status, error } = useChampionMatchups(
 )
 
 // `idle` counts as loading: the fetch is client-only, and the server must not
-// render a "no matchups" claim for a crawler to index (#1954).
+// render a "no matchups" claim for a crawler to index.
 const isLoading = computed(() => isLoadingStatus(status.value) && !data.value)
 
 const championById = useChampionsById(() => props.champions)
@@ -92,8 +92,8 @@ function opponentName(point: MatchupSpreadPoint): string {
 
 // The tooltip sits on the opponent's own icon, so it states only the rate. It is
 // the lane win rate at 15 min, never the game win rate the rest of the site calls
-// "WR", so it says so, and spells out the minute rather than an "@15" shorthand
-// (#2354). One player's games are a handful per opponent, so theirs also states the
+// "WR", so it says so, and spells out the minute rather than an "@15" shorthand.
+// One player's games are a handful per opponent, so theirs also states the
 // sample; the aggregate needs no such caveat.
 function rateLabel(point: MatchupSpreadPoint): string {
   const rate = `Lane WR ${formatPercentage(point.laneWinRate, 0)} (at 15 minutes)`
@@ -108,7 +108,7 @@ function accessibleLabel(point: MatchupSpreadPoint): string {
 }
 
 // Same deep link as the matchup rows: the `/matchup` tool with both champions
-// and the role pinned (#939).
+// and the role pinned.
 function matchupToolLink(opponentChampionId: number): string | undefined {
   if (!props.position || isAllPositions.value) return undefined
   const query = new URLSearchParams({
@@ -119,7 +119,7 @@ function matchupToolLink(opponentChampionId: number): string | undefined {
   return `/matchup?${query.toString()}`
 }
 
-// A tooltip is hover-only, so a touch reader would never see a rate (#2354). On
+// A tooltip is hover-only, so a touch reader would never see a rate. On
 // touch, the first tap on an icon selects it and the line under the strip reads its
 // rate; a second tap on the same icon follows its link to the matchup.
 // The strip catches the tap in its capture phase: the icon's own link handler would
@@ -148,7 +148,7 @@ function onStripClick(event: MouseEvent) {
 useEventListener(strip, 'pointerdown', notePointer, { capture: true })
 useEventListener(strip, 'click', onStripClick, { capture: true })
 
-// One Tab stop for the whole band (#2752): some forty icons in a row each took
+// One Tab stop for the whole band: some forty icons in a row would each take
 // one before the synergies. A roving tabindex keeps the band as drawn — the
 // arrows walk the opponents in axis order, hardest to easiest, Home and End
 // jump to the ends — and Tab leaves it at once. The stop stays on the last icon

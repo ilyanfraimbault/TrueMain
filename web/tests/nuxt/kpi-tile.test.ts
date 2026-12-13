@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { KpiTile, UApp } from '#components'
 
-// The form tile's second yardstick (#2076): the tier median sits beside the
+// The form tile's second yardstick: the tier median sits beside the
 // figure with the tier's emblem, and says what it was read from in its label.
 const reference = { text: '2.90', tier: 'DIAMOND', hint: 'Median KDA of Diamond players on Mid: 2.90 (1,234 games)' }
 
@@ -25,7 +25,7 @@ describe('KpiTile', () => {
     expect(chip.find('img').exists()).toBe(true)
   })
 
-  // Reachable without a mouse (#2726): the move and its reference are a keyboard stop
+  // Reachable without a mouse: the move and its reference are a keyboard stop
   // that names both, since the hover card is not announced.
   it('makes the move a named keyboard stop when it has a reference', async () => {
     const delta = { text: '−0.1 pts', direction: 'down', good: false }
