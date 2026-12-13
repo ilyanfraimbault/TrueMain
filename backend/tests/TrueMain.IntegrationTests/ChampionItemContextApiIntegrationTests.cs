@@ -149,24 +149,18 @@ public sealed class ChampionItemContextApiIntegrationTests(PostgresFixture fixtu
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IItemMetadataProvider>();
-                services.AddSingleton<IItemMetadataProvider>(new RecipeMetadataProvider());
+                services.AddSingleton<IItemMetadataProvider>(new StaticItemMetadataProvider(KnownItems));
             });
         }
     }
 
-    private sealed class RecipeMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Items = new Dictionary<int, ItemMetadata>
-        {
-            // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
-            [Visage] = new(Visage, 2700, true, false, false, false, true, false) { Components = [Kindlegem, Cowl] },
-            [Kindlegem] = new(Kindlegem, 800, true, false, false, false, false, false),
-            [Cowl] = new(Cowl, 1250, true, false, false, false, false, false),
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Items));
-    }
+        // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
+        [Visage] = new(Visage, 2700, true, false, false, false, true, false) { Components = [Kindlegem, Cowl] },
+        [Kindlegem] = new(Kindlegem, 800, true, false, false, false, false, false),
+        [Cowl] = new(Cowl, 1250, true, false, false, false, false, false),
+    };
 
     private static ChampionItemComponentOrder Order(int item, int component, int rank, int games)
         => new()

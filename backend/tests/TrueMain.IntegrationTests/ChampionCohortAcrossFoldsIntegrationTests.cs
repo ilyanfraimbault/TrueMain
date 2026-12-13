@@ -171,7 +171,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fi
             Microsoft.Extensions.Options.Options.Create(new MatchDataRetentionOptions()),
             Microsoft.Extensions.Options.Options.Create(new PatternAggregationOptions()),
             new ChampionPatternSourceRowReader(factory),
-            new ChampionPatternAggregateBuilder(new CohortItemMetadataProvider()),
+            new ChampionPatternAggregateBuilder(new StaticItemMetadataProvider(KnownItems)),
             new ChampionPatternAggregatePersister(factory, new ChampionDimensionResolver(factory)),
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
     }
@@ -332,15 +332,9 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fi
             ]
         };
 
-    private sealed class CohortItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Metadata = new Dictionary<int, ItemMetadata>
-        {
-            [3006] = new(3006, 1100, true, false, true, false, true, true),
-            [6672] = new(6672, 3000, true, false, false, false, true, false)
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Metadata));
-    }
+        [3006] = new(3006, 1100, true, false, true, false, true, true),
+        [6672] = new(6672, 3000, true, false, false, false, true, false)
+    };
 }

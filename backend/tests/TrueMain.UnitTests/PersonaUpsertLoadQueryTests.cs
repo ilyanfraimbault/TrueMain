@@ -1,4 +1,3 @@
-using System.Data.Common;
 using AwesomeAssertions;
 using Data;
 using Microsoft.EntityFrameworkCore;
@@ -52,24 +51,5 @@ public sealed class PersonaUpsertLoadQueryTests
             .Options;
 
         return new TrueMainDbContext(options);
-    }
-
-    private sealed class QueryReachedTheDatabase : Exception;
-
-    /// <summary>Stops a query once EF has compiled it, before any network call.</summary>
-    private sealed class RefuseConnections : DbConnectionInterceptor
-    {
-        public override ValueTask<InterceptionResult> ConnectionOpeningAsync(
-            DbConnection connection,
-            ConnectionEventData eventData,
-            InterceptionResult result,
-            CancellationToken cancellationToken = default)
-            => throw new QueryReachedTheDatabase();
-
-        public override InterceptionResult ConnectionOpening(
-            DbConnection connection,
-            ConnectionEventData eventData,
-            InterceptionResult result)
-            => throw new QueryReachedTheDatabase();
     }
 }

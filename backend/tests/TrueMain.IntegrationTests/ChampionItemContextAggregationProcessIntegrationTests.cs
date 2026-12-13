@@ -302,7 +302,7 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
                 MaxMatchesPerRun = maxMatchesPerRun ?? new ItemContextAggregationOptions().MaxMatchesPerRun,
                 MatchBatchSize = batchSize ?? new ItemContextAggregationOptions().MatchBatchSize,
             }),
-            new FakeItemMetadataProvider(),
+            new StaticItemMetadataProvider(KnownItems),
             new FakeItemStatsProvider(),
             new TestDbContextFactory(Postgres),
             TimeProvider.System);
@@ -479,27 +479,15 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
             SkillEvents = [],
         };
 
-    private sealed class FakeItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Metadata = new Dictionary<int, ItemMetadata>
-        {
-            [MagicResistItem] = Final(MagicResistItem, "SpellBlock", "Health", "HealthRegen"),
-            [ArmourItem] = Final(ArmourItem, "Armor", "Health", "AbilityHaste"),
-            [LethalityItem] = Final(LethalityItem, "Damage", "ArmorPenetration"),
-            [CoreItem] = Final(CoreItem, "Damage", "AbilityHaste") with { Components = [Ruby, Kindlegem] },
-            [Ruby] = new(Ruby, 400, true, false, false, false, false, false),
-            [Kindlegem] = new(Kindlegem, 800, true, false, false, false, false, false),
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Metadata));
-
-        private static ItemMetadata Final(int id, params string[] categories)
-            => new(id, 3000, true, false, false, false, true, false)
-            {
-                Categories = categories.ToFrozenSet(StringComparer.Ordinal),
-            };
-    }
+        [MagicResistItem] = StaticItemMetadataProvider.FinalItem(MagicResistItem, "SpellBlock", "Health", "HealthRegen"),
+        [ArmourItem] = StaticItemMetadataProvider.FinalItem(ArmourItem, "Armor", "Health", "AbilityHaste"),
+        [LethalityItem] = StaticItemMetadataProvider.FinalItem(LethalityItem, "Damage", "ArmorPenetration"),
+        [CoreItem] = StaticItemMetadataProvider.FinalItem(CoreItem, "Damage", "AbilityHaste") with { Components = [Ruby, Kindlegem] },
+        [Ruby] = new(Ruby, 400, true, false, false, false, false, false),
+        [Kindlegem] = new(Kindlegem, 800, true, false, false, false, false, false),
+    };
 
     private sealed class FakeItemStatsProvider : IItemStatsProvider
     {

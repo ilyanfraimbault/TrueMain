@@ -659,7 +659,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
                 MatchesPerStep = matchesPerStep
             }),
             new ChampionPatternSourceRowReader(dbContextFactory),
-            new ChampionPatternAggregateBuilder(new FakeItemMetadataProvider()),
+            new ChampionPatternAggregateBuilder(new StaticItemMetadataProvider(KnownItems)),
             new ChampionPatternAggregatePersister(
                 dbContextFactory,
                 new ChampionDimensionResolver(dbContextFactory)),
@@ -866,21 +866,15 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
         };
     }
 
-    private sealed class FakeItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Metadata = new Dictionary<int, ItemMetadata>
-        {
-            [2003] = new(2003, 50, true, true, false, false, true, false),
-            [1055] = new(1055, 450, true, false, false, false, false, false),
-            [3006] = new(3006, 1100, true, false, true, false, true, true),
-            [3031] = new(3031, 3000, true, false, false, false, true, false),
-            [3085] = new(3085, 3000, true, false, false, false, true, false),
-            [3153] = new(3153, 3200, true, false, false, false, true, false),
-            [6672] = new(6672, 3000, true, false, false, false, true, false)
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Metadata));
-    }
+        [2003] = new(2003, 50, true, true, false, false, true, false),
+        [1055] = new(1055, 450, true, false, false, false, false, false),
+        [3006] = new(3006, 1100, true, false, true, false, true, true),
+        [3031] = new(3031, 3000, true, false, false, false, true, false),
+        [3085] = new(3085, 3000, true, false, false, false, true, false),
+        [3153] = new(3153, 3200, true, false, false, false, true, false),
+        [6672] = new(6672, 3000, true, false, false, false, true, false)
+    };
 
 }

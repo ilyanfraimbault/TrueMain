@@ -217,7 +217,7 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
             db,
             new ParticipantBuildFactsLoader(
                 db,
-                new FakeItemMetadataProvider()),
+                new StaticItemMetadataProvider(KnownItems)),
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions()),
             TestChampionReadCache.PassThrough(),
             NullLogger<ChampionMatchupBuildsQueryService>.Instance);
@@ -330,22 +330,15 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
     /// Item metadata for <see cref="KnownVersion"/> only, so a game on another patch
     /// exercises the loader's degrade-to-item-less path rather than reaching the network.
     /// </summary>
-    private sealed class FakeItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Items =
-            new Dictionary<int, ItemMetadata>
-            {
-                [1055] = new(1055, 450, true, false, false, false, true, false) { IsStarterClassItem = true },
-                [2003] = new(2003, 50, true, true, false, false, true, false),
-                [3006] = new(3006, 1100, true, false, true, false, true, true),
-                [3363] = new(3363, 0, true, false, false, false, false, false),
-                [3031] = new(3031, 3400, true, false, false, false, true, false),
-                [3153] = new(3153, 3200, true, false, false, false, true, false),
-                [3072] = new(3072, 3300, true, false, false, false, true, false),
-                [3026] = new(3026, 3100, true, false, false, false, true, false),
-            };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Items));
-    }
+        [1055] = new(1055, 450, true, false, false, false, true, false) { IsStarterClassItem = true },
+        [2003] = new(2003, 50, true, true, false, false, true, false),
+        [3006] = new(3006, 1100, true, false, true, false, true, true),
+        [3363] = new(3363, 0, true, false, false, false, false, false),
+        [3031] = new(3031, 3400, true, false, false, false, true, false),
+        [3153] = new(3153, 3200, true, false, false, false, true, false),
+        [3072] = new(3072, 3300, true, false, false, false, true, false),
+        [3026] = new(3026, 3100, true, false, false, false, true, false),
+    };
 }

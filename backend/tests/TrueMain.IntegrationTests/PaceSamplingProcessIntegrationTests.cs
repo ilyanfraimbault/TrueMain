@@ -129,7 +129,7 @@ public sealed class PaceSamplingProcessIntegrationTests(PostgresFixture fixture)
             riot,
             Postgres.CreateSessionFactory(),
             runs ?? new FakeProcessRunStore(),
-            new FixedTimeProvider(NowUtc),
+            new FixedTimeProvider(new DateTimeOffset(NowUtc)),
             MsOptions.Create(options));
 
         return await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -214,10 +214,5 @@ public sealed class PaceSamplingProcessIntegrationTests(PostgresFixture fixture)
         public Task<RiotSummonerDto> GetSummonerByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
         public Task<List<RiotChampionMasteryDto>> GetChampionMasteriesAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
         public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
-    }
-
-    private sealed class FixedTimeProvider(DateTime nowUtc) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(nowUtc);
     }
 }

@@ -566,11 +566,6 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
         await db.SaveChangesAsync();
     }
 
-    private sealed class FixedTimeProvider(DateTimeOffset nowUtc) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => nowUtc;
-    }
-
     private sealed class FakeRiotMatchClient(
         int queueId = (int)LolQueueId.RankedSoloDuo,
         string? endOfGameResult = null) : IRiotMatchClient

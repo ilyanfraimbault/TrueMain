@@ -247,7 +247,7 @@ public sealed class ChampionNextItemApiIntegrationTests(PostgresFixture fixture)
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IItemMetadataProvider>();
-                services.AddSingleton<IItemMetadataProvider>(new RecipeMetadataProvider());
+                services.AddSingleton<IItemMetadataProvider>(new StaticItemMetadataProvider(KnownItems));
                 services.RemoveAll<IItemStatsProvider>();
                 services.AddSingleton<IItemStatsProvider>(new ArmourStatsProvider());
             });
@@ -293,21 +293,15 @@ public sealed class ChampionNextItemApiIntegrationTests(PostgresFixture fixture)
         }
     }
 
-    private sealed class RecipeMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Items = new Dictionary<int, ItemMetadata>
-        {
-            // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
-            [Armor] = new(Armor, 2700, true, false, false, false, true, false) { Components = [Warden, Belt] },
-            [Warden] = new(Warden, 1000, true, false, false, false, false, false),
-            [Belt] = new(Belt, 900, true, false, false, false, false, false),
-            [Ninja] = new(Ninja, 1200, true, false, true, false, true, true) { Components = [Boots] },
-            [Boots] = new(Boots, 300, true, false, true, true, false, false),
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Items));
-    }
+        // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
+        [Armor] = new(Armor, 2700, true, false, false, false, true, false) { Components = [Warden, Belt] },
+        [Warden] = new(Warden, 1000, true, false, false, false, false, false),
+        [Belt] = new(Belt, 900, true, false, false, false, false, false),
+        [Ninja] = new(Ninja, 1200, true, false, true, false, true, true) { Components = [Boots] },
+        [Boots] = new(Boots, 300, true, false, true, true, false, false),
+    };
 
     private sealed class ArmourStatsProvider : IItemStatsProvider
     {

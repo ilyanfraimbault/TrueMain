@@ -569,29 +569,21 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IItemMetadataProvider>();
-                services.AddSingleton<IItemMetadataProvider>(new FakeItemMetadataProvider());
+                services.AddSingleton<IItemMetadataProvider>(new StaticItemMetadataProvider(KnownItems));
             });
         }
     }
 
-    private sealed class FakeItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Items =
-            new Dictionary<int, ItemMetadata>
-            {
-                // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
-                [1055] = new(1055, 450, true, false, false, false, true, false) { IsStarterClassItem = true },
-                [1001] = new(1001, 300, true, false, true, true, false, false),
-                [3006] = new(3006, 1100, true, false, true, false, true, true),
-                [3363] = new(3363, 0, true, false, false, false, false, false),
-                [3031] = new(3031, 3400, true, false, false, false, true, false),
-                [3153] = new(3153, 3200, true, false, false, false, true, false),
-                [3072] = new(3072, 3300, true, false, false, false, true, false),
-                [3026] = new(3026, 3100, true, false, false, false, true, false),
-            };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(
-            string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Items));
-    }
+        // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
+        [1055] = new(1055, 450, true, false, false, false, true, false) { IsStarterClassItem = true },
+        [1001] = new(1001, 300, true, false, true, true, false, false),
+        [3006] = new(3006, 1100, true, false, true, false, true, true),
+        [3363] = new(3363, 0, true, false, false, false, false, false),
+        [3031] = new(3031, 3400, true, false, false, false, true, false),
+        [3153] = new(3153, 3200, true, false, false, false, true, false),
+        [3072] = new(3072, 3300, true, false, false, false, true, false),
+        [3026] = new(3026, 3100, true, false, false, false, true, false),
+    };
 }

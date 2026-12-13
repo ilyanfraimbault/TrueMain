@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Core.Options;
@@ -177,7 +176,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFi
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new ChampionProfileAggregationOptions()),
-            new FakeItemMetadataProvider(),
+            new StaticItemMetadataProvider(KnownItems),
             new FakeChampionStaticsProvider(staticsAvailable),
             new TestDbContextFactory(Postgres),
             TimeProvider.System);
@@ -280,24 +279,12 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFi
             WardsKilled = 0
         };
 
-    private sealed class FakeItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Metadata = new Dictionary<int, ItemMetadata>
-        {
-            [CritItem] = Final(CritItem, "Damage", "CriticalStrike"),
-            [TankItem] = Final(TankItem, "Health", "Armor", "AbilityHaste"),
-            [ApItem] = Final(ApItem, "SpellDamage"),
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Metadata));
-
-        private static ItemMetadata Final(int id, params string[] categories)
-            => new(id, 3000, true, false, false, false, true, false)
-            {
-                Categories = categories.ToFrozenSet(StringComparer.Ordinal),
-            };
-    }
+        [CritItem] = StaticItemMetadataProvider.FinalItem(CritItem, "Damage", "CriticalStrike"),
+        [TankItem] = StaticItemMetadataProvider.FinalItem(TankItem, "Health", "Armor", "AbilityHaste"),
+        [ApItem] = StaticItemMetadataProvider.FinalItem(ApItem, "SpellDamage"),
+    };
 
     private sealed class FakeChampionStaticsProvider(bool available) : IChampionStaticsProvider
     {
