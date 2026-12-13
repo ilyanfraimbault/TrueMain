@@ -13,18 +13,17 @@ import { formatPercentage } from './percentages'
 import { rankMatchups } from './matchup-ranking'
 
 /**
- * The champion page's matchups, in words (#1954).
+ * The champion page's matchups, in words.
  *
- * The Matchups panel fetches client-only, so the HTML a crawler received used to
- * hold its empty state — "No matchups with enough games on this lane yet" — on
- * exactly the content a "<champion> counter" search is after, while the API had
- * dozens of measured matchups. These sentences put the panel's head into the
- * server HTML through the build summary's route, which is already SSR-enabled
- * and cached, rather than by server-rendering the panel and reopening #149.
+ * The Matchups panel fetches client-only, so without these sentences the HTML
+ * a crawler receives holds none of the content a "<champion> counter" search is
+ * after. They put the panel's head into the server HTML through the build
+ * summary's route, which is already SSR-enabled and cached, rather than by
+ * server-rendering the panel.
  *
  * Each named opponent links to its own champion page: the only champion→champion
- * links in the server HTML since #1275 removed the A→Z link blocks, and in body
- * text, where an anchor says what the target is about.
+ * links in the server HTML, and in body text, where an anchor says what the
+ * target is about.
  *
  * Same rule as the build sentences: every figure is a measurement, an opponent
  * DDragon cannot name is dropped rather than labelled, and nothing is padded.

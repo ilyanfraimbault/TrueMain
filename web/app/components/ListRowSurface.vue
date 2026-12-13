@@ -2,12 +2,12 @@
 // Row surface of the compact leaderboard row (`LeaderboardRow`, the champion
 // page's sidebar): material, radius and padding. Layout (gap, cursor, focus
 // ring, @container) stays with the caller. The full-page lists are tables
-// on `UTable` instead (#1734).
+// on `UTable` instead.
 //
 // The fill and hairline come from `surface` alone. Spelling them out again as
 // `bg-elevated/60 border-default/60` would not merely be redundant — a plain
 // utility out-cascades a `@utility` declaration, so the literal pair wins and
-// the row goes translucent again.
+// the row goes translucent.
 //
 // Padding is a prop rather than a class the caller passes: a fallthrough
 // `py-0` and the component's own `py-2.5` have the same specificity, so which
@@ -17,7 +17,7 @@ const { dense = false } = defineProps<{
    * Collapses the vertical padding and tightens the horizontal one, so the row
    * is exactly as tall as the tallest thing in it (the 40px avatar on a
    * leaderboard row) instead of that plus 20px of air. Used by the lists whose
-   * rows are dense enough that the padding was the dominant part of the height.
+   * rows are dense enough that the padding would dominate the height.
    */
   dense?: boolean
 }>()

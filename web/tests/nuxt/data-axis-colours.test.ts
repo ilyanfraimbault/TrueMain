@@ -5,7 +5,7 @@ import { ChampionScalingChart, MatchDetailScoreboardRow, UApp } from '#component
 import type { MatchDetailParticipantReadModel } from '#shared/contract/api'
 import type { RuneTreeResponse } from '#shared/types/static-data'
 
-// A measurement takes no second hue (#1096, #2730): the scaling verdict is a
+// A measurement takes no second hue: the scaling verdict is a
 // neutral badge either way, and a death count wears its line's colour, not the
 // "Defeat" red.
 

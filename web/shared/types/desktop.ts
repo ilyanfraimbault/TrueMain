@@ -1,8 +1,8 @@
-/** The desktop companion's platforms with an installer (#1719). */
+/** The desktop companion's platforms with an installer. */
 export type DesktopPlatform = 'mac' | 'windows'
 
 /**
- * Which builds a site offers (#1772): `stable` (production) the promoted one, built against truemain.lol; `beta`
+ * Which builds a site offers: `stable` (production) the promoted one, built against truemain.lol; `beta`
  * (preprod) the newest one, built against preprod.
  */
 export type DesktopChannel = 'stable' | 'beta'

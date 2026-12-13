@@ -28,7 +28,7 @@ const HEADINGS: Record<number, string> = {
 // it — a thrown non-NuxtError reaches here as `{ message }` alone.
 const status = computed(() => props.error.statusCode ?? 500)
 
-// The route guard's 404 for a slug that names no champion (#2723). Its `data`
+// The route guard's 404 for a slug that names no champion. Its `data`
 // has crossed the SSR payload, so it is read defensively.
 const championSlug = computed(() => {
   if (status.value !== 404) return null
@@ -74,10 +74,10 @@ const suggestions = computed(() => {
 
 <template>
   <!--
-    The page surface of the error vocabulary (#1661): the route itself cannot
+    The page surface of the error vocabulary: the route itself cannot
     exist or cannot render (404, 503, a fatal SSR throw). It renders in the
     site's own chrome — header, footer, skip link — because the visitor has not
-    left the site, and the bare centred panel this replaced told them they had.
+    left the site.
   -->
   <UApp>
     <NuxtRouteAnnouncer />
@@ -85,7 +85,7 @@ const suggestions = computed(() => {
     <AppHeader />
 
     <!-- A missing page is a lookup that came back empty, not an alarm: the
-         search icon for a 404, the triangle for everything else (#2723). -->
+         search icon for a 404, the triangle for everything else. -->
     <UError
       :id="MAIN_CONTENT_ID"
       tabindex="-1"

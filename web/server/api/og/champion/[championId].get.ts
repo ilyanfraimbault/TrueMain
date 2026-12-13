@@ -6,10 +6,10 @@ import { readChampionId, readChampionSliceQuery, type ChampionSliceQuery } from 
 import { defineCachedRead, readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
 
 /**
- * Card model for `/champions/{id}`'s share image (#926).
+ * Card model for `/champions/{id}`'s share image.
  *
- * Why this exists at all: the champion page fetches everything `server: false`
- * (the #149 hydration fix), so at SSR time — when the `og:image` URL is minted
+ * Why this exists at all: the champion page fetches everything `server: false`,
+ * so at SSR time — when the `og:image` URL is minted
  * — the page holds no numbers to hand to the template. The OG URL therefore
  * carries only the identifiers, and this route resolves the real slice when a
  * crawler actually renders the image. That keeps the cost on the unfurl path
@@ -23,7 +23,7 @@ import { defineCachedRead, readOrAbsent, visitorAddress } from '~~/server/utils/
 /**
  * Resolves the card. An absence degrades only its own block: no static data
  * costs the portrait and the name, no directory row costs the stats. A failing
- * upstream is never cached (`server/utils/upstream.ts`, #1557): that one render
+ * upstream is never cached (`server/utils/upstream.ts`): that one render
  * gets the branded card, and the next one retries.
  */
 const loadChampionOgCard = defineCachedRead<ChampionOgCard, [number, ChampionSliceQuery, string?]>(

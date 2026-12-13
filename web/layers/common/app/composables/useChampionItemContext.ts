@@ -1,14 +1,14 @@
 import type { ChampionItemContextResponse } from '#shared/contract/api'
 
 /**
- * The situational build context of the displayed slice (#1451).
+ * The situational build context of the displayed slice.
  *
  * No `eloBracket` is sent: the verdicts carry no rank dimension, so one would be a
  * dead parameter that reads — in the network tab and to the next person here — as
  * if the page's rank filter reached this section. It does not, and the card says so.
  *
  * `server: false` like every other build panel: the champion page's SSR payload is the
- * build summary alone (#149), and this is hover content nobody sees before hydration.
+ * build summary alone, and this is hover content nobody sees before hydration.
  */
 export function useChampionItemContext(
   championId: MaybeRefOrGetter<number>,

@@ -1,11 +1,11 @@
 import type { TruemainActivityReadModel } from '#shared/contract/api'
 
 /**
- * Fetch the activity-grid payload for the given <c>nameTag</c> (#927). Same
+ * Fetch the activity-grid payload for the given <c>nameTag</c>. Same
  * shape as <c>useTruemainRankHistory</c>: a 404 surfaces as <c>notFound</c>,
- * any other failure as <c>error</c> (#2476), and the request is client-only — the initial run hangs
+ * any other failure as <c>error</c>, and the request is client-only — the initial run hangs
  * off <c>onMounted</c> inside <c>useTruemainFetch</c>, which is what makes that
- * true rather than merely intended (#862).
+ * true rather than merely intended.
  *
  * There is no mode argument. Every window comes back in one response because
  * they are foldings of the same games, so switching window is a local toggle

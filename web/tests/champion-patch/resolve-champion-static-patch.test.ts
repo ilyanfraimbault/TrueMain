@@ -23,7 +23,7 @@ describe('resolveChampionStaticPatch', () => {
   })
 
   it('stays null while the champion fetch is still in flight', () => {
-    // The deferred static fetches (#817) key off this: resolving to `latest`
+    // The deferred static fetches key off this: resolving to `latest`
     // here would fetch the large payloads under one key and refetch them under
     // the champion's patch a moment later.
     expect(resolveChampionStaticPatch({
@@ -35,10 +35,10 @@ describe('resolveChampionStaticPatch', () => {
   })
 
   it('falls back to the latest version once the fetch settled without a patch', () => {
-    // #1211: a player with no build aggregate 404s, so no patch is ever
-    // coming. Returning null here left the static fetches parked in `idle`,
-    // which pinned the page's loading bar on and suppressed both the build
-    // region and the no-build notice.
+    // A player with no build aggregate 404s, so no patch is ever coming.
+    // Returning null here would leave the static fetches parked in `idle`,
+    // pinning the page's loading bar on and suppressing both the build region
+    // and the no-build notice.
     expect(resolveChampionStaticPatch({
       championPatch: null,
       filterPatch: null,

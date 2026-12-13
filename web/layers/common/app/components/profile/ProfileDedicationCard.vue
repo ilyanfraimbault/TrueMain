@@ -4,7 +4,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { championDisplayName } from '#shared/utils/champion-name'
 import { TRUEMAIN_SCORE_LABEL, dedicationParts, formatDedicationLastPlayed, formatDedicationScore } from '#common/utils/dedication'
 
-// TrueMain's signature metric — the Truemain score (#1701) — on the player's
+// TrueMain's signature metric — the Truemain score — on the player's
 // signature champion. Every figure on this card — the score, the verdict, the
 // parts and the facts behind them — comes from
 // `GET /truemains/{nameTag}/profile`; nothing is derived or estimated here, so

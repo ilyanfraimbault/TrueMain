@@ -2,7 +2,7 @@
 import { ELO_TIERS } from '#shared/utils/ranks'
 import { ELO_BRACKET_ALL, ELO_PLUS_SUFFIX, tierOnly, tierPlus, hasPlus, eloBracketLabel, normalizeEloBracket } from '#shared/utils/elo-brackets'
 
-// Rank filter for the champion build page (issue #526). A single dropdown that
+// Rank filter for the champion build page. A single dropdown that
 // scopes builds by elo: "All ranks", each ranked tier ("that rank only") and
 // each tier's "+" floor ("that rank and above") — Challenger has no "+" as it
 // tops the ladder. Every option carries its rank emblem (shared RankIcon,
@@ -31,7 +31,7 @@ interface EloItem {
 
 // Highest rank first: the list reads Challenger down to Iron, because that is
 // the direction players think about the ladder and the top of it is where the
-// page now opens (Master+). `ELO_TIERS` is stored ascending to mirror the
+// page opens (Master+). `ELO_TIERS` is stored ascending to mirror the
 // backend's own `Ladder` (position there defines "and above"), so the tier
 // entries are built in that order and reversed as a block — which keeps each
 // tier paired with its own "+" instead of scattering them.

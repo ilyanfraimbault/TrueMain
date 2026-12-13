@@ -30,9 +30,9 @@ const props = withDefaults(defineProps<{
 
 const nameTag = computed(() => props.favorite.nameTag)
 
-// ─── Fan-out bound (#872) ──────────────────────────────────────────────────
-// Both fetches below are per-card, so a full list of 30 favorites used to fire
-// ~60 requests in one tick — the only navigation in the app that multiplies
+// ─── Fan-out bound ──────────────────────────────────────────────────
+// Both fetches below are per-card, so a full list of favorites would fire two
+// requests per card in one tick — the only navigation in the app that multiplies
 // like that. They are gated on the card approaching the viewport instead: the
 // stored identity already draws the header, and the ranked line plus the match
 // rows stay on their skeletons until the card's own fetches resolve, so a
@@ -110,7 +110,7 @@ const staticBundleReady = computed(() =>
       >
         <template #subline>
           <USkeleton v-if="profileLoading" class="h-3 w-28" />
-          <!-- A failed read is not "Unranked" (#2476). -->
+          <!-- A failed read is not "Unranked". -->
           <span v-else-if="profileError && !profile" class="text-xs text-muted">Rank unavailable</span>
           <span v-else-if="rankedLabel" class="text-xs text-muted tabular-nums">
             {{ rankedLabel }}
@@ -141,7 +141,7 @@ const staticBundleReady = computed(() =>
           description="This player is no longer tracked. Unfollow them to clean up the list."
         />
       </template>
-      <!-- Only a 404 means the player is gone; an outage is said as one (#2476). -->
+      <!-- Only a 404 means the player is gone; an outage is said as one. -->
       <template v-else-if="matchesError && matches.length === 0">
         <UEmpty
           size="xs"

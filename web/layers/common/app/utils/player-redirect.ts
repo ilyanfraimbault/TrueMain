@@ -1,5 +1,5 @@
 /**
- * Where `/players/{requested}` must send the visitor (#2253): a known player an
+ * Where `/players/{requested}` must send the visitor: a known player an
  * operator merged into another one answers under the kept player's slug, and the
  * page redirects there. Null when the page is already the right one or unknown.
  */

@@ -13,7 +13,7 @@ defineProps<{
   /** Riot team position; empty when the champion has no dominant lane. */
   position: string | null
   isOtp?: boolean
-  /** Why the figures are dated, when the games behind them have aged out (#1216). */
+  /** Why the figures are dated, when the games behind them have aged out. */
   retiredNote?: string | null
 }>()
 

@@ -8,7 +8,7 @@ import {
 
 /**
  * The CNIL grid's data-minimisation measures the Umami tracker does not apply
- * itself (#2092): no campaign ids in the page URL, no referrer path.
+ * itself: no campaign ids in the page URL, no referrer path.
  */
 describe('isCampaignParam', () => {
   it('matches utm_* and ad click ids, whatever the case or encoding', () => {

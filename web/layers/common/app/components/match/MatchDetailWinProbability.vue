@@ -13,8 +13,8 @@ import {
 import { minuteTicks } from '#common/utils/timeline-curves'
 
 /**
- * A finished game's win-probability curve and the moments that swung it
- * (#1911), read for `perspectiveTeamId`. What happened is read on the curve
+ * A finished game's win-probability curve and the moments that swung it,
+ * read for `perspectiveTeamId`. What happened is read on the curve
  * itself: hovering a minute lists that stretch's turning points and objectives
  * in the tooltip and lights their ticks — no list under the chart (the product
  * owner's call on the refreshed match detail). Every figure is the model

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * The definition of a header or a stat label, behind a small info button (#2726).
- * It replaces a native `title`, which only a mouse ever opened: a click, a tap or
+ * The definition of a header or a stat label, behind a small info button.
+ * Not a native `title`, which only a mouse ever opens: a click, a tap or
  * Enter opens it, focus moves into it (so a link inside is reachable), Escape or a
  * click outside closes it. The text is also the button's description, so a screen
  * reader hears it without opening anything.
  *
- * A caption under the figure stays the better answer where the row has room
- * (#1494); this is for the 10 px column headers and stat labels that have none.
+ * A caption under the figure stays the better answer where the row has room;
+ * this is for the 10 px column headers and stat labels that have none.
  */
 const props = defineProps<{
   /** What it explains, for the button's name: "About {subject}". */

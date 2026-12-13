@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 /**
- * The Umami plugin (#728, #2089, #2149): it loads the page-view tracker only,
+ * The Umami plugin: it loads the page-view tracker only,
  * never the session replay recorder, and not at all for a visitor who opted
  * out. Every send carries the anonymous visitor id, and no campaign id or
- * referrer path (#2092).
+ * referrer path.
  * The plugin relies on Nuxt auto-imports, stubbed as globals here.
  */
 const umami = { host: '', websiteId: '' }

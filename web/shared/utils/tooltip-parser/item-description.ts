@@ -116,7 +116,7 @@ function isFlattenContinuation(result: ParsedSegment[], tag: string): boolean {
 }
 
 // Ordered most-specific to least-specific. Each line includes the in-game
-// hex (color-picked from the live client on 2026-05-18) for reviewer context.
+// hex (color-picked from the live client) for reviewer context.
 const STAT_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   // ── Magic family — checked before AP/Armor so multi-word stats win
   // Magic Resist (#54e6ff) — must precede the generic Magic pattern
@@ -183,8 +183,8 @@ function lookaheadStatTag(doc: ParsedDocument, startIndex: number): string | nul
     if (!next) return null
     if (next.kind === 'break') return null
     if (next.kind === 'meleeRanged') return null
-    // Skip nested `<attention>` segments (e.g. "10% Armor by 6%" wouldn't apply
-    // — but in practice DDragon emits siblings, not nested attention).
+    // A sibling `<attention>` value before the label is skipped, so every value
+    // in a run takes the label that follows them.
     if (next.tag.toLowerCase() === 'attention') continue
     for (const [pattern, tag] of STAT_PATTERNS) {
       if (pattern.test(next.text)) return tag

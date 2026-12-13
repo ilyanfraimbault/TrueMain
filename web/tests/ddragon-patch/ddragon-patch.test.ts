@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // `defineCachedFunction`, so the globals have to be stubbed before the module
 // is loaded — hence the dynamic import. Nitro owns the memoization itself;
 // what these tests pin is the resolver's own behaviour and the cache options
-// we register it with, which are the point of #947.
+// we register it with.
 interface CacheRegistration {
   options: { maxAge?: number, name?: string, getKey?: (...args: unknown[]) => string }
 }
@@ -51,7 +51,7 @@ describe('loadDDragonVersions', () => {
     // so every static endpoint must land on the same entry.
     expect(registration?.options.getKey?.()).toBe('versions')
     // Patches ship every ~2 weeks. Anything at or under the payload TTL would
-    // leave the lookup on the critical path roughly as often as before.
+    // put the lookup back on the critical path.
     expect(registration?.options.maxAge).toBeGreaterThan(60 * 60)
   })
 })
@@ -72,7 +72,7 @@ describe('resolveDDragonVersion', () => {
 
   it('falls back to the newest version for a patch DDragon has not published yet', async () => {
     const { resolveVersion } = await loadResolver(async () => ['16.18.1', '16.17.1'])
-    // The #1693 case: Riot ships 16.19 and match data reports it days before
+    // Riot ships 16.19 and match data reports it days before
     // DDragon publishes the folder, whose pinned URL answers 403, not 404.
     await expect(resolveVersion('16.19.1')).resolves.toBe('16.18.1')
   })

@@ -17,18 +17,18 @@ import { ANY_POSITION, positionFromRadio, rolePickerRadioItems } from '#common/u
 // for the champion's own lane: a team fields one player per lane, so offering
 // it would be a button that can only ever return an empty list.
 //
-// `positions` makes it a multiple choice instead (the desktop kit's positions,
-// #2205): each button toggles its position, kept in the strip's order, and
+// `positions` makes it a multiple choice instead (the desktop kit's positions):
+// each button toggles its position, kept in the strip's order, and
 // there is no "All positions" button.
 //
-// A single choice is a `URadioGroup` drawn as the same strip (#2752): a screen
+// A single choice is a `URadioGroup` drawn as the same strip: a screen
 // reader hears "Position, radio group" and which lane is checked, and the strip
 // is one Tab stop whose arrow keys move the choice — the radio pattern, from
 // Reka rather than hand-rolled. A multiple choice stays a row of toggle buttons
 // (`aria-pressed`), each its own stop, since several can be on at once.
 //
 // `label` names the group; `fill` spreads the lanes across the width below
-// `sm`, the filter rows' phone layout (#2725).
+// `sm`, the filter rows' phone layout.
 const props = withDefaults(defineProps<{
   position?: ChampionPosition | null
   positions?: ChampionPosition[] | null

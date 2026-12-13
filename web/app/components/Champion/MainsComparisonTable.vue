@@ -15,8 +15,7 @@ const props = defineProps<{
 }>()
 
 /**
- * The four side-by-side metrics (#528 scope). Build / skill order and
- * early-game leads are a separate issue and deliberately absent.
+ * The four side-by-side metrics.
  *
  * `unit: 'points'` marks a rate whose delta reads in percentage points rather
  * than as a percentage of a percentage.

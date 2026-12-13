@@ -106,7 +106,7 @@ const showPlayRateSlot = computed(() => playRatePct.value !== null || props.rese
 
     <!-- Play rate with a "Play" label, under the figure like the "WR" label under
          the row's win rate, so the two percentages read as a matched pair. Not
-         "PR": the directory and the home panels use that for pick rate (#2726). -->
+         "PR": the directory and the home panels use that for pick rate. -->
     <div
       v-if="showPlayRateSlot"
       class="flex flex-col leading-none"

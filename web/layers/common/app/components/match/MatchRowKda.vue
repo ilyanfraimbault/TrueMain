@@ -15,7 +15,7 @@ const ratioLabel = computed(() => formatKda(props.self))
 
 // The data axis' three tones: gold for a standout (Perfect or 5+), the good end
 // for a solid game (3+), muted otherwise — gold being the MVP crown's token, a
-// standout ratio says what the crown says (design-system decisions, #1237).
+// standout ratio says what the crown says (design-system decisions).
 const ratioColor = computed(() => {
   if (ratio.value >= 5) return 'text-gold'
   if (ratio.value >= 3) return 'text-data-good'

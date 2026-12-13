@@ -1,20 +1,20 @@
 <script setup lang="ts">
 /**
- * Navigation progress bar pinned under the sticky header (#1689).
+ * Navigation progress bar pinned under the sticky header.
  *
  * Nuxt's own `<NuxtLoadingIndicator>` draws the same bar but pins it to the
  * viewport's top edge with inline styles, above the header; this one reads the
  * same `useLoadingIndicator` singleton — started on `page:loading:start`,
  * finished once the destination page has resolved what it awaits in setup —
- * and sits on the header's bottom edge instead. The header floats (#1709): its
+ * and sits on the header's bottom edge instead. The header floats: its
  * root adds `pt-3` above the bar itself, so the offset is the header height
  * plus that 0.75rem — change the two together.
  *
  * Shown on every page change, fast ones included: the outgoing page stays on
  * screen until the destination has its data, so the bar is the only sign the
- * click was taken. Nuxt's 200 ms throttle hid it on most navigations — they
- * land between 100 and 400 ms, and a busy main thread fires the timer late —
- * and the 400 ms fade-in left the rest barely visible. The 50 ms throttle
+ * click was taken. Nuxt's default 200 ms throttle would hide it on most
+ * navigations, and its 400 ms fade-in would leave the rest barely visible.
+ * The 50 ms throttle
  * stays for one case only: a query-only navigation (filters, pagers) finishes
  * within a tick and must not flash the bar while its own skeleton is loading.
  * It appears at full opacity and only fades on the way out.

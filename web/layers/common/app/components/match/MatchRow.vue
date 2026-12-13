@@ -30,7 +30,7 @@ const props = defineProps<{
   nameTag?: string | null
   /**
    * `champions` keyed by id, built once by a host drawing many rows
-   * (`MatchHistoryList`, #2129). Built here from `champions` when absent.
+   * (`MatchHistoryList`). Built here from `champions` when absent.
    */
   championById?: Map<number, ChampionStaticListItem>
 }>()
@@ -53,7 +53,7 @@ const championName = computed(() => championDisplayName(self.value.championId, c
 
 const result = computed(() => resultTone(self.value.win))
 
-// The article's summary, and the toggle's name (#2752): a `role="button"` takes
+// The article's summary, and the toggle's name: a `role="button"` takes
 // its whole text as its name otherwise — every column of the row read in one
 // breath. `aria-controls` points the toggle at the panel it opens.
 const summary = computed(() => `${result.value.label} as ${championName.value}, ${self.value.kills}/${self.value.deaths}/${self.value.assists}`)
@@ -62,7 +62,7 @@ const panelId = useId()
 
 <template>
   <!-- `content-visibility: auto` skips style, layout and paint of a row off
-       screen (#2129): a page of 20 rows lays out only the ~9 in view. It stays
+       screen: a page of 20 rows lays out only the ~9 in view. It stays
        in the accessibility tree, the focus order and in-page find. The 54 px
        stands in for a row never rendered yet; `auto` makes the browser keep the
        last height it rendered instead, so an opened accordion scrolled away
@@ -71,7 +71,7 @@ const panelId = useId()
     class="@container surface overflow-hidden rounded-lg [content-visibility:auto] [contain-intrinsic-block-size:auto_54px]"
     :aria-label="summary"
   >
-    <!-- The row sizes off its own width, not the viewport (#967): it sits
+    <!-- The row sizes off its own width, not the viewport: it sits
          full-width on a page, in a ~33rem drawer and on a phone. Columns come
          back as it widens — compositions first (they are what a provenance row
          is read for), then CS/m and duration, then the result and queue label,

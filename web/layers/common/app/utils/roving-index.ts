@@ -1,6 +1,6 @@
 /**
- * The roving-tabindex step for a one-dimensional band of focusable marks
- * (#2752): the index an arrow, Home or End key moves to among `count` marks, or
+ * The roving-tabindex step for a one-dimensional band of focusable marks:
+ * the index an arrow, Home or End key moves to among `count` marks, or
  * `null` for any other key — the caller then leaves the event alone, so Tab
  * still leaves the band in one stop. Arrows stop at the ends rather than wrap:
  * the band is an axis, hardest to easiest, and wrapping would jump across it.

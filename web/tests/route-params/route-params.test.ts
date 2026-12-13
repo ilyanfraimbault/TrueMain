@@ -4,7 +4,7 @@ import { firstParamValue, parseRouteParam } from '#common/utils/route-params'
 // Vue Router hands path params and query values over as `string | string[]`
 // (repeated query keys and catch-all params arrive as arrays) and query values
 // may be `null`. Both helpers collapse that to the first string, differing only
-// in their "missing" sentinel (#690).
+// in their "missing" sentinel.
 
 describe('firstParamValue', () => {
   it.each([

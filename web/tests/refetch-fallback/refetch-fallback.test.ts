@@ -3,8 +3,8 @@ import { effectScope, nextTick, ref, shallowRef } from 'vue'
 import { useRefetchFallback, type FetchStatus } from '#common/composables/useRefetchFallback'
 
 /**
- * #1668: a failed filter or pager refetch used to wipe the rows on screen,
- * because `useAsyncData` resets `data` to its default when a request throws.
+ * A failed filter or pager refetch must not wipe the rows on screen, which it
+ * would because `useAsyncData` resets `data` to its default when a request throws.
  * The source below is driven the way Nuxt drives it: `data`, `error` and
  * `status` are written together on settle, and a failure resets `data`.
  */

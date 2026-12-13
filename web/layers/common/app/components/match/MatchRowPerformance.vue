@@ -2,7 +2,7 @@
 import type { MatchSummarySelfReadModel } from '#shared/contract/api'
 import { ordinal } from '#common/utils/ordinal'
 
-// Performance score (#918) of a match-history row, in the right-edge slot it
+// Performance score of a match-history row, in the right-edge slot it
 // shares with the MVP/ACE accolade derived from it: a crowned game shows the
 // crown (`gold`) or the ACE rosette (`primary`, as in the scoreboard) with the
 // score in its tooltip, any other game prints the graded score. Fixed width so

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EventEmitter } from 'node:events'
 import { proxyToBackend } from '~~/layers/nitro/server/utils/backend-proxy'
 
-// The public `/api` proxy (#1556): it must never forward a visitor to the API's
+// The public `/api` proxy: it must never forward a visitor to the API's
 // `/internal` surface, and every 429 or 5xx the API answers through it is reported to
 // the ops logs. Nitro auto-imports are stubbed as globals with their real
 // implementations; `proxyRequest` is mocked so nothing opens a socket.
@@ -65,7 +65,7 @@ describe('api proxy handler', () => {
     expect(proxyRequest).not.toHaveBeenCalled()
   })
 
-  // #2290: h3 decodes `event.path`, and a decoded `#` is a fragment the forwarded request drops.
+  // h3 decodes `event.path`, and a decoded `#` is a fragment the forwarded request drops.
   it('forwards the path as the browser sent it, so a Riot ID keeps its tag', async () => {
     const handler = await loadHandler()
     const event = { path: '/api/truemains/Faker#KR1', method: 'GET', node: { req: { originalUrl: '/api/truemains/Faker%23KR1' } } }
@@ -109,7 +109,7 @@ describe('api proxy handler', () => {
     expect(reportToOpsLogs).not.toHaveBeenCalled()
   })
 
-  // #1569: the upstream call is cancelled with the visitor, and that cancellation is
+  // The upstream call is cancelled with the visitor, and that cancellation is
   // not a proxy failure.
   it('cancels the API call when the visitor leaves, and returns quietly', async () => {
     const handler = await loadHandler()

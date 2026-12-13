@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { championDisplayName } from '#shared/utils/champion-name'
-// The champion directory, as the site and the desktop app both render it
-// (#1732): each app's route file wraps this with its own head tags and nothing
+// The champion directory, as the site and the desktop app both render it:
+// each app's route file wraps this with its own head tags and nothing
 // else.
 import { isChampionPosition, type ChampionPosition } from '#shared/utils/positions'
 import { isLoadingStatus } from '#common/utils/async-data'
@@ -19,12 +19,12 @@ const { filters } = useChampionFilters()
 
 const { currentPage, setPage } = useRoutePage()
 
-// The directory and the names are rendered on the server (#2425), so the first HTML
+// The directory and the names are rendered on the server, so the first HTML
 // holds the table rather than a skeleton. The rune and item icons stay client-only,
 // the item map being far too large to inline: their cells keep a placeholder until
 // those lookups land.
 //
-// The directory comes one page at a time (#1734): the API filters by lane and
+// The directory comes one page at a time: the API filters by lane and
 // champion, orders by the table's sort and pages, so the page never downloads
 // the whole directory.
 const route = useRoute()
@@ -118,7 +118,7 @@ watch([summaries, total], ([lines, count]) => {
 })
 
 // The row's destination: the champion page on its lane, at the patch the list
-// shows. The row itself navigates (a button-style target, per #147).
+// shows. The row itself navigates (a button-style target).
 function rowDestination(row: { championId: number, position: string }) {
   return {
     path: pathFor(row.championId),
@@ -129,7 +129,7 @@ function rowDestination(row: { championId: number, position: string }) {
   }
 }
 
-// A client-side navigation waits under the loading bar for the directory (#1689).
+// A client-side navigation waits under the loading bar for the directory.
 await directory.ready
 </script>
 
@@ -153,7 +153,7 @@ await directory.ready
     />
 
     <template v-else>
-      <!-- A failed filter/sort/page click: the previous rows stay, marked stale (#1668). -->
+      <!-- A failed filter/sort/page click: the previous rows stay, marked stale. -->
       <StaleContentNotice
         :error="directoryStaleError"
         subject="the previous results"

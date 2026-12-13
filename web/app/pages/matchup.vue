@@ -2,7 +2,7 @@
 // The page itself is shared with the desktop app (`layers/common`); only the
 // head is the site's — and the guard below, since only the site has shareable
 // URLs: a slug in `?champion=` / `?opponent=` becomes the id the page reads
-// (`utils/matchup-query.ts`, #2723).
+// (`utils/matchup-query.ts`).
 definePageMeta({
   middleware: (to) => {
     const query = matchupQueryWithIds(to.query, useChampionSlugs().slugs.value)

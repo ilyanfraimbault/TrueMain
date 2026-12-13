@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STATIC_DATA_CACHE_CONTROL, staticDataCacheControl } from '~~/server/utils/static-cache-headers'
 
-// Static game data is cached by the browser across reloads, and nothing else is (#1584).
+// Static game data is cached by the browser across reloads, and nothing else is.
 describe('staticDataCacheControl', () => {
   it.each([
     '/api/static/items?patch=16.18',

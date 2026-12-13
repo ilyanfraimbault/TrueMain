@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { MATCHUP_LEADERBOARD_SIZE, rankMatchups } from '#shared/utils/matchup-ranking'
 
 /**
- * The matchup leaderboard's order (#1087), shared by the Matchups panel and the
- * server-rendered matchup sentences (#1954). What it must never do: rank a
+ * The matchup leaderboard's order, shared by the Matchups panel and the
+ * server-rendered matchup sentences. What it must never do: rank a
  * small sample's extreme rate above a large sample's solid one, or list the same
  * opponent as both a best and a worst matchup.
  */

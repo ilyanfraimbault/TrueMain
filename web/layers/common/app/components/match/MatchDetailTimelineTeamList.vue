@@ -2,11 +2,11 @@
 import type { CurveMetric, TeamCurves } from '#common/utils/timeline-curves'
 import { formatCurveValue } from '#common/utils/timeline-curves'
 
-// One side's end-of-game figures beside the curves (#2102): the team total,
+// One side's end-of-game figures beside the curves: the team total,
 // then each player's with a bar on the scale of the game's highest. A click
 // pins that player's line (a second click releases it). The viewer's bar takes
 // their line's primary colour, the list's only key to it: no ring, no bolder
-// name — the account itself stays unmarked (#1803).
+// name — the account itself stays unmarked.
 const props = defineProps<{
   team: TeamCurves
   ours: boolean

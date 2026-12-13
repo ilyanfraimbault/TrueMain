@@ -1,5 +1,5 @@
 /**
- * Shared visual language for the Satori share cards (#926).
+ * Shared visual language for the Satori share cards.
  *
  * Satori resolves neither CSS custom properties nor Tailwind utilities, so the
  * two things the cards cannot borrow from the app are the `@theme` colours in

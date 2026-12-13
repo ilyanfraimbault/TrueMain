@@ -6,12 +6,12 @@ import { POSITIONS } from '#shared/utils/positions'
 import { championIconUrl } from '~/utils/desktop-landing-sample'
 
 /**
- * Champion select as the app 0.7 draws it, redrawn for `/download` (#2072, #2707): the strip with
+ * Champion select as the app draws it, redrawn for `/download`: the strip with
  * both sides' bans and the clock (`DraftTopStrip`), both teams as tall cards with the lane duel
  * between them (`DraftScreen`, `DraftCard`, `DraftLaneDuel`), then the ranked picks from the
  * player's pool as a podium (`DraftSuggestions`). The picks arrive with their one-line reason, the
- * pointer clicks Ahri's card — the card itself hovers her — and the Lock in bar under it takes her
- * (#2465). The draft is a sample: the pick cards carry no figure (the app leads each with a
+ * pointer clicks Ahri's card — the card itself hovers her — and the Lock in bar under it takes her.
+ * The draft is a sample: the pick cards carry no figure (the app leads each with a
  * measured one; a sample has none to show) and the duel no lane win rate, for the same reason.
  *
  * Laid out at the app window's width at least, and scaled down to a narrower column, so it reads
@@ -207,7 +207,7 @@ const team = (side: 'ally' | 'enemy') => (side === 'ally'
               </span>
             </div>
           </div>
-          <!-- Our hover's card carries the lock (#2465). -->
+          <!-- Our hover's card carries the lock. -->
           <span
             v-if="index === 0 && hovered"
             :ref="setLockBar"

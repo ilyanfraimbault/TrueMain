@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { VENDORED_FONT_FAMILIES, vendoredFontProvider } from './fonts'
 
-// The pages and components the site and the desktop app share (#1732). The site
+// The pages and components the site and the desktop app share. The site
 // picks this layer up on its own (`web/layers/*`); the app extends it by path.
 //
 // Code in here never reaches for `~/…` or `~~/…`: inside a layer those aliases
@@ -29,10 +29,10 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      // Shows the truemains toggle (#1346). Its "every tracked player" side only
+      // Shows the truemains toggle. Its "every tracked player" side only
       // exists where the ingestor folds non-mains (`MainAnalysis:AggregateNonMainPopulation`);
       // elsewhere both sides return the same games under two labels, so the toggle
-      // stays hidden (#2352). Off by default; preprod turns it on with
+      // stays hidden. Off by default; preprod turns it on with
       // NUXT_PUBLIC_POPULATION_TOGGLE, alongside the flag that folds the rows.
       populationToggle: false,
     },
@@ -45,7 +45,7 @@ export default defineNuxtConfig({
   },
   // Both apps run @nuxt/fonts (the site lists it, Nuxt UI installs it in the
   // desktop app), and both set the two families from `theme.css`: they resolve
-  // from the files this layer ships, never from a font CDN (`fonts.ts`, #1106).
+  // from the files this layer ships, never from a font CDN (`fonts.ts`).
   // Every remote provider is switched off, so nothing in a build can reach for
   // the network — a family nobody vendored falls through to the system stack
   // instead of being fetched.

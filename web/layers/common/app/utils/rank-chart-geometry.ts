@@ -27,7 +27,7 @@ export function scoreY(score: number, { domain: [yMin, yMax], height }: PlotFram
 // A boundary between two snapshots: straight when both ends were measured (the
 // threshold moved from one day to the next), a step at the midpoint otherwise —
 // where the floor is the snapshot's own tier read back, the colour changes
-// halfway between the two snapshots, like the old per-snapshot colouring did.
+// halfway between the two snapshots.
 function boundaryPoints(boundary: TierBoundary | null, fallback: number, frame: PlotFrame): PathPoint[] {
   const { xs } = frame
   const y = (i: number) => scoreY(boundary?.scores[i] ?? fallback, frame)

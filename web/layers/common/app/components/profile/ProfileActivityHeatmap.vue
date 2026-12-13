@@ -12,22 +12,22 @@ import {
 } from '#common/utils/activity-heatmap'
 
 /**
- * dpm.lol-style activity grid under the LP curve (#927, reshaped in #1473).
+ * dpm.lol-style activity grid under the LP curve.
  *
  * **The unit is the day; the switch picks the window.** Every square is one UTC
  * day — of the last thirty, of the current patch, or of the last seven — and the
  * only exception is the narrowest window of all, where a single day has no days
- * left to draw and the squares become that day's games. The earlier version changed unit with
- * every tab (a game, a day, a week, a whole patch), so the same switch that was
- * meant to zoom also silently changed what a square meant.
+ * left to draw and the squares become that day's games. Changing unit with
+ * every tab (a game, a day, a week, a whole patch) would make the same switch
+ * that is meant to zoom also silently change what a square means.
  *
  * Three rules the data cannot enforce on its own.
  *
  * **The squares say how much was played, not how it went.** One rose-gold ramp,
  * four steps, keyed on games. The record and the rate are on the card's own
  * summary and on every cell's tooltip; spending the grid's only channel on them
- * a third time is what made half of a normal month render as switched off
- * (#1452 — see `decisions/design-system.md`).
+ * a third time would render half of a normal month as switched off (see
+ * `decisions/design-system.md`).
  *
  * **Every day of the window is drawn, played or not.** A day with no games gets
  * its own tile, painted clearly above the card surface. Skipping it — or fading
@@ -37,13 +37,12 @@ import {
  * the days before this player's first game of the patch are days they sat out.
  *
  * **The grid is squares and nothing else.** Small, fixed, identical tiles packed
- * from the left — never stretched to fill the card. Stretching them was tried
- * (#1473) and rejected by the product owner: an eleven-day patch became eleven
- * fat lozenges, which reads as a row of buttons rather than as a contribution
- * grid, and the shape of a month is carried by the *density* of small tiles.
- * With it went everything printed around them — a date under every tile, a
- * ramp legend, and a "from – to" line repeating dates the tooltip already
- * gives. What is left on the card is the summary and the squares; per-cell
+ * from the left — never stretched to fill the card. Stretched, an eleven-day
+ * patch becomes eleven fat lozenges, which reads as a row of buttons rather
+ * than as a contribution grid, and the shape of a month is carried by the
+ * *density* of small tiles. Nothing is printed around them — no date under
+ * every tile, no ramp legend, no "from – to" line repeating dates the tooltip
+ * already gives. What is on the card is the summary and the squares; per-cell
  * facts live one hover away.
  */
 const props = withDefaults(defineProps<{
@@ -117,7 +116,7 @@ const summary = computed(() => {
   return {
     rate: current.winRate === null ? null : formatPercentage(current.winRate, 0),
     record: `${current.wins}W – ${current.games - current.wins}L`,
-    // Singular matters here now that the day window routinely holds one game.
+    // Singular matters here: the day window often holds one game.
     games: `${current.games} ${current.games === 1 ? 'game' : 'games'}`,
   }
 })
@@ -153,10 +152,10 @@ const isEmpty = computed(() => cells.value.length === 0)
       </p>
 
       <template v-else>
-        <!-- The window's total, and nothing else. The dates that used to sit
-             opposite it (which patch, first day – last day) were the window's own
-             definition read back to the reader, and every one of them is on the
-             tooltip of the cell they belong to. -->
+        <!-- The window's total, and nothing else. The dates (which patch,
+             first day – last day) would be the window's own definition read
+             back to the reader, and every one of them is on the tooltip of
+             the cell they belong to. -->
         <p v-if="summary" class="flex items-baseline gap-2 tabular-nums">
           <span v-if="summary.rate" class="text-lg font-semibold leading-none text-highlighted">
             {{ summary.rate }}

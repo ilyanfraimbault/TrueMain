@@ -7,7 +7,7 @@ const SHARED_DONE = 'shared-done'
 const WORKER_PREFIX = 'worker-'
 
 /**
- * What every worker of this container has warmed so far (#2425), as files: the edge's probe
+ * What every worker of this container has warmed so far, as files: the edge's probe
  * lands on any worker, and each has to answer for all of them, with nothing else between them
  * (Nitro's cluster preset owns the primary process).
  *

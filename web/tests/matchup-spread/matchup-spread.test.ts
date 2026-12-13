@@ -7,7 +7,7 @@ import {
 } from '#shared/utils/matchup-spread'
 
 /**
- * The champion page's matchup spread (#2094): opponents on the lane win rate at
+ * The champion page's matchup spread: opponents on the lane win rate at
  * 15 min around 50%. What it must never do: place an opponent whose lane rate is
  * unmeasured (it would read as "dead even"), or let two icons overlap.
  */

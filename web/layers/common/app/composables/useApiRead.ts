@@ -8,7 +8,7 @@ export type ApiFetch = ReturnType<typeof useApiFetch>
 export interface ApiReadOptions<T> {
   /**
    * The read's cache key. Keys are what SSR payload reuse and every other call
-   * of the same read share an entry by, so a read keeps the key it had (#1619):
+   * of the same read share an entry by, so a read keeps the key it had:
    * `apiReadKey` builds the usual shapes.
    */
   key: () => string
@@ -16,7 +16,7 @@ export interface ApiReadOptions<T> {
    * Holds the request while false, for an input the key does not carry (the
    * champion's resolved lane). Watched, so opening it fetches; while it is shut
    * the read resolves `default` and the returned `pending` stays true — a shut
-   * gate is a wait, not an answer (#1234).
+   * gate is a wait, not an answer.
    */
   gate?: MaybeRefOrGetter<boolean>
   /** The data before the first answer, and what a shut gate or an empty request resolves. Null without it. */
@@ -29,9 +29,9 @@ export interface ApiReadOptions<T> {
   nullOn?: readonly number[] | 'error'
   /** Whether an answer is usable; one that is not reads as null, like a 404 (a 2xx missing its rows). */
   accept?: (answer: T) => boolean
-  /** Run during SSR, so the answer rides the payload. Off by default: most reads are client-only (#149). */
+  /** Run during SSR, so the answer rides the payload. Off by default: most reads are client-only. */
   server?: boolean
-  /** Lazy (the default), or `false` for a read a page awaits (#1689). */
+  /** Lazy (the default), or `false` for a read a page awaits. */
   lazy?: boolean
 }
 
@@ -41,7 +41,7 @@ export type ApiRead<T> = AsyncData<T | null, NuxtError | undefined>
 /**
  * A keyed backend read: one `useAsyncData` entry per key, refetched when the key
  * changes (the key carries every input the request does, so no watch list
- * restates them), its request cancelled when superseded (#1712).
+ * restates them), its request cancelled when superseded.
  *
  * `fetch` makes the request with the host's fetcher and the signal it is handed,
  * or returns null while there is nothing to ask yet — no lane, no account typed —

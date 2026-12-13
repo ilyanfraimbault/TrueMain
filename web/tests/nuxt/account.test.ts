@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { Account } from '#components'
 
-// The shared player identity (#1734). These pin what the component promises
+// The shared player identity. These pin what the component promises
 // every surface that draws a truemain through it: the icon is the site's one
 // canonical cached asset (a plain <img> through `/_ipx`, never NuxtImg's
 // srcset), an account without an icon asks for nothing, and the link is the

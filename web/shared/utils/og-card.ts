@@ -1,7 +1,7 @@
 import type { ChampionSummaryReadModel, ProfileMainChampionReadModel } from '../contract/api'
 
 /**
- * Pure selection helpers behind the share cards (#926). Kept out of the
+ * Pure selection helpers behind the share cards. Kept out of the
  * `/api/og/**` handlers (and well out of the Satori templates) so the one part
  * of the feature that can silently print the *wrong* real number — picking
  * which measured row the card speaks for — is unit-testable on its own.
