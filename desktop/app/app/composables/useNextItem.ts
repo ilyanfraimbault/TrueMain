@@ -2,6 +2,7 @@ import type { Ref } from 'vue'
 import type { GameState } from '~/types/game'
 import type { NextItemResponse } from '~/utils/next-item'
 import { nextItemRequest, nextItemSignature, noteNewItems } from '~/utils/next-item'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 /** A purchase often lands as several readings (component, then the combine); wait for the inventory to settle. */
 const SETTLE_MS = 600
@@ -43,7 +44,7 @@ export function useNextItem(game: Ref<GameState | null>) {
     order.value = noteNewItems(order.value, me.items.map(item => item.itemId))
   }, { immediate: true, deep: true })
 
-  let generation = 0
+  const latest = useLatestRequest()
   let settle: ReturnType<typeof setTimeout> | undefined
 
   async function ask() {
@@ -53,21 +54,17 @@ export function useNextItem(game: Ref<GameState | null>) {
       answer.value = null
       return
     }
-    const mine = ++generation
     pending.value = true
-    try {
-      const response = await apiPost<NextItemResponse>(`/champions/${request.championId}/next-item`, request.body, {}, { background: true })
-      if (mine !== generation) return
-      answer.value = response
+    const outcome = await latest.run(() => apiPost<NextItemResponse>(`/champions/${request.championId}/next-item`, request.body, {}, { background: true }))
+    if (!outcome.latest) return
+    if (outcome.ok) {
+      answer.value = outcome.value
       failed.value = false
     }
-    catch {
-      if (mine !== generation) return
+    else {
       failed.value = true
     }
-    finally {
-      if (mine === generation) pending.value = false
-    }
+    pending.value = false
   }
 
   watch(
@@ -80,10 +77,7 @@ export function useNextItem(game: Ref<GameState | null>) {
     { immediate: true },
   )
 
-  onScopeDispose(() => {
-    clearTimeout(settle)
-    generation++
-  })
+  onScopeDispose(() => clearTimeout(settle))
 
   return { answer, pending, failed, order }
 }

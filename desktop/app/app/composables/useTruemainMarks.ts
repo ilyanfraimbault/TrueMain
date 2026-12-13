@@ -1,6 +1,7 @@
 import type { LoadingView } from '~/types/loading'
 import type { TruemainMark } from '~/utils/player-intel'
 import { lookupPlayers, markOf } from '~/utils/player-intel'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 interface MarksState {
   /** The players last asked about, as `lookupPlayers` lists them. */
@@ -23,7 +24,7 @@ interface MarksState {
  */
 export function useTruemainMarks(view: MaybeRefOrGetter<LoadingView>) {
   const state = useMarksState()
-  let request = 0
+  const latest = useLatestRequest({ cancelOnDispose: false })
 
   watch(
     () => {
@@ -38,12 +39,9 @@ export function useTruemainMarks(view: MaybeRefOrGetter<LoadingView>) {
       }
       if (!platformId || players.every(player => state.value.asked.includes(player))) return
       state.value = { ...state.value, asked: players }
-      const asked = ++request
-      lookup(platformId, players)
-        .then((marks) => {
-          if (asked === request) state.value = { ...state.value, marks }
-        })
-        .catch(() => {})
+      void latest.run(() => lookup(platformId, players)).then((outcome) => {
+        if (outcome.latest && outcome.ok) state.value = { ...state.value, marks: outcome.value }
+      })
     },
     { immediate: true, deep: true },
   )
