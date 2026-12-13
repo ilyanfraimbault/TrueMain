@@ -6,23 +6,23 @@ import type { LoadingPlayer, PlayerForm } from '~/types/loading'
 import type { LaneEdge } from '~/utils/lane-edge'
 
 /**
- * The loading screen (#1753): each player's games on the champion they are
+ * The loading screen: each player's games on the champion they are
  * on among their last twenty and their win rate on it, and their latest games
  * as bars — ours on the left, theirs on the right, lane against lane, and
- * between them, when given, the side each lane favours (#1863). Read
+ * between them, when given, the side each lane favours. Read
  * through the player's own client from the loading screen on, never before.
  * Counts only: no score made of them. A player who hides their name shows
  * as their champion, anonymous, with nothing read about them. A true main of
- * the champion they are on carries the TrueMain mark after their name (#1910).
+ * the champion they are on carries the TrueMain mark after their name.
  */
 const props = defineProps<{
   players: LoadingPlayer[]
-  /** Each lane's edge, by position (#1863): drawn between the two columns when given. */
+  /** Each lane's edge, by position: drawn between the two columns when given. */
   edges?: Map<string, LaneEdge>
 }>()
 
 const { portraitOf, nameOf } = useChampionStatics()
-/** The true-main mark (#1910), from the lookup the page asked. */
+/** The true-main mark, from the lookup the page asked. */
 const markOf = useTruemainMarkOf()
 
 const mine = computed<GameTeam>(() => props.players.find(player => player.isMe)?.team ?? 'ORDER')

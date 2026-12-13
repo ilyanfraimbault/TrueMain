@@ -7,7 +7,7 @@ import type { KnownPlayer, LoadingPlayer, PlayerForm } from '~/types/loading'
 import { readValue } from '~/types/loading'
 
 /**
- * The loading screen's reads as the board and the Game page draw them (#2472):
+ * The loading screen's reads as the board and the Game page draw them:
  * each field pending, read or failed, a hidden player with nothing read.
  */
 

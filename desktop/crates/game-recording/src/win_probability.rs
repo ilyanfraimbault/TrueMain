@@ -1,5 +1,5 @@
 //! What a recording keeps of its game for the recap's win-probability curve
-//! and turning points (#1911): the game's timeline reduced to what the shared
+//! and turning points: the game's timeline reduced to what the shared
 //! model reads, the player's side, and who played which champion.
 //!
 //! Written once, when the recording is finalised, in a file of its own beside

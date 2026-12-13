@@ -7,8 +7,7 @@ import { formatRelativeTime } from '#common/utils/relativeTime'
 /**
  * A player's latest games as bars, oldest to newest left to right: blue a
  * win, red a loss (the match row's edge colours). Hovering one names the game
- * — champion, role, KDA, when. Replaces the "W3"/"L4" streak chip, which read
- * as nothing (#1803).
+ * — champion, role, KDA, when.
  */
 const props = defineProps<{ games: RecentGame[] }>()
 

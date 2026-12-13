@@ -155,13 +155,13 @@ impl LcuClient {
     }
 
     /// `count` of another player's games, newest first — read by the client
-    /// under the player's own session, never on TrueMain's Riot key (#1753).
+    /// under the player's own session, never on TrueMain's Riot key.
     pub async fn match_history_of(&self, puuid: &str, count: usize) -> Result<MatchHistory> {
         self.match_history_page_of(puuid, 0, count).await
     }
 
     /// `count` of another player's games, skipping their latest `begin` — how
-    /// the Game page looks further back for their games on a champion (#1863).
+    /// the Game page looks further back for their games on a champion.
     pub async fn match_history_page_of(
         &self,
         puuid: &str,
@@ -183,7 +183,7 @@ impl LcuClient {
     }
 
     /// Another player's ranked standing, read by the client like their
-    /// history (#1828).
+    /// history.
     pub async fn ranked_stats_of(&self, puuid: &str) -> Result<RankedStats> {
         self.get_json(&format!("/lol-ranked/v1/ranked-stats/{puuid}"))
             .await
@@ -255,7 +255,7 @@ impl LcuClient {
     }
 }
 
-/// The write path, continued: the item set (#1908).
+/// The write path, continued: the item set.
 impl LcuClient {
     /// The account's item-set document and its list of sets, read raw. Any
     /// failure — the request or the decoding — is
@@ -324,7 +324,7 @@ impl LcuClient {
     }
 }
 
-/// The write path into champion select (#1909): hover, lock, ban — each on the
+/// The write path into champion select: hover, lock, ban — each on the
 /// player's click only, like the rune import above.
 impl LcuClient {
     /// Champions the client lets the player pick right now: owned or free,
@@ -373,7 +373,7 @@ impl LcuClient {
     }
 }
 
-/// The write path, continued: a kit's summoner spells (#2185).
+/// The write path, continued: a kit's summoner spells.
 impl LcuClient {
     /// Set the player's two summoner spells in champion select.
     ///

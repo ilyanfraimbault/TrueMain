@@ -51,7 +51,7 @@ function applyGameChanges(game: GameState, changes: GameChange[]): GameState {
 
 /**
  * The running game, as the shell reads it through the game's own API while
- * the phase is `InProgress` (#1748).
+ * the phase is `InProgress`.
  *
  * Rust sends a snapshot when a game is first read and then only what changed
  * — a purchase, a level, a death — each update numbered. One that does not

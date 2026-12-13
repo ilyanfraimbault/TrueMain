@@ -36,7 +36,7 @@ const phase = ref<Phase>('Lobby')
 const position = ref(-1)
 const playing = ref(false)
 const failed = ref<string | null>(null)
-/** The game the last reading sent describes, for the lane-gold plates (#2186). */
+/** The game the last reading sent describes, for the lane-gold plates. */
 const shown = computed(() => (phase.value === 'InProgress' ? gameOfReading(readings[position.value]?.data) : null))
 
 const PACES = [

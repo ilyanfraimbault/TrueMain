@@ -28,8 +28,8 @@ func fail(_ kind: String, _ message: String, code: Int32 = 1) -> Never {
     exit(code)
 }
 
-/// CPU time this process has used, in seconds — the helper's own cost, which
-/// the spike reports. The hardware encoder runs in a system service and is not
+/// CPU time this process has used, in seconds — the helper's own cost. The
+/// hardware encoder runs in a system service and is not
 /// counted here.
 func processCpuSeconds() -> Double {
     var usage = rusage()

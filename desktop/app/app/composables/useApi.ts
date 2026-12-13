@@ -26,7 +26,7 @@ function pairs(query: Query): [string, string][] {
 export interface ReadOptions {
   /**
    * A read no click asked for — the in-game next item, re-asked as the game
-   * moves. Every other read runs the loading bar while it is out (#1788).
+   * moves. Every other read runs the loading bar while it is out.
    */
   background?: boolean
   /**

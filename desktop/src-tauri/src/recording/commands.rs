@@ -37,7 +37,7 @@ fn mark_key_refusal(chord: &Chord, overlay: &SharedOverlay) -> Option<String> {
 }
 
 /// Whether `chord` can be the mark key, and how it reads, before the page
-/// saves it — the overlay's `overlay_check_trigger` for the mark key (#2079).
+/// saves it — the overlay's `overlay_check_trigger` for the mark key.
 #[tauri::command]
 #[specta::specta]
 pub fn recording_check_mark_key(

@@ -9,7 +9,7 @@ const retries = new Map<string, Retry>()
  * A reference read the app takes once per session and needs eventually — the
  * tier list, the damage profiles: a failure retries on its own until it lands,
  * since one left untried kept the draft's pick panel empty for a whole
- * champion select (#1783). Shared by every caller under `key`.
+ * champion select. Shared by every caller under `key`.
  */
 export function useSessionRead<T>(key: string, read: () => Promise<T>) {
   const data = useState<T | null>(`${key}-data`, () => null)

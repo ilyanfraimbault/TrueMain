@@ -4,7 +4,7 @@ import type { LibraryItem } from '~/utils/recording-library'
 import { bulkPinText, rangeKeys, selectedItems, selectionKey } from '~/utils/recording-selection'
 
 /**
- * The Recordings page's selection mode (#2698), for the cards in `order` (the
+ * The Recordings page's selection mode, for the cards in `order` (the
  * page's order, filters applied). Not kept across pages, unlike the filters.
  * Only what is shown counts: `picked` is the selection among `order`, and it is
  * what `deletePicked` hands to `deleteItems`, which returns the items it could

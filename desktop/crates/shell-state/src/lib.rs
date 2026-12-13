@@ -189,7 +189,7 @@ impl From<AppState> for AppView {
     }
 }
 
-/// The screens the shell can show. `InGame` is the game page (`/game`, #1748),
+/// The screens the shell can show. `InGame` is the game page (`/game`),
 /// and the only screen during which the running game is read: the shell's game
 /// feed follows this rule rather than a second test of the phase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

@@ -148,8 +148,8 @@ type Answer = Result<serde_json::Value, ApiError>;
 /// When the read was first asked, and its answer once it has one.
 type Read = (Instant, Arc<tokio::sync::OnceCell<Answer>>);
 
-/// Identical reads asked at the same moment, answered by one request
-/// (#1916). The game page and the overlay's panel both ask for the next item
+/// Identical reads asked at the same moment, answered by one request.
+/// The game page and the overlay's panel both ask for the next item
 /// on the same reading of the game, each from its own webview: the shell
 /// sends one request and hands both the answer. A failure is never kept, so
 /// the next ask tries again.

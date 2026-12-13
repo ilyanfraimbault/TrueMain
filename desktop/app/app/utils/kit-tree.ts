@@ -2,7 +2,7 @@ import type { KitNode } from '~/types/kit'
 import type { NextItemOrderStep } from '~/utils/next-item'
 
 /**
- * A kit's item tree (#2185): the edits the editor makes, the paths the item set
+ * A kit's item tree: the edits the editor makes, the paths the item set
  * writes, and the walk the next item follows in game. Every edit returns a new
  * tree — the editor's draft is replaced, never mutated in place.
  *
@@ -196,7 +196,7 @@ export function nextKitStep(tree: KitNode[], boots: number[], order: number[], h
 }
 
 /**
- * The kit as the build row draws it (#2101's row): the branch held so far,
+ * The kit as the build row draws it: the branch held so far,
  * then its default continuation, with the boots after the first item — the
  * ones held (an upgrade included), else the kit's first — where
  * the item set puts them too, ahead of the rest.

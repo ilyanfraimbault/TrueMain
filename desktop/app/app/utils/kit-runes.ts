@@ -2,7 +2,7 @@ import type { KitRunePage } from '~/types/kit'
 import type { RuneTreeResponse, RuneTreeStyle } from '#shared/types/static-data'
 
 /**
- * A kit's rune page (#2185), edited the way the client edits one: a tree
+ * A kit's rune page, edited the way the client edits one: a tree
  * changed resets its choices to each row's first rune, a rune clicked takes
  * its row, and the secondary tree's two runes always sit on two different
  * rows. Every edit returns a new page.

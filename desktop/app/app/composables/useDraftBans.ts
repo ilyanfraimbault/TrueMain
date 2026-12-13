@@ -1,6 +1,7 @@
 import type { DraftBanResponse } from '#shared/contract/api'
 import type { DraftState } from '~/types/lcu'
 import { apiPost } from '~/composables/useApi'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 /** Bans and hovers landing together collapse into one request. */
 const DEBOUNCE_MS = 120
@@ -9,7 +10,7 @@ const DEBOUNCE_MS = 120
 const POOL_TARGETS = 10
 
 /**
- * The ban suggestions for the current champion select (#1906): the champions
+ * The ban suggestions for the current champion select: the champions
  * that threaten the pick the player declared — their own hover, in the planning
  * phase or later — or, without one, their pool.
  *
@@ -29,7 +30,7 @@ export function useDraftBans(
   const pending = ref(false)
   const error = ref<string | null>(null)
 
-  let latestRequest = 0
+  const latest = useLatestRequest()
   let timer: ReturnType<typeof setTimeout> | undefined
 
   async function ask(request: object): Promise<DraftBanResponse> {
@@ -64,25 +65,19 @@ export function useDraftBans(
     const body = request.value
     if (!active.value || !body) {
       // Supersede any request still in flight: its answer belongs to a ban turn that is over.
-      latestRequest++
+      latest.cancel()
       bans.value = null
       pending.value = false
       return
     }
 
-    const requestId = ++latestRequest
     pending.value = true
     error.value = null
-    try {
-      const answer = await ask(body)
-      if (requestId === latestRequest) bans.value = answer
-    }
-    catch (cause) {
-      if (requestId === latestRequest) error.value = String(cause)
-    }
-    finally {
-      if (requestId === latestRequest) pending.value = false
-    }
+    const outcome = await latest.run(() => ask(body))
+    if (!outcome.latest) return
+    if (outcome.ok) bans.value = outcome.value
+    else error.value = String(outcome.error)
+    pending.value = false
   }
 
   const key = computed(() => JSON.stringify([active.value, request.value]))

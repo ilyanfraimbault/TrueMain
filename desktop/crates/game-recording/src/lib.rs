@@ -1,8 +1,8 @@
 //! Recording the player's games, and finding the moments worth rewatching in
-//! them (#1744).
+//! them.
 //!
-//! Everything here is independent of how the screen is captured — that is the
-//! open question of #1745, and it plugs in behind [`session::Capture`]. Like
+//! Everything here is independent of how the screen is captured, which plugs
+//! in behind [`session::Capture`]. Like
 //! `lcu`, the crate has no Tauri or GUI dependency, so it builds and tests on
 //! the Linux CI box.
 //!

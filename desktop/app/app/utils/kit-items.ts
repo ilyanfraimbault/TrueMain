@@ -1,7 +1,7 @@
 import type { StaticItemData } from '#shared/types/static-data'
 
 /**
- * What a kit can hold (#2185): the patch's Summoner's Rift shop, grouped the
+ * What a kit can hold: the patch's Summoner's Rift shop, grouped the
  * way the item picker lists it, and the spells a ranked game offers.
  */
 

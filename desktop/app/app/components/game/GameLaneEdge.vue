@@ -4,7 +4,7 @@ import { formatPercentage } from '#shared/utils/ddragon'
 import type { LaneEdge } from '~/utils/lane-edge'
 
 /**
- * The arrow between a lane's two players (#1863): towards the side the lane
+ * The arrow between a lane's two players: towards the side the lane
  * favours — ours on the left — with that side's chance; doubled from a clear
  * edge on. What it starts from is in its tooltip.
  */

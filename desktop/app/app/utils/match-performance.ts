@@ -3,7 +3,7 @@ import type { LaneLead, PerformanceScoreInput } from '~/utils/performance-score'
 import { performanceScore } from '~/utils/performance-score'
 
 /**
- * One game graded the site's way (#2075): every participant scored with
+ * One game graded the site's way: every participant scored with
  * `performanceScore` on the inputs the site builds
  * (`Api/Services/Truemains/PlayerChampions/PerformanceInputs.cs`), then ranked
  * into a placement with MVP and ACE (`Core/Lol/Performance/MatchPerformanceRanker.cs`).

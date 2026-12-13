@@ -8,7 +8,7 @@ interface MatchupsAnswer {
 }
 
 /**
- * Each lane's edge (#1863), keyed by position, from the loading screen's
+ * Each lane's edge, keyed by position, from the loading screen's
  * players: ours against theirs at the same position. The head-to-head of the
  * two champions is asked of TrueMain once per pair and kept for the session;
  * the players' forms fill in as the shell reads them, and the lane moves with

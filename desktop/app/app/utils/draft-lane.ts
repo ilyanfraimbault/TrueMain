@@ -4,7 +4,7 @@ import { POSITIONS } from '#shared/utils/positions'
 /**
  * The lane our allies leave us, when there is exactly one: the client assigns
  * no lane to the player in blind pick or a custom game, while the bots of a
- * custom lobby carry the lane they were given (#2461). Null when two lanes or
+ * custom lobby carry the lane they were given. Null when two lanes or
  * more are still open — a guess there would rank for the wrong lane.
  */
 export function freeLane(team: TeamSlot[]): string | null {

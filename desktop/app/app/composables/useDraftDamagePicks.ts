@@ -1,7 +1,7 @@
 import type { TeamRow } from '~/types/draft'
 import type { DraftState } from '~/types/lcu'
 
-/** The damage mix's picks (#1907), side by side, and our locked allies a suggested pick is read against. */
+/** The damage mix's picks, side by side, and our locked allies a suggested pick is read against. */
 export function useDraftDamagePicks(
   draft: Ref<DraftState>,
   allyRows: Ref<TeamRow[]>,
