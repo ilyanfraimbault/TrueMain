@@ -8,7 +8,7 @@ import type { DamageNote } from '~/utils/draft-damage'
 /**
  * One suggested pick or ban, poster-sized: the champion's loading art, its
  * leading reason's figure over the card and the reason itself in one line
- * under the name, every reason on hover (#1906). The figures are the draft
+ * under the name, every reason on hover. The figures are the draft
  * endpoint's — a measured delta in win-rate points or a rate, never the
  * ranking score, which is not a number to read. On the card in focus, its lane
  * numbers from the tier list, on every card.
@@ -18,8 +18,8 @@ import type { DamageNote } from '~/utils/draft-damage'
  * `action` slot is the bar under the art (a ban's control), both above that
  * cover. A `status` says, over the art, what writing it would do. Focus only rings the card: nothing on it grows or appears, so the
  * podium holds still under the cursor.
- * A pick that answers a one-sided team's damage mix carries a note (#1907), and
- * the player's own recent games on it are said on hover (#1906) — both said,
+ * A pick that answers a one-sided team's damage mix carries a note, and
+ * the player's own recent games on it are said on hover — both said,
  * never scored.
  */
 const props = defineProps<{

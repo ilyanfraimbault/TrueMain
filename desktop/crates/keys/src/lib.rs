@@ -1,9 +1,9 @@
-//! The keys a player binds an overlay panel to (#1915): physical keys, the
+//! The keys a player binds an overlay panel to: physical keys, the
 //! chords built from them, what makes a chord refused, and how the game's own
 //! keybindings are read to warn about a chord that also does something in game.
 //!
 //! The overlay reads the keyboard's state rather than intercepting it (no hook,
-//! no registered hotkey — #1673), so the game receives every key of a chord as
+//! no registered hotkey), so the game receives every key of a chord as
 //! well: the app cannot swallow one, it can only tell the player.
 
 use std::collections::BTreeMap;
@@ -394,7 +394,7 @@ impl GameBinds {
     /// The keys that cast the summoner spell in `slot` (1 for D, 2 for F by
     /// default), whatever the cast mode the player bound them to
     /// (`evtCastAvatarSpell1`, `evtSmartCastAvatarSpell1`, …), modifiers
-    /// aside: the Flash plays read them (#2382).
+    /// aside: the Flash plays read them.
     pub fn summoner_spell_keys(&self, slot: u8) -> Vec<KeyCode> {
         let suffix = format!("CastAvatarSpell{slot}");
         let mut keys: Vec<KeyCode> = self

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { follow, shell, shellEvents } from '~/utils/shell'
 /**
- * The overlay's confirmation that a press of the mark key was kept (#1767):
+ * The overlay's confirmation that a press of the mark key was kept:
  * one line over the game — "Last 1 min saved" — that the shell
  * (`src-tauri/src/overlay`, `confirm`) shows a moment and hides, its window
  * sized to the line. Loaded by that window alone, like the panels, never by

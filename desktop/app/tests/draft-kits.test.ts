@@ -4,7 +4,7 @@ import type { Kit } from '~/types/kit'
 import { useDraftKits } from '../app/composables/useDraftKits'
 import { kit } from './kit-fixtures'
 
-// The kits in champion select (#2205) against a stand-in store: offered on our
+// The kits in champion select against a stand-in store: offered on our
 // lane, none picked at first, the one picked kept for the game.
 const active = ref<Record<string, string>>({})
 const setActive = vi.fn(async (championId: number, position: string, id: string | null) => {

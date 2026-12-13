@@ -6,7 +6,7 @@ import { kitOrder, nextKitStep } from '~/utils/kit-tree'
 import { starterBought } from '~/utils/next-item'
 
 /**
- * Where the player's active kit (#2185) stands in the running game: the kit
+ * Where the player's active kit stands in the running game: the kit
  * for our champion and lane, its next step from the items held — the branch
  * they follow, its first child where it splits — its row for the build order,
  * and its starter until one is bought. `step` is `null` once the kit has

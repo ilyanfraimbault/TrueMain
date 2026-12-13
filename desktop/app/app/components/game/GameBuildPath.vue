@@ -3,7 +3,7 @@ import type { StaticItemData } from '#shared/types/static-data'
 import type { BuildPath } from '~/utils/build-path'
 
 /**
- * The build path (#2183): the next item's components in the order the
+ * The build path: the next item's components in the order the
  * champion's mains buy them, each owned, bought now with the gold in hand, or
  * later. An intermediate being started (Lost Chapter) opens into its own parts
  * under its small icon. Under the next item on the game page's panel and on

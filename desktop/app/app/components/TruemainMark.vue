@@ -4,7 +4,7 @@ import { markFigures } from '~/utils/player-intel'
 
 /**
  * The TrueMain mark beside a player TrueMain tracks as a true main of the
- * champion they are on (#1910): the logo alone, no text — a tag's name is
+ * champion they are on: the logo alone, no text — a tag's name is
  * what players misread — and what it means in its tooltip, with the figures
  * the lookup returned.
  */

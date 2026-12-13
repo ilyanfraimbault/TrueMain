@@ -17,7 +17,7 @@ import {
 } from '~/utils/player-intel'
 
 /**
- * What the Game page says about one player (#1828), in place of the items and
+ * What the Game page says about one player, in place of the items and
  * K/D/A the game already shows: their standing, whether they are on their
  * role or autofilled, how they do on the champion they are on, their streak
  * and their latest games — all read through the player's own client by the
@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<{
 }>(), { mirrored: false })
 
 const { nameOf } = useChampionStatics()
-/** The true-main mark (#1910), from the lookup the page asked. */
+/** The true-main mark, from the lookup the page asked. */
 const markOf = useTruemainMarkOf()
 const mark = computed(() => markOf(props.line))
 

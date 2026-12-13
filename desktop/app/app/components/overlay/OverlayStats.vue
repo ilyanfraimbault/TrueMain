@@ -9,7 +9,7 @@ import { formatTierName } from '#shared/utils/ranks'
  * keeps at each whole minute (`live_client::pace`); gold is gold earned as
  * far as the API lets it be read (inventory cost plus gold in hand).
  *
- * With a `reference` (#1912), each figure gains the median of games played at
+ * With a `reference`, each figure gains the median of games played at
  * our Solo/Duo tier at this minute, an arrow in the data colours for where we
  * stand against that tier's quartiles, and the curve a faint line of the
  * median. A reference, not advice: nothing here tells the player what to do.

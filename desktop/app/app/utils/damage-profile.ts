@@ -1,7 +1,7 @@
 import type { ChampionDamageBuildReadModel, ChampionDamageProfileReadModel, ChampionDamageProfilesResponse } from '#shared/contract/api'
 
 /**
- * The champion damage profiles of `GET /champions/damage-profiles` (#1905) and
+ * The champion damage profiles of `GET /champions/damage-profiles` and
  * the arithmetic a team bar needs, kept beside the API's own rules: the same
  * lookup the item-context fold applies, and the same damage-weighted share as
  * its `DraftAxisEvaluator`, so the bar the player sees and the axis behind the

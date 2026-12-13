@@ -26,10 +26,10 @@ const REFUSALS: Record<Refusal, (champion: string) => { title: string, descripti
 const KEY: InjectionKey<ReturnType<typeof create>> = Symbol('champ-select-actions')
 
 /**
- * Hover, lock and ban from the draft screen (#1909), twin of `useRuneImport`:
+ * Hover, lock and ban from the draft screen, twin of `useRuneImport`:
  * every write is the player's own click, the shell re-checks it against the
  * client before sending, and a refused lock or ban is said in a toast — never
- * retried. A hover says nothing (#2465): it is a selection, made and remade
+ * retried. A hover says nothing: it is a selection, made and remade
  * click after click, and the card it lands on already shows it.
  *
  * The draft screen creates it (`provideChampSelectActions`); the controls under

@@ -3,7 +3,7 @@ import type { RecapTurningPoint } from '~/utils/recording-win-probability'
 import { formatGameClock, formatSwingPoints } from '#common/utils/win-probability-swing'
 
 /**
- * The moments that swung the game most (#1911), largest first: when in the
+ * The moments that swung the game most, largest first: when in the
  * game, what happened, and how many points of win probability it moved for
  * the player's side. A click jumps a few seconds before it, like a moment.
  */

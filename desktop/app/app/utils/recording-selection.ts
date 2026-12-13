@@ -1,7 +1,7 @@
 import type { LibraryItem } from '~/utils/recording-library'
 
 /**
- * The Recordings page's selection mode (#2698): several cards picked at once,
+ * The Recordings page's selection mode: several cards picked at once,
  * then deleted together behind one confirmation.
  */
 

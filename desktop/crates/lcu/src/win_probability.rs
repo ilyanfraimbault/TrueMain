@@ -1,8 +1,8 @@
-//! A finished game's timeline reduced to what the win-probability model reads
-//! (#1911): who played which lane on which side, each player's creep score and
+//! A finished game's timeline reduced to what the win-probability model reads:
+//! who played which lane on which side, each player's creep score and
 //! level once a minute, and the kills, buildings and epic monsters. Each
 //! minute also carries the player's gold and experience, which the model does
-//! not read: the match detail draws them as curves (#2102).
+//! not read: the match detail draws them as curves.
 //!
 //! Serialised in the shape of the site's `WinProbabilityTimeline`
 //! (`web/shared/types/win-probability.ts`), which the app hands to the shared
@@ -52,8 +52,8 @@ pub struct WinProbabilityPlayer {
     /// Lane minions and jungle camps together.
     pub cs: i64,
     pub level: i64,
-    /// Gold earned so far (`totalGold`). Defaulted on read: recordings kept
-    /// before #2102 carry no gold and no experience.
+    /// Gold earned so far (`totalGold`). Defaulted on read: an older
+    /// recording's timeline carries no gold and no experience.
     #[serde(default)]
     pub gold: i64,
     #[serde(default)]

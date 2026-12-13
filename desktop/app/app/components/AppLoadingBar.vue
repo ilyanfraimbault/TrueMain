@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * The window's loading bar (#1788): a 2 px primary line across the top edge,
+ * The window's loading bar: a 2 px primary line across the top edge,
  * over the champion search — the app has no header to hang the site's bar
- * under (`web/app/components/AppLoadingBar.vue`, #1689). It runs while
+ * under (`web/app/components/AppLoadingBar.vue`). It runs while
  * `useLoadActivity` counts anything out: a route change, a shared page's first
  * read, a read of TrueMain.
  *

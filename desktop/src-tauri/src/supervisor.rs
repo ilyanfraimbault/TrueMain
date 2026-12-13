@@ -88,7 +88,7 @@ pub(crate) fn publish(app: &AppHandle, shared: &SharedState, next: AppState) {
         std::mem::replace(&mut *guard, next.clone())
     };
     count_phase(app, &previous, &next);
-    // The loading screen's roster is read off the phase (#1753).
+    // The loading screen's roster is read off the phase.
     crate::loading::follow(app, &next);
     crate::contract::emit(app, StateChanged(next.into()));
     // After the state, so the game page is open before its board fills — and
@@ -96,7 +96,7 @@ pub(crate) fn publish(app: &AppHandle, shared: &SharedState, next: AppState) {
     crate::game::follow(app, in_game);
 }
 
-/// A champion select or a game the app followed, counted as it opens (#1805).
+/// A champion select or a game the app followed, counted as it opens.
 fn count_phase(app: &AppHandle, previous: &AppState, next: &AppState) {
     let screen = next.screen();
     if screen == previous.screen() {

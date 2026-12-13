@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The control that writes one champion to champion select (#1909): "Hover" on
+ * The control that writes one champion to champion select: "Hover" on
  * our pick, "Ban" on our ban. A click is the only way it acts.
  *
  * A ban is irreversible and costs the team one, so it always asks first; a

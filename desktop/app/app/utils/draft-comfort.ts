@@ -11,9 +11,9 @@ export interface Comfort {
 export const COMFORT_GAMES = 20
 
 /**
- * The player's comfort on a champion (#1906), from their own client's match
+ * The player's comfort on a champion, from their own client's match
  * history: shown on the card as a fact, never part of the order (no composite
- * player score, #1671). Remakes are not games played. Null when the champion is
+ * player score). Remakes are not games played. Null when the champion is
  * not among them.
  */
 export function comfortOf(games: PlayerGame[], championId: number): Comfort | null {

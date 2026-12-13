@@ -11,7 +11,7 @@ import { positionIndex } from '#shared/utils/positions'
 
 /**
  * What the items in a player's inventory cost — the arithmetic the scoreboard
- * does not do (#1752). Each item at its full price (Data Dragon `gold.total`),
+ * does not do. Each item at its full price (Data Dragon `gold.total`),
  * a component at its own; consumables and trinkets are left out, since they
  * would make the figure jump for nothing (a control ward bought, a potion
  * drunk). Only what the scoreboard itself shows goes in.

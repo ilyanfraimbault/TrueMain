@@ -74,18 +74,17 @@ pub struct RecordingMeta {
     /// time.
     #[serde(default)]
     pub objectives: Vec<Objective>,
-    /// The moments the player marked with the mark key, in video time (#2079).
+    /// The moments the player marked with the mark key, in video time.
     #[serde(default)]
     pub marks: Vec<Mark>,
-    /// The counted presses of the player's Flash key, in video time (#2382).
+    /// The counted presses of the player's Flash key, in video time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flashes: Vec<u64>,
-    /// The steals, aces and first blood the live feed announced, in game time
-    /// (#1766).
+    /// The steals, aces and first blood the live feed announced, in game time.
     #[serde(default)]
     pub plays: Vec<Play>,
     /// The teamfights the player took part in, in game time — from the live
-    /// feed at the stop, the timeline once finalised (#1766).
+    /// feed at the stop, the timeline once finalised.
     #[serde(default)]
     pub teamfights: Vec<Teamfight>,
     /// The player's champion as the game named it, for the automatic clips'

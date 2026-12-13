@@ -45,7 +45,7 @@ export type CompositionSlot = Filled<CompositionSlotInput, 'championId' | 'posit
 /**
  * The draft's `POST /champions/{id}/composition-build` body as the app builds it: every pick
  * seated, the lane set — the contract's request with those left optional filled. `player`, a
- * Riot ID, samples only that player's games — a true main's own draft build (#1987).
+ * Riot ID, samples only that player's games — a true main's own draft build.
  */
 export type CompositionBuildRequest = Omit<Filled<CompositionBuildBody, 'position'>, 'allies' | 'enemies'> & {
   allies: CompositionSlot[]
