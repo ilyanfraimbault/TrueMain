@@ -56,9 +56,9 @@ public sealed record AggregationTableCountReadModel
     public string Table { get; init; } = string.Empty;
 
     /// <summary>
-    /// The planner's live-row estimate (<c>pg_stat_user_tables.n_live_tup</c>, the figure
-    /// <c>/database</c> prints), falling back to <c>pg_class.reltuples</c> when the statistics
-    /// view has no count yet.
+    /// The planner's row estimate: <c>pg_class.reltuples</c> scaled to the table's current
+    /// size, falling back to <c>pg_stat_user_tables.n_live_tup</c> before the table's first
+    /// VACUUM or ANALYZE.
     /// </summary>
     public long RowEstimate { get; init; }
 }

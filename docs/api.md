@@ -1840,9 +1840,11 @@ Pas de paramètre.
 }
 ```
 
-- `rowEstimate` est `n_live_tup` de `pg_stat_user_tables` (le chiffre de `/database`),
-  `reltuples` à défaut : une estimation, jamais un `count(*)`, qui parcourt toute la
-  table (#2303).
+- `rowEstimate` est `pg_class.reltuples` ramené à la taille actuelle de la table (le
+  calcul du planificateur, comme les totaux du corpus de `/health`), `n_live_tup` avant
+  le premier VACUUM ou ANALYZE : une estimation, jamais un `count(*)`, qui parcourt
+  toute la table (#2303). Pas `n_live_tup` d'abord : une reprise après crash remet ces
+  compteurs à zéro (#2800).
 - `distinctChampions` est exact (parcours d'index par saut sur `ChampionId`) ; pour
   `mains`, ce sont les champions qui ont au moins un main actif.
 - Plus de `distinctPatches` ni de `lastAggregatedAtUtc` (#2303) : aucune table de
