@@ -7,7 +7,7 @@ defineProps<{
 </script>
 
 <template>
-  <span class="inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-md bg-elevated px-1.5 py-1 text-[11px]">
+  <span class="inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-md bg-elevated px-1.5 py-1 text-2xs">
     <span class="text-muted">{{ label }}</span>
     <UIcon
       :name="delta >= 0 ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"

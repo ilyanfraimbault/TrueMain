@@ -47,7 +47,7 @@ const ariaLabel = computed(() => (isKnown.value ? `Tier ${normalized.value}` : '
     :aria-label="ariaLabel"
   >
     <span class="font-mono text-[22px] font-bold tracking-tight drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]">{{ label }}</span>
-    <span class="mt-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-default/80">tier</span>
+    <span class="mt-0.5 text-2xs font-medium uppercase tracking-[0.14em] text-highlighted">tier</span>
   </span>
   <span
     v-else

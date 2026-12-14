@@ -59,7 +59,7 @@ function perk(id: number) {
       </div>
     </div>
 
-    <p class="mt-1 max-w-full truncate text-[11px] font-medium text-default">
+    <p class="mt-1 max-w-full truncate text-2xs font-medium text-default">
       {{ participant.gameName ?? participant.summonerName }}
     </p>
 

@@ -63,10 +63,10 @@ const props = withDefaults(defineProps<{
 // Literal class strings per size, for Tailwind's scan. Avatars are rounded
 // squares — profile icons are square art — at the radius each size reads at.
 const SIZES: Record<AccountSize, { root: string, avatar: string, name: string, tag: string, flag: number }> = {
-  xs: { root: 'gap-1.5', avatar: 'size-[18px] rounded-sm text-[10px]', name: 'text-xs font-medium', tag: 'text-xs text-muted', flag: 14 },
-  sm: { root: 'gap-2', avatar: 'size-7 rounded-md text-xs', name: 'text-sm font-bold', tag: 'text-[11px] text-muted', flag: 16 },
+  xs: { root: 'gap-1.5', avatar: 'size-[18px] rounded-sm text-2xs', name: 'text-xs font-medium', tag: 'text-xs text-muted', flag: 14 },
+  sm: { root: 'gap-2', avatar: 'size-7 rounded-md text-xs', name: 'text-sm font-bold', tag: 'text-2xs text-muted', flag: 16 },
   md: { root: 'gap-2.5', avatar: 'size-9 rounded-md text-sm', name: 'text-sm font-semibold', tag: 'text-xs text-muted', flag: 16 },
-  lg: { root: 'gap-2.5', avatar: 'size-10 rounded-md text-sm', name: 'text-sm font-bold', tag: 'text-[11px] text-muted', flag: 18 },
+  lg: { root: 'gap-2.5', avatar: 'size-10 rounded-md text-sm', name: 'text-sm font-bold', tag: 'text-2xs text-muted', flag: 18 },
   xl: { root: 'gap-4', avatar: 'size-[72px] rounded-lg text-2xl', name: 'text-2xl font-semibold', tag: 'text-2xl font-semibold', flag: 18 },
 }
 

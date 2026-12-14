@@ -28,6 +28,6 @@ const ratioColor = computed(() => {
     <p class="flex items-baseline gap-0.5 text-sm font-semibold tabular-nums text-highlighted">
       {{ self.kills }}<span class="text-dimmed">/</span>{{ self.deaths }}<span class="text-dimmed">/</span>{{ self.assists }}
     </p>
-    <p class="text-[11px] font-medium tabular-nums" :class="ratioColor">{{ ratioLabel }}</p>
+    <p class="text-2xs font-medium tabular-nums" :class="ratioColor">{{ ratioLabel }}</p>
   </div>
 </template>

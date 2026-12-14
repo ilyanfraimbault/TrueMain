@@ -26,11 +26,11 @@ const slotClass = computed(() => {
     case 3:
       return 'w-8 text-xs @xl:w-10 @xl:text-sm'
     case 4:
-      return 'w-9 text-[11px] @xl:w-10 @xl:text-xs'
+      return 'w-9 text-2xs @xl:w-10 @xl:text-xs'
     case 5:
-      return 'w-10 text-[10px] @xl:w-12 @xl:text-xs'
+      return 'w-10 text-2xs @xl:w-12 @xl:text-xs'
     default:
-      return 'w-10 text-[8px] @xl:w-12 @xl:text-[10px]'
+      return 'w-10 text-[8px] @xl:w-12 @xl:text-2xs'
   }
 })
 </script>

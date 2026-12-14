@@ -53,7 +53,7 @@ const buildLabel = formatBuildLabel({ env: appEnv, version: appVersion })
 
     <template #bottom>
       <UContainer>
-        <RiotDisclaimer class="mx-auto max-w-3xl text-center lg:mx-0 lg:text-left" />
+        <RiotDisclaimer class="mx-auto max-w-[60ch] text-center lg:mx-0 lg:text-left" />
       </UContainer>
     </template>
   </UFooter>

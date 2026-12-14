@@ -202,6 +202,24 @@ with findings is green. A page that cannot be loaded or scanned, a dev server
 that does not answer, or an unexpected `detect` exit code makes the job red,
 still without blocking, so a broken lint reads differently from a noisy one.
 
+A finding that is a settled call is waived in `web/.impeccable/config.json`,
+which `detect` reads from its working directory (`web/`, the job's), also on a
+`--cdp` scan. Rules and values only: `detect` matches a rendered page's
+finding by neither selector nor element, so a waiver is for a rule whose every
+occurrence is settled (#2758):
+
+- `overused-font` for `inter`: Inter is the site's type
+  (`decisions/design-system.md`, #1709).
+- `gradient-text` (whole rule): its only use is the wordmark's rose→gold sheen
+  on "True" (`AppLogo`, `AppWordmark`). A new gradient text would go unseen,
+  so one needs its own call.
+
+Left in the summary on purpose, because a waiver would hide the rule
+everywhere: `buried-raster` (a splash or capture still at its fade-in's
+`opacity-0` when the CDN has not answered the headless browser), and the
+structural findings #2813 decides (`nested-cards`,
+`first-viewport-column-overflow`, `dark-glow`).
+
 `impeccable` is pinned in the job (`npx impeccable@<version>`), so a new
 finding means a code change, not a new rule set; a bump is a deliberate edit,
 Dependabot does not see it. The npm package ships the engine binary as a

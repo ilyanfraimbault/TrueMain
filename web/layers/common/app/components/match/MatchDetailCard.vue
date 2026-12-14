@@ -10,7 +10,7 @@ defineProps<{
 
 <template>
   <div class="surface rounded-md p-3">
-    <p class="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+    <p class="mb-2 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">
       <UIcon v-if="icon" :name="icon" class="size-3.5 text-primary" />
       {{ title }}
     </p>

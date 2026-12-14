@@ -170,7 +170,7 @@ function select(championId: number | null) {
                   class="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/80 to-transparent to-35%"
                 />
                 <span
-                  class="absolute inset-x-0 bottom-2.5 text-center text-[9px] font-semibold tracking-wider uppercase sm:text-[10px] sm:tracking-widest"
+                  class="absolute inset-x-0 bottom-2.5 text-center text-2xs font-semibold tracking-wider uppercase sm:text-2xs sm:tracking-widest"
                   :class="card.mark === 'you' ? 'text-primary' : 'text-muted'"
                 >{{ TAGS[card.mark] }}</span>
               </template>

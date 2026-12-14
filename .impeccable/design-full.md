@@ -75,7 +75,7 @@ typography:
     fontFeature: "tnum"
   stat-label:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "10px"
+    fontSize: "11px"
     fontWeight: 500
     lineHeight: 1.2
     letterSpacing: "0.12em"
@@ -156,7 +156,7 @@ and a single warm accent, rose gold, is spent scarcely — on the brand, on inte
 system's own phrase is that the colour goes **on the data**: a win rate above average is rose gold, an average one is grey, a losing
 one is simply not highlighted. Depth comes from four opaque background steps and a keycap edge, not from glow or shadow.
 
-The density is that of a stats tool read between games: 14 px body, 10 px uppercase micro-labels, 48 px table rows, tabular figures
+The density is that of a stats tool read between games: 14 px body, 11 px uppercase micro-labels, 48 px table rows, tabular figures
 everywhere. Expression lives in a few precise places — the WebGL eclipse inside the home hero, champion splash art behind detail
 banners, the medal-coloured tier letter, the gold crown of an MVP game — and nowhere else. The product owner has explicitly withdrawn
 glassmorphism, a second "bad" hue, a monospaced stat face, eyebrows and slogans on the home page and `/download` (inner pages keep their eyebrow), the home star field, accent bars on
@@ -248,12 +248,12 @@ face was tried in #1060 and withdrawn in #1111).
 - **Long-form body** (400, 1rem, line-height 1.75, `text-muted`, a measure of about 68 characters, `33em`; h2 1.25rem, h3 1.125rem, 600, `text-highlighted`): the prose pages (`ui.prose`: `/about`, `/privacy`, `/terms`, #2721).
 - **Caption** (400, 0.75rem, `text-muted`): sub-lines, sample counts, card captions.
 - **Stat value** (600, tabular figures, −0.02em, `text-highlighted`, size chosen by the call site): every measurement.
-- **Stat label** (500, 10 px, uppercase, 0.12em, `text-dimmed`): the label of a stat pair and every table header.
+- **Stat label** (500, 11 px (`text-2xs`, the floor for functional text), uppercase, 0.12em, `text-dimmed`): the label of a stat pair and every table header.
 - **Tier letter** (Geist Mono 700): `TierBadge`.
 
 ### Named Rules
 **The Stat Pair Rule.** A measurement is a value and its label, and the gap between them is the point: a 600-weight tabular value
-over a 10 px uppercase dimmed label — never `text-sm` over `text-xs` in the same weight.
+over an 11 px uppercase dimmed label — never `text-sm` over `text-xs` in the same weight.
 
 **The One Family Rule.** Inter carries everything the reader reads. Monospace is a meaning, not a flourish.
 

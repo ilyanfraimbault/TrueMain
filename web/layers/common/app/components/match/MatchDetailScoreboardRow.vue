@@ -54,10 +54,10 @@ const championName = computed(() => championDisplayName(props.participant.champi
         <span class="font-semibold tabular-nums">
           {{ participant.kills }}<span class="text-muted/70">/</span>{{ participant.deaths }}<span class="text-muted/70">/</span>{{ participant.assists }}
         </span>
-        <span class="text-[10px] text-muted tabular-nums">{{ formatKda(participant) }}</span>
+        <span class="text-2xs text-muted tabular-nums">{{ formatKda(participant) }}</span>
       </div>
 
-      <div class="hidden w-[3.5rem] shrink-0 flex-col items-center text-[10px] text-muted tabular-nums @[26.5rem]:flex">
+      <div class="hidden w-[3.5rem] shrink-0 flex-col items-center text-2xs text-muted tabular-nums @[26.5rem]:flex">
         <span>{{ participant.cs }} CS</span>
         <span>{{ formatPercentage(participant.killParticipation, 0) }} KP</span>
       </div>

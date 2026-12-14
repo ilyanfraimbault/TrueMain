@@ -5,6 +5,7 @@ import { isChampionPosition, positionLabel } from '#shared/utils/positions'
 import type { LoadingPlayer, PlayerForm, Read } from '~/types/loading'
 import type { RankedQueue } from '~/types/record'
 import { formatLeaguePoints, formatRank } from '#shared/utils/ranks'
+import { winRateTone } from '#common/utils/rate-tone'
 import { tierColor } from '#common/utils/tiers'
 import {
   GOOD_KDA,
@@ -159,7 +160,7 @@ const recentRate = computed(() => (form.value ? recentWinRate(form.value) : null
     <div class="flex w-32 shrink-0 flex-col gap-1.5" :class="mirrored ? 'items-start' : 'items-end'">
       <template v-if="form">
         <div v-if="champion" class="flex items-baseline gap-1.5 tabular-nums" :class="mirrored && 'flex-row-reverse'" :title="championTitle">
-          <span class="text-[13px] font-semibold" :class="champion.winRate >= 0.5 ? 'text-data-good' : 'text-dimmed'">{{ formatPercentage(champion.winRate, 0) }}</span>
+          <span class="text-[13px] font-semibold" :class="winRateTone(champion.winRate)">{{ formatPercentage(champion.winRate, 0) }}</span>
           <span class="text-[11px] text-muted">{{ champion.games }} {{ champion.games === 1 ? 'game' : 'games' }}</span>
         </div>
         <span
