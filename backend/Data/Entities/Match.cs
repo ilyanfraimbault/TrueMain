@@ -86,9 +86,10 @@ public class Match
     public bool SynergyAggregated { get; set; }
 
     /// <summary>
-    /// Set once this match has been folded into the opposing-pair aggregates, the same gate as
-    /// <see cref="SynergyAggregated"/>. Its own flag so its backlog drains without refolding, and
-    /// double-counting, the synergies.
+    /// Set once this match has been folded into the opposing-pair aggregates. The pair pass folds both
+    /// pair aggregates of a match together and sets this with <see cref="SynergyAggregated"/>; the two
+    /// may differ only on matches one side folded before the passes were merged, which is why both
+    /// remain until #2840 drops this one.
     /// </summary>
     public bool OpponentAggregated { get; set; }
 

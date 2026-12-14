@@ -13755,7 +13755,6 @@
           "MatchupLeadAggregationOnly",
           "EloBracketEnrichmentOnly",
           "MainActivityOnly",
-          "SynergyAggregationOnly",
           "BanAggregationOnly",
           "StorageSnapshotOnly",
           "LadderSyncOnly",
@@ -13765,10 +13764,10 @@
           "ChampionProfileAggregationOnly",
           "ChampionItemContextAggregationOnly",
           "PaceSamplingOnly",
-          "OpponentAggregationOnly",
           "ChampionGameCountRefreshOnly",
           "FetchWorkers",
-          "ScalingAggregationOnly"
+          "ScalingAggregationOnly",
+          "PairAggregationOnly"
         ],
         "description": "What an ingestor container runs (`Job:Mode`): one process, or a composite that\nexpands to several (IReadOnlyList&lt;PipelineProcess&gt; PipelineCatalog.StepsOwnedBy(JobMode mode))."
       },

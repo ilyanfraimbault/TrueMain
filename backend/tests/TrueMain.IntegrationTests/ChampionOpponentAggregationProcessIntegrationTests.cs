@@ -11,9 +11,8 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the opposing-pair fold against real Postgres: the two
-/// <c>ON CONFLICT</c> upserts, the per-match flag that makes a re-run a no-op, and its
-/// independence from the synergy flag.
+/// Exercises the opposing-pair side of the pair pass against real Postgres: the two
+/// <c>ON CONFLICT</c> upserts and the per-match flags that make a re-run a no-op.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class ChampionOpponentAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
@@ -94,7 +93,7 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests(PostgresF
     }
 
     [Fact]
-    public async Task RunAsync_DoesNotDoubleCountOnRerun_AndLeavesTheSynergyFlagAlone()
+    public async Task RunAsync_DoesNotDoubleCountOnRerun_AndSetsBothPairFlags()
     {
         await SeedGamesAsync(games: 12, version: "16.4.521.123", wins: 7);
 
@@ -107,8 +106,8 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests(PostgresF
         (await db.ChampionOpponentStats.CountAsync()).Should().Be(Enemies.Length);
         (await db.ChampionOpponentStats.AsNoTracking().MaxAsync(s => s.Games)).Should().Be(12);
         (await db.Matches.CountAsync(m => !m.OpponentAggregated)).Should().Be(0);
-        (await db.Matches.CountAsync(m => m.SynergyAggregated))
-            .Should().Be(0, "the two folds have their own flags, so the backlog drains without refolding synergies");
+        (await db.Matches.CountAsync(m => !m.SynergyAggregated))
+            .Should().Be(0, "one pass folds both sides of a match and flags both");
     }
 
     [Fact]
@@ -148,10 +147,10 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests(PostgresF
             .Should().Be(0, "an unproductive match is still flagged");
     }
 
-    private ChampionOpponentAggregationProcess CreateProcess()
+    private ChampionPairAggregationProcess CreateProcess()
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
-            Microsoft.Extensions.Options.Options.Create(new OpponentAggregationOptions()),
+            Microsoft.Extensions.Options.Options.Create(new PairAggregationOptions()),
             new TestDbContextFactory(Postgres),
             TimeProvider.System);
 

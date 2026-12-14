@@ -221,21 +221,17 @@ public sealed record EloBracketEnrichmentSummary(int Stamped, int Deferred, int 
 
 
 /// <summary>
-/// Champion synergy aggregation outcome. The two upsert counts tell a run that folded matches but
-/// wrote nothing (every match off-position or untracked) from one that had nothing to fold.
+/// Champion pair aggregation outcome: matches and batches, plus the upsert counts of the synergy and
+/// opposing-pair tables. They tell a run that folded matches but wrote nothing (every match
+/// off-position or untracked) from one that had nothing to fold.
 /// </summary>
-public sealed record SynergyAggregationSummary(
+public sealed record PairAggregationSummary(
     int Matches,
     int Batches,
-    int PairRows,
-    int BaselineRows) : IProcessRunSummary;
-
-/// <summary>Champion opposing-pair aggregation outcome: matches and batches, plus the two upsert counts.</summary>
-public sealed record OpponentAggregationSummary(
-    int Matches,
-    int Batches,
-    int PairRows,
-    int BaselineRows) : IProcessRunSummary;
+    int SynergyPairRows,
+    int SynergyBaselineRows,
+    int OpponentPairRows,
+    int OpponentBaselineRows) : IProcessRunSummary;
 
 /// <summary>
 /// Champion scaling aggregation outcome: matches and batches, the cohort members folded, and the
