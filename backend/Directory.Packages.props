@@ -42,7 +42,7 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- xunit.v3.extensibility.core only (IAsyncLifetime, fixtures) without the
          assert/analyzer/runner packages the metapackage drags in: TrueMain.TestKit
          hosts shared fixtures and declares no tests of its own. Kept on the same
