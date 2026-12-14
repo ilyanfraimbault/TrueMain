@@ -1,7 +1,6 @@
 using Core.Lol.Identifiers;
-using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
+using Observability.Logging;
+using Observability.Ops;
 using TrueMain.RequestLogging;
 
 namespace TrueMain.Services.Ops.Accounts;

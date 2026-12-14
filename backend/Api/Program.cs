@@ -1,4 +1,4 @@
-using Data.Logging.Crash;
+using Observability.Logging.Crash;
 using Scalar.AspNetCore;
 using TrueMain.Authentication;
 using TrueMain.Configuration;

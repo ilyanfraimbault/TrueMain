@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
+using Observability.Ops;
 
 namespace Ingestor.Processes.Components.MatchIngestion;
 

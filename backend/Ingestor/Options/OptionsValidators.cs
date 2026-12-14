@@ -77,10 +77,7 @@ internal sealed partial class MatchupLeadAggregationOptionsValidator : IValidate
 internal sealed partial class PatternAggregationOptionsValidator : IValidateOptions<PatternAggregationOptions>;
 
 [OptionsValidator]
-internal sealed partial class SynergyAggregationOptionsValidator : IValidateOptions<SynergyAggregationOptions>;
-
-[OptionsValidator]
-internal sealed partial class OpponentAggregationOptionsValidator : IValidateOptions<OpponentAggregationOptions>;
+internal sealed partial class PairAggregationOptionsValidator : IValidateOptions<PairAggregationOptions>;
 
 [OptionsValidator]
 internal sealed partial class ScalingAggregationOptionsValidator : IValidateOptions<ScalingAggregationOptions>;

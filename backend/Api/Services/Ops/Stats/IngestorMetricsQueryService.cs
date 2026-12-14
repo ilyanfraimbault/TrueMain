@@ -1,7 +1,6 @@
-using Data.Logging.Mongo;
-using Data.Metrics;
-using Data.Metrics.Mongo;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Stats;

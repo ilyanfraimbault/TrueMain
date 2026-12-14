@@ -1,11 +1,8 @@
 using System.Net;
 using AwesomeAssertions;
 using Core.Lol.Identifiers;
-using Data.Logging;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Processes.Summaries;
@@ -14,6 +11,8 @@ using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 

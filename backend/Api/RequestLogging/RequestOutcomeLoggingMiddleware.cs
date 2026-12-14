@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Data.Logging;
+using Observability.Logging;
 
 namespace TrueMain.RequestLogging;
 

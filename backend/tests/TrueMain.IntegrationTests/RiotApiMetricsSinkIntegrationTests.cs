@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MongoDB.Driver;
+using Observability.Logging;
+using Observability.Metrics;
 
 namespace TrueMain.IntegrationTests;
 

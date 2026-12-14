@@ -2,10 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
-using Data.Configuration;
-using Data.Ops.Mongo;
 using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
+using Observability.Configuration;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 

@@ -9,6 +9,7 @@ using Ingestor.Riot;
 using Ingestor.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Observability.Ops;
 using TrueMain.UnitTests.Fixtures;
 
 namespace TrueMain.UnitTests;

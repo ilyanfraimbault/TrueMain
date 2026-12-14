@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Data.Logging;
-using Data.Ops.Mongo;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 
