@@ -70,6 +70,13 @@ export default defineNuxtConfig({
   // still serves the /api/* proxy + auth routes.
   ssr: false,
   devtools: { enabled: true },
+  experimental: {
+    // Keep a read's payload once its last panel unmounts, so a return to the page
+    // draws it at once while it revalidates (`useOps`). Nuxt purges it by default
+    // to bound memory; here the session bounds it, since the cache is emptied when
+    // the session ends (`plugins/session-data.client.ts`) and a reload starts empty.
+    purgeCachedData: false,
+  },
   // An unresolved `<Component>` renders as an empty custom element with only a
   // runtime warning; make `nuxt typecheck` fail on it instead.
   typescript: {

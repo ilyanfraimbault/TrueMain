@@ -1,6 +1,6 @@
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
 import { describe, expect, it } from 'vitest'
-import { panelPhase } from '~/composables/useLastGoodPayload'
+import { panelPhase } from '~/utils/panel-phase'
 import { modeFor, settleSaving, startSaving, VIEW_MODE } from '~/utils/persona-editor-mode'
 import { liveRun } from '~/utils/process-chain'
 
