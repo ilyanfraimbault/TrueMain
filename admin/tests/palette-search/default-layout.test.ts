@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, ref, useTemplateRef } from 'vue'
+import { computed, defineComponent, h, ref } from 'vue'
 import DefaultLayout from '~~/app/layouts/default.vue'
 
 // The layout hands the ⌘K palette the groups `usePaletteSearch` builds for the
@@ -31,14 +31,11 @@ describe('default layout', () => {
     const groups = computed(() => [{ id: term.value ? 'entity-match' : 'monitor', items: [] }])
     vi.stubGlobal('usePaletteSearch', () => ({ term, groups, loading: ref(true) }))
     vi.stubGlobal('useNavSummary', () => ({ summary: ref({ openConflicts: 2, homonymGroups: 0, healthStatus: 'green', healthEvaluatedAtUtc: null }) }))
-    vi.stubGlobal('useTemplateRef', useTemplateRef)
-    vi.stubGlobal('useEventListener', vi.fn())
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('ref', ref)
-    vi.stubGlobal('$fetch', vi.fn())
 
     const components = Object.fromEntries(
-      ['UDashboardGroup', 'UDashboardSidebar', 'UDashboardSearchButton', 'UNavigationMenu', 'UIcon', 'UserMenu', 'OpsCacheAgeNotice']
+      ['UDashboardGroup', 'UDashboardSidebar', 'UDashboardSearchButton', 'UNavigationMenu', 'UIcon', 'UserMenu']
         .map(name => [name, passthrough(name)]),
     )
     const wrapper = mount(DefaultLayout, { global: { components: { ...components, UDashboardSearch: DashboardSearch } } })
