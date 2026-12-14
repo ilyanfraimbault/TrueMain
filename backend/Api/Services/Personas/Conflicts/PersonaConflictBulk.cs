@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
-/// The rules of the bulk resolution of the most certain conflicts (#2295), shared by its preview
-/// and its write so the two can never disagree. A conflict qualifies when its two known players list
-/// at least one social channel in common, none that differs, and its score reaches the operator's
-/// floor; it is merged into the older of the two — the one whose slug the site has advertised the
-/// longest, as the same-name merge does (#2271).
+/// The rules of the bulk resolution of the most certain conflicts, shared by its preview and its
+/// write so the two cannot disagree. A conflict qualifies when its two known players list at least
+/// one social channel in common, none that differs, and its score reaches the operator's floor; it is
+/// merged into the older of the two, whose slug the site has advertised the longest, as the
+/// same-name merge does.
 /// </summary>
 public static class PersonaConflictBulk
 {

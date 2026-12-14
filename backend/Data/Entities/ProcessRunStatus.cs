@@ -29,7 +29,7 @@ public enum ProcessRunStatus
     /// The process started but deliberately did no work, because a cadence guard
     /// (e.g. <c>Discovery:MinRunInterval</c>) decided this iteration was too early.
     /// <para>
-    /// Distinct from <see cref="Success"/> on purpose (#1149). A cadence guard asks
+    /// Distinct from <see cref="Success"/> on purpose. A cadence guard asks
     /// "when did this process last actually run?", which it answers from
     /// <c>IProcessRunStore.GetLastCompletedRunStartAsync</c>. While a skip was recorded
     /// as <c>Success</c> it counted as its own last completed run, so every subsequent
@@ -47,7 +47,7 @@ public enum ProcessRunStatus
     /// <summary>
     /// The run was cut short by an orderly shutdown — the host asked it to stop and it
     /// did, at the first point its cancellation token reached. A redeploy is the ordinary
-    /// cause (#1513).
+    /// cause.
     /// <para>
     /// Distinct from <see cref="Abandoned"/>, which is what a run looks like when nobody
     /// closed it: the two describe opposite things about the same interruption — one host

@@ -5,7 +5,7 @@ import { formatGameClock, formatSwingPoints } from '#common/utils/win-probabilit
 import { curveAt } from '~/utils/recording-win-probability'
 
 /**
- * The recap timeline's win-probability lane (#1911): the player's side's
+ * The recap timeline's win-probability lane: the player's side's
  * chance across the video, the half above even tinted in the ally's blue and
  * the half below in the enemy's red, and the turning points as dots on the
  * line — a click on one seeks a few seconds before it, like a moment. Drawn in

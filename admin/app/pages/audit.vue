@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Audit — who did what, when (#2288): the operator-action trail the known-player
+// Audit — who did what, when: the operator-action trail the known-player
 // edits, the conflict and homonym decisions and the seed requests write, newest
 // first and paged. Filters and fetch live in `useAuditList`.
 const {

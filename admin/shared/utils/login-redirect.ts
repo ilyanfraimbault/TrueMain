@@ -1,6 +1,6 @@
 /**
  * The page a signed-out operator was heading to, carried through `/login` as
- * `?redirect=<path+query>` (#2289).
+ * `?redirect=<path+query>`.
  *
  * The value comes from the URL, so anyone can craft it: `safeRedirectPath` is
  * the single gate between that query parameter and `navigateTo`, which would

@@ -1,12 +1,12 @@
 /**
- * Relays the edge proxy's own failures to the ops logs (#1580), filed under
+ * Relays the edge proxy's own failures to the ops logs, filed under
  * process `Edge`: the edge streams its error log to this port, and each 5xx it
  * generated itself — an upstream it could not dial, a response it could not read
  * — is counted per site, status and error through the same forwarder as this
  * server's own errors.
  *
- * Here rather than on the site because the site is what fails in the incident
- * this exists for (#1570); the admin is the other server on the edge's network.
+ * Here rather than on the site because the site is what fails when the edge
+ * reports it; the admin is the other server on the edge's network.
  * Off unless both `NUXT_EDGE_LOG_PORT` and `NUXT_LOG_INGEST_KEY` are set. The
  * port is reachable from that network only, never published.
  */

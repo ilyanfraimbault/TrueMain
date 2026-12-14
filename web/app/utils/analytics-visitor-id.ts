@@ -1,5 +1,5 @@
 /**
- * The anonymous visitor id the audience measurement carries (#2149), so a
+ * The anonymous visitor id the audience measurement carries, so a
  * visitor who comes back next month is recognised as the same one.
  *
  * Umami derives its session from `payload.id` when one is sent —

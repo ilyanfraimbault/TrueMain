@@ -57,14 +57,10 @@ public interface ISeedRequestStore
         CancellationToken ct);
 
     /// <summary>
-    /// One page of requests in the same newest-first order, plus the total number
-    /// matching the filters, for the admin list (#1166).
+    /// One page of requests in the same newest-first order, plus the total matching the filters.
     /// <para>
-    /// Paged rather than capped because the queue is no longer operator-sized: a
-    /// weekly OTP seeder run adds tens of thousands of rows at once, and a list
-    /// that can only ever show its newest 200 cannot say how much is left to
-    /// drain. <paramref name="platformId"/> filters on the region, which only
-    /// became worth having at that volume.
+    /// Paged rather than capped because the queue is fed in bulk: a capped list cannot say how much is
+    /// left to drain. <paramref name="platformId"/> filters on the region.
     /// </para>
     /// </summary>
     Task<SeedRequestPage> GetPageAsync(
@@ -88,10 +84,9 @@ public interface ISeedRequestStore
     Task<bool> ResetResolvingToPendingAsync(Guid id, CancellationToken ct);
 
     /// <summary>
-    /// Returns every Resolving request to Pending — the claims a killed predecessor never
-    /// finished (#2474). Called once at the boot of the single ingestor lane that owns the
-    /// manual seed, before it claims anything. Returns how many were given back; 0 when the
-    /// store is inactive.
+    /// Returns every Resolving request to Pending: the claims a killed predecessor never finished. Called
+    /// once at the boot of the ingestor lane that owns the manual seed, before it claims anything. Returns
+    /// how many were given back; 0 when the store is inactive.
     /// </summary>
     Task<long> ReturnOrphanedClaimsAsync(CancellationToken ct);
 

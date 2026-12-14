@@ -6,7 +6,7 @@ using Npgsql;
 namespace Ingestor.Processes.Components.IncrementalFolds;
 
 /// <summary>
-/// One additive aggregate table, as the incremental folds write it (#1239): a batch of
+/// One additive aggregate table, as the incremental folds write it: a batch of
 /// accumulated rows goes in as one <c>INSERT … SELECT FROM unnest(…)</c>, and a row whose
 /// key already exists has each counter <em>added</em> to the stored one
 /// (<c>ON CONFLICT (keys) DO UPDATE SET x = table.x + EXCLUDED.x</c>) rather than replaced.
@@ -23,7 +23,7 @@ namespace Ingestor.Processes.Components.IncrementalFolds;
 ///
 /// <para>
 /// A table several writers hit concurrently takes its rows in conflict-key order
-/// (<see cref="OrderByKey"/>, the #2448 lock-order rule), in the order the keys are declared;
+/// (<see cref="OrderByKey"/>, so concurrent writers lock in the same order), in the order the keys are declared;
 /// a static attribute that is not a counter is kept when a batch does not know it
 /// (<see cref="Coalesce{TValue}"/>).
 /// </para>
@@ -51,7 +51,7 @@ internal sealed class AdditiveUpsert<TRow>(string table)
 
     /// <summary>
     /// Inserts the rows ordered by the key columns, in their declaration order, so concurrent
-    /// writers lock the rows they share in the same order instead of deadlocking (#2448).
+    /// writers lock the rows they share in the same order instead of deadlocking.
     /// </summary>
     public AdditiveUpsert<TRow> OrderByKey()
     {

@@ -8,18 +8,10 @@ using TrueMain.Services.Champions.Composition;
 namespace TrueMain.Services.Champions.Builds;
 
 /// <summary>
-/// Turns a selected set of participants into build facts — items, boots, starters,
-/// summoner spells, skill order, rune page — using the same primitives as the
-/// champion-page aggregation pipeline (<see cref="StarterItemAnalyzer"/>,
-/// <see cref="FinalBuildResolver"/>, <see cref="BootsResolver"/>,
-/// <see cref="SkillOrderBuilder"/>).
-///
-/// <para>
-/// Extracted so every live build path reads a game identically. The composition
-/// recommendation (#921) and the matchup-scoped champion page (#923) select different
-/// games — a similarity-ranked top-K versus everyone who faced a given opponent — but a
-/// game must not mean two different builds depending on which feature is looking at it.
-/// </para>
+/// Turns a selected set of participants into build facts (items, boots, starters, spells, skill
+/// order, rune page) with the champion-page aggregation's own primitives, so every live build
+/// path reads a game identically: a game must not mean two builds depending on which feature
+/// selected it.
 /// </summary>
 public sealed class ParticipantBuildFactsLoader(
     TrueMainDbContext db,
@@ -29,15 +21,13 @@ public sealed class ParticipantBuildFactsLoader(
     /// Loads facts for <paramref name="keys"/>, keeping the caller's order.
     /// </summary>
     /// <param name="keys">
-    /// The selected participants, in the order the caller wants them folded. Order is
-    /// not cosmetic: the aggregators break exact ties on insertion order, so a caller
-    /// that ranks its games must pass them ranked.
+    /// The selected participants, in fold order. Not cosmetic: the aggregators break exact ties on
+    /// insertion order, so a caller that ranks its games must pass them ranked.
     /// </param>
     /// <param name="championId">Champion the facts are about (re-identifies the rows).</param>
     /// <param name="position">Position the facts are about.</param>
     /// <param name="weightFor">
-    /// Per-participant vote multiplier, or null for an unweighted fold (every game
-    /// counts once — what a matchup slice wants, since no game is "closer" than another).
+    /// Per-participant vote multiplier, or null for an unweighted fold.
     /// </param>
     /// <param name="ct">Request cancellation token.</param>
     public async Task<List<CompositionParticipantFacts>> LoadAsync(
@@ -62,9 +52,8 @@ public sealed class ParticipantBuildFactsLoader(
 
         var matchIds = keys.Select(key => key.MatchId).Distinct().ToList();
 
-        // The champion+position filter re-identifies the selected rows without a tuple
-        // IN — at most one row per match can be the searched champion at the searched
-        // position, and the key set drops any stray leftover.
+        // Champion and position re-identify the rows without a tuple IN: at most one row per match can
+        // match both, and the key set drops any stray leftover.
         var rows = await db.MatchParticipants
             .AsNoTracking()
             .Where(p => matchIds.Contains(p.MatchId)
@@ -98,9 +87,8 @@ public sealed class ParticipantBuildFactsLoader(
         var selectedKeys = rankByKey.Keys.ToHashSet();
         var runePages = await LoadRunePagesAsync(matchIds, selectedKeys, ct);
 
-        // Resolved once per distinct patch instead of once per row: a slice spans a
-        // handful of game versions but up to MaxMatchupGames participants, and the
-        // provider's cache still costs an async state machine on every await.
+        // Once per distinct patch rather than per row: even a cached provider call costs an async state
+        // machine per await.
         var itemMetadataByGameVersion = await LoadItemMetadataAsync(rows, ct);
 
         var facts = new List<CompositionParticipantFacts>(rows.Count);
@@ -118,8 +106,7 @@ public sealed class ParticipantBuildFactsLoader(
 
             if (itemMetadata is null)
             {
-                // No metadata for this patch: the item dimensions abstain for this game,
-                // everything else still votes.
+                // No metadata for this patch: the item dimensions abstain, everything else still votes.
                 facts.Add(new CompositionParticipantFacts
                 {
                     Win = row.Win,
@@ -154,9 +141,8 @@ public sealed class ParticipantBuildFactsLoader(
     }
 
     /// <summary>
-    /// Item metadata for every patch present in <paramref name="rows"/>, keyed by game
-    /// version. Null values are kept: a patch CommunityDragon has nothing for must stay a
-    /// known "no metadata" answer rather than a missing key.
+    /// Item metadata of every patch in <paramref name="rows"/>, by game version. Null values are kept,
+    /// so a patch with no data stays a known "no metadata" answer rather than a missing key.
     /// </summary>
     private async Task<Dictionary<string, IReadOnlyDictionary<int, ItemMetadata>?>> LoadItemMetadataAsync(
         List<ParticipantBuildRow> rows,
@@ -178,22 +164,17 @@ public sealed class ParticipantBuildFactsLoader(
     }
 
     /// <summary>
-    /// Loads the ordered perk selections of the selected participants, keyed by
-    /// (match, participant) — the same primary/sub style split the pattern aggregation
-    /// pipeline hydrates from <c>participant_perk_selections</c> ×
-    /// <c>perk_selection_catalogs</c>.
+    /// The ordered perk selections of the selected participants by (match, participant), with the
+    /// primary/sub style split the pattern aggregation uses.
     /// </summary>
     private async Task<Dictionary<ParticipantKey, List<PerkSelectionRow>>> LoadRunePagesAsync(
         List<string> matchIds,
         HashSet<ParticipantKey> selectedKeys,
         CancellationToken ct)
     {
-        // (match ids) x (participant slots) is still a rectangle — a participant slot is
-        // only meaningful within its own match, so a slot selected in one match also
-        // matches the same slot in every other match of the set. It is not an exact
-        // filter and the in-memory pass below is still what makes the result exact; it
-        // just narrows the read by the ratio of selected slots to the ten in a game.
-        // Same trade-off MatchSummaryHydrator documents for its own bulk load.
+        // Match ids crossed with participant slots is a rectangle, not an exact filter (a slot selected
+        // in one match matches it in every other); the in-memory pass makes the result exact, this only
+        // narrows the read.
         var selectedParticipantIds = selectedKeys.Select(key => key.ParticipantId).Distinct().ToList();
 
         var selections = await PerkSelectionsQuery(db, matchIds, selectedParticipantIds).ToListAsync(ct);
@@ -205,9 +186,8 @@ public sealed class ParticipantBuildFactsLoader(
     }
 
     /// <summary>
-    /// The query behind <see cref="LoadRunePagesAsync"/>, exposed so a test can assert the
-    /// participant-slot filter really reaches SQL — dropping it silently multiplies the
-    /// rows read by the ten participants of every match in the slice.
+    /// The query behind <see cref="LoadRunePagesAsync"/>, exposed so a test can assert the slot filter
+    /// reaches SQL: dropping it multiplies the rows read by ten.
     /// </summary>
     internal static IQueryable<PerkSelectionRow> PerkSelectionsQuery(
         TrueMainDbContext db,
@@ -231,9 +211,8 @@ public sealed class ParticipantBuildFactsLoader(
     }
 
     /// <summary>
-    /// Assembles the full rune page from the participant's style/shard columns plus its
-    /// ordered perk selections. Null when the selections are missing or incomplete — the
-    /// rune dimension then abstains for this game.
+    /// The full rune page from the participant's style and shard columns plus its perk selections.
+    /// Null when the selections are incomplete; the rune dimension then abstains.
     /// </summary>
     private static CompositionRunePageFacts? BuildRunePageFacts(
         int primaryStyleId,

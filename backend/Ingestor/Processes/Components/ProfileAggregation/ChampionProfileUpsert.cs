@@ -46,7 +46,7 @@ public sealed class ProfileAccumulator
 
 /// <summary>
 /// The additive <c>ON CONFLICT ... + EXCLUDED</c> upsert behind
-/// <c>ChampionProfileAggregationProcess</c> (#1449); the ranged flag is the one
+/// <c>ChampionProfileAggregationProcess</c>; the ranged flag is the one
 /// non-additive column and is <c>COALESCE</c>d instead of summed.
 /// </summary>
 public static class ChampionProfileUpsert

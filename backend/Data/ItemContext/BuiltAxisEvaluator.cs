@@ -1,7 +1,7 @@
 namespace Data.ItemContext;
 
 /// <summary>
-/// What the enemies have built at one instant, from the point of view of one participant (#1750).
+/// What the enemies have built at one instant, from the point of view of one participant.
 /// </summary>
 /// <param name="Enemies">
 /// The completed items each of the five enemies held, or null when one of them could not be
@@ -13,7 +13,7 @@ public readonly record struct BuiltContext(
     IReadOnlyList<int>? LaneOpponent);
 
 /// <summary>
-/// Turns what the enemies have built into the banded in-game situations (#1750). Pure, and
+/// Turns what the enemies have built into the banded in-game situations. Pure, and
 /// shared by the fold (inventories replayed from the timelines) and the next-item read
 /// (inventories the live game reports), so a game is placed on these axes the same way on
 /// both sides.

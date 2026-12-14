@@ -5,9 +5,8 @@ using TrueMain.Services;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The two whole-system reads the admin portal opens on: the pipeline's health verdict and the
-/// counting overview beside it. Both answer "is this thing alive and how big is it" without any
-/// filter, which is what separates them from the scoped reads on the other ops controllers.
+/// The two unfiltered whole-system reads the admin portal opens on: the pipeline's health verdict
+/// and the counting overview beside it.
 /// </summary>
 public sealed class OpsOverviewController(
     WarmCachedRead<PipelineHealthReadModel> pipelineHealthQueryService,

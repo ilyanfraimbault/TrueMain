@@ -1,11 +1,11 @@
 import type { PaceBenchmarkResponse, PaceQuartilesReadModel } from '#shared/contract/api'
 
 /**
- * The pace benchmark (#1912): what laners of a tier had at each minute, read
+ * The pace benchmark: what laners of a tier had at each minute, read
  * from `GET /benchmarks/pace?position=` and set against the player's own pace
  * on the overlay. The API answers every tier of a position; the tier is picked
  * here, on the player's machine, so the rank read from the client is never
- * sent (#1805).
+ * sent.
  */
 
 /** Where the player sits against the tier's quartiles: under the first, between, over the third. */

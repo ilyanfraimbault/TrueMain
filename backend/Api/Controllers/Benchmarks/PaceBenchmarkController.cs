@@ -6,10 +6,9 @@ using TrueMain.Services.Benchmarks;
 namespace TrueMain.Controllers.Benchmarks;
 
 /// <summary>
-/// Reference values the desktop app sets the player against: the overlay's pace in a live
-/// game (#1912) and the dashboard's form tiles (#2076). Public and
-/// parameterised by position only: the tier is chosen on the player's machine from the
-/// whole answer, so nothing read from the League client is sent (#1805).
+/// Reference values the desktop app sets the player against: the overlay's pace in a live game
+/// and the dashboard's form tiles. Parameterised by position only: the tier is chosen on the
+/// player's machine from the whole answer, so nothing read from the League client is sent.
 /// </summary>
 [ApiController]
 [Route("benchmarks")]

@@ -5,7 +5,7 @@ import type { LocationQuery, LocationQueryRaw } from 'vue-router'
  * out of the URL, and anything outside `values` reads as the fallback.
  *
  * A writable computed over the route rather than a ref mirrored both ways: the ⌘K
- * palette (#1415) links into a tab while the page may already be open — the
+ * palette links into a tab while the page may already be open — the
  * component is reused, setup does not re-run, only the query moves — and the route
  * is then the one source of truth. `otherQuery` lets a tab drop or keep the query
  * keys that belong to another one.

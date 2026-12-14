@@ -30,8 +30,8 @@ public readonly record struct DraftContext(
     double? GoldLeadAt15);
 
 /// <summary>
-/// Turns a draft into the banded situations an item's pick rate is measured against
-/// (#1450). Pure: everything it needs is the measured champion profiles (#1449) of the
+/// Turns a draft into the banded situations an item's pick rate is measured against.
+/// Pure: everything it needs is the measured champion profiles of the
 /// nine other participants plus the thresholds, so it is unit-testable and the fold has
 /// no judgement of its own.
 /// </summary>

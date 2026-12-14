@@ -48,7 +48,7 @@ public interface IProcessRunRecorder
     /// </summary>
     /// <param name="processNames">
     /// The processes this instance owns — the steps of its own <c>Job:Mode</c>. Scoping the
-    /// sweep is what lets the pipeline run as two lanes in two processes (#1362) without
+    /// sweep is what lets the pipeline run as two lanes in two processes without
     /// each one abandoning the other's in-flight runs at boot.
     /// </param>
     /// <param name="ct">Cancellation token.</param>

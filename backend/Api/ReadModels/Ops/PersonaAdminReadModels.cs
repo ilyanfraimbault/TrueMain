@@ -2,8 +2,8 @@ using Data.Entities;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// A page of known players for the admin (#2019), most recently updated first. <see cref="Total"/>
-/// counts the rows matching the filters before paging.
+/// A page of known players for the admin, most recently updated first. <see cref="Total"/> counts
+/// the rows matching the filters before paging.
 /// </summary>
 public sealed record PersonasPageReadModel
 {
@@ -51,8 +51,8 @@ public sealed record PersonaListRowReadModel
 }
 
 /// <summary>
-/// One known player in full for the admin's edit panel (#2019): every account and link with its row
-/// id and source, what the persona may no longer claim, and its open conflicts.
+/// One known player in full for the admin's edit panel: every account and link with its row id
+/// and source, what the persona may no longer claim, and its open conflicts.
 /// </summary>
 public sealed record PersonaAdminDetailReadModel
 {
@@ -173,7 +173,7 @@ public sealed record PersonaAdminConflictReadModel
     public DateTime LastSeenAtUtc { get; init; }
 }
 
-/// <summary>What an admin edit of a known player did (#2019).</summary>
+/// <summary>What an admin edit of a known player did.</summary>
 public sealed record PersonaEditedResponse
 {
     public Guid Id { get; init; }

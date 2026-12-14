@@ -6,7 +6,7 @@ import type { ChampionPosition } from '#shared/utils/positions'
 // Position anchors the left edge and region the right edge; the OTP toggle
 // sits in a `flex-1 justify-center` middle group so it's centered in the gap
 // between the two rather than crowding next to the position picker. The order
-// is not a filter: the table's Rank and Score headers set it (#1734). Champion
+// is not a filter: the table's Rank and Score headers set it. Champion
 // filtering lives in the page's top AppSearch bar, not here. Each filter has
 // its own reset affordance: the position picker's "All" button and the
 // region select's "All regions" entry. There's no global Clear button —

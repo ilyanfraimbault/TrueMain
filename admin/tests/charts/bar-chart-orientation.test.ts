@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import BarChart from '~/components/charts/BarChart.vue'
 
-// A horizontal top-N reads first-at-top (#2728): unovis draws index 0 at the bottom of
+// A horizontal top-N reads first-at-top: unovis draws index 0 at the bottom of
 // the category axis, so the wrapper reverses the rows, and the label lookup with them.
 
 const rows = [{ label: 'Ezreal', v: 30 }, { label: 'Jinx', v: 20 }, { label: 'Ashe', v: 10 }]

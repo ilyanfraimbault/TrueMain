@@ -7,7 +7,7 @@ using Ingestor.Persistence;
 namespace Ingestor.Processes.Components.MatchIngestion;
 
 /// <summary>
-/// Turns one match's end-of-game lines into form benchmark bin increments (#2076): each
+/// Turns one match's end-of-game lines into form benchmark bin increments: each
 /// laner's KDA, kill participation, CS/min, deaths and vision/min, binned by
 /// <see cref="FormHistogram"/> and keyed by the lobby's tier — the tier the pace benchmark
 /// counts the same game at (<see cref="PaceBenchmarkBuilder.ResolveLobbyTier"/>). Pure.

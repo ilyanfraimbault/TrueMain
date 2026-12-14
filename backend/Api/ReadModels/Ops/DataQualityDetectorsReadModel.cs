@@ -2,17 +2,10 @@ using System.Text.Json.Serialization;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// The automated anomaly detectors behind the admin data-quality panel (#924): one card
-/// per detector, each carrying its own verdict, headline number and drill-down rows.
-///
-/// <para>
-/// The shape is deliberately uniform — a detector is a status, a number and a list of
-/// rows — so the panel renders any number of detectors with one component, and adding
-/// the next detector is a backend-only change. The prose lives here rather than in the
-/// front end because a threshold and the sentence explaining it have to move together;
-/// this is an operator-only, English-only surface (no i18n), so there is nothing to be
-/// gained by splitting them across two repositories' worth of files.
-/// </para>
+/// The automated anomaly detectors behind the admin data-quality panel: one card per detector,
+/// each with its verdict, headline number and drill-down rows. The shape is uniform so the
+/// panel renders any detector with one component. The prose lives here, next to the threshold
+/// it explains, since this operator-only surface is English-only.
 /// </summary>
 public sealed record DataQualityDetectorsReadModel
 {
@@ -36,15 +29,13 @@ public sealed record DataQualityDetectorReadModel
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// <c>green</c> | <c>amber</c> | <c>red</c> | <c>unknown</c>. Unknown means the
-    /// detector could not compute its answer — it is never used for "measured and fine".
+    /// <c>green</c> | <c>amber</c> | <c>red</c> | <c>unknown</c>. Unknown means the detector could
+    /// not compute its answer, never "measured and fine".
     /// </summary>
     public DetectorStatus Status { get; init; }
 
     /// <summary>
-    /// The card's headline number, or null when unknown. What it counts is stated by
-    /// <see cref="CountLabel"/> and differs per detector (duplicate groups, stale
-    /// aggregations, orphan rows in the sample…).
+    /// The card's headline number, or null when unknown; <see cref="CountLabel"/> says what it counts.
     /// </summary>
     public long? Count { get; init; }
 
@@ -55,15 +46,12 @@ public sealed record DataQualityDetectorReadModel
     public string Headline { get; init; } = string.Empty;
 
     /// <summary>
-    /// Why the answer is unknown. Set if and only if <see cref="Status"/> is
-    /// <c>unknown</c>, so the panel can always explain the state instead of showing a
-    /// blank card.
+    /// Why the answer is unknown. Set if and only if <see cref="Status"/> is <c>unknown</c>.
     /// </summary>
     public string? UnknownReason { get; init; }
 
     /// <summary>
-    /// The detector's data source and cost, for the operator reading the panel: which
-    /// tables it looks at and why that is affordable on a page view.
+    /// Which tables the detector reads and why that is affordable on a page view.
     /// </summary>
     public string SourceNote { get; init; } = string.Empty;
 
@@ -71,23 +59,19 @@ public sealed record DataQualityDetectorReadModel
     public IReadOnlyList<DataQualityDetectorRowReadModel> Rows { get; init; } = [];
 
     /// <summary>
-    /// The configured levels this detector judged against, echoed so the panel states the
-    /// line it drew rather than leaving the operator to guess it from a colour.
+    /// The configured levels this detector judged against, so the panel states the line it drew.
     /// </summary>
     public IReadOnlyList<DataQualityThresholdReadModel> Thresholds { get; init; } = [];
 
     /// <summary>
-    /// True when a heavier, on-demand endpoint can expand this detector (currently only
-    /// the per-champion freshness breakdown), so the panel knows whether to offer it.
+    /// True when a heavier, on-demand endpoint can expand this detector.
     /// </summary>
     public bool HasDrillDownEndpoint { get; init; }
 }
 
 /// <summary>
-/// One drill-down row. Deliberately generic: a label, its own verdict, a number and a
-/// pre-formatted qualifier, which covers "a dimension table with N duplicate groups",
-/// "a platform whose newest match is 3 h old" and "a patch with 412 matches" without a
-/// per-detector payload shape.
+/// One drill-down row: a label, its own verdict, a number and a pre-formatted qualifier, generic
+/// enough to need no per-detector payload shape.
 /// </summary>
 public sealed record DataQualityDetectorRowReadModel
 {
@@ -101,23 +85,16 @@ public sealed record DataQualityDetectorRowReadModel
     public double? Value { get; init; }
 
     /// <summary>
-    /// The row's number as the panel should print it (with its unit), or null when
-    /// unmeasured. Formatted here so a percentage, a count and an age can share one row
-    /// type without the front end branching on the detector.
+    /// The row's number as the panel prints it (with its unit), or null when unmeasured. Formatted
+    /// here so the front end never branches on the detector.
     /// </summary>
     public string? ValueLabel { get; init; }
 
     /// <summary>
-    /// The verdict of the measure <see cref="ValueLabel"/> prints, when it is not the
-    /// row's own (#1656).
-    ///
-    /// <para>
-    /// A row can judge more than one measure — the orphan card judges a share and its
-    /// movement — and <see cref="Status"/> is the worst of them. Painting the printed
-    /// number with that verdict puts a warning colour on a reading that is fine and hides
-    /// which measure actually tripped. Null means the printed number <em>is</em> the
-    /// judged one and carries <see cref="Status"/>.
-    /// </para>
+    /// The verdict of the measure <see cref="ValueLabel"/> prints, when it is not the row's own.
+    /// A row can judge several measures and <see cref="Status"/> is the worst of them; painting the
+    /// printed number with it would mislabel a fine reading. Null means the printed number is the
+    /// judged one.
     /// </summary>
     public DetectorStatus? ValueStatus { get; init; }
 
@@ -141,11 +118,8 @@ public sealed record DataQualityThresholdReadModel
     public DetectorThresholdUnit Unit { get; init; } = DetectorThresholdUnit.Count;
 
     /// <summary>
-    /// Which side of the level is the bad one: <c>above</c> (a count, an age or a share
-    /// that has to stay low) or <c>below</c> (a floor — a patch whose match volume has to
-    /// stay near the median). The panel cannot infer this from the number, and without it
-    /// a printed level is ambiguous: "warning at 40%" reads as a ceiling when it is a
-    /// floor.
+    /// Which side of the level is the bad one: <c>above</c> (a count, age or share that must stay
+    /// low) or <c>below</c> (a floor). Without it a printed level is ambiguous.
     /// </summary>
     public DetectorThresholdDirection Direction { get; init; } = DetectorThresholdDirection.Above;
 }
@@ -177,11 +151,9 @@ public enum DetectorThresholdDirection
 }
 
 /// <summary>
-/// The on-demand per-champion aggregate-freshness breakdown
-/// (<c>GET /ops/data-quality/aggregate-freshness</c>). Split off the detector payload
-/// because it is the one measurement that needs a grouped scan of
-/// <c>champion_aggregate_scopes</c> — affordable on an explicit click, not on every page
-/// view.
+/// The on-demand per-champion aggregate-freshness breakdown. Split off the detector payload
+/// because it needs a grouped scan of <c>champion_aggregate_scopes</c>, affordable on a click
+/// but not on every page view.
 /// </summary>
 public sealed record AggregateFreshnessReadModel
 {

@@ -9,7 +9,7 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The maths a run is judged by on the Processes page (#2298): medians, relative gaps,
+/// The maths a run is judged by on the Processes page: medians, relative gaps,
 /// the thresholds, and the "too short a history says nothing" rule.
 /// </summary>
 public sealed class ProcessRunBaselineTests

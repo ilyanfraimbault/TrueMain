@@ -37,7 +37,7 @@ async function onSubmit(_event: FormSubmitEvent<typeof state>) {
     // Refresh the client session so `loggedIn` flips before we navigate;
     // otherwise the global middleware would bounce us straight back here.
     await refreshSession()
-    // Back to the page the operator was sent here from (#2289) — only ever a
+    // Back to the page the operator was sent here from — only ever a
     // same-origin path: `?redirect=` is attacker-controllable.
     await navigateTo(safeRedirectPath(route.query.redirect))
   }

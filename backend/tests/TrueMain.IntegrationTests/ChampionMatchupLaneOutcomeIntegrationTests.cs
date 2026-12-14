@@ -15,15 +15,15 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the lane half of the matchup fold (#919, merged into it by #1445) against
+/// Covers the lane half of the matchup fold against
 /// real Postgres: the three outcomes a gold *threshold* produces — won, lost, and the
 /// band in between that must end up in neither — the signed gap those outcomes came
-/// from (#976), summed over every judged lane rather than the decided ones, and the
+/// from, summed over every judged lane rather than the decided ones, and the
 /// invariant the merge exists for: a match's game counters and its lane counters always
 /// land on the same row, whatever happens to its elo bracket between runs.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
+public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Champion = 157;    // The tracked side.
@@ -34,17 +34,6 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
     /// <summary>Experience both sides carry unless a case sets them apart.</summary>
     private const int DefaultXp = 8_000;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_CountsALaneWonPastTheThreshold()
@@ -99,7 +88,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
         // The gap is measured on every *judged* lane, evens included — it is what the
         // counters cannot express. Averaging it over decided lanes only would drop the
-        // very games that make a matchup even (#976).
+        // very games that make a matchup even.
         stat.LaneGoldDiffGames.Should().Be(5, "an even lane still has a measured gap");
         stat.LaneGoldDiffSum.Should().Be(5L * lead);
     }
@@ -107,7 +96,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RunAsync_SumsTheExperienceGapOnItsOwnCounter()
     {
-        // Ahead in gold, behind in experience (#1111): a lane won on kills and lost on
+        // Ahead in gold, behind in experience: a lane won on kills and lost on
         // waves. This is the case both counters exist for — deriving XP from gold, or
         // banding it with the gold verdict, would report a very good lane where the
         // champion is a level down and the next all-in flips it.
@@ -141,7 +130,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         stat.LaneGames.Should().Be(0, "no reading, no verdict");
         stat.LaneGoldDiffGames.Should().Be(0);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.Matches.CountAsync(m => !m.MatchupLeadAggregated))
             .Should().Be(0, "an unproductive match is still flagged, or it would be re-read forever");
     }
@@ -153,7 +142,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         // TimelineIngestionService leaves TimelineIngested false on a truncated payload
         // and re-fetches the match on a later run, so its 15-minute snapshots are simply
         // not there yet. Folding it now would flag it as done for a zero contribution and
-        // nothing would ever look at it again (#1223).
+        // nothing would ever look at it again.
         await SeedGamesAsync(
             games: 3, selfGold: 6000, opponentGold: 5000,
             withSnapshots: false, timelineIngested: false);
@@ -161,7 +150,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         var process = CreateProcess();
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var afterFirstRun = _fixture.CreateDbContext())
+        await using (var afterFirstRun = Postgres.CreateDbContext())
         {
             (await afterFirstRun.ChampionMatchupStats.AsNoTracking().CountAsync())
                 .Should().Be(0, "there is nothing to judge without the 15-minute readings");
@@ -170,7 +159,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         }
 
         // The timeline lands, exactly as a later MatchIngestion run writes it.
-        await using (var timelineArrival = _fixture.CreateDbContext())
+        await using (var timelineArrival = Postgres.CreateDbContext())
         {
             foreach (var match in await timelineArrival.Matches.ToListAsync())
             {
@@ -197,7 +186,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
         // The row an earlier pass left for this grain — a patch is folded over many
         // runs, so every counter has to land additively on the row already there.
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.ChampionMatchupStats.Add(new ChampionMatchupStat
             {
@@ -228,10 +217,9 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RunAsync_KeepsAMatchsGameAndLaneCountersOnOneRowWhenItsBracketIsStampedLater()
     {
-        // The defect #1445 closes. elo_bracket is part of the row key and is stamped
-        // asynchronously (MatchParticipantEloBracketEnrichment), so while the two folds
-        // were separate a match could be counted as a game under one bracket and as a
-        // lane under another — leaving a row with more LaneGames than Games, which no
+        // elo_bracket is part of the row key and is stamped asynchronously
+        // (MatchParticipantEloBracketEnrichment), so two separate folds could count a
+        // match as a game under one bracket and as a lane under another — leaving a row with more LaneGames than Games, which no
         // count of anything can be. Here the bracket changes *between* two runs, the
         // hardest case for one fold and the ordinary one for two.
         await SeedGamesAsync(games: 2, selfGold: 6000, opponentGold: 5000, eloBracket: "");
@@ -240,7 +228,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         // Enrichment stamps the band, and two more games of the same matchup arrive.
-        await using (var stamping = _fixture.CreateDbContext())
+        await using (var stamping = Postgres.CreateDbContext())
         {
             await stamping.MatchParticipants
                 .Where(p => p.RiotAccountId != null)
@@ -253,7 +241,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stats = await db.ChampionMatchupStats.AsNoTracking().ToListAsync();
 
         stats.Should().HaveCount(2, "the bracket is part of the key, so the two bands are two rows");
@@ -281,7 +269,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
     private async Task<ChampionMatchupStat> SingleStatAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.ChampionMatchupStats.AsNoTracking().SingleAsync();
     }
 
@@ -289,7 +277,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new MatchupLeadAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -309,7 +297,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
         string idPrefix = "lane",
         bool seedAccount = true)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = seedAccount
             ? SeedAccount(db, games)
@@ -352,7 +340,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests : IAsyncLifetime
 
         // The fold's champion-side cohort is "main of this champion"
         // (Data.Aggregation.ChampionCohort), joined on (platform, puuid, champion) —
-        // so a tracked account alone no longer folds anything, and the participant
+        // so a tracked account alone folds nothing, and the participant
         // rows below must carry the account's real puuid the way RiotMatchMapper
         // writes them.
         db.MainChampionStats.Add(new MainChampionStat

@@ -6,7 +6,7 @@ import { defineComponent, h, ref } from 'vue'
 import { FavoritesPlayerCard, MatchHistoryList } from '#components'
 
 /**
- * The hosts of a remote read (#2476): a 404 is "not found", anything else is an
+ * The hosts of a remote read: a 404 is "not found", anything else is an
  * error each host says as one — never an empty history, never "Unranked", never
  * an unknown player.
  */

@@ -7,8 +7,8 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Stats;
 
 /// <summary>
-/// Reads the Ingestor meter's rollups (#1636) and groups them per instrument. The store sums
-/// each series over the window; the per-instrument totals and the means are made here.
+/// Reads the Ingestor meter's rollups and groups them per instrument. The store sums each series
+/// over the window; the per-instrument totals and the means are made here.
 /// </summary>
 public sealed class IngestorMetricsQueryService(
     IMeterRollupStore store,

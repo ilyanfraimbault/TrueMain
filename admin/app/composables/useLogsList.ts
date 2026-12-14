@@ -2,8 +2,7 @@ import type { LogLevel } from '~/utils/log-level'
 
 /**
  * The Logs tab of `/logs`: its filters, the server-paginated `GET /api/ops/logs`
- * fetch they drive, and the checkbox selection (#722). Split out of
- * `pages/logs.vue` (#1436).
+ * fetch they drive, and the checkbox selection.
  *
  * Filterable by minimum severity (`level`), category, named ops event
  * (`eventType`, exact match against the backend's static catalog), producing
@@ -16,7 +15,7 @@ export function useLogsList() {
   const router = useRouter()
 
   // `level` is a MINIMUM threshold: Warning returns Warning + Error + Critical.
-  // It defaults to Warning (#1415) so the first paint is failures, not a wall of
+  // It defaults to Warning so the first paint is failures, not a wall of
   // `Information`; an explicit `?level=` (including `?level=all`) still wins, and
   // "Clear" returns to Warning, the resting state, not to a filterless view.
   const list = usePagedList({

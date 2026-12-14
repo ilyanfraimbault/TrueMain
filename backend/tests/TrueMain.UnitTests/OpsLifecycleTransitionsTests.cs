@@ -4,7 +4,7 @@ using Data.Entities;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The two ops lifecycles as explicit tables (#2474): every pair is asserted, so adding a
+/// The two ops lifecycles as explicit tables: every pair is asserted, so adding a
 /// status forces a decision about each of its transitions instead of inheriting one.
 /// </summary>
 public sealed class OpsLifecycleTransitionsTests

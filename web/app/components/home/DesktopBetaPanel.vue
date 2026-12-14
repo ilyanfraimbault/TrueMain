@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The desktop companion's place on the home page (#1719, #1725): a banner right
+// The desktop companion's place on the home page: a banner right
 // under the hero, above the tier-list teaser and its mains — the app is those
 // two answers brought into champion select, so it is announced before them. It
 // shows the app itself, whole: its dashboard, the screen it opens on. It says it
@@ -7,7 +7,7 @@
 // than in a card: the capture is the only raised surface.
 //
 // It is also the page's largest picture, what a visitor waits for: announced in the head so its
-// fetch starts with the HTML, and at the size its box needs on most screens (#2425).
+// fetch starts with the HTML, and at the size its box needs on most screens.
 const DASHBOARD_SRCSET = '/desktop/dashboard-1180.webp 1180w, /desktop/dashboard.webp 2360w'
 const DASHBOARD_SIZES = '(min-width: 1152px) 640px, (min-width: 768px) 58vw, 100vw'
 

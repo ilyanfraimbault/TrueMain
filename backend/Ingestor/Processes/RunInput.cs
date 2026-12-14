@@ -5,9 +5,8 @@ namespace Ingestor.Processes;
 /// cannot be narrowed ignores it; <see cref="Whole"/> is every run of the sequenced lanes.
 /// </summary>
 /// <remarks>
-/// Passed to <see cref="IIngestorProcess.RunCoreAsync"/> rather than set on a scoped service
-/// before the process is resolved (#1457 did that), so a run's input is visible at the call
-/// and cannot depend on resolution order.
+/// Passed to <see cref="IIngestorProcess.RunCoreAsync"/> rather than set on a scoped service before the
+/// process is resolved, so a run's input is visible at the call and cannot depend on resolution order.
 /// </remarks>
 public sealed record RunInput
 {
@@ -22,7 +21,7 @@ public sealed record RunInput
 
     /// <summary>
     /// A run limited to <paramref name="platforms"/> and <paramref name="batchSize"/> accounts:
-    /// one permanent match-fetch worker's batch (#1457).
+    /// one permanent match-fetch worker's batch.
     /// </summary>
     public static RunInput Narrowed(IReadOnlyCollection<string> platforms, int batchSize)
     {

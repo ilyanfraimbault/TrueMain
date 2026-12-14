@@ -1,4 +1,4 @@
-//! The player's kits (#2185): the store the champion page edits, champion
+//! The player's kits: the store the champion page edits, champion
 //! select imports and the overlay follows, kept in the shell's own file
 //! (`shell_state::kits`, next to the overlay's settings).
 //!

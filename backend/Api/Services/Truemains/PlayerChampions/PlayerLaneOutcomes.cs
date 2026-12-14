@@ -37,8 +37,8 @@ internal static class PlayerLaneOutcomes
             return tallies;
         }
 
-        // One player's games on one champion: a few hundred matches at most, so one
-        // keyed read of their 15-minute readings, both sides of every lane at once.
+        // One player's games on one champion are few: one keyed read of their 15-minute readings, both
+        // sides of every lane at once.
         var matchIds = pairs.Select(p => p.MatchId).Distinct().ToList();
         var readings = await db.MatchParticipantTimelineSnapshots
             .AsNoTracking()
@@ -48,9 +48,8 @@ internal static class PlayerLaneOutcomes
 
         foreach (var pair in pairs)
         {
-            // A game that ended before 15 minutes, or whose timeline never arrived, is a
-            // real game but not a lane anyone can call: it counts in the row's games and
-            // in none of these counters — the fold's rule.
+            // A game that ended before 15 minutes, or whose timeline never arrived, counts in the row's games
+            // and in none of these counters: the fold's rule.
             if (!readings.TryGetValue((pair.MatchId, pair.SelfParticipantId), out var self)
                 || !readings.TryGetValue((pair.MatchId, pair.OpponentParticipantId), out var opponent))
             {

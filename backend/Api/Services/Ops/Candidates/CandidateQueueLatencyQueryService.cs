@@ -5,10 +5,9 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Candidates;
 
 /// <summary>
-/// The queue-latency snapshot behind the candidate funnel (#1024). See
-/// <see cref="CandidateQueueLatencyReadModel"/> for why this is a snapshot over retained
-/// rows and not a series — the funnel's throughput chart is the historical half, and it
-/// deliberately reads a different source.
+/// The queue-latency snapshot behind the candidate funnel. See
+/// <see cref="CandidateQueueLatencyReadModel"/> for why this is a snapshot over retained rows and
+/// not a series: the funnel's throughput chart is the historical half, from another source.
 /// </summary>
 public sealed class CandidateQueueLatencyQueryService(TrueMainDbContext db, TimeProvider timeProvider)
 {

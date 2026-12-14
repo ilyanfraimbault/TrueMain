@@ -1,13 +1,11 @@
 <script setup lang="ts">
-// The portal's panel header (#1414): a title, at most one line under it, and an
-// info control holding everything longer.
+// The portal's panel header: a title, at most one line under it, and an info
+// control holding everything longer.
 //
 // The rule this component exists to enforce is "a panel answers in one line".
-// Before it, most cards opened on a three-line caption and ended on the figure,
-// so the operator read the caveats before the state. Nothing was wrong with the
-// prose — it explains real measurement subtleties — but printed on every visit
-// it buried the answer. Here the explanation moves behind the `i-lucide-info`
-// button: still one keystroke away, no longer in the way.
+// The explanation of real measurement subtleties sits behind the `i-lucide-info`
+// button: still one keystroke away, but the operator reads the state before the
+// caveats.
 //
 // `variant` covers the two header shapes the portal already uses: `title` for a
 // card header (a named panel), `label` for a section label inside a card (a

@@ -3,7 +3,7 @@ import type { LibraryItem } from '~/utils/recording-library'
 import { bulkDeleteText, bulkPinText } from '~/utils/recording-selection'
 
 /**
- * The Recordings page's selection mode (#2698), pinned under the cards: how
+ * The Recordings page's selection mode, pinned under the cards: how
  * many are picked, select all / clear, Done, favourite / keep (or the reverse
  * once all are), and Delete behind one confirmation. Escape leaves the mode,
  * unless the confirmation is open.

@@ -9,10 +9,9 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.Services.Ops.Candidates;
 
 /// <summary>
-/// Shapes the hourly candidate-stock snapshots (#1403) into the admin panel's level
-/// series. A thin adapter on the same lines as
-/// <see cref="DbStorageHistoryQueryService"/>: the store owns the query, this owns the
-/// arithmetic — which for a stock is picking the right reading, not adding readings up.
+/// Shapes the hourly candidate-stock snapshots into the admin panel's level series. A thin adapter
+/// like <see cref="DbStorageHistoryQueryService"/>: the store owns the query, this owns the
+/// arithmetic, which for a stock means picking the right reading, not adding readings up.
 /// </summary>
 public sealed class CandidateStockQueryService(
     ICandidateStockSnapshotStore store,
@@ -22,8 +21,8 @@ public sealed class CandidateStockQueryService(
     private const int DefaultWindowDays = 7;
 
     /// <summary>
-    /// Upper bound on the requested window. Beyond the snapshot TTL there is nothing to
-    /// find anyway, and an unbounded value would only widen the scan.
+    /// Upper bound on the requested window: past the snapshot TTL there is nothing to find, and an
+    /// unbounded value would only widen the scan.
     /// </summary>
     private const int MaxWindowDays = 365;
 
@@ -45,8 +44,7 @@ public sealed class CandidateStockQueryService(
         var points = await store.GetHistoryAsync(since, ct);
         if (points.Count == 0)
         {
-            // No snapshots yet — the step has not run, or Mongo is unconfigured. An
-            // empty model is the right answer; the panel says "no history yet".
+            // No snapshots yet (the step has not run, or Mongo is unconfigured): the panel says "no history yet".
             return model;
         }
 
@@ -60,9 +58,8 @@ public sealed class CandidateStockQueryService(
         {
             ct.ThrowIfCancellationRequested();
 
-            // An unparseable status is a document from an enum this build does not know —
-            // a future status, or the removed Rejected one (#1029), whose older snapshots
-            // only ever recorded 0: skip it rather than folding it into another bucket.
+            // A status this build does not know (a future one, or the removed Rejected, whose snapshots only
+            // ever recorded 0): skip it rather than folding it into another bucket.
             if (!Enum.TryParse<MainCandidateStatus>(point.Status, ignoreCase: false, out var status))
             {
                 continue;
@@ -82,17 +79,15 @@ public sealed class CandidateStockQueryService(
             return model;
         }
 
-        // The last hour of each bucket wins. Iterating the sorted hours forward means a
-        // later hour simply overwrites the bucket's entry.
+        // The last hour of each bucket wins: iterating forward, a later hour overwrites the entry.
         var buckets = new SortedDictionary<DateTime, (DateTime SampledAt, HourReading Reading)>();
         foreach (var (hour, reading) in hourly)
         {
             buckets[RunTimeBuckets.Truncate(hour, granularity)] = (hour, reading);
         }
 
-        // No zero-fill between buckets, deliberately: a gap means the ingestor was not
-        // running, and drawing a zero there would claim the funnel emptied out. The
-        // chart breaks the line instead.
+        // No zero-fill between buckets: a gap means the ingestor was not running, and a zero would claim
+        // the funnel emptied out. The chart breaks the line instead.
         return model with
         {
             Buckets = [.. buckets.Select(entry => new CandidateStockBucket(
@@ -110,10 +105,9 @@ public sealed class CandidateStockQueryService(
     }
 
     /// <summary>
-    /// One hour's reading summed across platforms, in both units (#1534). The accounts
-    /// figure is distinct per platform, and platforms are disjoint, so it sums like the
-    /// rows do. It is all-or-nothing: an hour where any platform's document predates the
-    /// field reports no accounts at all rather than a sum that silently misses a region.
+    /// One hour's reading summed across platforms, in both units. Platforms are disjoint, so the
+    /// per-platform distinct accounts sum like the rows. All-or-nothing: an hour where any platform's
+    /// document predates the field reports no accounts rather than a sum missing a region.
     /// </summary>
     private sealed class HourReading
     {

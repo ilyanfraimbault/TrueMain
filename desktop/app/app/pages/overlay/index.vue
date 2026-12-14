@@ -6,10 +6,10 @@ import { OVERLAY_OPACITY, OVERLAY_PANELS, OVERLAY_SCALE, PANEL_KEY, SCOREBOARD_N
 import { nudgeLabel } from '~/utils/scoreboard-geometry'
 
 /**
- * The in-game overlay (#1795), set up out of game (#1819): which panels show
+ * The in-game overlay, set up out of game: which panels show
  * and where, laid out on a small copy of the screen (`OverlayLayoutEditor`),
- * then what brings each panel up in game (always, a chord held or toggled,
- * #1915), and what goes for every panel — the next item's moment, size,
+ * then what brings each panel up in game (always, a chord held or toggled),
+ * and what goes for every panel — the next item's moment, size,
  * opacity, the hide shortcut. Each change is saved as it is made; the shell's answer is what
  * then shows.
  *

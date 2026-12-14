@@ -8,8 +8,8 @@ public interface ITimelineIngestionService
 {
     /// <summary>
     /// Downloads the timelines the account still owes us. Riot calls plus the
-    /// pending-timeline read only, so the caller runs it outside its transaction
-    /// (#264, #1229); the payloads are materialised for <see cref="WriteAsync"/>.
+    /// pending-timeline read only, so the caller runs it outside its transaction;
+    /// the payloads are materialised for <see cref="WriteAsync"/>.
     /// </summary>
     Task<TimelineIngestionPlan> PrepareAsync(
         IDataSession session,

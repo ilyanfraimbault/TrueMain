@@ -12,7 +12,7 @@ using TrueMain.Services.Champions.Synergies;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The matchup fold (#923). The claim that matters is the one the issue was reopened
+/// The matchup fold. The claim that matters is the one the issue was reopened
 /// over: the core build is not a separate computation that survives filtering — it is
 /// the most common value of each dimension <em>inside the slice</em>, so a
 /// matchup-filtered slice must move it.
@@ -110,7 +110,7 @@ public sealed class LiveBuildVariationAggregatorTests
     public void Aggregate_CapsBuildsAndVariations_LikeTheAggregatePath()
     {
         // Both paths feed the same Vue panel, so applying a ?vs= filter must not
-        // change how many tabs or variations it renders (#1240). Six distinct
+        // change how many tabs or variations it renders. Six distinct
         // builds, each with its own skill order, must come back as
         // ChampionBuildDisplayCaps.MaxBuilds tabs; the busiest build's skill
         // orders capped at MaxVariations.

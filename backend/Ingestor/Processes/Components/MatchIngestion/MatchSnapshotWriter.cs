@@ -28,8 +28,8 @@ public sealed class MatchSnapshotWriter(
     private const int RiotMatchIdsMaxCount = 100;
 
     /// <summary>
-    /// Extra ids requested on top of the games the ladder says are owed (#1360), covering a
-    /// game the ladder has counted before match-v5 published it and any drift between the two.
+    /// Extra ids requested on top of the games the ladder says are owed, covering a game the ladder has
+    /// counted before match-v5 published it and any drift between the two.
     /// </summary>
     private const int OwedGamesMargin = 5;
 
@@ -42,9 +42,8 @@ public sealed class MatchSnapshotWriter(
         int maxFetchConcurrency,
         CancellationToken ct)
     {
-        // Read the account first: its last ingest time bounds the id listing below, so a claim
-        // that comes round again an hour later re-lists an hour of history instead of the same
-        // fixed window of ids it already stored (#1358).
+        // Read the account first: its last ingest time bounds the id listing below, so a claim that comes
+        // round again an hour later re-lists an hour of history instead of a fixed window of stored ids.
         var trackedAccount = await session.RiotAccounts.GetByKeyAsync(platformId, puuid, ct);
 
         var allMatchIds = (await riotMatchClient.GetMatchIdsAsync(
@@ -55,14 +54,10 @@ public sealed class MatchSnapshotWriter(
             .ToList();
         var scan = await ExistingMatchScanner.ScanAsync(session, allMatchIds, ct);
 
-        // Fetch the account's fresh matches in parallel into a concurrent collection.
-        // Downstream order is irrelevant (catalog keys are deduplicated, and each match
-        // persists independently), so a ConcurrentBag avoids a pre-sized slot array whose
-        // uninitialized entries would surface as a NullReferenceException if a future
-        // caller ever swallowed a fetch exception. The per-routing-value rate limiter
-        // (#1359) is what bounds the request rate — the resilience handler never did,
-        // despite what this comment used to claim — so MaxDegreeOfParallelism only caps
-        // how many of these may be in flight at once.
+        // Downstream order is irrelevant (catalog keys are deduplicated, each match persists independently),
+        // so a ConcurrentBag avoids a pre-sized slot array whose unset entries would surface as a
+        // NullReferenceException if a caller ever swallowed a fetch exception. The per-routing-value rate
+        // limiter bounds the request rate; MaxDegreeOfParallelism only caps how many are in flight.
         var fetched = new ConcurrentBag<FetchedMatch>();
         await Parallel.ForEachAsync(
             scan.Fresh,
@@ -76,19 +71,14 @@ public sealed class MatchSnapshotWriter(
                 fetched.Add(new FetchedMatch(matchId, await riotMatchClient.GetMatchAsync(matchId, region, token)));
             });
 
-        // Only the tracked queue (ranked solo/duo) is stored. Riot's type=ranked id fetch
-        // still returns other ranked queues (notably flex); drop them up front — before
-        // building perk-catalog keys or persisting — so a discarded match neither upserts
-        // catalog rows nor enters match_participants / the timeline tables. Keeping them
-        // out of the plan also keeps them out of the new-match set the timeline pass
-        // consumes, so no orphan timeline is fetched or written (#680).
+        // Only the tracked queue is stored. Riot's type=ranked id fetch still returns other ranked queues
+        // (notably flex); drop them before building perk-catalog keys or persisting, so a discarded match
+        // neither upserts catalog rows nor enters the new-match set the timeline pass consumes.
         //
-        // Ordered by id so the write phase is deterministic: the bag's enumeration order
-        // is not, and a stable order keeps batch boundaries (and their savepoints)
-        // reproducible across a retry of the same account.
+        // Ordered by id so the write phase is deterministic: the bag's enumeration order is not, and a
+        // stable order keeps batch boundaries (and their savepoints) reproducible across a retry.
         //
-        // A shell — a match Riot recorded with endOfGameResult other than GameComplete — is
-        // dropped at the same point and for the same reasons (#1364): it is not a game, and
+        // A shell (endOfGameResult other than GameComplete) is dropped here too: it is not a game, and
         // stored it would count as one in every fold and on every profile.
         var onQueue = fetched
             .Where(item => item.Dto.Info.QueueId == _targetQueueId)
@@ -120,25 +110,21 @@ public sealed class MatchSnapshotWriter(
     }
 
     /// <summary>
-    /// Narrows the id listing to what this pipeline can actually store (#1358).
+    /// Narrows the id listing to what this pipeline can actually store.
     /// <para>
-    /// The queue comes from the configured tracked queue rather than a literal 420, so the
-    /// filter cannot drift from the one <see cref="PrepareAsync"/> applies after the fetch —
-    /// that post-fetch guard stays as a safety net for an id Riot returns anyway.
+    /// The queue comes from the configured tracked queue rather than a literal 420, so it cannot drift
+    /// from the post-fetch filter in <see cref="PrepareAsync"/>, which stays as a safety net.
     /// </para>
     /// <para>
-    /// The account's last ingest becomes <c>startTime</c> minus one hour: minus, because a
-    /// match that ended after the previous claim may have started before it, and the hour is a
-    /// generous bound on a League game plus clock skew. Unset on a first ingestion, so the
-    /// account's full <c>MatchesPerAccount</c> window is listed once.
+    /// <c>startTime</c> is the account's last ingest minus one hour: a match that ended after the previous
+    /// claim may have started before it, and the hour bounds a League game plus clock skew. Unset on a
+    /// first ingestion, so the full <c>MatchesPerAccount</c> window is listed once.
     /// </para>
     /// <para>
-    /// The count is widened to the games the ladder says the player owes (#1360). A fixed
-    /// window silently truncates whoever plays most — exactly the players the site is about —
-    /// and production revisited an account every 27 days against a 20-game window. Widening
-    /// costs nothing: the ids endpoint is one call whatever the count, and Riot caps it at 100.
-    /// <c>MatchesPerAccount</c> stays the floor, so an account whose owed is unknown or small
-    /// is listed exactly as before.
+    /// The count is widened to the games the ladder says the player owes: a fixed window silently
+    /// truncates whoever plays most, exactly the players the site is about. Widening is free (the ids
+    /// endpoint is one call whatever the count, capped by Riot at 100). <c>MatchesPerAccount</c> stays
+    /// the floor.
     /// </para>
     /// </summary>
     private MatchIdQuery BuildMatchIdQuery(
@@ -184,13 +170,10 @@ public sealed class MatchSnapshotWriter(
         foreach (var batch in plan.TargetMatches.Chunk(batchSize))
         {
 
-            // Pre-resolve perk catalog ids for the whole batch BEFORE we add any
-            // match/participant entities to the change tracker. The catalog upsert
-            // performs its own SaveChanges; if it ran while match entities were already
-            // Added, a catalog uniqueness clash would roll back the match transaction and
-            // the subsequent ChangeTracker.Clear() would silently drop those entities,
-            // leaving us free to commit orphan perk_selections in the batch's final
-            // SaveChanges.
+            // Pre-resolve perk catalog ids for the whole batch before adding any match/participant entities to
+            // the change tracker. The catalog upsert runs its own SaveChanges; if match entities were already
+            // Added, a catalog uniqueness clash would roll back the match transaction, the ChangeTracker.Clear()
+            // would drop those entities, and the batch's final SaveChanges could commit orphan perk_selections.
             var catalogKeys = batch
                 .SelectMany(item => RiotMatchMapper.BuildPerkSelectionRows(item.Dto, item.MatchId))
                 .Select(selection => selection.Key)
@@ -225,11 +208,10 @@ public sealed class MatchSnapshotWriter(
     }
 
     /// <summary>
-    /// Match participation is the primary activity signal for mains (#1475): every fresh
-    /// match names ten accounts and the champion each one played, at no Riot cost. Recorded
-    /// inside the caller's transaction, so it commits or rolls back with the matches it was
-    /// read from. Only fresh matches count: an id already stored was observed when it was
-    /// first written.
+    /// Match participation is the primary activity signal for mains: every fresh match names ten
+    /// accounts and the champion each played, at no Riot cost. Recorded inside the caller's transaction,
+    /// so it commits or rolls back with the matches it was read from. Only fresh matches count: an id
+    /// already stored was observed when it was first written.
     /// </summary>
     private async Task<MatchActivityRecordResult> RecordMainActivityAsync(
         IDataSession session,
@@ -259,10 +241,9 @@ public sealed class MatchSnapshotWriter(
     }
 
     /// <summary>
-    /// Every match-v5 participant carries its profile icon and summoner level, so the accounts
-    /// a fresh match names get them at no Riot cost (#2002). Without this, an account the
-    /// harvest created never has an icon: account-v1 does not return one, and summoner-v4 is
-    /// only called by ladder discovery and the manual seed.
+    /// Every match-v5 participant carries its profile icon and summoner level, so the accounts a fresh
+    /// match names get them at no Riot cost. Otherwise a harvested account never has an icon: account-v1
+    /// does not return one, and summoner-v4 is only called by ladder discovery and the manual seed.
     /// </summary>
     private static List<MatchSummonerObservation> BuildSummonerObservations(SnapshotIngestionPlan plan)
     {

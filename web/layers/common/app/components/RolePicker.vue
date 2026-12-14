@@ -17,18 +17,24 @@ import { ANY_POSITION, positionFromRadio, rolePickerRadioItems } from '#common/u
 // for the champion's own lane: a team fields one player per lane, so offering
 // it would be a button that can only ever return an empty list.
 //
-// `positions` makes it a multiple choice instead (the desktop kit's positions,
-// #2205): each button toggles its position, kept in the strip's order, and
+// `positions` makes it a multiple choice instead (the desktop kit's positions):
+// each button toggles its position, kept in the strip's order, and
 // there is no "All positions" button.
 //
-// A single choice is a `URadioGroup` drawn as the same strip (#2752): a screen
+// A single choice is a `URadioGroup` drawn as the same strip: a screen
 // reader hears "Position, radio group" and which lane is checked, and the strip
 // is one Tab stop whose arrow keys move the choice — the radio pattern, from
 // Reka rather than hand-rolled. A multiple choice stays a row of toggle buttons
 // (`aria-pressed`), each its own stop, since several can be on at once.
 //
 // `label` names the group; `fill` spreads the lanes across the width below
-// `sm`, the filter rows' phone layout (#2725).
+// `sm`, the filter rows' phone layout.
+//
+// On a touch screen each lane is at least 44 px wide (`pointer-coarse:min-w-11`)
+// and `touch-target` grows its tap height to 44 px without drawing it taller:
+// the 30 px squares of the duel's strip were under the size a page's main
+// control needs. The width is drawn rather than grown, because the lanes abut —
+// a grown hit area would reach over the next lane. A mouse keeps the 30 px strip.
 const props = withDefaults(defineProps<{
   position?: ChampionPosition | null
   positions?: ChampionPosition[] | null
@@ -81,7 +87,8 @@ function toggle(value: ChampionPosition) {
     :ui="{
       fieldset: fill ? 'max-sm:w-full' : '',
       item: [
-        'cursor-pointer rounded-md border-0 p-1.5 transition-colors hover:bg-elevated',
+        'touch-target cursor-pointer rounded-md border-0 p-1.5 transition-colors hover:bg-elevated',
+        'justify-center pointer-coarse:min-w-11',
         'has-data-[state=checked]:bg-elevated focus-ring-within focus-ring-inset',
         fill ? 'max-sm:flex-1' : '',
       ].join(' '),
@@ -114,6 +121,7 @@ function toggle(value: ChampionPosition) {
       :variant="isOn(option.value) ? 'soft' : 'ghost'"
       color="neutral"
       square
+      class="touch-target justify-center pointer-coarse:min-w-11"
       :aria-label="option.label"
       :aria-pressed="isOn(option.value)"
       @click="toggle(option.value)"

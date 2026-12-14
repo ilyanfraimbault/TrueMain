@@ -3,15 +3,14 @@ using Core.Lol.Benchmarks;
 namespace Core.Lol.Pace;
 
 /// <summary>
-/// The fixed-width histogram the pace benchmark (#1912) stores per (patch, tier, position,
-/// minute, metric): the ingestor folds a value into <see cref="ToBucket"/>, the API reads
-/// percentiles back with <see cref="Percentile"/>. Shared so both sides agree on the bin
-/// width — a width changed on one side only would shift every percentile the API serves.
+/// The fixed-width histogram the pace benchmark stores per (patch, tier, position, minute, metric):
+/// the ingestor folds a value into <see cref="ToBucket"/>, the API reads percentiles back with
+/// <see cref="Percentile"/>. Shared so both sides agree on the bin width: a width changed on one
+/// side only would shift every percentile the API serves.
 /// </summary>
 /// <remarks>
-/// Histograms rather than sums: a mean cannot say where a player stands, and the bins stay
-/// additive, so the fold is an <c>ON CONFLICT … + EXCLUDED</c> upsert like every other
-/// incremental aggregate.
+/// Histograms rather than sums: a mean cannot say where a player stands, and the bins stay additive,
+/// so the fold is an <c>ON CONFLICT … + EXCLUDED</c> upsert like every other incremental aggregate.
 /// </remarks>
 public static class PaceHistogram
 {

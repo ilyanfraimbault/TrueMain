@@ -1,15 +1,15 @@
 //! The in-game overlay: panels drawn over the game itself — the next item to
-//! buy, the win probability, and the item value while TAB is held (#1795) —
+//! buy, the win probability, and the item value while TAB is held —
 //! configured from the app, each panel shown always, while a chord is held or
-//! toggled by one (#1915). The lane-gold plates (#2186) sit on the game's own
+//! toggled by one. The lane-gold plates sit on the game's own
 //! scoreboard, placed from the client's HUD settings read at game start.
 //!
 //! One window per panel, driven the same way on both platforms
 //! (`panels.rs`): never focused, click-through outside the preview, shown
 //! only while the game process is frontmost. The window layer is per
 //! platform: on macOS (`macos.rs`) a non-activating `NSPanel` one level above
-//! the display the game captures in Full Screen, settled by the spike in
-//! #1673 (`docs/desktop-overlay-spike.md`); on Windows (`windows.rs`, #1798) a
+//! the display the game captures in Full Screen, settled by the spike
+//! (`docs/desktop-overlay-spike.md`); on Windows (`windows.rs`) a
 //! topmost, non-activating layered window, over a game in Borderless or
 //! Windowed only. Elsewhere the overlay reports itself unsupported and the
 //! settings page says so.
@@ -19,7 +19,7 @@
 //! reads, and the commands the webviews call.
 //!
 //! One window is no panel: the confirmation that a press of the mark key was
-//! kept (#1767, `confirm`), shown a moment over the game, built the first
+//! kept (`confirm`), shown a moment over the game, built the first
 //! time it is needed and closed with the game.
 
 #[cfg(any(target_os = "macos", windows))]
@@ -63,7 +63,7 @@ const SETTINGS_FILE: &str = "overlay-settings.json";
 
 /// Shown in the settings and on the game page. The key is read from the
 /// keyboard's state rather than registered as a hotkey: with the display
-/// captured, the window server delivers no hotkey to the app (#1673).
+/// captured, the window server delivers no hotkey to the app.
 #[cfg(target_os = "macos")]
 pub const SHORTCUT: &str = "⌥⇧O";
 #[cfg(not(target_os = "macos"))]
@@ -83,7 +83,7 @@ const NOTICE: Option<&str> = None;
 /// A panel's size before its page has measured itself, in points.
 const INITIAL_SIZE: (f64, f64) = (232.0, 64.0);
 
-/// The confirmation's window, and the route its webview loads (#1767).
+/// The confirmation's window, and the route its webview loads.
 pub const CONFIRMATION_LABEL: &str = "overlay-confirmation";
 /// Its page's name in `overlay_fit`.
 const CONFIRMATION_SLUG: &str = "confirmation";
@@ -353,7 +353,7 @@ fn chord_view(binds: &GameBinds, chord: &shell_state::keys::Chord) -> ChordView 
     }
 }
 
-/// Say over the game that a press was kept (#1767): `text` shows a moment at
+/// Say over the game that a press was kept: `text` shows a moment at
 /// the top of the game's screen, the first press of a game building its
 /// window. Nothing shows where there is no window layer. Safe from any thread.
 pub fn confirm(app: &AppHandle, text: String) {
@@ -430,7 +430,7 @@ pub fn overlay_view(overlay: State<'_, SharedOverlay>) -> OverlayView {
     overlay.view()
 }
 
-/// The mark key's chord (#2079), which no panel may have.
+/// The mark key's chord, which no panel may have.
 fn mark_key(app: &AppHandle) -> Option<shell_state::keys::Chord> {
     app.try_state::<SharedRecorder>()?.settings().mark_key
 }

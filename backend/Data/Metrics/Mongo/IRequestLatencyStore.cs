@@ -1,7 +1,7 @@
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Write and read access to the Api's per-minute ops request-latency rollups (#2307). Both
+/// Write and read access to the Api's per-minute ops request-latency rollups. Both
 /// halves on one interface, like <see cref="IMeterRollupStore"/>: the Api's flusher writes, the
 /// Api's ops query reads.
 /// </summary>

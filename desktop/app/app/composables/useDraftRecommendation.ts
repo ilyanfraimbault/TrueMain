@@ -1,6 +1,7 @@
 import type { DraftCandidateReadModel, DraftRecommendationResponse } from '#shared/contract/api'
 import type { DraftState } from '~/types/lcu'
 import { apiPost } from '~/composables/useApi'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 /** Our allies' champions keyed by lane, locked ones or hovered ones. */
 function alliesByLane(draft: DraftState | null, locked: boolean): Record<string, number> {
@@ -18,8 +19,8 @@ const CANDIDATES_PER_REQUEST = 40
 /**
  * The endpoint's own order, restated for answers merged from several requests:
  * the score, then the id. Each candidate's score depends on it alone, so
- * batches merge without distortion. Thin samples are not pushed back any more:
- * the score already discounts a delta by how few games it rests on (#1906).
+ * batches merge without distortion. Thin samples are not pushed back: the
+ * score already discounts a delta by how few games it rests on.
  */
 function byServerOrder(a: DraftCandidateReadModel, b: DraftCandidateReadModel) {
   return b.score - a.score || a.championId - b.championId
@@ -49,11 +50,11 @@ export function useDraftRecommendation(
   /** Allies locked in, keyed by the lane the client assigned them — the synergy's input. */
   const allies = computed(() => alliesByLane(draft.value, true))
 
-  /** Allies only hovering, keyed the same way: counted at half weight and never suggested to us (#1906). */
+  /** Allies only hovering, keyed the same way: counted at half weight and never suggested to us. */
   const hoveredAllies = computed(() => alliesByLane(draft.value, false))
 
   /** Guards against an older answer landing after a newer one. */
-  let latestRequest = 0
+  const latest = useLatestRequest()
   let timer: ReturnType<typeof setTimeout> | undefined
 
   async function ask(request: object): Promise<DraftRecommendationResponse> {
@@ -67,7 +68,6 @@ export function useDraftRecommendation(
       return
     }
 
-    const requestId = ++latestRequest
     pending.value = true
     error.value = null
 
@@ -92,22 +92,18 @@ export function useDraftRecommendation(
     }
     if (!batches.length) batches.push([])
 
-    try {
-      const answers = await Promise.all(batches.map(batch => ask({ ...base, candidates: batch })))
-      const [first] = answers
-      // A stale answer must not overwrite a fresher one; champion select fires
-      // these faster than they come back.
-      if (first && requestId === latestRequest) {
-        recommendation.value = { ...first, candidates: answers.flatMap(answer => answer.candidates).sort(byServerOrder) }
-      }
+    // A stale answer must not overwrite a fresher one; champion select fires
+    // these faster than they come back.
+    const outcome = await latest.run(() => Promise.all(batches.map(batch => ask({ ...base, candidates: batch }))))
+    if (!outcome.latest) return
+    if (outcome.ok) {
+      const [first] = outcome.value
+      if (first) recommendation.value = { ...first, candidates: outcome.value.flatMap(answer => answer.candidates).sort(byServerOrder) }
     }
-    catch (cause) {
-      if (requestId !== latestRequest) return
-      error.value = String(cause)
+    else {
+      error.value = String(outcome.error)
     }
-    finally {
-      if (requestId === latestRequest) pending.value = false
-    }
+    pending.value = false
   }
 
   // Watched as a string: the draft object is replaced on every client push,

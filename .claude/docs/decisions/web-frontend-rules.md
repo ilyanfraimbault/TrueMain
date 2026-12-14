@@ -563,7 +563,8 @@ card and on their profile, and the loading states split three ways. The profile'
 - **Tiers, narrowest first**: the bare line (portrait, K/D/A, build, score) fits a 320 px container; the chevron
   comes back at 22rem, compositions at 29rem, LP/duration + CS/min at 33rem, result + queue at 39rem. The
   compositions come before the stats — they are what a drawer row is read for — and the result column last,
-  since the edge mark already states it.
+  since the edge mark already states it. That edge mark goes from 39rem (`@[39rem]:hidden`): where the label
+  says the result, a 3 px bar is only the shape of a rejected accent stripe — product call, #2721 (2026-12-14).
 - **A new match list uses `MatchRow` and `MatchRowSkeleton`**; a surface that needs something the row lacks adds
   it to the row.
 - **The open game reuses the row's columns** (#2030): a scoreboard line draws the portrait, the spells and runes and
@@ -601,7 +602,9 @@ and counts were written by hand in ~30 places, and a missing champion name was `
   `kdaRatio` / `formatKdaRatio` read a sample with deaths floored at one. Two decimals everywhere.
 - **Signed differences** — `shared/utils/deltas.ts`: `formatSigned` (`+312`, `−1,204`, the typographic minus,
   no sign on a zero) and `formatPointDelta` for a move between two rates, always in percentage points written
-  `pts` (`+3.1 pts`). Unit, sign and decimals are options, never a hand-written copy.
+  `pts` (`+3.1 pts`). Unit, sign and decimals are options, never a hand-written copy. A surface that arrows a move
+  hides one that prints as zero at its precision (`pointDeltaRoundsToZero`): the champion banner showed `0.0 pts`
+  with an up arrow (2026-12-14, #2724).
 - **Percentages** `formatPercentage(OrDash)`, whole numbers by default since #2552 (`51%`, never `50.6%`; only `formatPercentageAdaptive` keeps a decimal, under 1%), **counts** `formatCount`, **clocks** `formatDuration` (`hours` for
   recordings), **champion names** `championDisplayName` (`Champion {id}`), and lookups by id through
   `useChampionsById`, never a linear `find`.

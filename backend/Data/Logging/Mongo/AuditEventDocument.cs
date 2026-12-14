@@ -10,9 +10,8 @@ namespace Data.Logging.Mongo;
 /// the lossy batched diagnostic-log channel.
 /// </summary>
 /// <remarks>
-/// Unlike the diagnostic <c>logs</c> collection, <c>audit_events</c> has no TTL
-/// index: operator actions are retained indefinitely (resolved open question,
-/// #416).
+/// Unlike the diagnostic <c>logs</c> collection, <c>audit_events</c> has no TTL index by default: operator
+/// actions are retained indefinitely.
 /// </remarks>
 public sealed class AuditEventDocument
 {

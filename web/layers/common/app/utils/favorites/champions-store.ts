@@ -11,7 +11,7 @@ import {
 } from './champions'
 import { readStorage, writeStorage } from './storage'
 
-// The stateful half of the starred champions (#2080), on the player store's
+// The stateful half of the starred champions, on the player store's
 // terms (`./store`): writes update the caller-owned ref first, then are
 // mirrored to `localStorage`, last write wins across tabs.
 

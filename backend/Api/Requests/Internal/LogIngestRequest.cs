@@ -3,18 +3,16 @@ using System.ComponentModel.DataAnnotations;
 namespace TrueMain.Requests.Internal;
 
 /// <summary>
-/// Request body for <c>POST /internal/logs</c> (#1556): a batch of errors one frontend
-/// process observed. Every bound is enforced before anything is written, because the
-/// endpoint turns a request body into rows an operator reads.
+/// Request body for <c>POST /internal/logs</c>: a batch of errors one frontend process observed.
+/// Every bound is enforced before anything is written, because the body becomes rows an operator reads.
 /// </summary>
 public sealed record LogIngestRequest
 {
     public const int MaxEntries = 50;
 
     /// <summary>
-    /// Only the two frontends may report, and the edge through the admin (#1580); <c>Api</c>
-    /// and <c>Ingestor</c> rows come from those hosts' own loggers and cannot be forged
-    /// through this endpoint.
+    /// Only the two frontends and the edge may report; <c>Api</c> and <c>Ingestor</c> rows come from
+    /// those hosts' own loggers and cannot be forged through this endpoint.
     /// </summary>
     [Required]
     [AllowedValues("Web", "Admin", "Edge")]

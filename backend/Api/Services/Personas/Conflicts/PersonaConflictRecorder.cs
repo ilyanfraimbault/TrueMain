@@ -5,16 +5,16 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
-/// The intake's memory of what it refused (#2253): a claim on an account another persona holds is
-/// recorded for the admin's conflict queue, and a claim an operator already settled is recognised
-/// so it is neither written nor raised again. Shares the intake's <see cref="TrueMainDbContext"/>,
-/// so what it adds is saved with the persona, in the same <c>SaveChanges</c>.
+/// The intake's memory of what it refused: a claim on an account another persona holds is recorded
+/// for the admin's conflict queue, and a claim an operator already settled is recognised so it is
+/// neither written nor raised again. Shares the intake's <see cref="TrueMainDbContext"/>, so what it
+/// adds is saved with the persona, in the same <c>SaveChanges</c>.
 /// </summary>
 public sealed class PersonaConflictRecorder(TrueMainDbContext db, TimeProvider clock)
 {
     /// <summary>
     /// The Riot IDs and tracked accounts <paramref name="persona"/> may no longer claim: its own
-    /// exclusions, and every takedown's, which bar the account from all personas (#2019).
+    /// exclusions, and every takedown's, which bar the account from all personas.
     /// </summary>
     public async Task<PersonaExclusions> LoadExclusionsAsync(Persona persona, CancellationToken ct)
     {
@@ -29,7 +29,7 @@ public sealed class PersonaConflictRecorder(TrueMainDbContext db, TimeProvider c
             rows.Where(r => r.RiotAccountId is not null).Select(r => r.RiotAccountId!.Value).ToHashSet());
     }
 
-    /// <summary>The URLs an operator removed from <paramref name="persona"/> (#2019), lowercased.</summary>
+    /// <summary>The URLs an operator removed from <paramref name="persona"/>, lowercased.</summary>
     public async Task<HashSet<string>> LoadLinkExclusionsAsync(Persona persona, CancellationToken ct)
     {
         var urls = await db.PersonaLinkExclusions

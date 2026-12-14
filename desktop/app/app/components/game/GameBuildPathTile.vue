@@ -3,7 +3,7 @@ import type { StaticItemData } from '#shared/types/static-data'
 import type { PathTile } from '~/utils/build-path'
 
 /**
- * One component of the build path (#2183) and what it costs from here:
+ * One component of the build path and what it costs from here:
  * owned (dimmed and checked), bought now (ringed in the accent, its price
  * too — "≈" when the gold's 50-gold step straddles it) or later (muted).
  */

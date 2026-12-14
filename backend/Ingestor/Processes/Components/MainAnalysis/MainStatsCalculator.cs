@@ -91,9 +91,9 @@ public sealed class MainStatsCalculator : IMainStatsCalculator
     /// covered champions keep <see cref="MainAnalysisOptions.PlayRateThreshold"/>,
     /// maximally under-covered champions drop to <see cref="MainAnalysisOptions.PlayRateFloor"/>.
     /// <para>
-    /// Read on the account's own platform since #1150. The relaxation exists to let a scarce
-    /// champion keep mains it would otherwise lose; scarcity is a per-region fact, so judging
-    /// a KR account against EUW1's coverage held it to a bar its own region could not fill.
+    /// Read on the account's own platform. The relaxation exists to let a scarce champion keep mains it would
+    /// otherwise lose; scarcity is a per-region fact, so judging a KR account against EUW1's coverage would
+    /// hold it to a bar its own region cannot fill.
     /// </para>
     /// </summary>
     private static double ResolveMainThreshold(

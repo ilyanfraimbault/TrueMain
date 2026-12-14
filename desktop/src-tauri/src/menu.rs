@@ -4,7 +4,7 @@
 //! the window forward and asks the webview to check (`useAppUpdate`), which
 //! owns the updater and says how the check went.
 //!
-//! Next to it, "Share Anonymous Usage Data" (#1805), checked by default: the
+//! Next to it, "Share Anonymous Usage Data", checked by default: the
 //! switch for the usage counts `telemetry.rs` sends, kept across launches.
 
 use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem};

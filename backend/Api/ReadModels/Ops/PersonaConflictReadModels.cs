@@ -2,7 +2,7 @@ using Data.Entities;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// A page of persona account conflicts for the admin queue (#2253), most recently seen first.
+/// A page of persona account conflicts for the admin queue, most recently seen first.
 /// <see cref="Total"/> counts the rows matching the filters before paging; <see cref="Open"/> and
 /// <see cref="Resolved"/> count the whole table, for the tab badges.
 /// </summary>
@@ -53,12 +53,12 @@ public sealed record PersonaConflictReadModel
     /// <summary>The persona holding the account.</summary>
     public PersonaConflictPersonaReadModel Owner { get; init; } = new();
 
-    /// <summary>What the two personas' links say about the answer (#2277); the open queue is ordered by it.</summary>
+    /// <summary>What the two personas' links say about the answer; the open queue is ordered by it.</summary>
     public PersonaConflictEvidenceReadModel Evidence { get; init; } = new();
 }
 
 /// <summary>
-/// The links two personas of a conflict share (#2277). Link kinds are lowercase, as on the public page.
+/// The links two personas of a conflict share. Link kinds are lowercase, as on the public page.
 /// <see cref="Score"/>: 10 per shared social channel, 3 per shared reference page, −5 per social
 /// kind both list with different channels.
 /// </summary>
@@ -105,7 +105,7 @@ public sealed record PersonaConflictPersonaReadModel
 
     public PersonaSource Source { get; init; }
 
-    /// <summary>When the persona was created: the older one is the one a bulk merge keeps (#2295).</summary>
+    /// <summary>When the persona was created: the older one is the one a bulk merge keeps.</summary>
     public DateTime CreatedAtUtc { get; init; }
 
     public int AccountCount { get; init; }
@@ -114,8 +114,8 @@ public sealed record PersonaConflictPersonaReadModel
 }
 
 /// <summary>
-/// One conflict with both personas in full — every account and link with its source — which is
-/// what the operator reads to decide.
+/// One conflict with both personas in full, every account and link with its source: what the
+/// operator reads to decide.
 /// </summary>
 public sealed record PersonaConflictDetailReadModel
 {
@@ -188,8 +188,8 @@ public sealed record PersonaConflictResolvedResponse
 }
 
 /// <summary>
-/// A page of channel conflicts (#2286): live known players listing the same social channel, the
-/// most channels in common first. Derived from the links, so there is no history: settled ones leave.
+/// A page of channel conflicts: live known players listing the same social channel, the most
+/// channels in common first. Derived from the links, so there is no history.
 /// </summary>
 public sealed record PersonaChannelConflictsReadModel
 {

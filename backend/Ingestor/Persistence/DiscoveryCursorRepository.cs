@@ -15,7 +15,7 @@ public sealed class DiscoveryCursorRepository(TrueMainDbContext db) : IDiscovery
 
     /// <summary>Stores the platform's discovery offset, creating its cursor row if needed.</summary>
     /// <remarks>
-    /// A single parameterised INSERT … ON CONFLICT (#500): the previous tracked
+    /// A single parameterised INSERT … ON CONFLICT: the previous tracked
     /// read + Add/mutate re-queried the row that <see cref="GetOffsetAsync"/> had
     /// already read with <c>AsNoTracking</c> (EF cannot reuse a no-tracking result),
     /// so the write cost two reads. "PlatformId" is the table's primary key, which

@@ -1,7 +1,7 @@
 <!--
-  The favourite clips on the Favorites page (#2080), the app's own kind next to
+  The favourite clips on the Favorites page, the app's own kind next to
   the site's players, champions and matchups. A clip's favourite is the
-  library's flag (#1755), set from its player or the Recordings card and kept by
+  library's flag, set from its player or the Recordings card and kept by
   the shell, so this reads that flag rather than a copy of it: one row per clip
   — champion, title, "Ahri · Victory · 9 / 2 / 11" — opening its player, and
   the star to drop it. Nothing renders without a favourite clip.

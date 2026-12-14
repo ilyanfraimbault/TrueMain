@@ -2,7 +2,7 @@ import type { RouteLocationNormalized } from 'vue-router'
 import type { ChampionScope } from '#common/utils/champion-scope'
 
 /**
- * Route guard shared by the two champion pages (#1124): resolve the `slug`
+ * Route guard shared by the two champion pages: resolve the `slug`
  * param, 404 what names no champion, and 301 anything that isn't the canonical
  * segment.
  *
@@ -28,7 +28,7 @@ export function championRouteGuard(
     // would tell a crawler the URL is real and merely thin, which is the wrong
     // answer for a typo'd or long-dead URL.
     // The slug rides in `data` so the error page can name it and suggest the
-    // champions it was probably meant to be (#2723).
+    // champions it was probably meant to be.
     case 'notFound':
       return abortNavigation(createError({
         statusCode: 404,

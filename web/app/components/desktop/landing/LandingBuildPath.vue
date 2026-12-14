@@ -4,10 +4,10 @@ import { SAMPLE_BUILD_ORDER, SAMPLE_BUILD_PATH, SAMPLE_NEXT_ITEM } from '~/utils
 
 /**
  * The overlay's build path panel, redrawn for `/download` the way the app draws
- * it (`desktop/app/app/components/overlay/OverlayNextItem.vue`, #2183): the next
+ * it (`desktop/app/app/components/overlay/OverlayNextItem.vue`): the next
  * item and the gold still to earn, its components in the order the mains buy
  * them — held (dimmed and checked), bought now (ringed, its price in the accent)
- * or later (muted) — then the whole build as a row (#2101).
+ * or later (muted) — then the whole build as a row.
  */
 const props = defineProps<{ patch: string | null, items: Record<number, StaticItemData> | null }>()
 
@@ -52,7 +52,7 @@ const name = computed(() => props.items?.[SAMPLE_NEXT_ITEM.itemId]?.name ?? 'Inf
       </li>
     </ol>
 
-    <!-- The build row (`GameBuildOrder`, #2101): done dimmed, the next ringed, the rest to come. -->
+    <!-- The build row (`GameBuildOrder`): done dimmed, the next ringed, the rest to come. -->
     <div class="flex items-center gap-1" data-build-row>
       <template v-for="step in SAMPLE_BUILD_ORDER" :key="step.itemId">
         <img

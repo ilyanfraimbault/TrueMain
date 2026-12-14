@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as vue from 'vue'
 
 /**
- * `usePatchOptions` feeds every patch picker (#690): the recent DDragon
+ * `usePatchOptions` feeds every patch picker: the recent DDragon
  * minors, plus pinned values so the select never renders blank for a patch
  * outside the recent list, sorted newest first.
  *

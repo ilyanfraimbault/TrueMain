@@ -4,7 +4,7 @@ using Ingestor.Processes.Components.LadderSync;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The slot ordering and cursor arithmetic of the paginated ladder sweep (#1312). An
+/// The slot ordering and cursor arithmetic of the paginated ladder sweep. An
 /// off-by-one here does not fail loudly — it silently skips a division on every sweep — so
 /// the ordering is pinned rather than left to the reader.
 /// </summary>

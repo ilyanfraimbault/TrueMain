@@ -1,15 +1,14 @@
 <script setup lang="ts">
 // Seed-request queue of the Accounts hub's "Add mains" tab: reflects requests from
-// BOTH the single and the bulk flows, and from the weekly OTP seeder. Split out of
-// `AccountsSeed.vue` (#1436); exposes `refresh`/`refreshFromFirstPage`/`pending`
+// BOTH the single and the bulk flows, and from the weekly OTP seeder. Exposes
+// `refresh`/`refreshFromFirstPage`/`pending`
 // so the tab can refresh it after a submit and the hub's navbar button drives it.
 import type { TableColumn } from '@nuxt/ui'
 import type { SeedRequestReadModel, SeedRequestStatus } from '#site-shared/contract/api'
 
-// Server-paginated rather than a capped "recent" list (#1166): the weekly OTP
-// seeder pushes tens of thousands of requests into this same queue in one run, so
-// a list showing only its newest page showed a rounding error of its own contents
-// and could not answer the question an operator actually has — how much is still
+// Server-paginated rather than a capped "recent" list: the weekly OTP seeder
+// pushes requests into this same queue in bulk, so a list showing only its newest
+// page could not answer the question an operator actually has — how much is still
 // pending.
 const statusFilterItems = [
   { label: 'All statuses', value: ALL },
@@ -171,9 +170,10 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
         </template>
 
         <template #empty>
-          <div class="py-10 text-center text-sm text-muted">
-            {{ hasActiveFilters ? 'No seed requests match these filters.' : 'No seed requests yet.' }}
-          </div>
+          <UEmpty
+            :icon="hasActiveFilters ? 'i-lucide-filter-x' : undefined"
+            :description="hasActiveFilters ? 'No seed requests match these filters.' : 'No seed requests yet.'"
+          />
         </template>
       </UTable>
 

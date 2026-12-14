@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes.Components.Retention;
 
 /// <summary>
-/// The truncated half of match retention (#2368, #2358): what is kept of a ranked match once
+/// The truncated half of match retention: what is kept of a ranked match once
 /// its full rows go, and how long.
 /// </summary>
 /// <remarks>
@@ -16,7 +16,7 @@ namespace Ingestor.Processes.Components.Retention;
 /// batch's transaction, before the match's rows are deleted, so a match is either still whole
 /// or already truncated — never lost between the two. A match can still come back: ingested
 /// again after its truncation, it has raw rows and seats at once until retention deletes it
-/// again, and it keeps the seats it has (#2449).
+/// again, and it keeps the seats it has.
 /// </para>
 /// <para>
 /// <b>Two tiers, both bounded.</b> Every seat of the newest <c>TruncatedRetainedPatchCount</c>

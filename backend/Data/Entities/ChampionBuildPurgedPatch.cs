@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// A patch whose build-level champion aggregates were purged (#1958): its patterns and
+/// A patch whose build-level champion aggregates were purged: its patterns and
 /// every per-patch panel table are gone, its account-level scopes and its light record
 /// (<see cref="ChampionPatchStat"/>) are kept. Readers that resolve or list a patch to
 /// show builds skip these, since the scopes alone would still offer a patch with

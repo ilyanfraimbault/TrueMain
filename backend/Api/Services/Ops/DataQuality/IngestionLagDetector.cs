@@ -142,9 +142,8 @@ internal sealed class IngestionLagDetector(TrueMainDbContext db, IOptions<MainAn
     }
 
     /// <summary>
-    /// The card's sentence, built from the rows that fired: a queue that crossed its line
-    /// is named with its depth and the line, so a verdict tripped by a backlog never reads
-    /// as "0 platform(s) behind" (#2459).
+    /// The card's sentence, built from the rows that fired: a queue that crossed its line is named with
+    /// its depth and the line, so a verdict tripped by a backlog never reads as "0 platform(s) behind".
     /// </summary>
     internal static string Headline(DetectorStatus status, long lagging, IReadOnlyList<QueueDepth> queues)
     {

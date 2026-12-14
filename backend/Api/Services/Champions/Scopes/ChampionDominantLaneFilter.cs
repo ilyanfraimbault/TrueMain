@@ -4,52 +4,34 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.Services.Champions.Scopes;
 
 /// <summary>
-/// Cuts the champion directory down to each champion's dominant lanes (#1082).
-///
-/// <para>
-/// One <c>champion_aggregate_scopes</c> row exists per <c>(champion, lane)</c>
-/// the population actually played, and champions flex: on patch 16.15, 173
-/// champions produced 561 directory lines, up to five for one champion. The
-/// list then answers "which champion-lane pairs exist" when the question asked
-/// is "which champions are strong" — Ahri five times is five rows of the same
-/// answer, and the four extra ones are off-role noise: every line past a
-/// champion's top two carried, together, 5.9% of that champion's games.
-/// </para>
-///
-/// <para>
-/// The rule is therefore: keep a champion's most-played lane always, and its
-/// next lane only if that lane carries <see cref="ChampionsListOptions.MinSecondaryLanePlayRate"/>
-/// of the champion's own games, up to <see cref="ChampionsListOptions.MaxLanesPerChampion"/>
-/// lines. Keeping the top lane unconditionally is what stops a genuine
-/// five-lane flex (five lanes at 20%, none of them "dominant") from
-/// disappearing out of a list of champions entirely.
-/// </para>
-///
-/// <para>
-/// This runs <b>before</b> tiering, not after: the tier is a percentile within
-/// a lane, so leaving the off-role lines in the field would rank each champion
-/// against picks nobody plays there. It runs <b>after</b> the
-/// <see cref="ChampionsListOptions.MinSampleGames"/> floor for the same reason
-/// — a lane that never cleared the sample floor is not evidence of a second
-/// identity, so it must not consume one of the two slots. Note that
-/// <c>LanePlayRate</c> itself is computed over the champion's games in
-/// <em>every</em> lane, dropped ones included: the share stays "of this
-/// champion's games", so a champion whose off-role lines were filtered out does
-/// not see its remaining lanes inflate toward 100%.
-/// </para>
+/// Cuts the champion directory down to each champion's dominant lanes.
 /// </summary>
+/// <remarks>
+/// <para>
+/// A scope row exists per <c>(champion, lane)</c> the population played, and champions flex, so
+/// the raw list answers "which pairs exist" instead of "which champions are strong", the extra
+/// lines being off-role noise.
+/// </para>
+/// <para>
+/// A champion's most-played lane is always kept, and its next lanes only if they carry
+/// <see cref="ChampionsListOptions.MinSecondaryLanePlayRate"/> of its games, up to
+/// <see cref="ChampionsListOptions.MaxLanesPerChampion"/>. Keeping the top lane unconditionally
+/// stops a genuine five-lane flex from disappearing from the list.
+/// </para>
+/// <para>
+/// Runs before tiering, since the tier is a percentile within a lane and off-role lines would rank
+/// champions against picks nobody plays there; and after the
+/// <see cref="ChampionsListOptions.MinSampleGames"/> floor, so a lane under it cannot take a slot.
+/// <c>LanePlayRate</c> stays a share of the champion's games in every lane, dropped ones included,
+/// so the remaining lanes do not inflate toward 100%.
+/// </para>
+/// </remarks>
 public static class ChampionDominantLaneFilter
 {
     /// <summary>
-    /// Returns <paramref name="summaries"/> with each champion reduced to its
-    /// dominant lanes, preserving the input order of the rows it keeps.
-    ///
-    /// <para>
-    /// Ranking is by games desc, then lane name, so two lanes tied on games
-    /// resolve the same way on every request — the payload is cached and
-    /// served to everyone, and a list that reshuffles between two identical
-    /// requests reads as a data change.
-    /// </para>
+    /// <paramref name="summaries"/> with each champion reduced to its dominant lanes, in input order.
+    /// Ranked by games desc then lane name, so ties resolve the same on every request: the cached
+    /// payload must not reshuffle between identical requests.
     /// </summary>
     public static IReadOnlyList<ChampionSummaryReadModel> KeepDominantLanes(
         IReadOnlyList<ChampionSummaryReadModel> summaries, ChampionsListOptions options)
@@ -70,9 +52,7 @@ public static class ChampionDominantLaneFilter
 
             for (var rank = 0; rank < lanes.Count && rank < options.MaxLanesPerChampion; rank++)
             {
-                // Rank 0 is the champion's main lane by definition — it is kept
-                // whatever its share, so no champion is filtered out of the
-                // champion list. Every other lane has to earn its slot.
+                // Rank 0 is kept whatever its share, so no champion leaves the list; other lanes earn their slot.
                 if (rank > 0 && lanes[rank].LanePlayRate < options.MinSecondaryLanePlayRate)
                 {
                     break;

@@ -4,7 +4,7 @@ namespace TrueMain.Services.Champions.Draft;
 public sealed record DraftPoolEntry(int ChampionId, double Weight);
 
 /// <summary>
-/// One champion-select state, as the ban suggestions need it (#1906).
+/// One champion-select state, as the ban suggestions need it.
 /// </summary>
 public sealed record DraftBanCriteria
 {

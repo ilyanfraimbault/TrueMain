@@ -4,8 +4,8 @@ using Data.ItemContext;
 namespace TrueMain.Services.Champions.NextItem;
 
 /// <summary>
-/// The situational needs a completed item answers (#2371): what a player who bought it
-/// instead of the mains' choice has already covered.
+/// The situational needs a completed item answers: what a player who bought it instead of the
+/// mains' choice has already covered.
 /// </summary>
 [Flags]
 public enum ItemNeed
@@ -20,10 +20,10 @@ public enum ItemNeed
 }
 
 /// <summary>
-/// The needs of a patch's completed items (#2371). <see cref="Needs"/> reads any candidate's —
-/// legendaries and completed boots, so Mercury's Treads is dropped once magic resistance is
-/// covered — while only the <see cref="Covering"/> items, the legendaries, cover a need when
-/// bought off advice: a component is a step towards an item, and boots are their own slot.
+/// The needs of a patch's completed items. <see cref="Needs"/> reads any candidate's (legendaries
+/// and completed boots, so Mercury's Treads is dropped once magic resistance is covered), while only
+/// the <see cref="Covering"/> legendaries cover a need when bought off advice: a component is a step
+/// towards an item, and boots are their own slot.
 /// </summary>
 public sealed record ItemNeedCatalog(IReadOnlyDictionary<int, ItemNeed> Needs, IReadOnlySet<int> Covering)
 {

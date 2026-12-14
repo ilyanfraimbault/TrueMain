@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One known player in the edit panel (#2019): rename, accounts, links, what holds
-// it against its sources, its history (#2288), and removal. Every edit is written where the weekly
+// One known player in the edit panel: rename, accounts, links, what holds
+// it against its sources, its history, and removal. Every edit is written where the weekly
 // scrapers cannot undo it, and audited. Emits `changed` after each one so the list
 // behind the panel catches up, and `removed` once the player is gone.
 import type { PersonaAccountEntry, PersonaAdminAccountReadModel, PersonaAdminDetailReadModel, PersonaAdminLinkReadModel, PersonaLinkEntry } from '#site-shared/contract/api'
@@ -9,14 +9,14 @@ import type { PersonaEditAction, PersonaEditorMode } from '~/utils/persona-edito
 const props = defineProps<{ personaId: string }>()
 const emit = defineEmits<{ changed: [], removed: [] }>()
 
-// Keyed by the player (#2471): after a ⌘K jump A→B, A's late answer is dropped, so
+// Keyed by the player: after a ⌘K jump A→B, A's late answer is dropped, so
 // the accounts on screen are always those of the player every edit is sent for.
 const { state, reload } = useKeyedFetch<string, PersonaAdminDetailReadModel>(id => getPersona(id), { id: () => props.personaId })
 // The player on screen and its detail — only ever the one `personaId` names.
 const shownId = computed(() => keyedId(state.value) === props.personaId ? props.personaId : null)
 const detail = computed(() => shownId.value === null ? null : keyedValue(state.value))
 const loadError = computed(() => state.value.s === 'error' ? state.value.error : null)
-// A failed reload after an edit keeps the player drawn with a note (#2471).
+// A failed reload after an edit keeps the player drawn with a note.
 const phase = computed(() => panelPhase({ hasData: detail.value !== null, pending: state.value.s === 'loading', error: loadError.value }))
 
 // Moves after each edit so the History reloads with the action just recorded.

@@ -15,7 +15,7 @@ public readonly record struct ComponentOrderKey(
     int Rank);
 
 /// <summary>
-/// Accumulates one batch of games into the component-order counters (#2183) and writes them
+/// Accumulates one batch of games into the component-order counters and writes them
 /// with the same additive <c>ON CONFLICT ... + EXCLUDED</c> upsert as the item-context counters,
 /// in the batch's transaction, so a match is never flagged with only half of its fold written.
 /// </summary>

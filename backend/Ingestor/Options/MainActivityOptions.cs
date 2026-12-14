@@ -4,11 +4,9 @@ using Data.Configuration;
 namespace Ingestor.Options;
 
 /// <summary>
-/// Options for the champion-mastery activity check (#900), which retires mains that
-/// stopped playing. It is the cheap counterpart of match ingestion: one
-/// champion-mastery-v4 call per account answers "does this player still play their
-/// main?", where the answer used to require pulling a full match-v5 page that came
-/// back empty.
+/// Options for the champion-mastery activity check, which retires mains that stopped playing. It is the
+/// cheap counterpart of match ingestion: one champion-mastery-v4 call per account answers "does this
+/// player still play their main?" without pulling a full match-v5 page.
 /// </summary>
 public class MainActivityOptions : IIngestorOptions
 {
@@ -16,7 +14,7 @@ public class MainActivityOptions : IIngestorOptions
 
     static string IIngestorOptions.Section => SectionName;
 
-    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    /// <summary>Its entry on the admin configuration page.</summary>
     public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
     {
         SectionName = SectionName,
@@ -51,7 +49,7 @@ public class MainActivityOptions : IIngestorOptions
     public int RecheckAfterHours { get; set; } = 24;
 
     /// <summary>
-    /// Minimum interval between two activity passes (#1474), with the same contract as
+    /// Minimum interval between two activity passes, with the same contract as
     /// <see cref="DiscoveryOptions.MinRunInterval"/>: measured from the last run that actually
     /// did its work, and <see cref="TimeSpan.Zero"/> (default) runs it every iteration.
     /// <para>

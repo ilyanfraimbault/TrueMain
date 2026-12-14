@@ -9,7 +9,7 @@ export function queryString(raw: unknown): string | null {
 /**
  * Hands `apply` the value the route carries under `key` — at setup when
  * `immediate`, then each time it changes to a non-empty value. The ⌘K palette
- * (#2290) links into a page that may already be open: the component is reused,
+ * links into a page that may already be open: the component is reused,
  * setup does not re-run, and only the query moves, so reading it once on mount
  * misses the second jump.
  */

@@ -1,6 +1,6 @@
 namespace Data.Statics;
 
-/// <summary>Per-patch item stats (#1750), keyed by item id.</summary>
+/// <summary>Per-patch item stats, keyed by item id.</summary>
 public interface IItemStatsProvider
 {
     /// <summary>

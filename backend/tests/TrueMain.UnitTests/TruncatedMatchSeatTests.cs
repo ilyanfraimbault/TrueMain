@@ -6,7 +6,7 @@ using Ingestor.Processes.Components.Retention;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// What match retention keeps of a deleted match (#2368, #2358): the seat's facts, resolved as
+/// What match retention keeps of a deleted match: the seat's facts, resolved as
 /// the live reads resolve them, and the two-tier window they are kept for.
 /// </summary>
 public sealed class TruncatedMatchSeatTests

@@ -1,4 +1,4 @@
-// The leaderboard's query vocabulary: its regions and its sort columns (#162).
+// The leaderboard's query vocabulary: its regions and its sort columns.
 
 /**
  * Every region slug the leaderboard exposes, as a runtime list.
@@ -22,7 +22,7 @@ export type RegionSlug = typeof REGION_SLUGS[number]
 /**
  * Ranking column of the leaderboard. `rank` is current ranked standing (the
  * default); `dedication` ranks by the truemain dedication score; `games`,
- * `kda` and `winRate` rank by the row's Games / KDA / WR figure (#1737). Every
+ * `kda` and `winRate` rank by the row's Games / KDA / WR figure. Every
  * order is descending. Anything the backend doesn't recognise falls back to
  * `rank`.
  */

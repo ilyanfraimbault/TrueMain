@@ -5,19 +5,10 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// Head-to-head read model returned by
-/// <c>GET /champions/{championId}/mains-comparison</c> (issue #528): one Riot
-/// account's numbers on a champion set against the champion's mains — either
-/// the whole main pool (<see cref="ChampionComparisonSideReadModel.Identity"/>
-/// null) or a single named main.
-///
-/// Both sides are computed from the same population, queue, patch and lane
-/// scope, so the two columns are directly comparable. Build / skill order and
-/// early-game leads are deliberately out of scope here (a separate issue
-/// covers them).
-///
-/// The endpoint never reaches out to Riot: the account must already exist in
-/// our database, and an unknown Riot ID resolves to
+/// One Riot account's numbers on a champion set against the champion's mains: the whole
+/// main pool (<see cref="ChampionComparisonSideReadModel.Identity"/> null) or a single
+/// named main. Both sides share the population, queue, patch and lane scope, so the
+/// columns are directly comparable. Never calls Riot: an unknown Riot ID resolves to
 /// <see cref="ChampionComparisonStatus.UnknownAccount"/> rather than an error.
 /// </summary>
 public sealed record ChampionMainsComparisonResponse
@@ -38,40 +29,24 @@ public sealed record ChampionMainsComparisonResponse
     public string? Position { get; init; }
 
     /// <summary>
-    /// Games each side needs before the comparison is considered meaningful
-    /// (<c>ChampionsList:MinComparisonGames</c>). Exposed so the caller can say
-    /// how far a thin sample is from the bar instead of just hiding the panel.
+    /// Games each side needs before the comparison is meaningful
+    /// (<c>ChampionsList:MinComparisonGames</c>), so the caller can say how far a thin sample is.
     /// </summary>
     public int MinGames { get; init; }
 
-    /// <summary>Outcome of the lookup — see <see cref="ChampionComparisonStatus"/>.</summary>
     public ChampionComparisonStatus Status { get; init; } = ChampionComparisonStatus.Ok;
 
     /// <summary>
-    /// The compared account's side. Null only when the Riot ID is unknown to us
-    /// (<see cref="ChampionComparisonStatus.UnknownAccount"/>) — a known account
-    /// with no games on the champion still yields a side with zero games.
+    /// The compared account's side. Null only on <see cref="ChampionComparisonStatus.UnknownAccount"/>:
+    /// a known account with no games on the champion still yields a side with zero games.
     /// </summary>
     public ChampionComparisonSideReadModel? Player { get; init; }
 
     /// <summary>
-    /// The yardstick column: by default the aggregate of every tracked main of
-    /// this champion, excluding the compared account itself.
-    ///
-    /// A <c>main</c> target narrows it to that one account's games on the
-    /// champion. The target is resolved as <em>any</em> account we hold — it is
-    /// deliberately not required to be flagged a main of this champion, so a
-    /// caller can measure themselves against a specific rival. Only the default
-    /// (pool) column is restricted to actual mains. The UI only ever offers
-    /// real mains as targets.
-    ///
-    /// Targeting the compared account itself is allowed and answered honestly:
-    /// both columns describe the same games, so they are identical and every
-    /// delta is zero. That is the arithmetic being right, not a special case —
-    /// it earns no guard and no status of its own. The picker drops the
-    /// compared account from its options so the UI never leads anyone into it.
-    ///
-    /// Null when the account is unknown, or when a targeted account is.
+    /// The yardstick column: by default every tracked main of this champion, excluding the
+    /// compared account. A <c>main</c> target narrows it to any one account we hold, not
+    /// necessarily a main of this champion; targeting the compared account itself is answered
+    /// with two identical columns. Null when the account or the target is unknown.
     /// </summary>
     public ChampionComparisonSideReadModel? Mains { get; init; }
 }
@@ -86,26 +61,22 @@ public enum ChampionComparisonStatus
     Ok,
 
     /// <summary>
-    /// The Riot ID is not in our database. Deliberately not a 404: this is the
-    /// expected outcome for any account we have never ingested, and the caller
-    /// renders an explanatory empty state rather than an error.
+    /// The Riot ID is not in our database. Not a 404: it is the expected outcome for any
+    /// account never ingested, rendered as an empty state.
     /// </summary>
     [JsonStringEnumMemberName("UNKNOWN_ACCOUNT")]
     UnknownAccount,
 
     /// <summary>
-    /// The targeted <c>main</c>'s Riot ID is not in our database. The compared
-    /// account resolved fine, so
-    /// <see cref="ChampionMainsComparisonResponse.Player"/> is still populated —
-    /// only the yardstick is missing.
+    /// The targeted <c>main</c>'s Riot ID is not in our database;
+    /// <see cref="ChampionMainsComparisonResponse.Player"/> is still populated.
     /// </summary>
     [JsonStringEnumMemberName("UNKNOWN_TARGET")]
     UnknownTarget,
 
     /// <summary>
-    /// At least one side is below <see cref="ChampionMainsComparisonResponse.MinGames"/>.
-    /// Both sides are still returned (with their real game counts) so the caller
-    /// can say which one is thin.
+    /// At least one side is below <see cref="ChampionMainsComparisonResponse.MinGames"/>. Both
+    /// sides are still returned so the caller can say which one is thin.
     /// </summary>
     [JsonStringEnumMemberName("INSUFFICIENT_SAMPLE")]
     InsufficientSample,
@@ -146,15 +117,14 @@ public sealed record ChampionComparisonSideReadModel
     public double Assists { get; init; }
 
     /// <summary>
-    /// <c>(kills + assists) / deaths</c>, falling back to <c>(kills + assists) / games</c>
-    /// on a deathless sample so it stays on the same per-game scale as the metrics beside
-    /// it — the same convention the truemains leaderboard uses.
+    /// <c>(kills + assists) / deaths</c>, falling back to <c>(kills + assists) / games</c> on a
+    /// deathless sample so it stays on a per-game scale.
     /// </summary>
     public double Kda { get; init; }
 
     /// <summary>
-    /// Minions + neutral monsters per minute of game time, computed over the
-    /// summed durations so long games weigh proportionally.
+    /// Minions + neutral monsters per minute, over the summed durations so long games weigh
+    /// proportionally.
     /// </summary>
     public double CsPerMin { get; init; }
 

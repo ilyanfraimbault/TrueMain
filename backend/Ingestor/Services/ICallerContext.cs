@@ -5,7 +5,7 @@ namespace Ingestor.Services;
 /// the calling async flow (e.g. <c>Discovery</c>, <c>MatchIngestion</c>). The
 /// Worker opens a call scope around each process's <c>RunCoreAsync</c>;
 /// <c>RiotApiMetricsHandler</c> reads <see cref="CurrentCaller"/> when it
-/// records a Riot API call, so consumption can be attributed per caller (#1035).
+/// records a Riot API call, so consumption can be attributed per caller.
 /// Backed by an <c>AsyncLocal</c>, so the value flows down the await chain
 /// without being shared across concurrent processes — a call made outside any
 /// tracked process simply reads <see langword="null"/>.

@@ -4,7 +4,7 @@ using Data.Entities;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1360: the games-owed rule is applied in two places — the claim's ordering and the size of
+/// The games-owed rule is applied in two places — the claim's ordering and the size of
 /// the match-ids request — so the cases where it must answer "zero" rather than a number are
 /// pinned here rather than restated at each call site.
 /// </summary>

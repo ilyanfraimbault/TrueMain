@@ -3,7 +3,7 @@ import { matchupQueryWithIds } from '~/utils/matchup-query'
 
 /**
  * `/matchup` reads champion ids from its URL; a shared link may name the
- * champions instead (#2723).
+ * champions instead.
  */
 
 const SLUGS = { 103: 'ahri', 238: 'zed' }

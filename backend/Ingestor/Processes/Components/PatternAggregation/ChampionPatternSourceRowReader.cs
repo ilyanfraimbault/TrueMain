@@ -12,38 +12,29 @@ public sealed class ChampionPatternSourceRowReader(
     IDbContextFactory<TrueMainDbContext> dbContextFactory)
 {
     /// <summary>
-    /// The header aggregate keeps a floor of its own, strictly above
-    /// <see cref="ChampionCohort.MinimumGameDurationSeconds"/>: it reads build and skill
-    /// order out of a correlated timeline, and a game decided at 8 minutes has neither a
-    /// build nor a skill path worth folding. So it is not a second opinion about what a
-    /// remake is — it excludes every remake the shared rule does, plus the early
-    /// surrenders that are games nobody finished building in. A test pins the ordering.
+    /// The header aggregate's own floor, strictly above <see cref="ChampionCohort.MinimumGameDurationSeconds"/>:
+    /// it reads build and skill order out of the timeline, and a game decided at 8 minutes has neither
+    /// worth folding. It excludes every remake the shared rule does, plus early surrenders. A test pins
+    /// the ordering.
     /// </summary>
     internal const int MinimumAggregatedGameDurationSeconds = 15 * 60;
 
     /// <summary>
     /// The (patch, platform) pairs this run may rebuild aggregates for: each platform's
-    /// <c>MatchDataRetention:RetainedPatchCount</c> most recent patches, the same window
+    /// <c>MatchDataRetention:RetainedPatchCount</c> most recent patches, the window
     /// <c>MatchDataRetentionProcess</c> keeps raw matches for.
     ///
     /// <para>
-    /// It used to be "every (patch, platform) that still has one match", which conflated
-    /// two different things and broke both of them. Old games keep arriving long after
-    /// their patch retired — a harvested account's history, a backfill — and retention only
-    /// sweeps them on its next pass, so a retired patch was permanently flickering back
-    /// into the set. Each flicker un-froze that patch and replaced its whole aggregate
-    /// history with a rebuild over the handful of stragglers (#466 regressed in practice),
-    /// and because this set is snapshotted once per run while the per-champion source rows
-    /// are read across the following twenty minutes, a pair that flickered in mid-loop was
-    /// rebuilt <em>without</em> being in the cleanup set — inserting scopes on top of the
-    /// frozen ones and failing the run on a duplicate key (#1549).
+    /// Not "every (patch, platform) that still has a match": old games keep arriving after their patch
+    /// retired (a harvested account's history, a backfill) until retention's next pass, and a retired
+    /// patch flickering back into the set would un-freeze it and replace its history with a rebuild over
+    /// the stragglers, or, entering mid-run, be rebuilt outside the cleanup set and fail on a duplicate key.
     /// </para>
     ///
     /// <para>
-    /// Both defects are one missing invariant: the window is a single snapshot per run, and
-    /// every scope written has to come from inside it. The caller threads this set into the
-    /// source-row load as well as the cleanup, so that holds by construction — a patch that
-    /// enters the window mid-run is simply picked up by the next run.
+    /// The invariant: the window is a single snapshot per run, and every scope written comes from inside
+    /// it. The caller threads this set into the source-row load as well as the cleanup; a patch that
+    /// enters the window mid-run is picked up by the next run.
     /// </para>
     /// </summary>
     internal async Task<IReadOnlySet<(string GameVersion, string PlatformId)>> LoadLivePatchKeysAsync(
@@ -81,10 +72,10 @@ public sealed class ChampionPatternSourceRowReader(
     }
 
     /// <summary>
-    /// The pending matches, oldest id first (#1367). A match is pending until its timeline
-    /// is in: the aggregation reads build and skill order out of it, so flagging a match
-    /// before then would leave its games out for good. Read once per run, before any slice
-    /// is rebuilt — see <c>ChampionPatternAggregationProcess</c> for why that order matters.
+    /// The pending matches, oldest id first. A match is pending until its timeline is in: the
+    /// aggregation reads build and skill order out of it, so flagging a match before then would leave
+    /// its games out for good. Read once per run, before any slice is rebuilt; see
+    /// <c>ChampionPatternAggregationProcess</c> for why that order matters.
     /// </summary>
     internal async Task<List<string>> LoadPendingMatchIdsAsync(int queueId, CancellationToken ct)
     {
@@ -141,13 +132,12 @@ public sealed class ChampionPatternSourceRowReader(
             .ExecuteUpdateAsync(setters => setters.SetProperty(match => match.PatternAggregated, true), ct);
     }
 
-    // `includeNonMains` folds the non-main population too
-    // (`MainAnalysis:AggregateNonMainPopulation`). Off by default: widening it is ~4.3x
-    // the source rows on production, on the process that once OOM-killed the VPS (#601).
+    // `includeNonMains` folds the non-main population too (`MainAnalysis:AggregateNonMainPopulation`).
+    // Off by default: it multiplies the source rows on the process with the highest memory footprint.
     //
-    // Reads every retained game of the slices' accounts on the slices' champions, then
-    // keeps the slices asked for: the two lists are a superset of the slice set only
-    // across accounts of the same batch, which is a few rows, not a patch.
+    // Reads every retained game of the slices' accounts on the slices' champions, then keeps the
+    // slices asked for: the two lists are a superset of the slice set only across accounts of the same
+    // batch, which is a few rows, not a patch.
     internal async Task<List<AggregateSourceRow>> LoadSourceRowsAsync(
         int queueId,
         IReadOnlyCollection<AggregateSliceKey> slices,
@@ -193,9 +183,8 @@ public sealed class ChampionPatternSourceRowReader(
                 MatchId = match.Id,
                 ParticipantId = participant.ParticipantId,
                 ChampionId = participant.ChampionId,
-                // Same normalisation the live keys use, now read from the stored
-                // generated column instead of computed per row on the client; the
-                // raw-version fallback is the COALESCE (#1368).
+                // Same normalisation the live keys use, read from the stored generated column; the raw-version
+                // fallback is the COALESCE.
                 GameVersion = match.Patch ?? match.GameVersion,
                 PlatformId = match.PlatformId,
                 QueueId = match.QueueId,
@@ -279,23 +268,13 @@ public sealed class ChampionPatternSourceRowReader(
                 .Where(perk => string.Equals(perk.StyleDescription, "primaryStyle", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(perk => perk.SelectionIndex)
                 .ToList();
-            // Ordered by perk id, NOT by SelectionIndex like the primary tree above
-            // (#911). In the primary tree the selection index coincides with the tree
-            // row, so it is already canonical. In the secondary tree the player picks
-            // two runes from three free rows in whatever order they like, so the index
-            // is the player's click order — which meant the same rune page was stored
-            // as two rows, (8451, 8444) and (8444, 8451). The 11-column unique index
-            // does not catch a permutation, so the page's games and wins were split
-            // across both rows, roughly halving its displayed pick rate and distorting
-            // the top-N selection. On production that was 20 370 duplicate pairs, 48%
-            // of the dimension table.
+            // Ordered by perk id, not by SelectionIndex like the primary tree. In the primary tree the
+            // selection index coincides with the tree row, so it is canonical; in the secondary tree the player
+            // picks two runes from three free rows in any order, so the index is click order, and one rune page
+            // would be stored as two rows that the unique index cannot tell apart.
             //
-            // Perk id rather than tree row: the row is not stored anywhere backend-side
-            // (it would mean pulling the rune tree from DDragon into the ingestor), and
-            // Riot assigns ids within a tree in row order anyway, so ordering by id
-            // reproduces the tree order in practice. Any total order would fix the
-            // duplication; this one is also the cheapest to reproduce in the SQL
-            // backfill that merges the existing pairs.
+            // Perk id rather than tree row: the row is not stored backend-side, and Riot assigns ids within a
+            // tree in row order, so ordering by id reproduces the tree order in practice.
             var secondary = perks
                 .Where(perk => string.Equals(perk.StyleDescription, "subStyle", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(perk => perk.PerkId)

@@ -5,17 +5,13 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Accounts;
 
 /// <summary>
-/// Reads seed requests for the admin "seed by Riot ID" panel, from the Mongo
-/// admin store. The optional <c>status</c> filter on the list is an exact match
-/// on the <c>SeedRequestStatus</c> name (case-insensitive); an unrecognised value
-/// is ignored (no status filter applied) rather than erroring — unlike the region
-/// filter, which the controller rejects, because that one is an exact match whose
-/// typo would read as an empty region rather than as a bad request.
+/// Reads seed requests for the admin "seed by Riot ID" panel. An unknown <c>status</c> filter is
+/// ignored rather than an error, unlike the region filter, which the controller rejects: a region
+/// typo would read as an empty region rather than a bad request.
 /// </summary>
 public sealed class SeedRequestQueryService(ISeedRequestStore store)
 {
-    // Mirrors CandidateQueryService so the two lists on the Candidates page page
-    // identically.
+    // As CandidateQueryService, so the two lists on the Candidates page page identically.
     private const int DefaultPageSize = 25;
     private const int MaxPageSize = 100;
 
@@ -27,23 +23,18 @@ public sealed class SeedRequestQueryService(ISeedRequestStore store)
     }
 
     /// <summary>
-    /// One page of seed requests, newest-first, with the total matching the same
-    /// filters (#1166). What the admin list reads: the queue is fed in bulk by the
-    /// weekly OTP seeder, so a capped "recent" read shows a rounding error of its
-    /// own contents and cannot say how much is still pending.
+    /// One page of seed requests, newest first, with the total matching the same filters: the queue is
+    /// fed in bulk, so a capped "recent" read cannot say how much is still pending.
     /// </summary>
     /// <param name="status">
-    /// Exact <c>SeedRequestStatus</c> name (case-insensitive); null/blank/unknown
-    /// applies no status filter.
+    /// Exact <c>SeedRequestStatus</c> name, case-insensitive; blank or unknown applies no filter.
     /// </param>
     /// <param name="search">
-    /// Case-insensitive substring match on gameName or tagLine; null/blank applies
-    /// no search filter.
+    /// Case-insensitive substring match on gameName or tagLine; blank applies no filter.
     /// </param>
     /// <param name="region">
-    /// PlatformId (e.g. "EUW1"); null/blank applies no region filter. Unlike
-    /// <paramref name="status"/> an unparseable value is <em>rejected</em> upstream
-    /// rather than ignored, so a typo cannot silently widen the result set.
+    /// PlatformId; blank applies no filter. An unparseable value is rejected upstream rather than
+    /// ignored, so a typo cannot silently widen the result.
     /// </param>
     /// <param name="paging">The page asked for; normalised against this listing's default and cap.</param>
     /// <param name="ct">Request cancellation token.</param>
@@ -85,8 +76,7 @@ public sealed class SeedRequestQueryService(ISeedRequestStore store)
             && Enum.IsDefined(parsed);
     }
 
-    // Both the single-by-id and list reads use this so they return an identical
-    // shape; the candidate detail read maps through it too.
+    // Every read of a seed request maps through this, so they return an identical shape.
     internal static SeedRequestReadModel ToReadModel(SeedRequestDocument request)
         => new()
         {

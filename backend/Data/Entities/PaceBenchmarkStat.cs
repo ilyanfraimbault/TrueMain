@@ -4,7 +4,7 @@ using Core.Lol.Ranking;
 namespace Data.Entities;
 
 /// <summary>
-/// One bin of the pace benchmark (#1912): how many participants of games played at a tier
+/// One bin of the pace benchmark: how many participants of games played at a tier
 /// sat in <see cref="Bucket"/> of <see cref="Metric"/> at <see cref="Minute"/>, per patch and
 /// position. The desktop overlay reads its percentiles to set the player's CS and gold per
 /// minute against the players of their tier.
@@ -13,7 +13,7 @@ namespace Data.Entities;
 /// <para>
 /// <b>An aggregate, never a grid.</b> The per-minute values come from the match-v5
 /// timeline in memory, at ingestion, and only these additive counters are written — the
-/// per-minute participant grid was removed on purpose (#772, #1599) and does not come back
+/// per-minute participant grid was removed on purpose and does not come back
 /// through here. A match is folded once, gated by <see cref="Match.PaceBenchmarkAggregated"/>.
 /// </para>
 /// <para>

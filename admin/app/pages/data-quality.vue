@@ -1,19 +1,19 @@
 <script setup lang="ts">
-// Data Quality panel. Two halves, in the order an operator needs them (#992):
+// Data Quality panel, in the order an operator needs it:
 //
 //  1. A verdict — one line answering "is the database healthy right now?"
 //     (`DataQualityVerdict`).
-//  2. The automated detectors (#924), severity-ordered, one line each: what the
+//  2. The automated detectors, severity-ordered, one line each: what the
 //     check is and what it found (`DataQualityDetectorList`). Thresholds, source
 //     notes and healthy rows sit behind a per-detector expand, because they are
-//     reference material, not status, and printing them on every card made five
-//     passing checks as loud as five failing ones.
+//     reference material, not status, and printing them on every card would make
+//     passing checks as loud as failing ones.
 //  3. The flagged matches from `GET /api/ops/data-quality/incomplete-matches`,
 //     grouped by issue type in an accordion so one table shows at a time
 //     (`DataQualityFlaggedMatches`). The queue/age filters and the match-ID search
-//     live *in* that section: they have never applied to the detectors, which
-//     audit the whole corpus rather than a queue-and-age slice, and sitting in the
-//     page header they read as if they did.
+//     live *in* that section: they do not apply to the detectors, which audit the
+//     whole corpus rather than a queue-and-age slice, and in the page header they
+//     would read as if they did.
 //
 // Each check is queue-scoped on the backend (lane checks never fire on ARAM), so
 // the list only carries genuine problems. Row click (or a match-ID search /
@@ -54,7 +54,7 @@ const groups = computed(() => data.value?.counts ?? [])
 const total = computed(() => data.value?.total ?? 0)
 const staleHours = computed(() => data.value?.staleTimelineThresholdHours ?? 6)
 
-// --- Automated detectors (#924) ---------------------------------------------
+// --- Automated detectors ----------------------------------------------------
 // Independent of the filters above: the detectors audit the whole corpus, not a
 // queue-and-age slice of flagged matches.
 const {
@@ -67,7 +67,7 @@ const {
 const detectors = computed(() => detectorsData.value?.detectors ?? [])
 
 // The per-champion freshness breakdown is the one heavy query, so it loads on an
-// explicit click rather than with the panel. Keyed by a measurement number (#2471):
+// explicit click rather than with the panel. Keyed by a measurement number:
 // a refresh starts a new measurement, and the answer of the one it replaced —
 // still in flight — is dropped instead of landing over it.
 const freshnessOpen = ref(false)

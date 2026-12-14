@@ -62,7 +62,7 @@ const rows = computed(() => [1, 2, 3, 4].map((slot) => {
           <span
             v-for="(filled, lvl) in row.levels"
             :key="`lvl-${lvl}`"
-            class="flex size-6 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold tabular-nums"
+            class="flex size-6 shrink-0 items-center justify-center rounded-md text-2xs font-extrabold tabular-nums"
             :class="filled ? row.fill : 'bg-accented text-transparent'"
           >
             {{ filled ? lvl + 1 : '' }}
@@ -70,6 +70,6 @@ const rows = computed(() => [1, 2, 3, 4].map((slot) => {
         </div>
       </div>
     </div>
-    <p v-else class="text-[11px] text-muted">No skill data for this game.</p>
+    <p v-else class="text-2xs text-muted">No skill data for this game.</p>
   </MatchDetailCard>
 </template>

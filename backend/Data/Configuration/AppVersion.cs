@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 namespace Data.Configuration;
 
 /// <summary>
-/// The release a backend process runs (#2297). The deploy passes it as <c>AppVersion</c> — the
+/// The release a backend process runs. The deploy passes it as <c>AppVersion</c> — the
 /// same deploy-time <c>APP_VERSION</c> that labels the site's footer, not a build arg, so one
 /// image stays promotable from preprod to prod.
 /// </summary>

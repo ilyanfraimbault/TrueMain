@@ -1,15 +1,14 @@
 /**
- * The champion page's build, resolved to **names** server-side (#1123).
+ * The champion page's build, resolved to **names** server-side.
  *
  * Why a dedicated read model rather than reusing `ChampionResponse`: everything
  * the champion page shows is ids (item 3157, perk 8112), and turning those into
- * words needs `/api/static/items`, whose payload is ~373 KiB — deliberately
- * client-only (see `useStaticItems`). Server-rendering the page's build content
- * therefore cannot mean "SSR the existing fetches"; it means resolving the ids
- * away on the server and sending down only the handful of strings a crawler and
- * a first paint actually need. This model is that handful — ~3 KB (844 B
- * gzipped): names, one icon URL each, no descriptions, no ids the client would
- * have to look up again.
+ * words needs `/api/static/items`, a large payload kept client-only (see
+ * `useStaticItems`). Server-rendering the page's build content therefore cannot
+ * mean "SSR the existing fetches"; it means resolving the ids away on the
+ * server and sending down only the handful of strings a crawler and a first
+ * paint actually need: names, one icon URL each, no descriptions, no ids the
+ * client would have to look up again.
  *
  * Every field is nullable or empty-able on purpose. An id the static maps don't
  * know is **dropped**, never rendered as `Item 3157`: the whole point of the
@@ -20,11 +19,10 @@
 /**
  * A game entity the summary prints by name. `id` is kept for `:key` only.
  *
- * `iconUrl` is the one thing this model carries beyond words (#1143): the block
- * renders each named entity with its own icon inline, so an item, a rune and a
- * summoner spell are told apart before the sentence is read. It is a URL per
- * named entity — twenty of them, ~2 KB raw and under 300 B of it after gzip,
- * since they share their CDN prefixes — not the static maps the ids came from, which is what keeps the payload the size the block was built for.
+ * `iconUrl` is the one thing this model carries beyond words: the block renders
+ * each named entity with its own icon inline, so an item, a rune and a summoner
+ * spell are told apart before the sentence is read. A URL per named entity, not
+ * the static maps the ids came from, is what keeps the payload small.
  * Null when the static payload had none: the name then stands alone rather than
  * reserving a gap for an icon that will never load.
  */
@@ -44,7 +42,7 @@ export interface ChampionBuildSummary {
   /** `ALL`, a bare tier, or a `<TIER>_PLUS` form — echoed from the aggregate. */
   eloBracket: string
   /**
-   * Lane opponent the slice is scoped to (#923's `?vs=`), resolved to a name.
+   * Lane opponent the slice is scoped to (`?vs=`), resolved to a name.
    * Null on the unfiltered page. Load-bearing: with an opponent pinned, the
    * panels above this block describe the *matchup's* build, so a paragraph that
    * didn't carry the opponent would confidently describe a different build than
@@ -77,7 +75,7 @@ export interface ChampionBuildSummary {
    */
   buildCount: number
   /**
-   * The lane's best and worst measured matchups (#1954), for the sentences that
+   * The lane's best and worst measured matchups, for the sentences that
    * name them. Absent when there is nothing to name: no measured matchup on the
    * slice, an unresolved lane, or a pinned opponent — the prose then describes
    * one matchup's build, and listing the others under it would answer a
@@ -133,12 +131,12 @@ export interface ChampionBuildSummaryBuild {
 }
 
 /**
- * How a named entity is coloured in the paragraph (#1143).
+ * How a named entity is coloured in the paragraph.
  *
  * Not decoration: the five rune tones are the trees' own in-client colours, and
  * a League player reads "Domination" off the red before the word — the same
  * argument that keeps Riot's rank colours in `utils/tiers.ts`. Everything else
- * stays on the app's own vocabulary (see `main.css`), because an item and a
+ * stays on the app's own vocabulary (see `theme.css`), because an item and a
  * summoner spell are already told apart by the icon next to them.
  *
  * Carried as a semantic key rather than a class name so this stays a pure data
@@ -171,7 +169,7 @@ export interface BuildSummaryValueToken {
 }
 
 /**
- * Which static lookup a mark's full record lives in (#1147).
+ * Which static lookup a mark's full record lives in.
  *
  * The tone can't answer this: a Domination *rune* and the Domination *tree*
  * share a tone and would resolve against the wrong map. The paragraph carries

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace Data.Logging.Mongo;
 
 /// <summary>
-/// A log record another process reported to the API for persistence (#1556) — today
+/// A log record another process reported to the API for persistence — today
 /// the public site's and the admin portal's servers, which have no Mongo connection
 /// of their own.
 /// </summary>

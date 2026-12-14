@@ -1,5 +1,5 @@
 //! Where the app's window opens: where the player left it, as long as that
-//! place still exists (#1914).
+//! place still exists.
 //!
 //! The window is resizable, and its size, position and maximised state are
 //! kept across launches in a small file next to the overlay's settings. The

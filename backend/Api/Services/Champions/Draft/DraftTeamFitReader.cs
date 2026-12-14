@@ -10,8 +10,8 @@ namespace TrueMain.Services.Champions.Draft;
 public sealed record DraftBoardAlly(int ChampionId, string Position, bool Hovered);
 
 /// <summary>
-/// One axis of our team's composition, the band the board puts it in, and the
-/// candidate's win rate there against its win rate overall (#1906).
+/// One axis of our team's composition, the band the board puts it in, and the candidate's win rate
+/// there against its win rate overall.
 /// </summary>
 public sealed record DraftTeamFitAxis(ItemContextAxis Axis, ItemContextBucket Bucket, DraftComponent Fit);
 
@@ -38,31 +38,24 @@ public interface IDraftTeamFitReader
 }
 
 /// <summary>
-/// The team-composition term of the draft (#1906): does the candidate win more, or
-/// less, when its allies' damage is as magic-heavy — and its frontline as thick — as
-/// the board shows?
+/// The draft's team-composition term: does the candidate win more or less when its allies' damage
+/// is as magic-heavy, and its frontline as thick, as the board shows?
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Measured on the item-context fold's own counters, no aggregate of its own.</b>
-/// <c>champion_item_context_totals</c> already counts, per champion and lane, the games
-/// and wins in each band of <see cref="ItemContextAxis.AllyMagicDamage"/> and
-/// <see cref="ItemContextAxis.AllyFrontline"/>, beside the same games unconditioned
-/// (<see cref="ItemContextAxis.Overall"/>). The root branch of the build slot is read:
-/// every game that completed a first item, the widest denominator the fold keeps. Both
-/// rates come from that one cohort, so what it leaves out (games over before a first
-/// item) cancels in the difference.
+/// No aggregate of its own: <c>champion_item_context_totals</c> already counts, per champion and
+/// lane, the games and wins in each band of <see cref="ItemContextAxis.AllyMagicDamage"/> and
+/// <see cref="ItemContextAxis.AllyFrontline"/> beside <see cref="ItemContextAxis.Overall"/>. The
+/// root branch is read, the widest denominator; both rates come from that one cohort, so what it
+/// leaves out cancels in the difference.
 /// </para>
 /// <para>
-/// <b>The board is placed exactly as the fold placed its games</b>: the same
-/// <see cref="DraftAxisEvaluator"/>, the same profile snapshot rules and thresholds, the
-/// same snapshot the next-item read caches. An ally slot nobody has picked yet counts as
-/// an unprofiled member, so the axes appear once three of the four allies are on the
-/// board — a team of one is not a composition.
+/// The board is placed exactly as the fold placed its games: the same
+/// <see cref="DraftAxisEvaluator"/>, snapshot rules and thresholds. An empty ally slot counts as
+/// an unprofiled member, so the axes appear once three of four allies are on the board.
 /// </para>
 /// <para>
-/// <b>Every rank together</b>: the fold has no elo dimension (a band is far rarer than a
-/// champion). The patch falls back like the lane records, per champion.
+/// Every rank together: the fold has no elo dimension. The patch falls back like the lane records.
 /// </para>
 /// </remarks>
 public sealed class DraftTeamFitReader(TrueMainDbContext db, IChampionReadCache cache) : IDraftTeamFitReader
@@ -161,9 +154,8 @@ public sealed class DraftTeamFitReader(TrueMainDbContext db, IChampionReadCache 
     }
 
     /// <summary>
-    /// One champion's readings, on the current patch alone or on the window when the
-    /// current patch holds fewer than <see cref="DraftLaneReader.MinCurrentPatchGames"/>
-    /// of its games — the lane records' rule.
+    /// One champion's readings, on the current patch alone or on the window when it holds fewer than
+    /// <see cref="DraftLaneReader.MinCurrentPatchGames"/> games: the lane records' rule.
     /// </summary>
     internal static DraftTeamFit Build(
         IReadOnlyList<TotalRow> rows,

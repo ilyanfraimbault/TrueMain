@@ -10,14 +10,14 @@ const props = defineProps<{
   description?: string
   /** Re-runs the failed request: adds the alert's Retry button. Left out, the alert has none. */
   onRetry?: () => unknown
-  /** Further ways out, after Retry — undoing what most likely caused the failure (#2723). */
+  /** Further ways out, after Retry — undoing what most likely caused the failure. */
   actions?: AlertProps['actions']
   class?: string
 }>()
 
 const description = computed(() => props.description ?? describeFetchError(props.error))
 
-// The way out sits on the alert itself, never on a second surface (#2723): a
+// The way out sits on the alert itself, never on a second surface: a
 // failed region that only says "failed" leaves the reader editing the URL.
 const actions = computed<ButtonProps[]>(() => {
   const retry = props.onRetry

@@ -6,7 +6,7 @@ import { winRateTone } from '#common/utils/rate-tone'
 // Games / KDA / WR at the far end of a `LeaderboardRow`. The fixed widths are
 // load-bearing for the row's @container tiers. All three cells are always
 // rendered, an em dash standing in for a figure the aggregate can't supply:
-// dropping a cell handed its width back to the row's flex spacers, nudging
+// dropping a cell would hand its width back to the row's flex spacers, nudging
 // every column between them off the grid the rest of the list sits on.
 // Only the win rate takes a colour: games is a count and KDA has no agreed
 // neutral point, so neither has a better/worse reading to encode. The host

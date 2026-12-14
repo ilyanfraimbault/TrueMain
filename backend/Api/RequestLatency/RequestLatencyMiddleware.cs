@@ -3,14 +3,14 @@ using System.Diagnostics;
 namespace TrueMain.RequestLatency;
 
 /// <summary>
-/// Times every request that routes to an ops endpoint and hands it to the
-/// <see cref="RequestLatencyAccumulator"/> (#2307), keyed by the route template so
+/// Times every request routed to an ops endpoint and hands it to the
+/// <see cref="RequestLatencyAccumulator"/>, keyed by route template so
 /// <c>/ops/accounts/{puuid}</c> is one row, not one per account.
 /// </summary>
 /// <remarks>
-/// Registered ahead of the exception handler, like the request-outcome logging, so the 500
-/// that handler writes is the status it sees. The endpoint is read before the rest of the
-/// pipeline runs: the exception handler clears it when it re-executes.
+/// Registered ahead of the exception handler, so the 500 that handler writes is the status it
+/// sees. The endpoint is read before the rest of the pipeline runs: the exception handler clears
+/// it when it re-executes.
 /// </remarks>
 public sealed class RequestLatencyMiddleware(
     RequestDelegate next,

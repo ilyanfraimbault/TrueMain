@@ -4,13 +4,13 @@ using Ingestor.Riot.Dto;
 namespace Ingestor.Processes.Components.MatchIngestion;
 
 /// <summary>
-/// Builds per-interval timeline snapshots (issue #525) from a match timeline:
+/// Builds per-interval timeline snapshots from a match timeline:
 /// one row per participant at each canonical minute mark, with raw values only.
 /// The "lead vs lane opponent" is intentionally not computed here — it is a
 /// read-time delta against the opposing teamPosition.
 /// </summary>
 /// <remarks>
-/// The per-minute grid (#567) only ever fed the power spikes, which are gone; every
+/// The per-minute grid only ever fed the power spikes, which are gone; every
 /// remaining reader uses these marks. Matches ingested while that grid was written are
 /// pruned back to them by <c>MatchDataRetention</c>.
 /// </remarks>

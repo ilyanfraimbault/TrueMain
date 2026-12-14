@@ -4,7 +4,7 @@ import { SCOREBOARD_NUDGE } from '~/types/overlay'
 import { OVERLAY_GEOMETRY } from '~/generated/shell'
 
 /**
- * Where the game draws its TAB scoreboard's rows (#2186), for the Overlay
+ * Where the game draws its TAB scoreboard's rows, for the Overlay
  * page's copy of the screen and the dev pages: the shell's rule
  * (`crates/shell-state/src/scoreboard.rs`) with the shell's measures, checked
  * against what the shell computes by `tests/overlay-geometry.test.ts`.

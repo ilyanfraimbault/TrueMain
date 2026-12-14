@@ -1,5 +1,5 @@
 /**
- * Whole-row clicks for the list tables (#1734, #2729). A row is a mouse
+ * Whole-row clicks for the list tables. A row is a mouse
  * convenience, not a control: the keyboard and the screen reader reach the
  * row's destination through the real link inside it (the champion's or the
  * player's name, marked `data-row-link`), so the row itself must not be a Tab

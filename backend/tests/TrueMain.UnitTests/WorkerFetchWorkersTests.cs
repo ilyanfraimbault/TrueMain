@@ -17,7 +17,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// <see cref="JobMode.FetchWorkers"/> through the real <see cref="Worker"/> (#1457): match
+/// <see cref="JobMode.FetchWorkers"/> through the real <see cref="Worker"/>: match
 /// fetching runs as permanent workers beside a maintenance pass of the lane's other steps,
 /// the boot still frees what a crash left claimed, and <c>Job:RunOnce</c> keeps meaning one
 /// pass of everything the lane owns.
@@ -45,7 +45,7 @@ public sealed class WorkerFetchWorkersTests
     {
         // Crash/restart: a single instance per lane cannot hold a live claim at boot, so the
         // claims an OOM kill left behind are freed before the first worker batch, as they
-        // are for the sequential fetch lane (#1513).
+        // are for the sequential fetch lane.
         var harness = new Harness(["EUW1"]);
         var releasedFirst = false;
         harness.Claims.ReleaseOrphanedClaimsAsync(Arg.Any<CancellationToken>())

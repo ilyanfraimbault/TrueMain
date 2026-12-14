@@ -1,4 +1,4 @@
-//! The plays the game announces itself on its live feed (#1766): an epic
+//! The plays the game announces itself on its live feed: an epic
 //! monster stolen, an ace, first blood. The match history's timeline marks
 //! none of them, so they are read from the feed noted during the game, with
 //! the game's player list to tell the sides apart, and kept beside the video

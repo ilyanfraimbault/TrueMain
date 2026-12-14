@@ -14,29 +14,18 @@ public sealed class SearchQueryService(
     private const int DefaultLimit = 10;
     private const int MaxLimit = 25;
 
-    // Same top-champions slice the leaderboard row shows, so a player's
-    // search entry and their leaderboard row surface the same mains.
+    // Same slice the leaderboard row shows, so search and leaderboard surface the same mains.
     private const int TopChampionsPerResult = 3;
 
-    // Minimum searchable length. pg_trgm only extracts usable trigrams from 3+
-    // literal characters, so at 2 the GIN index isn't selective on its own —
-    // but the Score / platform / IsMain filters narrow the candidate set before
-    // the ILIKE is evaluated, so 2 is a fine floor in practice. A single
-    // character would match a huge slice and isn't worth serving — below this we
-    // return nothing and the frontend keeps showing its "keep typing" hint.
-    // Keep in sync with SEARCH_MIN_LENGTH in
-    // web/app/composables/useTruemainSearch.ts (no shared contract enforces it).
+    // pg_trgm needs 3+ characters for a selective trigram, but the Score / platform / IsMain filters
+    // narrow the set first, so 2 is fine; a single character is not worth serving. Keep in sync with
+    // SEARCH_MIN_LENGTH in web/app/composables/useTruemainSearch.ts (no contract enforces it).
     private const int MinQueryLength = 2;
 
-    // Upper bound on the query length: the same cap NameTagParser applies to a
-    // typed Riot ID, because the longest meaningful query here IS a full
-    // "Name#TAG" — the DB caps GameName at 32 and TagLine at 8 — so anything
-    // longer is junk or abuse; reject it before it reaches LikeEscaping / ILIKE.
-    // Referenced rather than re-declared so the two can never drift apart.
+    // The longest meaningful query is a full "Name#TAG"; anything longer is junk, rejected before it
+    // reaches the ILIKE. Referenced so the two caps cannot drift.
     private const int MaxQueryLength = NameTagParser.MaxRiotIdLength;
 
-    // The exposed-region platform list is static, so materialise it once rather
-    // than rebuilding the array on every search.
     private static readonly string[] ExposedPlatforms = RegionFilterParser.AllExposedPlatforms().ToArray();
 
     /// <summary>
@@ -52,11 +41,8 @@ public sealed class SearchQueryService(
         var parsed = ParseQuery(query);
         if (parsed is null)
         {
-            // Symmetric with the result-count logs below: a query rejected as
-            // unsearchable (too short, too long, or empty) still leaves a trace,
-            // so a "search not responding" report can tell a server-side
-            // rejection from a request that never left the client. Length only —
-            // not the raw term — to keep the line cheap and noise-free.
+            // A rejected query still leaves a trace, so a "search not responding" report can tell a
+            // server-side rejection from a request that never left the client. Length only, not the term.
             logger.LogDebug("[truemain-search] query rejected as unsearchable (length={Length})", query?.Length ?? 0);
             return Empty;
         }
@@ -64,18 +50,13 @@ public sealed class SearchQueryService(
         var (name, tag) = parsed.Value;
         var clampedLimit = limit is > 0 ? Math.Min(limit.Value, MaxLimit) : DefaultLimit;
 
-        // Mirror the leaderboard population: only ranked main accounts on the
-        // exposed regions are "truemains", so search is a faster path into the
-        // same list rather than a window onto every discovered account.
+        // The leaderboard population: search is a faster path into the same list, not a window onto
+        // every discovered account.
         var platforms = ExposedPlatforms;
 
-        // Case-insensitive substring match on GameName, served by the
-        // gin_trgm_ops index on riot_accounts."GameName" (see the
-        // AddRiotAccountGameNameTrgmIndex migration). The wildcards in the
-        // user's input are escaped so a literal '%' or '_' can't widen the
-        // match. The escape character is passed explicitly to ILike below:
-        // EF's 2-arg form emits ESCAPE '' (escaping disabled), which would make
-        // our '\' a literal and break the match, so we use the 3-arg overload.
+        // Served by the gin_trgm_ops index on riot_accounts."GameName". User wildcards are escaped, and
+        // the escape character is passed explicitly: EF's 2-arg ILike emits ESCAPE '', which would make
+        // our '\' a literal.
         var pattern = $"%{LikeEscaping.Escape(name)}%";
         var nameLower = name.ToLowerInvariant();
 
@@ -89,23 +70,15 @@ public sealed class SearchQueryService(
 
         if (tag is not null)
         {
-            // Exact, case-insensitive tag match via lower() equality —
-            // deliberately NOT ILike. The tag is raw user input (everything
-            // after '#'), and EF's 2-arg ILike emits ESCAPE '' (escaping off),
-            // so a `Name#%` query would turn the tag into a bare wildcard and
-            // match every tag line. A lower() equality sidesteps LIKE
-            // metacharacters entirely. Riot tag lines are short fixed strings
-            // (e.g. "EUW", "NA1"), so exact match is the right contract anyway;
-            // the name half stays a substring search.
+            // lower() equality, not ILike: EF's 2-arg ILike disables escaping, so a `Name#%` query would
+            // match every tag line. Tags are short fixed strings, so exact match is the right contract.
             var tagLower = tag.ToLowerInvariant();
             accounts = accounts.Where(a => a.TagLine != null && a.TagLine.ToLower() == tagLower);
         }
 
         var rows = await accounts
-            // Exact (case-insensitive) name first, then ranked accounts by
-            // descending sort key, then alphabetically as a stable tiebreak.
-            // The name tiebreak is lower()'d so it's case-insensitive (the
-            // column's default collation would otherwise sort 'A' before 'a').
+            // Exact name first, then rank, then name lower()'d as a case-insensitive stable tiebreak (the
+            // default collation sorts 'A' before 'a').
             .OrderByDescending(a => a.GameName.ToLower() == nameLower)
             .ThenByDescending(a => a.Score)
             .ThenBy(a => a.GameName.ToLower())
@@ -133,11 +106,8 @@ public sealed class SearchQueryService(
             return new SearchResponse { Players = players };
         }
 
-        // Hydrate the handful of result rows sequentially on the single scoped
-        // context — at most MaxLimit rows, three cheap keyed lookups. The
-        // leaderboard parallelises the same shape across factory contexts
-        // because it does it per page under sustained traffic; search doesn't
-        // need that machinery.
+        // At most MaxLimit rows, hydrated sequentially on the scoped context; the leaderboard's parallel
+        // factory contexts are not worth it here.
         var puuids = rows.Select(r => r.Puuid).ToArray();
         var ranksByAccount = await LatestRankSnapshots.FetchAsync(db, rows.Select(r => r.Id).ToArray(), ct);
         var topChampionsByPuuid = await FetchTopChampionIdsAsync(puuids, ct);
@@ -180,21 +150,14 @@ public sealed class SearchQueryService(
     }
 
     /// <summary>
-    /// Splits the raw query into a name prefix and an optional tag. A '#'
-    /// separates the Riot id (the way users type it: <c>Name#TAG</c>); '-' is
-    /// deliberately not a separator here because game names contain hyphens, so
-    /// splitting on it would mangle the search term. Returns null when there's
-    /// nothing searchable (empty, or a name below the minimum length).
-    /// <para>
-    /// Deliberately not <see cref="NameTagParser.TryParseRiotId"/>: that one
-    /// parses a *complete* Riot ID, so it requires both halves and falls back to
-    /// splitting on the last '-' when there is no '#'. Here the input is a
-    /// prefix an operator is still typing — a bare name is the common case, and
-    /// the '-' fallback would turn "Sneaky-Bo" into the name "Sneaky" with the
-    /// tag "Bo". Only the length bound is shared (<see cref="MaxQueryLength"/>);
-    /// the grammar is different because the question is.
-    /// </para>
+    /// Splits the raw query into a name and an optional tag on '#'. Not on '-': game names contain
+    /// hyphens. Null when nothing is searchable.
     /// </summary>
+    /// <remarks>
+    /// Not <see cref="NameTagParser.TryParseRiotId"/>: that parses a complete Riot ID and falls back
+    /// to the last '-', which would turn a typed prefix "Sneaky-Bo" into name "Sneaky", tag "Bo". Only
+    /// the length bound (<see cref="MaxQueryLength"/>) is shared.
+    /// </remarks>
     private static (string Name, string? Tag)? ParseQuery(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
@@ -236,10 +199,7 @@ public sealed class SearchQueryService(
         }
 
         var take = TopChampionsPerResult;
-        // Same ROW_NUMBER shape as the leaderboard's FetchTopChampionsAsync
-        // (PlayRate desc, ChampionMatches desc) so a player's search entry and
-        // their leaderboard row agree on which mains are shown — only the ids
-        // here, the dropdown doesn't render games/build.
+        // Same ROW_NUMBER shape as the leaderboard's top champions, so both show the same mains.
         FormattableString sql = $"""
             WITH ranked AS (
                 SELECT

@@ -4,7 +4,7 @@ using MongoDB.Driver;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Mongo adapter for the hourly candidate-stock snapshots (#1403), the same
+/// Mongo adapter for the hourly candidate-stock snapshots, the same
 /// direct-call shape as <see cref="DbStorageSnapshotStore"/>: one write per pipeline
 /// run, driven by an ingestor step rather than by a channel.
 /// </summary>
@@ -90,7 +90,7 @@ internal sealed class CandidateStockSnapshotStore(MongoLogContext context) : ICa
 
     /// <summary>
     /// Creates the supporting indexes for the <c>candidate_stock_snapshots</c>
-    /// collection idempotently (#1403): a unique
+    /// collection idempotently: a unique
     /// <c>(snapshotHourUtc, platformId, status)</c> compound so the hour-keyed upsert
     /// targets exactly one document per series per hour, a descending
     /// <c>snapshotHourUtc</c> index for the window scan every read performs, and the
@@ -104,7 +104,7 @@ internal sealed class CandidateStockSnapshotStore(MongoLogContext context) : ICa
         {
             // The upsert key: one document per (platform, status) per hour. Unique, so
             // two ingestor containers running concurrently — which is exactly what the
-            // two-lane split (#1362) produces — cannot split an hour into duplicate
+            // two-lane split produces — cannot split an hour into duplicate
             // documents and double the level the panel draws.
             new(Builders<CandidateStockSnapshotDocument>.IndexKeys
                     .Ascending(doc => doc.SnapshotHourUtc)

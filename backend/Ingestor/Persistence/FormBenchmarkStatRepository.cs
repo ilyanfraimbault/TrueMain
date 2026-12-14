@@ -6,7 +6,7 @@ namespace Ingestor.Persistence;
 
 public sealed class FormBenchmarkStatRepository(TrueMainDbContext db) : IFormBenchmarkStatRepository
 {
-    // Taken in conflict-key order, like the pace benchmark it is folded beside (#2448).
+    // Taken in conflict-key order, like the pace benchmark it is folded beside.
     private static readonly AdditiveUpsert<FormBenchmarkCount> Upsert =
         new AdditiveUpsert<FormBenchmarkCount>("form_benchmark_stats")
             .Key("Position", "text", count => count.Key.Position)

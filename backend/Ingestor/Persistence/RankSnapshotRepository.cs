@@ -20,7 +20,7 @@ public sealed class RankSnapshotRepository(TrueMainDbContext db) : IRankSnapshot
     /// </summary>
     /// <remarks>
     /// Discovery, LadderSync and AccountRefresh each decide insert-or-update against a latest
-    /// snapshot they preloaded earlier, so another writer can fill the day in between (#2587).
+    /// snapshot they preloaded earlier, so another writer can fill the day in between.
     /// A plain insert then broke <c>IX_rank_snapshots_account_day</c> and failed the whole save
     /// slice; here the newest reading of the day wins, whichever writer holds it.
     /// </remarks>

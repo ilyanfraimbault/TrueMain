@@ -28,9 +28,9 @@ public sealed class IterationContext
 
     /// <summary>
     /// The <see cref="JobMode"/> the current pass is running, or null outside a pass.
-    /// Recorded on every run so a reader can tell which half of the pipeline a pass
-    /// covered: since #1362 the sequence is split into a fetch lane and an aggregate
-    /// lane, and an iteration that ran one of them is complete, not half-finished.
+    /// Recorded on every run so a reader can tell which half of the pipeline a pass covered: the sequence is
+    /// split into a fetch lane and an aggregate lane, and an iteration that ran one of them is complete, not
+    /// half-finished.
     /// </summary>
     public JobMode? CurrentJobMode => _currentMode.Value;
 

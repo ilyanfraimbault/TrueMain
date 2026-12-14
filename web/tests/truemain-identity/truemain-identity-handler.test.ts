@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 /**
- * `/api/truemain-identity/{nameTag}` (#2335, #2336): the status a profile page
+ * `/api/truemain-identity/{nameTag}`: the status a profile page
  * forwards to crawlers and the slug its canonical is built from. An unknown
  * account must be a 404, an API outage must never be one, and only the account's
  * own state may be cached.

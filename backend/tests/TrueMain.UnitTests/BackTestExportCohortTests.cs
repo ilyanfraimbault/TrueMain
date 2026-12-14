@@ -5,7 +5,7 @@ using Data.Aggregation;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The back-test tools read their test games with hand-written SQL (#1749, #1906). A game for
+/// The back-test tools read their test games with hand-written SQL. A game for
 /// them must be a game for the product too: <see cref="ChampionCohort"/>'s duration floor and
 /// Riot's early-surrender flag, or the tools score remakes the site never counts.
 /// </summary>

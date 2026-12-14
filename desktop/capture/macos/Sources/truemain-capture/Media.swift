@@ -1,5 +1,5 @@
 // What the app does with a recording once it is written, and the Screen
-// Recording permission it needs before writing one (#1744, #1777).
+// Recording permission it needs before writing one.
 //
 // Cutting a clip and taking a thumbnail go through AVFoundation, the same
 // media stack that wrote the file: a clip is a passthrough export — no

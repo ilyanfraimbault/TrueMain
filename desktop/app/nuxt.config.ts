@@ -11,7 +11,7 @@ const siteUrl = (process.env.TRUEMAIN_SITE_URL?.trim() || 'https://truemain.lol'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-  // The pages and components shared with the site (#1732, its README lists
+  // The pages and components shared with the site (its README lists
   // what this app provides in return).
   extends: ['../../web/layers/common'],
   // The shared files live under `web/`, so TypeScript would resolve their bare

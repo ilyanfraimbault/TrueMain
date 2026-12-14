@@ -11,7 +11,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1233 / ING-13: the scoring drain is capped per run like every other process.
+/// The scoring drain is capped per run like every other process.
 /// Measured by the number of candidate rows the process pulls before it stops —
 /// harvest refills the <c>New</c> backlog on every cycle, so an uncapped drain can
 /// spend a whole ingestor tick scoring rows the next run would have re-scored anyway.

@@ -27,8 +27,8 @@ public sealed class MatchDataRetentionProcess(
 {
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
-        // The candidate queue first (#487, #1361) — independent of match retention, so it
-        // runs even when there is nothing to delete below.
+        // The candidate queue first: independent of match retention, so it runs even when there is nothing to
+        // delete below.
         var (prunedCandidates, demotedCandidates) = await new CandidateQueueMaintenance(
             sessionFactory, timeProvider, candidatePruningOptions.Value, intakeOptions.Value, logger).RunAsync(ct);
 
@@ -40,17 +40,15 @@ public sealed class MatchDataRetentionProcess(
             ? DeletionResult.Empty
             : await DeleteExpiredMatchDataAsync(retentionPlan.DeletableMatchIds, retentionPlan.QueueId, ct);
 
-        // What outlives the full-match window, truncated (#2368, #2358), on its own two tiers.
+        // What outlives the full-match window, truncated, on its own two tiers.
         var truncatedPurged = await TruncatedMatchRetention.PurgeAsync(
             dbContextFactory,
             retentionOptions.Value.TruncatedRetainedPatchCount,
             retentionOptions.Value.TruncatedTrackedRetainedPatchCount,
             ct);
 
-        // Drain every queue other than the tracked one. The site only serves ranked
-        // solo/duo (all aggregates, the leaderboard and the champion pages are scoped
-        // to it), so non-ranked matches have no downstream consumer and otherwise grow
-        // unbounded — retention never considered them before (#680).
+        // Drain every queue other than the tracked one. The site only serves ranked solo/duo, so non-ranked
+        // matches have no downstream consumer and would otherwise grow unbounded.
         var nonRankedDeletion = await DeleteNonRankedMatchDataAsync(retentionPlan.QueueId, ct);
 
         var deletedMatches = patchDeletion.DeletedMatches + nonRankedDeletion.DeletedMatches;
@@ -77,9 +75,9 @@ public sealed class MatchDataRetentionProcess(
         var aggregateDeletion = await AggregateRetention.DeleteExpiredAsync(
             dbContextFactory, retentionOptions.Value.AggregateRetainedPatchCount, logger, ct);
 
-        // The build half of the two-level retention (#1958). Never narrower than the raw
-        // match window: the pattern aggregation rebuilds every patch of that window, so a
-        // build window inside it would purge patterns the next aggregation run writes back.
+        // The build half of the two-level retention. Never narrower than the raw match window: the pattern
+        // aggregation rebuilds every patch of that window, so a narrower build window would purge patterns the
+        // next aggregation run writes back.
         var buildRetainedPatchCount = retentionOptions.Value.BuildAggregateRetainedPatchCount;
         var buildPurge = await BuildAggregateRetention.PurgeOutsideWindowAsync(
             dbContextFactory,
@@ -89,8 +87,7 @@ public sealed class MatchDataRetentionProcess(
             logger,
             ct);
 
-        // Prune the legacy dense per-minute snapshot grid down to the canonical marks
-        // (#694). Independent of the deletions above.
+        // Prune dense per-minute snapshots down to the canonical marks. Independent of the deletions above.
         var snapshotPrune = await PruneTimelineSnapshotsAsync(retentionPlan.QueueId, ct);
 
         var vacuumed = await PostPurgeVacuum.RunIfMassDeleteAsync(
@@ -111,12 +108,10 @@ public sealed class MatchDataRetentionProcess(
 
     /// <summary>
     /// Reduces the timeline snapshots of timeline-ingested matches to the
-    /// <see cref="TimelineSnapshotMarks.Minutes"/>, deleting every intermediate
-    /// minute the dense grid used to store and flagging the match so it is never re-scanned. Batched, one transaction each:
-    /// the first run backfills tens of millions of rows across the existing dense grid,
-    /// so an unbounded delete would be a lock and WAL hazard — each committed batch frees
-    /// space and lets an interrupted run resume. The IX_matches_snapshot_prune_pending
-    /// partial index keeps the batch selection cheap and empties as pruning catches up.
+    /// <see cref="TimelineSnapshotMarks.Minutes"/>, deleting every intermediate minute and flagging the match
+    /// so it is never re-scanned. Batched, one transaction each: an unbounded delete would be a lock and WAL
+    /// hazard, and each committed batch frees space and lets an interrupted run resume. The
+    /// IX_matches_snapshot_prune_pending partial index keeps the batch selection cheap.
     /// </summary>
     private async Task<SnapshotPruneResult> PruneTimelineSnapshotsAsync(int queueId, CancellationToken ct)
     {
@@ -201,13 +196,9 @@ public sealed class MatchDataRetentionProcess(
 
             foreach (var retainedPatch in retainedPatches)
             {
-                // matches."Patch" is the stored generated major.minor of GameVersion
-                // (#1368), so the live window is an indexed equality instead of the
-                // pair of unindexable predicates this used to be
-                // (GameVersion <> '16.4' AND GameVersion NOT LIKE '16.4.%'). Same
-                // answer, including for a match whose version does not parse: its
-                // Patch is NULL, and EF's null semantics keep it deletable exactly as
-                // the two string comparisons did.
+                // matches."Patch" is the stored generated major.minor of GameVersion, so the live window is an indexed
+                // equality. A match whose version does not parse has a NULL Patch, and EF's null semantics keep it
+                // deletable.
                 platformQuery = platformQuery.Where(match => match.Patch != retainedPatch);
             }
 
@@ -219,13 +210,10 @@ public sealed class MatchDataRetentionProcess(
         return deletableMatchIds;
     }
 
-    // Delete in bounded batches, one transaction each, mirroring the non-ranked
-    // drain: a whole patch dropping out of the window is a patch's worth of matches,
-    // and the cascading removal of timeline snapshots / kill positions / jungle
-    // clears / perk selections / bans made the previous single-transaction delete
-    // blow the command timeout on every run — and its rollback meant retention never
-    // reclaimed anything (#988). Each committed batch keeps its progress and lets an
-    // interrupted purge resume next run.
+    // Delete in bounded batches, one transaction each, like the non-ranked drain: a whole patch dropping out
+    // of the window cascades through timeline snapshots, kill positions, jungle clears, perk selections and
+    // bans, and one transaction would blow the command timeout and roll back every run. Each committed batch
+    // keeps its progress and lets an interrupted purge resume next run.
     private async Task<DeletionResult> DeleteExpiredMatchDataAsync(
         IReadOnlyCollection<string> deletableMatchIds,
         int queueId,
@@ -246,8 +234,7 @@ public sealed class MatchDataRetentionProcess(
 
             await using var db = await dbContextFactory.CreateDbContextAsync(ct);
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
-            // Truncated first, in the same transaction (#2368): a match is whole or kept
-            // truncated, never lost in between.
+            // Truncated first, in the same transaction: a match is whole or kept truncated, never lost in between.
             if (keepTruncated)
             {
                 truncatedSeats += await TruncatedMatchRetention.WriteAsync(
@@ -273,11 +260,9 @@ public sealed class MatchDataRetentionProcess(
         var deletedMatches = 0;
         var deletedParticipants = 0;
 
-        // Delete in bounded batches, one transaction each: the cascading removal of
-        // timeline snapshots / kill positions / perk selections / bans makes
-        // a single unbounded delete a lock and WAL hazard, especially right after a
-        // disk-full incident. Each committed batch frees space and lets an interrupted
-        // drain resume next run.
+        // Delete in bounded batches, one transaction each: the cascading removal of child rows makes a single
+        // unbounded delete a lock and WAL hazard. Each committed batch frees space and lets an interrupted drain
+        // resume next run.
         while (true)
         {
             ct.ThrowIfCancellationRequested();

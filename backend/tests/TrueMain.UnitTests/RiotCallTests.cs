@@ -12,7 +12,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Every Riot request carries the endpoint its client method names (#93, #1359) — the key of
+/// Every Riot request carries the endpoint its client method names — the key of
 /// its method bucket and its usage rollup — instead of having it re-derived from the URL.
 /// </summary>
 public sealed class RiotCallTests

@@ -49,7 +49,7 @@ public sealed class RiotMatchClient : IRiotMatchClient
         // queue narrows type=ranked further — Riot ANDs the two — so flex (440) is never
         // listed, never fetched, and never re-listed on the next claim. Without it a flex id
         // costs one /matches/{id} on every single claim of that account, for ever: nothing is
-        // stored for it, so ExistingMatchScanner sees it as new every time (#1358).
+        // stored for it, so ExistingMatchScanner sees it as new every time.
         if (query.QueueId is { } queueId)
         {
             uri.Append("&queue=").Append(queueId.ToString(CultureInfo.InvariantCulture));

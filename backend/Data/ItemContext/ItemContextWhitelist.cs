@@ -3,35 +3,30 @@ using Data.BuildFacts;
 namespace Data.ItemContext;
 
 /// <summary>
-/// Which situations an item is even <em>allowed</em> to be explained by (#1450).
+/// Which situations an item is even allowed to be explained by.
 ///
 /// <para>
-/// A significant correlation is not an explanation. Over a patch's games, an item's pick
-/// rate correlates with plenty of draft features it has no mechanical relationship with —
-/// enemy compositions are not independent of one another, and a champion's own popularity
-/// drifts with the meta. Left unfiltered, the fold would eventually surface "Zhonya's
-/// Hourglass, built when the enemy team is AD-heavy" with a perfectly good p-value, and
-/// one sentence like that costs more credibility than ten correct ones earn.
+/// A significant correlation is not an explanation. An item's pick rate correlates with plenty of
+/// draft features it has no mechanical relationship with (enemy compositions are not independent,
+/// and a champion's popularity drifts with the meta). Unfiltered, the fold would surface "Zhonya's
+/// Hourglass, built when the enemy team is AD-heavy" with a good p-value, and one sentence like that
+/// costs more credibility than ten correct ones earn.
 /// </para>
 ///
 /// <para>
-/// So eligibility is <b>mechanical, not statistical</b>, and it is derived from the item
-/// itself — its CommunityDragon categories and its Grievous Wounds flag — rather than
-/// from a list of items somebody maintains. Magic resistance may answer magic damage.
-/// Armour may answer physical damage, crit carriers, lethality and melee. Tenacity may
-/// answer crowd control. Grievous Wounds may answer sustain. Penetration may answer a
-/// frontline. Nothing else is offered, however significant the lift. The in-game axes of
-/// what the enemies have built (#1750) follow the same rule — penetration against the
-/// resistances built, armour against the crit built, anti-heal against the life steal built.
+/// So eligibility is <b>mechanical, not statistical</b>, derived from the item itself (its
+/// CommunityDragon categories and its Grievous Wounds flag) rather than from a maintained list.
+/// Magic resistance may answer magic damage. Armour may answer physical damage, crit carriers,
+/// lethality and melee. Tenacity may answer crowd control. Grievous Wounds may answer sustain.
+/// Penetration may answer a frontline. Nothing else is offered, however significant the lift. The
+/// in-game axes of what the enemies have built follow the same rule.
 /// </para>
 ///
 /// <para>
-/// The rule is deliberately asymmetric with the slots. A <b>starter</b> is the lane-opening
-/// decision, so every lane-opponent axis is mechanically available to it whatever it is
-/// made of. <b>Boots</b> get no such blanket: they go through the same stat-derived rules
-/// as any item, which is why Mercury's Treads can be explained by enemy CC and magic
-/// damage while Berserker's Greaves — attack speed and nothing else — cannot be explained
-/// by the enemy's damage type at all.
+/// The rule is deliberately asymmetric with the slots. A <b>starter</b> is the lane-opening decision,
+/// so every lane-opponent axis is available to it. <b>Boots</b> go through the same stat-derived
+/// rules as any item: Mercury's Treads can be explained by enemy CC and magic damage, Berserker's
+/// Greaves (attack speed only) by neither damage type.
 /// </para>
 /// </summary>
 public static class ItemContextWhitelist
@@ -166,22 +161,19 @@ public static class ItemContextWhitelist
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The fold has to count both ends of an axis to measure a lift, so <see cref="For"/> can
-    /// only say which axes an item takes part in. But only one end is ever the reason to buy it:
-    /// magic resistance answers a magic-damage team, not a team with little magic damage. On a
-    /// real branch the other end still lights up — when Lord Dominik's Regards and its rival
-    /// split the games, whatever pushes the rival out pushes Lord Dominik's in — and the card
-    /// then printed "Lord Dominik's, when the team has little magic damage": a mirror of the
-    /// rival's finding, statistically true and nonsense as advice. So a finding is kept only on
-    /// the end the item itself answers.
+    /// The fold counts both ends of an axis to measure a lift, so <see cref="For"/> only says which axes
+    /// an item takes part in. But only one end is ever the reason to buy it: magic resistance answers a
+    /// magic-damage team, not a team with little magic damage. On a real branch the other end still
+    /// lights up (when Lord Dominik's Regards and its rival split the games, whatever pushes the rival
+    /// out pushes Lord Dominik's in), which would read as a mirror of the rival's finding: statistically
+    /// true, nonsense as advice. So a finding is kept only on the end the item itself answers.
     /// </para>
     /// <para>
-    /// Most axes measure a threat, and the item answers its presence: the High end. The
-    /// exceptions are the axes whose two ends are both situations — a melee or a ranged lane
-    /// opponent, a strong or a weak laner, ahead or behind at 15 minutes — and the two
-    /// team-composition axes: an ability-power item answers a team short of magic damage and
-    /// any other damage item one that already has it, and a team-facing item answers a team
-    /// with no frontline.
+    /// Most axes measure a threat, and the item answers its presence: the High end. The exceptions are
+    /// the axes whose two ends are both situations (a melee or ranged lane opponent, a strong or weak
+    /// laner, ahead or behind at 15 minutes) and the two team-composition axes: an ability-power item
+    /// answers a team short of magic damage and any other damage item one that already has it, and a
+    /// team-facing item answers a team with no frontline.
     /// </para>
     /// </remarks>
     public static bool Answers(ItemMetadata item, ItemContextSlot slot, ItemContextAxis axis, ItemContextBucket bucket)
@@ -203,7 +195,7 @@ public static class ItemContextWhitelist
                 : ItemContextBucket.High),
             ItemContextAxis.AllyFrontline => bucket == ItemContextBucket.Low,
 
-            // One share, two answers (#1750): magic resistance the magic end, armour the physical one.
+            // One share, two answers: magic resistance the magic end, armour the physical one.
             ItemContextAxis.EnemyMagicDamageBuilt => bucket == ItemContextBucket.High
                 ? item.Categories.Contains(SpellBlock) || item.Categories.Contains(MagicResist)
                 : item.Categories.Contains(Armor),
@@ -212,11 +204,11 @@ public static class ItemContextWhitelist
     }
 
     /// <summary>
-    /// The in-game axes of what the enemies have built (#1750), under the same rule: an item
-    /// answers only what its own stats answer. Penetration answers resistances built, armour
-    /// answers crit built, either resistance answers the damage type built (the two ends of one
-    /// share), and Grievous Wounds answers life steal and omnivamp built. Build slot only: the
-    /// boots and the starter are root decisions, taken before anybody has built anything.
+    /// The in-game axes of what the enemies have built, under the same rule: an item answers only what
+    /// its own stats answer. Penetration answers resistances built, armour answers crit built, either
+    /// resistance answers the damage type built (the two ends of one share), and Grievous Wounds answers
+    /// life steal and omnivamp built. Build slot only: the boots and the starter are taken before anybody
+    /// has built anything.
     /// </summary>
     private static void AddBuiltAxes(HashSet<ItemContextAxis> axes, ItemMetadata item, IReadOnlySet<string> categories)
     {

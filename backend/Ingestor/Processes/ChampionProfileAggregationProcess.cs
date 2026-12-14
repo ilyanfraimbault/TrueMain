@@ -15,40 +15,34 @@ using Microsoft.Extensions.Options;
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Incrementally folds each match into <c>champion_profile_stats</c> (#1449) — and, in the
-/// same pass and transaction, the per-build-archetype damage sums of
-/// <c>champion_damage_profile_stats</c> (#1905): per
-/// <c>(champion, position, patch)</c>, the additive sums of what the champion did —
-/// damage split by type, healing and shielding, crowd control, damage taken and
-/// mitigated, gold and XP leads over the lane opponent at 10 and 15 minutes, and the
-/// item archetypes it completed — plus its ranged flag from Data Dragon.
+/// Incrementally folds each match into <c>champion_profile_stats</c> and, in the same pass and
+/// transaction, the per-build-archetype damage sums of <c>champion_damage_profile_stats</c>: per
+/// <c>(champion, position, patch)</c>, the additive sums of what the champion did (damage split by type,
+/// healing and shielding, crowd control, damage taken and mitigated, gold and XP leads over the lane
+/// opponent at 10 and 15 minutes, and the item archetypes it completed) plus its ranged flag from Data
+/// Dragon.
 ///
-/// Structurally <see cref="ChampionBanAggregationProcess"/> again: one fold per match
-/// gated by <see cref="Match.ProfileAggregated"/>, additive rows via
-/// <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>, aged-out patches never revisited
-/// (#466). Four things are specific to profiles:
+/// Structurally <see cref="ChampionBanAggregationProcess"/> again: one fold per match gated by
+/// <see cref="Match.ProfileAggregated"/>, additive rows via <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>,
+/// aged-out patches never revisited. Four things are specific to profiles:
 ///
-/// 1. <b>The full pool, not the champion cohort.</b> A profile describes the champion,
-///    not its mains, so every participant counts — harvested rows included. The
-///    whole-match rules of <see cref="ChampionCohort"/> still apply: a remake is not a
-///    game, and a participant without a canonical position has no lane.
+/// 1. <b>The full pool, not the champion cohort.</b> A profile describes the champion, not its mains, so
+///    every participant counts, harvested rows included. The whole-match rules of
+///    <see cref="ChampionCohort"/> still apply: a remake is not a game, and a participant without a
+///    canonical position has no lane.
 ///
-/// 2. <b>Only participants carrying the #1448 context fields contribute.</b> The
-///    matches ingested before those columns existed read <c>NULL</c> there; they are
-///    flagged like any other match but add nothing, so the first pass over the retained
-///    history is a scan, not a dilution. The lane and item families keep their own
-///    denominators because their sources can be missing for a game the context fields
-///    were measured on (a game that ended before 15 minutes, a patch whose item branch
+/// 2. <b>Only participants carrying the context fields contribute.</b> Matches ingested before those
+///    columns existed read <c>NULL</c> there; they are flagged like any other match but add nothing. The
+///    lane and item families keep their own denominators because their sources can be missing for a game
+///    the context fields were measured on (a game that ended before 15 minutes, a patch whose item branch
 ///    is not published).
 ///
-/// 3. <b>Item metadata is fatal, champion statics are not.</b> A metadata outage aborts
-///    the run — flagging a match without its
-///    archetypes would lose them for good. The ranged flag is a static attribute stored
-///    with <c>COALESCE</c>, so a Data Dragon outage just leaves it for the next batch.
+/// 3. <b>Item metadata is fatal, champion statics are not.</b> A metadata outage aborts the run: flagging
+///    a match without its archetypes would lose them for good. The ranged flag is a static attribute
+///    stored with <c>COALESCE</c>, so a Data Dragon outage just leaves it for the next batch.
 ///
-/// 4. <b>Nothing is divided here.</b> Shares, means and per-minute rates are read-time
-///    arithmetic over the sums, which keeps the fold additive and lets the read side
-///    change a normalisation without re-folding anything.
+/// 4. <b>Nothing is divided here.</b> Shares, means and per-minute rates are read-time arithmetic over the
+///    sums, which keeps the fold additive and lets the read side change a normalisation without re-folding.
 /// </summary>
 [PipelineStep(JobMode.ChampionProfileAggregationOnly)]
 public sealed class ChampionProfileAggregationProcess(
@@ -67,10 +61,10 @@ public sealed class ChampionProfileAggregationProcess(
         var participants = 0;
         var rows = 0;
 
-        // The item metadata is cached per patch by its provider (#2574). What is cached here is
-        // derived: the ranged flag per champion, built once per patch per run, and the patches
-        // whose statics were unavailable — so an outage costs one warning per patch per run
-        // rather than one per match, since the provider does not remember a failed load.
+        // The item metadata is cached per patch by its provider. What is cached here is derived: the ranged flag
+        // per champion, built once per patch per run, and the patches whose statics were unavailable, so an outage
+        // costs one warning per patch per run rather than one per match (the provider does not remember a failed
+        // load).
         var rangedByPatch = new Dictionary<string, IReadOnlyDictionary<int, bool>?>(StringComparer.Ordinal);
 
         // TimelineIngested for the same reason the matchup fold gates on it: the lane

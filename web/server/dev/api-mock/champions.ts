@@ -18,9 +18,9 @@ const POOL_GAMES = 42_000
 // most picked champions sit highest, in five equal tiers.
 const MOCK_TIERS = ['S', 'A', 'B', 'C', 'D'] as const
 
-// Two thin off-role lines on top, so the directory shows what #2724 is about: a
-// flattering raw win rate on few games, which the win-rate sort and colour read
-// through the shrunk rate, and a pick rate under 1% (Annie's under 0.1%).
+// Two thin off-role lines on top, so the directory shows a flattering raw win
+// rate on few games, which the win-rate sort and colour read through the
+// shrunk rate, and a pick rate under 1% (Annie's under 0.1%).
 const FRINGE_LINES = [
   { id: 1, position: 'TOP', archetype: 'mage', keystone: 8229, secondaryStyle: 8300, games: 15, wins: 10 },
   { id: 166, position: 'TOP', archetype: 'marksman', keystone: 8008, secondaryStyle: 8300, games: 140, wins: 84 },
@@ -62,7 +62,7 @@ export async function mockChampionSummaries(): Promise<ChampionSummaryReadModel[
       pickRate: round3(s.pr),
       lanePlayRate: round3(0.7 + rng() * 0.29),
       trueMainCount: Math.max(3, Math.round(games / 55)),
-      // The active patch always has ban data (#920).
+      // The active patch always has ban data.
       banRate: round3(banRateById.get(s.id) ?? 0),
       tier: tierById.get(s.id) ?? 'B',
       tierScore: round3(scoreById.get(s.id) ?? 0),
@@ -115,7 +115,7 @@ export async function mockChampionSummaries(): Promise<ChampionSummaryReadModel[
   }))
 }
 
-// Champion directory page (#1734), mirroring GET /champions/directory: the
+// Champion directory page, mirroring GET /champions/directory: the
 // summaries above narrowed by lane and champion, ordered with the backend's
 // rules (`ChampionDirectoryOrdering` — descending is strongest first, a null
 // ban rate and an unknown tier stay last both ways, the same tie-breakers) and
@@ -200,7 +200,7 @@ export async function mockChampionTierList(query: Record<string, unknown>): Prom
   }
 }
 
-// Homepage overview (#972): a small, pre-sorted slice of the summaries above
+// Homepage overview: a small, pre-sorted slice of the summaries above
 // plus the true games-analyzed total, mirroring GET /champions/overview.
 // mockChampionSummaries() already represents every ranked row (no
 // below-floor/position-less rows exist in this fixture), so summing its games
@@ -329,11 +329,9 @@ function makeBuild(s: ChampionSeed, variant: 0 | 1, totalGames: number): Champio
     },
     // The dominant option first, then its alternatives — the shape the API
     // actually returns (a variations list opens on the same option the core
-    // block shows, at its own pickrate). The mock listed only the alternatives,
-    // which meant no fixture could ever reach the multi-option branch the
-    // panel renders (#1466). Summoner spells are left with one option clearing
-    // the 10% floor on purpose: that is the settled category whose card the
-    // panel is supposed to drop.
+    // block shows, at its own pickrate). Summoner spells are left with one
+    // option clearing the 10% floor on purpose: that is the settled category
+    // whose card the panel is supposed to drop.
     variations: {
       boots: [
         itemSet([archetype.boots[0]!], 0.71, 0.003),
@@ -381,7 +379,7 @@ function makeBuild(s: ChampionSeed, variant: 0 | 1, totalGames: number): Champio
 }
 
 // Share of all-rank games each tier holds, ascending — fixture shares for the
-// dev mock's rank select (issue #526). A bare tier reads its own
+// dev mock's rank select. A bare tier reads its own
 // share; a `<TIER>_PLUS` filter sums that tier and every tier above it; `ALL`
 // (or any unrecognised value) is the full pool. Weights sum to 1.
 const ELO_TIER_WEIGHTS: Array<{ tier: string, weight: number }> = [
@@ -429,7 +427,6 @@ export async function mockChampionDetail(
   const { bracket, fraction } = resolveEloSlice(eloBracket)
   // Widening past the mains is a strict superset, so the fixture grows rather
   // than shifts — enough for the toggle to visibly do something in mock mode.
-  // The real multiplier measured on production is ~4.3x.
   const populationFactor = truemainsOnly ? 1 : 4.3
   const totalGames = Math.round(allGames * fraction * populationFactor)
   return {
@@ -457,8 +454,8 @@ export async function mockTrend(id: number): Promise<ChampionTrendReadModel | nu
   return {
     championId: s.id,
     position: s.position,
-    // trendPatches returns oldest → newest. Ban history cannot be backfilled
-    // (#920), so the mock stages the real shape the frontend has to survive: the
+    // trendPatches returns oldest → newest. Ban history cannot be backfilled,
+    // so the mock stages the real shape the frontend has to survive: the
     // older half of the series carries a null banRate and only the recent patches
     // have data. That is what makes the trend chart's ban panel testable both
     // ways without a backend.

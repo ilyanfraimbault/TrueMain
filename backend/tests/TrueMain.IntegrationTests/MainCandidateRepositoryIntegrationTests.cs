@@ -6,27 +6,15 @@ namespace TrueMain.IntegrationTests;
 
 /// <summary>
 /// Dedicated coverage for <see cref="MainCandidateRepository.SetStatusForAccountsAsync"/>
-/// (#858): the batch transition groups by platform and de-duplicates by puuid before
+///: the batch transition groups by platform and de-duplicates by puuid before
 /// mutating, so an account with several candidate rows (one per champion) must still
 /// only be reported once, and a batch spanning multiple platforms must update and
-/// report every platform's accounts. This was previously only exercised indirectly via
-/// <see cref="MainAnalysisProcessIntegrationTests"/>, where every test account has just
-/// one candidate champion.
+/// report every platform's accounts. <see cref="MainAnalysisProcessIntegrationTests"/>
+/// does not cover it: every test account there has just one candidate champion.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MainCandidateRepositoryIntegrationTests : IAsyncLifetime
+public sealed class MainCandidateRepositoryIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public MainCandidateRepositoryIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task SetStatusForAccountsAsync_ShouldCountAccountOnce_WhenItHasMultipleCandidateChampions()
     {
@@ -37,7 +25,7 @@ public sealed class MainCandidateRepositoryIntegrationTests : IAsyncLifetime
         await SeedCandidateAsync(platformId, puuid, championId: 51, MainCandidateStatus.Validated);
         await SeedCandidateAsync(platformId, puuid, championId: 103, MainCandidateStatus.Validated);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repository = new MainCandidateRepository(db);
 
         var affected = await repository.SetStatusForAccountsAsync(
@@ -49,7 +37,7 @@ public sealed class MainCandidateRepositoryIntegrationTests : IAsyncLifetime
         affected.Should().ContainSingle(a => a.PlatformId == platformId && a.Puuid == puuid,
             "an account with several candidate rows (one per champion) must be reported exactly once");
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var statuses = verifyDb.MainCandidates
             .Where(c => c.PlatformId == platformId && c.Puuid == puuid)
             .Select(c => c.Status)
@@ -80,7 +68,7 @@ public sealed class MainCandidateRepositoryIntegrationTests : IAsyncLifetime
         // batch accounts, but on a platform outside the requested batch.
         await SeedCandidateAsync("BR1", "puuid-kr-1", championId: 22, MainCandidateStatus.Validated);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repository = new MainCandidateRepository(db);
 
         var affected = await repository.SetStatusForAccountsAsync(
@@ -94,7 +82,7 @@ public sealed class MainCandidateRepositoryIntegrationTests : IAsyncLifetime
             accounts.Select(a => new AccountKey(a.PlatformId, a.Puuid)),
             "every account across every requested platform must be reported as affected");
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         foreach (var account in accounts)
         {
             var status = verifyDb.MainCandidates
@@ -112,7 +100,7 @@ public sealed class MainCandidateRepositoryIntegrationTests : IAsyncLifetime
 
     private async Task SeedCandidateAsync(string platformId, string puuid, int championId, MainCandidateStatus status)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
         db.MainCandidates.Add(new MainCandidate

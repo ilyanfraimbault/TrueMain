@@ -55,6 +55,11 @@ components:
     rounded: "{rounded.md}"
   skeleton:
     backgroundColor: "{colors.ink-700}"
+  badge:
+    variant: "subtle"
+  empty:
+    variant: "naked"
+    size: "sm"
 ---
 
 # Design System: TrueMain admin
@@ -77,9 +82,11 @@ than the site — mostly `text-xs` and `text-sm`, outline cards, tables and char
 of the health cockpit and the chart palette. Every panel answers in one line, with method notes behind an info popover.
 
 **Key Characteristics:**
-- Same `rosegold`/`ink` ramps and dark ladder as the site, copied by hand into `main.css`; same Inter, read from the site's files.
-- Dark by default, with a light/dark toggle in the user menu (the site is dark-only).
-- Stock Nuxt UI component themes except card padding and the skeleton fill.
+- The site's design system itself: `main.css` imports `web/layers/common/app/assets/css/theme.css` (ramps, gold, data axis, tier
+  scale, dark ladder, `surface`, `stat-value` / `stat-label`), and the same Inter, read from the site's files (#2731).
+- Dark-only, like the site: no colour-mode toggle, the ladder on `:root`, `theme-color` the `ink-950` page colour (#2721).
+- Stock Nuxt UI component themes except card padding, the skeleton fill, and three borrowed from the site: badges default to
+  `subtle`, empty states are `UEmpty` (`naked`, `sm`, the site's padded sizes) and table headers are the site's micro-labels.
 - Status colours (success / warning / error) carry the health vocabulary.
 
 ## Colors
@@ -93,8 +100,8 @@ of the health cockpit and the chart palette. Every panel answers in one line, wi
   because every pair separates under colourblind simulation. Slots 4–6 are a measured downgrade spent on one chart.
 
 ### Neutral
-- **Ink ladder** (`bg-page` → `bg-muted` → `bg-elevated` → `bg-accented`, `border-default`): same values as the site, declared under
-  `.dark` because the portal keeps a light mode.
+- **Ink ladder** (`bg-page` → `bg-muted` → `bg-elevated` → `bg-accented`, `border-default`): the site's own tokens, on `:root`,
+  read from its `theme.css`.
 - **Text**: the same four semantic text tokens.
 
 ### Status
@@ -103,8 +110,8 @@ of the health cockpit and the chart palette. Every panel answers in one line, wi
 
 ## Typography
 
-**Body Font:** Inter, the site's face (#2731). `main.css` sets `--font-sans` / `--font-mono` (Inter / Geist Mono) as the site's
-`theme.css` does, and `nuxt.config.ts` resolves them with the site's vendored @nuxt/fonts provider from the site's committed files
+**Body Font:** Inter, the site's face (#2731). `--font-sans` / `--font-mono` (Inter / Geist Mono) come from the site's `theme.css`,
+which `main.css` imports, and `nuxt.config.ts` resolves them with the site's vendored @nuxt/fonts provider from the site's committed files
 (`web/layers/common/fonts.ts`, `public/fonts/`), every remote provider off. Figures use `tabular-nums` as on the site.
 
 ### Hierarchy
@@ -133,15 +140,18 @@ Stock Nuxt UI radii: cards 8 px, buttons and inputs 6 px, badges and dots round.
 
 - **PanelTitle** — every panel header: a title, at most one caption line, an `i-lucide-info` button opening a `UPopover` with the long
   text. Two shapes: `title` (card header) and `label` (section inside a card).
-- **Charts** — always through `ChartsAreaChart` / `ChartsBarChart` with `ChartTooltip` (the Unovis tooltip container is neutralised in
-  `main.css`), optional deploy markers as dashed vertical rules.
+- **Charts** — always through `ChartsAreaChart` / `ChartsBarChart` with `ChartTooltip` (the Unovis tooltip container is neutralised by
+  the site's `theme.css`), optional deploy markers as dashed vertical rules.
+- **Empty states** — `UEmpty`, never a hand-made centred paragraph: a `description` (plus a `title` when it needs two lines),
+  `i-lucide-filter-x` when filters produced the emptiness, `actions` for the one-click way out. `naked` inside a card or a table (the
+  default), `outline` when it stands alone where a bordered list would be.
 - **SiteLink** — a small external-link icon button opening the public page of what is on screen.
 - **Status tiles and verdict lines** — severity-ordered, one rolled-up verdict judged server-side.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the `rosegold`/`ink` ramps identical to the site's web/layers/common/app/assets/css/theme.css.
+- **Do** take tokens from the site's `web/layers/common/app/assets/css/theme.css`; never redeclare one in `main.css`.
 - **Do** route every chart through the wrappers and pick the mark by what the series measures (flows = bars, stocks = lines).
 - **Do** answer in one line and put the explanation behind `PanelTitle`'s info popover.
 - **Do** use `success` / `warning` / `error` for health states, and show *unknown* as its own state rather than amber.
@@ -154,7 +164,5 @@ Stock Nuxt UI radii: cards 8 px, buttons and inputs 6 px, badges and dots round.
 ## Drift from the site (recorded, not endorsed)
 
 - Cards are 8 px outline boxes on the page colour; the site's are 16 px `surface` panes with a hairline and a keycap edge.
-- The `theme-color` meta is `#18181b` (Tailwind zinc-900), not `ink-950` (`app/app.vue`, line 6).
-- No `--color-gold`, data axis, tier ladder, `surface`, `keycap`, `stat-value` / `stat-label` utilities: the portal copied the ramps
-  only, so a component lifted from the site loses its look here.
+- Table cells keep Nuxt UI's padding rather than the site's 48 px rows: the portal is denser.
 - The sidebar mark is a generic `i-lucide-shield`, not the M-check logo.

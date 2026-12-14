@@ -31,8 +31,8 @@ public sealed class ItemClassesController(IItemClassProvider classes) : Controll
             return ValidationProblem($"'{patch}' is not a patch.");
         }
 
-        // An outage stays a 500, as when the provider threw: the editor has nothing to show
-        // without the classes, and the failure is already logged where the load failed.
+        // An outage stays a 500: the editor has nothing to show without the classes, and the failure is
+        // already logged where the load failed.
         var answer = (await classes.GetClassesAsync(patch, ct)).Require("Item shop classes");
         return Ok(new ItemClassesResponse
         {

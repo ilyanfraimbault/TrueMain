@@ -11,7 +11,7 @@ const props = defineProps<{
 
 <template>
   <!--
-    The other half of a failed refetch (#1668): the action toast answered the
+    The other half of a failed refetch: the action toast answered the
     click, this stays put and says the content under it is not what the filters
     now ask for. Deliberately not a second `FetchErrorAlert` — the content is
     still there and readable, so the notice is a muted line, not an error block

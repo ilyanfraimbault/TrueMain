@@ -1,5 +1,5 @@
 /**
- * The window is resizable (#1914). At its default width (1180) and above the
+ * The window is resizable. At its default width (1180) and above the
  * sidebar shows in full; below `NARROW_WIDTH` it folds into a rail of icons,
  * so the pages keep about the width they have at the default size down to the
  * window's minimum (`MIN_SIZE` in `crates/shell-state/src/window.rs`).

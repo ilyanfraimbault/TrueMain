@@ -9,21 +9,18 @@ public readonly record struct DraftComponent(double Delta, int Games)
     public static readonly DraftComponent None = new(0d, 0);
 
     /// <summary>
-    /// The delta pulled towards zero by how little evidence it has —
-    /// <c>delta × n / (n + k)</c>, the empirical-Bayes shrinkage of a rate
-    /// difference whose prior is "no effect". A 2,000-game +3 pts stays near
-    /// +3; a 20-game +15 pts lands near +2. It orders the suggestions; the
-    /// figure shown to the player stays the measured one.
+    /// The delta pulled towards zero by how little evidence it has: <c>delta × n / (n + k)</c>,
+    /// empirical-Bayes shrinkage towards "no effect". It orders the suggestions; the figure shown to
+    /// the player stays the measured one.
     /// </summary>
     public double Shrunk(double shrinkGames)
         => Games <= 0 ? 0d : Delta * Games / (Games + Math.Max(0d, shrinkGames));
 }
 
 /// <summary>
-/// How the draft components are weighed against each other (#1906). The order
-/// is a product decision — lane first, the team after — and the values are the
-/// ones the back-test in <c>backend/Tools/DraftEvaluation</c> settles; the
-/// defaults here are what it was run against.
+/// How the draft components weigh against each other. Lane first, the team after is a product
+/// decision; the values are the ones the back-test in <c>backend/Tools/DraftEvaluation</c>
+/// settles.
 /// </summary>
 public sealed record DraftScoringWeights
 {
@@ -33,10 +30,9 @@ public sealed record DraftScoringWeights
     public double Lane { get; init; } = 1d;
 
     /// <summary>
-    /// Weight of the champion's own strength at the lane — its win rate there minus
-    /// the lane's average. The matchup and blind terms are deltas against the
-    /// champion's own rate, so without this a champion that wins everywhere scores
-    /// like one that loses everywhere.
+    /// Weight of the champion's own strength at the lane: its win rate there minus the lane's
+    /// average. The matchup and blind terms are deltas against the champion's own rate, so without
+    /// this a champion that wins everywhere scores like one that loses everywhere.
     /// </summary>
     public double Strength { get; init; } = 0.5d;
 
@@ -44,17 +40,15 @@ public sealed record DraftScoringWeights
     public double Synergy { get; init; } = 0.25d;
 
     /// <summary>
-    /// Weight of the enemy-team term (#1713): the mean pairing with the enemies on
-    /// the board beyond our lane. Zero until the back-test has data to set it — the
-    /// opposing-pair aggregate starts empty and drains the retained matches first.
+    /// Weight of the enemy-team term: the mean pairing with the enemies beyond our lane. Zero until
+    /// the back-test sets it.
     /// </summary>
     public double Enemy { get; init; } = 0d;
 
     /// <summary>
-    /// Weight of the team-composition term (#1906): how the candidate's win rate moves
-    /// when its allies' damage mix and frontline sit where the board puts them. Zero
-    /// until the back-test sets it, like <see cref="Enemy"/> — until then the reading is
-    /// stated as a reason and never moves the order.
+    /// Weight of the team-composition term: how the candidate's win rate moves when its allies'
+    /// damage mix and frontline sit where the board puts them. Zero until the back-test sets it;
+    /// until then the reading is stated as a reason and never moves the order.
     /// </summary>
     public double TeamFit { get; init; } = 0d;
 
@@ -72,8 +66,8 @@ public sealed record DraftScoringWeights
 }
 
 /// <summary>
-/// The terms read off the rest of the board — the enemy team beyond our lane (#1713) and
-/// our team's composition (#1906) — each shrunk; both weigh 0 until the back-test sets them.
+/// The terms read off the rest of the board, the enemy team beyond our lane and our team's
+/// composition, each shrunk.
 /// </summary>
 public readonly record struct DraftBoardTerms(double EnemyShrunk = 0d, double TeamFitShrunk = 0d);
 
@@ -88,21 +82,20 @@ public readonly record struct DraftAllyPairing(DraftComponent Pairing, bool Hove
 public readonly record struct DraftEnemyPairing(DraftComponent Pairing, double Weight);
 
 /// <summary>
-/// The candidate's expected matchup over the lane opponents still available,
-/// before the enemy has shown one (#1906).
+/// The candidate's expected matchup over the lane opponents still available, before the enemy
+/// has shown one.
 /// </summary>
 /// <param name="Delta">
-/// Measured expectation: the matchup deltas into the opponents we have games
-/// on, weighted by how often each opponent is played on the lane.
+/// The matchup deltas into the opponents we have games on, weighted by how often each is played
+/// on the lane.
 /// </param>
 /// <param name="Games">Games behind those matchups, summed.</param>
 /// <param name="Shrunk">
-/// The same expectation over every available opponent, each delta shrunk by
-/// its games — an unseen opponent counts as no effect. This is what ranks.
+/// The same expectation over every available opponent, each delta shrunk; an unseen opponent
+/// counts as no effect. This is what ranks.
 /// </param>
 /// <param name="LosingInto">
-/// Of the <paramref name="LikelyOpponents"/>, how many the candidate is
-/// clearly behind into (shrunk delta at or below the threshold).
+/// Of the <paramref name="LikelyOpponents"/>, how many the candidate is clearly behind into.
 /// </param>
 /// <param name="LikelyOpponents">The most-played available opponents the lower tail is counted over.</param>
 public readonly record struct BlindSafety(
@@ -118,14 +111,12 @@ public readonly record struct BlindSafety(
 }
 
 /// <summary>
-/// The arithmetic of the draft suggestions, kept free of any data access so the
-/// API and the offline back-test score with the very same code.
+/// The arithmetic of the draft suggestions, free of data access so the API and the offline
+/// back-test score with the same code.
 /// </summary>
 /// <remarks>
-/// Every input is a measured win-rate difference with its games; nothing here is
-/// a win probability, and the total is a ranking key only — never shown, never
-/// named as a chance to win (decision "Draft candidates are ranked by measured
-/// deltas", <c>decisions/product-matchups.md</c>).
+/// Every input is a measured win-rate difference with its games. The total is a ranking key
+/// only, never shown and never named as a chance to win.
 /// </remarks>
 public static class DraftScoring
 {
@@ -139,9 +130,8 @@ public static class DraftScoring
     public const double ClearlyLosingDelta = -0.02d;
 
     /// <summary>
-    /// The candidate's blind-pick safety over <paramref name="opponentShares"/>,
-    /// the opponents still available (not banned, not picked) with their weight on
-    /// the lane — any non-negative scale, normalised here.
+    /// The candidate's blind-pick safety over <paramref name="opponentShares"/>, the opponents still
+    /// available with their weight on the lane (any non-negative scale, normalised here).
     /// </summary>
     /// <param name="versus">The candidate's matchup delta into each opponent it has games on.</param>
     /// <param name="opponentShares">The available opponents and how much each is played on the lane.</param>
@@ -241,9 +231,8 @@ public static class DraftScoring
     }
 
     /// <summary>
-    /// The ally term: the mean shrunk pairing over every ally on the board — an
-    /// unmeasured pairing counts as no effect — so four allies weigh what one
-    /// does instead of four times as much. Hovered allies count
+    /// The mean shrunk pairing over every ally on the board, an unmeasured pairing counting as no
+    /// effect, so four allies weigh what one does. Hovered allies count
     /// <see cref="DraftScoringWeights.HoveredAlly"/>.
     /// </summary>
     public static (DraftComponent Measured, double Shrunk) Synergy(
@@ -276,9 +265,8 @@ public static class DraftScoring
     }
 
     /// <summary>
-    /// The enemy-team term (#1713): the weighted mean shrunk pairing over the enemies
-    /// on the board, each weighted by the chance it plays elsewhere than our lane —
-    /// an unmeasured pairing counts as no effect, as in <see cref="Synergy"/>.
+    /// The weighted mean shrunk pairing over the enemies on the board, each weighted by the chance
+    /// it plays elsewhere than our lane.
     /// </summary>
     public static (DraftComponent Measured, double Shrunk) Enemy(
         IReadOnlyList<DraftEnemyPairing> enemies,
@@ -309,10 +297,8 @@ public static class DraftScoring
     }
 
     /// <summary>
-    /// The ranking key: the lane term — the resolved opponent where the board
-    /// shows one, the blind expectation for the share of the lane still unknown —
-    /// then the champion's own strength at the lane, the enemy team, the team's
-    /// composition and the allies.
+    /// The ranking key: the lane term (the resolved opponent where the board shows one, the blind
+    /// expectation for the share still unknown), then strength, enemy team, composition and allies.
     /// </summary>
     public static double Score(
         double laneShrunk,
@@ -333,9 +319,8 @@ public static class DraftScoring
     }
 
     /// <summary>
-    /// One axis of the team-composition term (#1906): the candidate's win rate in the
-    /// games whose allies sat in the board's band of that axis, minus its win rate over
-    /// every game of the same cohort, over the band's games.
+    /// One axis of the team-composition term: the candidate's win rate in the games whose allies sat
+    /// in the board's band of that axis, minus its win rate over the whole cohort.
     /// </summary>
     public static DraftComponent Fit(int bandGames, int bandWins, int overallGames, int overallWins)
         => bandGames <= 0 || overallGames <= 0
@@ -343,9 +328,8 @@ public static class DraftScoring
             : new DraftComponent(((double)bandWins / bandGames) - ((double)overallWins / overallGames), bandGames);
 
     /// <summary>
-    /// The team-composition term: the mean over the axes the board can place, each
-    /// shrunk by its games — the axes describe the same games, so their games are not
-    /// summed: the measured figure carries the largest band's.
+    /// The mean over the axes the board can place, each shrunk. The axes describe the same games, so
+    /// their games are not summed: the measured figure carries the largest band's.
     /// </summary>
     public static (DraftComponent Measured, double Shrunk) TeamFit(
         IReadOnlyList<DraftComponent> axes,

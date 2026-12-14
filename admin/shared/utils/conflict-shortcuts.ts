@@ -1,4 +1,4 @@
-// The keyboard map of the open conflict queue (#2293), in one place: the queue
+// The keyboard map of the open conflict queue, in one place: the queue
 // listens with it, the action buttons and the `?` overlay print it. Keys use the
 // `defineShortcuts` syntax (lower-case `key`, `enter`, `escape`).
 // `k` moves up the queue, so "keep" takes `h` (the column that "Holds it"): a stray

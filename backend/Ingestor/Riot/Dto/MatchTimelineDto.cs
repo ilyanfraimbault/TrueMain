@@ -19,7 +19,7 @@ public sealed record MatchParticipantFrameDto
     public int ParticipantId { get; init; }
 
     // Null when the frame carries no position, kept distinct from a real (0, 0)
-    // coordinate so pathing/heatmap consumers (#535) can drop GPS-less frames.
+    // coordinate so pathing/heatmap consumers can drop GPS-less frames.
     public int? X { get; init; }
 
     public int? Y { get; init; }

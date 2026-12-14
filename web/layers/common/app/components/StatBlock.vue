@@ -1,17 +1,17 @@
 <script setup lang="ts">
 /**
  * A measurement and what it measures — the most repeated motif on the site
- * (`52% / WR`, `2.4 / KDA`, `18 / games`, `100 / Games used`), until now
- * rewritten by hand in the champion list, the leaderboard, the match rows, the
- * profile cards and the recommendation strip.
+ * (`52% / WR`, `2.4 / KDA`, `18 / games`, `100 / Games used`), shared by the
+ * champion list, the leaderboard, the match rows, the profile cards and the
+ * recommendation strip.
  *
- * The point is the *gap* between the two lines. The old hand-written pairs put
- * a value and its label one step apart (`text-sm` over `text-xs`, same family,
- * same weight), which made a dense row read as undifferentiated noise. Here the
+ * The point is the *gap* between the two lines. A value and its label one step
+ * apart (`text-sm` over `text-xs`, same family, same weight) make a dense row
+ * read as undifferentiated noise. Here the
  * value sits at a real display step and the label is a 10px uppercase
  * micro-label — see `stat-value` / `stat-label` in theme.css, which own the
  * family, weight and figure style so a call site only picks the scale. Both are
- * Inter (#1111): what separates them is size, weight, casing and tracking.
+ * Inter: what separates them is size, weight, casing and tracking.
  *
  * Colour is opt-in and means one thing: where the value sits on the one-sided
  * data axis — rose gold above average, stepping down the neutral ramp below it.
@@ -57,7 +57,7 @@ const TONE_CLASS = {
   default: '',
   good: 'text-data-good',
   mid: 'text-data-mid',
-  bad: 'text-data-bad',
+  bad: 'text-dimmed',
 } as const
 
 const SIZE_CLASS = {
@@ -93,7 +93,7 @@ const alignClass = computed(() => ALIGN_CLASS[props.align])
       {{ value }}
     </span>
     <!-- `label-after`: something that belongs to the label, such as its
-         definition's info button (#2726). -->
+         definition's info button. -->
     <span
       v-if="$slots['label-after']"
       class="flex items-center gap-1"

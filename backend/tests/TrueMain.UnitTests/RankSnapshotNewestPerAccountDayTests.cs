@@ -6,7 +6,7 @@ using Ingestor.Persistence;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #2587: staged snapshots are written as one upsert on the account's UTC day, and one
+/// Staged snapshots are written as one upsert on the account's UTC day, and one
 /// statement cannot touch the same row twice — so the batch keeps the newest reading per day.
 /// </summary>
 public sealed class RankSnapshotNewestPerAccountDayTests

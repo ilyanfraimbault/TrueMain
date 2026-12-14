@@ -22,7 +22,7 @@ const props = defineProps<{
   own?: boolean
   /**
    * Drops the filters behind a filtered empty state: the notice then offers it
-   * as a button instead of only telling the reader to (#2723).
+   * as a button instead of only telling the reader to.
    */
   onClearFilters?: () => unknown
 }>()

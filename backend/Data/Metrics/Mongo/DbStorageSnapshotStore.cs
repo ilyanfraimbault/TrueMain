@@ -4,7 +4,7 @@ using MongoDB.Driver;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Mongo adapter for the daily storage snapshots (#925), modelled on
+/// Mongo adapter for the daily storage snapshots, modelled on
 /// <see cref="RiotApiMetricsSink"/>'s upsert shape but driven by a caller rather than
 /// a channel — there is one write per pipeline run, not a stream.
 /// </summary>
@@ -100,7 +100,7 @@ internal sealed class DbStorageSnapshotStore(MongoLogContext context) : IDbStora
 
     /// <summary>
     /// Creates the supporting indexes for the <c>db_table_size_snapshots</c>
-    /// collection idempotently (#925): a unique
+    /// collection idempotently: a unique
     /// <c>(snapshotDateUtc, engine, tableName)</c> compound so the day-keyed upsert
     /// targets exactly one document per object per day, a descending
     /// <c>snapshotDateUtc</c> index for the window scan every read performs, and the

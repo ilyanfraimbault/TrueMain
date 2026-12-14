@@ -1,4 +1,4 @@
-// The two known players of a conflict, lined up (#2275): the operator decides by
+// The two known players of a conflict, lined up: the operator decides by
 // comparing them, so what both list sits on one row — an account by its Riot ID,
 // a link by its channel — and what differs is said, not left to be spotted.
 import type { PersonaOpsAccountReadModel, PersonaOpsLinkReadModel, PersonaOpsReadModel } from '#site-shared/contract/api'

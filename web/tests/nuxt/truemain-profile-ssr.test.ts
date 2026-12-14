@@ -4,7 +4,7 @@ import { createError } from 'h3'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The profile read that rides the SSR payload (#2359): a found profile, a definite
+ * The profile read that rides the SSR payload: a found profile, a definite
  * 404 as "not found", and any other failure as an error — never as an unknown
  * player, which would render the not-found page during an API outage.
  */

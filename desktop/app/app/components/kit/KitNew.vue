@@ -6,7 +6,7 @@ import { freeName, kitFromBuild } from '~/utils/kit'
 import { defaultRunePage } from '~/utils/kit-runes'
 
 /**
- * A new kit from the My kits page (#2205): the champion (the site's
+ * A new kit from the My kits page: the champion (the site's
  * `ChampionPicker`) and the positions it is offered on (the filters' position
  * strip, several at once), then "Create" starts it from TrueMain's build on the
  * first of them — starter, boots, core path, rune page and spells — for the

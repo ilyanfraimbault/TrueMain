@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { crashSourceMeta } from '~/utils/crashes'
 import { DEFAULT_LOG_LEVEL, LOG_LEVELS, levelMeta, parseLevelQuery } from '~/utils/log-level'
 
-// The Logs page opens on Warning and above (#1415), so `parseLevelQuery` decides
+// The Logs page opens on Warning and above, so `parseLevelQuery` decides
 // what the operator sees on first paint: an explicit `?level=` must win — the
 // `all` escape hatch included — and anything unusable must fall back to the
 // errors-first default rather than silently widening the view.

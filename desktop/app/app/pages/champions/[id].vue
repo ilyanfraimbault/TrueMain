@@ -31,7 +31,7 @@ const lane = computed<Lane | null>({
 
 const entry = computed(() => entryOf(championId.value, lane.value))
 
-/** The lane's builds, or the player's own kits on it (#2185); kept in the URL like the lane. */
+/** The lane's builds, or the player's own kits on it; kept in the URL like the lane. */
 const view = computed<'builds' | 'kits'>({
   get: () => (route.query.view === 'kits' ? 'kits' : 'builds'),
   set: value => void router.replace({ query: { ...route.query, view: value === 'kits' ? 'kits' : undefined } }),

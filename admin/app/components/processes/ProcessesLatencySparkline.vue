@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One route's p95 over the Performance tab's window (#2307): a line per run of measured
+// One route's p95 over the Performance tab's window: a line per run of measured
 // bins, a dot for a bin measured alone, and a faint line at the slow threshold. An idle bin
 // breaks the line — it was not fast, it was not called.
 import type { RouteLatencyPointReadModel } from '#site-shared/contract/api'

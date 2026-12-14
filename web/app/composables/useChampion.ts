@@ -36,7 +36,7 @@ export function useChampion(
   const scopeRef = computed(() => toValue(scope))
 
   // One account's read takes the patch and the position only; everyone's also
-  // the rank, the opponent and the population (#1346), each a different answer
+  // the rank, the opponent and the population, each a different answer
   // to the same (patch, position), so each is part of its key. The 404 fallback
   // keeps the rank (and, with an opponent pinned, the opponent and its position),
   // so it stashes its slice under the key of exactly those filters.
@@ -115,13 +115,13 @@ export function useChampion(
 
   // Not lazy, so this settles only once the first fetch has: a page that
   // awaits it in setup keeps the outgoing page under the loading bar on a
-  // client-side navigation, and opens on its data rather than its skeleton
-  // (#1689). `server: false` still defers the fetch past hydration, so a hard
+  // client-side navigation, and opens on its data rather than its skeleton.
+  // `server: false` still defers the fetch past hydration, so a hard
   // load resolves this at once and keeps its skeleton.
   const ready = result.then(() => undefined)
 
   // A failed filter change keeps the previous slice on screen and answers with
-  // a toast (#1668); only a failed first load is the page's inline alert.
+  // a toast; only a failed first load is the page's inline alert.
   // Scoped to the champion (and player): another champion's build is never
   // drawn under this one's name.
   const actionToast = useActionToast()

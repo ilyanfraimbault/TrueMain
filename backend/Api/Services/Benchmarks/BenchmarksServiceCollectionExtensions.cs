@@ -3,8 +3,8 @@ namespace TrueMain.Services.Benchmarks;
 public static class BenchmarksServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the reads behind <c>/benchmarks/*</c>, the references the desktop app sets the
-    /// player against: the overlay's pace (#1912) and the dashboard's form tiles (#2076).
+    /// Registers the reads behind <c>/benchmarks/*</c>, the references the desktop app sets the player
+    /// against: the overlay's pace and the dashboard's form tiles.
     /// </summary>
     public static IServiceCollection AddTrueMainBenchmarks(this IServiceCollection services)
     {

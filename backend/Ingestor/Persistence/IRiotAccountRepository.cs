@@ -11,8 +11,7 @@ public interface IRiotAccountRepository
 
     /// <summary>
     /// Of <paramref name="puuids"/>, the ones already stored with a profile synced at or after
-    /// <paramref name="freshSinceUtc"/> — i.e. the accounts a summoner-v4 call would tell us
-    /// nothing new about (#1358).
+    /// <paramref name="freshSinceUtc"/>: the accounts a summoner-v4 call would tell us nothing new about.
     /// </summary>
     Task<HashSet<string>> GetProfileFreshPuuidsAsync(
         IReadOnlyCollection<string> puuids,
@@ -29,25 +28,23 @@ public interface IRiotAccountRepository
     Task<List<AccountKey>> GetAccountsForMainAnalysisAsync(DateTime cutoff, int batchSize, CancellationToken ct);
 
     /// <summary>
-    /// Sets <see cref="RiotAccount.LastMainCalcAtUtc"/> on <paramref name="accounts"/>, set-based,
-    /// so the process that stamps it never has to load the accounts (#2046).
+    /// Sets <see cref="RiotAccount.LastMainCalcAtUtc"/> on <paramref name="accounts"/>, set-based, so the
+    /// process that stamps it never has to load the accounts.
     /// </summary>
     Task<int> StampLastMainCalcAsync(IReadOnlyCollection<AccountKey> accounts, DateTime atUtc, CancellationToken ct);
 
     /// <summary>
-    /// Sets <see cref="RiotAccount.LastActivityCheckAtUtc"/> on <paramref name="accounts"/>,
-    /// set-based for the same reason as <see cref="StampLastMainCalcAsync"/> (#2046).
+    /// Sets <see cref="RiotAccount.LastActivityCheckAtUtc"/> on <paramref name="accounts"/>, set-based for
+    /// the same reason as <see cref="StampLastMainCalcAsync"/>.
     /// </summary>
     Task<int> StampLastActivityCheckAsync(IReadOnlyCollection<AccountKey> accounts, DateTime atUtc, CancellationToken ct);
 
     /// <summary>
-    /// Accounts holding at least one <c>IsMain</c> stat whose champion-mastery activity
-    /// check is due (never checked first, then oldest). Includes accounts already marked
-    /// inactive — that check is their way back to active when no ingested match brings
-    /// them back first (#900, #1475). An account seen in an ingested match at or after
-    /// <paramref name="observedSince"/> is left out unless its own mastery read is older
-    /// than that: the match already proved it plays, and the mastery facts the truemain
-    /// score reads are still refreshed once per window (#1475).
+    /// Accounts holding at least one <c>IsMain</c> stat whose champion-mastery activity check is due
+    /// (never checked first, then oldest). Includes inactive accounts: the check is their way back when no
+    /// ingested match brings them back first. An account seen in an ingested match at or after
+    /// <paramref name="observedSince"/> is left out unless its own mastery read is older than that: the
+    /// match already proved it plays, and the mastery facts are still refreshed once per window.
     /// </summary>
     Task<List<AccountKey>> GetAccountsForActivityCheckAsync(
         DateTime cutoff,
@@ -56,20 +53,15 @@ public interface IRiotAccountRepository
         CancellationToken ct);
 
     /// <summary>
-    /// Atomically claims the next accounts to ingest matches for.
-    /// <c>establishedMainShares</c> is, per platform, the share of that platform's quota
-    /// reserved for accounts that are already active established mains, the remainder going
-    /// to <c>Queued</c> candidates of accounts never ingested (#900, #1535 — an ingested account
-    /// comes back through the established-main arm when due) — a floor, not a partition: whatever one class cannot
-    /// fill spills to the other within the platform. Per platform since #1533, so a saturated
-    /// region and a thin one each get the split their own coverage calls for. A platform
-    /// missing from the map reserves nothing for established mains (they still take the spill).
+    /// Atomically claims the next accounts to ingest matches for. <c>establishedMainShares</c> is, per
+    /// platform, the share of that platform's quota reserved for active established mains, the remainder
+    /// going to <c>Queued</c> candidates of never-ingested accounts. A floor, not a partition: whatever one
+    /// class cannot fill spills to the other within the platform. A platform missing from the map
+    /// reserves nothing for established mains (they still take the spill).
     /// <para>
-    /// <c>platformQuotas</c> is the per-platform slot allocation (#1150), computed by the
-    /// caller from the coverage deficit. It is a floor too: a platform that cannot fill its
-    /// quota releases the remainder, which is then spread round-robin over the platforms that
-    /// can. Before it existed the claim was one cross-platform ordering, so the batch simply
-    /// mirrored the account pool — and the pool was ~82% one region.
+    /// <c>platformQuotas</c> is the per-platform slot allocation, computed by the caller from the coverage
+    /// deficit. A floor too: a platform that cannot fill its quota releases the remainder, spread
+    /// round-robin over the platforms that can, so the batch does not simply mirror the account pool.
     /// </para>
     /// </summary>
     Task<List<AccountKey>> ClaimAccountsForMatchIngestAtomicallyAsync(
@@ -87,19 +79,16 @@ public interface IRiotAccountRepository
     /// accounts released.
     /// </summary>
     /// <remarks>
-    /// The claim already treats an expired lease as claimable, so this is not what makes the
-    /// account reachable again — it is what stops <c>MatchIngestStatus</c> from reading
-    /// Processing for accounts that no run holds, which is the state the admin account
-    /// explorer and the partial claim index both take at face value (#1344). Same cutoff as
-    /// the claim's, passed in by the caller, so the two cannot disagree about "expired".
+    /// The claim already treats an expired lease as claimable; this stops <c>MatchIngestStatus</c> from
+    /// reading Processing for accounts no run holds, which the admin account explorer and the partial
+    /// claim index take at face value. Same cutoff as the claim's, passed in by the caller.
     /// </remarks>
     Task<int> ReleaseExpiredMatchIngestClaimsAsync(DateTime leaseCutoffUtc, CancellationToken ct);
 
     /// <summary>
-    /// <see cref="ReleaseExpiredMatchIngestClaimsAsync(DateTime, CancellationToken)"/> narrowed to
-    /// the accounts of <paramref name="platforms"/>, or every account when null. A permanent
-    /// match-fetch worker owns its routing value's platforms and nothing else (#1457), so it
-    /// may only ever release those: the other workers' claims are live.
+    /// <see cref="ReleaseExpiredMatchIngestClaimsAsync(DateTime, CancellationToken)"/> narrowed to the
+    /// accounts of <paramref name="platforms"/>, or every account when null. A permanent match-fetch worker
+    /// owns its routing value's platforms only, so it may only release those: the others' claims are live.
     /// </summary>
     Task<int> ReleaseExpiredMatchIngestClaimsAsync(
         DateTime leaseCutoffUtc,
@@ -110,10 +99,10 @@ public interface IRiotAccountRepository
     Task UpdateLastMatchIngestAtAsync(string platformId, string puuid, DateTime atUtc, CancellationToken ct);
 
     /// <summary>
-    /// Writes the profile icon and summoner level that ingested matches carry onto the stored
-    /// accounts of <paramref name="platformId"/> (#2002), set-based. An account only takes a
-    /// game newer than its <see cref="RiotAccount.SummonerObservedAtUtc"/>; unknown PUUIDs are
-    /// ignored. Returns the number of accounts updated.
+    /// Writes the profile icon and summoner level that ingested matches carry onto the stored accounts of
+    /// <paramref name="platformId"/>, set-based. An account only takes a game newer than its
+    /// <see cref="RiotAccount.SummonerObservedAtUtc"/>; unknown PUUIDs are ignored. Returns the number of
+    /// accounts updated.
     /// </summary>
     Task<int> RecordMatchSummonerProfilesAsync(
         string platformId,

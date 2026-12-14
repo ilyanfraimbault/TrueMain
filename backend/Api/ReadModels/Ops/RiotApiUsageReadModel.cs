@@ -1,11 +1,9 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Riot API usage metrics over a relative window for the admin
-/// <c>/ops/riot-usage</c> panel (#93): totals, a per-endpoint breakdown, a
-/// status-code histogram, a bucketed call-volume series, and the most recent
-/// rate-limit header snapshot. Sourced from the per-minute
-/// <c>riot_api_call_rollups</c> Mongo collection.
+/// Riot API usage over a relative window: totals, a per-endpoint breakdown, a status-code
+/// histogram, a call-volume series, and the latest rate-limit header snapshot. Sourced from the
+/// per-minute <c>riot_api_call_rollups</c> Mongo collection.
 /// </summary>
 public sealed record RiotApiUsageReadModel
 {
@@ -38,10 +36,10 @@ public sealed record RiotApiUsageReadModel
     /// <summary>Latest rate-limit header snapshot in the window, or null when none was seen.</summary>
     public RiotApiRateLimitReadModel? RateLimit { get; init; }
 
-    /// <summary>Calls attributed to each caller process, ordered by <c>Calls</c> descending (#1035).</summary>
+    /// <summary>Calls attributed to each caller process, ordered by <c>Calls</c> descending.</summary>
     public IReadOnlyList<RiotApiCallerUsageReadModel> CallerBreakdown { get; init; } = [];
 
-    /// <summary>Budget-headroom estimate, always computed over the last 7 days (#1035).</summary>
+    /// <summary>Budget-headroom estimate, always computed over the last 7 days.</summary>
     public RiotApiHeadroomReadModel Headroom { get; init; } = new();
 }
 
@@ -60,10 +58,10 @@ public sealed record RiotApiEndpointUsageReadModel
 
     public DateTime LastCalledAtUtc { get; init; }
 
-    /// <summary>Freshest <c>X-Method-Rate-Limit</c> header seen for this endpoint, or null (#1035).</summary>
+    /// <summary>Freshest <c>X-Method-Rate-Limit</c> header seen for this endpoint, or null.</summary>
     public string? MethodRateLimit { get; init; }
 
-    /// <summary>Freshest <c>X-Method-Rate-Limit-Count</c> header seen for this endpoint, or null (#1035).</summary>
+    /// <summary>Freshest <c>X-Method-Rate-Limit-Count</c> header seen for this endpoint, or null.</summary>
     public string? MethodRateLimitCount { get; init; }
 }
 
@@ -84,11 +82,11 @@ public sealed record RiotApiUsageBucketReadModel
 
     public long Errors { get; init; }
 
-    /// <summary>Subset of <see cref="Calls"/> that landed a 429 (#1035).</summary>
+    /// <summary>Subset of <see cref="Calls"/> that landed a 429.</summary>
     public long Retries { get; init; }
 }
 
-/// <summary>Calls attributed to one caller process (#1035). <c>"unknown"</c> when unattributed.</summary>
+/// <summary>Calls attributed to one caller process. <c>"unknown"</c> when unattributed.</summary>
 public sealed record RiotApiCallerUsageReadModel
 {
     public string Caller { get; init; } = string.Empty;
@@ -99,17 +97,12 @@ public sealed record RiotApiCallerUsageReadModel
 }
 
 /// <summary>
-/// Budget-headroom estimate (#1035): "how many more tracked accounts fit". Always
-/// computed over the last 7 days, independent of the panel's selected window, and per
-/// routing host (#1894) — Riot meters each host separately, so each one in
-/// <see cref="Routes"/> is measured against its own advertised limit and the one with the
-/// fewest additional accounts, <see cref="BindingRoute"/>, sets
-/// <see cref="AdditionalAccountsHeadroom"/>. <see cref="SufficientData"/> is
-/// <see langword="false"/> — with only <see cref="ObservedWindowHours"/>/
-/// <see cref="RequiredWindowHours"/>/<see cref="TrackedAccounts"/> set — when the
-/// route-keyed history is shorter than the required window, no accounts are tracked, or no
-/// host returned a rate-limit header; the estimate deliberately renders that absent state
-/// instead of extrapolating from a too-thin window.
+/// Budget-headroom estimate: how many more tracked accounts fit. Always computed over the last 7
+/// days, per routing host, since Riot meters each host separately; the host with the fewest
+/// additional accounts, <see cref="BindingRoute"/>, sets <see cref="AdditionalAccountsHeadroom"/>.
+/// <see cref="SufficientData"/> is false, with only the window and account fields set, when the
+/// history is shorter than the required window, no account is tracked, or no host returned a
+/// rate-limit header: the estimate is withheld rather than extrapolated.
 /// </summary>
 public sealed record RiotApiHeadroomReadModel
 {
@@ -133,11 +126,9 @@ public sealed record RiotApiHeadroomReadModel
 }
 
 /// <summary>
-/// One routing host's headroom (#1894): its calls/day over the covered span, that cost per
-/// tracked account, and what is left under the binding window of the limit it advertised.
-/// <see cref="BindingLimit"/>, <see cref="SpareCallsPerDay"/> and
-/// <see cref="AdditionalAccountsHeadroom"/> are null when the host returned no parseable
-/// <c>X-App-Rate-Limit</c> header.
+/// One routing host's headroom: its calls/day over the covered span, that cost per tracked
+/// account, and what is left under the binding window of the limit it advertised. The limit-based
+/// fields are null when the host returned no parseable <c>X-App-Rate-Limit</c> header.
 /// </summary>
 public sealed record RiotRouteHeadroomReadModel
 {
@@ -159,9 +150,8 @@ public sealed record RiotRouteHeadroomReadModel
 }
 
 /// <summary>
-/// The app rate-limit window with the smallest sustained-load daily ceiling among
-/// the ones Riot returned (#1035) — the one that binds first under sustained
-/// traffic, not necessarily the one with the highest current-instant usage ratio.
+/// The app rate-limit window with the smallest sustained-load daily ceiling among those Riot
+/// returned: the one that binds first under sustained traffic.
 /// </summary>
 public sealed record RiotApiBindingLimitReadModel
 {
@@ -173,10 +163,8 @@ public sealed record RiotApiBindingLimitReadModel
 }
 
 /// <summary>
-/// The most recent rate-limit header snapshot in the window. The app/method
-/// counts are Riot's point-in-time <c>X-*-Rate-Limit[-Count]</c> header strings
-/// (e.g. limit <c>20:1,100:120</c> / count <c>3:1,57:120</c>), surfaced verbatim
-/// for the panel to parse and display.
+/// The most recent rate-limit header snapshot in the window: Riot's <c>X-*-Rate-Limit[-Count]</c>
+/// header strings (e.g. <c>20:1,100:120</c>), verbatim, for the panel to parse.
 /// </summary>
 public sealed record RiotApiRateLimitReadModel
 {

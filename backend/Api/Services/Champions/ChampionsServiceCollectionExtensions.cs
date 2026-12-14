@@ -30,8 +30,8 @@ public static class ChampionsServiceCollectionExtensions
         services.AddApiOptions<ChampionTierOptions>();
         services.AddApiOptions<CompositionSearchOptions>();
 
-        // The one door every champion read goes through: shared cache + single flight, keyed by
-        // the ingestor's aggregation version rather than by a clock (#1368).
+        // The one door every champion read goes through: shared cache and single flight, keyed by the
+        // ingestor's aggregation version rather than a clock.
         services.AddScoped<IChampionAggregationStamp, ChampionAggregationStamp>();
         services.AddChampionWarmup(configuration);
         services.AddScoped<IChampionReadCache, ChampionReadCache>();
@@ -49,8 +49,8 @@ public static class ChampionsServiceCollectionExtensions
         services.AddScoped<ChampionScalingQueryService>();
         services.AddScoped<ChampionMainsComparisonQueryService>();
 
-        // Shared by the composition recommendation (#921) and the matchup-scoped champion page
-        // (#923) so a game means the same build to both.
+        // Shared by the composition recommendation and the matchup-scoped champion page, so a game means
+        // the same build to both.
         services.AddScoped<ParticipantBuildFactsLoader>();
         services.AddScoped<ICompositionMatchQueryService, CompositionMatchQueryService>();
         services.AddScoped<ICompositionBuildQueryService, CompositionBuildQueryService>();
@@ -58,8 +58,8 @@ public static class ChampionsServiceCollectionExtensions
         services.AddScoped<ICompositionLaneOutcomeQueryService, CompositionLaneOutcomeQueryService>();
         services.AddScoped<ICompositionRecommendationQueryService, CompositionRecommendationQueryService>();
 
-        // The draft assistant (#1674, #1675). Its lane prior reads the ALLY synergy baselines
-        // rather than the scope table, which only covers champions our population mains.
+        // The draft assistant. Its lane prior reads the ALLY synergy baselines rather than the scope table,
+        // which only covers champions our population mains.
         services.AddScoped<ILanePriorQueryService, LanePriorQueryService>();
         services.AddScoped<DraftRecommendationQueryService>();
         services.AddScoped<IDraftPatchScopeResolver, DraftPatchScopeResolver>();

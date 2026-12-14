@@ -3,7 +3,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 // The champion page's secondary filters — population, patch, opponent — drawn
 // twice by `ChampionFilters`: inline in its row from `sm` up, and stacked under
-// labels in the phone's "Filters" drawer (#2725). Same props and events either
+// labels in the phone's "Filters" drawer. Same props and events either
 // way, so the two can never drift apart.
 const props = withDefaults(defineProps<{
   selectedPatch: string
@@ -27,7 +27,7 @@ const FormField = resolveComponent('UFormField')
 const field = computed(() => props.stacked ? FormField : 'div')
 
 // The toggle hides itself where the wider population is not aggregated
-// (`populationToggle`, #2352); its drawer label has to go with it.
+// (`populationToggle`); its drawer label has to go with it.
 const populationShown = useRuntimeConfig().public.populationToggle === true
 
 function onPatchChange(value: unknown) {

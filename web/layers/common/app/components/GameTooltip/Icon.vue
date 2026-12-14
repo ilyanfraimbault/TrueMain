@@ -21,7 +21,7 @@ withDefaults(defineProps<{
   height?: number | string
   /** Native lazy-loading hint forwarded to the icon (`'lazy'` below the fold). */
   loading?: 'lazy' | 'eager'
-  /** A keyboard stop whose focus opens the card (#2726). Off inside a link, a row or a tab. */
+  /** A keyboard stop whose focus opens the card. Off inside a link, a row or a tab. */
   focusable?: boolean
   /** A picture with transparent pixels (a rune) — see `SkeletonImage`. */
   transparent?: boolean

@@ -26,7 +26,7 @@ pub struct Route {
     pub method: Method,
     pub path: String,
     /// For a read the API computes on its first ask after a start (the tier
-    /// list, #1783) or the slowest queries it runs (a ten-pick composition):
+    /// list) or the slowest queries it runs (a ten-pick composition):
     /// past the client-wide deadline, failing them would empty the very panel
     /// that needs them.
     #[serde(default)]

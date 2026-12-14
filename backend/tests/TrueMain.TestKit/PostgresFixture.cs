@@ -39,10 +39,9 @@ public sealed class PostgresFixture : IAsyncLifetime
         // Keep Testcontainers' Ryuk reaper disabled: its image
         // (testcontainers/ryuk) is not pullable in our CI / dev environment
         // (Docker Hub returns 401), so enabling cleanup makes the container
-        // fail to start. The container-leak this fixture used to cause is now
-        // addressed by sharing a single container per assembly (see
-        // IntegrationCollection) instead of one per class; DisposeAsync removes
-        // that single container on normal test-run completion.
+        // fail to start. Leaks are avoided by sharing a single container per
+        // assembly (see IntegrationCollection) instead of one per class;
+        // DisposeAsync removes that single container on normal test-run completion.
         .WithCleanUp(false)
         .Build();
     private NpgsqlDataSource? _dataSource;
@@ -100,7 +99,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     /// <summary>
     /// Drops the constraints that make a champion dimension's canonical identity
-    /// impossible to violate (#1418), so a test can seed the states the data-quality panel
+    /// impossible to violate, so a test can seed the states the data-quality panel
     /// exists to notice. Disposing restores them — and empties the three dimensions first,
     /// because the rows the test just seeded are precisely the ones the guards refuse.
     ///

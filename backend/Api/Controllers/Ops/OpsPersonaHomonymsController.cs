@@ -9,9 +9,9 @@ using TrueMain.Services.Personas.Merging;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// Known players sharing a name (#2271): the automatic merge of the conflicts between two of them,
-/// and the operator's homonyms queue — same-name known players without a common account, merged
-/// into one or marked as different people. Every action is audited and holds against the scrapers.
+/// Known players sharing a name: the automatic merge of the conflicts between two of them, and the
+/// homonyms queue, where same-name known players without a common account are merged or marked as
+/// different people. Every action is audited and holds against the scrapers.
 /// </summary>
 public sealed class OpsPersonaHomonymsController(
     IPersonaAutoMergeService autoMergeService,

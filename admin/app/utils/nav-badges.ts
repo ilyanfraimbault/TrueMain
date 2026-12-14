@@ -9,7 +9,7 @@ import { formatCountOf } from '~~/shared/utils/format'
 export type NavBadge = BadgeProps & { 'aria-label': string, 'title': string }
 
 /**
- * What the sidebar flags (#2294), by route: the Known players queue as one count
+ * What the sidebar flags, by route: the Known players queue as one count
  * (open conflicts plus homonym groups — the page's tabs give the split), and
  * the verdict's icon on Health, in its colour, with its label as screen-reader text.
  *
@@ -41,7 +41,7 @@ export function navBadges(summary: NavSummaryReadModel | null | undefined): Reco
   if (summary.healthStatus !== 'green' && measured) {
     const meta = detectorStatusMeta(summary.healthStatus)
     const text = `Pipeline health: ${meta.label.toLowerCase()}`
-    // The verdict's own icon, not a bare dot (#2727): red and amber differ in shape
+    // The verdict's own icon, not a bare dot: red and amber differ in shape
     // as well as colour, and the label is in the badge as text a screen reader reads
     // (an `aria-label` on the badge's plain `<span>` is not reliably announced).
     badges['/health'] = {

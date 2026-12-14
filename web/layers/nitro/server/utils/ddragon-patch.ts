@@ -5,16 +5,13 @@ import { normalizeDataDragonPatch, PATCH_PATTERN } from '../../../../shared/util
  *
  * Both apps hit the same CDN from their own Nitro server and need the same
  * cached resolver and the same `?patch=` guard, so they share this one copy
- * (`web/layers/nitro`, #1625). It used to be two, and they drifted in both
- * directions (#1226): the admin had inlined its own *uncached* resolver,
- * re-introducing the regression #947 fixed, while the site was missing the guard
- * the admin had added.
+ * (`web/layers/nitro`).
  */
 
 /**
  * DDragon's version list, newest first. Also served verbatim by the site's
  * `server/api/static/versions.get.ts`, which is where its front end reads it
- * from — no browser talks to the CDN directly (#1231).
+ * from — no browser talks to the CDN directly.
  */
 export const DDRAGON_VERSIONS_URL = 'https://ddragon.leagueoflegends.com/api/versions.json'
 
@@ -23,15 +20,11 @@ export const DDRAGON_VERSIONS_URL = 'https://ddragon.leagueoflegends.com/api/ver
  *
  * The single upstream read behind every patch decision in each app: the latest
  * patch, the availability check in {@link resolveDDragonVersion}, and the list
- * the patch selector is built from all derive from this one cached entry
- * instead of fetching `versions.json` again (they used to be two independent
- * fetches).
+ * the patch selector is built from all derive from this one cached entry.
  *
- * Before #947 this lookup was uncached, so an external round trip ran on
- * *every* SSR of any page rendering summoner spells, items, champions or a rune
- * tree — measured at 2–7 s warm on `/api/static/summoner-spells`. The admin,
- * which renders client-side (`ssr: false`), would pay it once per page load.
- *
+ * Cached because the lookup is an external round trip, which would otherwise
+ * run on every SSR of any page rendering summoner spells, items, champions or
+ * a rune tree.
  * Riot ships a patch every ~2 weeks, so the TTL here can be much longer than
  * the 1 h payload TTL. `defineCachedFunction` is stale-while-revalidate by
  * default: once the entry ages out, the request that trips it still gets the
@@ -64,11 +57,9 @@ export const loadDDragonVersions = defineCachedFunction(
  * **Riot ships a patch hours to days before DDragon publishes it**, and the
  * front end asks for the patch the *API* reports — the live game patch. Pinning
  * the CDN path to a version that does not exist yet does not 404, it answers
- * the bucket's **403 AccessDenied**, which surfaced as
- * "Failed to load the champion list" on the whole champions page for the first
- * part of every patch cycle (#1693): the page blanks when any one of its four
- * static sources errors, and `/api/static/{items,champions,summoner-spells}`
- * all failed at once.
+ * the bucket's **403 AccessDenied** — and a page blanks when its static
+ * sources error, which `/api/static/{items,champions,summoner-spells}` would
+ * all do at once for the first part of every patch cycle.
  *
  * So: the newest published build of the requested `major.minor` when DDragon
  * has one — which also covers DDragon numbering a build something other than

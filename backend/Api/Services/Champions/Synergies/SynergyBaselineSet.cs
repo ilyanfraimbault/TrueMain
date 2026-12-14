@@ -19,14 +19,10 @@ internal readonly record struct SynergyMarginal(int Games, int Wins)
 }
 
 /// <summary>
-/// The marginals for one scope, indexed for lookup — the inputs of the expected
-/// win rate <see cref="SynergyMath.ExpectedWinRate"/> builds, kept apart from the
-/// query service so the model can be exercised without a database.
-/// <see cref="CohortGames"/> / <see cref="CohortWins"/> sum the <c>SELF</c> side,
-/// which is exactly one row per tracked participant per folded match — so the
-/// cohort rate is the tracked population's overall win rate and never
-/// double-counts a game the way summing the four-per-participant <c>ALLY</c> side
-/// would.
+/// The marginals of one scope, indexed for lookup: the inputs of
+/// <see cref="SynergyMath.ExpectedWinRate"/>, kept apart from the query so the model runs without a
+/// database. The cohort sums the <c>SELF</c> side, one row per tracked participant per match, so it
+/// never double-counts a game the way the four-per-participant <c>ALLY</c> side would.
 /// </summary>
 internal sealed class SynergyBaselineSet
 {
@@ -91,29 +87,22 @@ internal sealed class SynergyBaselineSet
         => _ally.GetValueOrDefault((championId, position), SynergyMarginal.Empty);
 
     /// <summary>
-    /// Expected win rate of the tracked side (<paramref name="selfWinRate"/>) grouped
-    /// with teammates of the given marginal rates, anchored on this scope's cohort
-    /// rate — the reference every synergy is measured against.
+    /// Expected win rate of the tracked side with teammates of the given rates, anchored on this
+    /// scope's cohort rate.
     /// </summary>
     public double ExpectedWinRate(double selfWinRate, ReadOnlySpan<double> allyWinRates)
         => SynergyMath.ExpectedWinRate(selfWinRate, allyWinRates, CohortWinRate);
 
     /// <summary>
-    /// Whether <paramref name="position"/> is a lane this champion actually plays:
-    /// its share of the champion's ally games across every lane, against
-    /// <paramref name="minLanePlayRate"/>. A champion with no ally games at all in
-    /// scope fails — nothing is known about its roles, and the caller's other
-    /// floors have already established the pairing is thin.
-    ///
-    /// <para>
-    /// The denominator is the whole <c>ALLY</c> side for that champion, which is
-    /// why this lives on the baseline set rather than being derived from the
-    /// pairing rows: those are already filtered to one champion's teammates and to
-    /// lanes other than its own, so a share computed from them would measure the
-    /// wrong thing — Udyr would read as a 100% toplaner on a jungler's page purely
-    /// because his jungle games cannot appear there.
-    /// </para>
+    /// Whether <paramref name="position"/> is a lane this champion plays: its share of the champion's
+    /// ally games across every lane, against <paramref name="minLanePlayRate"/>. No ally games at all
+    /// fails, since nothing is known about its roles.
     /// </summary>
+    /// <remarks>
+    /// The denominator is the champion's whole <c>ALLY</c> side, not the pairing rows, which are
+    /// filtered to one champion's teammates on other lanes: a share from them would make a jungler
+    /// read as a 100% toplaner on another jungler's page.
+    /// </remarks>
     public bool IsRealLane(int championId, string position, double minLanePlayRate)
     {
         if (minLanePlayRate <= 0d)

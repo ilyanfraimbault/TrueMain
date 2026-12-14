@@ -1,8 +1,8 @@
 namespace TrueMain.Requests.Ops;
 
 /// <summary>
-/// Body of <c>POST /ops/personas/conflicts/bulk-resolve</c> (#2295): the conflicts the operator
-/// previewed, never a query re-evaluated at click time. The server re-checks each one against
+/// Body of <c>POST /ops/personas/conflicts/bulk-resolve</c>: the conflicts the operator previewed,
+/// never a query re-evaluated at click time. The server re-checks each against
 /// <see cref="MinScore"/> before merging it.
 /// </summary>
 public sealed record PersonaConflictBulkResolveRequest

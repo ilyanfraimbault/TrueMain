@@ -7,7 +7,7 @@ const MATCHES_PAGE = 50
 
 /**
  * TrueMain's own score of the player's games it holds, keyed by the client's
- * game id (#2075): a match row prefers it to grading the client's copy, so a
+ * game id: a match row prefers it to grading the client's copy, so a
  * game reads the same on the dashboard as on the site. One read of the latest
  * page per Riot ID and session; a player TrueMain does not track (a 404), and
  * every game past that page, is graded from the client — the same model, pinned

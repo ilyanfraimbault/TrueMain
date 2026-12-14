@@ -1,8 +1,8 @@
 /**
- * Ships this server's own errors to the ops logs (#1556), through the API's
+ * Ships this server's own errors to the ops logs, through the API's
  * `POST /internal/logs`, so a failure of the site's or the admin portal's server
  * shows up in the admin Logs page next to the API's instead of only in container
- * output. Shared by both apps through `web/layers/nitro` (#1625).
+ * output. Shared by both apps through `web/layers/nitro`.
  *
  * Built so that reporting can never make an incident worse:
  * - identical errors are folded into one entry with a count, so a burst of the
@@ -44,7 +44,7 @@ export interface ForwardedEntry {
   count: number
 }
 
-/** `Edge` is the edge proxy, whose failures the admin relays (#1580). */
+/** `Edge` is the edge proxy, whose failures the admin relays. */
 export type ForwardedProcess = 'Web' | 'Admin' | 'Edge'
 
 export interface ForwardedBatch {
@@ -219,7 +219,7 @@ function describeCause(cause: unknown): string {
 }
 
 /**
- * The exception text of an error: its stack, then each `cause` (#2622). An error
+ * The exception text of an error: its stack, then each `cause`. An error
  * raised with `createError({ cause })` — an upstream `$fetch` that failed — would
  * otherwise reach the ops logs saying that it failed, never why.
  */

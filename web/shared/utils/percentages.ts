@@ -1,6 +1,5 @@
 /**
- * Percentages: every 0..1 ratio the apps print goes through one of these (#2031,
- * whole numbers by default since #2552).
+ * Percentages: every 0..1 ratio the apps print goes through one of these.
  */
 
 /** A 0..1 ratio as a percentage string, at a fixed precision. */
@@ -17,7 +16,7 @@ export function formatPercentage(value: number, digits = 0): string {
  *
  * `digits` is the precision above the threshold; below it, `digits + 1`. A
  * non-zero value that still rounds to zero at that precision prints as below its
- * smallest step (`<0.1%`), never as `0.0%` (#2724: the directory's pick rate).
+ * smallest step (`<0.1%`), never as `0.0%`.
  */
 export function formatPercentageAdaptive(value: number, digits = 0): string {
   if (value * 100 >= 1) return formatPercentage(value, digits)
@@ -30,8 +29,8 @@ export function formatPercentageAdaptive(value: number, digits = 0): string {
 
 /**
  * Percentage of a stat the backend may not know, rendered as an em dash when it
- * is null. Ban rate (#920) is the first of these: it is null for every patch
- * older than ban ingestion, and `formatPercentage(null)` would print `NaN%`.
+ * is null. Ban rate is one: it is null for patches with no ban data, and
+ * `formatPercentage(null)` would print `NaN%`.
  * "Not observed" and "observed at 0%" are genuinely different answers here, so
  * the dash is the honest rendering of the first.
  */

@@ -7,7 +7,7 @@ using TrueMain.Services.Champions.Draft;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The draft's team-composition term (#1906): its arithmetic, how the board is placed on
+/// The draft's team-composition term: its arithmetic, how the board is placed on
 /// the ally axes, the per-champion patch fallback, and how a card states it while its
 /// weight is 0.
 /// </summary>

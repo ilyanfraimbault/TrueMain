@@ -13,8 +13,8 @@ import {
 import { minuteTicks } from '#common/utils/timeline-curves'
 
 /**
- * A finished game's win-probability curve and the moments that swung it
- * (#1911), read for `perspectiveTeamId`. What happened is read on the curve
+ * A finished game's win-probability curve and the moments that swung it,
+ * read for `perspectiveTeamId`. What happened is read on the curve
  * itself: hovering a minute lists that stretch's turning points and objectives
  * in the tooltip and lights their ticks — no list under the chart (the product
  * owner's call on the refreshed match detail). Every figure is the model
@@ -106,7 +106,7 @@ const summary = computed(() => `Win probability over the game, ending at ${final
 
     <div>
       <div class="flex gap-2">
-        <div class="relative h-36 w-8 shrink-0 text-right text-[10px] tabular-nums text-dimmed">
+        <div class="relative h-36 w-8 shrink-0 text-right text-2xs tabular-nums text-dimmed">
           <span v-for="p in [1, 0.5, 0]" :key="p" class="absolute right-0 -translate-y-1/2" :style="{ top: `${y(p)}%` }">{{ formatPercentage(p, 0) }}</span>
         </div>
         <div

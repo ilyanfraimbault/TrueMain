@@ -3,7 +3,7 @@ using Data.Statics;
 
 namespace Data.ItemContext;
 
-/// <summary>What an enemy's completed item says about the game it is in (#1750).</summary>
+/// <summary>What an enemy's completed item says about the game it is in.</summary>
 /// <param name="Armor">Flat armour it grants.</param>
 /// <param name="MagicResist">Flat magic resistance it grants.</param>
 /// <param name="Damage">Which damage type it builds towards, if any.</param>
@@ -28,7 +28,7 @@ public enum BuiltDamage
 }
 
 /// <summary>
-/// The items of one patch that count as <b>built</b> for the in-game axes (#1750), with the
+/// The items of one patch that count as <b>built</b> for the in-game axes, with the
 /// facts the axes read off them.
 /// </summary>
 /// <remarks>

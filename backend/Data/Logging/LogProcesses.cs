@@ -4,8 +4,8 @@ namespace Data.Logging;
 /// Catalog of the process names stamped into log and crash documents
 /// (<c>MongoLoggingOptions.ProcessName</c>): the two hosts that write to the
 /// diagnostic store, the two frontends whose server errors reach it through
-/// <c>POST /internal/logs</c> (#1556), and the edge proxy, whose failures the admin relays
-/// there (#1580). Shared by the Data-layer queries (to canonicalize a
+/// <c>POST /internal/logs</c>, and the edge proxy, whose failures the admin relays
+/// there. Shared by the Data-layer queries (to canonicalize a
 /// case-insensitive filter into an indexable <c>$eq</c>) and the ops read
 /// models (to populate the admin filter selects without a Mongo
 /// <c>distinct</c>).

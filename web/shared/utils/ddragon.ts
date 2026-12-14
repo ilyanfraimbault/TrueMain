@@ -1,13 +1,12 @@
 /**
  * Data Dragon URLs and the rules every app must agree on: what a champion id and
  * a patch string are. The site, the desktop app (`#shared`, `web/layers/common`)
- * and the admin portal (`#site-shared`, beside `web/layers/nitro`) all read this one
- * copy. It used to exist twice, and the copies drifted apart in both directions
- * (#1226) — each app ended up carrying a fix the other was missing.
+ * and the admin portal (`#site-shared`, beside `web/layers/nitro`) all read this
+ * one copy, so the apps cannot drift apart.
  */
 
-// The percentage formatters moved to `percentages.ts`; this re-export keeps the
-// desktop app's `#shared/utils/ddragon` imports working.
+// Re-exported for the desktop app's `#shared/utils/ddragon` imports of the
+// percentage formatters.
 export * from './percentages'
 
 export function normalizeDataDragonPatch(patch?: string | null): string | null {
@@ -37,12 +36,10 @@ export const PATCH_PATTERN = /^\d+\.\d+\.\d+$/
 
 /**
  * Data Dragon lists one entry per playable champion *kit*, not per champion.
- * Patch 16.15 ("League classique") added 60 legacy kits reusing the original
- * champion's display name — `Jade_Ahri` with key `60103` next to Ahri's `103`.
- * The ingestor only aggregates queue 420, so those ids never carry a single
- * stat: left in, they duplicate every champion row with a dead end, and on the
- * public site they doubled every search hit and put 60 empty pages in the
- * sitemap (#966).
+ * Alternate-mode kits reuse the original champion's display name — `Jade_Ahri`
+ * with key `60103` next to Ahri's `103`. The ingestor only aggregates queue
+ * 420, so those ids never carry a single stat: left in, they duplicate every
+ * champion row, search hit and sitemap entry with a dead end.
  *
  * Real Riot champion keys are still well under this floor (Naafiri, the
  * highest, is 950) and every alternate-mode kit so far sits at
@@ -56,7 +53,7 @@ export function isLiveChampionId(championId: number): boolean {
 }
 
 /**
- * DDragon's champion key (`Ahri`, `MasterYi`, `Nunu`) as the URL slug (#1124).
+ * DDragon's champion key (`Ahri`, `MasterYi`, `Nunu`) as the URL slug.
  *
  * Lower-casing is the whole transform, on purpose. It is tempting to derive the
  * slug from the *display* name instead, which is what a reader sees — but that

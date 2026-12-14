@@ -1,23 +1,22 @@
 namespace Core.Lol.Ranking;
 
 /// <summary>
-/// Maps a Riot ranked tuple <c>(tier, division, leaguePoints)</c> to a single
-/// integer score used to sort the truemains leaderboard.
-///
-/// Iron→Diamond have a bounded 0–99 LP range and four divisions, so each
-/// division is worth <c>100</c> and each tier is worth <c>400</c>
-/// (4 divisions × 100) — no overlap between adjacent tiers regardless of LP.
-///
-/// Master / Grandmaster / Challenger share a single super-tier (weight 7)
-/// because their LP is unbounded and ladders break ties on raw LP, not on
-/// the apex tier name. So a Master with 2625 LP outranks a Challenger with
-/// 800 LP — that matches what u.gg / op.gg ladders show and what users
-/// expect from the screenshot.
-///
-/// The web front recomputes this same scale in <c>web/app/utils/tiers.ts</c>
-/// (<c>rankScore</c>) to plot the profile LP curve, because the rank-history
-/// read-model ships the raw tuple and no score. Change the scale here and that
-/// file changes with it — its boundary test freezes the shared anchors.
+/// Maps a Riot ranked tuple <c>(tier, division, leaguePoints)</c> to one integer score that sorts the
+/// truemains leaderboard.
+/// <para>
+/// Iron to Diamond have a bounded 0–99 LP range and four divisions, so a division is worth
+/// <c>100</c> and a tier <c>400</c>: adjacent tiers never overlap, whatever the LP.
+/// </para>
+/// <para>
+/// Master, Grandmaster and Challenger share one super-tier (weight 7): their LP is unbounded and
+/// ladders break ties on raw LP, not the apex tier name, so a high-LP Master outranks a low-LP
+/// Challenger, as public ladders show.
+/// </para>
+/// <para>
+/// The web front recomputes this scale in <c>web/app/utils/tiers.ts</c> (<c>rankScore</c>) for the
+/// profile LP curve, since the rank-history read-model ships the raw tuple. Change both together;
+/// its boundary test freezes the shared anchors.
+/// </para>
 /// </summary>
 public static class RankScore
 {
@@ -25,9 +24,8 @@ public static class RankScore
     private const int DivisionMultiplier = 100;
 
     /// <summary>
-    /// Returns the score for the given ranked tuple, or <c>null</c> when the
-    /// tier is missing / unknown. A <c>null</c> score sorts last via
-    /// <c>NULLS LAST</c> in the ORDER BY clause.
+    /// The score for the given ranked tuple, or <c>null</c> when the tier is missing or unknown (sorted
+    /// last by <c>NULLS LAST</c>).
     /// </summary>
     public static int? Compute(string? tier, string? division, int leaguePoints)
     {

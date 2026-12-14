@@ -7,7 +7,7 @@ import type { LandingOverlayPanelKind } from './LandingOverlayPanel.vue'
  * A player's screen during a game — a real one, one of our own Yone games at
  * 13:23 (`public/desktop/game.webp`) — with the overlay's panels drawn where
  * the app puts them by default (`shell-state::overlay`: win probability top
- * left, objectives top centre, next item top right, pace centre left, #2184 —
+ * left, objectives top centre, next item top right, pace centre left —
  * 16 points from the sides and 56 from the top on a 1920-point screen).
  *
  * Panels are drawn a little larger than life (a 1920-point screen shrunk to a page

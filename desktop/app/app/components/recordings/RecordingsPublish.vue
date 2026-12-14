@@ -3,14 +3,14 @@ import { type Clip, youtubeUrl } from '~/types/recordings'
 import { clipPublishText } from '~/utils/clip-publish'
 
 /**
- * "Publish on YouTube" (#1815): YouTube's own upload page does the upload, in
+ * "Publish on YouTube": YouTube's own upload page does the upload, in
  * the player's browser and under their channel. The dialog walks the four
  * steps — open the page, drag the clip onto it, paste the prepared text, give
  * the video's link back — and keeps nothing until that link is saved. The
  * shell keeps a link only once YouTube confirms it is a video anyone with the
  * link can watch, titled as the clip: so the title is not editable here (the
  * clip is renamed instead). Then the file can leave this PC, the clip playing
- * from YouTube (#2005).
+ * from YouTube.
  */
 const props = defineProps<{ clip: Clip }>()
 const open = defineModel<boolean>('open', { default: false })

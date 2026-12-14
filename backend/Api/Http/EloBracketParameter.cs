@@ -18,16 +18,13 @@ internal static class EloBracketParameter
         "eloBracket must be ALL, a tier (IRON…CHALLENGER), or a tier with the _PLUS suffix (e.g. GOLD_PLUS).";
 
     /// <summary>
-    /// Normalises an elo-bracket filter to a canonical <see cref="EloBracket"/> constant. A
-    /// blank value means "every bracket" and yields <see langword="true"/> with a null
-    /// <paramref name="normalized"/>; a non-blank value that is not a bracket yields
-    /// <see langword="false"/>.
+    /// Normalises an elo-bracket filter to a canonical <see cref="EloBracket"/> constant. A blank value
+    /// means "every bracket" and yields <see langword="true"/> with a null <paramref name="normalized"/>;
+    /// a non-blank value that is not a bracket yields <see langword="false"/>.
     /// </summary>
     /// <remarks>
-    /// The two must not read alike, which is why this is a Try and not a normaliser returning
-    /// null for both. Answering <c>?eloBracket=GOLDD</c> with the every-bracket default serves
-    /// the whole population under a rank label — a fabricated number rather than a lenient
-    /// filter (#1224).
+    /// The two must not read alike: answering <c>?eloBracket=GOLDD</c> with every bracket would serve
+    /// the whole population under a rank label.
     /// </remarks>
     public static bool TryNormalize(string? raw, out string? normalized)
     {
@@ -42,15 +39,10 @@ internal static class EloBracketParameter
     }
 
     /// <summary>
-    /// Canonicalises an optional <c>eloBracket</c>: a missing/blank value means "every
-    /// bracket" (<paramref name="normalizedBracket"/> comes back null), while a non-blank
-    /// value that is not a bracket is a 400 <paramref name="problem"/>.
+    /// Canonicalises an optional <c>eloBracket</c>: blank means "every bracket"
+    /// (<paramref name="normalizedBracket"/> comes back null), while a non-blank value that is not a
+    /// bracket is a 400 <paramref name="problem"/>; see <see cref="TryNormalize"/>.
     /// </summary>
-    /// <remarks>
-    /// Rejected rather than ignored, because ignoring it is not the lenient option — see
-    /// <see cref="TryNormalize"/>. The same treatment the sibling <c>position</c> filter gets
-    /// on these routes.
-    /// </remarks>
     public static bool TryNormalizeOptionalEloBracket(
         this ControllerBase controller,
         string? eloBracket,

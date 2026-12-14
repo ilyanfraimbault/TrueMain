@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ForwardedBatch, ForwardedError } from '~~/layers/nitro/server/utils/log-forwarder'
 import { createLogForwarder, errorReport, errorStatus, toRouteTemplate } from '~~/layers/nitro/server/utils/log-forwarder'
 
-// Pins the ops-log forwarder (#1556) the site and the admin share (`layers/nitro`).
+// Pins the ops-log forwarder the site and the admin share (`layers/nitro`).
 
 const NOW = new Date('2026-09-15T12:00:00.000Z')
 
@@ -127,8 +127,8 @@ describe('errorStatus', () => {
   })
 })
 
-// A 5xx raised with `createError({ cause })` (an upstream `$fetch` that failed) used to
-// reach the ops logs without its cause, so the log said that it failed, never why (#2622).
+// A 5xx raised with `createError({ cause })` (an upstream `$fetch` that failed) has to
+// reach the ops logs with its cause, or the log says that it failed, never why.
 describe('errorReport', () => {
   it('appends the cause chain to the stack', () => {
     const upstream = new Error('[GET] "https://cdn.example/v1/perks.json": 404 Not Found')

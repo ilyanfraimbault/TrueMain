@@ -2,12 +2,12 @@ import type { ItemContextAxis, ItemContextBucket } from '#shared/contract/api'
 import type { ItemContextPhraseToken, ItemContextTone } from '#shared/utils/item-context'
 
 /**
- * How the in-game reasons of the next item read (#1750): what the enemies
+ * How the in-game reasons of the next item read: what the enemies
  * have built when the decision opened — their armour, their magic resist,
  * their life steal, the damage they built, their crit.
  *
  * The app's own wording, not the site's: these axes are read by the next
- * item alone (product decision, 2026-10-05), and the champion page's hover
+ * item alone, and the champion page's hover
  * cards have no sentence for them. Each reads as a game state — "once the
  * enemies have built armor" — never as a draft, since nobody can know it in
  * champion select.

@@ -1,6 +1,6 @@
 namespace TrueMain.Requests.Ops;
 
-/// <summary>Body of <c>POST /ops/personas/homonyms/merge</c> (#2271): known players that are one person.</summary>
+/// <summary>Body of <c>POST /ops/personas/homonyms/merge</c>: known players that are one person.</summary>
 public sealed record PersonaHomonymMergeRequest
 {
     /// <summary>The persona that stays.</summary>
@@ -10,7 +10,7 @@ public sealed record PersonaHomonymMergeRequest
     public IReadOnlyList<Guid>? MergeIds { get; init; }
 }
 
-/// <summary>Body of <c>POST /ops/personas/homonyms/distinct</c> (#2271): known players that are different people.</summary>
+/// <summary>Body of <c>POST /ops/personas/homonyms/distinct</c>: known players that are different people.</summary>
 public sealed record PersonaHomonymDistinctRequest
 {
     /// <summary>Two or more personas; every pair among them is marked.</summary>

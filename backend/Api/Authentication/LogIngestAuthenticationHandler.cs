@@ -7,10 +7,9 @@ using TrueMain.Options;
 namespace TrueMain.Authentication;
 
 /// <summary>
-/// Authenticates the frontends' log forwarders on <c>POST /internal/logs</c> (#1556)
-/// with <see cref="LogIngestAuthenticationDefaults.HeaderName"/>. Same shape as the ops
-/// scheme, a different key: holding this one lets a caller write Web/Admin log rows and
-/// nothing else.
+/// Authenticates the frontends' log forwarders on <c>POST /internal/logs</c> with
+/// <see cref="LogIngestAuthenticationDefaults.HeaderName"/>. Same shape as the ops scheme, a
+/// different key: it lets a caller write Web/Admin log rows and nothing else.
 /// </summary>
 public sealed class LogIngestAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -30,8 +29,7 @@ public sealed class LogIngestAuthenticationHandler(
         var configured = ingestOptions.CurrentValue.ApiKey;
         if (string.IsNullOrWhiteSpace(configured))
         {
-            // Ingestion is off in this environment (no key configured): refuse
-            // rather than accept anything, whatever the caller sends.
+            // No key configured: refuse whatever the caller sends.
             return Task.FromResult(AuthenticateResult.Fail("Log ingestion is disabled."));
         }
 
