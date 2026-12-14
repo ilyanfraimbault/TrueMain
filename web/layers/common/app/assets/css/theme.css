@@ -471,6 +471,29 @@ html {
   --focus-ring-offset: -2px;
 }
 
+/*
+ * The hit area of a small control on a touch screen: on a coarse pointer, a
+ * transparent `::after` grows the tap target to at least 44 × 44 px — the size
+ * recommended for the controls a page depends on — centred on the control,
+ * which keeps the size it draws. A side already 44 px or longer is left as is
+ * (the `min()` clamps the inset at 0). A mouse keeps the drawn box.
+ *
+ * It sets `position: relative`, so it is not for a control positioned on its
+ * own, and the grown area must not reach over a neighbouring control: a strip
+ * of abutting buttons gives each one 44 px of width instead (`RolePicker`).
+ */
+@utility touch-target {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2));
+    }
+  }
+}
+
 [data-slot]:focus-visible {
   outline-color: var(--ui-primary);
 }

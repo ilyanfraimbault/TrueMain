@@ -10,6 +10,7 @@ import { rovingIndex } from '#common/utils/roving-index'
 import {
   beeswarmRows,
   buildMatchupSpread,
+  matchupSpreadMetrics,
   matchupSpreadPosition,
   type MatchupSpreadPoint,
 } from '#shared/utils/matchup-spread'
@@ -34,8 +35,6 @@ const props = defineProps<{
   patch?: string | null
 }>()
 
-const ICON = 28
-const ROW = 32
 const MIN_ROWS = 5
 
 const { data, status, error } = useChampionMatchups(
@@ -66,21 +65,24 @@ const { width } = useElementSize(strip)
 
 // Icons are positioned over the strip minus one icon, so the outermost ones
 // stay inside it; the beeswarm gap is one icon plus a hair in that same unit.
+// A narrow strip draws smaller icons on shorter rows (`matchupSpreadMetrics`).
 const layout = computed(() => {
+  const { icon, gap, row } = matchupSpreadMetrics(width.value)
   const points = spread.value.points
-  const span = Math.max(1, width.value - ICON)
+  const span = Math.max(1, width.value - icon)
   const xs = points.map(p => matchupSpreadPosition(p.delta, spread.value.halfWidth))
-  const rows = beeswarmRows(xs, (ICON + 4) / span)
+  const rows = beeswarmRows(xs, (icon + gap) / span)
   const low = Math.min(-1, ...rows)
   const high = Math.max(1, ...rows)
   const rowCount = Math.max(MIN_ROWS, high - low + 1)
   const offset = Math.floor((rowCount - (high - low + 1)) / 2)
   return {
-    height: rowCount * ROW,
+    icon,
+    height: rowCount * row,
     marks: points.map((point, i) => ({
       point,
       left: xs[i]! * span,
-      top: (rows[i]! - low + offset) * ROW + (ROW - ICON) / 2,
+      top: (rows[i]! - low + offset) * row + (row - icon) / 2,
     })),
   }
 })
@@ -205,15 +207,15 @@ const NuxtLinkComponent = resolveComponent('NuxtLink')
           :data-opponent-id="mark.point.entry.opponentChampionId"
           class="focus-ring absolute rounded"
           :class="{ 'outline-2 outline-offset-2 outline-primary': selectedId === mark.point.entry.opponentChampionId }"
-          :style="{ left: `${mark.left}px`, top: `${mark.top}px`, width: `${ICON}px`, height: `${ICON}px` }"
+          :style="{ left: `${mark.left}px`, top: `${mark.top}px`, width: `${layout.icon}px`, height: `${layout.icon}px` }"
           @focus="focusIndex = index"
         >
           <SkeletonImage
             v-if="championById.get(mark.point.entry.opponentChampionId)?.iconUrl"
             :src="championById.get(mark.point.entry.opponentChampionId)!.iconUrl"
             :alt="opponentName(mark.point)"
-            :width="ICON"
-            :height="ICON"
+            :width="layout.icon"
+            :height="layout.icon"
             loading="lazy"
             class="size-full rounded"
           />
