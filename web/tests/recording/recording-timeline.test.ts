@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Moment } from '~/types/recordings'
+import type { Moment } from '#common/utils/recording-moments'
 import { momentSide } from '#common/utils/recording-moments'
 import { clampView, clusterMoments, nearestCluster, fullView, isZoomed, MIN_VIEW_SPAN_MS, panView, revealInView, stepRate, tickStep, viewTicks, zoomView } from '#common/utils/recording-timeline'
 

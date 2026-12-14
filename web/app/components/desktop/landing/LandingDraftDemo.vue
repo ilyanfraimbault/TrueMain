@@ -78,7 +78,9 @@ function centreOf(control: HTMLElement | null) {
 watch(beat, (current) => {
   if (!playing.value) return
   const step = current - ARRIVED // 1: to the card, 2: its click, 3: to the lock, 4: its click
-  const target = step >= 3 ? lockButton.value : step >= 1 ? ahriCard.value : null
+  let target: HTMLElement | null = null
+  if (step >= 3) target = lockButton.value
+  else if (step >= 1) target = ahriCard.value
   pointer.value = { ...centreOf(target), visible: step >= 1 && step <= 4, pressed: step === 2 || step === 4 }
 })
 
@@ -100,7 +102,10 @@ const team = (side: 'ally' | 'enemy') => (side === 'ally'
   ? ALLIES.map((slot, index) => (index === OUR_LANE ? ourSlot.value : { ...slot, locked: true }))
   : ENEMIES.map(slot => ({ ...slot, locked: true })))
 /** As in the app: our slot is the one ringed, even empty, the picks being for it; its lane opponent faintly. */
-const ringOf = (side: 'ally' | 'enemy', index: number) => (index !== OUR_LANE ? null : side === 'ally' ? 'selected' : 'opponent')
+function ringOf(side: 'ally' | 'enemy', index: number) {
+  if (index !== OUR_LANE) return null
+  return side === 'ally' ? 'selected' : 'opponent'
+}
 
 /** The podium: the best card full height, each next one a step lower, down to a floor (`DraftSuggestions`). */
 const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)

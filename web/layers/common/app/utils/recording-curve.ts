@@ -33,7 +33,7 @@ export function curveAt(curve: RecapCurvePoint[], videoMs: number): number {
   if (!curve.length) return 0.5
   if (videoMs <= curve[0]!.videoMs) return curve[0]!.p
   const upper = curve.findIndex(point => point.videoMs >= videoMs)
-  if (upper === -1) return curve[curve.length - 1]!.p
+  if (upper === -1) return curve.at(-1)!.p
   const from = curve[upper - 1]!
   const to = curve[upper]!
   const span = to.videoMs - from.videoMs

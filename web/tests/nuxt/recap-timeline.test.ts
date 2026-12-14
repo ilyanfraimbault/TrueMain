@@ -1,4 +1,4 @@
-import type { Moment } from '../app/types/recordings'
+import type { Moment } from '#common/utils/recording-moments'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'

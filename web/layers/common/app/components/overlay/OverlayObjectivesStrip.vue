@@ -67,7 +67,7 @@ const PILL = {
         >
           {{ pill.countdown }}
         </span>
-        <span v-else class="size-1.5 rounded-full bg-success shadow-[0_0_4px] shadow-success" data-up role="img" aria-label="Up" />
+        <span v-else class="size-1.5 rounded-full bg-success shadow-[0_0_4px] shadow-success" data-up><span class="sr-only">Up</span></span>
       </li>
     </ol>
     <!-- The soul race: blue side's drakes from the left, red side's from the right, the pit's next between them. -->
