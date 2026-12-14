@@ -6,7 +6,7 @@ using TrueMain.Services.Personas.Conflicts;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Which conflicts a bulk resolution may merge (#2295), and into which known player: a shared social
+/// Which conflicts a bulk resolution may merge, and into which known player: a shared social
 /// channel, no differing one, the floor reached; kept is the older of the two.
 /// </summary>
 public sealed class PersonaConflictBulkTests

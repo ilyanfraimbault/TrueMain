@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace Ingestor.Options;
 
-// Source-generated validators (#271): each one checks the data-annotation attributes declared on
+// Source-generated validators: each one checks the data-annotation attributes declared on
 // its options class at compile time — no reflection over the attributes at boot. Cross-field and
 // otherwise non-declarative rules stay as Validate(...) lambdas in OptionsConfigurationExtensions,
 // and both kinds run together under ValidateOnStart().

@@ -4,8 +4,7 @@ import type { ObjectiveKey, PillStatus } from '~/utils/objective-timers'
 import { SOON_SECONDS, dragonLabel, drakeIcon, formatCountdown, objectiveIcon, pillStatus } from '~/utils/objective-timers'
 
 /**
- * The neutral objectives' next spawns as one compact strip (#2078, redrawn by
- * #2184), icons only. A pill each for the dragon pit, the Voidgrubs, the Rift
+ * The neutral objectives' next spawns as one compact strip, icons only. A pill each for the dragon pit, the Voidgrubs, the Rift
  * Herald and Baron, side by side: the game's own minimap icon and, until it
  * spawns, an `m:ss` countdown — rose-gold within `SOON_SECONDS` — or, once it
  * stands, the icon lit with a green dot. A pill that does not matter yet (the

@@ -64,7 +64,7 @@ export function formatCountOf(count: number, one: string, many = `${one}s`): str
 }
 
 /**
- * A count that may have been cut at a cap (a list total counted up to N, #2304):
+ * A count that may have been cut at a cap (a list total counted up to N):
  * `10,000+` when `capped`, so a lower bound never reads as the exact figure.
  */
 export function formatCappedCount(value: number | null | undefined, capped: boolean): string {
@@ -165,8 +165,8 @@ export function formatElapsed(ms: number | null | undefined): string {
     return `${Math.round(ms)}ms`
   }
   // Round to the precision each tier actually prints *before* choosing the tier.
-  // Picking the branch on the raw value while printing a rounded one is how
-  // 59_999 ms used to render "60.0s" — a duration the next tier calls "1m".
+  // Picking the branch on the raw value while printing a rounded one would render
+  // 59_999 ms as "60.0s" — a duration the next tier calls "1m".
   const tenthsOfSecond = Math.round(ms / 100)
   if (tenthsOfSecond < 600) {
     // One decimal of sub-second precision for short runs.

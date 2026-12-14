@@ -10,7 +10,7 @@ import type { PositionFilter } from '#shared/utils/positions'
 
 // The player-scoped champion page's build, resilient by design: with no
 // aggregate for the player (`notEnoughData`) a soft notice replaces it. The
-// build tabs skeleton until champion + statics land (#834).
+// build tabs skeleton until champion + statics land.
 const props = defineProps<{
   championId: number
   champion: ChampionResponse | null | undefined

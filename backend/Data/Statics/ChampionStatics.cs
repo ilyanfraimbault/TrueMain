@@ -2,7 +2,7 @@ namespace Data.Statics;
 
 /// <summary>
 /// The static attributes of a champion read from Data Dragon: its attack range for the
-/// profile fold (#1449), its attack and magic ratings for the damage-profile fallback (#1905).
+/// profile fold, its attack and magic ratings for the damage-profile fallback.
 /// </summary>
 /// <param name="ChampionId">Riot's numeric champion id (Data Dragon's <c>key</c>).</param>
 /// <param name="Key">Data Dragon's string id (<c>"Aatrox"</c>, <c>"MonkeyKing"</c>).</param>

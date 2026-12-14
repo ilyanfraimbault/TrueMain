@@ -31,7 +31,7 @@ colors:
   data-mid: "#8b8b95"
   data-bad-dim: "#7b7b85"
   data-bad: "#6a6a74"
-  tier-s: "#e58f83"
+  tier-s: "#f9d457"
   tier-a: "#e2b95c"
   tier-b: "#b9c2cd"
   tier-c: "#b3763f"
@@ -75,7 +75,7 @@ typography:
     fontFeature: "tnum"
   stat-label:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "10px"
+    fontSize: "11px"
     fontWeight: 500
     lineHeight: 1.2
     letterSpacing: "0.12em"
@@ -96,7 +96,7 @@ spacing:
   page-gutter: "16px"
   page-gutter-md: "24px"
   section: "24px"
-  prose-block: "12px"
+  prose-block: "16px"
   prose-section: "32px"
 components:
   card:
@@ -139,17 +139,19 @@ components:
 
 <!-- impeccable:design-map -->
 Name: TrueMain
-Colors: primary rosegold-400 #e58f83 (also data-good, tier-s); secondary gold #d9b676; neutral ink-950 #0b0b0d; data axis data-good → data-bad, one hue; tier ladder tier-s → tier-d (all tokens in the front matter)
+Colors: primary rosegold-400 #e58f83 (also data-good); secondary gold #d9b676; neutral ink-950 #0b0b0d; data axis data-good → data-bad, one hue (below-average text in text-dimmed, the data-bad greys are fills); tier ladder tier-s bright gold → tier-d; result colours result-win / result-loss, the one two-hue exception (all tokens in the front matter)
 Fonts: Inter (display, headline, title, body, caption, stat-value, stat-label); Geist Mono (tier-letter)
-Spacing: card-sm 12px, card 16px, page-gutter 16px, page-gutter-md 24px, section 24px, prose-block 12px, prose-section 32px
+Spacing: card-sm 12px, card 16px, page-gutter 16px, page-gutter-md 24px, section 24px, prose-block 16px, prose-section 32px
 Radius: sm 4px, md 6px, lg 8px, xl 12px, 2xl 16px, full 9999px
 North Star: "Rose gold on ink" (working name, to be confirmed by the product owner)
 Rules:
-- The Colour-on-the-Data Rule. Rose gold marks what is above average; nothing below average gets a second hue.
+- The Colour-on-the-Data Rule. Rose gold marks what is above average; nothing below average gets a second hue. A rate is toned from the percent it prints, so a figure printed as the average is never coloured; below-average text is `text-dimmed`.
+- The Result Colours Exception. Which side won a game, and only that, reads in two hues (`result-win` sky, `result-loss` red): the match row's wash and Victory/Defeat label, its 3 px edge only on a row too narrow for the label, the match-detail team headers, the matchup spread's red-to-blue wash. A good or bad stat stays on the data axis.
 - The Scarce Accent Rule. Rose gold is never a generic surface tint and never a decorative stripe: no accent bars on cards or rows.
 - The Vocabulary Quarantine Rule. Riot's stat, rune and rank colours are words in a sentence, not a scale; a reader must never wonder whether cyan means "magic resist" or "good".
-- The Stat Pair Rule. A measurement is a value and its label, and the gap between them is the point: a 600-weight tabular value over a 10 px uppercase dimmed label, never `text-sm` over `text-xs` in the same weight.
+- The Stat Pair Rule. A measurement is a value and its label, and the gap between them is the point: a 600-weight tabular value over an 11 px uppercase dimmed label, never `text-sm` over `text-xs` in the same weight.
 - The One Family Rule. Inter carries everything the reader reads. Monospace is a meaning, not a flourish.
+- The Eyebrow Rule. An inner page opens on a rose eyebrow over its title (`PageHeader`); the home page and `/download` carry none, and their panel titles are sentence-case `text-sm font-semibold` headings.
 - The Flat Ladder Rule. Depth is a step on the background ladder: a hover raises a row to the next step (`surface-hover`) rather than washing it with a tint.
 Elevation:
 - Keycap edge: inset 0 1px 0 0 rgb(255 255 255 / 0.05), inset 0 -1px 0 0 rgb(0 0 0 / 0.2)
@@ -159,7 +161,8 @@ Don't:
 - Don't add an accent bar (a rose-gold stripe on the left of a card or row).
 - Don't introduce a second hue for "bad" (red, amber, teal): the cold→warm axis was withdrawn in #1096.
 - Don't use glass or blur outside the header; don't restate `surface`'s fill with `bg-elevated/60`-style utilities.
-- Don't set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page.
+- Don't set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page; no eyebrow on `/download` either.
+- Don't set a home panel title as uppercase tracked capitals: it is a sentence-case heading.
 - Don't use Riot's stat, rune or rank colours as fills, rings or on measurements.
 - Don't hand-roll a control Nuxt UI already provides.
 Map: web/layers/common/app/assets/css/theme.css

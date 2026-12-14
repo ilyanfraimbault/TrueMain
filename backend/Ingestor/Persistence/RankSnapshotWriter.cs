@@ -67,7 +67,7 @@ public sealed class RankSnapshotWriter : IRankSnapshotWriter
         account.LastRankSyncAtUtc = nowUtc;
         account.Score = RankScore.Compute(input.Tier.ToRiotName(), input.Division.ToRiotName(), input.LeaguePoints);
 
-        // Kept current on every reading, including the Unchanged path (#1360): the claim
+        // Kept current on every reading, including the Unchanged path: the claim
         // orders by how many games this account has played since we last ingested it, and
         // that difference is only meaningful if the left-hand side tracks the ladder. A rank
         // that is "unchanged" in tier/division/LP can still sit on a different game count —
@@ -77,7 +77,7 @@ public sealed class RankSnapshotWriter : IRankSnapshotWriter
         {
             account.LadderGames = wins + losses;
 
-            // Games are counted from this reading when the baseline cannot answer (#2447): an
+            // Games are counted from this reading when the baseline cannot answer: an
             // empty one reads as owing nothing, and one above the count (a season reset) hides
             // every game until the player has replayed the previous season. Only a visit would
             // repair either, and the claim does not visit an account that owes nothing.

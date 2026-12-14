@@ -7,7 +7,7 @@ using TrueMain.Configuration;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Guards the effective-configuration allow-list (#1034): every section either host's
+/// Guards the effective-configuration allow-list: every section either host's
 /// catalog declares is exposed on the admin configuration page, so the one thing that
 /// must never happen is a section quietly carrying a credential-shaped property.
 ///

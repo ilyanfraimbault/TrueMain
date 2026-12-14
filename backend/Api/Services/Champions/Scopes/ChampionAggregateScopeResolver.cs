@@ -33,37 +33,32 @@ internal static class ChampionAggregateScopeResolver
     }
 
     /// <summary>
-    /// Deduplicated and newest-first — the order every default-patch walk uses, and
-    /// the one place the "which patch is newer" comparison lives.
+    /// Deduplicated and newest first: the order every default-patch walk uses, and the one place the
+    /// "which patch is newer" comparison lives.
     /// </summary>
     public static IReadOnlyList<string> OrderNewestFirst(IEnumerable<string> gameVersions)
         => [.. gameVersions.Distinct(StringComparer.Ordinal).OrderByDescending(ParsePatchVersion)];
 
     /// <summary>
-    /// Picks the patch the patch-less public reads default to (#1109): walking back
-    /// from the newest, the first one carrying at least <paramref name="minLines"/>
-    /// <c>(champion, lane)</c> lines above the directory's min-sample floor.
-    ///
-    /// <para>
-    /// The plain "newest patch with any row at all" rule this replaced put the site
-    /// on a patch its own directory then filtered down to nothing, for the whole
-    /// window between a patch's first fold and its first few thousand games. A patch
-    /// becomes current here only once it can fill the page it is about to be shown on.
-    /// </para>
-    ///
-    /// <para>
-    /// Falls back to the newest patch when <em>nothing</em> clears the bar rather
-    /// than returning null: on a fresh deployment, or with a bar set above the whole
-    /// site's volume, a thin directory is the honest state and an empty one is not.
-    /// The same fallback makes a zero or negative <paramref name="minLines"/> the
-    /// documented off-switch.
-    /// </para>
+    /// The patch the patch-less public reads default to: walking back from the newest, the first one
+    /// with at least <paramref name="minLines"/> <c>(champion, lane)</c> lines above the directory's
+    /// min-sample floor.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// "Newest patch with any row" would put the site on a patch its own directory filters down to
+    /// nothing until enough games land; a patch becomes current only once it can fill the page.
+    /// </para>
+    /// <para>
+    /// Falls back to the newest patch when nothing clears the bar: a thin directory is honest, an
+    /// empty one is not. The same fallback makes a non-positive <paramref name="minLines"/> the
+    /// off-switch.
+    /// </para>
+    /// </remarks>
     /// <param name="gameVersions">Candidate patches, in any order.</param>
     /// <param name="linesPastFloorByPatch">
-    /// Lines clearing the floor, per patch — keyed by the same strings
-    /// <paramref name="gameVersions"/> carries. A patch absent from the lookup counts
-    /// as zero, so a candidate whose lines were never measured can never win.
+    /// Lines clearing the floor, per patch, keyed like <paramref name="gameVersions"/>. A patch absent
+    /// from the lookup counts as zero, so an unmeasured candidate never wins.
     /// </param>
     /// <param name="minLines">The bar, <c>ChampionsList:MinServablePatchLines</c>.</param>
     public static string? ResolveServablePatch(
@@ -89,12 +84,9 @@ internal static class ChampionAggregateScopeResolver
     }
 
     /// <summary>
-    /// Picks the most recent patch whose dominant-position game count clears
-    /// <paramref name="minGames"/>. For player-scoped views: a player's latest
-    /// patch is often too thin to rank, so resolving to the newest patch where
-    /// they actually have enough games beats defaulting to the global latest
-    /// (which would render an empty "not enough games" state). Returns null when
-    /// no patch clears the floor.
+    /// The most recent patch whose dominant-position games clear <paramref name="minGames"/>, or null.
+    /// For player-scoped views: a player's latest patch is often too thin to rank, and defaulting to
+    /// the global latest would render an empty state.
     /// </summary>
     public static string? ResolveLatestPatchAboveFloor(
         IEnumerable<(string GameVersion, string Position, int Games)> rows,
@@ -106,25 +98,20 @@ internal static class ChampionAggregateScopeResolver
             .FirstOrDefault();
 
     /// <summary>
-    /// Picks the patch the public, patch-less champion page defaults to (#2249): the
-    /// newest one whose dominant position holds at least
-    /// <c>min(<paramref name="minGames"/>, half the busiest candidate's games)</c>.
-    ///
-    /// <para>
-    /// The absolute bar keeps a popular champion off a patch released hours ago: its
-    /// build tree prunes nodes under a share of their parent, so a lane of a hundred
-    /// games stops two items short of the one a settled patch draws. The relative bar
-    /// keeps a champion that never reaches the absolute bar from being pinned to the
-    /// previous patch for a whole patch: it moves once the new patch holds half of what
-    /// the old one did, roughly where its tree stops being shallower. The busiest patch
-    /// always clears its own half, so this never returns null on non-empty input.
-    /// </para>
-    ///
-    /// <para>
-    /// A zero or negative <paramref name="minGames"/> is the off-switch: the newest
-    /// patch with any row, the rule before #2249.
-    /// </para>
+    /// The patch the public, patch-less champion page defaults to: the newest whose dominant position
+    /// holds at least <c>min(<paramref name="minGames"/>, half the busiest candidate's games)</c>.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The absolute bar keeps a popular champion off a patch released hours ago, whose build tree is
+    /// still shallow. The relative bar keeps a champion that never reaches it from staying on the
+    /// previous patch for a whole patch: it moves once the new one holds half of what the old did.
+    /// The busiest patch always clears its own half, so this never returns null on non-empty input.
+    /// </para>
+    /// <para>
+    /// A non-positive <paramref name="minGames"/> is the off-switch: the newest patch with any row.
+    /// </para>
+    /// </remarks>
     public static string? ResolveFilledPatch(
         IEnumerable<(string GameVersion, string Position, int Games)> rows,
         int minGames)
@@ -178,9 +165,7 @@ internal static class ChampionAggregateScopeResolver
 
     private static string? NormalizeRequestedPatch(string requestedPatch)
     {
-        // Service-layer callers may pass a full Riot version string like
-        // "16.4.521.123" while aggregates persist as "major.minor". Canonicalise
-        // here so SQL filters built from this value hit the persisted form.
+        // Callers may pass a full Riot version ("16.4.521.123") while aggregates store "major.minor".
         var normalized = PatchVersion.Normalize(requestedPatch);
         return string.IsNullOrEmpty(normalized) ? null : normalized;
     }

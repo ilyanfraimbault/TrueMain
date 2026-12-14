@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * The frame of a page shared with the site (#1732): the app's scroll
- * container, a `<Suspense>` of the app's own (#1788), and Riot's legal notice
+ * The frame of a page shared with the site: the app's scroll
+ * container, a `<Suspense>` of the app's own, and Riot's legal notice
  * at the very foot, pushed to the window's bottom on a short page, which the
- * site draws in its footer instead (#2090).
+ * site draws in its footer instead.
  *
  * The shared pages await their first read in setup. On the site that keeps
- * the outgoing page under the header's loading bar (#1689); under the app's
+ * the outgoing page under the header's loading bar; under the app's
  * `<NuxtPage>` the same await held the previous tab on screen for as long as
  * TrueMain took to answer through the shell, with nothing saying the click was
  * taken. Caught here, it no longer holds the route: the tab changes on click,

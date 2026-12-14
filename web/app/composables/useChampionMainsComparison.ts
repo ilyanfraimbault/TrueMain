@@ -12,7 +12,7 @@ export interface UseChampionMainsComparisonOptions {
 }
 
 /**
- * Head-to-head between a Riot account and a champion's mains (#528). Idle until
+ * Head-to-head between a Riot account and a champion's mains. Idle until
  * a Riot ID is supplied — there is nothing to fetch before the user names an
  * account — and purely client-side: the account only exists once typed.
  *

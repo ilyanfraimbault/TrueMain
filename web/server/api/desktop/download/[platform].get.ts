@@ -5,10 +5,10 @@ import { countDesktopDownload } from '~~/server/utils/desktop-download-count'
 const PLATFORMS: DesktopPlatform[] = ['mac', 'windows']
 
 /**
- * A stable download link per platform (#1719) — `/api/desktop/download/mac`,
+ * A stable download link per platform — `/api/desktop/download/mac`,
  * `/api/desktop/download/windows` — redirecting to the channel's release's
  * installer, so the site's buttons never name a version. Each one followed is
- * counted for the admin portal (#1805).
+ * counted for the admin portal.
  */
 export default defineEventHandler(async (event) => {
   const platform = getRouterParam(event, 'platform') as DesktopPlatform

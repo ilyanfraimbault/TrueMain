@@ -4,17 +4,14 @@ using Data.Metrics.Mongo;
 namespace Ingestor.Services;
 
 /// <summary>
-/// Makes the <see cref="IngestorMetrics"/> instruments visible (#1636): a
-/// <see cref="MeterListener"/> on this host's <c>TrueMain.Ingestor</c> meter folds every
-/// measurement into per-minute rollups, flushed to Mongo once a minute and read by the admin
-/// Riot API tab. The meter was declared with no exporter wired, so until this nothing ever
-/// collected it.
+/// Makes the <see cref="IngestorMetrics"/> instruments visible: a <see cref="MeterListener"/> on this
+/// host's <c>TrueMain.Ingestor</c> meter folds every measurement into per-minute rollups, flushed to Mongo
+/// once a minute and read by the admin Riot API tab.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Mongo rather than OpenTelemetry (product decision on #1636): the admin portal already reads
-/// its observability data from Mongo, and a Prometheus or OTLP sink would need a collector and
-/// containers the VPS has no room for.
+/// Mongo rather than OpenTelemetry: the admin portal already reads its observability data from Mongo, and
+/// a Prometheus or OTLP sink would need a collector and containers the host has no room for.
 /// </para>
 /// <para>
 /// Only the meter this host's <see cref="IMeterFactory"/> created is listened to — the

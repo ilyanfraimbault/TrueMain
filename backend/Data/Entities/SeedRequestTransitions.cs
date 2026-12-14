@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// The transition table of a seed request (#2474), the single place that says which
+/// The transition table of a seed request, the single place that says which
 /// <see cref="SeedRequestStatus"/> may follow which:
 /// <list type="bullet">
 /// <item>Pending → Resolving — the ingestor's atomic claim.</item>

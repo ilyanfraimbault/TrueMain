@@ -1,25 +1,25 @@
 namespace TrueMain.Services.Personas.Homonyms;
 
 /// <summary>
-/// What makes two personas homonyms (#2271): the same name once lowercased, spaces, dots, dashes and
-/// underscores dropped — <c>Rek'Sai King</c> is not <c>RekSaiKing</c>, but <c>Auxxence</c> is
-/// <c>auxxence</c> and <c>ZDR</c> is <c>Z.D.R</c>. Computed in SQL, where every reader of it runs.
+/// What makes two personas homonyms: the same name once lowercased, with spaces, dots, dashes and
+/// underscores dropped. <c>Rek'Sai King</c> is not <c>RekSaiKing</c>, but <c>ZDR</c> is
+/// <c>Z.D.R</c>. Computed in SQL, where every reader of it runs.
 /// </summary>
 public static partial class PersonaHomonyms
 {
     /// <summary>
     /// The name key of <c>{alias}</c>'s display name, as a Postgres expression: the stored
-    /// <c>"NameKey"</c> column Postgres computes (<c>PersonaConfiguration.NameKeySql</c>, #2294).
+    /// <c>"NameKey"</c> column Postgres computes (<c>PersonaConfiguration.NameKeySql</c>).
     /// </summary>
     public static string NameKeySql(string alias) => $"{alias}.\"NameKey\"";
 
-    /// <summary>The same name key in C#, for the personas already loaded (#2286).</summary>
+    /// <summary>The same name key in C#, for the personas already loaded.</summary>
     public static string NameKey(string displayName) =>
         NameKeyPattern().Replace(displayName.ToLowerInvariant(), string.Empty);
 
     /// <summary>
-    /// The key two links of the same channel share (#2273): lowercased, without the scheme, a
-    /// <c>www.</c> or a trailing slash, as a Postgres expression over <c>{alias}."Url"</c>.
+    /// The key two links of the same channel share: lowercased, without the scheme, a <c>www.</c> or a
+    /// trailing slash, as a Postgres expression over <c>{alias}."Url"</c>.
     /// </summary>
     public static string LinkKeySql(string alias) =>
         $"regexp_replace(lower({alias}.\"Url\"), '^https?://(www\\.)?|/+$', '', 'g')";

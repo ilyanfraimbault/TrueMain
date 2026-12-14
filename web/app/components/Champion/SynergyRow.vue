@@ -36,7 +36,7 @@ const positionOption = computed(() => POSITION_BY_VALUE.get(props.position) ?? n
 const NEUTRAL_BAND = 0.01
 const synergyClass = computed(() => {
   if (Math.abs(props.synergy) < NEUTRAL_BAND) return 'text-muted'
-  return props.synergy > 0 ? 'text-data-good' : 'text-data-bad'
+  return props.synergy > 0 ? 'text-data-good' : 'text-dimmed'
 })
 const gamesTooltip = computed(() =>
   `${formatCount(props.games)} game(s) together — `

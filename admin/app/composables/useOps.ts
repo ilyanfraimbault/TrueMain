@@ -26,7 +26,7 @@ type LooseQuery = Record<string, string | number | boolean | undefined>
  * The path is checked against the API's contract (`#site-shared/contract`), which
  * also types the query and the payload.
  *
- * Stale-while-revalidate across navigations (#2306, `utils/ops-cache.ts`): a
+ * Stale-while-revalidate across navigations (`utils/ops-cache.ts`): a
  * panel returning to a key fetched in the last few minutes starts from the stored
  * payload and revalidates behind it. Hence the one departure from `useFetch`:
  * **`pending` means "nothing to draw yet"** — a request in flight with no payload
@@ -35,17 +35,14 @@ type LooseQuery = Record<string, string | number | boolean | undefined>
  * `v-if="pending"` for its skeleton therefore keeps the cached content instead of
  * blanking it on every visit.
  *
- * `lastGood` is what a panel that must never blank draws (#1426, `useLastGoodPayload`):
+ * `lastGood` is what a panel that must never blank draws (`useLastGoodPayload`):
  * `data`, or — when a re-fetch failed and Nuxt reset `data` to its default — the last
  * payload this read fetched for the same key, however old, where the cache above lets
  * it go after its TTL. `null` means nothing measured to show.
  *
  * `query` may be a getter/ref so callers can pass reactive filters; `useFetch`
- * watches it and re-fetches when it changes. Every ops fetch runs client-side:
- * the whole app is `ssr: false` (`nuxt.config.ts`) because the dashboard is
- * gated behind an operator session and the data is operational, not
- * SEO-relevant. That is an application-level decision, so no per-request
- * `server` option is needed here.
+ * watches it and re-fetches when it changes. No per-request `server` option: the
+ * whole app is `ssr: false` (`nuxt.config.ts`), so every ops fetch runs client-side.
  */
 export function useOps<P extends OpsPath>(path: P, query?: MaybeRefOrGetter<OpsQueryOf<P>>) {
   return opsFetch<OpsResponse<P>>(path, query)

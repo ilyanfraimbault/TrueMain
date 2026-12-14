@@ -7,8 +7,7 @@
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
     <!-- Test projects have no public API to document; without this they inherit
-         GenerateDocumentationFile=true from Directory.Build.props and flood CS1591,
-         which was only masked by a global NoWarn. -->
+         GenerateDocumentationFile=true from Directory.Build.props and flood CS1591. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
@@ -30,12 +29,12 @@
     <!-- The ingestor's shipped configuration, linked twice under the two names the tests
          that exercise it expect: IngestorAppSettingsBindingTests / CommunityDragonOptionsValidationTests
          read "IngestorAppSettings.json", PlatformScopeValidationTests reads "ingestor.appsettings.json"
-         (run through the real startup validation, #496, so a divergent Platforms list cannot be merged). -->
+         (run through the real startup validation, so a divergent Platforms list cannot be merged). -->
     <Content Include="..\..\Ingestor\appsettings.json" Link="IngestorAppSettings.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Ingestor\appsettings.json" CopyToOutputDirectory="PreserveNewest">
       <Link>ingestor.appsettings.json</Link>
     </Content>
-    <!-- The performance score's vectors, shared with the desktop app's TypeScript port (#2075). -->
+    <!-- The performance score's vectors, shared with the desktop app's TypeScript port. -->
     <Content Include="..\..\..\web\shared\fixtures\performance-score-vectors.json" Link="performance-score-vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

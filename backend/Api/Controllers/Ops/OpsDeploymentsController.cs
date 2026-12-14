@@ -5,8 +5,8 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// When each backend process changed version (#2297), so a chart can say whether a change in
-/// its series started with a deploy.
+/// When each backend process changed version, so a chart can say whether a change in its series
+/// started with a deploy.
 /// </summary>
 public sealed class OpsDeploymentsController(DeploymentsQueryService queryService) : OpsControllerBase
 {

@@ -9,15 +9,13 @@ namespace TrueMain.Services.Ops.Health;
 public static class OpsHealthServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the whole-system reads the admin portal opens on (<c>OpsOverviewController</c>)
-    /// and the region-balance panel beside the cockpit.
-    ///
+    /// Registers the whole-system reads the admin portal opens on (<c>OpsOverviewController</c>) and the
+    /// region-balance panel beside the cockpit.
     /// <para>
-    /// The cockpit and the Overview counters are both read through their warm cache
-    /// (<see cref="WarmCachedRead{T}"/>): the cockpit is re-asked every 30 s by every open admin tab (#1411), the
-    /// Overview on every visit, so callers get the cached, single-flighted payload and only
-    /// that cache reaches the computation itself (#1427, #2301). Both are kept warm in the
-    /// background while someone reads them (#2305).
+    /// The cockpit and the Overview counters are read through their warm cache
+    /// (<see cref="WarmCachedRead{T}"/>): every open admin tab re-asks the cockpit on a short refresh and
+    /// the Overview on every visit, so callers get the cached, single-flighted payload and only that
+    /// cache reaches the computation. Both are kept warm in the background while someone reads them.
     /// </para>
     /// </summary>
     public static IServiceCollection AddTrueMainOpsHealth(this IServiceCollection services)
@@ -38,7 +36,7 @@ public static class OpsHealthServiceCollectionExtensions
             (inner, ct) => inner.GetAsync(ct),
             ownerAwaitsToCompletion: false);
 
-        // The alerter reads the cockpit's payload above, so it is registered with it (#2292).
+        // The alerter reads the cockpit's payload above, so it is registered with it.
         services.AddTrueMainHealthAlerting();
         return services;
     }

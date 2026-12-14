@@ -19,7 +19,7 @@ public sealed record NextItemScore(
     IReadOnlyList<NextItemContribution> Contributions);
 
 /// <summary>
-/// Scores a branch's candidates against the situations one game sits in (#1749).
+/// Scores a branch's candidates against the situations one game sits in.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -35,7 +35,7 @@ public sealed record NextItemScore(
 /// <b>Correlated situations are summed anyway, on measurement.</b> Naive Bayes assumes the
 /// situations independent, and some of ours overlap — a magic-heavy team usually has a
 /// magic-damage lane opponent. Letting each group of related axes speak once was tried and
-/// measured against plain summing on held-out games (#1749): summing scored as well or
+/// measured against plain summing on held-out games: summing scored as well or
 /// slightly better on every slot, so the simpler rule stands.
 /// </para>
 /// </remarks>

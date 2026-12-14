@@ -3,13 +3,12 @@ using Data.Metrics.Mongo;
 namespace TrueMain.RequestLatency;
 
 /// <summary>
-/// Drains the <see cref="RequestLatencyAccumulator"/> into <c>request_latency_rollups</c>
-/// every <see cref="FlushInterval"/>, and once more on shutdown (#2307).
+/// Drains the <see cref="RequestLatencyAccumulator"/> into <c>request_latency_rollups</c> every
+/// <see cref="FlushInterval"/>, and once more on shutdown.
 /// </summary>
 /// <remarks>
-/// A failed write is dropped, counted on the accumulator and logged, never retried: the next
-/// flush carries the next half-minute, and holding a failed batch would grow memory for as
-/// long as Mongo stays down. The ops panel is telemetry, not a ledger.
+/// A failed write is dropped, counted and logged, never retried: holding it would grow memory for
+/// as long as Mongo stays down. The panel is telemetry, not a ledger.
 /// </remarks>
 public sealed partial class RequestLatencyFlusher(
     RequestLatencyAccumulator accumulator,

@@ -5,7 +5,7 @@ import { MatchHistoryList, MatchRow, MatchRowTeams, UApp } from '#components'
 import type { MatchSummaryParticipantReadModel, MatchSummaryReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem, RuneTreeResponse } from '#shared/types/static-data'
 
-// The match row on a diet (#2129): its ten composition icons are plain <img>s
+// The match row on a diet: its ten composition icons are plain <img>s
 // on the canonical URL with the skeleton as their own background, the champion
 // lookup is built once by the list, and a row off screen is skipped by the
 // browser (`content-visibility: auto`) without losing its accordion.
@@ -119,6 +119,17 @@ describe('MatchRow', () => {
 
     expect(wrapper.find('[aria-expanded]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('CS/m')
+  })
+
+  it('draws the result edge only on a row too narrow for the Victory/Defeat label (#2721)', async () => {
+    const wrapper = await mountInApp(MatchRow, props)
+
+    const edge = wrapper.find('.bg-result-win')
+    expect(edge.exists()).toBe(true)
+    expect(edge.classes()).toContain('@[39rem]:hidden')
+    // The label it stands in for shows from the same container tier.
+    const label = wrapper.findAll('.\\@\\[39rem\\]\\:block')
+    expect(label.some(el => el.text().includes('Victory'))).toBe(true)
   })
 
   it('is skipped off screen, keeping the last height it rendered', async () => {

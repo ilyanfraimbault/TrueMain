@@ -3,7 +3,7 @@ import { POSITIONS } from '#shared/utils/positions'
 import { freeLane, withLane } from '~/utils/draft-lane'
 
 /**
- * The lane the draft ranks for (#2461). The client's when it assigns one;
+ * The lane the draft ranks for. The client's when it assigns one;
  * otherwise — blind pick, a custom game — the one the player chose, else the
  * one our allies leave free. Everything under the draft screen reads the draft
  * this returns, so a chosen lane behaves like an assigned one.

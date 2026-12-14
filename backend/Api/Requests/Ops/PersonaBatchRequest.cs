@@ -1,6 +1,6 @@
 namespace TrueMain.Requests.Ops;
 
-/// <summary>Request body for <c>POST /ops/personas/batch</c> (#2016).</summary>
+/// <summary>Request body for <c>POST /ops/personas/batch</c>.</summary>
 public sealed record PersonaBatchRequest
 {
     /// <summary>

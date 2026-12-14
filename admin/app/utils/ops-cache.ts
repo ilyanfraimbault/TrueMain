@@ -4,7 +4,7 @@ import type { OpsPath } from '~/composables/useOps'
 import { shallowReactive } from 'vue'
 
 /**
- * The client-side cache behind instant navigation in the admin (#2306).
+ * The client-side cache behind instant navigation in the admin.
  *
  * Every ops read goes through `useOps`, which keys its `useFetch` by
  * `opsCacheKey(path, query)`. A successful response is stored here under that key;
@@ -39,7 +39,7 @@ export const OPS_CACHE_FRESH_MS = 5_000
 /**
  * A payload drawn from the cache is labelled with its age once it is older than this
  * while its revalidation has not landed. One minute is twice the portal's fastest
- * refresh cadence (the 30 s live panels, #1411): below it the label would flicker on
+ * refresh cadence (the 30 s live panels): below it the label would flicker on
  * every navigation for figures no older than a live panel's.
  */
 export const OPS_CACHE_LABEL_AFTER_MS = 60_000
@@ -165,7 +165,7 @@ export interface OpsPrefetchTarget {
 }
 
 /**
- * What hovering or focusing a sidebar entry warms (#2306): the page's main reads, with
+ * What hovering or focusing a sidebar entry warms: the page's main reads, with
  * the exact query its panels send, so the warmed key is the one they mount. Kept to the
  * cheap, unfiltered reads of the pages read most — a heavy scan (`/patch-coverage`) or a
  * paginated table is not worth a request the operator may never follow.

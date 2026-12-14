@@ -7,39 +7,27 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Records the day's storage footprint — one row per Postgres user table and per
-/// Mongo collection, plus each engine's measured database size — into the
-/// <c>db_table_size_snapshots</c> Mongo collection (#925, extended to Mongo by
-/// #1023), so the admin database panel can chart growth and forecast when the volume
-/// fills up. Disk pressure is the production constraint that caused #680, and until
-/// now the panel only ever showed "right now" with nothing to extrapolate from.
+/// Records the day's storage footprint (one row per Postgres user table and per Mongo collection, plus each
+/// engine's measured database size) into the <c>db_table_size_snapshots</c> Mongo collection, so the admin
+/// database panel can chart growth and forecast when the volume fills up.
 ///
 /// <para>
-/// <b>Both engines, because there is only one disk.</b> Postgres and Mongo sit on the
-/// same volume in every environment, so a forecast fitted on Postgres alone is
-/// optimistic by construction — and the two Mongo collections with no TTL at all
-/// (<c>audit_events</c>, <c>seed_requests</c>) were precisely the ones nothing was
-/// watching. Each engine is written under its own discriminator, so the day's disk
-/// figure is their sum.
+/// <b>Both engines, because there is only one disk.</b> Postgres and Mongo share the same volume, so a
+/// forecast fitted on Postgres alone is optimistic by construction. Each engine is written under its own
+/// discriminator, so the day's disk figure is their sum.
 /// </para>
 ///
 /// <para>
-/// <b>Cheap enough to run every pass.</b> The whole step is one <c>pg_catalog</c>
-/// query over ~60 rows, one <c>$collStats</c> per Mongo collection (seven of them),
-/// and two small bulk upserts, so it is not worth a scheduler:
-/// prod runs the pipeline with <c>RunOnce</c> + <c>restart: unless-stopped</c>, i.e.
-/// back-to-back many times a day, and the store keys documents on the day rather than
-/// the wall clock. Repeated runs therefore refresh the day's reading instead of
-/// appending points, and the series stays exactly one point per table per day — the
-/// latest one of that day. No "have I already run today" guard is needed, which also
-/// means a container restart can never lose or duplicate a day.
+/// <b>Cheap enough to run every pass.</b> The store keys documents on the day rather than the wall clock,
+/// so repeated runs refresh the day's reading instead of appending points: the series stays one point per
+/// table per day, the latest of that day, with no "already ran today" guard and nothing lost or duplicated
+/// by a restart.
 /// </para>
 ///
 /// <para>
-/// It runs last in the pipeline, after <see cref="MatchDataRetentionProcess"/>, so the
-/// figure recorded is the steady-state size after the run's deletions rather than the
-/// peak before them — a forecast fitted on pre-retention peaks would predict a disk
-/// exhaustion that retention is already preventing.
+/// It runs last, after <see cref="MatchDataRetentionProcess"/>, so the figure recorded is the size after
+/// the run's deletions; a forecast fitted on pre-retention peaks would predict an exhaustion retention is
+/// already preventing.
 /// </para>
 /// </summary>
 [PipelineStep(JobMode.StorageSnapshotOnly)]

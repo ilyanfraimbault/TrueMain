@@ -1,6 +1,6 @@
 namespace Data.Entities;
 
-/// <summary>How an operator settled a <see cref="PersonaAccountConflict"/>. Stored as text (#1251).</summary>
+/// <summary>How an operator settled a <see cref="PersonaAccountConflict"/>. Stored as text.</summary>
 public enum PersonaConflictResolution
 {
     /// <summary>The account went to the claiming persona; the former holder may not claim it back.</summary>

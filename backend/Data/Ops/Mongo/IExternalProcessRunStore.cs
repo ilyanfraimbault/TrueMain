@@ -3,7 +3,7 @@ using Data.Entities;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// The writes an ops script makes to its own <c>process_runs</c> document (#2119): the
+/// The writes an ops script makes to its own <c>process_runs</c> document: the
 /// out-of-repo scrapers start a run through <see cref="IProcessRunStore.InsertAsync"/>, then
 /// keep it alive and close it through this store. Split from <see cref="IProcessRunStore"/>
 /// because those runs carry a summary that changes while they work, and because only the

@@ -120,7 +120,7 @@ public class DraftScoringTests
     [Fact]
     public void AClearlyBetterMatchupIsNotOutrankedBySynergyAlone()
     {
-        // #1713's acceptance: with the lane resolved, a +4 matchup against a
+        // With the lane resolved, a +4 matchup against a
         // neutral one must hold against the best synergy the other pick can have
         // with every ally.
         var lane = DraftScoring.Score(0.04, 1d, 0d, 0d, 0d, Weights);

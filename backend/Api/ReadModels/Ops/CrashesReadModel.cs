@@ -1,11 +1,9 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// A page of recorded process crashes for the admin Crashes panel. Entries are
-/// newest-first. <see cref="Total"/> is the count of all rows matching the active
-/// filters (before paging). <see cref="Sources"/> and <see cref="Processes"/> ride on
-/// every response (static catalogs) so the panel can populate its filter selects
-/// without a Mongo <c>distinct</c>.
+/// A page of recorded process crashes, newest first. <see cref="Sources"/> and
+/// <see cref="Processes"/> are static catalogs carried on every response, so the filters need
+/// no Mongo <c>distinct</c>.
 /// </summary>
 public sealed record CrashesReadModel
 {
@@ -32,7 +30,7 @@ public sealed record CrashesReadModel
 /// </summary>
 public sealed record CrashReportReadModel
 {
-    /// <summary>The crash document's identifier — a 24-char hex string (the Mongo ObjectId).</summary>
+    /// <summary>The Mongo ObjectId, as a 24-char hex string.</summary>
     public string Id { get; init; } = string.Empty;
 
     public DateTime TimestampUtc { get; init; }
@@ -42,9 +40,7 @@ public sealed record CrashReportReadModel
     public string Source { get; init; } = string.Empty;
 
     /// <summary>
-    /// Plain-language reading of the crash (#722), derived from the source, the
-    /// exception chain and — for unclean shutdowns — the memory snapshot and exit
-    /// code. Heuristic display text; the raw fields below remain authoritative.
+    /// Plain-language reading of the crash. Heuristic display text; the raw fields stay authoritative.
     /// </summary>
     public string Explanation { get; init; } = string.Empty;
 

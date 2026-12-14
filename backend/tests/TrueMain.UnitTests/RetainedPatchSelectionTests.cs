@@ -4,10 +4,9 @@ using Ingestor.Processes.Components.Retention;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1233 / ING-7: retention now derives its retained patches from grouped rows instead
-/// of the whole match list, so the selection has to order patches itself. These pin
-/// that the outcome is the one the per-match descending scan used to produce — the
-/// newest patches per platform, normalised to major.minor.
+/// Retention derives its retained patches from grouped rows rather than the whole match
+/// list, so the selection has to order patches itself. These pin the outcome: the newest
+/// patches per platform, normalised to major.minor.
 /// </summary>
 public sealed class RetainedPatchSelectionTests
 {

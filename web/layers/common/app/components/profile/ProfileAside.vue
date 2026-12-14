@@ -5,7 +5,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 // A player profile's 18rem column, for every host's profile page: ranked card,
 // activity grid, Truemain score card, then the `mains` slot (the site fills it
 // with the main champions card) and the position breakdown. A failed profile is
-// said once, instead of four skeletons that never end (#2476).
+// said once, instead of four skeletons that never end.
 defineProps<{
   nameTag: string
   profile: ProfileReadModel | null | undefined

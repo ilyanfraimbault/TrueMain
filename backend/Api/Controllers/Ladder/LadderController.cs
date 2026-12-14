@@ -12,9 +12,9 @@ namespace TrueMain.Controllers.Ladder;
 public sealed class LadderController(ApexCutoffsQueryService apexCutoffsQueryService) : ControllerBase
 {
     /// <summary>
-    /// The region's Grandmaster and Challenger thresholds, one entry per measured UTC day
-    /// (#2174): the lowest LP in each league that day, which the ranked card's LP curve draws
-    /// as the line where those tiers begin. Days before the first measurement are absent.
+    /// The region's Grandmaster and Challenger thresholds, one entry per measured UTC day: the lowest
+    /// LP in each league that day, which the ranked card's LP curve draws as the line where those
+    /// tiers begin. Days before the first measurement are absent.
     /// </summary>
     /// <param name="platformId">The Riot platform, e.g. <c>EUW1</c>.</param>
     /// <param name="days">The window, in days back from today (90 by default, 730 at most).</param>

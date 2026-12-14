@@ -8,7 +8,7 @@
  * - the typed form `Name#TAG` splits on the FIRST `#`, both halves trimmed and
  *   non-empty, and a second `#` makes the whole thing junk (`TryParseRiotId`);
  * - the URL slug `Name-TAG` splits on the LAST `-`, so a game name keeps its own
- *   hyphens (`TryParse`, #948);
+ *   hyphens (`TryParse`);
  * - an endpoint accepts either form, at most {@link RIOT_ID_MAX_LENGTH} characters.
  *
  * A front end that disagreed would submit what the API answers with a 400, or

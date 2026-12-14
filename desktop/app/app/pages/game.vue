@@ -15,9 +15,9 @@ import { OVERLAY_PANEL_INFO, OVERLAY_PANELS, PANEL_KEY } from '~/types/overlay'
 const { state, screen } = useLcuState()
 const { game, syncedAt } = useLiveGame()
 const { view: loading } = useLoadingPlayers()
-/** Each lane's edge (#1863), drawn on the board while the game loads. */
+/** Each lane's edge, drawn on the board while the game loads. */
 const edges = useLaneEdges(() => loading.value.players)
-/** Which players are true mains of their champion (#1910), for the board and the Game page. */
+/** Which players are true mains of their champion, for the board and the Game page. */
 useTruemainMarks(loading)
 const { view: overlay } = useGameOverlay()
 
@@ -26,7 +26,7 @@ const overlayStatus = computed(() => {
   if (!view) return null
   if (!view.supported) return 'The in-game overlay works on macOS and Windows.'
   if (!view.settings.enabled) return 'The in-game overlay is off.'
-  // Each panel on a chord, as the player brings it up (#1915).
+  // Each panel on a chord, as the player brings it up.
   const keys = OVERLAY_PANELS.flatMap((panel) => {
     const panelSettings = view.settings[PANEL_KEY[panel]]
     const chord = view.chords[panel]

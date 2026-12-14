@@ -8,7 +8,7 @@ using TrueMain.Requests.Internal;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// What a frontend's report becomes in the ops logs (#1556), and what it cannot become.
+/// What a frontend's report becomes in the ops logs, and what it cannot become.
 /// </summary>
 public class LogIngestServiceTests
 {

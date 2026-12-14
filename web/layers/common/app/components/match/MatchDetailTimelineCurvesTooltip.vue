@@ -3,12 +3,12 @@ import type { CurveMetric, TeamCurves } from '#common/utils/timeline-curves'
 import { formatCurveValue, formatTeamDifference } from '#common/utils/timeline-curves'
 import { formatGameClock } from '#common/utils/win-probability-swing'
 
-// The curves' hover card (#2102): the frame's game clock and team lead, then
+// The curves' hover card: the frame's game clock and team lead, then
 // all ten players at that frame — your side's column first, the enemy's
 // second, highest first in each — as a champion portrait and a figure. Gold is
 // printed in the gold accent, XP and CS in the plain highlighted tone: the
 // accent stands for the currency, not for "a number". The viewer's row is
-// left unmarked (#1803); a pinned player's portrait is ringed, the mark of a
+// left unmarked; a pinned player's portrait is ringed, the mark of a
 // selection. The card opens on the side of the cursor with more room, so it
 // never leaves the plot nor covers the hover rule.
 const props = defineProps<{

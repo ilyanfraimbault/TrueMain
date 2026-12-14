@@ -22,7 +22,7 @@ export interface Scenario {
    */
   game?: GameState
   /**
-   * A made-up next-item answer for that game, build paths included (#2183),
+   * A made-up next-item answer for that game, build paths included,
    * so the panel renders without a backend that serves them. Dev-only like
    * the rest: its figures are not measurements.
    */

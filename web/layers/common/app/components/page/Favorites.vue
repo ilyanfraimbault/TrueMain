@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Followed truemains + their latest games (#531), then the starred champions
-// (#2080), as the site and the desktop app both render it (#1732).
+// Followed truemains + their latest games, then the starred champions,
+// as the site and the desktop app both render it.
 // The lists are local to the device (localStorage) until Riot SSO lands, so the
 // page must not claim "no favorites" before storage has been read.
 //

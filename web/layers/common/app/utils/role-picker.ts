@@ -1,6 +1,6 @@
 import { isChampionPosition, type ChampionPosition } from '#shared/utils/positions'
 
-/** The radio group's value for "All positions": its items need a string (#2752). */
+/** The radio group's value for "All positions": its items need a string. */
 export const ANY_POSITION = 'any'
 
 export interface RolePickerRadioItem {

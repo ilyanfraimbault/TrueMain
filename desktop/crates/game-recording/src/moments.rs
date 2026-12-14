@@ -1,6 +1,6 @@
 //! Everything on a recording's timeline: the player's highlights and the
-//! game's objectives, mapped from game time onto the video (#1777), and the
-//! moments the player marked with the mark key, already in video time (#2079).
+//! game's objectives, mapped from game time onto the video, and the
+//! moments the player marked with the mark key, already in video time.
 //!
 //! The objectives — epic monsters and buildings, whichever team took them —
 //! come from the game's timeline only: the live feed names monsters but not
@@ -197,7 +197,7 @@ pub struct Moment {
     /// An elemental drake's element.
     #[serde(default)]
     pub dragon: Option<DragonKind>,
-    /// A marked moment's clip length, before the press (#1767); `None` for
+    /// A marked moment's clip length, before the press; `None` for
     /// every other moment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_ms: Option<u64>,

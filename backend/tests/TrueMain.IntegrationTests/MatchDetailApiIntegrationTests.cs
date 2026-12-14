@@ -9,27 +9,16 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
+public sealed class MatchDetailApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string MatchId = "EUW1_MATCH_DETAIL_1";
     private static readonly Guid MainAccountId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-
-    private readonly PostgresFixture _fixture;
-
-    public MatchDetailApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetMatchDetail_Returns404ForUnknownNameTag()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Unknown-NA1/matches/{MatchId}");
 
@@ -42,7 +31,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         await SeedFullMatchAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Phantasm-EUW1/matches/EUW1_DOES_NOT_EXIST");
 
@@ -55,7 +44,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         await SeedFullMatchAsync();
 
         // Add a second tracked account that is NOT a participant in the match.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -72,7 +61,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Outsider-NA1/matches/{MatchId}");
 
@@ -85,7 +74,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         await SeedFullMatchAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Phantasm-EUW1/matches/{MatchId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -175,7 +164,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         foe.Laning15.Should().NotBeNull();
         foe.Laning15!.CsDiff.Should().Be(-20);
 
-        // ── Performance score / placement / MVP / ACE (#639) ────────────────
+        // ── Performance score / placement / MVP / ACE ────────────────
         // The model itself is unit-tested (PerformanceScoreTests); here we only
         // assert the read path wires it up: every participant scored and placed,
         // one MVP on the winning side, one ACE on the losing side.
@@ -195,12 +184,11 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
             .BeGreaterThan(detail.Participants.Where(p => p.ParticipantId != 1).Max(p => p.PerformanceScore));
     }
 
-
     private async Task SeedFullMatchAsync()
     {
         var gameStart = new DateTime(2025, 6, 1, 18, 0, 0, DateTimeKind.Utc);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new Match
         {
@@ -402,13 +390,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         });
     }
 
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
-
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

@@ -1,5 +1,5 @@
 /**
- * Read-models for the dynamic social-share cards (#926).
+ * Read-models for the dynamic social-share cards.
  *
  * These are *not* mirrors of a backend read-model — they are assembled by the
  * `/api/og/**` handlers from the same public endpoints the pages use, and exist
@@ -34,7 +34,7 @@ export interface ChampionOgCardStats {
   tier: string
   winRate: number
   pickRate: number
-  /** Null on patches predating ban ingestion (#920) — the chip is dropped, never zeroed. */
+  /** Null on patches with no ban data — the chip is dropped, never zeroed. */
   banRate: number | null
   games: number
   patch: string

@@ -3,23 +3,19 @@ using Core.Coverage;
 namespace Ingestor.Processes.Components.Coverage;
 
 /// <summary>
-/// Splits a run's budget across platforms from the coverage deficit (#1150).
+/// Splits a run's budget across platforms from the coverage deficit.
 ///
 /// <para>
-/// The pipeline used to spend every budget — the match-ingest claim, the harvest — on one
-/// cross-platform ordering, so each batch simply mirrored the account pool it drew from.
-/// The pool was ~82% one region, so the batches were too, and every batch fed the pool that
-/// produced it: ingesting a EUW1 match yields ~9 orphan EUW1 participants, which the harvest
-/// turns into EUW1 candidates and accounts, which are then claimed first. Nothing decided
-/// that split; it was the fixed point of a loop with no counterweight.
+/// A single cross-platform ordering makes each batch mirror the account pool it draws from, and every
+/// batch feeds the pool that produced it: ingesting a match yields orphan participants of that region,
+/// which the harvest turns into candidates and accounts of that region, which are then claimed first.
+/// Without a counterweight the split is the fixed point of that loop.
 /// </para>
 ///
 /// <para>
-/// The counterweight is deliberately <em>not</em> a configured per-region quota ("300 each"):
-/// that number would be a guess, would need re-tuning whenever a region is added, and would
-/// keep spending on a region that no longer needs it. Instead the share follows the signal the
-/// pipeline already computes for champions — how far a platform is from
-/// <c>Coverage:TargetMainsPerChampion</c>:
+/// The counterweight is deliberately not a configured per-region quota: that number would be a guess,
+/// need re-tuning whenever a region is added, and keep spending on a region that no longer needs it.
+/// The share follows how far a platform is from <c>Coverage:TargetMainsPerChampion</c>:
 /// </para>
 ///
 /// <code>
@@ -28,21 +24,16 @@ namespace Ingestor.Processes.Components.Coverage;
 /// </code>
 ///
 /// <para>
-/// The constant 1 is what keeps this a *balancer* rather than a *switch*. A platform at full
-/// coverage still carries weight 1, so it keeps its even share and its established mains keep
-/// being refreshed — starving it would just trade one imbalance for the opposite one. The
-/// deficit term is the bonus on top: at the extreme, a platform with no mains at all gets
-/// twice the share of a fully covered one. And it is self-damping for the same reason the
-/// per-champion signal is: as a region fills up its deficit shrinks, its weight decays back
-/// towards 1, and the allocation converges on an even split instead of oscillating.
+/// The constant 1 keeps this a balancer rather than a switch: a fully covered platform keeps its even
+/// share, so its established mains keep being refreshed. The deficit term is the bonus on top, up to
+/// twice the share. It is self-damping: as a region fills, its weight decays towards 1 and the
+/// allocation converges on an even split.
 /// </para>
 ///
 /// <para>
-/// A quota is a floor, not a partition. Callers must spill whatever a platform cannot fill to
-/// the ones that can — the same floor-not-partition semantics as
-/// <c>Harvest:NewCandidateShare</c> (#495) and <c>MatchIngestion:EstablishedMainShare</c>
-/// (#900) — so a run always spends its whole budget and a platform is never idled by a share
-/// it has no work for.
+/// A quota is a floor, not a partition. Callers spill whatever a platform cannot fill to the ones that
+/// can, like <c>Harvest:NewCandidateShare</c> and <c>MatchIngestion:EstablishedMainShare</c>, so a run
+/// always spends its whole budget.
 /// </para>
 /// </summary>
 public static class PlatformBudgetAllocator
@@ -86,10 +77,8 @@ public static class PlatformBudgetAllocator
             StringComparer.OrdinalIgnoreCase);
         var totalWeight = weights.Values.Sum();
 
-        // Largest remainder, so the quotas sum to exactly the budget instead of losing slots
-        // to three independent floors. Ties break on the platform id to keep a run
-        // reproducible — an arbitrary tie-break would make two identical states allocate
-        // differently and turn any imbalance investigation into a guess.
+        // Largest remainder, so the quotas sum to exactly the budget. Ties break on the platform id so two
+        // identical states always allocate the same way.
         var exact = scoped.ToDictionary(
             platform => platform,
             platform => safeBudget * weights[platform] / totalWeight,
@@ -113,11 +102,9 @@ public static class PlatformBudgetAllocator
     }
 
     /// <summary>
-    /// Lifts any platform floored to 0 up to 1, paying for it out of the largest quota. A
-    /// zero slot would mean a region sits out the run entirely — and since sitting out is
-    /// what produced the imbalance, an allocator built to correct it must not be able to
-    /// reproduce it. Only possible when a platform's share rounds below 1 (a small budget, or
-    /// many platforms), and skipped when the budget cannot cover one slot each.
+    /// Lifts any platform floored to 0 up to 1, paying for it out of the largest quota: a region sitting
+    /// out the run is the imbalance this allocator exists to correct. Only possible when a share rounds
+    /// below 1, and skipped when the budget cannot cover one slot each.
     /// </summary>
     private static Dictionary<string, int> EnsureEveryPlatformIsRepresented(
         List<string> scoped,

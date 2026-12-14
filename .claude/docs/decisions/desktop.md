@@ -52,8 +52,8 @@ order — each candidate's score depends on it alone, so the merge is exact. The
 (lane first, blind safety before the enemy shows our lane opponent — #1906); the enemy-team component is #1713
 (2026-09-27) — #1675. Player comfort (mastery, the player's recent games on the champion) decides the pool and is
 shown as a reason; it never enters the score or breaks ties — no composite player score, #1671/#1683 (2026-10-05)
-— #1906. The reason is a line on the card's hover counted from the last 20 non-remake games of the client's history
-("Your Ahri: 12 of your last 20 games, 7 wins", `utils/draft-comfort.ts`, 2026-10-21).
+— #1906. The reason is counted from the last 20 non-remake games of the client's history (`utils/draft-comfort.ts`,
+2026-10-21), shown since #2804 as a chip on the card ("12 of last 20"), the card's hover tooltip gone.
 
 **With no lane from the client, the draft ranks for the lane left free, or the one the player picks.** Blind pick
 and custom games assign the player no lane (the bots of a custom lobby keep the one the lobby gave them), and the
@@ -326,6 +326,15 @@ the questions stay but as titles alone (no body on the cards, one-line answers, 
 the "Opening it the first time" card says it); "What it needs" folds into the Download line. The in-game scene is four
 steps: the TAB step (lane-gold plates and item value) is gone. The drawn champion-select scene comes first, the
 capture of the real app under it, inside that section — #2707.
+
+**On a phone, `/download` sends the page to the computer; the home banner stays where it is (2026-12-14).** The
+product owner's calls on #2721. A phone cannot install the app, yet its hero offered the macOS installer as the solid
+button. So on a phone (`useDesktopPlatform().onPhone`, iPadOS included) the hero's one action is "Send this page to my
+computer" — the native share sheet where there is one, else the link copied with a toast (an action's outcome, which
+#1661 allows) — and the two installers are plain text links under the line saying the app runs on a computer. A
+computer keeps the platform-first buttons (call 2, option b). The page keeps no eyebrow (#2707, call 7). The home
+banner keeps its place right under the hero on mobile too, capture included: #1725 applies to every width (call 1,
+option a, keep) — #2721, #2725.
 
 **Game recording asks the player for two things, the resolution and the frame rate, and derives everything else.**
 The product owner wants the app to record games and replay them with the player's kills, deaths and assists marked
@@ -1004,6 +1013,27 @@ listed beside it with the same control, so a pick can always be locked. It is st
 click, so #1909's "a misclick on a card can never lock" holds, and an ally's pick intent still asks first. A hover
 raises no toast, success or refusal: it is a selection the card already shows, made and remade; a refused lock or
 ban still says why — #2465.
+
+**Select, then commit, the same in both phases, as in the client (2026-12-13).** The product owner wanted the draft
+to behave like the League client: a click on a champion selects it, one button commits. So during our pick *or* our
+ban a click on a card or a search row hovers the champion on that open action (`champSelectHover('ban', id)` for a
+ban), its card ringed, and a single button under the champions — "Lock in" or "Ban" — completes what the client shows
+hovered (the shell's `plan_lock`, which refuses a hover that changed); the hovered ban is read from our open action's
+champion, which `DraftState` already carried. No card or row carries a Hover / Ban / Lock control any more: the ban
+bar that armed then banned, the per-row Ban button and the "Lock in" bar under the hovered card are gone, replaced by
+`DraftCommitButton`. A ban is still never one click: the commit button is the explicit second action, so it asks no
+further question; locking an ally's pick intent still asks, and selecting one still arms the card first. A champion
+that cannot be selected says why on its card or row (#2802). A click writes only the list's own kind — the bans shown
+in the planning phase, while a click would declare our pick, preview the build — and out of turn a click still
+previews it. Revises #2381's ban bar and #2465's lock under the card; #1909's rules hold — #2804.
+The same pass made the podium sober at the product owner's request: the commit button is neutral and of normal size
+(the selection's ring carries the accent), a card brightens under the pointer and only the selection is ringed (the
+pointer no longer moves a ring that lingered between cards), a card without a measured reason carries no figure
+instead of a win rate beside the others' deltas, no hover tooltip and no win/pick-rate grid on the cards, an ally's
+hovered pick is greyed without a "Hovering" label, and the site's and the app's matchup board draw the champion-select
+card (side hairline, no `board` variant). Against a podium that read flat: the figures are white (muted when they
+hurt) so the rose is the selection's alone, the selected card lifts with a soft glow and is scrolled into view when
+it sits past the scroll, the build icon shows only on a card under the pointer or focus — #2804.
 
 **A player keeps their own builds as kits: an item tree, a rune page and two spells per champion and position, used
 in champion select and the overlay (2026-10-21).** Benchmarked on a competitor's "My builds" (a flat item route per

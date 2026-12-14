@@ -3,14 +3,14 @@ import type { GameState } from '~/types/game'
 import { ITEM_CONTEXT_TONE_CLASS } from '#shared/utils/item-context'
 
 /**
- * What to complete next (#1751): the item the champion's mains take from
- * where this build stands, in a game like this one (#1749), and what of it
+ * What to complete next: the item the champion's mains take from
+ * where this build stands, in a game like this one, and what of it
  * can be bought with the gold in hand. Read in two seconds while dead or on
  * the walk out of base, so it carries the decision and nothing else: the
  * item, why when a situation moved it, its build path — the components in the
- * order the mains buy them, what the gold buys now (#2183) — the two runners-up,
+ * order the mains buy them, what the gold buys now — the two runners-up,
  * and the boots while they are still open — over it, until one is bought, the
- * starter; under it, the build as a row with the boots at their step (#2101),
+ * starter; under it, the build as a row with the boots at their step,
  * which also makes the boots the main item when they are due. The overlay draws the item, the gold it still needs and the same
  * build path (`OverlayNextItem`), from the same `useNextItemPanel`.
  */
@@ -41,7 +41,7 @@ const { answer, pending, statics, build, order, top, runnersUp, boots, why, rema
 
       <div class="mb-2 flex items-center gap-2">
         <span class="stat-label">Next item</span>
-        <!-- The player's active kit (#2185): its own next step, or the mains' once it has none left. -->
+        <!-- The player's active kit: its own next step, or the mains' once it has none left. -->
         <span v-if="fromKit" class="flex min-w-0 items-center gap-1 text-xs text-muted"><UIcon name="i-lucide-swords" class="size-3.5 shrink-0 text-primary" /><span class="truncate">Your kit: {{ kit?.name }}</span></span>
         <span v-else-if="kitDone" class="text-xs text-dimmed">Your kit is complete — the mains' next item</span>
         <span v-if="build && !build.onTree" class="text-xs text-dimmed" title="Your build left the path the mains take; this continues from your latest item they build.">off the mains' path</span>

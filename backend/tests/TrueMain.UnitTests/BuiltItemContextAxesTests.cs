@@ -9,7 +9,7 @@ using Ingestor.Processes.Components.ItemContextAggregation;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The in-game item-context axes of #1750, piece by piece: which items count as built, how an
+/// The in-game item-context axes, piece by piece: which items count as built, how an
 /// enemy's timeline is replayed to the instant a decision opened, how what was built is banded,
 /// and how the fold hands each branch its own reading.
 /// </summary>

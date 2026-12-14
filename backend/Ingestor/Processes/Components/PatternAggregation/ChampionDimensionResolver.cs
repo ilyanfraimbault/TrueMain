@@ -18,7 +18,7 @@ namespace Ingestor.Processes.Components.PatternAggregation;
 ///
 /// <para>
 /// The three dimensions whose identity the schema enforces canonically — rune pages,
-/// spell pairs, starter baskets (#1418) — insert with <c>ON CONFLICT DO NOTHING</c> and
+/// spell pairs, starter baskets — insert with <c>ON CONFLICT DO NOTHING</c> and
 /// then re-read, rather than trusting that the row this instance did not find is a row
 /// that does not exist. Their content types normalise on construction, so a lookup here
 /// and the database's UNIQUE index agree on what "the same row" means; the conflict
@@ -287,7 +287,7 @@ public sealed class ChampionDimensionResolver(
     /// Resolves starter baskets by the key Postgres generates for them — item ids
     /// ascending — which <see cref="PatternIntent.StarterItemsKey"/> reproduces exactly.
     /// The stored <c>StarterItems</c> array keeps the analyser's display order, which is
-    /// price-dependent and therefore has no business carrying identity (#1418).
+    /// price-dependent and therefore has no business carrying identity.
     /// </summary>
     private static async Task<Dictionary<string, Guid>> ResolveStarterItemsAsync(
         TrueMainDbContext db,

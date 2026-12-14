@@ -9,8 +9,8 @@ import { iconPlaceholderClass } from '#common/utils/icon-placeholder'
 // Both compositions of a match row, the player's team over the enemy's, each in
 // lane order so a column pairs laner against laner.
 //
-// Ten plain <img>s on the canonical icon URL rather than ten `SkeletonImage`s
-// (#2129): a 16 px glyph with no tooltip is not worth a component instance each,
+// Ten plain <img>s on the canonical icon URL rather than ten `SkeletonImage`s:
+// a 16 px glyph with no tooltip is not worth a component instance each,
 // twenty times a page. The loading skeleton is the picture's own background
 // (`img-skeleton`), which the opaque portrait covers once decoded; `load` takes
 // the class off so 200 covered pulses do not keep repainting (where `load` is

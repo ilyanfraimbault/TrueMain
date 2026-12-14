@@ -5,7 +5,7 @@ namespace Ingestor.Processes.Components.PatternAggregation;
 
 /// <summary>
 /// Sends matches back to the champion pattern aggregation after one of their participant
-/// rows changed (#1367). The aggregation rebuilds only the slices its pending matches
+/// rows changed. The aggregation rebuilds only the slices its pending matches
 /// touch, so a writer that rewrites a column the aggregation reads — the rank stamp, the
 /// lane, the role-bound slot — has to say so, or the slice keeps the value it was built
 /// from until the patch freezes.

@@ -8,7 +8,7 @@ import type { AccountIdentity } from '#common/components/Account.vue'
 /**
  * A player's profile, one page on both apps: the site's `/truemains/{nameTag}`
  * and, in the desktop app, the dashboard (the player in the client) and any
- * other player's profile. The desktop dashboard's layout (#1682): a banner on a
+ * other player's profile. The desktop dashboard's layout: a banner on a
  * splash, four form tiles read from the games on screen, the match history, and
  * an 18rem column of cards beside it.
  *
@@ -18,19 +18,19 @@ import type { AccountIdentity } from '#common/components/Account.vue'
  * truemain score on the site, the Today card in the app) — and the banner's art is
  * resolved by the host: the champion a true main mains on a profile, the skin
  * the player chose in the client on the dashboard (TrueMain cannot read it).
- * The player is drawn by `Account`, at its profile-header size (#2027).
+ * The player is drawn by `Account`, at its profile-header size.
  */
 const props = withDefaults(defineProps<{
   identity: AccountIdentity
   /** Data Dragon patch for the profile icon; null until the version list has loaded. */
   patch: string | null
-  /** The known player this account belongs to (#2016), linking to all their accounts. */
+  /** The known player this account belongs to, linking to all their accounts. */
   persona?: PersonaTagReadModel | null
   splashUrl?: string | null
   splashPosition?: string
   /** The games the form tiles read, newest first. */
   matches: MatchSummaryReadModel[]
-  /** The tier the tiles are set against (#2076), where the host knows it: the app's dashboard. */
+  /** The tier the tiles are set against, where the host knows it: the app's dashboard. */
   formReference?: FormReference | null
   loading?: boolean
   /** The cards column's width: wider where a card has a table to fit (a champion's matchups). */
@@ -71,7 +71,7 @@ const hint = computed(() => `Last ${RECENT_GAMES} games against the average over
           <template #name>
             <div class="flex min-w-0 items-center gap-2">
               <!-- On a phone the Riot ID wraps, at the tag first, instead of
-                   truncating: a shared profile has to say whose it is (#2725). -->
+                   truncating: a shared profile has to say whose it is. -->
               <h1 class="truncate text-[28px] font-semibold leading-tight text-highlighted max-sm:whitespace-normal max-sm:text-2xl max-sm:wrap-anywhere">
                 {{ identity.gameName }}<wbr><span
                   v-if="identity.tagLine"
@@ -85,7 +85,7 @@ const hint = computed(() => `Last ${RECENT_GAMES} games against the average over
           <!-- The region flag (drawn by `Account`) and the known player, nothing
                else: the rank, the level and the truemained champion are on the
                page already — the ranked card, the splash, the Truemain score
-               card — and repeating them here was noise (#2463). -->
+               card — and repeating them here would be noise. -->
           <template
             v-if="persona"
             #subline

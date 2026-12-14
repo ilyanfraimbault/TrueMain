@@ -1,7 +1,6 @@
 /**
- * A two-click confirmation (#2471): the first click on a destructive action arms
- * it, the second sends it. One union for the seven known-players actions that used
- * to copy it with their own flags and their own disarm rules.
+ * A two-click confirmation: the first click on a destructive action arms it, the
+ * second sends it.
  *
  * - `idle`: nothing armed.
  * - `armed`: `key` waits for its second click; a click on another key arms that one.

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// The known-players conflict queue (#2253): accounts a scraper lists for one known
+// The known-players conflict queue: accounts a scraper lists for one known
 // player while another already holds them. The intake never moves them on its own;
-// the operator reads both players lined up row by row (#2275) and settles it here. The decision
+// the operator reads both players lined up row by row and settles it here. The decision
 // holds against the next scraper runs (an exclusion, or a merged page's pointer).
-// Below the open queue, the known players sharing a social channel (#2286).
-// The open queue is worked from the keyboard (#2293, `useConflictTriage`): settling
-// one conflict opens the next. Its most certain top is merged in bulk (#2295).
+// Below the open queue, the known players sharing a social channel.
+// The open queue is worked from the keyboard (`useConflictTriage`): settling
+// one conflict opens the next. Its most certain top is merged in bulk.
 import type { PersonaConflictDetailReadModel, PersonaConflictReadModel, PersonaConflictResolveRequest, PersonaConflictStatus } from '#site-shared/contract/api'
 
 const sourceItems = [{ label: 'All sources', value: ALL }, ...PERSONA_SOURCES.map(s => ({ label: s, value: s }))]
@@ -32,7 +32,7 @@ const emptyText = computed(() => hasActiveFilters.value
   : status.value === 'Open' ? 'No open conflict: every account has one known player.' : 'Nothing resolved yet.')
 
 // The detail panel: both known players in full, then the actions. Keyed by the
-// conflict (#2471): keyboard triage opens one after the other, and a slow answer for
+// conflict: keyboard triage opens one after the other, and a slow answer for
 // the previous one never lands under the next.
 const detailOpen = ref(false)
 const { state: detailState, load: loadDetail } = useKeyedFetch<string, PersonaConflictDetailReadModel>(id => getPersonaConflict(id))
@@ -65,7 +65,7 @@ const helpOpen = triage.helpOpen
 const selectedId = computed(() => conflicts.value[triage.selected.value]?.id ?? null)
 
 // `?conflict=<id>` opens one conflict: the known player's edit panel links its open
-// conflicts here (#2019). Closing the panel drops it, so a reload does not reopen it.
+// conflicts here. Closing the panel drops it, so a reload does not reopen it.
 const route = useRoute()
 const router = useRouter()
 watch(() => route.query.conflict, (id) => {
@@ -118,7 +118,7 @@ function openNext(resolvedId: string, index: number) {
   }
 }
 
-// Two known players with the same name claiming one account are one person (#2271):
+// Two known players with the same name claiming one account are one person:
 // the intake merges them after each batch; this clears what was queued before.
 const autoMerging = ref(false)
 async function autoMerge() {

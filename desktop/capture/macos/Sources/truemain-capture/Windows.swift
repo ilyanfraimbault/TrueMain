@@ -1,5 +1,4 @@
-// Finding the game's window. Which process and title the macOS game uses is
-// one of the things the spike establishes, so the guess is loose — any window
+// Finding the game's window. The guess is loose — any window
 // of an app whose name or bundle id says League, the launcher and the client's
 // own UI excluded, the largest first — and `list` prints every window so a
 // wrong guess can be corrected with `--window-id`.
@@ -54,7 +53,7 @@ func isGameWindow(_ window: SCWindow) -> Bool {
 
 /// The game's own render window is titled "League of Legends (TM) Client";
 /// the game process also owns untitled windows of the same size that never
-/// receive a frame (the first run of the spike picked one). So the title wins,
+/// receive a frame. So the title wins,
 /// then a window on screen, then the largest.
 func findWindow(in content: SCShareableContent, id: UInt32?) -> SCWindow? {
     if let id {

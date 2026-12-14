@@ -4,10 +4,9 @@ using System.Reflection;
 namespace Data.ItemContext;
 
 /// <summary>
-/// Which decision an item context row describes (#1450). The slots are read from
-/// different resolvers and answer different questions, so a verdict never mixes them:
-/// "which legendary do I complete", "which boots do I take", "what do I start with", and
-/// "when do the boots come".
+/// Which decision an item context row describes. The slots come from different resolvers and answer
+/// different questions, so a verdict never mixes them: "which legendary do I complete", "which boots
+/// do I take", "what do I start with", and "when do the boots come".
 /// </summary>
 public enum ItemContextSlot
 {
@@ -21,21 +20,19 @@ public enum ItemContextSlot
     Starter,
 
     /// <summary>
-    /// <b>When</b> the boots were completed, not which (#2101): the row's <c>ItemId</c> is the
-    /// step of the build order the boots took — 1 before the first legendary, 2 right after
-    /// it, and so on — never an item id. Read by the next-item model only; no verdict is ever
-    /// written for it.
+    /// <b>When</b> the boots were completed, not which: the row's <c>ItemId</c> is the build-order step
+    /// the boots took (1 before the first legendary, 2 right after it, ...), never an item id. Read by
+    /// the next-item model only; no verdict is ever written for it.
     /// </summary>
     BootsTiming,
 }
 
 /// <summary>
-/// A draft situation an item's pick rate can be measured against (#1450). Every axis is
-/// computed from the <b>measured champion profiles</b> (#1449) of the nine other
-/// participants, so it is known at champion select — the point of the feature is to
-/// answer "what do I build against this draft", not "what did this game turn into".
-/// The exceptions carry <see cref="InGameAttribute"/>: <see cref="OwnGoldLeadAt15"/>, and the
-/// axes of what the enemies have actually <em>built</em> when a decision opens (#1750).
+/// A draft situation an item's pick rate can be measured against. Every axis is computed from the
+/// measured champion profiles of the nine other participants, so it is known at champion select: the
+/// feature answers "what do I build against this draft", not "what did this game turn into". The
+/// exceptions carry <see cref="InGameAttribute"/>: <see cref="OwnGoldLeadAt15"/>, and the axes of
+/// what the enemies have actually built when a decision opens.
 /// </summary>
 /// <remarks>
 /// Persisted as its name (<c>HasConversion&lt;string&gt;</c>, 32 characters at most), so a new
@@ -104,10 +101,9 @@ public enum ItemContextAxis
     [InGame]
     OwnGoldLeadAt15,
 
-    // What the enemies have built when the decision opens (#1750) — measured by replaying
-    // their item timelines to the completion of the item the decision follows. Read by the
-    // desktop overlay's next item only, by product decision (2026-10-05): the site's hover
-    // cards carry no copy for them yet, so no verdict is written for them.
+    // What the enemies have built when the decision opens, measured by replaying their item timelines
+    // to the completion of the item the decision follows. Read by the desktop overlay's next item only:
+    // the site's hover cards carry no copy for them, so no verdict is written for them.
 
     /// <summary>Armour on the five enemies' completed items, summed.</summary>
     [InGame(OverlayOnly = true)]
@@ -142,16 +138,15 @@ public enum ItemContextAxis
 }
 
 /// <summary>
-/// Marks an <see cref="ItemContextAxis"/> a draft alone does not determine: the game has to be
-/// under way before a player can know where it sits on it, so a reader must be told the
-/// sentence describes a game state, and draft-time findings outrank it (#1449, #1450).
+/// Marks an <see cref="ItemContextAxis"/> a draft alone does not determine: a reader must be told the
+/// sentence describes a game state, and draft-time findings outrank it.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field)]
 public sealed class InGameAttribute : Attribute
 {
     /// <summary>
-    /// Folded and read by the overlay's next item, but never turned into a verdict for the
-    /// site: the champion page has no wording for the axis (#1750).
+    /// Folded and read by the overlay's next item, but never turned into a verdict for the site: the
+    /// champion page has no wording for the axis.
     /// </summary>
     public bool OverlayOnly { get; init; }
 }
@@ -173,9 +168,7 @@ public enum ItemContextBucket
     High,
 }
 
-/// <summary>
-/// What a verdict says about an item (#1450).
-/// </summary>
+/// <summary>What a verdict says about an item.</summary>
 public enum ItemContextClass
 {
     /// <summary>Built in nearly every game — no situation to explain.</summary>
@@ -206,7 +199,7 @@ public static class ItemContextAxes
     /// </summary>
     public static bool IsDraftTime(ItemContextAxis axis) => !InGameAxes.ContainsKey(axis);
 
-    /// <summary>Whether the axis is read by the overlay alone and never gets a site verdict (#1750).</summary>
+    /// <summary>Whether the axis is read by the overlay alone and never gets a site verdict.</summary>
     public static bool IsOverlayOnly(ItemContextAxis axis) => InGameAxes.TryGetValue(axis, out var mark) && mark.OverlayOnly;
 
     /// <summary>The real situations, i.e. every axis except the synthetic <see cref="ItemContextAxis.Overall"/>.</summary>

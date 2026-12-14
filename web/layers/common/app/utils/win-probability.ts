@@ -1,11 +1,11 @@
 import { POSITIONS } from '#shared/utils/positions'
 
 /**
- * The win-probability model (#1795, #1864, #1911): a logistic over each lane's
+ * The win-probability model: a logistic over each lane's
  * lead and what each side holds on the map. One implementation, read by the
  * desktop overlay during a game (through `item-value.ts`'s adapter over the
  * live client) and by the post-game curve (`win-probability-timeline.ts`).
- * It runs in the desktop app only: TrueMain computes and stores no curve (#2009).
+ * It runs in the desktop app only: TrueMain computes and stores no curve.
  */
 
 /** The lanes the lead weights are fitted for: the five positions, in lane order. */
@@ -13,8 +13,8 @@ export const WIN_PROBABILITY_LANES = POSITIONS
 export type WinProbabilityLane = (typeof WIN_PROBABILITY_LANES)[number]
 
 /**
- * The model's weights, in log-odds, fitted on TrueMain's own ranked games
- * (2026-10-04, about a million per minute mark): a logistic regression of the
+ * The model's weights, in log-odds, fitted on TrueMain's own ranked games: a
+ * logistic regression of the
  * win on each lane's creep-score, level and kill lead over the opposite lane,
  * at 5, 10, 15, 20 and 30 minutes. Only what the game's API shows for all ten
  * players goes in — it gives nobody's gold but ours, and item gold lags behind
@@ -35,7 +35,7 @@ export const LEAD_WEIGHTS: Record<WinProbabilityLane, { cs: number[], level: num
 }
 
 /**
- * The map's weights, in log-odds — the product owner's call (2026-10-02), not
+ * The map's weights, in log-odds — a product call, not
  * measured: the stored timelines keep no objectives. Three turrets ahead are
  * about +9 points from even, an inhibitor down about +12, the Baron's buff
  * about +21, the Elder's about +25.

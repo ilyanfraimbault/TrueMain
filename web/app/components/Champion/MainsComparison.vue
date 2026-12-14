@@ -36,9 +36,9 @@ function submit() {
   submitted.value = draft.value.trim()
 }
 
-// The Truemains card's read, under its key and options: the card is server-rendered
-// since #2359, so this picker takes the rows from the same payload instead of
-// asking again (#1570 kept both client-only while the card was).
+// The Truemains card's read, under its key and options: the card is
+// server-rendered, so this picker takes the rows from the same payload instead
+// of asking again.
 const { rows: mainRows } = useTruemainsLeaderboard(1, {
   pageSize: TOP_MAINS,
   championId: () => props.championId,

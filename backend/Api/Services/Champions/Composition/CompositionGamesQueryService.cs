@@ -6,9 +6,8 @@ using TrueMain.Services.Truemains.Matches;
 namespace TrueMain.Services.Champions.Composition;
 
 /// <summary>
-/// Hydrates a page of the composition selection into renderable game rows
-/// (#940): the collapsed match row plus the pilot's Riot identity, for the
-/// refs the similarity search picked.
+/// Hydrates a page of the composition selection into renderable game rows: the collapsed match row
+/// plus the pilot's Riot identity.
 /// </summary>
 public interface ICompositionGamesQueryService
 {
@@ -18,12 +17,10 @@ public interface ICompositionGamesQueryService
 }
 
 /// <summary>
-/// Provenance hydration for the composition recommendation (#940): turns the
-/// selection's refs into the same collapsed row the match-history feed renders
-/// (via the shared <see cref="MatchSummaryHydrator"/>) and attaches the pilot's
-/// Riot identity. Deliberately fed a page of refs, never the whole top-K: the
-/// hydration grades every participant of every match, so its cost scales with
-/// the rows actually shown.
+/// Turns the selection's refs into the match-history feed's collapsed row (via the shared
+/// <see cref="MatchSummaryHydrator"/>) and attaches the pilot's Riot identity. Fed a page of refs,
+/// never the whole selection: hydration grades every participant of every match, so its cost must
+/// scale with the rows shown.
 /// </summary>
 public sealed class CompositionGamesQueryService(
     TrueMainDbContext db,

@@ -49,7 +49,7 @@ export const THEME_HEX = {
   'stat-vamp': '#d70045',
   'stat-true': '#f5f5f5',
   'stat-adaptive': '#48c4b7',
-  'tier-s': '#e58f83',
+  'tier-s': '#f9d457',
   'tier-a': '#e2b95c',
   'tier-b': '#b9c2cd',
   'tier-c': '#b3763f',

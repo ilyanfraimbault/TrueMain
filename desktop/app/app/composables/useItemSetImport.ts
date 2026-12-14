@@ -18,7 +18,7 @@ export interface ItemSetSubject {
 }
 
 /**
- * The item set import button's one call (#1908): the build on screen written
+ * The item set import button's one call: the build on screen written
  * into the client as the one TrueMain item set, replacing the previous one.
  * Only ever run on a click — the shell's write path is built on that rule
  * (`lcu::item_sets`).

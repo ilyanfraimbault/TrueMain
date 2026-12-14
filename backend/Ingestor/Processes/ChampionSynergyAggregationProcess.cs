@@ -12,47 +12,33 @@ using Microsoft.Extensions.Options;
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Incrementally pre-aggregates same-team champion co-occurrence into
-/// <c>champion_synergy_stats</c>, plus the marginal win rates the synergy metric is
-/// measured against into <c>champion_synergy_baseline_stats</c> (#922).
+/// Incrementally pre-aggregates same-team champion co-occurrence into <c>champion_synergy_stats</c>, plus
+/// the marginal win rates the synergy metric is measured against into
+/// <c>champion_synergy_baseline_stats</c>.
 ///
-/// This is <see cref="ChampionMatchupLeadAggregationProcess"/>'s design, reused
-/// wholesale: each match is folded exactly once (gated by
-/// <see cref="Match.SynergyAggregated"/>) into additive rows via
-/// <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>, so a cycle costs what was
-/// ingested since the last run rather than what is retained in total — the
-/// regression #811 had to undo for matchups. Rows carry no sample floor; the read
-/// side folds them to the requested patch / elo scope and floors the merged total.
-/// Aged-out patches are never revisited, so their rows freeze once retention drops
-/// their matches, exactly as matchup rows do.
+/// This is <see cref="ChampionMatchupLeadAggregationProcess"/>'s design: each match is folded exactly once
+/// (gated by <see cref="Match.SynergyAggregated"/>) into additive rows via
+/// <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>, so a cycle costs what was ingested since the last
+/// run rather than what is retained in total. Rows carry no sample floor; the read side folds them to the
+/// requested patch / elo scope and floors the merged total. Aged-out patches are never revisited.
 ///
 /// Two things differ from the matchup fold:
 ///
-/// 1. <b>Four pairs per participant, not one opponent.</b> The matchup fold pairs a
-///    tracked participant with the enemy in the same lane; this one pairs it with
-///    each teammate in another canonical lane. Same asymmetry, though: the
-///    (champion, position) side is always a tracked account and the partner side is
-///    whoever was on the team, because the question being answered is "you play X —
-///    who should your friends play?". The tracked side is the shared
-///    <see cref="ChampionCohort"/> — a main of the champion they are playing, in a
-///    game that is not a remake — since #1365; it used to be the wider "any account we
-///    know", which is the cohort mismatch #1087 had already fixed for matchups while
-///    this fold kept counting a different population from the
-///    header above them. The <b>partner</b> side stays everyone: the expected value the
-///    metric subtracts is built from an ally drawn near the population mean, so
-///    narrowing it would bias every synergy on the site (#922).
+/// 1. <b>Four pairs per participant, not one opponent.</b> This fold pairs a tracked participant with each
+///    teammate in another canonical lane. The (champion, position) side is the shared
+///    <see cref="ChampionCohort"/> (a main of the champion they are playing, in a game that is not a
+///    remake), because the question is "you play X: who should your friends play?". The <b>partner</b>
+///    side stays everyone: the expected value the metric subtracts is built from an ally drawn near the
+///    population mean, so narrowing it would bias every synergy.
 ///
-/// 2. <b>It also writes baselines.</b> Synergy is observed minus expected win rate,
-///    and expected needs each champion's marginal rate. Deriving those from another
-///    aggregate would compare cohorts that do not match (different queue gates,
-///    different retention state), so the same fold emits them: a <c>SELF</c> row for
-///    the tracked participant and an <c>ALLY</c> row for each teammate. Both sides
-///    are needed separately — see <see cref="ChampionSynergyBaselineStat"/>.
+/// 2. <b>It also writes baselines.</b> Synergy is observed minus expected win rate, and expected needs each
+///    champion's marginal rate. Deriving those from another aggregate would compare cohorts that do not
+///    match (different queue gates, different retention state), so the same fold emits them: a
+///    <c>SELF</c> row for the tracked participant and an <c>ALLY</c> row for each teammate. Both sides are
+///    needed separately; see <see cref="ChampionSynergyBaselineStat"/>.
 ///
-/// There is no <see cref="Match.TimelineIngested"/> gate. The matchup process keeps
-/// one for cohort continuity with the aggregate it inherited from #606; this
-/// aggregate is new, needs only participant rows, and gating it would silently
-/// exclude every timeline-less match from the synergy pool for no benefit.
+/// There is no <see cref="Match.TimelineIngested"/> gate: this aggregate needs only participant rows, and
+/// gating it would exclude every timeline-less match from the synergy pool for no benefit.
 /// </summary>
 [PipelineStep(JobMode.SynergyAggregationOnly)]
 public sealed class ChampionSynergyAggregationProcess(

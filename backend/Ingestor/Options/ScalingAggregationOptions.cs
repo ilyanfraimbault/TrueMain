@@ -1,7 +1,7 @@
 namespace Ingestor.Options;
 
 /// <summary>
-/// Batch sizing for <c>ChampionScalingAggregationProcess</c> (#1368). Lighter per match than
+/// Batch sizing for <c>ChampionScalingAggregationProcess</c>. Lighter per match than
 /// its siblings — one row per cohort member, no pairing — so it takes larger batches and a
 /// higher per-run cap: the table ships empty and the scaling panel reads it from day one, so
 /// the sooner the retained history drains, the sooner the panel counts every game again.

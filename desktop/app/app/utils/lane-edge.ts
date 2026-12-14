@@ -1,7 +1,7 @@
 import type { LaningForm } from '~/types/loading'
 
 /**
- * Which side a lane favours, and by how much (#1863). It starts from the two
+ * Which side a lane favours, and by how much. It starts from the two
  * champions' head-to-head at that position on TrueMain — pulled towards an
  * even lane while the sample is thin — and moves by each player's form on the
  * champion they are on: their win rate over their last games on it, and their

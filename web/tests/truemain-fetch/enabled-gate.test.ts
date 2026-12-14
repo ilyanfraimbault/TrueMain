@@ -3,7 +3,7 @@ import * as vue from 'vue'
 
 /**
  * `enabled` is what lets the favorites page hold 30 cards' worth of requests
- * back until each card is near the viewport (#872). Two properties matter:
+ * back until each card is near the viewport. Two properties matter:
  *
  *  - while closed, *no* request exists — that is the fan-out bound itself;
  *  - while closed, the bundle still reads "initial loading", so the consumer

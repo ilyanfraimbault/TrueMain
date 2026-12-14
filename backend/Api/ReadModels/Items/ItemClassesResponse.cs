@@ -1,8 +1,8 @@
 namespace TrueMain.ReadModels.Items;
 
 /// <summary>
-/// The in-game shop's class of every item that has one — what the desktop kit editor's item
-/// picker filters by, as the shop does: Fighter, Marksman, Assassin, Mage, Tank, Support.
+/// The in-game shop's class of every item that has one, which the desktop kit editor's item
+/// picker filters by.
 /// </summary>
 public sealed record ItemClassesResponse
 {

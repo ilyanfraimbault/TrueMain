@@ -1,8 +1,8 @@
 //! A player's form, read off their recent games for the loading screen
-//! (#1753) and the Game page (#1828): how often they played the champion they
+//! and the Game page: how often they played the champion they
 //! are on and how it went, the roles they were given, the streak they are on,
 //! and their latest games one by one. Counts only — no composite player
-//! score, which #1671 rules out as an alternative to Riot's ranking.
+//! score, which the app rules out as an alternative to Riot's ranking.
 
 use serde::Serialize;
 

@@ -14,46 +14,41 @@ internal readonly record struct ReadBackoff(TimeSpan Window, string? Key = null)
 /// </summary>
 /// <remarks>
 /// The shared <c>IMemoryCache</c> runs with a <c>SizeLimit</c>
-/// (<see cref="ApiCacheServiceCollectionExtensions.SizeLimit"/>). A <c>Set</c> whose entry carries no
-/// <c>Size</c> is <em>silently dropped</em>: no exception, no log, just a value
-/// that never caches and a permanent miss storm. Nothing in the type system
-/// enforces it, so this helper is what makes forgetting impossible — every
-/// entry it hands out already has a size, and the default of one unit is the
-/// count-based charge the limit was sized for (the growth axis is key
-/// cardinality, not payload bytes). A read whose value is not "roughly one
-/// response" passes its own <c>size</c> rather than open-coding the options.
+/// (<see cref="ApiCacheServiceCollectionExtensions.SizeLimit"/>), and an entry with no
+/// <c>Size</c> is silently dropped: no exception, no log, a permanent miss storm. Nothing in the
+/// type system enforces it, so every entry handed out here already has a size. The default of one
+/// unit is the count-based charge the limit was sized for; a read whose value is not roughly one
+/// response passes its own.
 /// </remarks>
 internal static class ApiCache
 {
-    // Static because the reads are scoped: the point is to coalesce across concurrent
-    // *requests*, which each get their own instance. Non-generic payload so one instance
-    // serves every response type.
+    // Static because the reads are scoped: coalescing is across concurrent requests, each with its
+    // own instance. Non-generic so one instance serves every response type.
     private static readonly RequestCoalescer<object?> Reads = new();
 
     /// <summary>
-    /// The one read-through door of the Api: answers <paramref name="key"/> from the cache,
-    /// joins the pass already computing it, or runs <paramref name="compute"/> once for
-    /// everyone waiting and caches its answer for <paramref name="lifetime"/>, sized.
+    /// The Api's read-through door: answers <paramref name="key"/> from the cache, joins the pass
+    /// already computing it, or runs <paramref name="compute"/> once for everyone waiting and caches
+    /// its answer for <paramref name="lifetime"/>, sized.
     /// </summary>
     /// <param name="cache">The shared response cache.</param>
     /// <param name="key">Carries every input that changes the answer, a version included.</param>
     /// <param name="lifetime">How long the answer stands.</param>
     /// <param name="compute">
-    /// The read. Run with a token that is never a single caller's: the pass is shared, so one
-    /// request walking away must not cancel it for the others. The pass runs on the owning
-    /// request's scoped services (its <c>DbContext</c>), so the owner waits for it to finish
-    /// even when its own caller leaves (see <see cref="RequestCoalescer{TValue}"/>).
+    /// The read, run with a token that is never a single caller's: the pass is shared, so one request
+    /// walking away must not cancel it. It runs on the owning request's scoped services (its
+    /// <c>DbContext</c>), so the owner waits for it even when its own caller leaves (see
+    /// <see cref="RequestCoalescer{TValue}"/>).
     /// </param>
     /// <param name="ct">The calling request's token: bounds its wait, not the pass.</param>
     /// <param name="size">What the entry charges against the cache's <c>SizeLimit</c>.</param>
     /// <param name="failureBackoff">
     /// When set, a failed read is not run again for its window: callers get a
-    /// <see cref="ReadBackoffException"/> at once (see <see cref="FailureBackoff"/>). For reads
-    /// too long to repeat.
+    /// <see cref="ReadBackoffException"/> at once (see <see cref="FailureBackoff"/>). For reads too
+    /// long to repeat.
     /// </param>
     /// <remarks>
-    /// Presence, not truthiness: a read may answer a legitimate "nothing here" with null, and a
-    /// cached null is still an answer, not a miss to recompute on every visit.
+    /// Presence, not truthiness: a cached null is an answer, not a miss to recompute on every visit.
     /// </remarks>
     public static async Task<T> GetOrComputeAsync<T>(
         this IMemoryCache cache,
@@ -94,8 +89,7 @@ internal static class ApiCache
     }
 
     /// <summary>
-    /// Cache entry options expiring <paramref name="ttl"/> from now and
-    /// charging <paramref name="size"/> units (one by default).
+    /// Entry options expiring <paramref name="ttl"/> from now and charging <paramref name="size"/> units.
     /// </summary>
     public static MemoryCacheEntryOptions Entry(TimeSpan ttl, int size = 1) => new()
     {
@@ -104,15 +98,11 @@ internal static class ApiCache
     };
 
     /// <summary>
-    /// Stores <paramref name="value"/> under <paramref name="key"/> with a
-    /// correctly sized entry and returns it, so a read can end on
-    /// <c>return cache.Store(key, response, Ttl);</c>.
+    /// Stores <paramref name="value"/> under <paramref name="key"/> with a sized entry and returns it.
     /// </summary>
     /// <remarks>
-    /// Deliberately not named <c>Set</c>: the framework already ships a
-    /// <c>Set(key, value, TimeSpan)</c> extension that builds an entry
-    /// <em>without</em> a size, and shadowing it would either be ambiguous or,
-    /// worse, resolve to the sizeless one.
+    /// Not named <c>Set</c>: the framework's <c>Set(key, value, TimeSpan)</c> builds an entry without
+    /// a size, and shadowing it would be ambiguous or, worse, resolve to the sizeless one.
     /// </remarks>
     public static T Store<T>(this IMemoryCache cache, object key, T value, TimeSpan ttl, int size = 1)
     {
@@ -124,10 +114,10 @@ internal static class ApiCache
 public static class ApiCacheServiceCollectionExtensions
 {
     /// <summary>
-    /// Bounds the shared cache so a crafted fan-out of distinct request shapes cannot grow it
-    /// without limit. Entries are counted, not weighed: the growth axis is key cardinality. A warm
-    /// pass alone fills several thousand entries, twice over while it replaces the version readers
-    /// are on (#2425), so the bound sits well above that or the warm-up evicts what it warmed.
+    /// Bounds the shared cache so a fan-out of distinct request shapes cannot grow it without limit.
+    /// Entries are counted, not weighed: the growth axis is key cardinality. A warm pass fills several
+    /// thousand entries, twice over while it replaces the readers' version, so the bound sits well
+    /// above that or the warm-up evicts what it warmed.
     /// </summary>
     public const long SizeLimit = 32768;
 

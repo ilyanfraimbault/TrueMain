@@ -5,7 +5,7 @@ using Ingestor.Riot.Dto;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Covers per-interval snapshot extraction (issue #525): frame selection at the
+/// Covers per-interval snapshot extraction: frame selection at the
 /// fixed minute marks, and cumulative kill/ward tallies up to each frame.
 /// </summary>
 public sealed class TimelineSnapshotBuilderTests

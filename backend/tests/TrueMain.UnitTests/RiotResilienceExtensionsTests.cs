@@ -29,9 +29,9 @@ public sealed class RiotResilienceExtensionsTests
     {
         var options = ResolveConfiguredOptions("riot-defaults", _ => { });
 
-        // Issue #443: the standard handler's 30s total (raised to 40s by the retry
-        // invariant) starved every Discovery ladder page stuck behind a Riot 429
-        // app-rate backoff, which can demand waits beyond 100s. The default total
+        // The standard handler's 30s total (raised to 40s by the retry invariant)
+        // starves every Discovery ladder page stuck behind a Riot 429 app-rate
+        // backoff, which can demand waits beyond 100s. The default total
         // must comfortably cover one such wait plus a successful attempt.
         options.AttemptTimeout.Timeout.Should().Be(TimeSpan.FromSeconds(10));
         options.TotalRequestTimeout.Timeout.Should().Be(TimeSpan.FromSeconds(180));

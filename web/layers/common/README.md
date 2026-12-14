@@ -6,7 +6,10 @@ and the Nuxt UI theme (`app/app.config.ts`). The site picks it up on its own (Nu
 lists it in `extends`. One file, one rendering: a change made here shows in both (#1732).
 
 The admin portal does not extend it — it has none of these pages. What the site shares with the admin is server
-code, in `web/layers/nitro` (its `README.md`, #1625).
+code, in `web/layers/nitro` (its `README.md`, #1625), plus three files the admin reads here by path rather than
+through `extends`: the design system (`app/assets/css/theme.css`, imported by `admin/app/assets/css/main.css`,
+#2731), the font provider (`fonts.ts`) and the font files (`public/fonts/`). A change to `theme.css` restyles the
+admin too; its Nuxt UI theme is its own (`admin/app/app.config.ts`).
 
 A shared page is a component under `app/components/page/` (`<PageTierList>`). Each app's route file wraps it with
 what is the app's own — the site's head tags and structured data, the app's `SharedPage` frame (scroll container,

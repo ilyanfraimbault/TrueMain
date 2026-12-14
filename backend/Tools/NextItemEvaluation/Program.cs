@@ -8,7 +8,7 @@ using Ingestor.Processes.Components.ItemContextAggregation;
 using Microsoft.Extensions.Logging.Abstractions;
 using NextItemEvaluation;
 
-// Offline evaluation of the next-item model (#1749). Trains the model on the item-context
+// Offline evaluation of the next-item model. Trains the model on the item-context
 // counters of the patches *before* the test patch, then replays the test patch's real
 // builds edge by edge and asks: did the model put the item the main actually completed
 // next at the top (top-1), in its first three (top-3), and how much probability did it give

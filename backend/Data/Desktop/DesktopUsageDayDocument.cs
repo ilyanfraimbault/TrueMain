@@ -4,7 +4,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Data.Desktop;
 
 /// <summary>
-/// What one install of the desktop app did on one UTC day (#1805), in the
+/// What one install of the desktop app did on one UTC day, in the
 /// <c>desktop_usage_days</c> collection.
 ///
 /// <para>
@@ -70,7 +70,7 @@ public sealed class DesktopUsageDayDocument
 }
 
 /// <summary>
-/// Installers downloaded from the site on one UTC day, for one platform and version (#1805),
+/// Installers downloaded from the site on one UTC day, for one platform and version,
 /// in the <c>desktop_download_days</c> collection.
 /// </summary>
 public sealed class DesktopDownloadDayDocument

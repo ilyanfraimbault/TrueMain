@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The homonyms queue (#2271): known players sharing a name with no account in
+// The homonyms queue: known players sharing a name with no account in
 // common, which the conflict queue cannot see. Often one person two sources
 // published under two slugs, sometimes two pros with one handle — only the
 // operator can tell, and the call holds: a merged page redirects, a group marked
@@ -74,9 +74,10 @@ defineExpose({ refresh, pending, total })
           @distinct="body => distinct(group.key, body)"
         />
       </div>
-      <p v-if="!pending && groups.length === 0" class="px-4 py-10 text-center text-sm text-muted">
-        {{ filters.search.trim() ? 'No homonym matches this search.' : 'No homonym left: every name is one known player.' }}
-      </p>
+      <UEmpty
+        v-if="!pending && groups.length === 0"
+        :description="filters.search.trim() ? 'No homonym matches this search.' : 'No homonym left: every name is one known player.'"
+      />
 
       <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="border-t border-default px-4 py-3" />
     </UCard>

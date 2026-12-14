@@ -7,22 +7,20 @@ namespace TrueMain.Services.Champions.Draft;
 public sealed record DraftAllyInput(int ChampionId, string Position, bool Hovered, DraftComponent Pairing);
 
 /// <summary>
-/// An enemy on the board, the candidate's measured pairing against it (#1713), and
-/// its weight — the chance it plays elsewhere than our lane.
+/// An enemy on the board, the candidate's measured pairing against it, and its weight: the chance it
+/// plays elsewhere than our lane.
 /// </summary>
 public sealed record DraftEnemyInput(int ChampionId, double Weight, DraftComponent Pairing);
 
 /// <summary>
-/// Turns one candidate's measured readings into its components, its ranking key
-/// and the reasons that carry it (#1906). Pure: the query service reads, this
-/// decides — and the tests pin the decisions without a database.
+/// Turns one candidate's readings into its components, ranking key and reasons. Pure: the query
+/// service reads, this decides, and the tests pin the decisions without a database.
 /// </summary>
 public static class DraftCandidateScorer
 {
     /// <summary>
-    /// Below this, a reading is noise rather than a measurement — the display
-    /// floor behind <c>thinSample</c>. The ordering does not use it any more: the
-    /// shrinkage already discounts a thin delta by exactly how thin it is.
+    /// Below this a reading is noise: the display floor behind <c>thinSample</c>. The ordering does not
+    /// use it, since shrinkage already discounts a thin delta by exactly how thin it is.
     /// </summary>
     internal const int MinGames = 30;
 
@@ -211,10 +209,9 @@ public static class DraftCandidateScorer
             .Select(part => part.Reason)
             .ToList();
 
-        // The facts that are not score terms come after the ones that are, each
-        // once measured: the lane phase says how the lane goes, not how the game
-        // ends, and the game is what the deltas measure; the team composition
-        // waits for the back-test to give it a weight (#1906).
+        // Facts that are not score terms come after those that are, each once measured: the lane phase
+        // says how the lane goes, not the game the deltas measure, and the team composition has no weight
+        // until the back-test sets one.
         var likeliest = occupancy
             .Where(entry => entry.Value >= LanePhaseMinProbability)
             .OrderByDescending(entry => entry.Value)

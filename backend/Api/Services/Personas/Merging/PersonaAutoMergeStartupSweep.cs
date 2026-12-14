@@ -2,9 +2,9 @@ namespace TrueMain.Services.Personas.Merging;
 
 /// <summary>
 /// Runs the same-name conflict sweep (<see cref="PersonaAutoMergeService"/>) once, shortly after the
-/// API starts (#2273). The intake only sweeps after a batch that raised a conflict, and the scrapers
-/// run weekly: without this, the conflicts queued before a deploy — or before the rule existed — wait
-/// a week or a click. Best effort: a failure is logged and leaves them to the next sweep.
+/// API starts. The intake only sweeps after a batch that raised a conflict, and the scrapers run
+/// weekly: without this, conflicts queued before a deploy wait a week or a click. Best effort: a
+/// failure is logged and leaves them to the next sweep.
 /// </summary>
 public sealed class PersonaAutoMergeStartupSweep : BackgroundService
 {

@@ -6,14 +6,12 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Sql;
 
 /// <summary>
-/// One participant that faced a given lane opponent, with the columns both matchup
-/// readers project from.
+/// One participant that faced a given lane opponent, with the columns both matchup readers project.
 /// </summary>
 /// <remarks>
-/// Object-initializer syntax, not a positional record: Npgsql's EF provider fails to
-/// translate a later <c>OrderBy</c>/<c>Select</c> over a positional constructor call
-/// re-embedded from a <c>Join</c>'s result selector ("could not be translated").
-/// Property-init form translates cleanly.
+/// Object-initializer syntax, not a positional record: Npgsql's EF provider cannot translate a
+/// later <c>OrderBy</c>/<c>Select</c> over a positional constructor re-embedded from a
+/// <c>Join</c>'s result selector.
 /// </remarks>
 public sealed record MatchupParticipantRow
 {
@@ -33,30 +31,19 @@ public sealed record MatchupParticipantRow
 }
 
 /// <summary>
-/// What "faced champion X in lane" means, spelled as SQL once (#1659).
-///
-/// <para>
-/// Two readers ask it: the matchup-scoped champion page (#923), which folds the builds of
-/// a pinned matchup, and the composition-based recommender (#563), whose role opponent is
-/// a hard requirement rather than a ranking signal. They used to answer it separately —
-/// the recommender loaded the champion's whole retained history and dropped the
-/// non-matching games in memory, which is what made a cold recommendation cost seconds.
-/// Moving the filter into the database made the two definitions meet, so the join lives
-/// here rather than in either caller.
-/// </para>
+/// What "faced champion X in lane" means, spelled as SQL once, for the matchup-scoped champion
+/// page and the composition recommender, so the two definitions cannot drift.
 /// </summary>
 public static class MatchupParticipantQuery
 {
     /// <summary>
     /// Narrows <paramref name="participants"/> to those whose match also holds
-    /// <paramref name="opponentChampionId"/> at <paramref name="position"/> on the other
-    /// team, in a game (not a remake) of <paramref name="queueId"/> and — when given — on
-    /// <paramref name="patch"/>.
+    /// <paramref name="opponentChampionId"/> at <paramref name="position"/> on the other team, in a game
+    /// (not a remake) of <paramref name="queueId"/> and, when given, on <paramref name="patch"/>.
     /// </summary>
     /// <param name="db">Context the opponent and match sides are read from.</param>
     /// <param name="participants">
-    /// Already-narrowed player side (champion, position and any elo filter). Left to the
-    /// caller because each reader scopes it differently.
+    /// The already-narrowed player side; each reader scopes it differently.
     /// </param>
     /// <param name="opponentChampionId">Champion that must be standing in the other lane.</param>
     /// <param name="position">Canonical Riot position; both sides are matched on it.</param>
@@ -79,8 +66,7 @@ public static class MatchupParticipantQuery
                 (p, o) => new { Participant = p, Opponent = o })
             .Where(pair => pair.Opponent.TeamId != pair.Participant.TeamId)
             .Join(
-                // Games, not remakes: the readers choose their own champion side, but a
-                // pre-5-minute vote carries no build and no matchup (ChampionCohort).
+                // Games, not remakes: a pre-5-minute vote carries no build and no matchup.
                 ChampionCohort.Games(db, queueId, patch),
                 pair => pair.Participant.MatchId,
                 m => m.Id,

@@ -1,4 +1,4 @@
-<!-- The site's matchup page, the same component (`web/layers/common`, #1732):
+<!-- The site's matchup page, the same component (`web/layers/common`):
      only the frame is the app's (`SharedPage`). -->
 <template>
   <SharedPage eyebrow="Draft tools" title="Matchup">

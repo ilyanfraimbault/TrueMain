@@ -9,29 +9,15 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ChampionSummariesApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task ListChampionsAsync_ReturnsAllSummariesForActivePatch()
     {
         await SeedSummariesAcrossManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -48,18 +34,15 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
     public async Task ListChampionsAsync_AnswersAPurgedPatchAsEmpty()
     {
         await SeedSummariesAcrossManyChampionsAsync();
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            // The purge keeps the scopes (#1958): only the marker says the builds are gone.
+            // The purge keeps the scopes: only the marker says the builds are gone.
             db.ChampionBuildPurgedPatches.Add(new ChampionBuildPurgedPatch { Patch = "16.5", PurgedAtUtc = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var summaries = await client.GetFromJsonAsync<IReadOnlyList<ChampionSummaryReadModel>>("/champions?patch=16.5", ApiJson.Options);
         summaries.Should().BeEmpty("a purged patch would otherwise list totals and tiers over builds that are gone");
@@ -71,10 +54,7 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
         var seededAtUtc = await SeedSummariesAcrossManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -162,7 +142,7 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -197,11 +177,8 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
             await seeder.SaveAsync(db);
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, minSampleGames: 20);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 20);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -224,7 +201,7 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -263,10 +240,7 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -286,15 +260,15 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ListChampionsAsync_TierIsUnaffectedByAnotherLanesPopulationSize()
     {
-        // #971 review finding: tiering percentile-ranks pick/ban/win *within*
-        // each lane, but if the S/A/B/C/D bucket cutoff were still computed
+        // Tiering percentile-ranks pick/ban/win *within* each lane, but if the
+        // S/A/B/C/D bucket cutoff were computed
         // across every lane mixed together, a thin lane (few rows clearing
         // the sample floor) could trivially top its own tiny peer group on
         // every metric and compete for S-tier against a much larger, genuinely
-        // contested lane it has nothing to do with. Prove the fix by seeding
-        // the exact same 20-row MIDDLE field twice — once beside a single thin
-        // UTILITY row, once beside a full 20-row UTILITY field — and asserting
-        // MIDDLE's own tiers don't move at all between the two runs.
+        // contested lane it has nothing to do with. The test seeds the exact
+        // same 20-row MIDDLE field twice — once beside a single thin UTILITY
+        // row, once beside a full 20-row UTILITY field — and asserts MIDDLE's
+        // own tiers don't move at all between the two runs.
         var middleTiersWithThinUtility = await GetMiddleTiersAsync(utilityRowCount: 1);
         var middleTiersWithFullUtility = await GetMiddleTiersAsync(utilityRowCount: 20);
 
@@ -304,12 +278,12 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
 
     private async Task<Dictionary<int, string>> GetMiddleTiersAsync(int utilityRowCount)
     {
-        await _fixture.ResetDatabaseAsync();
+        await Postgres.ResetDatabaseAsync();
 
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("88888888-8888-8888-8888-888888888888");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -353,11 +327,8 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
             await seeder.SaveAsync(db);
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, minSampleGames: 20);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 20);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -373,14 +344,14 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ListChampionsAsync_ServesThePreviousPatchWhenTheNewestCannotFillADirectory()
     {
-        // The directory is the surface #1109 was reported on: on patch day it went to
-        // "No champion stats for this patch yet" because the reads had switched onto a
-        // patch holding seven one-game lines. It must now stay on the patch that can
-        // still answer the question, and say so in every row's patchVersion.
+        // On patch day the newest patch can hold only a handful of one-game lines, and
+        // switching the directory onto it would show "No champion stats for this patch
+        // yet". It must stay on the patch that can still answer the question, and say so
+        // in every row's patchVersion.
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(new RiotAccount
             {
@@ -412,11 +383,8 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = new ApiWebApplicationFactory(
-            _fixture, minSampleGames: 20, minServablePatchLines: 5);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+            Postgres, minSampleGames: 20, minServablePatchLines: 5);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -448,14 +416,14 @@ public sealed class ChampionSummariesApiIntegrationTests : IAsyncLifetime
     // The two aggregation tests above seed a few low-game slices on purpose, so
     // they disable the sample floor (0) to assert over every seeded row. The
     // dedicated floor test drives it at a real threshold instead.
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, minSampleGames: 0);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, minSampleGames: 0);
 
     private async Task<DateTime> SeedSummariesAcrossManyChampionsAsync()
     {
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccount
         {
             Id = accountId,

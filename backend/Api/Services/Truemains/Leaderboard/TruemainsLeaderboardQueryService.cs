@@ -57,29 +57,21 @@ public sealed class TruemainsLeaderboardQueryService(
     private const int DefaultPageSize = 25;
     private const int MaxPageSize = 50;
 
-    // The leaderboard is dominated by page-1 traffic with no filters, and a fresh
-    // response costs a ranking read, the page and six hydration reads. The numbers
-    // underneath only shift when the ingestor lands new rank snapshots or matches —
-    // a multi-minute cadence — so a 30s TTL trades a few seconds of staleness for a
-    // large drop in DB load. Shared caches get the same window (TruemainsController).
+    // Traffic is mostly unfiltered page 1, and a fresh response costs a ranking read plus the
+    // hydration reads, while the numbers only move when the ingestor lands snapshots or matches. A
+    // few seconds of staleness buys a large drop in DB load; shared caches get the same window.
     internal static readonly TimeSpan ResponseCacheTtl = TimeSpan.FromSeconds(30);
 
-    // Ranked solo queue, the one main analysis computes main_champion_stats on
-    // (MainAnalysis:QueueId), so the "games" / KDA / winrate cell stays consistent
-    // with the player's top-champions cell on the same row.
+    // The queue main analysis computes main_champion_stats on, so the games / KDA / win-rate cell
+    // agrees with the top-champions cell on the same row.
     internal const int RankedQueueId = (int)LolQueueId.RankedSoloDuo;
 
     private readonly LeaderboardRanking ranking = new(db, dbFactory, mainAnalysisOptions, readCache);
 
     /// <summary>
-    /// Returns a paged slice of the truemains leaderboard. The list is
-    /// restricted to accounts on the regions the leaderboard exposes
-    /// (<c>europe</c> / <c>americas</c> / <c>korea</c>) and to those that
-    /// have at least one rank snapshot — unranked accounts are out of scope
-    /// for V1. Optional filters narrow by region, dominant role of a main
-    /// champion, a specific champion id, and/or (<paramref name="otpOnly"/>)
-    /// one-trick-pony status on a main champion. <paramref name="sort"/> picks
-    /// the ranking column.
+    /// Returns a page of the truemains leaderboard: accounts on the exposed regions with at least
+    /// one rank snapshot, optionally narrowed by region, a main champion's dominant role, a champion
+    /// and (<paramref name="otpOnly"/>) one-trick status, ranked on <paramref name="sort"/>.
     /// </summary>
     public async Task<LeaderboardResponse> GetAsync(
         PageRequest paging,
@@ -94,10 +86,8 @@ public sealed class TruemainsLeaderboardQueryService(
         var championFilter = championId is > 0 ? championId : null;
         var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
-        // Region narrowing: an explicit ?region= picks one of the three
-        // exposed pills, anything else falls back to "every platform the
-        // leaderboard surfaces" so the count and the page slice agree on
-        // which accounts are eligible.
+        // Anything but an explicit region falls back to every exposed platform, so the count and the
+        // page agree on which accounts are eligible.
         var platforms = (RegionFilterParser.Parse(region)
                          ?? RegionFilterParser.AllExposedPlatforms())
                         .ToArray();
@@ -113,10 +103,8 @@ public sealed class TruemainsLeaderboardQueryService(
         // The assembled response is cached on the request shape (see ResponseCacheTtl).
         var cacheKey = $"truemains:leaderboard:{filter.Key}:{sort}:{effective.Page}:{effective.PageSize}";
 
-        // Every request that missed the same page and filters together shares
-        // one computation instead of each running the count, the page and six
-        // hydration queries (#1570): a champion page asks for its mains card on
-        // every view, and under load those misses arrived together.
+        // Concurrent misses on the same page and filters share one computation: a champion page asks
+        // for its mains card on every view, and under load those misses arrive together.
         var shape = new ResponseShape(filter, sort, effective, region);
         return await cache.GetOrComputeAsync(cacheKey, ResponseCacheTtl, token => ComputeResponseAsync(shape, token), ct);
     }
@@ -127,11 +115,9 @@ public sealed class TruemainsLeaderboardQueryService(
         var (platforms, championFilter, normalizedPosition, minGames, otpOnly) = filter;
         var totalSw = Stopwatch.StartNew();
 
-        // Ranking by dedication or by a stat can't seek an index — the figure
-        // is derived at read time from other tables — so those paths read the
-        // whole eligible population once and slice the page from it. The
-        // default rank ordering keeps the cheap Count + indexed OFFSET on
-        // riot_accounts."Score".
+        // Dedication and stat sorts are derived at read time and cannot seek an index, so they read the
+        // whole eligible population once and slice the page; the rank sort keeps the Count plus indexed
+        // OFFSET on riot_accounts."Score".
         var (rankingResult, countMs) = await TimedAsync(() => sort switch
         {
             LeaderboardSort.Dedication => ranking.RankByDedicationAsync(filter, ct),
@@ -143,12 +129,9 @@ public sealed class TruemainsLeaderboardQueryService(
         if (total == 0)
         {
             var empty = Empty(paging);
-            // Cached like any answer — a filter that yields nothing still pays for
-            // the Count SQL on every visit, and those are the same requests an
-            // attacker / overzealous client would replay.
-            // An empty result is exactly when countMs is worth seeing: an
-            // over-restrictive filter or a misconfigured MinRankedGames is
-            // diagnosed here, not on the populated path.
+            // An empty result is cached too: it still pays the Count on every visit, and it is what a
+            // replaying client sends. It is also when countMs is worth logging, to diagnose an
+            // over-restrictive filter or a misconfigured MinRankedGames.
             totalSw.Stop();
             logger.LogInformation(
                 "{Surface} page={Page} pageSize={PageSize} region={Region} position={Position} championId={ChampionId} minGames={MinGames} otpOnly={OtpOnly} sort={Sort} rows=0 total=0 countMs={CountMs:F1} elapsed={ElapsedMs}ms result=empty",
@@ -163,9 +146,8 @@ public sealed class TruemainsLeaderboardQueryService(
             : LeaderboardEligibility.FetchPageAsync(db, filter, paging.Skip, paging.PageSize, ct));
         if (pageRows.Count == 0)
         {
-            // The caller asked for a page past the end. Return an empty slice
-            // with the real total so the frontend's pagination control still
-            // resolves to a valid range without a second round trip.
+            // A page past the end: an empty slice with the real total, so the pagination control still
+            // resolves to a valid range.
             var pastEnd = new LeaderboardResponse
             {
                 Rows = Array.Empty<LeaderboardRowReadModel>(),
@@ -206,33 +188,17 @@ public sealed class TruemainsLeaderboardQueryService(
     {
         var (platforms, championFilter, _, _, _) = filter;
 
-        // Hydrate the page slice with derived data. Batched queries — the
-        // top-3 champions (main_champion_stats) and Games / KDA / W-L
-        // (champion_aggregate_scopes) keyed by account, the latest rank cells
-        // (tier/div/LP) keyed by account id, the lanes, the dedication, and
-        // the dominant build per (account, champion) from the aggregate
-        // schema. The heavy ordering + pagination already happened, so these
-        // only touch the ~25 rows on the page.
-        //
-        // stats / ranks depend only on the page's puuid / id arrays, so they
-        // fire immediately. The build fetch needs the actual champion ids the
-        // top-3 query selects, so it chains off topChampions — but that chained
-        // pair still overlaps stats / ranks, so the wall-clock hydration cost is
-        // unchanged. A single DbContext is not thread-safe, so each fetch runs on
-        // its own short-lived context from the factory (mirrors
-        // ProfileQueryService). Each task still times its own body via TimedAsync
-        // so the cache-miss log keeps the per-phase breakdown; under concurrency
-        // those spans overlap, so they sum to more than the wall-clock hydration
-        // time — that's expected and the point (it shows which round trip
-        // dominates, not how long the phase took).
+        // Batched hydration of the page rows only. Stats and ranks depend only on the page's ids and
+        // fire at once; builds need the champions the top-3 read selects, so they chain off it while
+        // still overlapping stats and ranks. A DbContext is not thread-safe, so each fetch gets its own.
+        // The per-fetch timings overlap and sum to more than the wall clock: they show which round trip
+        // dominates, not how long the phase took.
         var puuids = pageRows.Select(r => r.Puuid).ToArray();
         var accountIds = pageRows.Select(r => r.Id).ToArray();
         var accountIdByPuuid = pageRows
             .GroupBy(r => r.Puuid)
             .ToDictionary(g => g.Key, g => g.First().Id);
-        // Account id → puuid, the inverse the stats fetch needs: aggregate
-        // scopes are keyed by RiotAccountId, but the row is keyed by puuid.
-        // Id is the PK and puuid is unique per account, so this stays 1:1.
+        // Aggregate scopes are keyed by RiotAccountId, the row by puuid; both are unique, so 1:1.
         var puuidByAccountId = accountIdByPuuid.ToDictionary(kv => kv.Value, kv => kv.Key);
 
         var statsTask = TimedAsync(() => WithContextAsync(
@@ -243,18 +209,14 @@ public sealed class TruemainsLeaderboardQueryService(
         var positionsTask = TimedAsync(() => WithContextAsync(
             ctx => MainPositions.FetchAsync(ctx, platforms, puuids, ct), ct));
 
-        // Whatever the sort: a query for the page's ~25 accounts, the same read the profile makes.
+        // Whatever the sort: the page's accounts only, the same read the profile makes.
         var dedicationTask = TimedAsync(() => WithContextAsync(
             ctx => MainDedication.FetchAsync(
                 ctx, accountIds, championFilter, clock.GetUtcNow().UtcDateTime, mainAnalysisOptions.Value.PlayRateFloor, ct),
             ct));
 
-        // Chain the build fetch off the top-3 result: it resolves the page's
-        // (account, champion) pairs from the selected champions, and still runs
-        // alongside stats / ranks. The metric is named `buildsContinuationMs`
-        // because TimedAsync wraps the whole continuation — the wait on
-        // topChampionsTask *plus* the build round trips — so it is an upper
-        // bound, not the build query in isolation.
+        // The build fetch resolves the page's (account, champion) pairs from the top-3 result.
+        // buildsContinuationMs covers the wait on topChampionsTask too, so it is an upper bound.
         var topChampionsTask = TimedAsync(() => WithContextAsync(
             ctx => LeaderboardPageHydration.FetchTopChampionsAsync(ctx, platforms, puuids, ct), ct));
         var buildsTask = TimedAsync(async () =>
@@ -302,12 +264,8 @@ public sealed class TruemainsLeaderboardQueryService(
         return await fetch(ctx);
     }
 
-    // Times a single sub-query so the cache-miss log line can carry a per-phase
-    // latency breakdown (countMs/pageMs/topChampMs/statsMs/ranksMs). The whole
-    // point of #195 is knowing which of the independent SQL round trips
-    // dominates on prod-shaped data, so the breakdown is part of the structured
-    // log, not throwaway debug. TotalMilliseconds (fractional) because a warm
-    // index scan over the page's ~25 rows can finish well under 1ms.
+    // Times one fetch for the cache-miss log's per-phase breakdown. Fractional milliseconds: a warm
+    // index scan over a page can finish well under 1 ms.
     private static async Task<(T Result, double ElapsedMs)> TimedAsync<T>(Func<Task<T>> query)
     {
         var sw = Stopwatch.StartNew();

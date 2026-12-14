@@ -8,12 +8,11 @@ namespace Ingestor.Riot;
 /// </summary>
 internal static class RiotHttpExtensions
 {
-    // GetFromJsonAsync / ReadFromJsonAsync on a fully-read response buffer the
-    // entire body before deserializing. Riot match and timeline payloads run to
-    // several MB, so we ask HttpClient to return as soon as the headers arrive
-    // (ResponseHeadersRead) and hand the still-flowing content stream to
-    // System.Text.Json: peak memory then tracks the deserialized object graph,
-    // not a second full copy of the raw bytes. See issue #253.
+    // GetFromJsonAsync / ReadFromJsonAsync on a fully-read response buffer the entire body before
+    // deserializing. Riot match and timeline payloads run to several MB, so we ask HttpClient to return as soon
+    // as the headers arrive (ResponseHeadersRead) and hand the still-flowing content stream to
+    // System.Text.Json: peak memory then tracks the deserialized object graph, not a second full copy of the
+    // raw bytes.
     public static async Task<T> GetFromJsonStreamingAsync<T>(
         this HttpClient httpClient, HttpRequestMessage request, CancellationToken ct)
     {
@@ -55,7 +54,7 @@ internal static class RiotHttpExtensions
         // RiotJson.Options carries the same JsonSerializerDefaults.Web settings
         // GetFromJsonAsync uses (camelCase, case-insensitive), with the generated
         // RiotJsonContext as the type resolver instead of reflection. Still a
-        // stream overload: the payload is never buffered whole (#253).
+        // stream overload: the payload is never buffered whole.
         var result = await JsonSerializer.DeserializeAsync<T>(stream, RiotJson.Options, ct);
         return result ?? throw new InvalidOperationException($"Empty response from Riot API ({uri}).");
     }

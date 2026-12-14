@@ -14,7 +14,7 @@ namespace Ingestor.Processes;
 /// <summary>
 /// Incrementally pre-aggregates how tracked players fared against each enemy champion
 /// into <c>champion_opponent_stats</c>, plus the marginal rates that metric is measured
-/// against into <c>champion_opponent_baseline_stats</c> (#1713) — what lets the draft
+/// against into <c>champion_opponent_baseline_stats</c> — what lets the draft
 /// weigh the enemy team beyond the lane opponent.
 ///
 /// <para>

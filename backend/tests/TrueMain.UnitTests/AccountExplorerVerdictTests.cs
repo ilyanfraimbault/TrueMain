@@ -6,8 +6,8 @@ using TrueMain.Services.Ops.Accounts;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The account explorer's verdict ladder and pruning detection (#1032, split out in
-/// #1526), exercised from hand-built rows — no database involved.
+/// The account explorer's verdict ladder and pruning detection, exercised from
+/// hand-built rows — no database involved.
 /// </summary>
 public sealed class AccountExplorerVerdictTests
 {
@@ -35,7 +35,7 @@ public sealed class AccountExplorerVerdictTests
     [Fact]
     public void ResolveState_QueuedCandidateOnAnIngestedAccount_IsNotTracked()
     {
-        // #1535: breadth only claims never-ingested accounts, so a leftover Queued row on an
+        // Breadth only claims never-ingested accounts, so a leftover Queued row on an
         // ingested account without an active main puts it in neither arm.
         var account = Account();
         account.LastMatchIngestAtUtc = Now.AddDays(-2);

@@ -1,5 +1,5 @@
 /**
- * What the Umami tracker may send about where a visitor comes from (#2092) —
+ * What the Umami tracker may send about where a visitor comes from —
  * the data-minimisation measures of the CNIL's self-assessment grid for
  * consent-exempt audience measurement that the tracker does not apply itself:
  *

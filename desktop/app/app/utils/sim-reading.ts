@@ -3,7 +3,7 @@ import { sampleGame } from '~/utils/overlay-sample'
 
 /**
  * The game simulator's (`pages/dev/game-sim.vue`) look at the reading it just
- * sent: enough of the game state for the lane-gold plates (#2186) — each
+ * sent: enough of the game state for the lane-gold plates — each
  * player's side, lane and items — read off the raw `allgamedata` the way the
  * shell's feed reads them (`crates/live-client`). Development only; anything
  * else comes from the overlay's sample game.

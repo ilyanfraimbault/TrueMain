@@ -3,7 +3,7 @@ using Data.Logging.Mongo;
 
 namespace TrueMain.UnitTests;
 
-/// <summary>The wording table of the operator-action trail (#2288): every action a writer records has its words.</summary>
+/// <summary>The wording table of the operator-action trail: every action a writer records has its words.</summary>
 public class AuditCatalogTests
 {
     private static readonly List<string> Constants = typeof(AuditActions)

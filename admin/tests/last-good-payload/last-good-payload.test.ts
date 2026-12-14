@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
 
 // Nuxt resets a `useFetch` result's `data` to its default when a fetch fails, so a
-// panel that drew `data ?? 0` rendered a fabricated quiet window (#1426). These pin
+// panel drawing `data ?? 0` would render a fabricated quiet window. These pin
 // what the panel draws instead: the remembered payload for the same key, or nothing.
 
 interface Payload { totalCalls: number }

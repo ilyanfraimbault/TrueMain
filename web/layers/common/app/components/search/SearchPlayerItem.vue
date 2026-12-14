@@ -2,7 +2,7 @@
 import type { SearchPlayerReadModel } from '#shared/contract/api'
 import { getProfileIconUrl } from '#shared/utils/ddragon'
 
-// A known player in the search palette (`AppSearch`, #2018): their picture (#2446)
+// A known player in the search palette (`AppSearch`): their picture
 // or else the face of their best tracked account, their name, how many accounts
 // they have, and that account's rank crest. It opens `/players/{slug}`, the page listing every one.
 // Drawn here rather than through `Account` for the same reason as

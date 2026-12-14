@@ -11,7 +11,7 @@ export interface NavigationGroup {
   // The group's pages, one sidebar link each.
   pages: Destination[]
   // Pages that live behind a `?view=` / `?status=` tab rather than their own
-  // route: the sidebar only carries the hub, so the palette (#1415) is where they
+  // route: the sidebar only carries the hub, so the palette is where they
   // become reachable by name, under the same heading as their hub. The icons are
   // the ones each tab wears on its page.
   tabs: Destination[]
@@ -23,7 +23,7 @@ function link([label, icon, to]: Destination) {
   return { label, icon, to }
 }
 
-// Four labelled groups (#1410) rather than one flat list of 15: the portal
+// Four labelled groups rather than one flat list: the portal
 // answers three questions — is ingestion flowing, is the data right, what is
 // failing — and the sidebar should say so before the operator has to guess which
 // page holds the answer. `UNavigationMenu` renders an array of arrays as groups
@@ -40,7 +40,7 @@ export const TAB_ENTRIES: Record<string, CommandPaletteItem[]> = Object.fromEntr
   GROUPS.map(group => [group.label, group.tabs.map(link)]),
 )
 
-// ⌘K palette (#1415): jumping by name beats hunting the sidebar. Same groups,
+// ⌘K palette: jumping by name beats hunting the sidebar. Same groups,
 // same order, plus the tabbed destinations.
 export function buildSearchGroups(
   navGroups: NavigationMenuItem[][] = NAV_GROUPS,

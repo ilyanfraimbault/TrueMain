@@ -6,9 +6,9 @@ using TrueMain.Services.Ops.DataQuality;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// Whether the data we hold is trustworthy: the detector suite, aggregate freshness, matches
-/// that never completed, and the per-match drill-down those three lead to. Read as one surface
-/// because a detector firing is only actionable next to the row it fired on.
+/// Whether the data we hold is trustworthy: the detector suite, aggregate freshness, incomplete
+/// matches, and the per-match drill-down. One surface, since a detector firing is only actionable
+/// next to the row it fired on.
 /// </summary>
 public sealed class OpsDataQualityController(
     WarmCachedRead<DataQualityDetectorsReadModel> dataQualityDetectors,
@@ -17,10 +17,9 @@ public sealed class OpsDataQualityController(
     MatchDataQualityDetailQueryService matchDataQualityDetailQueryService) : OpsControllerBase
 {
     /// <summary>
-    /// The automated anomaly detectors (#924): one card per detector with its
-    /// green/amber/red verdict, headline number, drill-down rows and the configured
-    /// thresholds it judged against. A detector that cannot measure reports
-    /// <c>unknown</c> — never green — rather than failing the panel.
+    /// The automated anomaly detectors: one card per detector with its verdict, headline number,
+    /// drill-down rows and thresholds. A detector that cannot measure reports <c>unknown</c>, never
+    /// green, rather than failing the panel.
     /// </summary>
     [HttpGet("data-quality/detectors")]
     [ProducesResponseType(typeof(DataQualityDetectorsReadModel), StatusCodes.Status200OK)]
@@ -32,10 +31,9 @@ public sealed class OpsDataQualityController(
     }
 
     /// <summary>
-    /// Per-champion aggregate freshness on the newest patches, stalest first. Split off
-    /// the detector payload because it is the one measurement needing a grouped scan of
-    /// <c>champion_aggregate_scopes</c> — affordable on an explicit click, not on every
-    /// page view.
+    /// Per-champion aggregate freshness on the newest patches, stalest first. Split off the detectors
+    /// because its grouped scan of <c>champion_aggregate_scopes</c> is affordable on a click, not on
+    /// every page view.
     /// </summary>
     [HttpGet("data-quality/aggregate-freshness")]
     [ProducesResponseType(typeof(AggregateFreshnessReadModel), StatusCodes.Status200OK)]
@@ -47,9 +45,8 @@ public sealed class OpsDataQualityController(
     }
 
     /// <summary>
-    /// Lists matches flagged by the data-quality checks, grouped by issue type and
-    /// paged. Each check is queue-scoped so non-applicable rules (e.g. lanes on
-    /// ARAM) don't flood the panel. Read-only diagnostics — no repair.
+    /// Matches flagged by the data-quality checks, grouped by issue type and paged. Each check is
+    /// queue-scoped, so non-applicable rules (lanes on ARAM) do not flood the panel.
     /// </summary>
     /// <param name="issue">
     /// Restrict to a single check (case-insensitive name: missingTimeline,

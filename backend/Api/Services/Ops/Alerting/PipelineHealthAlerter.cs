@@ -6,26 +6,23 @@ using TrueMain.ReadModels;
 namespace TrueMain.Services.Ops.Alerting;
 
 /// <summary>
-/// Tells the operator when the pipeline-health verdict turns red, and when it recovers (#2292),
-/// instead of waiting for someone to open <c>/health</c>.
-///
+/// Tells the operator when the pipeline-health verdict turns red and when it recovers, instead of
+/// waiting for someone to open <c>/health</c>.
+/// </summary>
+/// <remarks>
 /// <para>
 /// Every <see cref="AlertingOptions.EvaluationInterval"/> it reads the cockpit payload, applies
-/// <see cref="HealthAlertTransitions"/> to the saved state, and sends one message for whatever
-/// changed — nothing when nothing did. The state lives in Mongo, read back on every pass, so a
-/// deploy neither re-announces an incident nor forgets an open one, and a second Api container
-/// sees the first one's writes.
+/// <see cref="HealthAlertTransitions"/> to the saved state and sends one message for whatever
+/// changed. The state lives in Mongo, read back every pass, so a deploy neither re-announces nor
+/// forgets an incident, and a second Api container sees the first one's writes.
 /// </para>
-///
 /// <para>
-/// <b>One sender per transition.</b> The new state is saved <em>before</em> the message goes
-/// out, conditioned on the version it was computed from: when two containers evaluate at once
-/// (a rolling deploy), only the one whose save lands sends. An alert the channel refuses is
-/// recorded as undelivered and its failure rolled back, so the next pass tries it again.
+/// The new state is saved before the message goes out, conditioned on the version it was computed
+/// from, so when two containers evaluate at once (a rolling deploy) only the one whose save lands
+/// sends. An alert the channel refuses is recorded as undelivered and rolled back for the next pass.
 /// </para>
-///
-/// <para>Off — the loop returns at once — unless <see cref="AlertingOptions.Enabled"/>.</para>
-/// </summary>
+/// <para>Off, the loop returning at once, unless <see cref="AlertingOptions.Enabled"/>.</para>
+/// </remarks>
 internal sealed class PipelineHealthAlerter(
     IOptions<AlertingOptions> options,
     IPipelineHealthSnapshotSource source,

@@ -5,16 +5,15 @@ using Data.ItemContext;
 namespace Ingestor.Processes.Components.ItemContextAggregation;
 
 /// <summary>
-/// One step of one build, as the fold counts it (#1496): the item a game continued into,
-/// the item it continued <em>from</em>, and the situations that step may be explained by.
+/// One step of one build, as the fold counts it: the item a game continued into, the item it continued
+/// from, and the situations that step may be explained by.
 /// </summary>
 /// <param name="ParentItemId">The completed item this decision followed, 0 on the branch every game starts on.</param>
 /// <param name="ItemId">The item the game went on to complete.</param>
 /// <param name="EligibleAxes">The axes this item could mechanically answer (<see cref="ItemContextWhitelist"/>).</param>
 /// <param name="DecisionAtMs">
-/// When the decision opened, in game milliseconds: the completion of the parent item, 0 on the
-/// root branch, null when the timeline does not say when the parent was completed. The
-/// instant the in-game axes (#1750) are measured at.
+/// When the decision opened, in game milliseconds: the completion of the parent item, 0 on the root
+/// branch, null when the timeline does not say. The instant the in-game axes are measured at.
 /// </param>
 public readonly record struct ItemContextEdge(
     int ParentItemId,
@@ -23,23 +22,20 @@ public readonly record struct ItemContextEdge(
     int? DecisionAtMs = 0);
 
 /// <summary>
-/// Reads one participant's build decisions and turns each into the steps the fold
-/// counts (#1450), each paired with the situations it may be explained by.
+/// Reads one participant's build decisions and turns each into the steps the fold counts, each paired
+/// with the situations it may be explained by.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The decisions come from the same three resolvers every other build surface uses —
-/// <see cref="FinalBuildResolver"/>, <see cref="BootsResolver"/> and
-/// <see cref="StarterItemAnalyzer"/> — so "the item this champion built" means exactly what
-/// it means in the build tree the card annotates. Restating any of them here would let the
-/// sentence describe a build the panel above it does not show.
+/// The decisions come from the same three resolvers every other build surface uses
+/// (<see cref="FinalBuildResolver"/>, <see cref="BootsResolver"/>, <see cref="StarterItemAnalyzer"/>), so
+/// the sentence can never describe a build the panel above it does not show.
 /// </para>
 /// <para>
-/// <b>The build slot is a chain, the other two are one step (#1496).</b> A completed
-/// legendary is only ever chosen after the previous one, so the build items come out as the
-/// consecutive edges of the progression — the same edges the tree on the page draws. Boots
-/// and starters are decided before any item exists, so they all hang off the root branch,
-/// where they are each other's alternatives exactly as the panel presents them.
+/// <b>The build slot is a chain, the other two are one step.</b> A completed legendary is only chosen
+/// after the previous one, so the build items come out as the consecutive edges of the progression, the
+/// edges the tree on the page draws. Boots and starters are decided before any item exists, so they hang
+/// off the root branch, where they are each other's alternatives.
 /// </para>
 /// </remarks>
 public static class ItemContextSlotResolver
@@ -60,18 +56,15 @@ public static class ItemContextSlotResolver
 
         var resolved = new Dictionary<ItemContextSlot, IReadOnlyList<ItemContextEdge>>();
 
-        // A slot the game says nothing about is left out entirely, never returned empty.
-        // The caller counts one denominator game per branch it is handed, so returning an
-        // empty starter basket — which means "no early purchase was recorded", not "this
-        // player started with nothing" — would divide every starter's pick rate by games in
-        // which the question was never asked.
+        // A slot the game says nothing about is left out, never returned empty: the caller counts one
+        // denominator game per branch, and an empty starter basket means "no early purchase recorded", not
+        // "started with nothing".
         Add(resolved, ItemContextSlot.Build, Chain(timedBuild, metadata));
         Add(resolved, ItemContextSlot.Starter, Root(starters.Items, ItemContextSlot.Starter, metadata));
         Add(resolved, ItemContextSlot.Boots, Root(bootsItemId > 0 ? [bootsItemId] : [], ItemContextSlot.Boots, metadata));
 
-        // When the boots came, as a step of the same build order (#2101). No axis: the
-        // question is "before or after which legendary", and the panel asks it whatever
-        // the draft.
+        // When the boots came, as a step of the same build order. No axis: the question is "before or after
+        // which legendary", asked whatever the draft.
         var bootsStep = BootsStepResolver.Resolve(itemEvents, buildItems, bootsItemId);
         Add(resolved, ItemContextSlot.BootsTiming, bootsStep > 0 ? [new ItemContextEdge(0, bootsStep, NoAxes)] : []);
 
@@ -79,8 +72,8 @@ public static class ItemContextSlotResolver
     }
 
     /// <summary>
-    /// The items a resolved build completed — its legendaries and its boots — whose component
-    /// order the fold also counts (#2183). Starters are bought whole and have none.
+    /// The items a resolved build completed (its legendaries and its boots), whose component order the fold
+    /// also counts. Starters are bought whole and have none.
     /// </summary>
     public static IReadOnlyList<int> CompletedItems(IReadOnlyDictionary<ItemContextSlot, IReadOnlyList<ItemContextEdge>> resolved)
     {
@@ -111,13 +104,10 @@ public static class ItemContextSlotResolver
     /// the branch it would land on is one a reader could not see on the tree either.
     /// </summary>
     /// <remarks>
-    /// <b>A decision opens when its parent is completed</b> — that is the instant the in-game
-    /// axes (#1750) read the enemies' inventories at. The alternative was the first component
-    /// bought towards the child, closer to the moment the player actually commits; but which
-    /// component comes first is itself part of the choice being explained, so measuring there
-    /// would leak the decision into its own context — an enemy's armour read at the moment the
-    /// player is already buying a Last Whisper. The parent's completion is the last instant at
-    /// which every sibling was still equally open.
+    /// <b>A decision opens when its parent is completed</b>: the instant the in-game axes read the enemies'
+    /// inventories at. Not the first component bought towards the child: which component comes first is
+    /// part of the choice being explained, so measuring there would leak the decision into its own context.
+    /// The parent's completion is the last instant at which every sibling was still equally open.
     /// </remarks>
     private static List<ItemContextEdge> Chain(
         IReadOnlyList<(int ItemId, int? CompletedAtMs)> steps,

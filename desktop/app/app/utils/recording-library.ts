@@ -131,7 +131,7 @@ export function latestClips(library: RecordingLibrary | null, count: number): Li
     .map(clipItem)
 }
 
-/** The favourite clips, for the Favorites page (#2080): the most recently saved first, as the library lists them. */
+/** The favourite clips, for the Favorites page: the most recently saved first, as the library lists them. */
 export function favouriteClips(library: RecordingLibrary | null): Clip[] {
   return library?.clips.filter(clip => clip.favorite) ?? []
 }

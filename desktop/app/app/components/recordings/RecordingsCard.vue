@@ -11,7 +11,7 @@ import { getQueueLabel } from '#shared/utils/queues'
  * then the champion, the kind and the title, then the game's line — K / D / A,
  * KDA ratio, queue. A full game opens its recap, a clip its player. The menu
  * pins (a favourite clip, a kept game), publishes a clip on YouTube, shows the
- * file and deletes. In the page's selection mode (#2698) the card is a toggle
+ * file and deletes. In the page's selection mode the card is a toggle
  * instead: it neither opens nor shows its menu, and Shift picks a range.
  */
 const props = defineProps<{ item: LibraryItem, selectable?: boolean, selected?: boolean }>()
@@ -32,7 +32,7 @@ const confirming = ref(false)
 const publishing = ref(false)
 const freeing = ref(false)
 const clip = computed(() => (isClip.value ? library.value?.clips.find(entry => entry.id === props.item.id) ?? null : null))
-/** Marked with the mark key (#2079), clipped automatically (#1766) or cut by hand; a full game's film. */
+/** Marked with the mark key, clipped automatically or cut by hand; a full game's film. */
 const origin = computed(() => {
   if (clip.value) return clipOrigin(clip.value)
   return isClip.value ? { icon: 'i-lucide-scissors', label: 'Clip' } : { icon: 'i-lucide-film', label: 'Full game' }

@@ -27,22 +27,16 @@ public sealed class Worker(
         await ReconcileOrphanedRunsAsync(mode, stoppingToken);
         await RecoverOwnedStepsAsync(mode, stoppingToken);
 
-        // The heartbeat used to be touched once per iteration, at the top. A Full pass runs
-        // for many minutes and the wait between passes for a whole Job:IntervalMinutes, so
-        // the healthcheck had to tolerate 6 h of silence to avoid killing a container that
-        // was working normally — which left it unable to detect anything short of a process
-        // that had been dead for a quarter of a day. Refreshing on its own loop, for as long
-        // as the worker lives, restores what a container liveness probe is supposed to
-        // assert: the process is up and its scheduling still runs. Whether the *work* is
-        // progressing is a separate question, and it already has a separate answer — the
-        // per-run heartbeat on process_runs, which ages a stalled run out to Abandoned.
+        // The heartbeat runs on its own loop for as long as the worker lives, independent of pass length,
+        // so the container liveness probe asserts what it should: the process is up and its scheduling
+        // runs. Whether the work progresses is answered separately, by the per-run heartbeat on
+        // process_runs, which ages a stalled run out to Abandoned.
         await TouchHeartbeatAsync(stoppingToken);
         using var heartbeatCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         var heartbeatLoop = RunHeartbeatLoopAsync(heartbeatCts.Token);
 
-        // FetchWorkers (#1457): match fetching runs beside the loop below, as permanent
-        // workers, rather than as one of its steps. Started before the first maintenance pass
-        // and on the host's token, so they stop when the host does, never when a pass ends.
+        // Match fetching runs beside the loop below, as permanent workers. Started before the first
+        // maintenance pass and on the host's token, so they stop when the host does, never when a pass ends.
         var fetchWorkers = RunFetchWorkersAsync(mode, options.RunOnce, stoppingToken);
 
         try
@@ -57,11 +51,8 @@ public sealed class Worker(
                     // is one batch per worker too, so the exit waits for them.
                     await fetchWorkers;
 
-                    // A single scheduled run completed successfully; ask the host to
-                    // shut down so the process exits with a success code. Any failure
-                    // is left to propagate from ExecuteAsync so the host's exit code
-                    // reflects it (cooperative cancellation on shutdown is honoured by
-                    // the loop condition below).
+                    // A single scheduled run completed: ask the host to shut down so the process exits with a success
+                    // code. Any failure propagates from ExecuteAsync so the exit code reflects it.
                     applicationLifetime.StopApplication();
                     return;
                 }
@@ -119,11 +110,8 @@ public sealed class Worker(
         {
             while (!ct.IsCancellationRequested)
             {
-                // Through TimeProvider, not Task.Delay: a 30 s wall-clock beat is
-                // otherwise untestable by construction, and the property worth pinning
-                // is precisely that this cadence is independent of how long a pass
-                // takes. Only this loop needs it — the between-passes wait below is
-                // driven by configuration a test sets directly.
+                // Through TimeProvider, not Task.Delay: the property worth pinning is that this cadence is
+                // independent of how long a pass takes, and a wall-clock beat would be untestable.
                 await Task.Delay(ProcessRunStaleness.HeartbeatInterval, timeProvider, ct);
                 await TouchHeartbeatAsync(ct);
             }
@@ -136,19 +124,16 @@ public sealed class Worker(
 
     private async Task ReconcileOrphanedRunsAsync(JobMode mode, CancellationToken stoppingToken)
     {
-        // Single-instance ingestor: any ProcessRun still Running at boot was
-        // orphaned by the previous process (a crash, OOM-kill or redeploy) and can
-        // never complete, so it would otherwise read as a ghost "Running" forever.
-        // Reconcile once before the main loop. A failure here must never stop the
-        // worker from starting, so it is caught and logged.
+        // Any ProcessRun of this instance still Running at boot was orphaned by the previous process (a
+        // crash, OOM-kill or redeploy) and would otherwise read as Running forever. A failure here must
+        // never stop the worker from starting.
         try
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var recorder = scope.ServiceProvider.GetRequiredService<IProcessRunRecorder>();
 
-            // Only this instance's own steps (#1362). Running the pipeline as two lanes puts
-            // two ingestor processes on the same database, and a sweep that abandoned every
-            // Running document would mark the other lane's live run as dead on every restart.
+            // Only this instance's own steps: two lanes put two ingestor processes on the same database, and
+            // abandoning every Running document would mark the other lane's live run as dead on every restart.
             var ownedProcesses = PipelineCatalog.StepsOwnedBy(mode).Select(step => step.Name).ToList();
 
             var abandoned = await recorder.ReconcileOrphanedRunsAsync(ownedProcesses, stoppingToken);
@@ -172,9 +157,8 @@ public sealed class Worker(
 
     private async Task RecoverOwnedStepsAsync(JobMode mode, CancellationToken stoppingToken)
     {
-        // Only the steps this lane owns (#1513): the other lane's claims sit in the same tables
-        // and are live right now. A single-instance lane cannot hold a live claim at boot, so
-        // whatever its own steps still hold was stranded by the incarnation that died.
+        // Only the steps this lane owns: the other lane's claims sit in the same tables and are live. A
+        // single-instance lane cannot hold a live claim at boot, so whatever its own steps hold is stranded.
         var owned = PipelineCatalog.StepsOwnedBy(mode);
 
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -209,8 +193,7 @@ public sealed class Worker(
 
     private async Task TouchHeartbeatAsync(CancellationToken ct)
     {
-        // Resolved once, by the injected file, rather than read from the environment on
-        // every beat: the environment is process-global and a worker is not (#1348).
+        // Resolved once, by the injected file: the environment is process-global and a worker is not.
         var path = heartbeatFile.Path;
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -221,22 +204,17 @@ public sealed class Worker(
         {
             await File.WriteAllTextAsync(path, timeProvider.GetUtcNow().ToString("O"), ct);
         }
-        // A cancelled write is shutdown, not a heartbeat failure: let it propagate
-        // so it is handled where every other OperationCanceledException in this
-        // worker is, instead of being logged as a warning on the way out. Matched
-        // on the exception type, not merely on the token's state — otherwise a real
-        // I/O failure racing a shutdown would escape the catch below and take the
-        // host down, which is exactly what that block exists to prevent.
+        // A cancelled write is shutdown, not a heartbeat failure: let it propagate to where every other
+        // OperationCanceledException is handled. Matched on the exception type, not only on the token's
+        // state, so a real I/O failure racing a shutdown still lands in the catch below.
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }
         catch (Exception ex)
         {
-            // The heartbeat is a liveness signal for the Docker healthcheck;
-            // a write failure must not crash the worker. Log and move on so
-            // the next beat can retry — the healthcheck will mark the
-            // container unhealthy if the file stays stale long enough.
+            // The heartbeat feeds the Docker healthcheck; a write failure must not crash the worker. The next
+            // beat retries, and the healthcheck marks the container unhealthy if the file stays stale.
             logger.LogWarning(ex, "Failed to update Ingestor heartbeat at {Path}.", path);
         }
     }
@@ -249,42 +227,37 @@ public sealed class Worker(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            // A cooperative shutdown is not a failure (#255): it keeps propagating
-            // untouched and must never reach the failure counter, otherwise every
+            // A cooperative shutdown is not a failure: it must never reach the failure counter, or every
             // redeploy would look like a broken pipeline.
             throw;
         }
         catch (Exception ex)
         {
-            // A single iteration failure must not kill the worker — long-running
-            // ingestion services should self-heal across runs (transient DB / Riot
-            // hiccups, schema drift caught by validation, etc.).
+            // A single iteration failure must not kill the worker: transient DB or Riot hiccups self-heal
+            // across runs.
             logger.LogError(ex, "Ingestor run failed; will retry on next interval.");
 
-            // ...but a log line alone is not alertable, so the failure is also
-            // published as a counter (#260). Failures escaping this far are not
-            // attributable to one process (those are counted by the ProcessRunner).
+            // A log line alone is not alertable, so the failure is also counted. Failures escaping this far are
+            // not attributable to one process (those are counted by the ProcessRunner).
             metrics.RecordRunFailure(IngestorMetrics.WholeRunProcess, mode);
         }
     }
 
     private async Task RunModeAsync(JobMode mode, CancellationToken stoppingToken)
     {
-        // Less the steps permanent workers run on their own (#1457), so a FetchWorkers pass
-        // is the fetch lane's maintenance: every step but match fetching.
+        // Less the steps permanent workers run on their own, so a FetchWorkers pass is the fetch lane's
+        // maintenance: every step but match fetching.
         var sequence = PipelineCatalog.SequencedStepsFor(mode);
 
-        // Open a fresh iteration for this whole pass so every ProcessRun recorded
-        // below (across the per-process scopes) is stamped with the same id and the
-        // admin can group them as one chain. The AsyncLocal id flows into each
-        // awaited process; the scope restores the prior value when the pass ends.
+        // A fresh iteration per pass, so every ProcessRun recorded below is stamped with the same id and the
+        // admin can group them as one chain. The AsyncLocal id flows into each awaited process.
         using var iteration = iterationContext.BeginIteration(mode);
         logger.LogInformation("Starting iteration {IterationId}.", iteration.IterationId);
 
         foreach (var step in sequence)
         {
-            // A failed step is logged and counted by the runner and the pass moves on: one
-            // failing process must not starve the rest of the sequence (#443).
+            // A failed step is logged and counted by the runner and the pass moves on: one failing process must
+            // not starve the rest of the sequence.
             await runner.RunAsync(step, mode, RunInput.Whole, stoppingToken);
         }
     }

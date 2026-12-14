@@ -15,14 +15,13 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The acceptance test of #1365: one corpus, four folds, one denominator.
+/// One corpus, four folds, one denominator.
 ///
 /// <para>
 /// A champion page stacks a header, a matchups panel and a synergies panel, and a reader compares their game counts by eye. They are written by
-/// different processes, and every time one of them restated the cohort in its own words
-/// they diverged while still looking comparable — 3.2x on production when the matchup
-/// folds gated on "an account we know" instead of "a main of this champion" (#1087),
-/// and the same defect survived on synergies until #1365.
+/// different processes, and a fold that restates the cohort in its own words — gating on
+/// "an account we know" instead of "a main of this champion" — diverges from the others
+/// while still looking comparable.
 /// </para>
 ///
 /// <para>
@@ -33,7 +32,7 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
+public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const string Platform = "KR";
@@ -62,17 +61,6 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
         (122, "TOP"), (60, "JUNGLE"), (Opponent, Position), (222, "BOTTOM"), (412, "UTILITY")
     ];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task EveryPanelOnTheChampionPageCountsTheSameGames()
     {
@@ -80,7 +68,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
         await RunEveryFoldAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The header: champion_aggregate_scopes, the truemains population the page
         // opens on.
@@ -112,7 +100,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
                 && row.Patch == Patch)
             .SumAsync(row => row.Games);
 
-        // The scaling chart (#1368): every duration bucket, summed back to the games.
+        // The scaling chart: every duration bucket, summed back to the games.
         var scalingGames = await db.ChampionScalingStats
             .AsNoTracking()
             .Where(row => row.ChampionId == Champion && row.TeamPosition == Position && row.Patch == Patch)
@@ -132,7 +120,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
         await RunEveryFoldAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // Every remade game was still flagged as folded, or the folds would re-read
         // them on every cycle for ever.
@@ -156,7 +144,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
     private async Task RunEveryFoldAsync()
     {
-        var factory = new TestDbContextFactory(_fixture);
+        var factory = new TestDbContextFactory(Postgres);
 
         await new ChampionMatchupLeadAggregationProcess(
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
@@ -182,7 +170,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
             Microsoft.Extensions.Options.Options.Create(new MatchDataRetentionOptions()),
             Microsoft.Extensions.Options.Options.Create(new PatternAggregationOptions()),
             new ChampionPatternSourceRowReader(factory),
-            new ChampionPatternAggregateBuilder(new CohortItemMetadataProvider()),
+            new ChampionPatternAggregateBuilder(new StaticItemMetadataProvider(KnownItems)),
             new ChampionPatternAggregatePersister(factory, new ChampionDimensionResolver(factory)),
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
     }
@@ -192,7 +180,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
     private async Task SeedCorpusAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var main = new RiotAccountBuilder()
             .WithPlatformId(Platform).WithPuuid(MainPuuid)
@@ -343,15 +331,9 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
             ]
         };
 
-    private sealed class CohortItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Metadata = new Dictionary<int, ItemMetadata>
-        {
-            [3006] = new(3006, 1100, true, false, true, false, true, true),
-            [6672] = new(6672, 3000, true, false, false, false, true, false)
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Metadata));
-    }
+        [3006] = new(3006, 1100, true, false, true, false, true, true),
+        [6672] = new(6672, 3000, true, false, false, false, true, false)
+    };
 }

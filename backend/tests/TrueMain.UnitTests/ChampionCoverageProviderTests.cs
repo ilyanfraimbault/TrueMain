@@ -35,7 +35,7 @@ public sealed class ChampionCoverageProviderTests
     [Fact]
     public async Task GetSnapshotAsync_UsesTheShippedCoverageFloor_WhenNothingOverridesIt()
     {
-        // 50 active mains per champion per region (#1531), the product floor the whole
+        // 50 active mains per champion per region, the product floor the whole
         // scarcity signal is measured against. No compose file overrides Coverage:Target-
         // MainsPerChampion, so this default is the one every environment runs.
         var snapshot = await GetSnapshotAsync(

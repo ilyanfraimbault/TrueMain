@@ -1,4 +1,4 @@
-// What the known-players conflict queue (#2253) says about a conflict and the
+// What the known-players conflict queue says about a conflict and the
 // four ways to settle it. Kept under `shared/` so it is importable — and tested —
 // without the Nuxt runtime.
 import type { PersonaConflictAccountReadModel, PersonaConflictPersonaReadModel, PersonaConflictReadModel, PersonaConflictResolution, PersonaConflictResolveRequest, PersonaConflictResolvedResponse } from '#site-shared/contract/api'

@@ -50,7 +50,7 @@ public static class RunSummaryFields
     public static class MatchIngestion
     {
         /// <summary>
-        /// Accounts whose candidates cleared ingestion (#1024). Its presence is a signal: runs
+        /// Accounts whose candidates cleared ingestion. Its presence is a signal: runs
         /// recorded before it existed have no such key.
         /// </summary>
         public const string AccountsValidated = "accountsValidated";

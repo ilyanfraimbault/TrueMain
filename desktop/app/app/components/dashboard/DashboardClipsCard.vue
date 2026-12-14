@@ -1,5 +1,5 @@
 <!--
-  The dashboard's latest clips (#2077): the four most recently saved, two by
+  The dashboard's latest clips: the four most recently saved, two by
   two, on the Recordings page's own picture (`RecordingsThumb`: how long ago and
   the length), with the champion and the title under it. A clip opens the
   player the Recordings page opens; "See all" lands on its Clips filter. With

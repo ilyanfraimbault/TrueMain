@@ -9,9 +9,8 @@ namespace TrueMain.ReadModels.Ops;
 public enum DataQualityIssueType
 {
     /// <summary>
-    /// <c>Match.TimelineIngested = false</c> for longer than the staleness
-    /// window, i.e. the timeline backfill looks stuck rather than merely
-    /// pending. Queue-agnostic.
+    /// <c>Match.TimelineIngested = false</c> for longer than the staleness window: the timeline
+    /// backfill looks stuck rather than pending. Queue-agnostic.
     /// </summary>
     [JsonStringEnumMemberName("missingTimeline")]
     MissingTimeline,
@@ -31,27 +30,22 @@ public enum DataQualityIssueType
     MissingTeamPosition,
 
     /// <summary>
-    /// <c>GameDurationSeconds</c> is 0 — a game with no recorded length is
-    /// almost always a remake/ingest glitch. Queue-agnostic.
+    /// <c>GameDurationSeconds</c> is 0, almost always a remake or ingest glitch. Queue-agnostic.
     /// </summary>
     [JsonStringEnumMemberName("zeroDuration")]
     ZeroDuration,
 
     /// <summary>
-    /// The same champion appears twice on one team — impossible in a real game,
-    /// so it signals a duplicated/garbled participant row. Only for lane-based
-    /// queues, where a team is a well-defined 5-champion set.
+    /// The same champion appears twice on one team: a duplicated or garbled participant row. Only
+    /// for lane-based queues.
     /// </summary>
     [JsonStringEnumMemberName("duplicateChampion")]
     DuplicateChampion
 }
 
 /// <summary>
-/// A page of flagged matches for the data-quality panel, grouped by issue type.
-/// <see cref="Groups"/> carries the (capped) sample of matches per issue plus
-/// the full count, so the panel renders "N matches" headers without paging every
-/// row. <see cref="Total"/> is the distinct flagged-match count across the
-/// active filters (a match flagged by several checks is counted once).
+/// A page of flagged matches, grouped by issue type: a capped sample per issue plus the full
+/// count. <see cref="Total"/> counts distinct flagged matches across the active filters.
 /// </summary>
 public sealed record IncompleteMatchesReadModel
 {
@@ -65,9 +59,8 @@ public sealed record IncompleteMatchesReadModel
     public int PageSize { get; init; }
 
     /// <summary>
-    /// Matches with <c>TimelineIngested = false</c> are only flagged once older
-    /// than this many hours, so the normal recovery backlog isn't reported as
-    /// stuck. Echoed back so the panel can label the threshold it's seeing.
+    /// Matches with <c>TimelineIngested = false</c> are only flagged once older than this many
+    /// hours, so the normal recovery backlog is not reported as stuck.
     /// </summary>
     public int StaleTimelineThresholdHours { get; init; }
 }
@@ -186,19 +179,15 @@ public sealed record MatchTeamReadModel
     public int PlayerCount { get; init; }
 
     /// <summary>
-    /// Players a complete team should carry for this queue, or null when the
-    /// queue has no profile (or the team id isn't a standard one). Lets the UI
-    /// report "4/5 players" instead of inferring fullness from the slot list,
-    /// which also contains unfilled lane gaps and appended unplaced members.
+    /// Players a complete team should carry for this queue, or null when the queue has no profile
+    /// or the team id is non-standard. The slot list cannot say this, since it also holds lane gaps
+    /// and unplaced members.
     /// </summary>
     public int? ExpectedPlayerCount { get; init; }
 
     /// <summary>
-    /// Members whose <c>TeamPosition</c> didn't map onto a canonical lane
-    /// (unknown/duplicate position) and were appended after the lane slots.
-    /// They exist — the team isn't short — so the UI must report them as
-    /// unplaced rather than implying a missing player. Always 0 for laneless
-    /// queues.
+    /// Members whose <c>TeamPosition</c> mapped onto no canonical lane, appended after the lane
+    /// slots. They exist, so the UI reports them as unplaced, not missing. Always 0 for laneless queues.
     /// </summary>
     public int UnplacedCount { get; init; }
 

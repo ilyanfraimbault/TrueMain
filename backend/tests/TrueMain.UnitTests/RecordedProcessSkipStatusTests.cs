@@ -12,7 +12,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// A run that a cadence guard declined must be recorded as
-/// <see cref="ProcessRunStatus.Skipped"/>, not <see cref="ProcessRunStatus.Success"/> (#1149).
+/// <see cref="ProcessRunStatus.Skipped"/>, not <see cref="ProcessRunStatus.Success"/>.
 ///
 /// <para>
 /// This is the half of the deadlock that lives in the writer. A cadence guard measures its

@@ -5,20 +5,14 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
-/// Reads persisted diagnostic logs for the admin <c>/ops/logs</c> panel. Thin
-/// adapter over the Data-layer <see cref="IMongoLogQuery"/>: the Mongo filter
-/// semantics and paging live in Data (so the Api stays persistence-ignorant);
-/// this service maps the <see cref="MongoLogPage"/> read-model onto the
-/// <see cref="LogsReadModel"/> API contract. The contract extends the previous
-/// Postgres implementation (#416), so the admin viewer keeps working: the
-/// <c>level</c> filter is a <b>minimum</b> threshold, <c>category</c> is a prefix
-/// match, <c>search</c> matches message/exception case-insensitively, and
-/// <c>eventType</c> (#444) is a case-insensitive exact match on the ops-event
-/// name, <c>process</c> a case-insensitive exact match on the producing host
-/// ("Api"/"Ingestor"), and <c>hasException</c> true restricts to rows carrying a
-/// formatted exception. The known event and process names ride on every response
-/// (static <see cref="OpsEvents"/>/<see cref="LogProcesses"/> catalogs — no
-/// Mongo <c>distinct</c>).
+/// Reads persisted diagnostic logs for the admin <c>/ops/logs</c> panel. A thin adapter: the Mongo
+/// filter semantics and paging live in Data's <see cref="IMongoLogQuery"/>; this maps
+/// <see cref="MongoLogPage"/> onto the <see cref="LogsReadModel"/> contract. <c>level</c> is a
+/// <b>minimum</b>, <c>category</c> a prefix match, <c>search</c> matches message or exception
+/// case-insensitively, <c>eventType</c> and <c>process</c> ("Api"/"Ingestor") are case-insensitive
+/// exact matches, and <c>hasException</c> keeps rows carrying an exception. The known event and
+/// process names ride on every response from the static <see cref="OpsEvents"/> /
+/// <see cref="LogProcesses"/> catalogs, not a Mongo <c>distinct</c>.
 /// </summary>
 public sealed class LogsQueryService(IMongoLogQuery query)
 {

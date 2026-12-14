@@ -75,7 +75,7 @@ public sealed class SchemaNamingConventionTests
                 string columnName = property.GetColumnName();
 
                 // Shadow concurrency tokens map onto Postgres system columns (xmin on
-                // riot_accounts, #231): no physical column of ours, nothing to name.
+                // riot_accounts): no physical column of ours, nothing to name.
                 if (columnName.Length == 0 || columnName == "xmin")
                 {
                     continue;

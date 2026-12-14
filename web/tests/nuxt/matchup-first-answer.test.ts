@@ -7,7 +7,7 @@ import type { CompositionBuildRequest, CompositionBuildResponse } from '#shared/
 import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 /**
- * The matchup page's first answer (#2361): while the composition build refines
+ * The matchup page's first answer: while the composition build refines
  * the draft, the cached `?vs=` matchup slice stands in for the skeleton; once
  * refined, the recommendation says whether the draft weighed in.
  */
@@ -139,15 +139,15 @@ describe('matchup first answer', () => {
     await flushPromises()
     expect(drafted.text()).toContain('Refined with the draft')
 
-    // Under the low-sample floor the positive badge would outweigh the warning dot (#2726).
+    // Under the low-sample floor the positive badge would outweigh the warning dot.
     const thin = await mountRecommendation({ loading: false, opponent: zed, recommendation, draftRequest })
     await flushPromises()
     expect(thin.text()).not.toContain('Refined with the draft')
   })
 })
 
-// The strip under the board (#2726): the API's `maxPossibleScore` counts the role
-// opponent, so a bare matchup printed "100%" as its draft match.
+// The strip under the board: the API's `maxPossibleScore` counts the role
+// opponent, so a bare matchup would print "100%" as its draft match.
 describe('matchup stats strip', () => {
   const mountStats = (draftRequest: CompositionBuildRequest) => mountSuspended(defineComponent({
     setup: () => () => h(UApp, null, () => h(BuilderMatchupStats, {

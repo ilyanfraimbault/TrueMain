@@ -5,7 +5,7 @@ import { positionLabel } from '#shared/utils/positions'
 /**
  * A true main's own build on the champion, for `BuildView`: the main clicked in
  * its list, and the build to show for them — in a draft, their build against it,
- * read from their games alone (#1987), or their usual one when they have no game
+ * read from their games alone, or their usual one when they have no game
  * of it.
  */
 export function useMainBuildOption(options: {
@@ -35,7 +35,7 @@ export function useMainBuildOption(options: {
   const mainPending = computed(() => onMain.value && truemainBuilds.isPending(mainNameTag.value!, championId.value, position.value))
   const mainFailed = computed(() => onMain.value && truemainBuilds.hasFailed(mainNameTag.value!, championId.value, position.value))
 
-  // In a draft, their build against it (#1987), asked again when the draft moves under them.
+  // In a draft, their build against it, asked again when the draft moves under them.
   const truemainDraftBuilds = useTruemainDraftBuild()
   watch([onMain, mainNameTag, () => JSON.stringify(draftRequest.value)], () => {
     if (onMain.value && draftRequest.value) truemainDraftBuilds.load(mainNameTag.value!, championId.value, draftRequest.value)

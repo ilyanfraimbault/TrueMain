@@ -1,4 +1,4 @@
-//! The running game, read through its own **Live Client Data API** (#1748).
+//! The running game, read through its own **Live Client Data API**.
 //!
 //! While a game runs, the game process — not the League client — serves
 //! `https://127.0.0.1:2999/liveclientdata/allgamedata`: every player's champion,

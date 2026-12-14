@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Candidate funnel card of the Trace tab: the account's `main_candidates` rows and
-// the manual seed request that brought it in, if any. Split out of
-// `AccountsTrace.vue` (#1436).
+// the manual seed request that brought it in, if any.
 import type { TableColumn } from '@nuxt/ui'
 import type { AccountExplorerCandidateReadModel, SeedRequestReadModel } from '#site-shared/contract/api'
 

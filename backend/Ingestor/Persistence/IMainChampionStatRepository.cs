@@ -9,13 +9,10 @@ public interface IMainChampionStatRepository
     /// drives candidate scoring, the adaptive <c>IsMain</c> threshold and the per-platform
     /// intake budget.
     /// <para>
-    /// It used to aggregate across platforms, on the grounds that champion stats are served
-    /// from a cross-platform pool (the public champion endpoints take no region filter), so a
-    /// global count reflected a champion page's sample size. That reasoning is what let the
-    /// region imbalance persist (#1150): the global count says nothing about *where* the
-    /// sample came from, so a champion with 60 EUW1 mains and 1 KR main read as fully covered
-    /// and the under-served region got no scarcity signal at all. Sample size is a global
-    /// question; coverage is a per-region one.
+    /// Per platform, not global: champion stats are served from a cross-platform pool, but a global count says
+    /// nothing about <em>where</em> the sample came from, so a champion with many EUW1 mains and one KR main
+    /// would read as fully covered and the under-served region would get no scarcity signal. Sample size is a
+    /// global question; coverage is a per-region one.
     /// </para>
     /// </summary>
     Task<Dictionary<(string PlatformId, int ChampionId), int>> GetMainCountsByPlatformAndChampionAsync(
@@ -25,10 +22,10 @@ public interface IMainChampionStatRepository
         CancellationToken ct);
 
     /// <summary>
-    /// Records what ingested matches say about mains (#1475): every participant played,
+    /// Records what ingested matches say about mains: every participant played,
     /// at the game's start time, the champion it is listed on. Stamps
     /// <see cref="RiotAccount.LastSeenInMatchAtUtc"/> on accounts holding a main or already
-    /// ingested once (#2039), and
+    /// ingested once, and
     /// reactivates an inactive main row whose champion was played at or after
     /// <paramref name="activeSinceUtc"/>. Never deactivates anything: a match only ever
     /// adds evidence of activity, retiring a main stays the mastery check's call.

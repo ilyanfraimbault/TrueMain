@@ -6,7 +6,7 @@ import { devLoadingView } from '../app/utils/loading-dev'
 /**
  * The browser-only stand-ins (`npm run dev`) move a clip between the places it
  * plays from as the shell's `ClipVideo::new` does, and the loading scenario
- * holds every state a read and a player can be in (#2472).
+ * holds every state a read and a player can be in.
  */
 
 async function clips(): Promise<Clip[]> {

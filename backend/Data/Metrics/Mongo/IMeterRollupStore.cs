@@ -1,7 +1,7 @@
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Write and read access to the per-minute meter rollups (#1636). Both halves on one
+/// Write and read access to the per-minute meter rollups. Both halves on one
 /// interface, like <see cref="ICandidateStockSnapshotStore"/>: the Ingestor's exporter
 /// writes, the Api reads, and they are two ends of one small collection.
 /// </summary>

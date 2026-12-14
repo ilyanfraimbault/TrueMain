@@ -14,7 +14,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The patch-coverage verdict (#1033) exists so an operator does not have to eyeball the
+/// The patch-coverage verdict exists so an operator does not have to eyeball the
 /// public pages, so what these tests pin is the ways it could mislead: collapsing "nothing
 /// aggregated it yet" into "it is thin", going green on a patch nothing has measured, or
 /// letting the still-filling patch set its own bar.

@@ -13,8 +13,7 @@
 //! own detail panel. Only what the client measured is filled in: a player's
 //! rank at the time is not in the client's history. The performance score,
 //! placement and accolades stay at zero here: the app grades the ten players
-//! itself from their lines and their marks (`marks`), with the site's model
-//! (#2075).
+//! itself from their lines and their marks (`marks`), with the site's model.
 
 use std::collections::HashMap;
 
@@ -104,7 +103,7 @@ pub struct GameDetail {
     pub game_duration_seconds: i64,
     pub game_version: String,
     pub participants: Vec<DetailParticipant>,
-    /// What the shared win-probability model reads (#1911); the app draws the
+    /// What the shared win-probability model reads; the app draws the
     /// curve from it. `None` without the timeline.
     pub win_probability_timeline: Option<WinProbabilityTimeline>,
 }
@@ -143,7 +142,7 @@ pub struct DetailParticipant {
     pub damage_per_min: f64,
     pub gold_per_min: f64,
     pub vision_per_min: f64,
-    /// Zero: the app grades the game itself (#2075).
+    /// Zero: the app grades the game itself.
     pub performance_score: i64,
     pub placement: i64,
     pub is_mvp: bool,

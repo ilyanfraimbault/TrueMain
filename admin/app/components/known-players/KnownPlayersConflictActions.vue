@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The four ways to settle a conflict (#2253), merge offered in both directions. An
+// The four ways to settle a conflict, merge offered in both directions. An
 // action that takes the account from someone or retires a page asks twice: the first
 // click arms it, the second sends it. Emits the request body; the container posts it.
-// Each button prints its key (#2293); the queue's shortcuts call `choose` and `confirm`.
+// Each button prints its key; the queue's shortcuts call `choose` and `confirm`.
 import type { PersonaConflictReadModel, PersonaConflictResolveRequest } from '#site-shared/contract/api'
 import { computed } from 'vue'
 import { actionKbd } from '~~/shared/utils/conflict-shortcuts'
@@ -17,7 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{ resolve: [body: PersonaConflictResolveRequest] }>()
 
 const actions = computed(() => conflictActions(props.conflict))
-// Only the action sent spins (#2471), not all four.
+// Only the action sent spins, not all four.
 const { armed, sending, press } = useArmedConfirm({ busy: () => props.busy, scope: () => props.conflict })
 
 function choose(key: string) {

@@ -4,7 +4,7 @@ import type {
 } from '#site-shared/contract/api'
 import { formatCountOf } from '~~/shared/utils/format'
 
-// The `/configuration` page's filter and summary (#2728). The page exists to answer
+// The `/configuration` page's filter and summary. The page exists to answer
 // "what runs differently from the default?", so a value is worth showing on its own
 // when it is not the default (an override, a derived value) or carries a notice.
 

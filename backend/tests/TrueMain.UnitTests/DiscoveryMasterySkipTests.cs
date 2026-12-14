@@ -11,11 +11,12 @@ using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The second half of the Discovery saving in #1358: a candidate whose masteries were read
+/// A candidate whose masteries were read
 /// within the freshness window is re-read for nothing — the crawl's budget belongs to accounts
 /// we have never seen.
 /// </summary>
@@ -130,12 +131,9 @@ public sealed class DiscoveryMasterySkipTests
                     Arg.Any<bool>())
                 .Returns(call => Task.FromResult(new AccountUpsertResult(
                     IsNew: false,
-                    Account: new RiotAccount
-                    {
-                        Id = Guid.NewGuid(),
-                        Puuid = call.ArgAt<RiotSummonerDto>(2).Puuid,
-                        PlatformId = "KR"
-                    })));
+                    Account: new RiotAccountBuilder()
+                        .WithPuuid(call.ArgAt<RiotSummonerDto>(2).Puuid)
+                        .Build())));
 
             var candidateUpsert = Substitute.For<ICandidateUpsertService>();
             candidateUpsert.UpsertAsync(

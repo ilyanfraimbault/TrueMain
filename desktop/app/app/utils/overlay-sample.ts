@@ -15,7 +15,7 @@ const sampleStep = (itemId: number, cost: number, rank: number, components: Item
   ({ itemId, cost, rank, share: null, measured: true, components })
 
 /**
- * The next item the sample shows (#2183): Zhonya's Hourglass with an
+ * The next item the sample shows: Zhonya's Hourglass with an
  * Amplifying Tome held and 750 gold, its path in a made-up order — Seeker's
  * Armguard (Tome, Cloth Armor, Tome) then the Rod — so the three states show:
  * the Tome held, the Cloth Armor and the second Tome bought now, the Rod later.
@@ -30,7 +30,7 @@ export const SAMPLE_NEXT_ITEM = {
   ],
 }
 
-/** The build row under it (#2101): one item and the boots done, the sample's next item, the rest to come. */
+/** The build row under it: one item and the boots done, the sample's next item, the rest to come. */
 export const SAMPLE_BUILD_ORDER: NextItemOrderStep[] = [
   { itemId: 6655, isBoots: false, state: 'Completed' },
   { itemId: 3020, isBoots: true, state: 'Completed' },
@@ -40,7 +40,7 @@ export const SAMPLE_BUILD_ORDER: NextItemOrderStep[] = [
   { itemId: 4645, isBoots: false, state: 'Upcoming' },
 ]
 
-/** The tier reference the pace panel's sample shows beside the sample game's pace (#1912). */
+/** The tier reference the pace panel's sample shows beside the sample game's pace. */
 export const SAMPLE_PACE_REFERENCE: PaceReference = {
   tier: 'DIAMOND',
   cs: { median: 7.3, standing: 'above' },

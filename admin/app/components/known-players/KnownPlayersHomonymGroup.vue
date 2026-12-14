@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One group of the homonyms queue (#2271): known players sharing a name and no
-// account, one row each (#2273) with the channels they share marked. The operator
+// One group of the homonyms queue: known players sharing a name and no
+// account, one row each with the channels they share marked. The operator
 // picks who belongs to it and either merges them into the one kept — oldest by
 // default, the slug the site advertised first — or marks them as different people.
 // The merge retires pages, so it asks twice.

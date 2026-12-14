@@ -9,7 +9,7 @@ import { clipOrigin } from '~/utils/auto-clips'
  * Beside the recap's video: the clips — those being cut, each named and saved
  * on its own (or all at once), then those already saved from this game — the
  * game's moments to jump to, and, when the game has a win-probability curve,
- * its turning points (#1911).
+ * its turning points.
  */
 const props = defineProps<{
   drafts: DraftClip[]
@@ -26,7 +26,7 @@ const emit = defineEmits<{
   remove: [key: string]
   save: [key: string]
   saveAll: []
-  /** A saved clip's range back on the timeline, to move its ends (#2079). */
+  /** A saved clip's range back on the timeline, to move its ends. */
   adjust: [clip: Clip]
   jump: [moment: Pick<Moment, 'videoMs'>]
 }>()

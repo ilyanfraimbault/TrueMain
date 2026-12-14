@@ -8,22 +8,17 @@ namespace TrueMain.Controllers.Champions;
 
 /// <summary>
 /// Lane matchups: who this champion met in lane at a position, and how it fared. A position is
-/// always required here — the self-join matches both sides on it, so "vs Darius" without a lane
-/// has nothing to scope.
+/// always required, since both sides are matched on it.
 /// </summary>
 public sealed class ChampionMatchupsController(
     ChampionMatchupQueryService matchupQueryService) : ChampionsControllerBase
 {
     /// <summary>
-    /// Lane matchups for a champion at a position: every lane opponent it met
-    /// (above the configured minimum-games floor) with its head-to-head game
-    /// count, win count and win rate, computed live from
-    /// <c>match_participants</c>. <paramref name="position"/> is the required
-    /// Riot team position; an unrecognised position is a 400. Always 200 with a
-    /// (possibly empty) list — a champion with no opponent above the floor just
-    /// yields no entries. With <paramref name="opponent"/> set, only that single
-    /// head-to-head is returned and the floor drops to one game (a deliberate
-    /// lookup); otherwise the frontend slices the best / worst from the list.
+    /// Lane matchups for a champion at a position: every lane opponent above the minimum-games floor,
+    /// with its head-to-head games, wins and win rate. <paramref name="position"/> is required; an
+    /// unrecognised one is a 400. Always 200, possibly with an empty list. With
+    /// <paramref name="opponent"/> set, only that head-to-head is returned and the floor drops to one
+    /// game; otherwise the frontend slices the best / worst from the list.
     /// </summary>
     [HttpGet("{championId:int}/matchups")]
     [ProducesResponseType(typeof(ChampionMatchupsResponse), StatusCodes.Status200OK)]

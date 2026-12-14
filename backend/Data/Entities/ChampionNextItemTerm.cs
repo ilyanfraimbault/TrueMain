@@ -3,7 +3,7 @@ using Data.ItemContext;
 namespace Data.Entities;
 
 /// <summary>
-/// One term of the next-item model (#1749): for one step of one build — an edge of the
+/// One term of the next-item model: for one step of one build — an edge of the
 /// build tree — either the step's base log-share on its branch, or how much one draft
 /// situation shifts that share. The desktop app's in-game panel asks "what do I complete
 /// next" on every purchase, so the answer has to be a lookup and a sum, never a scan of

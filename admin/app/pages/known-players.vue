@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Known players — the operator's view of the people the scrapers group Riot accounts
-// under. Two questions: who is listed, with what (the players tab, #2019: list, manual
+// under. Three questions: who is listed, with what (the players tab: list, manual
 // add and edit, unlink, removal); which accounts do two known players claim (the
-// conflict queue, #2253); and which known players share a name with no account in
-// common (the homonyms queue, #2271). `?status=open|resolved|homonyms` deep-links them.
+// conflict queue); and which known players share a name with no account in
+// common (the homonyms queue). `?status=open|resolved|homonyms` deep-links them.
 import type { PersonaConflictStatus } from '#site-shared/contract/api'
 
 type Tab = 'players' | 'open' | 'resolved' | 'homonyms'
@@ -32,7 +32,7 @@ const TABS: { value: Tab, label: string, icon: string }[] = [
   { value: 'homonyms', label: 'Homonyms', icon: 'i-lucide-copy' },
 ]
 
-// A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys.
+// A `UTabs`: a tablist with `aria-selected` and arrow keys.
 const tabItems = computed(() => TABS.map(item => ({ ...item, label: label(item.value, item.label) })))
 
 function label(value: Tab, text: string) {

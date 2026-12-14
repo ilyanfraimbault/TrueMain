@@ -21,7 +21,7 @@ const MIN_CLIP_MS = 2_000
 const OUT_ONLY_MS = 20_000
 
 /**
- * The clips being cut from one full game (#1777): several ranges, each named
+ * The clips being cut from one full game: several ranges, each named
  * from what it holds until the player renames it, saved one by one or all at
  * once through `clip_save`. Held per recording for the session, so leaving
  * the recap and coming back finds the ranges where they were.
@@ -69,7 +69,7 @@ export function useRecapDrafts(recording: Ref<GameRecording | null>, lengthMs: R
 
   /**
    * A saved clip's range back on the timeline, its ends free to move: saved,
-   * it replaces the clip — how a marked moment's 30 s are adjusted (#2079).
+   * it replaces the clip — how a marked moment's 30 s are adjusted.
    */
   function adjust(clip: Pick<Clip, 'id' | 'startMs' | 'endMs' | 'title'>) {
     const open = drafts.value.find(draft => draft.replaces === clip.id)

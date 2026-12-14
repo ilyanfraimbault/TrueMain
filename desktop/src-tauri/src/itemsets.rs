@@ -1,4 +1,4 @@
-//! The item set import button (#1908): the build's items pushed into the
+//! The item set import button: the build's items pushed into the
 //! client as the one TrueMain item set, on the player's click.
 //!
 //! The rules that keep this from touching the player's own sets — the whole
@@ -42,7 +42,7 @@ pub async fn import_item_set(
 }
 
 /// Write a kit's tree into the client as the same TrueMain item set, one
-/// block per path after the starter and the boots (#2185). Only ever called
+/// block per path after the starter and the boots. Only ever called
 /// from the button, like `import_item_set`.
 #[tauri::command]
 #[specta::specta]

@@ -9,27 +9,23 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.Services.Ops.Candidates;
 
 /// <summary>
-/// Buckets the recorded run summaries of the six processes that move a candidate into
-/// one funnel series (#1024). See <see cref="CandidateFunnelReadModel"/> for why the
-/// source is the run summaries rather than <c>main_candidates</c> row counts.
-///
-/// <para>
-/// One store call covers all six: the summaries live in <c>ProcessRunDocument.SummaryJson</c>
-/// as opaque JSON <em>text</em>, so Mongo cannot sum a counter inside them anyway, and the
-/// split is the same as the ingestion series' — the server does the indexed
-/// <c>(processName, startedAtUtc)</c> scan, this does the parsing and the arithmetic.
-/// </para>
+/// Buckets the run summaries of the processes that move a candidate into one funnel series (see
+/// <see cref="CandidateFunnelReadModel"/> for why run summaries rather than row counts).
 /// </summary>
+/// <remarks>
+/// One store call covers them all: the summaries are opaque JSON text Mongo cannot sum inside, so
+/// the server does the indexed <c>(processName, startedAtUtc)</c> scan and this does the parsing
+/// and arithmetic.
+/// </remarks>
 public sealed class CandidateFunnelQueryService(
     IProcessRunStore store,
     IOptions<MongoLoggingOptions> mongoOptions,
     TimeProvider timeProvider)
 {
     /// <summary>
-    /// Every process that moves a candidate between statuses. <c>MatchDataRetention</c>
-    /// is deliberately absent: it deletes stale candidates rather than advancing them, so
-    /// its <c>prunedCandidates</c> belongs to the retention panel, not to a funnel that
-    /// reads left-to-right.
+    /// Every process that moves a candidate between statuses. <c>MatchDataRetention</c> is absent: it
+    /// deletes stale candidates rather than advancing them, so its count belongs to the retention
+    /// panel.
     /// </summary>
     private static readonly string[] ContributingProcesses =
         [
@@ -42,9 +38,8 @@ public sealed class CandidateFunnelQueryService(
         ];
 
     /// <summary>
-    /// The forward-only counter (#1024). Its <em>presence</em> is the signal: a
-    /// MatchIngestion run recorded before the deploy has no such key, and reporting that
-    /// as a validated count of zero would claim a stall the pipeline never had.
+    /// The forward-only counter. Its presence is the signal: a run recorded before it existed has no
+    /// such key, and reading that as zero would claim a stall the pipeline never had.
     /// </summary>
     private const string ValidatedCounter = RunSummaryFields.MatchIngestion.AccountsValidated;
 
@@ -90,9 +85,8 @@ public sealed class CandidateFunnelQueryService(
             var bucket = RunTimeBuckets.Truncate(run.StartedAtUtc, granularity);
             var counters = totals.TryGetValue(bucket, out var existing) ? existing : new Counters();
 
-            // A run always counts, summary or not: a failed or still-running pass is an
-            // attempt the period genuinely contains, and dropping it would make a
-            // crash-looping pipeline look like an idle one.
+            // A run always counts, summary or not: dropping failed or running passes would make a
+            // crash-looping pipeline look idle.
             counters.Runs++;
 
             using (var document = ProcessRunSummaryParsing.TryParseObject(run.SummaryJson))
@@ -106,9 +100,8 @@ public sealed class CandidateFunnelQueryService(
             totals[bucket] = counters;
         }
 
-        // Zero-fill from the oldest run we actually have, never from the window's edge: a
-        // period older than that was not measured (retention took it), and filling it
-        // with zeros would assert an idle pipeline we have no record of.
+        // Zero-fill from the oldest run we have, never the window's edge: older periods were not measured,
+        // and zeros would assert an idle pipeline we have no record of.
         var earliest = runs[0].StartedAtUtc;
         var validatedFrom = validatedFirstMeasuredAt is { } measuredAt
             ? RunTimeBuckets.Truncate(measuredAt, granularity)
@@ -122,8 +115,8 @@ public sealed class CandidateFunnelQueryService(
         {
             var counters = totals.TryGetValue(cursor, out var found) ? found : new Counters();
 
-            // Zero once the counter existed, absent before: past that boundary a quiet
-            // period really did validate nothing, and saying so is the point of the panel.
+            // Zero once the counter existed, absent before: past that boundary a quiet period really
+            // validated nothing.
             var validated = validatedFrom is { } from && cursor >= from ? counters.Validated : (long?)null;
 
             buckets.Add(new CandidateFunnelBucket(
@@ -149,9 +142,8 @@ public sealed class CandidateFunnelQueryService(
     }
 
     /// <summary>
-    /// Folds one run's summary into its period. A summary of an unexpected shape — a
-    /// no-work or skipped pass, or a failure that recorded a different record — simply
-    /// contributes nothing: every read below is key-based and absent keys read as 0.
+    /// Folds one run's summary into its period. A summary of an unexpected shape contributes nothing:
+    /// every read is key-based and absent keys read as 0.
     /// </summary>
     private static void Accumulate(
         ref Counters counters,
@@ -186,8 +178,7 @@ public sealed class CandidateFunnelQueryService(
                 {
                     counters.Validated += validatedCount;
 
-                    // Runs arrive oldest-first, so the first run carrying the key is the
-                    // earliest period the series may report a validated count for.
+                    // Runs arrive oldest first, so the first carrying the key starts the validated series.
                     validatedFirstMeasuredAt ??= startedAtUtc;
                 }
 
@@ -200,9 +191,8 @@ public sealed class CandidateFunnelQueryService(
     }
 
     /// <summary>
-    /// Sums a counter across the summary's per-platform breakdown. Discovery and Scoring
-    /// report per platform and have no run-level total, so the platform array <em>is</em>
-    /// the number — an absent or non-array <c>platforms</c> (a no-work pass) sums to 0.
+    /// Sums a counter across the per-platform breakdown. Discovery and Scoring have no run-level
+    /// total, so the platform array is the number; an absent <c>platforms</c> sums to 0.
     /// </summary>
     private static long SumOverPlatforms(JsonElement summary, string platformsKey, string property)
     {

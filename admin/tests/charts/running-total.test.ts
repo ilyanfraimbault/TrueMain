@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { runningTotal } from '~/utils/charts'
 
 // `runningTotal` turns the candidate funnel's per-period counters into the
-// cumulative curve the outcome chart draws (#1218). The null handling is the
+// cumulative curve the outcome chart draws. The null handling is the
 // part worth pinning: a forward-only counter must not accumulate zeros for the
-// months before it existed (#924).
+// months before it existed.
 describe('runningTotal', () => {
   it('accumulates a plain series', () => {
     expect(runningTotal([1, 2, 3, 4])).toEqual([1, 3, 6, 10])

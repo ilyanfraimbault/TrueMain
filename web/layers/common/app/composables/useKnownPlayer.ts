@@ -4,7 +4,7 @@ import { mergedPlayerPath } from '#common/utils/player-redirect'
 import { isNotFoundError } from '#common/utils/remote-read'
 
 /**
- * The known player the route names (#2016), read once for both apps' pages. The
+ * The known player the route names, read once for both apps' pages. The
  * site awaits `ready` so its head and its status are the player's in the first
  * HTML; the app does not, so the tab changes on click and the page's skeleton
  * stands until the player is in.
@@ -26,7 +26,7 @@ export function useKnownPlayer() {
       }
       catch (err) {
         // Only a 404 is "unknown". An outage stays an error, shown as one — and
-        // never answered to a crawler with the 404 an unknown player gets (#2476).
+        // never answered to a crawler with the 404 an unknown player gets.
         if (isNotFoundError(err)) return null
         throw err
       }
@@ -36,7 +36,7 @@ export function useKnownPlayer() {
 
   const notFound = computed(() => read.status.value === 'success' && !read.data.value)
 
-  // A known player an operator merged into another one (#2253) answers under the
+  // A known player an operator merged into another one answers under the
   // kept player's slug: send the visitor there. The site answers a crawler's first
   // request with a permanent redirect of its own, before anything renders.
   const mergedTarget = computed(() => mergedPlayerPath(slug.value, read.data.value))

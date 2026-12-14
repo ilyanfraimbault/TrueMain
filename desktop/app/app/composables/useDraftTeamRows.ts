@@ -13,7 +13,7 @@ export function useDraftTeamRows(
 ) {
   /**
    * Rows follow the lanes when our side holds each lane once, so row n is a
-   * matchup. A lane only we were given (blind pick, #2461) keeps the cells in
+   * matchup. A lane only we were given (blind pick) keeps the cells in
    * the client's order: laying out by lane would drop every ally without one.
    */
   const byLane = computed(() => holdsEveryLane(draft.value.myTeam))

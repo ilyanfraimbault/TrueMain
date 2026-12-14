@@ -1,22 +1,11 @@
 namespace Core.Lol.Map;
 
 /// <summary>
-/// Per-queue expectations used by the data-quality checks. Riot's match data is
-/// shaped differently per queue, so a single hard-coded "10 players, 5 lanes"
-/// rule would flood non-Summoner's-Rift queues with false positives. This
-/// profile captures the few facts each check needs:
-///   <list type="bullet">
-///     <item>how many participant rows a complete match should carry;</item>
-///     <item>whether lane/<c>TeamPosition</c> data is meaningful at all
-///       (ARAM/Arena have none, so the missing-position and
-///       duplicate-champion-per-team checks must not fire);</item>
-///     <item>how many teams the queue splits into (2 for SR/ARAM, more for
-///       Arena), so the per-team participant count is derived, not assumed.</item>
-///   </list>
-/// Only the queues the pipeline actually ingests are described; unknown queues
-/// fall back to <see cref="Unknown"/> which disables every count/position rule
-/// so an unrecognised queue can never be flagged on rules that don't apply to
-/// it (the age-based missing-timeline check still applies — it is queue-agnostic).
+/// Per-queue expectations of the data-quality checks. Match data is shaped differently per queue,
+/// so one hard-coded "10 players, 5 lanes" rule would flood the other queues with false positives:
+/// this records the participant count, whether <c>TeamPosition</c> means anything (not on ARAM or
+/// Arena), and the team count. An undescribed queue gets <see cref="Unknown"/>, which disables
+/// every count and position rule; the queue-agnostic checks still apply.
 /// </summary>
 public sealed record QueueDataQualityProfile
 {
@@ -54,10 +43,8 @@ public sealed record QueueDataQualityProfile
         IsKnown = false
     };
 
-    // 5v5 Summoner's Rift — 10 players across 2 teams, 5 lanes each. Shared by
-    // every SR queue, so it's a single allocated instance rather than a property
-    // that builds a fresh record on each read. Declared before Profiles so the
-    // dictionary initialiser (which runs in textual order) sees the value.
+    // Shared by every SR queue as one instance. Declared before Profiles so the dictionary
+    // initialiser, which runs in textual order, sees the value.
     private static readonly QueueDataQualityProfile SummonersRift5v5 = new()
     {
         ExpectedParticipants = 10,
@@ -72,7 +59,7 @@ public sealed record QueueDataQualityProfile
             [(int)LolQueueId.Normal] = SummonersRift5v5,
             [(int)LolQueueId.RankedFlex] = SummonersRift5v5,
             [(int)LolQueueId.Clash] = SummonersRift5v5,
-            // ARAM — 10 players across 2 teams, but NO lane assignment.
+            // Ten players on two teams, but no lane assignment.
             [(int)LolQueueId.Aram] = new QueueDataQualityProfile
             {
                 ExpectedParticipants = 10,

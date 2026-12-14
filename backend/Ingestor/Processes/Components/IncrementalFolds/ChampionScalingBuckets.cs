@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes.Components.IncrementalFolds;
 
 /// <summary>
-/// The game-length buckets of the scaling panel (#1368): under 20 minutes, then five-minute
+/// The game-length buckets of the scaling panel: under 20 minutes, then five-minute
 /// windows up to 35, then everything longer. Held here rather than in the fold so the edges
 /// have one spelling — <c>champion_scaling_stats</c> stores the bucket index, and moving an
 /// edge means re-folding, not editing a read.

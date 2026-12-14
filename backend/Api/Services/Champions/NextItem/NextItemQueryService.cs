@@ -11,38 +11,32 @@ using TrueMain.Services.Champions.Scopes;
 namespace TrueMain.Services.Champions.NextItem;
 
 /// <summary>
-/// Answers "what do I complete next" for one live game (#1749), from the next-item model the
-/// item-context fold derives (<c>champion_next_item_terms</c>).
+/// Answers "what do I complete next" for one live game, from the next-item model the item-context
+/// fold derives (<c>champion_next_item_terms</c>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A lookup and a sum.</b> The desktop app asks on every item change of any of the ten
-/// players, so nothing here reads a match: the champion's model (one range of the terms
-/// table) and the patch's champion profiles are each loaded once per aggregation version
-/// through <see cref="IChampionReadCache"/>, and a request is the arithmetic of
-/// <see cref="NextItemScorer"/> over them.
+/// A lookup and a sum: the desktop app asks on every item change of any of the ten players, so
+/// nothing here reads a match. The champion's model and the patch's champion profiles load once
+/// per aggregation version through <see cref="IChampionReadCache"/>, and a request is the
+/// arithmetic of <see cref="NextItemScorer"/> over them.
 /// </para>
 /// <para>
-/// <b>The situation is the fold's, exactly.</b> The game is placed on the axes by the same
-/// <see cref="DraftAxisEvaluator"/>, from the same profile snapshot rules, with the same
-/// thresholds as the counters were folded with — a bucket computed differently here would
-/// read a term measured on other games. The thresholds are the class defaults on both sides;
-/// an ingestor override of <c>ItemContextAggregation:Axes</c> (or <c>:BuiltAxes</c>) must be
-/// mirrored here.
+/// The game is placed on the axes by the same <see cref="DraftAxisEvaluator"/>, snapshot rules and
+/// thresholds the counters were folded with; a bucket computed differently would read a term
+/// measured on other games. Both sides use the class defaults, so an ingestor override of
+/// <c>ItemContextAggregation:Axes</c> (or <c>:BuiltAxes</c>) must be mirrored here.
 /// </para>
 /// <para>
-/// <b>The in-game axes read the enemies' inventories as the game reports them now</b> (#1750),
-/// through the fold's own <see cref="BuiltAxisEvaluator"/> and item catalogue. The fold measured
-/// them at the instant the branch opened — the parent's completion — and the panel is asked
-/// again on every purchase of anyone, so the live reading starts at that instant and then
-/// following the enemies as they build: what the player sees is the mains' choice against the
-/// board in front of them, not against the board of a minute ago.
+/// The in-game axes read the enemies' inventories as the game reports them now, through the
+/// fold's own <see cref="BuiltAxisEvaluator"/>: the fold measured them when the branch opened,
+/// and the live reading then follows the enemies as they build, so the player sees the mains'
+/// choice against the board in front of them.
 /// </para>
 /// <para>
-/// <b>An off-advice item covers its need</b> (#2371). A completed legendary the mains would
-/// not have taken where the game took it still answers whatever situational need it meets, so
-/// no candidate answering that need is suggested again (<see cref="NextItemNeedCoverage"/>) —
-/// unless that would leave the branch with nothing to suggest.
+/// A completed legendary the mains would not have taken still covers the situational need it
+/// meets, so no candidate answering that need is suggested again
+/// (<see cref="NextItemNeedCoverage"/>), unless that would leave the branch empty.
 /// </para>
 /// </remarks>
 public sealed class NextItemQueryService(
@@ -126,10 +120,9 @@ public sealed class NextItemQueryService(
     }
 
     /// <summary>
-    /// Where the enemies' inventories place the game on the in-game axes (#1750): the team axes
-    /// when all five sent theirs, the lane-opponent ones when it did. Nothing when no inventory
-    /// was sent — champion select — or when the item data cannot be read, in which case the
-    /// answer falls back to the draft rather than failing the panel.
+    /// Where the enemies' inventories place the game on the in-game axes: the team axes when all
+    /// five sent theirs, the lane-opponent ones when it did. Nothing in champion select or when the
+    /// item data cannot be read, falling back to the draft rather than failing the panel.
     /// </summary>
     private async Task<IReadOnlyDictionary<ItemContextAxis, ItemContextBucket>> BuiltSituationAsync(
         IReadOnlyList<NextItemParticipant> enemies,
@@ -153,8 +146,8 @@ public sealed class NextItemQueryService(
             return new Dictionary<ItemContextAxis, ItemContextBucket>();
         }
 
-        // Keyed on how the data was answered too, so a patch-day fallback is not served as the
-        // patch's own catalogue once the source publishes it.
+        // Keyed on how the data was answered, so a patch-day fallback is not served as the patch's own
+        // catalogue once the source publishes it.
         var catalog = await cache.GetOrComputeAsync(
             $"champions:next-item:built-items:{patch}:{metadata.Status}:{stats.Status}",
             _ => Task.FromResult(BuiltItemCatalog.From(metadata.Value, stats.Value)),
@@ -165,8 +158,8 @@ public sealed class NextItemQueryService(
     }
 
     /// <summary>
-    /// The situational needs of the patch's completed legendaries (#2371). An item data outage
-    /// costs the coverage, never the panel: every need then reads as uncovered.
+    /// The situational needs of the patch's completed legendaries. An item data outage costs the
+    /// coverage, never the panel: every need then reads as uncovered.
     /// </summary>
     private async Task<ItemNeedCatalog> ItemNeedsAsync(string patch, CancellationToken ct)
     {
@@ -186,7 +179,7 @@ public sealed class NextItemQueryService(
     /// <summary>The needs already covered, with the catalogue that reads a candidate's.</summary>
     private sealed record Coverage(ItemNeed Covered, ItemNeedCatalog Needs);
 
-    /// <summary>Each candidate with its build path (#2183), so the app needs no second call.</summary>
+    /// <summary>Each candidate with its build path, so the app needs no second call.</summary>
     private static NextItemSlotReadModel? WithRoutes(NextItemSlotReadModel? slot, ItemRouteBook paths)
         => slot is null
             ? null
@@ -200,8 +193,8 @@ public sealed class NextItemQueryService(
             };
 
     /// <summary>
-    /// The build decision: the branch the completed items lead to, or — when everything that
-    /// branch offers is already held — the branches before it, back to the root.
+    /// The branch the completed items lead to or, when everything it offers is already held, the
+    /// branches before it, back to the root.
     /// </summary>
     private static NextItemSlotReadModel? BuildSlot(
         NextItemModel model,
@@ -236,8 +229,8 @@ public sealed class NextItemQueryService(
             return null;
         }
 
-        // A covered need drops its candidates, but never empties a branch on its own: a branch
-        // made only of covered needs still answers, rather than sending the game back a step.
+        // A covered need drops its candidates but never empties a branch on its own, rather than
+        // sending the game back a step.
         var excluded = NextItemNeedCoverage.Excluded(branch, owned, coverage.Covered, coverage.Needs);
         var scores = NextItemScorer.Score(branch, situation, excluded);
         if (scores.Count == 0 && excluded.Count > owned.Count)
@@ -263,8 +256,7 @@ public sealed class NextItemQueryService(
                 BaseShare = score.BaseShare,
                 Games = score.Games,
                 Wins = score.Wins,
-                // A reason is a sentence, and only an axis's two ends have one: the middle
-                // bucket still moves the share, it just cannot be said.
+                // Only an axis's two ends have a sentence: the middle bucket moves the share but cannot be said.
                 Reasons = [.. score.Contributions
                     .Where(contribution => contribution.Weight > 0 && contribution.Bucket != ItemContextBucket.Mid)
                     .Take(MaxReasons)
@@ -304,9 +296,9 @@ public sealed class NextItemQueryService(
     }
 
     /// <summary>
-    /// The enemies on their lanes: the lanes the caller sent stand as given (the app carries
-    /// the draft's resolution, corrections included), and the rest are placed around them by
-    /// the draft's own solver (#1674), so a game read without lanes still finds its opponent.
+    /// The enemies on their lanes: lanes the caller sent stand (the app carries the draft's
+    /// resolution, corrections included), and the rest are placed around them by the draft's solver,
+    /// so a game read without lanes still finds its opponent.
     /// </summary>
     private async Task<IReadOnlyList<NextItemEnemyLaneReadModel>> ResolveEnemyLanesAsync(
         IReadOnlyList<NextItemParticipant> enemies,

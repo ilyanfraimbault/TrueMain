@@ -15,13 +15,14 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the read path of the player-scoped performance panel (#918)
+/// Exercises the read path of the player-scoped performance panel
 /// against real Postgres: the queries translate, the sample floor is honoured,
 /// and the per-component sample counts reflect which signals each game
 /// actually carried.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsyncLifetime
+public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests(PostgresFixture fixture)
+    : PostgresIntegrationTest(fixture)
 {
     private const string NameTag = "PerfSummoner-KR1";
     private const string Puuid = "puuid-player-champion-performance";
@@ -31,30 +32,21 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
     // the option's default, so the thin-sample case seeds one game under that.
     private static readonly int MinGames = new ChampionsListOptions().MinPlayerBuildGames;
 
-    private readonly PostgresFixture _fixture;
-
-    // One cache for the class, disposed with it. Entries are keyed by the
+    // One cache per test, disposed with it. Entries are keyed by the
     // account's id, which a fresh seed regenerates on every reset, so no test
     // can be served another's response.
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 1024 });
 
-    public PlayerChampionPerformanceQueryServiceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync()
+    public override ValueTask DisposeAsync()
     {
         _cache.Dispose();
-        return ValueTask.CompletedTask;
+        return base.DisposeAsync();
     }
 
     [Fact]
     public async Task GetAsync_ReturnsNullForAnUnknownAccount()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             "NoSuchPlayer-KR1", new ChampionScope(ChampionId, null, null), CancellationToken.None);
 
@@ -67,7 +59,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         await SeedAccountAsync();
         await SeedGamesAsync(count: MinGames - 1);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new ChampionScope(ChampionId, null, null), CancellationToken.None);
 
@@ -84,7 +76,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         await SeedAccountAsync();
         await SeedGamesAsync(count: 6, timelineOnFirstGamesOnly: 4);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new ChampionScope(ChampionId, null, null), CancellationToken.None);
 
@@ -116,7 +108,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         await SeedAccountAsync();
         await SeedGamesAsync(count: 6);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new ChampionScope(ChampionId, "TOP", null), CancellationToken.None);
 
@@ -132,7 +124,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         await SeedAccountAsync();
         await SeedGamesAsync(count: 6);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var service = CreateService(db);
 
         // The seeded games carry the full Riot GameVersion "16.4.521.123". This was
@@ -165,7 +157,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
             timelineOnFirstGamesOnly: 1,
             fixedStartUtc: new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc));
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var response = await CreateService(db).GetAsync(
             NameTag, new ChampionScope(ChampionId, null, null), CancellationToken.None);
 
@@ -187,7 +179,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
 
     private async Task SeedAccountAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccountBuilder()
             .WithGameName("PerfSummoner")
             .WithTagLine("KR1")
@@ -218,7 +210,7 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
         var positions = new[] { "TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY" };
         var withTimeline = timelineOnFirstGamesOnly ?? count;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         for (var game = 0; game < count; game++)
         {
@@ -243,49 +235,28 @@ public sealed class PlayerChampionPerformanceQueryServiceIntegrationTests : IAsy
                     position = "TOP";
                 }
 
-                db.MatchParticipants.Add(new MatchParticipant
-                {
-                    MatchId = matchId,
-                    ParticipantId = participantId,
-                    Puuid = isSelf ? Puuid : $"puuid-{matchId}-{participantId}",
-                    RiotAccountId = null,
-                    SummonerName = isSelf ? "PerfSummoner" : $"Player{participantId}",
-                    SummonerLevel = 100,
-                    ChampionId = isSelf ? ChampionId : 100 + participantId,
-                    TeamId = teamId,
-                    TeamPosition = position,
-                    IndividualPosition = position,
-                    Lane = position,
-                    Role = "SOLO",
-                    Win = teamId == 100,
-                    Kills = isSelf ? 8 : 3,
-                    Deaths = isSelf ? 3 : 5,
-                    Assists = isSelf ? 7 : 4,
-                    TotalDamageDealtToChampions = isSelf ? 25_000 : 14_000,
-                    VisionScore = isSelf ? 24 : 18,
-                    GoldEarned = isSelf ? 14_000 : 11_000,
-                    TotalMinionsKilled = isSelf ? 210 : 160,
-                    NeutralMinionsKilled = 10,
-                    ChampLevel = 16,
-                    Item0 = 3153,
-                    Item1 = 3006,
-                    Item2 = 0,
-                    Item3 = 0,
-                    Item4 = 0,
-                    Item5 = 0,
-                    Item6 = 3363,
-                    TrinketItemId = 3363,
-                    PerksDefense = 5001,
-                    PerksFlex = 5008,
-                    PerksOffense = 5005,
-                    PrimaryStyleId = 8000,
-                    SubStyleId = 8100,
-                    Summoner1Id = 4,
-                    Summoner2Id = 12,
-                    EloBracket = string.Empty,
-                    ItemEvents = [],
-                    SkillEvents = [],
-                });
+                db.MatchParticipants.Add(new MatchParticipantBuilder()
+                    .WithMatchId(matchId)
+                    .WithParticipantId(participantId)
+                    .WithPuuid(isSelf ? Puuid : $"puuid-{matchId}-{participantId}")
+                    .WithSummonerName(isSelf ? "PerfSummoner" : $"Player{participantId}")
+                    .WithChampionId(isSelf ? ChampionId : 100 + participantId)
+                    .WithTeamId(teamId)
+                    .WithPosition(position)
+                    .WithWin(teamId == 100)
+                    .WithKda(isSelf ? 8 : 3, isSelf ? 3 : 5, isSelf ? 7 : 4)
+                    .WithTotalDamageDealtToChampions(isSelf ? 25_000 : 14_000)
+                    .WithVisionScore(isSelf ? 24 : 18)
+                    .WithGoldEarned(isSelf ? 14_000 : 11_000)
+                    .WithTotalMinionsKilled(isSelf ? 210 : 160)
+                    .WithNeutralMinionsKilled(10)
+                    .WithChampLevel(16)
+                    .WithItems(3153, 3006)
+                    .WithRoleBoundItem(null)
+                    .WithStatPerks(5001, 5008, 5005)
+                    .WithPerkStyles(8000, 8100)
+                    .WithSummonerSpells(4, 12)
+                    .Build());
 
                 if (game >= withTimeline)
                 {

@@ -33,7 +33,7 @@ export function defineDDragonListHandler<Entry, Result>(
     // need "16.5.1". Normalize (and validate) here so a caller can pass the patch
     // straight from a champion summary, then resolve it against the versions
     // DDragon actually publishes — none supplied means the latest, and a patch
-    // Riot has shipped but DDragon has not falls back rather than 403ing (#1693).
+    // Riot has shipped but DDragon has not falls back rather than 403ing.
     return loadForVersion(await resolveDDragonVersion(normalizeRequestedPatch(patch)))
   })
 }

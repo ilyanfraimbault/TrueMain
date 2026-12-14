@@ -5,7 +5,7 @@ useSeoMeta({
     'The terms that govern your use of TrueMain, a free, non-commercial League of Legends statistics site.',
 })
 
-const lastUpdated = 'July 19, 2026'
+const lastUpdated = 'December 14, 2026'
 const contactEmail = 'contact@truemain.lol'
 </script>
 
@@ -46,9 +46,7 @@ const contactEmail = 'contact@truemain.lol'
           Free access
         </ProseH2>
         <ProseP>
-          The Service is offered free of charge. We do not require payment to
-          access any feature, and there is always a free tier available to
-          players.
+          The Service is offered free of charge. No feature requires payment.
         </ProseP>
       </section>
 

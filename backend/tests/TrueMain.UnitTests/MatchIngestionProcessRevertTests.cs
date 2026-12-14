@@ -34,8 +34,8 @@ public sealed class MatchIngestionProcessRevertTests
             }));
 
         var accountValidationService = Substitute.For<IAccountValidationService>();
-        // The revert itself fails: previously this exception escaped the loop and
-        // aborted the rest of the batch (#263). It must now be surfaced and swallowed.
+        // The revert itself fails: this exception must be surfaced and swallowed, not
+        // escape the loop and abort the rest of the batch.
         accountValidationService.RevertAsync(Arg.Any<AccountKey>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromException(new InvalidOperationException("revert boom")));
 

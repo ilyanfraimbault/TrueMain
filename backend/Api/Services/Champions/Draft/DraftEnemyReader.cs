@@ -11,8 +11,8 @@ namespace TrueMain.Services.Champions.Draft;
 public interface IDraftEnemyReader
 {
     /// <summary>
-    /// Each candidate's measured pairing against each enemy on the board, on the
-    /// lanes other than ours (#1713): observed minus expected win rate, with its games.
+    /// Each candidate's measured pairing against each enemy on the board, off our lane: observed minus
+    /// expected win rate, with its games.
     /// </summary>
     Task<IReadOnlyDictionary<int, IReadOnlyDictionary<int, DraftComponent>>> ReadAsync(
         IReadOnlyCollection<int> candidates,
@@ -28,17 +28,15 @@ public interface IDraftEnemyReader
 /// </summary>
 /// <remarks>
 /// <para>
-/// The metric is the synergy one turned against enemies: the tracked side's own
-/// rate and the enemy's rate as faced by tracked players, combined in log-odds
-/// against the cohort intercept (<see cref="SynergyMath"/>), subtracted from the
-/// observed rate. So a strong enemy that every champion loses to is not held
-/// against any one of them — only what this candidate does into it beyond that.
+/// The synergy metric turned against enemies (<see cref="SynergyMath"/>): a strong enemy every
+/// champion loses to is not held against any one of them, only what this candidate does into it
+/// beyond that.
 /// </para>
 /// <para>
-/// The enemy's own lane is ignored, past "not ours": the lane opponent belongs to
-/// <c>champion_matchup_stats</c>, and the rest of the enemy team is weighed whatever
-/// lane the guess gives it, so a wrong guess between jungle and support costs nothing.
-/// Patch fallback per candidate, by the rule of <see cref="DraftLaneReader"/>.
+/// The enemy's lane matters only as "not ours": the lane opponent belongs to
+/// <c>champion_matchup_stats</c>, and the rest is weighed whatever lane the guess gives it, so a
+/// wrong jungle/support guess costs nothing. Patch fallback per candidate, by
+/// <see cref="DraftLaneReader"/>'s rule.
 /// </para>
 /// </remarks>
 public sealed class DraftEnemyReader(TrueMainDbContext db, IChampionReadCache cache) : IDraftEnemyReader

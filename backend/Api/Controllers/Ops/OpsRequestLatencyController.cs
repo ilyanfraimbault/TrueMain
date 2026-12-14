@@ -5,8 +5,7 @@ using TrueMain.Services.Ops.Diagnostics;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// How fast the ops API itself answers (#2307): the latency the Api measured on every ops
-/// route, so a slow admin read shows up on a panel instead of being found by hand.
+/// How fast the ops API itself answers: the latency the Api measured on every ops route.
 /// </summary>
 public sealed class OpsRequestLatencyController(RequestLatencyQueryService queryService) : OpsControllerBase
 {

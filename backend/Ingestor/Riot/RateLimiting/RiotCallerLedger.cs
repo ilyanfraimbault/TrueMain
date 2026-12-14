@@ -2,7 +2,7 @@ namespace Ingestor.Riot.RateLimiting;
 
 /// <summary>
 /// One routing value's view of who is spending its application budget: what each caller
-/// issued, who is waiting for a permit right now, and the per-caller ceilings (#1457).
+/// issued, who is waiting for a permit right now, and the per-caller ceilings.
 /// </summary>
 /// <remarks>
 /// <para>

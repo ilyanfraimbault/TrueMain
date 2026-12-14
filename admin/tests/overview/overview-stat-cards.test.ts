@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { OverviewReadModel } from '#site-shared/contract/api'
 import OverviewStatCards from '~~/app/components/overview/OverviewStatCards.vue'
 
-// The Overview cards (#2301): the match-side figures are planner estimates and read `≈`;
+// The Overview cards: the match-side figures are planner estimates and read `≈`;
 // unavailable, they read as a dash with the reason, never as zero, while the exact counters
 // beside them still render.
 const global = {

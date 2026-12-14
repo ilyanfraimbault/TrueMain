@@ -1,10 +1,10 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// What <c>POST /ops/personas/conflicts/bulk-resolve</c> would settle at <see cref="MinScore"/>
-/// (#2295): open conflicts whose two known players share a social channel and list no differing
-/// one, most certain first. <see cref="Eligible"/> counts them all; <see cref="Conflicts"/> holds at
-/// most <see cref="Limit"/>, the batch the operator confirms.
+/// What <c>POST /ops/personas/conflicts/bulk-resolve</c> would settle at <see cref="MinScore"/>:
+/// open conflicts whose two known players share a social channel and list no differing one, most
+/// certain first. <see cref="Eligible"/> counts them all; <see cref="Conflicts"/> holds at most
+/// <see cref="Limit"/>, the batch the operator confirms.
 /// </summary>
 public sealed record PersonaConflictBulkPreviewReadModel
 {

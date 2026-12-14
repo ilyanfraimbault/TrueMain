@@ -5,7 +5,7 @@ using MongoDB.Driver;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// Mongo adapter for the health alerter (#2292). Owns its two collections rather than adding
+/// Mongo adapter for the health alerter. Owns its two collections rather than adding
 /// them to <see cref="MongoLogContext"/>, reaching them through the context's database: same
 /// client, same database.
 /// </summary>

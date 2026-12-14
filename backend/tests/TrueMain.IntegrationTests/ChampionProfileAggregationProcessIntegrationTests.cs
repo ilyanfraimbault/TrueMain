@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Core.Options;
@@ -15,15 +14,15 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the champion-profile fold (#1449) against real Postgres: the generated
+/// Exercises the champion-profile fold against real Postgres: the generated
 /// thirty-column upsert, the per-match flag that makes a re-run a no-op, and the rules
-/// that are specific to profiles — only participants carrying the #1448 context fields
+/// that are specific to profiles — only participants carrying the context fields
 /// count, remakes fold to nothing, lane leads need both sides' snapshots, archetypes
 /// come from the final inventory, and the ranged flag is a COALESCEd static attribute —
-/// plus the per-archetype damage sums folded in the same pass (#1905).
+/// plus the per-archetype damage sums folded in the same pass.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLifetime
+public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const string Version = "16.4.521.123";
@@ -33,17 +32,6 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
     private const int CritItem = 3031;
     private const int TankItem = 3068;
     private const int ApItem = 3089;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionProfileAggregationProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_FoldsTheContextSums_LaneLeads_Archetypes_AndRangedFlag()
@@ -55,7 +43,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var top = await db.ChampionProfileStats.AsNoTracking()
             .SingleAsync(p => p.ChampionId == Aatrox && p.Position == "TOP");
 
@@ -104,7 +92,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
 
         var summary = await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionProfileStats.CountAsync()).Should().Be(0, "a pre-#1448 row and a remake both fold to nothing");
         (await db.ChampionDamageProfileStats.CountAsync()).Should().Be(0, "nor do they reach the per-archetype damage sums");
         (await db.Matches.CountAsync(m => m.ProfileAggregated)).Should().Be(2, "both are still flagged as done");
@@ -127,7 +115,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
         // Same gate as the profile: a second run folds nothing twice.
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var rows = await db.ChampionDamageProfileStats.AsNoTracking()
             .Where(row => row.ChampionId == Aatrox && row.Position == "TOP")
             .ToListAsync();
@@ -161,7 +149,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
         await CreateProcess(staticsAvailable: false).RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var top = await db.ChampionProfileStats.AsNoTracking()
             .SingleAsync(p => p.ChampionId == Aatrox && p.Position == "TOP");
         top.Games.Should().Be(2, "the third run found nothing pending");
@@ -175,7 +163,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var top = await db.ChampionProfileStats.AsNoTracking()
             .SingleAsync(p => p.ChampionId == Aatrox && p.Position == "TOP");
         top.Games.Should().Be(1);
@@ -188,9 +176,9 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new ChampionProfileAggregationOptions()),
-            new FakeItemMetadataProvider(),
+            new StaticItemMetadataProvider(KnownItems),
             new FakeChampionStaticsProvider(staticsAvailable),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -201,7 +189,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
     private async Task SeedMatchAsync(
         string matchId, int durationSeconds, bool withContext, bool topWins, int[] topItems, bool snapshots)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new MatchBuilder()
             .WithId(matchId)
@@ -291,24 +279,12 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests : IAsyncLi
             WardsKilled = 0
         };
 
-    private sealed class FakeItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Metadata = new Dictionary<int, ItemMetadata>
-        {
-            [CritItem] = Final(CritItem, "Damage", "CriticalStrike"),
-            [TankItem] = Final(TankItem, "Health", "Armor", "AbilityHaste"),
-            [ApItem] = Final(ApItem, "SpellDamage"),
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Metadata));
-
-        private static ItemMetadata Final(int id, params string[] categories)
-            => new(id, 3000, true, false, false, false, true, false)
-            {
-                Categories = categories.ToFrozenSet(StringComparer.Ordinal),
-            };
-    }
+        [CritItem] = StaticItemMetadataProvider.FinalItem(CritItem, "Damage", "CriticalStrike"),
+        [TankItem] = StaticItemMetadataProvider.FinalItem(TankItem, "Health", "Armor", "AbilityHaste"),
+        [ApItem] = StaticItemMetadataProvider.FinalItem(ApItem, "SpellDamage"),
+    };
 
     private sealed class FakeChampionStaticsProvider(bool available) : IChampionStaticsProvider
     {

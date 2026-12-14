@@ -11,8 +11,8 @@ namespace TrueMain.Services.Champions.NextItem;
 /// <para>
 /// The terms table's only index is its grain, which leads with <c>Patch</c> (the model is one
 /// range of <c>(Patch, ChampionId, Position)</c>). A <c>SELECT DISTINCT "Patch" … WHERE
-/// "ChampionId" = … AND "Position" = …</c> cannot seek that index, so it read the whole table
-/// and, seen in production, ran into the statement timeout and failed the request with a 500.
+/// "ChampionId" = … AND "Position" = …</c> cannot seek that index: it reads the whole table and
+/// can outlast the statement timeout.
 /// </para>
 /// <para>
 /// The read here walks the distinct patches of the table with a loose index scan (one seek

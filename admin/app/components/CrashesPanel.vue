@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Crashes panel — server-paginated process crash reports from
 // `GET /api/ops/crashes`, rendered as the "Crashes" tab of the Logs page. Each
-// crash carries a server-derived plain-language explanation (#722) and is fully
+// crash carries a server-derived plain-language explanation and is fully
 // inspectable in a slide-over (exception chain, environment + memory/GC
 // snapshot, and the log lines captured just before it); the whole report is
 // copyable as text, and a checkbox selection can be copied as JSON.
@@ -27,7 +27,7 @@ const sourceItems = computed(() => [
   ...(data.value?.sources ?? []).map(name => ({ label: crashSourceMeta(name).label, value: name })),
 ])
 
-// --- Row selection (#722) ------------------------------------------------------
+// --- Row selection -------------------------------------------------------------
 // Checkbox multi-select keyed by report id; cleared whenever the visible set
 // changes (filter or page) so a hidden selection can't ride into the copied JSON.
 const rowSelection = ref<Record<string, boolean>>({})
@@ -203,9 +203,7 @@ function openDetail(entry: CrashReportReadModel) {
         </template>
 
         <template #empty>
-          <div class="py-10 text-center text-sm text-muted">
-            No crashes recorded for these filters — that's good news.
-          </div>
+          <UEmpty icon="i-lucide-shield-check" description="No crashes recorded for these filters — that's good news." />
         </template>
       </UTable>
     </UCard>

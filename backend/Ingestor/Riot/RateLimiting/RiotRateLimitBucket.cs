@@ -6,10 +6,9 @@ namespace Ingestor.Riot.RateLimiting;
 /// Riot advertises for it plus the penalty a 429 imposed on it.
 /// </summary>
 /// <remarks>
-/// Instances are shared across the ingestor's concurrent callers, so every member
-/// takes the bucket's own lock. Acquisition is serialized further up by the routing
-/// value's semaphore; the lock here is what keeps the header-driven writes (which
-/// happen after a response, outside that semaphore) from tearing a window.
+/// Shared across the ingestor's concurrent callers, so every member takes the bucket's own lock. The
+/// issuing decision is serialized further up by the routing value's lock; this one keeps the
+/// header-driven writes (which happen after a response, outside that lock) from tearing a window.
 /// </remarks>
 internal sealed class RiotRateLimitBucket
 {
@@ -26,14 +25,10 @@ internal sealed class RiotRateLimitBucket
     /// ("20:1,100:120") or from the configured fallback.
     /// </summary>
     /// <remarks>
-    /// Riot's header states the <em>complete</em> budget, so a parsable header replaces
-    /// the window set rather than merging into it. That is what lets a real budget
-    /// supersede the configured guess: keeping the old windows would leave a seeded
-    /// "1 per second" in force behind a key that actually allows 500 per 10 seconds, and
-    /// the tighter of the two always wins. Windows whose duration survives keep their
-    /// counters, so adopting a limit never forgets what has already been spent — and a
-    /// header that parses to nothing (absent, empty, malformed) changes nothing at all,
-    /// which is what keeps a bad header from silently removing every limit.
+    /// Riot's header states the complete budget, so a parsable header replaces the window set rather than
+    /// merging into it: otherwise a seeded "1 per second" would stay in force behind a key that allows far
+    /// more, since the tighter window always wins. Windows whose duration survives keep their counters, and
+    /// a header that parses to nothing changes nothing, so a bad header cannot remove every limit.
     /// </remarks>
     /// <param name="limitHeader">A Riot limit header value, or the configured fallback.</param>
     public void ApplyAdvertisedLimits(string? limitHeader)
@@ -96,9 +91,8 @@ internal sealed class RiotRateLimitBucket
     /// <param name="safetyHeadroom">Fraction of each advertised limit held back.</param>
     /// <returns>How long to wait before issuing, or zero.</returns>
     /// <param name="holdBack">
-    /// Permits of each window the caller may not take, given the window's duration and its
-    /// effective limit — the unused reservations of the other callers (#1457). Null holds
-    /// nothing back.
+    /// Permits of each window the caller may not take, given the window's duration and its effective limit:
+    /// the unused reservations of the other callers. Null holds nothing back.
     /// </param>
     public TimeSpan TimeUntilPermitAvailable(
         DateTimeOffset now,

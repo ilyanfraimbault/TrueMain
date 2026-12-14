@@ -8,10 +8,8 @@ using TrueMain.Services.Champions.Scopes;
 namespace TrueMain.Controllers.Champions;
 
 /// <summary>
-/// What a champion builds at a position: the build page itself — items, runes, skill order,
-/// summoners — optionally narrowed to a lane opponent. One controller because the two read the
-/// same participants through the same scope, so a divergence between them would be a bug in one
-/// page, not two.
+/// What a champion builds at a position: items, runes, skill order and summoners, optionally
+/// narrowed to a lane opponent. Both read the same participants through the same scope.
 /// </summary>
 public sealed class ChampionBuildsController(
     ChampionBuildsQueryService buildsQueryService,

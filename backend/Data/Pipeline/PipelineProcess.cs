@@ -1,6 +1,6 @@
 namespace Data.Pipeline;
 
-/// <summary>Which ingestor container runs a step (#1362).</summary>
+/// <summary>Which ingestor container runs a step.</summary>
 public enum PipelineLane
 {
     /// <summary>Riot-bound work, paced by the per-region limiter.</summary>
@@ -46,7 +46,7 @@ public sealed record PipelineProcess
     public bool IsMatchFold { get; init; }
 
     /// <summary>
-    /// Share of a regional route's Riot window held for this step while it is active (#1457),
+    /// Share of a regional route's Riot window held for this step while it is active,
     /// so the permanent fetch workers cannot starve it. Overridable per host through
     /// <c>RiotRateLimit:ReservedShares</c>.
     /// </summary>

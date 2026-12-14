@@ -62,7 +62,7 @@ export function useChampionDetailStatics(
   //
   // `immediate: false` + the watcher below defers each first fetch until
   // `activePatch` resolves, so we don't issue a throwaway `latest` round trip
-  // (these payloads are large — items alone is ~370 KiB) and immediately
+  // (these payloads are large, items above all) and immediately
   // refetch under the resolved patch key. The `unresolvedKeySegment` guarantees
   // the pre-resolution key can never collide with a real `latest` cache entry.
   const staticFetchOptions = { immediate: false, unresolvedKeySegment: 'pending' } as const

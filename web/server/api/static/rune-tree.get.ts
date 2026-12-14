@@ -74,7 +74,7 @@ const loadRuneTree = defineCachedFunction(
       // On errors with `latest` itself, bubble up as 502 — we'd rather fail
       // once and let the next request retry than cache an empty
       // `RuneTreeResponse` for 1h on a transient outage. Same trade-off as
-      // champions.get.ts.
+      // `loadDDragonVersions`.
       if (patch === null) {
         throw createError({
           statusCode: 502,
@@ -95,7 +95,7 @@ const loadRuneTree = defineCachedFunction(
     maxAge: 60 * 60,
     name: 'cdragon-rune-tree',
     // Cache key includes the patch so two pages on different patches don't
-    // step on each other's cached payload. `latest` keeps the legacy key.
+    // step on each other's cached payload.
     getKey: (_event, patch: string | null) => `rune-tree:${patch ?? 'latest'}`,
   },
 )

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { CompositionLaneReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
-import { POSITION_OPTIONS, type ChampionPosition } from '#shared/utils/positions'
+import { POSITION_OPTIONS, positionLabel, type ChampionPosition } from '#shared/utils/positions'
+import { championLoadingUrlFromIcon, getPositionIconUrl } from '#shared/utils/ddragon'
 
 /**
  * The matchup page's draft, laid out like the desktop app's champion select
@@ -41,6 +42,15 @@ const emit = defineEmits<{
 
 const championsById = useChampionsById(() => props.champions)
 const championOf = (id: number | null) => (id === null ? null : championsById.value.get(id) ?? null)
+
+const loadingArt = useCanonicalLoadingArt()
+function cardChampion(id: number | null) {
+  const champion = championOf(id)
+  return champion ? { name: champion.name, art: loadingArt(championLoadingUrlFromIcon(champion.iconUrl)) } : null
+}
+
+const TAGS = { you: 'You', opponent: 'Opponent' } as const
+const RINGS = { you: 'selected', opponent: 'opponent' } as const
 
 type Side = 'ally' | 'enemy'
 
@@ -143,14 +153,32 @@ function select(championId: number | null) {
           <li
             v-for="card in team.cards"
             :key="card.position"
+            class="flex min-w-0 flex-col items-center gap-1.5"
           >
-            <BuilderDraftCard
-              :champion="championOf(card.championId)"
+            <DraftCard
+              class="aspect-[308/560]"
+              :champion="cardChampion(card.championId)"
               :lane="card.position"
-              :mark="card.mark"
-              :label="card.label"
+              :team="team.side"
+              :ring="card.mark && RINGS[card.mark]"
+              :aria-label="`${card.label} — ${championOf(card.championId)?.name ?? 'pick a champion'}`"
               @click="pickCard(team.side, card)"
-            />
+            >
+              <template v-if="card.mark">
+                <span
+                  v-if="championOf(card.championId)"
+                  class="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/80 to-transparent to-35%"
+                />
+                <span
+                  class="absolute inset-x-0 bottom-2.5 text-center text-2xs font-semibold tracking-wider uppercase sm:text-2xs sm:tracking-widest"
+                  :class="card.mark === 'you' ? 'text-primary' : 'text-muted'"
+                >{{ TAGS[card.mark] }}</span>
+              </template>
+            </DraftCard>
+            <!-- The lane, under a placed champion — an empty card already carries it. -->
+            <div class="flex h-4 items-center justify-center">
+              <img v-if="card.championId !== null" :src="getPositionIconUrl(card.position)" :alt="positionLabel(card.position, { short: true })" class="size-4 opacity-70">
+            </div>
           </li>
         </ul>
       </div>

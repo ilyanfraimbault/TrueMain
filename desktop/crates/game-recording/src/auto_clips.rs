@@ -1,4 +1,4 @@
-//! Automatic clips (#1766): the plays worth keeping, cut from the full game as
+//! Automatic clips: the plays worth keeping, cut from the full game as
 //! clips of their own once it is finalised — "Pentakill on Ahri", "Triple
 //! kill into Baron", "Elder Dragon stolen", "Teamfight 3/0/1".
 //!
@@ -7,7 +7,7 @@
 //! the recording's anchor; windows that overlap become one clip, titled after
 //! its most telling play. A title only says what the events show, plus one
 //! input of the player's own: a press of the key the game binds to their
-//! Flash, read like the mark key (#2382). The mechanics on screen are read
+//! Flash, read like the mark key. The mechanics on screen are read
 //! neither from the video nor from the game's memory.
 
 use serde::{Deserialize, Serialize};
@@ -29,7 +29,7 @@ const TAIL_MS: i64 = 5_000;
 const COMBO_WINDOW_MS: i64 = 45_000;
 /// An ace is the player's play when they killed or assisted this soon before it.
 const ACE_INVOLVEMENT_MS: i64 = 30_000;
-/// A multi-kill is clipped from a double kill (#2382).
+/// A multi-kill is clipped from a double kill.
 const MIN_MULTIKILL: u8 = 2;
 /// A kill of the player's this soon after they pressed Flash is a Flash play.
 const FLASH_KILL_MS: i64 = 6_000;
@@ -73,7 +73,7 @@ impl AutoClipKind {
     ];
 
     /// On until the player chooses: the double kills and up, and the Flash
-    /// plays — every kind on clipped too much of a game (#2382).
+    /// plays — every kind on clipped too much of a game.
     pub const DEFAULT: [Self; 2] = [Self::MultiKill, Self::FlashKill];
 }
 

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace Ingestor.FetchWorkers;
 
 /// <summary>
-/// Runs match fetching as permanent workers, one per regional routing value (#1457).
+/// Runs match fetching as permanent workers, one per regional routing value.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,8 +24,8 @@ namespace Ingestor.FetchWorkers;
 /// maintenance pass.
 /// </para>
 /// <para>
-/// Throughput is set by the stage of <c>MatchFetchWorkers:RampStages</c> the workers run at
-/// (#1459), enforced by the rate limiter as a ceiling on the <c>MatchIngestion</c> caller, and
+/// Throughput is set by the stage of <c>MatchFetchWorkers:RampStages</c> the workers run at,
+/// enforced by the rate limiter as a ceiling on the <c>MatchIngestion</c> caller, and
 /// the shares the limiter reserves for the other regional callers keep the workers from
 /// starving them. Before each claim, <see cref="IngestionBackpressure"/> holds them back while
 /// the host's memory or disk is below its threshold.
@@ -128,7 +128,7 @@ public sealed class MatchFetchWorkerPool(
         while (!ct.IsCancellationRequested)
         {
             // In front of the claim and nowhere else: a batch already claimed always runs to
-            // its end, so the brake slows the claim rate and never strands a claim (#1459).
+            // its end, so the brake slows the claim rate and never strands a claim.
             await backpressure.WaitUntilClearAsync(ct);
 
             var outcome = await RunBatchAsync(route, batchSize, ct);
