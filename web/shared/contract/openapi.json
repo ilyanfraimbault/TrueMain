@@ -7806,7 +7806,7 @@
           },
           "rowEstimate": {
             "type": "integer",
-            "description": "The planner's live-row estimate (`pg_stat_user_tables.n_live_tup`, the figure\n`/database` prints), falling back to `pg_class.reltuples` when the statistics\nview has no count yet.",
+            "description": "The planner's row estimate: `pg_class.reltuples` scaled to the table's current\nsize, falling back to `pg_stat_user_tables.n_live_tup` before the table's first\nVACUUM or ANALYZE.",
             "format": "int64"
           }
         }
