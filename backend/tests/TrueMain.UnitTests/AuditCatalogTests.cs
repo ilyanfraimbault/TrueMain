@@ -1,5 +1,5 @@
 using System.Reflection;
-using Data.Logging.Mongo;
+using Observability.Logging;
 
 namespace TrueMain.UnitTests;
 

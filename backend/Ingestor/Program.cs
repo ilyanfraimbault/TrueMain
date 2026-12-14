@@ -1,7 +1,4 @@
 using Data;
-using Data.Configuration;
-using Data.Logging.Crash;
-using Data.Logging.Mongo;
 using Data.Statics;
 using Ingestor;
 using Ingestor.FetchWorkers;
@@ -16,6 +13,9 @@ using Ingestor.Processes.Components.PatternAggregation;
 using Ingestor.Riot;
 using Ingestor.Services;
 using Microsoft.Extensions.Options;
+using Observability.Configuration;
+using Observability.Logging;
+using Observability.Logging.Crash;
 
 var builder = Host.CreateApplicationBuilder(args);
 

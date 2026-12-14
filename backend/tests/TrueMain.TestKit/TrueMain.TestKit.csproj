@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\Api\Api.csproj" />
     <ProjectReference Include="..\..\Ingestor\Ingestor.csproj" />
     <ProjectReference Include="..\..\Data\Data.csproj" />
+    <ProjectReference Include="..\..\Observability\Observability.csproj" />
     <ProjectReference Include="..\..\Core\Core.csproj" />
   </ItemGroup>
 

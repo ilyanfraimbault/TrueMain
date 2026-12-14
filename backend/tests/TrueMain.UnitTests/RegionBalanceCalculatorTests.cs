@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Data.Configuration;
 using Ingestor.Processes.Components.Coverage;
+using Observability.Configuration;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Health;
 

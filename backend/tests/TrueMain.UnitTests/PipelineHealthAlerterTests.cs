@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
-using Data.Configuration;
-using Data.Ops.Mongo;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using Observability.Configuration;
+using Observability.Ops;
 using TrueMain.Configuration;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
