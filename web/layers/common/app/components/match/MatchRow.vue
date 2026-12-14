@@ -128,8 +128,9 @@ const panelId = useId()
           />
         </div>
         <!-- A game nobody graded (a remake, or a client game whose scoreboard
-             could not be read) carries no score. -->
-        <MatchRowPerformance v-if="self.performanceScore" :self="self" />
+             could not be read) carries no score. Its explanation is a Tab
+             stop only where the row is not itself the toggle. -->
+        <MatchRowPerformance v-if="self.performanceScore" :self="self" :focusable="!canExpand" />
         <slot name="actions" />
         <UIcon
           v-if="canExpand"

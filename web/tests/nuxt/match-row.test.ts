@@ -169,6 +169,56 @@ describe('MatchRow', () => {
   })
 })
 
+describe('MatchRowPerformance', () => {
+  const props = { match: match('EUW1_1'), champions, items, summonerSpells, runeTree }
+  const crowned = (flag: 'isMvp' | 'isAce') => ({ ...match('EUW1_3'), self: { ...match('EUW1_3').self, [flag]: true } })
+
+  it('labels the score "Perf" from the row\'s @[39rem] tier only (#2726)', async () => {
+    const wrapper = await mountInApp(MatchRow, props)
+
+    const perf = wrapper.get('[data-testid="match-perf"]')
+    expect(perf.attributes('aria-label')).toBe('Performance score 61 out of 100')
+    const label = perf.get('.stat-label')
+    expect(label.text()).toBe('Perf')
+    expect(label.classes()).toEqual(expect.arrayContaining(['hidden', '@[39rem]:block']))
+    expect(perf.text()).toContain('61')
+  })
+
+  it('shows the crown alone on an MVP game, the rosette on an ACE', async () => {
+    const mvp = await mountInApp(MatchRow, { ...props, match: crowned('isMvp') })
+    const perf = mvp.get('[data-testid="match-perf"]')
+    expect(perf.attributes('aria-label')).toBe('MVP, performance score 61 out of 100')
+    expect(perf.find('.stat-label').exists()).toBe(false)
+    expect(perf.find('.text-gold').exists()).toBe(true)
+
+    const ace = await mountInApp(MatchRow, { ...props, match: crowned('isAce') })
+    expect(ace.get('[data-testid="match-perf"]').attributes('aria-label')).toBe('ACE, performance score 61 out of 100')
+  })
+
+  it('opens its explanation on a tap without toggling the row; a mouse click still does', async () => {
+    const wrapper = await mountInApp(MatchRow, { ...props, nameTag: 'Vexsmith-2104' })
+
+    const toggle = wrapper.get('[role="button"]')
+    const perf = wrapper.get('[data-testid="match-perf"]')
+    // The row is the control: no second Tab stop inside it.
+    expect(perf.attributes('tabindex')).toBeUndefined()
+
+    await perf.trigger('pointerdown', { pointerType: 'touch' })
+    await perf.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+
+    await perf.trigger('pointerdown', { pointerType: 'mouse' })
+    await perf.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('is a Tab stop on a row that is not itself the toggle', async () => {
+    const wrapper = await mountInApp(MatchRow, props)
+
+    expect(wrapper.get('[data-testid="match-perf"]').attributes('tabindex')).toBe('0')
+  })
+})
+
 describe('MatchHistoryList', () => {
   it('draws one row per game, the composition icons from its own champion lookup', async () => {
     const wrapper = await mountInApp(MatchHistoryList, {
