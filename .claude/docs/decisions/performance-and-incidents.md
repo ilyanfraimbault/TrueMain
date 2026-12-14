@@ -346,9 +346,12 @@ stored successes only, so the next refresh re-ran the same scan.
 - **The cockpit's raw-corpus totals are planner estimates** — `pg_class.reltuples` scaled to the table's
   current size, the planner's own arithmetic, since #2301 (they were `pg_stat_user_tables.n_live_tup` at first,
   but the cumulative statistics are discarded on crash recovery and read a near-empty table until the next
-  autovacuum; the Overview shares the same read), table-wide rather than queue-filtered — storage is ranked-only (#680) — and the
-  block degrades on its own: a failed read nulls the two counts with `countsUnknownReason` instead of failing the
-  payload, like any composed signal.
+  autovacuum; the Overview and the Aggregation panel share the same read, `PlannerRowEstimates`, #2800),
+  table-wide rather than queue-filtered — storage is ranked-only (#680) — and the block degrades on its own: a
+  failed read nulls the two counts with `countsUnknownReason` instead of failing the payload, like any composed
+  signal. A table with no density yet (`reltuples = -1` before its first VACUUM or ANALYZE) falls back to
+  `n_live_tup`: autovacuum analyzes it after `autovacuum_analyze_threshold` changes, so it is small or new, and
+  the alternatives are a scan or `EXPLAIN`'s ten-page guess. An empty file reads zero.
 - **A failed pass is not re-run for a short window** (`FailureBackoff`, a negative entry through `ApiCache`): one
   minute for champion stats, one 30-second tick for the cockpit. Callers get a `ReadBackoffException` at once
   instead of queueing another identical timeout, answered `503` with `Retry-After` (the time left in the window,
