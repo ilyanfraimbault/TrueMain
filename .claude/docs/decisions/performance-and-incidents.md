@@ -423,6 +423,12 @@ under one second, cold or hot, "on reste sur la page maintenance pendant le chau
   a page are always read fresh.
 - **The cache's cap went from 1 024 to 32 768 entries**, because a pass alone fills several thousand, twice over while
   it replaces the version readers are on.
+- **A pass that does not publish is resumed, and a site let in cold reads the pass (#2807).** A retry on the same stamp
+  fills the version the failed attempt started, so it only computes what that attempt left cold, while the version is
+  younger than `MaxPassAgeMinutes`. Until a first pass publishes, visitors read the pass begun last, not the stamp: a
+  site opened cold by `ReadyBudgetSeconds`, web's own warm-up included, joins the pass's single flights and is served
+  what it has computed, instead of running the same reads beside it. Before, each retry started a fresh version and
+  every visitor read ran next to the pass's copy of it, the patterns read included.
 
 **Web warms behind the same gate** (`server/plugins/warmup.ts`). Once the API is ready, each worker reads the static
 data, renders the main pages a few times and reads what a champion page keeps in memory, for itself, since V8's
