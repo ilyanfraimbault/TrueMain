@@ -151,6 +151,7 @@ Rules:
 - The Vocabulary Quarantine Rule. Riot's stat, rune and rank colours are words in a sentence, not a scale; a reader must never wonder whether cyan means "magic resist" or "good".
 - The Stat Pair Rule. A measurement is a value and its label, and the gap between them is the point: a 600-weight tabular value over an 11 px uppercase dimmed label, never `text-sm` over `text-xs` in the same weight.
 - The One Family Rule. Inter carries everything the reader reads. Monospace is a meaning, not a flourish.
+- The Eyebrow Rule. An inner page opens on a rose eyebrow over its title (`PageHeader`); the home page and `/download` carry none, and their panel titles are sentence-case `text-sm font-semibold` headings.
 - The Flat Ladder Rule. Depth is a step on the background ladder: a hover raises a row to the next step (`surface-hover`) rather than washing it with a tint.
 Elevation:
 - Keycap edge: inset 0 1px 0 0 rgb(255 255 255 / 0.05), inset 0 -1px 0 0 rgb(0 0 0 / 0.2)
@@ -160,7 +161,8 @@ Don't:
 - Don't add an accent bar (a rose-gold stripe on the left of a card or row).
 - Don't introduce a second hue for "bad" (red, amber, teal): the cold→warm axis was withdrawn in #1096.
 - Don't use glass or blur outside the header; don't restate `surface`'s fill with `bg-elevated/60`-style utilities.
-- Don't set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page.
+- Don't set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page; no eyebrow on `/download` either.
+- Don't set a home panel title as uppercase tracked capitals: it is a sentence-case heading.
 - Don't use Riot's stat, rune or rank colours as fills, rings or on measurements.
 - Don't hand-roll a control Nuxt UI already provides.
 Map: web/layers/common/app/assets/css/theme.css

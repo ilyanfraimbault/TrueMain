@@ -183,9 +183,10 @@ const tableMeta = {
       </template>
 
       <template #empty>
-        <div class="py-10 text-center text-sm text-muted">
-          {{ hasActiveFilters ? 'No runs match these filters.' : 'No runs recorded yet.' }}
-        </div>
+        <UEmpty
+          :icon="hasActiveFilters ? 'i-lucide-filter-x' : undefined"
+          :description="hasActiveFilters ? 'No runs match these filters.' : 'No runs recorded yet.'"
+        />
       </template>
     </UTable>
   </UCard>

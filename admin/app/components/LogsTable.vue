@@ -2,10 +2,10 @@
 // The Logs tab's table: one server page of `GET /api/ops/logs` entries, the
 // checkbox selection copyable as JSON, and a click on a row to open its
 // detail. The filters, the fetch and the selection state stay in `useLogsList`.
-import type { TableColumn } from '@nuxt/ui'
+import type { ButtonProps, TableColumn } from '@nuxt/ui'
 import type { LogEntryReadModel } from '#site-shared/contract/api'
 
-defineProps<{
+const props = defineProps<{
   entries: LogEntryReadModel[]
   pending: boolean
   total: number
@@ -18,6 +18,19 @@ const emit = defineEmits<{
   select: [entry: LogEntryReadModel]
   showAllLevels: []
 }>()
+
+// Nothing at this severity is good news, but the operator still has to be
+// able to see the quiet rows in one click.
+const emptyActions = computed<ButtonProps[] | undefined>(() => props.level === ALL
+  ? undefined
+  : [{
+      icon: 'i-lucide-list',
+      color: 'neutral',
+      variant: 'subtle',
+      size: 'sm',
+      label: 'Show all levels',
+      onClick: () => emit('showAllLevels'),
+    }])
 
 const rowSelection = defineModel<Record<string, boolean>>('rowSelection', { required: true })
 
@@ -122,22 +135,7 @@ const tableMeta = {
       </template>
 
       <template #empty>
-        <div class="py-10 flex flex-col items-center gap-3">
-          <p class="text-sm text-muted">
-            No log entries match these filters.
-          </p>
-          <!-- Nothing at this severity is good news, but the operator
-               still has to be able to see the quiet rows in one click. -->
-          <UButton
-            v-if="level !== ALL"
-            icon="i-lucide-list"
-            color="neutral"
-            variant="subtle"
-            size="sm"
-            label="Show all levels"
-            @click="emit('showAllLevels')"
-          />
-        </div>
+        <UEmpty icon="i-lucide-filter-x" description="No log entries match these filters." :actions="emptyActions" />
       </template>
     </UTable>
   </UCard>

@@ -203,9 +203,7 @@ function openDetail(entry: CrashReportReadModel) {
         </template>
 
         <template #empty>
-          <div class="py-10 text-center text-sm text-muted">
-            No crashes recorded for these filters — that's good news.
-          </div>
+          <UEmpty icon="i-lucide-shield-check" description="No crashes recorded for these filters — that's good news." />
         </template>
       </UTable>
     </UCard>
