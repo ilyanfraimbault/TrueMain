@@ -13,8 +13,7 @@ namespace TrueMain.Services.Ops.Stats;
 /// The admin Aggregation panel. Every Postgres figure is a catalog lookup or an index probe, never
 /// a pass over a fold table:
 /// <list type="bullet">
-/// <item>row counts are the planner's estimates, as <c>/database</c> and <c>/health</c> show
-/// them;</item>
+/// <item>row counts are the planner's estimates, as <c>/health</c> shows them;</item>
 /// <item>distinct champions are a skip scan of an index leading on the champion, one probe per
 /// champion instead of a <c>DISTINCT</c> over every row;</item>
 /// <item>the two backlogs are counts over partial indexes that hold only the pending rows.</item>
@@ -117,23 +116,12 @@ public sealed class AggregationStatsQueryService(
     }
 
     /// <summary>
-    /// The fold tables' live-row estimates. <c>n_live_tup</c> first, the figure <c>/database</c>
-    /// prints, so the two pages agree; <c>reltuples</c> when the statistics view holds no count
-    /// for a table that has rows (its counters reset with the statistics, while
-    /// <c>reltuples</c> is what the last VACUUM or ANALYZE measured).
+    /// The fold tables' row estimates, from the same catalog figures as the Overview's raw
+    /// corpus (<see cref="PlannerRowEstimates"/>), so they survive an unclean Postgres restart.
     /// </summary>
     private async Task<IReadOnlyDictionary<string, long>> LoadRowEstimatesAsync(CancellationToken ct)
     {
-        var rows = await db.Database
-            .SqlQuery<TableRowEstimate>($"""
-                SELECT s.relname AS "TableName",
-                       CASE WHEN s.n_live_tup > 0 THEN s.n_live_tup
-                            ELSE GREATEST(c.reltuples, 0)::bigint END AS "RowEstimate"
-                FROM pg_catalog.pg_stat_user_tables s
-                JOIN pg_catalog.pg_class c ON c.oid = s.relid
-                WHERE s.schemaname = 'public' AND s.relname = ANY ({Tables})
-                """)
-            .ToListAsync(ct);
+        var rows = await PlannerRowEstimates.ReadAsync(db, Tables, ct);
 
         return rows.ToDictionary(row => row.TableName, row => row.RowEstimate, StringComparer.Ordinal);
     }
@@ -206,8 +194,6 @@ public sealed class AggregationStatsQueryService(
             LastSuccessSummary = ProcessRunSummaryParsing.Parse(latestSuccess?.SummaryJson)
         };
     }
-
-    internal sealed record TableRowEstimate(string TableName, long RowEstimate);
 
     internal sealed record CoverageRow(
         long BuildChampions,

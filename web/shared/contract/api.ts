@@ -7262,9 +7262,9 @@ export interface components {
             table: string;
             /**
              * Format: int64
-             * @description The planner's live-row estimate (`pg_stat_user_tables.n_live_tup`, the figure
-             *     `/database` prints), falling back to `pg_class.reltuples` when the statistics
-             *     view has no count yet.
+             * @description The planner's row estimate: `pg_class.reltuples` scaled to the table's current
+             *     size, falling back to `pg_stat_user_tables.n_live_tup` before the table's first
+             *     VACUUM or ANALYZE.
              */
             rowEstimate: number;
         };
