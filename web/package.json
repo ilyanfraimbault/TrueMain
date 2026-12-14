@@ -31,7 +31,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@vueuse/core": "^15.1.0",
     "nuxt": "^4.7.1",
-    "nuxt-charts": "^2.2.3",
+    "nuxt-charts": "^3.4.0",
     "satori": "^0.64.3",
     "vue": "^3.5.47"
   },

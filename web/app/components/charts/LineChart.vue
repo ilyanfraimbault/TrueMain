@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="TItem extends Record<string, unknown>">
-import type { axisFormatter, BulletLegendItemInterface } from 'vue-chrts/types'
-import type { CurveType, LegendPosition } from 'vue-chrts/enums'
+import type { axisFormatter, BulletLegendItemInterface } from 'nuxt-charts/types'
+import type { CurveType, LegendPosition } from 'nuxt-charts/enums'
 
 // Thin wrapper around `nuxt-charts`'s upstream chart (registered under
 // the `Nc` prefix in `nuxt.config.ts` so the wrapper can reference it
@@ -50,8 +50,6 @@ const resolvedCategories = computed(() => {
 const isEmpty = computed(
   () => !props.loading && (props.data?.length ?? 0) === 0,
 )
-
-const crosshairConfig = { color: CHART_GUIDE_COLOR }
 </script>
 
 <template>
@@ -80,7 +78,6 @@ const crosshairConfig = { color: CHART_GUIDE_COLOR }
         :y-grid-line="yGridLine"
         :hide-legend="hideLegend"
         :legend-position="legendPosition"
-        :crosshair-config="crosshairConfig"
       />
       <template #fallback>
         <USkeleton class="absolute inset-0 size-full" />
