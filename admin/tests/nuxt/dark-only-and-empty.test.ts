@@ -1,9 +1,18 @@
 import type { LogEntryReadModel } from '#site-shared/contract/api'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, vi } from 'vitest'
+import CrashesPanel from '~/components/CrashesPanel.vue'
 import LogsTable from '~/components/LogsTable.vue'
 import UserMenu from '~/components/UserMenu.vue'
+import AccountsPipelineCandidates from '~/components/accounts/AccountsPipelineCandidates.vue'
+import AccountsSeedQueue from '~/components/accounts/AccountsSeedQueue.vue'
 import ProcessesHealthGrid from '~/components/processes/ProcessesHealthGrid.vue'
+import ProcessesRiotQuotaHosts from '~/components/processes/ProcessesRiotQuotaHosts.vue'
+import ProcessesRunsTable from '~/components/processes/ProcessesRunsTable.vue'
+
+registerEndpoint('/api/ops/accounts/seed', () => ({ requests: [], total: 0 }))
+registerEndpoint('/api/ops/candidates', () => ({ candidates: [], total: 0, totalCapped: false }))
+registerEndpoint('/api/ops/crashes', () => ({ entries: [], total: 0, processes: [], sources: [] }))
 
 // The portal is dark-only (#2721): no colour-mode switch anywhere, and every
 // "nothing here" state is a `UEmpty` (#2731).
@@ -51,5 +60,31 @@ describe('empty states', () => {
     const empty = wrapper.findComponent({ name: 'UEmpty' })
     expect(empty.props('variant')).toBe('outline')
     expect(empty.text()).toContain('No process runs recorded yet.')
+  })
+
+  it.each([
+    [false, 'No runs recorded yet.', undefined],
+    [true, 'No runs match these filters.', 'i-lucide-filter-x'],
+  ])('says why the runs table is empty (filters: %s)', async (hasActiveFilters, text, icon) => {
+    const wrapper = await mountSuspended(ProcessesRunsTable, {
+      props: { runs: [], total: 0, pending: false, pageSize: 25, hasActiveFilters, allTime: true, page: 1 },
+    })
+    const empty = wrapper.findComponent({ name: 'UEmpty' })
+    expect(empty.text()).toContain(text)
+    expect(empty.props('icon')).toBe(icon)
+  })
+
+  it('says when no call reached a host family', async () => {
+    const wrapper = await mountSuspended(ProcessesRiotQuotaHosts, { props: { title: 'Regional hosts', info: 'Info.', routes: [] } })
+    expect(wrapper.findComponent({ name: 'UEmpty' }).text()).toContain('No calls to these hosts in this window.')
+  })
+
+  it.each([
+    ['the seed queue', AccountsSeedQueue, 'No seed requests yet.'],
+    ['the pipeline candidates', AccountsPipelineCandidates, 'No candidates match these filters.'],
+    ['the crashes', CrashesPanel, 'No crashes recorded for these filters'],
+  ] as const)('says why %s list is empty once its read answers', async (_name, component, text) => {
+    const wrapper = await mountSuspended(component)
+    await vi.waitFor(() => expect(wrapper.findComponent({ name: 'UEmpty' }).text()).toContain(text))
   })
 })
