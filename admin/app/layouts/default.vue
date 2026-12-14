@@ -85,9 +85,8 @@ const groups = computed<NavigationMenuItem[][]>(() =>
       </template>
     </UDashboardSidebar>
 
-    <!-- ⌘K anywhere in the portal. The theme switch lives in the user menu
-         (`UserMenu.vue`), so the palette's built-in light/dark commands are
-         dropped. -->
+    <!-- ⌘K anywhere in the portal. The portal is dark-only, so the
+         palette's built-in light/dark commands are dropped. -->
     <UDashboardSearch
       v-model:search-term="searchTerm"
       :groups="searchGroups"

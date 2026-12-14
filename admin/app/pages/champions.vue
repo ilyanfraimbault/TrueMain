@@ -328,9 +328,7 @@ const topByMains = computed(() =>
           </template>
 
           <template #empty>
-            <div class="py-10 text-center text-sm text-muted">
-              No champions match these filters.
-            </div>
+            <UEmpty icon="i-lucide-filter-x" description="No champions match these filters." />
           </template>
         </UTable>
       </UCard>

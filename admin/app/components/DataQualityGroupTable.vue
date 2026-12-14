@@ -115,9 +115,7 @@ const columns: TableColumn<FlaggedMatchReadModel>[] = [
       </template>
 
       <template #empty>
-        <div class="py-8 text-center text-sm text-muted">
-          No matches on this page.
-        </div>
+        <UEmpty description="No matches on this page." />
       </template>
     </UTable>
 

@@ -126,8 +126,6 @@ watch(() => props.selectedId, async (id) => {
         </tr>
       </tbody>
     </table>
-    <p v-if="!pending && conflicts.length === 0" data-empty class="py-10 text-center text-sm text-muted">
-      {{ emptyText }}
-    </p>
+    <UEmpty v-if="!pending && conflicts.length === 0" data-empty :description="emptyText" />
   </div>
 </template>

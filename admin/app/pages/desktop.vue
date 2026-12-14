@@ -145,12 +145,12 @@ const featureRows = computed(() => keyRows(data.value?.features))
         </template>
 
         <USkeleton v-if="pending && !data" class="h-[260px] w-full" />
-        <div v-else-if="!measured" class="h-[200px] flex flex-col items-center justify-center gap-1 text-center text-sm text-muted">
-          <p>Nothing recorded in this window yet.</p>
-          <p class="text-xs text-dimmed">
-            Downloads are counted from the site's download page, usage from apps that share anonymous usage data.
-          </p>
-        </div>
+        <UEmpty
+          v-else-if="!measured"
+          class="h-[200px]"
+          title="Nothing recorded in this window yet."
+          description="Downloads are counted from the site's download page, usage from apps that share anonymous usage data."
+        />
         <div v-else class="grid gap-6 lg:grid-cols-2">
           <div>
             <PanelTitle variant="label" title="Active installs per day" class="mb-1.5" />

@@ -121,9 +121,7 @@ const confirmLabel = computed(() => {
           </li>
         </ul>
 
-        <p v-else-if="!loading" data-empty class="py-6 text-center text-sm text-muted">
-          No open conflict reaches this floor without a differing channel.
-        </p>
+        <UEmpty v-else-if="!loading" data-empty description="No open conflict reaches this floor without a differing channel." />
       </div>
     </template>
 

@@ -137,9 +137,11 @@ function distinct() {
             </tr>
           </tbody>
         </table>
-        <p v-if="!pending && conflicts.length === 0" data-empty class="py-10 text-center text-sm text-muted">
-          {{ search ? 'No channel conflict matches this search.' : 'No two known players list the same channel.' }}
-        </p>
+        <UEmpty
+          v-if="!pending && conflicts.length === 0"
+          data-empty
+          :description="search ? 'No channel conflict matches this search.' : 'No two known players list the same channel.'"
+        />
       </div>
 
       <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="border-t border-default px-4 py-3" />

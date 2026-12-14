@@ -41,8 +41,6 @@ const rows = computed(() => props.events.map(event => ({
         </span>
       </li>
     </ul>
-    <p v-else-if="!pending" data-empty class="py-6 text-center text-sm text-muted">
-      {{ emptyText }}
-    </p>
+    <UEmpty v-else-if="!pending" data-empty :description="emptyText" />
   </div>
 </template>

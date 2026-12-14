@@ -163,7 +163,10 @@ an instant, or a running total) gets a line/area, a categorical top-N gets horiz
 the charts are on **the public site's chart design system** — rosegold accent, neutral guide, quiet axes, and
 tooltips drawn as real elevated cards. Since #1409 the portal's chrome (`app.config.ts`, `main.css`) shares
 the same `rosegold`/`ink` foundations as `web/`, and since #2731 its type too: Inter and Geist Mono, read from the
-site's committed files through the site's vendored font provider (no font CDN). The palette lives
+site's committed files through the site's vendored font provider (no font CDN). The portal is **dark-only**
+(no Appearance toggle, `theme-color` the `ink-950` page colour) and `main.css` imports the site's own
+`theme.css` rather than a copy of its ramps; empty states are `UEmpty`, and badges, empty states and table
+headers follow the site's Nuxt UI theme (#2721, #2731). The chart palette lives
 in `app/utils/chart-palette.ts`; its categorical triad is rosegold → sky → amber, which separates on **every**
 pair under colourblind simulation, not only on adjacent ones as the previous green → amber → sky did.
 

@@ -8,7 +8,7 @@ import { conflict, persona } from './fixtures'
 
 // Nuxt UI is auto-imported in the app; here stand-ins render the props a test reads.
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
-  props: ['label', 'color', 'variant', 'loading', 'disabled', 'icon'],
+  props: ['label', 'color', 'variant', 'loading', 'disabled', 'icon', 'description'],
   emits: ['click'],
   setup(props, { slots, emit, attrs }) {
     return () => h(tag, { ...attrs, 'data-stub': tag, 'data-loading': props.loading ? 'true' : undefined, 'onClick': () => emit('click') }, [text ? text(props) : '', slots.default?.()])
@@ -19,6 +19,7 @@ const global = {
   components: {
     UBadge: stub('mark', p => String(p.label ?? '')),
     UButton: stub('button', p => String(p.label ?? '')),
+    UEmpty: stub('div', p => String(p.description ?? '')),
   },
 }
 

@@ -249,6 +249,10 @@ rebuilt on `web/`'s four-step ladder (`--ui-bg`/`-muted`/`-elevated`/`-accented`
 scoped to `.dark` rather than promoted to `:root`: unlike `web/`, the portal keeps a light/dark toggle
 (`UserMenu.vue`), so a light theme still needs to exist.
 
+> ⚠️ **The light mode and the copy were reversed by #2721 / #2731 (2026-12-14)** — the portal is dark-only and
+> imports the site's `theme.css` instead of copying its ramps; see "The portal is dark-only and reads the site's
+> design system" below. The rosegold/ink move itself stands.
+
 The status vocabulary (green/amber/red/unknown pass/warn/fail, `DETECTOR_STATUS_META`/`PROCESS_STATUS_META`)
 is untouched — a passing check stays green regardless of what the brand accent is, per the #924/#1024 rule
 above. `chart-palette.ts` is unaffected: it was already on `rosegold`, and its guide/axis literals stay their
@@ -484,3 +488,24 @@ other live panel still stops in a hidden tab, as #1411 set.
   the ops API with every panel; a single verdict read at half the rate is the cheapest way to keep the signal.
 - *Green and `unknown` leave the tab alone*: green is the resting state and `unknown` is "not measured", neither
   a pass nor an alarm (#1031's vocabulary).
+
+## The portal is dark-only and reads the site's design system (2026-12-14)
+
+**Decision.** The admin has no light mode: the Appearance submenu is gone from `UserMenu.vue`, `colorMode`
+stays `dark` with a storage key nothing writes (`truemain-admin-color-mode`, so a stored `light` from the old
+toggle retires, as the site did), and `theme-color` is the page colour, `ink-950` (`#0b0b0d`). The hand-made
+rosegold/ink copy and its `.dark`-scoped ladder leave `admin/app/assets/css/main.css`, which imports
+`web/layers/common/app/assets/css/theme.css` instead: one token set, on `:root`, for the site, the desktop app
+and the portal — `--color-gold`, the data axis, the tier scale, `surface`, `stat-value`/`stat-label` included.
+`@source not` keeps Tailwind from scanning the layer's components, which the portal does not render. The
+Nuxt UI theme stays the portal's own (`app.config.ts`), but borrows the site's `badge` default (`subtle`), its
+`empty` sizes (default `naked`, since every portal empty state already sits in a card or a table) and its table
+header labels and dividers (not its padding or 48 px rows: the portal is denser). Every hand-made "nothing
+here" block is a `UEmpty`.
+
+**Why.** The product owner's call on #2721 section 9, option (a). The light mode was never designed or
+tested, and it was the only reason the ramps were a copy: with it, every token decision had to be made twice,
+and the copy had already drifted (no `--color-gold`, no data axis). Reversing the #1409 scoping keeps the
+rosegold/ink move and drops what it was compromising for.
+
+**Source.** #2721 (decision comment, call 9), #2731, reversing the light-mode half of #1409.

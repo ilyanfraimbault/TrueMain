@@ -445,7 +445,8 @@ Last verified against `develop` on 2026-09-02.
 - Slots 4-6 of the chart palette are a measured downgrade, spent on one chart — #1403, #1404
 - Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03); it also plots horizontal charts first-at-top (2026-12-09) — #1218, #1404, #2728
 - The portal's charts are on the public site's design system, while its chrome is not — reversed 6 days later, see next line (2026-09-03) — #1404, #1059
-- The portal's chrome moves onto rosegold/ink too, reversing the #1059 scoping (2026-09-03) — #1409
+- The portal's chrome moves onto rosegold/ink too, reversing the #1059 scoping (2026-09-03); its light mode was reversed, see next line — #1409
+- The portal is dark-only and imports the site's `theme.css` instead of a copy; its empty states are `UEmpty` (2026-12-14) — #2721, #2731
 - The portal navigates by question, not by table: four sidebar groups, one Accounts hub, Riot API as a Processes tab (2026-09-03) — #1410, #1416
 - A panel answers in one line; the explanation lives behind an info control (2026-09-03) — #1414, #1416
 - Logs opens on Warning and above (an explicit `?level=` still wins), and pages are reachable by name through a ⌘K palette rather than a longer sidebar (2026-09-03) — #1415, #1416
