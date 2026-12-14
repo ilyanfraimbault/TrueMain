@@ -49,7 +49,7 @@ export const ROSEGOLD_LIGHT = THEME_HEX['rosegold-300']
 export const GOLD_HAIRLINE = 'rgba(217, 182, 118, 0.22)'
 
 /**
- * The `--color-tier-*` performance ladder — the medal scale, rose gold at S down
+ * The `--color-tier-*` performance ladder — the medal scale, bright gold at S down
  * to iron at D. An unknown or missing tier is absent from the map: the card drops
  * the badge, mirroring the badge's own dash-instead-of-a-guess behaviour.
  */

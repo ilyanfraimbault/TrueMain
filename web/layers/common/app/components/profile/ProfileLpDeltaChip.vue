@@ -12,7 +12,7 @@ defineProps<{
     <UIcon
       :name="delta >= 0 ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"
       class="size-3 shrink-0"
-      :class="delta >= 0 ? 'text-data-good' : 'text-data-bad'"
+      :class="delta >= 0 ? 'text-data-good' : 'text-dimmed'"
     />
     <span class="font-semibold tabular-nums text-default">
       {{ Math.abs(delta) }} LP

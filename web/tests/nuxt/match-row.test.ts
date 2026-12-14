@@ -121,6 +121,17 @@ describe('MatchRow', () => {
     expect(wrapper.text()).not.toContain('CS/m')
   })
 
+  it('draws the result edge only on a row too narrow for the Victory/Defeat label (#2721)', async () => {
+    const wrapper = await mountInApp(MatchRow, props)
+
+    const edge = wrapper.find('.bg-result-win')
+    expect(edge.exists()).toBe(true)
+    expect(edge.classes()).toContain('@[39rem]:hidden')
+    // The label it stands in for shows from the same container tier.
+    const label = wrapper.findAll('.\\@\\[39rem\\]\\:block')
+    expect(label.some(el => el.text().includes('Victory'))).toBe(true)
+  })
+
   it('is skipped off screen, keeping the last height it rendered', async () => {
     const wrapper = await mountInApp(MatchRow, props)
 

@@ -19,7 +19,7 @@ const csPerMin = computed(() => (props.self.cs / Math.max(props.durationSeconds 
 
 <template>
   <div class="w-14 text-right leading-tight tabular-nums">
-    <p v-if="lp !== null" class="text-xs font-semibold" :class="lp >= 0 ? 'text-data-good' : 'text-data-bad'">
+    <p v-if="lp !== null" class="text-xs font-semibold" :class="lp >= 0 ? 'text-data-good' : 'text-dimmed'">
       {{ formatSigned(lp) }} LP
     </p>
     <p v-else class="text-xs text-muted">{{ formatDuration(durationSeconds) }}</p>
