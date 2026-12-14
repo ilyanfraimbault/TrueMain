@@ -497,7 +497,7 @@ once every 30 s for the live chain. The header makes the page an index read and 
 ## The Aggregation panel prints estimates and index probes, never a pass over a fold table (2026-10-26)
 
 **Decision:** `GET /ops/stats/aggregations` reads every Postgres figure from the catalog or an index: table rows are
-the planner's estimate (`n_live_tup`, `reltuples` as fallback, shown `≈`), distinct champions an index skip scan
+the planner's estimate (`reltuples` scaled to the table's current size, the cockpit's raw-corpus read, since #2800; shown `≈`), distinct champions an index skip scan
 on `ChampionId` (mains: the active-main partial index), and the two backlogs counts over partial indexes holding
 only the pending rows (`IX_matches_synergy_pending`, and `IX_match_participants_elo_bracket_pending`, added for it).
 Distinct patches and the per-family newest-row timestamp were **dropped**, and the payload is cached two minutes. #2303
