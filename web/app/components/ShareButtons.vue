@@ -59,44 +59,6 @@ onBeforeUnmount(() => {
   if (copiedTimer) clearTimeout(copiedTimer)
 })
 
-/**
- * `navigator.clipboard` only exists in secure contexts. Production is HTTPS and
- * `localhost` counts as secure, but the preprod stack is reachable over plain
- * HTTP on an IP, where the modern API is simply undefined — hence the legacy
- * `execCommand` path, which is the difference between "copy works everywhere"
- * and "copy silently fails on the environment we test on".
- */
-async function writeToClipboard(text: string): Promise<boolean> {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-    catch {
-      // Fall through: a denied permission still has the legacy path left.
-    }
-  }
-
-  try {
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    // Keep it out of the layout and off screen readers, but still focusable —
-    // `display: none` would make the selection (and therefore the copy) fail.
-    textarea.setAttribute('readonly', '')
-    textarea.setAttribute('aria-hidden', 'true')
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
-    document.body.appendChild(textarea)
-    textarea.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(textarea)
-    return ok
-  }
-  catch {
-    return false
-  }
-}
-
 async function copyLink() {
   const ok = await writeToClipboard(shareUrl.value)
   if (!ok) {

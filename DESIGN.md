@@ -96,7 +96,7 @@ spacing:
   page-gutter: "16px"
   page-gutter-md: "24px"
   section: "24px"
-  prose-block: "12px"
+  prose-block: "16px"
   prose-section: "32px"
 components:
   card:
@@ -141,7 +141,7 @@ components:
 Name: TrueMain
 Colors: primary rosegold-400 #e58f83 (also data-good); secondary gold #d9b676; neutral ink-950 #0b0b0d; data axis data-good → data-bad, one hue (below-average text in text-dimmed, the data-bad greys are fills); tier ladder tier-s bright gold → tier-d; result colours result-win / result-loss, the one two-hue exception (all tokens in the front matter)
 Fonts: Inter (display, headline, title, body, caption, stat-value, stat-label); Geist Mono (tier-letter)
-Spacing: card-sm 12px, card 16px, page-gutter 16px, page-gutter-md 24px, section 24px, prose-block 12px, prose-section 32px
+Spacing: card-sm 12px, card 16px, page-gutter 16px, page-gutter-md 24px, section 24px, prose-block 16px, prose-section 32px
 Radius: sm 4px, md 6px, lg 8px, xl 12px, 2xl 16px, full 9999px
 North Star: "Rose gold on ink" (working name, to be confirmed by the product owner)
 Rules:
