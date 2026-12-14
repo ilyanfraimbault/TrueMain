@@ -1,11 +1,11 @@
 using AwesomeAssertions;
-using Data.Logging;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.MatchIngestion;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Observability.Logging;
 
 namespace TrueMain.UnitTests;
 

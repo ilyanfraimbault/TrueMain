@@ -1,7 +1,7 @@
 using Core.Options;
 using Data;
-using Data.Ops.Mongo;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Health;

@@ -1,9 +1,9 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
-using Data.Ops.Mongo;
 using Data.Pipeline;
+using Observability.Logging;
+using Observability.Metrics;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 

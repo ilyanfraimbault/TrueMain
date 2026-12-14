@@ -3,7 +3,6 @@ using Core.Lol.Identifiers;
 using Core.Lol.Map;
 using Core.Lol.Ranking;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Ingestor.Options;
 using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
@@ -11,6 +10,7 @@ using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Observability.Ops;
 using TrueMain.TestKit;
 using MsOptions = Microsoft.Extensions.Options.Options;
 

@@ -1,15 +1,14 @@
 using Core.Lol.Patches;
 using Core.Options;
 using Data;
-using Data.Entities;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.DataQuality;
 using TrueMain.Services.Ops.Database;
+using TrueMain.Services.Ops.DataQuality;
 
 namespace TrueMain.Services.Ops.Health;
 

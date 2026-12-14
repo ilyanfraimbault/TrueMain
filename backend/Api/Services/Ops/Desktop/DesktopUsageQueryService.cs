@@ -1,6 +1,6 @@
-using Data.Desktop;
-using Data.Logging.Mongo;
 using Microsoft.Extensions.Options;
+using Observability.Desktop;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Desktop;
 

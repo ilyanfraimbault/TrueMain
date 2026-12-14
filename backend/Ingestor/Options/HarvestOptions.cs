@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Core.Lol.Map;
-using Data.Configuration;
+using Observability.Configuration;
 
 namespace Ingestor.Options;
 

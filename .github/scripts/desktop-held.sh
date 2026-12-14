@@ -13,7 +13,8 @@
 #
 #   - contains the bump commit (it was cut from develop after the merge), or
 #   - does not differ from it on what the app reads: the site (`web/`) and the
-#     API it fronts (`backend/Api`, `backend/Core`, `backend/Data`).
+#     API it fronts (`backend/Api`, `backend/Core`, `backend/Data`,
+#     `backend/Observability`).
 #
 # Called by desktop-release.yml right after a bump's build, with the release
 # production last deployed, and by deploy-prod.yml after each site release. A
@@ -27,7 +28,7 @@ set -euo pipefail
 site_tag="$1"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 promote="${DESKTOP_PROMOTE:-${script_dir}/desktop-promote.sh}"
-paths=(web backend/Api backend/Core backend/Data)
+paths=(web backend/Api backend/Core backend/Data backend/Observability)
 
 if ! git rev-parse --verify --quiet "${site_tag}^{commit}" > /dev/null; then
   echo "::error::No commit for the site release ${site_tag}: the clone needs full history and tags"
