@@ -1,4 +1,4 @@
-import type { MaybeRefOrGetter, Ref } from 'vue'
+import type { MaybeRefOrGetter } from 'vue'
 import type { BodyOf, GetPath, GetQuery, GetResponse, Method, PathOf, PathParamsOf, QueryOf, ResponseOf } from '#site-shared/contract/routes'
 import { fillPath } from '#site-shared/contract/routes'
 
@@ -16,7 +16,9 @@ export type OpsResponse<P extends OpsPath> = GetResponse<`/ops${P}`>
 /** The query a `GET` on the ops route `P` accepts. */
 export type OpsQueryOf<P extends OpsPath> = GetQuery<`/ops${P}`>
 
-type LooseQuery = Record<string, string | number | boolean | undefined>
+type LooseQuery = Record<string, string | number | boolean | undefined | null>
+
+export type OpsQuery = Record<string, string | number | boolean>
 
 /**
  * Thin wrapper around `useFetch('/api/ops' + path)` — the browser-facing,
@@ -26,19 +28,19 @@ type LooseQuery = Record<string, string | number | boolean | undefined>
  * The path is checked against the API's contract (`#site-shared/contract`), which
  * also types the query and the payload.
  *
- * Stale-while-revalidate across navigations (`utils/ops-cache.ts`): a
- * panel returning to a key fetched in the last few minutes starts from the stored
- * payload and revalidates behind it. Hence the one departure from `useFetch`:
+ * Stale-while-revalidate across navigations, on Nuxt's own data cache: each read is
+ * keyed by (path, query), and the payload Nuxt keeps under that key
+ * (`nuxtApp.payload.data`, retained after unmount by `experimental.purgeCachedData:
+ * false`) is the read's `default`. A panel returning to a key draws it at once while
+ * the request runs, and a failed request falls back to it (Nuxt resets a failed
+ * fetch's `data` to `default()`). Hence the one departure from `useFetch`:
  * **`pending` means "nothing to draw yet"** — a request in flight with no payload
  * on screen, the skeleton's condition — while `refreshing` is any request in
- * flight, what a refresh button's spinner shows. A panel that writes
- * `v-if="pending"` for its skeleton therefore keeps the cached content instead of
- * blanking it on every visit.
+ * flight, what a refresh button's spinner shows.
  *
- * `lastGood` is what a panel that must never blank draws (`useLastGoodPayload`):
- * `data`, or — when a re-fetch failed and Nuxt reset `data` to its default — the last
- * payload this read fetched for the same key, however old, where the cache above lets
- * it go after its TTL. `null` means nothing measured to show.
+ * `lastGood` is `data` as a panel that must never blank draws it: `null` when nothing
+ * was ever measured for this key, never another key's payload once a request for this
+ * one has settled.
  *
  * `query` may be a getter/ref so callers can pass reactive filters; `useFetch`
  * watches it and re-fetches when it changes. No per-request `server` option: the
@@ -77,33 +79,59 @@ export function opsCall<M extends Method, const P extends OpsRoute<M>>(
   }) as Promise<ResponseOf<Backend<P, M>, M>>
 }
 
+/**
+ * Strip `undefined`, `null`, and empty-string values from a query object so an unset
+ * filter is omitted from the request entirely (the backend treats an absent param as
+ * "no filter"). Numbers — including `0` — are preserved.
+ */
+export function cleanQuery(filters: LooseQuery): OpsQuery {
+  const out: OpsQuery = {}
+  for (const [key, value] of Object.entries(filters)) {
+    if (value === undefined || value === null || value === '') {
+      continue
+    }
+    out[key] = value
+  }
+  return out
+}
+
+/**
+ * The data key of one ops read. Distinct per (path, query) so concurrent panels
+ * hitting the same path with different filters never share an entry: the Overview's
+ * unfiltered `/stats/champions` and the Champions panel's region-filtered one would
+ * otherwise clobber each other's data.
+ */
+export function opsDataKey(path: string, query?: OpsQuery): string {
+  return query ? `ops:${path}:${JSON.stringify(query)}` : `ops:${path}`
+}
+
 function opsFetch<T>(path: string, query?: MaybeRefOrGetter<LooseQuery>) {
   const queryParams = query
     ? computed(() => cleanQuery(toValue(query)))
     : undefined
-  // Distinct per (path, query), see `opsCacheKey`.
   const key = queryParams
-    ? computed(() => opsCacheKey(path, queryParams.value))
-    : opsCacheKey(path)
-  const { loggedIn } = useUserSession()
-  const cacheOptions = opsCacheFetchOptions(key, () => loggedIn.value)
+    ? computed(() => opsDataKey(path, queryParams.value))
+    : opsDataKey(path)
+  const nuxtApp = useNuxtApp()
   const fetched = useFetch<T>(`/api/ops${path}`, {
     query: queryParams,
     key,
-    onRequest: cacheOptions.onRequest,
-    onResponse: cacheOptions.onResponse,
-    // Both cast: `useFetch`'s overloads resolve its data type through conditional
-    // types a generic `T` cannot satisfy, and a typed `default` would widen `data`
-    // past `T | undefined`. At runtime each returns a payload stored for this key.
-    default: cacheOptions.default as () => undefined,
-    getCachedData: cacheOptions.getCachedData as never,
+    // Cast: a typed `default` would widen `data` past `T | undefined`, and
+    // `useFetch`'s overloads resolve its data type through conditional types a
+    // generic `T` cannot satisfy.
+    default: (() => nuxtApp.payload.data[toValue(key)]) as () => undefined,
+    // Two panels mounting one key share the request in flight instead of
+    // cancelling it; an explicit refresh still sends its own (below).
+    dedupe: 'defer',
   })
-  trackOpsCacheShown(key)
+  // A refresh button or a live tick asks for figures newer than any request already
+  // in flight, so it replaces that request rather than joining it.
+  const refresh: typeof fetched.refresh = options => fetched.refresh({ dedupe: 'cancel', ...options })
 
   const refreshing = computed(() => fetched.status.value === 'pending')
   const pending = computed(() =>
     refreshing.value && (fetched.data.value === undefined || fetched.data.value === null),
   )
-  const lastGood = useLastGoodPayload(fetched.data as Ref<T | undefined>, key)
-  return { ...fetched, pending, refreshing, lastGood }
+  const lastGood = computed(() => (fetched.data.value ?? null) as T | null)
+  return { ...fetched, refresh, execute: refresh, pending, refreshing, lastGood }
 }
