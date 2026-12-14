@@ -491,10 +491,10 @@ html {
  * of abutting buttons gives each one 44 px of width instead (`RolePicker`).
  */
 @utility touch-target {
-  @media (pointer: coarse) {
+  @variant pointer-coarse {
     position: relative;
 
-    &::after {
+    @variant after {
       content: '';
       position: absolute;
       inset: min(0px, calc((100% - 44px) / 2));
