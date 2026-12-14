@@ -30,13 +30,15 @@ internal sealed class PairCounter
     public int Wins;
 }
 
-/// <summary>What one run of a champion-pair fold folded and wrote.</summary>
-internal readonly record struct ChampionPairFoldResult(int Matches, int Batches, int PairRows, int BaselineRows);
+/// <summary>The pair and baseline rows one side of the pair pass accumulated over a batch.</summary>
+internal sealed record ChampionPairCounts(
+    Dictionary<ChampionPairKey, PairCounter> Pairs,
+    Dictionary<ChampionPairBaselineKey, PairCounter> Baselines);
 
 /// <summary>
-/// The fold behind the two champion-pair aggregates — same-team synergy and opposing
-/// pairs. Each folds every pending match once, gated by its own flag, into additive pair
-/// rows and the baselines the pair metric is measured against.
+/// One of the two champion-pair aggregates the pair pass writes — same-team synergy and
+/// opposing pairs: which seats pair with the tracked one, the baseline sides, the two tables,
+/// and the match flag that marks this side folded.
 /// </summary>
 /// <remarks>
 /// The tracked side is the shared <see cref="ChampionCohort"/> — a main of the champion they are
@@ -47,7 +49,7 @@ internal readonly record struct ChampionPairFoldResult(int Matches, int Batches,
 /// experienced", so a rank-filtered read selects the same games on the pair table and on the
 /// baseline it divides by.
 /// </remarks>
-/// <param name="flag">The match flag that marks the fold done for a match.</param>
+/// <param name="flag">The match flag that marks this side folded for a match.</param>
 /// <param name="isPartner">Whether the second seat is paired with the first, the tracked one.</param>
 /// <param name="selfSide">The baseline side the tracked seat is counted under.</param>
 /// <param name="partnerSide">The baseline side a paired seat is counted under.</param>
@@ -63,6 +65,9 @@ internal sealed class ChampionPairFold(
 {
     private readonly Expression<Func<Match, bool>> _pending =
         Expression.Lambda<Func<Match, bool>>(Expression.Not(flag.Body), flag.Parameters);
+
+    /// <summary>The match flag that marks this side folded.</summary>
+    public Expression<Func<Match, bool>> Flag => flag;
 
     /// <summary>
     /// The pair table's upsert: the tracked seat, the paired seat under
@@ -95,69 +100,39 @@ internal sealed class ChampionPairFold(
             .Sum("Games", "integer", r => r.Value.Games)
             .Sum("Wins", "integer", r => r.Value.Wins);
 
-    /// <summary>
-    /// Drains the pending matches of <paramref name="queueId"/>. The flag's partial pending index
-    /// keeps the selection an index scan over the tail ingested since the previous run.
-    /// </summary>
-    public async Task<ChampionPairFoldResult> RunAsync(
-        IDbContextFactory<TrueMainDbContext> dbContextFactory,
-        int queueId,
-        int batchSize,
-        int maxPerRun,
-        DateTime aggregatedAtUtc,
-        CancellationToken ct)
+    /// <summary>The ids among <paramref name="matchIds"/> this side has not folded yet.</summary>
+    public async Task<HashSet<string>> PendingAsync(TrueMainDbContext db, List<string> matchIds, CancellationToken ct)
     {
-        var pairRows = 0;
-        var baselineRows = 0;
+        var pending = await db.Matches
+            .AsNoTracking()
+            .Where(m => matchIds.Contains(m.Id))
+            .Where(_pending)
+            .Select(m => m.Id)
+            .ToListAsync(ct);
 
-        var (matches, batches) = await IncrementalMatchFold.RunAsync(
-            dbContextFactory,
-            queueId,
-            _pending,
-            batchSize,
-            maxPerRun,
-            async (db, matchIds, token) =>
-            {
-                var (pairCount, baselineCount) = await FoldBatchAsync(db, matchIds, aggregatedAtUtc, token);
-                pairRows += pairCount;
-                baselineRows += baselineCount;
-            },
-            ct);
-
-        return new ChampionPairFoldResult(matches, batches, pairRows, baselineRows);
+        return new HashSet<string>(pending, StringComparer.Ordinal);
     }
 
-    private async Task<(int PairRows, int BaselineRows)> FoldBatchAsync(
-        TrueMainDbContext db,
-        List<string> matchIds,
-        DateTime aggregatedAtUtc,
-        CancellationToken ct)
+    /// <summary>Upserts <paramref name="counts"/> into the pair and baseline tables, in the caller's transaction.</summary>
+    public async Task WriteAsync(TrueMainDbContext db, ChampionPairCounts counts, DateTime aggregatedAtUtc, CancellationToken ct)
     {
-        var batch = await PairFoldBatch.LoadAsync(db, matchIds, ct);
-        var (pairCounts, baselineCounts) = Fold(batch);
-
-        await IncrementalMatchFold.CommitBatchAsync(
-            db,
-            matchIds,
-            flag,
-            async token =>
-            {
-                await pairs.ExecuteAsync(db, pairCounts, aggregatedAtUtc, token);
-                await baselines.ExecuteAsync(db, baselineCounts, aggregatedAtUtc, token);
-            },
-            ct);
-
-        return (pairCounts.Count, baselineCounts.Count);
+        await pairs.ExecuteAsync(db, counts.Pairs, aggregatedAtUtc, ct);
+        await baselines.ExecuteAsync(db, counts.Baselines, aggregatedAtUtc, ct);
     }
 
-    private (Dictionary<ChampionPairKey, PairCounter> Pairs, Dictionary<ChampionPairBaselineKey, PairCounter> Baselines) Fold(
-        PairFoldBatch batch)
+    /// <summary>Folds the matches of <paramref name="batch"/> that <paramref name="foldMatch"/> admits.</summary>
+    public ChampionPairCounts Fold(PairFoldBatch batch, Func<string, bool> foldMatch)
     {
         var pairCounts = new Dictionary<ChampionPairKey, PairCounter>();
         var baselineCounts = new Dictionary<ChampionPairBaselineKey, PairCounter>();
 
         foreach (var (matchId, patch, seats) in batch.Matches())
         {
+            if (!foldMatch(matchId))
+            {
+                continue;
+            }
+
             foreach (var self in seats)
             {
                 // The queried side, and only it. The partner rows are emitted from this seat, so
@@ -188,7 +163,7 @@ internal sealed class ChampionPairFold(
             }
         }
 
-        return (pairCounts, baselineCounts);
+        return new ChampionPairCounts(pairCounts, baselineCounts);
     }
 
     private static void Add<TKey>(Dictionary<TKey, PairCounter> target, TKey key, bool win)
