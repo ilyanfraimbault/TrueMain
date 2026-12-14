@@ -97,9 +97,7 @@ const columns: TableColumn<TableStatRow>[] = [
       </template>
 
       <template #empty>
-        <div class="py-10 text-center text-sm text-muted">
-          No tables match this filter.
-        </div>
+        <UEmpty icon="i-lucide-filter-x" description="No tables match this filter." />
       </template>
     </UTable>
   </UCard>

@@ -45,9 +45,7 @@ function limitLabel(route: RiotRouteQuotaReadModel): string {
       <PanelTitle :title="title" :info="info" />
     </template>
 
-    <div v-if="routes.length === 0" class="px-4 py-8 text-center text-sm text-muted">
-      No calls to these hosts in this window.
-    </div>
+    <UEmpty v-if="routes.length === 0" description="No calls to these hosts in this window." />
     <div v-else class="divide-y divide-default">
       <div class="hidden md:grid grid-cols-[7rem_1fr_5rem_6rem_6rem_6rem_2rem] gap-4 px-4 py-2 text-xs text-muted uppercase">
         <span>Host</span>

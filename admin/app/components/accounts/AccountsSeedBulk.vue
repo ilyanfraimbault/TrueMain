@@ -227,9 +227,7 @@ const previewTableMeta = {
         </template>
 
         <template #empty>
-          <div class="py-10 text-center text-sm text-muted">
-            Paste some Riot IDs above to preview them.
-          </div>
+          <UEmpty description="Paste some Riot IDs above to preview them." />
         </template>
       </UTable>
       <p v-if="previewOverflow > 0" class="border-t border-default px-4 py-2 text-xs text-muted tabular-nums">

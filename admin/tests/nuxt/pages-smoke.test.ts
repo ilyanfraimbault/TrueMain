@@ -121,4 +121,9 @@ describe('the Champions page', () => {
     await clickRefresh(wrapper)
     expect(readsOf('/stats/champions').length).toBeGreaterThan(before)
   })
+
+  it('says so when the name search matches no champion', async () => {
+    const wrapper = await mountPage(ChampionsPage, '/champions?search=zzz')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('No champions match these filters.'))
+  })
 })

@@ -21,9 +21,7 @@ const max = computed(() => Math.max(1, ...props.rows.map(row => row.value)))
       <PanelTitle :title="title" :info="info" />
     </template>
 
-    <p v-if="rows.length === 0" class="text-sm text-muted">
-      {{ emptyMessage }}
-    </p>
+    <UEmpty v-if="rows.length === 0" size="xs" :description="emptyMessage" />
     <ul v-else class="space-y-2.5">
       <li v-for="row in rows" :key="row.key">
         <div class="flex items-baseline justify-between gap-3 text-sm">

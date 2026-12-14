@@ -180,15 +180,12 @@ watch(
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="groups.length === 0" class="py-12 text-center">
-      <UIcon name="i-lucide-shield-check" class="mx-auto mb-3 size-8 text-success/70" />
-      <p class="text-sm font-medium text-highlighted">
-        No incomplete or inconsistent matches found.
-      </p>
-      <p class="mt-1 text-xs text-muted">
-        Nothing in the scanned window trips the active checks.
-      </p>
-    </div>
+    <UEmpty
+      v-else-if="groups.length === 0"
+      icon="i-lucide-shield-check"
+      title="No incomplete or inconsistent matches found."
+      description="Nothing in the scanned window trips the active checks."
+    />
 
     <!-- One accordion item per flagged issue type: the worst group opens on
          arrival, and only that group's table is mounted — so a single fetch

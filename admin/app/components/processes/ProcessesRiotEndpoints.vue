@@ -165,9 +165,7 @@ const columns: TableColumn<RiotApiEndpointUsageReadModel>[] = [
       </template>
 
       <template #empty>
-        <div class="py-10 text-center text-sm text-muted">
-          No Riot API calls recorded in this window.
-        </div>
+        <UEmpty description="No Riot API calls recorded in this window." />
       </template>
     </UTable>
   </UCard>

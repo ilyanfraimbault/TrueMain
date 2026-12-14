@@ -74,9 +74,10 @@ defineExpose({ refresh, pending, total })
           @distinct="body => distinct(group.key, body)"
         />
       </div>
-      <p v-if="!pending && groups.length === 0" class="px-4 py-10 text-center text-sm text-muted">
-        {{ filters.search.trim() ? 'No homonym matches this search.' : 'No homonym left: every name is one known player.' }}
-      </p>
+      <UEmpty
+        v-if="!pending && groups.length === 0"
+        :description="filters.search.trim() ? 'No homonym matches this search.' : 'No homonym left: every name is one known player.'"
+      />
 
       <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="border-t border-default px-4 py-3" />
     </UCard>

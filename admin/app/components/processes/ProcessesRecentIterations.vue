@@ -78,12 +78,11 @@ function setExpanded(id: string, value: boolean) {
     <div v-else-if="pending" class="space-y-2">
       <USkeleton v-for="i in 4" :key="i" class="h-10 w-full rounded-lg" />
     </div>
-    <div
+    <UEmpty
       v-else-if="iterations.length === 0"
-      class="py-8 text-center text-sm text-muted border border-default rounded-lg"
-    >
-      {{ lane === 'all' ? 'No finished iterations yet.' : 'No finished iterations of this lane yet.' }}
-    </div>
+      variant="outline"
+      :description="lane === 'all' ? 'No finished iterations yet.' : 'No finished iterations of this lane yet.'"
+    />
     <div v-else class="rounded-lg border border-default bg-elevated/25">
       <ProcessesIterationRow
         v-for="iteration in iterations"
