@@ -147,12 +147,15 @@ export default defineAppConfig({
     },
     // Long-form text — `/about`, `/privacy`, `/terms`. Nuxt UI's prose
     // defaults are tuned for documentation pages (a `text-2xl` bold h2, 20px
-    // paragraph gaps, `text-base` body); this app's prose sits inside a
-    // `surface` card and follows the site's own scale instead: `text-sm`
-    // `text-muted` body, `text-lg` semibold `text-highlighted` headings — the
-    // muted/highlighted split from DESIGN_SYSTEM.md.
+    // paragraph gaps); this app's prose sits inside a `surface` card and reads
+    // as long-form copy (#2721): a 16px `text-base` body on a 28px line,
+    // `text-muted`, held to a measure of about 68 characters so the line, not
+    // the card, sets the width — `33em`, not `68ch`: Inter's `0`, which `ch`
+    // measures, is wider than its average letter, and 68ch prints ~84 a line;
+    // `text-xl` / `text-lg` semibold `text-highlighted` headings, one
+    // clear step above the body — the muted/highlighted split from DESIGN.md.
     //
-    // Spacing is a 12px rhythm (`my-3`, collapsing between siblings) with the
+    // Spacing is a 16px rhythm (`my-4`, collapsing between siblings) with the
     // outer margins trimmed by `first:` / `last:`, so a block placed first or
     // last in a padded card adds nothing to the padding. A page grouping its
     // text into `<section>`s spaces those itself (`space-y-8`); an h2 that is
@@ -165,17 +168,22 @@ export default defineAppConfig({
     prose: {
       h2: {
         slots: {
+          base: 'text-xl font-semibold mt-8 mb-4 first:mt-0',
+        },
+      },
+      h3: {
+        slots: {
           base: 'text-lg font-semibold mt-8 mb-3 first:mt-0',
         },
       },
       p: {
-        base: 'my-3 first:mt-0 last:mb-0 text-sm leading-relaxed text-muted text-wrap',
+        base: 'my-4 first:mt-0 last:mb-0 max-w-[33em] text-base leading-7 text-muted text-wrap',
       },
       ul: {
-        base: 'my-3 first:mt-0 last:mb-0 ps-5 text-sm text-muted marker:text-muted',
+        base: 'my-4 first:mt-0 last:mb-0 max-w-[33em] ps-5 text-base text-muted marker:text-muted',
       },
       li: {
-        base: 'my-1 ps-0 leading-relaxed',
+        base: 'my-1.5 ps-0 leading-7',
       },
       a: {
         base: 'font-normal',

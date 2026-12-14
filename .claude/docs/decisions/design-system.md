@@ -332,6 +332,17 @@ too dark, where it read as a hole in the grid rather than as a day off, and a gr
 shape to compare against.
 
 
+## The prose pages read as long-form copy: 16 px body, a ~68-character measure (2026-12-14)
+
+**Decided by the product owner in #2721 (call 3, option b)**, revising the scale the #1624 entry below preserved.
+`/about`, `/privacy` and `/terms` set their body at 14 px in a 654 px column, about 90 characters a line, with an
+18 px h2 one small step above it: `text-sm` had been kept to migrate pixel-identically, never chosen for reading.
+The shared `ui.prose` theme now sets the body `text-base` on a 28 px line (`leading-7`), `p` and `ul` held to
+`max-w-[33em]` so the measure, not the card, sets the line: about 68 characters (`68ch` would still print ~84,
+since Inter's `0`, which `ch` measures, is wider than its average letter). A 16 px rhythm between blocks, h2
+`text-xl`, h3 `text-lg`. The cards keep their `max-w-3xl`: their 654 px column is wider than the 528 px measure.
+Contained: no other page uses the prose theme, and the desktop app renders none of these pages — #2721, #2725.
+
 ## Long-form text uses Nuxt UI's prose layer, themed to the site's scale (2026-09-17)
 
 **Decision:** `ui: { prose: true }` is enabled and the text pages (`/about`, `/privacy`, `/terms`) are written with

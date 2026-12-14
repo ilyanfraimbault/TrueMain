@@ -67,6 +67,8 @@ one threshold pair would have coloured every ban and no pick (`app/utils/rate-to
 that no tooltip opens on touch, so the link's `aria-label` carries name, lane and all three rates — that
 string is also what a screen reader gets, and it is the reason the missing ban rate is dropped from it
 entirely rather than announced as "dash BR".
+Confirmed on touch (2026-12-14): the product owner kept the chip as is on phones too — no name under the portrait,
+no tap popover (#2721, call 4, option a).
 
 **The directory's win rate sorts and colours on the sample-shrunk rate, and a pick rate under 1% keeps a decimal (2026-12-09).**
 Sorted on the raw rate, the win-rate column put the thinnest lines on top in the decisive colour — on preprod
