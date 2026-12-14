@@ -29,18 +29,19 @@ export type OpsQuery = Record<string, string | number | boolean>
  * also types the query and the payload.
  *
  * Stale-while-revalidate across navigations, on Nuxt's own data cache: each read is
- * keyed by (path, query), and the payload Nuxt keeps under that key
+ * keyed by (path, query), and `data` is the payload Nuxt keeps under the current key
  * (`nuxtApp.payload.data`, retained after unmount by `experimental.purgeCachedData:
- * false`) is the read's `default`. A panel returning to a key draws it at once while
- * the request runs, and a failed request falls back to it (Nuxt resets a failed
- * fetch's `data` to `default()`). Hence the one departure from `useFetch`:
+ * false`) rather than `useFetch`'s own `data`. A panel returning to a key draws it at
+ * once while the request runs, a failed request leaves it in place, and a filter switch
+ * draws the new key's payload or nothing — `useFetch` would carry the previous key's
+ * data over to a key it holds no entry for until the new request lands. Hence the one
+ * departure from `useFetch`:
  * **`pending` means "nothing to draw yet"** — a request in flight with no payload
  * on screen, the skeleton's condition — while `refreshing` is any request in
  * flight, what a refresh button's spinner shows.
  *
  * `lastGood` is `data` as a panel that must never blank draws it: `null` when nothing
- * was ever measured for this key, never another key's payload once a request for this
- * one has settled.
+ * was ever measured for this key, never another key's payload.
  *
  * `query` may be a getter/ref so callers can pass reactive filters; `useFetch`
  * watches it and re-fetches when it changes. No per-request `server` option: the
@@ -116,10 +117,6 @@ function opsFetch<T>(path: string, query?: MaybeRefOrGetter<LooseQuery>) {
   const fetched = useFetch<T>(`/api/ops${path}`, {
     query: queryParams,
     key,
-    // Cast: a typed `default` would widen `data` past `T | undefined`, and
-    // `useFetch`'s overloads resolve its data type through conditional types a
-    // generic `T` cannot satisfy.
-    default: (() => nuxtApp.payload.data[toValue(key)]) as () => undefined,
     // Two panels mounting one key share the request in flight instead of
     // cancelling it; an explicit refresh still sends its own (below).
     dedupe: 'defer',
@@ -128,10 +125,11 @@ function opsFetch<T>(path: string, query?: MaybeRefOrGetter<LooseQuery>) {
   // in flight, so it replaces that request rather than joining it.
   const refresh: typeof fetched.refresh = options => fetched.refresh({ dedupe: 'cancel', ...options })
 
+  const data = computed(() => nuxtApp.payload.data[toValue(key)] as T | undefined)
   const refreshing = computed(() => fetched.status.value === 'pending')
   const pending = computed(() =>
-    refreshing.value && (fetched.data.value === undefined || fetched.data.value === null),
+    refreshing.value && (data.value === undefined || data.value === null),
   )
-  const lastGood = computed(() => (fetched.data.value ?? null) as T | null)
-  return { ...fetched, refresh, execute: refresh, pending, refreshing, lastGood }
+  const lastGood = computed(() => data.value ?? null)
+  return { ...fetched, data, refresh, execute: refresh, pending, refreshing, lastGood }
 }

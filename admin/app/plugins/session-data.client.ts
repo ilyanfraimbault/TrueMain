@@ -6,10 +6,9 @@
  * interceptor's 401 sign-out (`session-expiry.client.ts`) — so watching `loggedIn` covers
  * them without touching either.
  *
- * Every key Nuxt holds, not only those with a payload: clearing a read whose first
- * request is still in flight drops its answer when it lands. The payloads go first
- * because an ops read's `default` reads the payload of its panel's current key
- * (`useOps`), and `clearNuxtData` resets each entry to that default one key at a time.
+ * Every key Nuxt holds, with or without a payload: clearing a read whose first request
+ * is still in flight drops its answer when it lands, and a payload no entry holds any
+ * more is still what an ops read draws when its panel comes back (`useOps`).
  */
 export default defineNuxtPlugin((nuxtApp) => {
   const { loggedIn } = useUserSession()
@@ -17,10 +16,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (isLoggedIn) {
       return
     }
-    const keys = [...new Set([...Object.keys(nuxtApp._asyncData), ...Object.keys(nuxtApp.payload.data)])]
-    for (const key of keys) {
-      Reflect.deleteProperty(nuxtApp.payload.data, key)
-    }
-    clearNuxtData(keys)
+    clearNuxtData([...new Set([...Object.keys(nuxtApp._asyncData), ...Object.keys(nuxtApp.payload.data)])])
   })
 })
