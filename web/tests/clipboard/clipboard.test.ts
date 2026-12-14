@@ -52,5 +52,6 @@ describe('writeToClipboard', () => {
 
     stubLegacyCopy(new Error('blocked'))
     expect(await writeToClipboard('link')).toBe(false)
+    expect(document.querySelector('textarea')).toBeNull()
   })
 })

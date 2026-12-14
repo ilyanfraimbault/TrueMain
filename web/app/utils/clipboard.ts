@@ -18,22 +18,24 @@ export async function writeToClipboard(text: string): Promise<boolean> {
     }
   }
 
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  // Keep it out of the layout and off screen readers, but still focusable —
+  // `display: none` would make the selection (and therefore the copy) fail.
+  textarea.setAttribute('readonly', '')
+  textarea.setAttribute('aria-hidden', 'true')
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
   try {
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    // Keep it out of the layout and off screen readers, but still focusable —
-    // `display: none` would make the selection (and therefore the copy) fail.
-    textarea.setAttribute('readonly', '')
-    textarea.setAttribute('aria-hidden', 'true')
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
     document.body.appendChild(textarea)
     textarea.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(textarea)
-    return ok
+    // Deprecated, and the only copy plain HTTP has.
+    return document.execCommand('copy')
   }
   catch {
     return false
+  }
+  finally {
+    textarea.remove()
   }
 }
