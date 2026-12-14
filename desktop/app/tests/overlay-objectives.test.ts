@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { DrakeElement, GameState, NeutralTimers } from '../app/types/game'
 import OverlayObjectives from '../app/components/overlay/OverlayObjectives.vue'
+import OverlayObjectivesStrip from '#common/components/overlay/OverlayObjectivesStrip.vue'
 import { sampleGame } from '../app/utils/overlay-sample'
 
 // The panel outside Nuxt: its auto-imports stubbed as globals.
-const global = { stubs: { AppMark: true, UIcon: true } }
+const global = { stubs: { AppMark: true, UIcon: true }, components: { OverlayObjectivesStrip } }
 const NOW = 1_000_000
 
 function game(timers: NeutralTimers | null, gameTime: number, drakes: [DrakeElement[], DrakeElement[]] = [[], []]): GameState {

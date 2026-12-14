@@ -112,7 +112,7 @@ useHead({
       <template v-if="playing">
         <OverlayNextItem v-if="panel === 'next-item'" :game="playing" />
         <OverlayWinProbability v-else-if="panel === 'win-probability'" :game="playing" :synced-at="syncedAt" />
-        <OverlayStats v-else-if="panel === 'stats'" :game="playing" :reference="paceReference" />
+        <OverlayStats v-else-if="panel === 'stats'" :samples="playing.pace.samples" :reference="paceReference" />
         <OverlayObjectives v-else-if="panel === 'objectives'" :game="playing" :synced-at="syncedAt" />
         <OverlayItemValue v-else :game="playing" :lanes="!settings?.laneGold.enabled" />
       </template>

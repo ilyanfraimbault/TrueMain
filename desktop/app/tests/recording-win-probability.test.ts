@@ -3,7 +3,8 @@ import type { WinProbabilityTimeline } from '#shared/types/win-probability'
 import type { RecordingWinProbability } from '~/types/recordings'
 import fixture from '#shared/fixtures/win-probability-timeline.json'
 import { SWINGS_SHOWN } from '#common/utils/win-probability-swing'
-import { curveAt, recapWinProbability, videoMsAt } from '~/utils/recording-win-probability'
+import { curveAt } from '#common/utils/recording-curve'
+import { recapWinProbability, videoMsAt } from '~/utils/recording-win-probability'
 
 const timeline = fixture.timeline as WinProbabilityTimeline
 

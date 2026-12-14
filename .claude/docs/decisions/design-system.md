@@ -44,7 +44,8 @@ open.
   `shadow-[0_0_20px_-8px_rosegold-400]`; it is the ring alone, which is the selection mark #1671 decided, and the
   glow was the kind of decoration #2552 withdrew. The `/download` drawing of the draft board
   (`LandingDraftDemo`) drops the same glow on its selected card and its top suggestion, so the drawing keeps
-  matching the app. The opponent's faint ring and the drop target's neutral one are unchanged.
+  matching the app. The opponent's faint ring and the drop target's neutral one are unchanged. Since #2836 the
+  page renders the app's own `DraftSuggestionCard`, so the focused suggestion is its ring alone in the app too.
 
 ## Rose gold keeps one meaning: result colours named, S tier in bright gold, below-average text dimmed (2026-12-14)
 

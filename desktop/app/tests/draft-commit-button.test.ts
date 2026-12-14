@@ -239,7 +239,7 @@ describe('DraftSuggestions — the same in both phases', () => {
 
   async function strip(hovered: number | null, kind: ChampSelectKind | null = 'pick', search = '') {
     const click = vi.fn()
-    vi.stubGlobal('useChampionStatics', () => ({ nameOf: (id: number) => champions.get(id)?.name ?? '', champions: ref(champions) }))
+    vi.stubGlobal('useChampionStatics', () => ({ nameOf: (id: number) => champions.get(id)?.name ?? '', loadingOf: () => null, champions: ref(champions) }))
     vi.stubGlobal('useChampSelectActions', () => ({ writable: ref(true), kind: ref(kind), hovered: ref(hovered) }))
     vi.stubGlobal('useDraftCardClick', () => ({
       selects: (id: number) => id !== 61,
@@ -263,8 +263,8 @@ describe('DraftSuggestions — the same in both phases', () => {
       global: {
         stubs: {
           DraftSuggestionCard: {
-            props: ['championId', 'focused'],
-            template: '<div data-card :data-id="championId" :data-focused="focused"><slot /></div>',
+            props: ['champion', 'focused'],
+            template: '<div data-card :data-id="champion.name" :data-focused="focused"><slot /></div>',
           },
           DraftCommitButton: { props: ['mode'], template: '<span data-commit :data-mode="mode" />' },
           ChampionPortrait: true,
