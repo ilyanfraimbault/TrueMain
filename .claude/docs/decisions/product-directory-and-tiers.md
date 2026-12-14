@@ -25,6 +25,9 @@ per-champion coverage floor #1531). The homepage teaser, the homepage section ti
 called that ranking "Strongest picks"; they now say "Most played and banned". A measurement of the mains-cohort
 pick rate against the whole-lobby one found them broadly aligned but diverging at the head of each lane, so
 computing the tier pick rate over all ten seats is its own follow-up (#2385) — #2356.
+**Retitled on the home page (2026-12-14, #2724):** the teaser prints no ban rate, so "Most played and banned"
+promised a column it does not have. It is "Top of the tier list" now, what it is: the tier list's first rows
+(tier, then games) under a "Full tier list" link. The desktop dashboard keeps its wording.
 
 **The static champion list drops Data Dragon entries with an id at or above 10 000 — alternate-mode kits, not champions.**
 Patch 16.15 ("League classique") added 60 legacy kits to `champion.json`: alias `Jade_<BaseAlias>`, key
@@ -75,7 +78,9 @@ measurement; its colour comes from the shrunk rate, and a line under `LOW_SAMPLE
 matchup slice and the draft panel share) takes no colour at all and carries the `WarningDot` ("Only N games on
 this lane"): shrunk with `K` = 100, a 15-game 67% still lands on the decisive edge, so the floor, not the
 shrinkage, is what keeps it out of the rose gold. Shrinkage tempers a fluke rather than erasing it: a few hundred games at a high rate
-can still lead the column, which is what `K` (`ChampionTier:WinRateShrinkageGames`) settles, not this sort. The
+can still lead the column, which is what `K` (`ChampionTier:WinRateShrinkageGames`) settles, not this sort.
+**`K` stays 100 (product owner, 2026-12-14, #2724):** raising it moves every tier to push a 489-game 57% line
+below a 4,694-game 55% one; the shrunk sort and the 20-game floor are judged enough. The
 pick rate stays a whole percent (#1738) except under 1%, where `formatPercentageAdaptive` keeps one decimal and
 prints `<0.1%` below that — a lane's long tail sits there, and `0%` read as "never played" for lines with games.
 The tier list's header says what a tier measures ("Ranked by how much each champion is played and banned on its

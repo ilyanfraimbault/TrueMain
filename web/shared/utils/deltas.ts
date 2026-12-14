@@ -42,3 +42,12 @@ export function formatPointDelta(delta: number, options: PointDeltaOptions = {})
   const text = signed ? formatSigned(points, digits) : magnitude(points, digits)
   return unit ? `${text} pts` : text
 }
+
+/**
+ * Whether a rate difference prints as zero at `digits` decimals of a point. A
+ * surface that marks a move with an arrow hides such a delta rather than
+ * pointing `0.0 pts` up or down.
+ */
+export function pointDeltaRoundsToZero(delta: number, digits = 1): boolean {
+  return Number(magnitude(delta * 100, digits).replaceAll(',', '')) === 0
+}

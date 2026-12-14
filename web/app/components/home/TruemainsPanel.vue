@@ -88,7 +88,7 @@ const { perk, perkStyle, item: buildItem } = useBuildResolvers(runeTree, itemsMa
     <header class="flex min-h-6 items-center justify-between">
       <h3
         id="home-truemains-title"
-        class="text-xs font-semibold uppercase tracking-wide text-muted"
+        class="text-sm font-semibold text-highlighted"
       >
         Top truemains
       </h3>
