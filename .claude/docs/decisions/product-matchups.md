@@ -151,6 +151,8 @@ so on touch the first tap on an icon selects it (outlined) and one line under th
 name, no link: the outlined icon already names the opponent); a second tap follows the icon's link. The strip catches the tap in its capture phase,
 because the icon's link would otherwise navigate first. The optional hardest/easiest list was left out: the
 strip still carries no counts or extremes — #2354.
+**Confirmed 2026-12-14 (#2725, after #2721's phone audit):** the tap line stays without the opponent's name; the
+audit's `Xerath: Lane WR 43% (at 15 minutes)` reading was declined, and the accessible name keeps carrying it.
 
 **Lane win rate stores three counters and divides by the *decided* lanes, not by games played.**
 A gold *threshold* at 15 min (`LaneOutcomeRules.GoldLeadThreshold`, 300) is what defines a won lane, and

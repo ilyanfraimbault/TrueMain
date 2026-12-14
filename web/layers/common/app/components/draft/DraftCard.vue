@@ -8,7 +8,8 @@ import { getPositionIconUrl } from '#shared/utils/ddragon'
  *
  * A ring in TrueMain's colour marks the pick the screen is about, a faint one
  * its lane opponent, so the duel reads as a pair rather than as a second
- * selection. Keyboard focus is a neutral outline, never that ring: focus
+ * selection. The ring alone, no glow: decorative glows are withdrawn (#2552,
+ * #2813). Keyboard focus is a neutral outline, never that ring: focus
  * handed back to a card must not read as a choice.
  *
  * Champion select and the matchup board draw the same card, so the two read as
@@ -28,7 +29,7 @@ const props = withDefaults(defineProps<{
 }>(), { lane: null, ring: null, team: null, tentative: false })
 
 const RINGS = {
-  selected: 'ring-2 ring-primary shadow-[0_0_20px_-8px_var(--color-rosegold-400)]',
+  selected: 'ring-2 ring-primary',
   opponent: 'ring-2 ring-primary/35',
   target: 'ring-2 ring-accented',
   idle: 'ring-1 ring-white/5',

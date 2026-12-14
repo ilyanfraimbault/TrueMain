@@ -54,6 +54,7 @@ Last verified against `develop` on 2026-09-02.
 - Champion URLs are bare slugs, and the slug map is app state rather than per-page async data — #1124
 - The champion page server-renders its build as prose — the one SSR round-trip the page pays — #926, #1123, #1273
 - The champion page defaults to the newest patch its lane can fill, not the newest with any games (2026-10-22) — #2249, #1109
+- Side by side (xl), the champion page's right rail (Truemains, Compare with the mains) sticks under the header while it fits in the viewport; a taller one scrolls with the page (2026-12-14) — #2813
 - The build paragraph's cache window is 5 minutes, because it sits next to live numbers — #1123, #926, #1273
 - `hydrate-on-visible` does not make a panel free — it defers hydration, not server rendering — #1123, #1231
 - The build paragraph is typeset, and rune trees get Riot's colours to do it — #1123, #1143
@@ -104,7 +105,7 @@ Last verified against `develop` on 2026-09-02.
 - One player's matchups carry no games floor, and the player champion page has an explicit "All positions" slice (2026-10-20) — #2158
 - The champion page shows its matchups as a spread on the lane win rate at 15 min (centred on 50%), replacing the sidebar list — #2094
 - The spread carries no caption, band labels, ring colours, counts or hardest/easiest summary; titled "Matchups" (2026-10-20, confirmed 2026-12-14) — #2159, #2726
-- The spread's rate reads "Lane WR NN% (at 15 minutes)", never "WR"; on touch a first tap selects an icon and shows its rate under the strip (2026-11-01) — #2354
+- The spread's rate reads "Lane WR NN% (at 15 minutes)", never "WR"; on touch a first tap selects an icon and shows its rate under the strip, without the opponent's name (2026-11-01, confirmed 2026-12-14) — #2354, #2725
 - The player champion page shows the same spread on the player's own lanes (live from their 15-min snapshots, no lane floor), replacing its sidebar list — 2026-10-22
 - The spread follows the page's lane (no picker of its own), its tooltip says only `% WR`, and its wash is the match rows' red-to-blue — 2026-10-22, kept as the named result-colours exception 2026-12-14 (#2721)
 - Lane win rate stores three counters and divides by the *decided* lanes, not by games played; the gold threshold is one constant, not a per-host option (2026-11-10) — #466, #919, #606, #2481
@@ -212,7 +213,8 @@ Last verified against `develop` on 2026-09-02.
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
-- Functional text has an 11 px floor, the named `text-2xs` (stat labels, table headers, ticks, chips, small badges); only digits fitted to a fixed slot stay smaller; the design lint waives Inter and the wordmark's gradient, nothing else (2026-12-14) — #2758, #2721, #1709
+- Functional text has an 11 px floor, the named `text-2xs` (stat labels, table headers, ticks, chips, small badges); only digits fitted to a fixed slot stay smaller; the design lint waives Inter, the wordmark's gradient and nested cards (#2813), nothing else (2026-12-14) — #2758, #2721, #1709
+- Tiles inside a card stay (`nested-cards` waived); a selected `DraftCard` is `ring-2 ring-primary` alone, its glow dropped, the `/download` drawing too (2026-12-14) — #2813, #1671, #2552
 - Rose gold keeps one meaning: win/loss are the named "result colours" exception (match rows, match detail, the matchup spread wash, kept), the S tier is a bright gold and A the gold, the match row's 3 px result bar only under the `@[39rem]` label tier, below-average text `text-dimmed` (the `data-bad` greys are fills), rates toned from the printed percent (2026-12-14) — #2721, #2724, #2730
 - On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719

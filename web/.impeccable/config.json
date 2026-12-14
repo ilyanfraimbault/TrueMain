@@ -1,7 +1,8 @@
 {
   "detector": {
     "ignoreRules": [
-      "gradient-text"
+      "gradient-text",
+      "nested-cards"
     ],
     "ignoreFiles": [],
     "ignoreValues": [
