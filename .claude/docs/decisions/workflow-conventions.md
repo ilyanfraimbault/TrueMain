@@ -40,7 +40,7 @@ each app's job — #1440.
 
 - **Severities are a ratchet**, the reasoning of the file-size guardrail (#1430): a rule clean when the linter
   landed is an error; each rule already broken sits in its app's `ratchet` list as a warning until its last
-  violation is fixed, then leaves the list. A wall of red on the first run would have got the linter switched off.
+  violation is fixed, then leaves the list (an app whose list empties drops it: the admin and the desktop app). A wall of red on the first run would have got the linter switched off.
 - **Accessibility rules are all warnings first**, an owner's call (2026-10-05): the plugin is the noisiest of
   the set, and the repo's a11y work (#1402) is the reason to have it at all.
 - Fixing the existing warnings is follow-up work, sized by the first run's per-rule counts in the PR.

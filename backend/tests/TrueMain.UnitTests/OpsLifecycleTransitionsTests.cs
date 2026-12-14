@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Data.Entities;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 

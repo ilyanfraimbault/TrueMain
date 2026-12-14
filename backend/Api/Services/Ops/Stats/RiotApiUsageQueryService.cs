@@ -1,7 +1,7 @@
 using System.Globalization;
 using Data;
-using Data.Metrics.Mongo;
 using Microsoft.EntityFrameworkCore;
+using Observability.Metrics;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Health;
 
@@ -105,7 +105,7 @@ public sealed class RiotApiUsageQueryService(
     }
 
     /// <summary>
-    /// Maps the query-string window to the Data window enum and the canonical key echoed back;
+    /// Maps the query-string window to the Observability window enum and the canonical key echoed back;
     /// anything unknown is 24h. Shared with <see cref="RiotQuotaQueryService"/>, under the same selector.
     /// </summary>
     internal static (RiotUsageWindow Window, string Key) ResolveWindow(string? window)

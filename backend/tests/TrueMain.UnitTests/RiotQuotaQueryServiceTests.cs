@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Data.Metrics.Mongo;
-using Data.Ops.Mongo;
+using Observability.Metrics;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Stats;
 

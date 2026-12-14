@@ -192,7 +192,7 @@ nobody should have to remember a promotion. Each push to `develop` touching the 
 the updater installs only a strictly greater semver; the SHA is in the notes, `X.Y.Z` the bumped version or its next
 patch once that one has its production build. Only the version stays by hand: a bump builds the production flavour
 as a draft, served on truemain.lol as soon as the site release running in production contains the bump commit or
-does not differ from it on `web/` and `backend/{Api,Core,Data}` — checked after the build and after every site
+does not differ from it on `web/` and `backend/{Api,Core,Data,Observability}` — checked after the build and after every site
 release's rollout — so the production app is never newer than the production API it calls (the gap #1772's hand
 promotion guarded against). `Desktop promote` remains for rollbacks. The last ten betas are kept, and the site reads
 up to five pages of releases, so the stable one is never lost behind them — #1799.

@@ -1,5 +1,5 @@
 using System.Diagnostics.Metrics;
-using Data.Metrics.Mongo;
+using Observability.Metrics;
 
 namespace Ingestor.Services;
 

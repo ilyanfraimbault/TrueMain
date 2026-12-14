@@ -36,6 +36,12 @@ const props = withDefaults(defineProps<Props>(), {
   emptyMessage: 'No data available',
   lineWidth: 2.5,
   yGridLine: true,
+  xLabel: undefined,
+  yLabel: undefined,
+  xFormatter: undefined,
+  yFormatter: undefined,
+  curveType: undefined,
+  legendPosition: undefined,
 })
 
 const resolvedCategories = computed(() => {

@@ -128,6 +128,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fi
             .Should().Be(RemakeGames);
         (await db.Matches.CountAsync(m => m.Id.StartsWith("KR_REMAKE")
             && m.SynergyAggregated
+            && m.OpponentAggregated
             && m.MatchupLeadAggregated
             && m.ScalingAggregated))
             .Should().Be(RemakeGames, "an unproductive match is still flagged, or it is re-read forever");
@@ -152,9 +153,9 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fi
             factory,
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await new ChampionSynergyAggregationProcess(
+        await new ChampionPairAggregationProcess(
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
-            Microsoft.Extensions.Options.Options.Create(new SynergyAggregationOptions()),
+            Microsoft.Extensions.Options.Options.Create(new PairAggregationOptions()),
             factory,
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
