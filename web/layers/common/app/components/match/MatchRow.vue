@@ -1,7 +1,8 @@
 <!--
   The one match row of every match list — the profile's history (site and app),
   the favorites, the player-scoped champion page, the builder's games drawer and
-  the app's dashboard. A 54 px line: the result as an edge mark and a wash, then
+  the app's dashboard. A 54 px line: the result as a wash, plus an edge mark on a row too
+  narrow for the Victory/Defeat label, then
   one component per column (`MatchRowPortrait`, `MatchRowResult`, `MatchRowKda`,
   `MatchRowStats`, `MatchRowLoadout`, `MatchRowTeams`, `MatchRowPerformance`).
   With a `nameTag` the row is an accordion over the shared `MatchDetailPanel`,
@@ -75,7 +76,7 @@ const panelId = useId()
          full-width on a page, in a ~33rem drawer and on a phone. Columns come
          back as it widens — compositions first (they are what a provenance row
          is read for), then CS/m and duration, then the result and queue label,
-         which only repeat the edge mark at a glance. The skeleton mirrors these
+         which replace the edge mark from `@[39rem]`. The skeleton mirrors these
          tiers (`MatchRowSkeleton`). `isolate` keeps the wash and the edge under
          the content without positioning every column. -->
     <div
@@ -91,7 +92,10 @@ const panelId = useId()
       @keydown.space.prevent="toggle"
     >
       <span class="pointer-events-none absolute inset-y-0 left-0 -z-10 w-40 bg-linear-to-r to-transparent" :class="result.wash" />
-      <span class="absolute inset-y-2 left-0 -z-10 w-[3px] rounded-r-full" :class="result.edge" />
+      <!-- The edge mark only stands in for the Victory/Defeat label: it goes
+           where the label shows (#2721), so a wide row reads its result in
+           words and wash, never as an accent stripe. -->
+      <span class="absolute inset-y-2 left-0 -z-10 w-[3px] rounded-r-full @[39rem]:hidden" :class="result.edge" />
 
       <MatchRowPortrait
         :icon-url="champion?.iconUrl ?? null"

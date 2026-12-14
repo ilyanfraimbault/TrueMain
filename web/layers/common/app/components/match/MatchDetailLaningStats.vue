@@ -13,7 +13,7 @@ const props = defineProps<{
 // number on the site.
 function diffTone(value: number) {
   if (value > 0) return 'text-data-good'
-  if (value < 0) return 'text-data-bad'
+  if (value < 0) return 'text-dimmed'
   return 'text-muted'
 }
 function diff(value: number, label: string): MatchDetailStat {

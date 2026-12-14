@@ -21,7 +21,8 @@ sit on `:root`. Don't add a light variant to a component — it will never be re
 
 **The data axis is one-sided**: `--color-data-good` is `rosegold-400`, `--color-data-mid` is `ink-400`
 ("measured, and it is average"), and everything below steps down the neutral ramp to `--color-data-bad`
-(`ink-500`). A losing value is not flagged in a warning colour, it is simply not highlighted. `-dim` stops are
+(`ink-500`). A losing value is not flagged in a warning colour, it is simply not highlighted. Those two greys are
+fills only: below-average *text* takes `text-dimmed`, which clears AA where `ink-500` does not (#2721). `-dim` stops are
 for large fills, where a full stop would shout.
 
 **One-sided is a claim about the bottom of the axis.** The top has a second, rarer step: `--color-gold` above
@@ -33,7 +34,7 @@ axis that is **text and small marks only** — a gold fill would out-shout the a
 for a genuine outlier, not as a third band on every metric; a scale with a gold on every row has no standout
 left.
 
-The `--color-tier-*` ladder is the **medal** scale — rose gold, gold, silver, bronze, iron. Five ranks read as
+The `--color-tier-*` ladder is the **medal** scale — bright gold, gold, silver, bronze, iron. Five ranks read as
 five ranks without a legend.
 
 > A cold→warm axis (teal good → amber bad) shipped in #1060 and was withdrawn in #1096. If you are tempted to

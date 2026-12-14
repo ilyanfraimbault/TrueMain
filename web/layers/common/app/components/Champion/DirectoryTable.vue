@@ -6,7 +6,7 @@ import type { RuneTreeResponse, StaticItemData } from '#shared/types/static-data
 import { formatPercentage, formatPercentageAdaptive, formatPercentageOrDash } from '#shared/utils/percentages'
 import { formatCount } from '#shared/utils/counts'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
-import { winRateTone } from '#common/utils/rate-tone'
+import { shrunkWinRateTone } from '#common/utils/rate-tone'
 import { LOW_SAMPLE_GAMES } from '#common/utils/sample-floor'
 import { directoryOrderToSorting, parseDirectoryOrder, type DirectoryOrder, type TableSorting } from '#common/utils/table-sorting'
 import { CLICKABLE_ROW_CLASS, openClickedRow } from '#common/utils/table-rows'
@@ -200,7 +200,7 @@ const buildPathOf = (row: DirectoryRow) => (row.topBuild?.itemPath ?? []).slice(
       <USkeleton v-if="loading" class="ml-auto h-4 w-10" />
       <span v-else class="flex items-center justify-end gap-1.5">
         <WarningDot v-if="row.original.games < LOW_SAMPLE_GAMES" :text="`Only ${row.original.games} games on this lane`" />
-        <span class="font-semibold tabular-nums" :class="row.original.games < LOW_SAMPLE_GAMES ? 'text-muted' : winRateTone(row.original.shrunkWinRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
+        <span class="font-semibold tabular-nums" :class="row.original.games < LOW_SAMPLE_GAMES ? 'text-muted' : shrunkWinRateTone(row.original.winRate, row.original.shrunkWinRate)">{{ formatPercentage(row.original.winRate, 0) }}</span>
       </span>
     </template>
     <!-- Whole percents, one decimal under 1% so a played champion never reads 0%. -->

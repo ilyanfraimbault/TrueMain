@@ -1,5 +1,38 @@
 # Design system
 
+## Rose gold keeps one meaning: result colours named, S tier in bright gold, below-average text dimmed (2026-12-14)
+
+**Decided by the product owner in #2721 (calls 5, 6 and 11) and #2724**, closing what #2730 left open. Applied in
+the #2730 PR.
+
+- **Result colours are the one named two-hue exception.** `--color-result-win` / `--color-result-loss` say which
+  side won a game: the match row's wash and Victory/Defeat label, the match detail's team headers and chip, and the
+  matchup spread's red-to-blue wash, kept as is (`product-matchups.md`, 2026-10-22). They stay their own tokens,
+  not `--color-ally` / `--color-enemy`: a result is not a side of the client's draft. A stat that is good or bad
+  never takes them; it reads on the one-sided data axis. Written into `DESIGN.md` as *The Result Colours
+  Exception*.
+- **The tier ladder leaves rose gold.** `--color-tier-s` is a bright gold (`#f9d457`), `--color-tier-a` keeps
+  its gold. In the directory, the S letter and a decisive win rate sat 300 px apart in the same `rosegold-400`,
+  and most of a Master+ first page is S or A, so the Tier column read as a second rose pattern. The tokens
+  moved, so every surface followed: `TierBadge`, the OG cards (`THEME_HEX`), `PlayerPerformance`'s
+  "Exceptional". Revises the "medal ladder is back" bullet of the 2026-08-11 entry below.
+- **The match row's 3 px result bar only where the label is hidden.** From the `@[39rem]` container tier the row
+  shows Victory/Defeat, and the bar goes (`@[39rem]:hidden`); under it the bar is the only result mark beside
+  the wash, so it stays. It is data, but it has the shape of the accent stripe the UI refresh rejected
+  (2026-10-07), so it is drawn only where nothing else says the result.
+- **Below-average text is `text-dimmed`.** `--color-data-bad` (`ink-500`) and `--color-data-bad-dim` read
+  3.2–3.7:1 and 4.1–4.7:1 as text, under or at the edge of AA, darker than the labels around them since #2719.
+  They stay for fills (`MetricBar`, 3:1 is the bar for graphics); every below-average figure — `rate-tone`'s
+  win rate, `StatBlock`'s `bad`, negative deltas and synergies, lost LP, in both apps — is `text-dimmed`.
+  Decisiveness is drawn on the good side only; flooring both greys at AA (option b) would have merged them.
+- **A rate is toned from the percent it prints** (#2724). `winRateTone`, `winRateBand`, `pickRateTone` and
+  `banRateTone` round through `printedPercent` (the same `toFixed` as `formatPercentage`, whole percent by
+  default, a `digits` argument for a caller printing decimals) before banding. Two cells printed "53%" share a
+  tint, and a value printed "50%" is never coloured, so a colour never says something the figure does not. The
+  directory prints the raw rate but judges the sample-shrunk one (`shrunkWinRateTone`): the shrunk rate sets how
+  loud, the printed one which side, and a disagreement reads as average — the shrinkage prior is the field rate,
+  not exactly 50%.
+
 ## Dimmed text clears WCAG AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` (2026-12-07)
 
 **Decision:** both apps define `--ui-text-dimmed: #82828c` beside the elevation ladder (the site's `theme.css`
@@ -15,7 +48,7 @@
   call sites keep saying `text-dimmed`. Pointing the token at `ink-400` would pass on every step (4.57 on hover)
   but would merge `dimmed` into `muted` and leave the text ramp a step short.
 - **Not moved with it.** `--color-data-bad` keeps `ink-500`: it is the bottom of the one-sided data axis (#1096),
-  a separate call. The footer's build stamp keeps its extra `opacity-70`: it tells the team which build is on
+  a separate call (settled 2026-12-14 above: it stays for fills, below-average text takes `text-dimmed`). The footer's build stamp keeps its extra `opacity-70`: it tells the team which build is on
   screen and is not copy for the reader.
 - **Keep the two copies in step.** The admin's palette is a hand-kept copy of the site's, so a change to this
   value is a change to both files.
@@ -36,14 +69,14 @@ remaining raw Tailwind hues on result and OTP marks become theme tokens — #273
   `sky-400` / `red-400`), read by `result-tone.ts` only. They name which side won, not a measurement, so they
   stay outside the data axis as before. The washes and chips, formerly the `-500` shades at 12-15 %, now take
   the same token at the same opacity — no visible change. Whether they should merge with `--color-ally` /
-  `--color-enemy` is open in #2721.
+  `--color-enemy` was asked in #2721; call 5i keeps them as the named result colours (2026-12-14, entry above).
 - **The scaling verdict** ("Early game" / "Scales late", champion page) is a neutral soft badge: early or late is
   a play pattern, not better or worse, so it gets neither the accent nor `text-warning`.
 - **The OTP pill and verdict** (`OtpBadge`, `dedication/Verdict`) and the scoreboard's gold icon wear
   `--color-gold`, the design system's one gold, instead of a hard-coded amber.
 - **Not moved.** The build order's red undo marker is an event state (a purchase cancelled), not a measurement.
   The match row's result bar, the matchup spread's red-to-blue wash and the S tier letter sharing rose gold with
-  `--color-data-good` have decisions behind them and wait on the product owner in #2721.
+  `--color-data-good` were settled by the product owner on 2026-12-14 (entry above).
 
 ## Eyebrows stay on inner pages; the home page and `/download` are the exceptions (2026-12-14)
 
@@ -130,7 +163,7 @@ the site should read as rose gold and should not carry a cyan it never wanted. R
   neutral ramp (`--color-data-bad` is `ink-500`). A losing win rate is *not* flagged in a warning colour, it
   is merely not highlighted. Consumers did not change — `rate-tone.ts`, `StatBlock`, `MetricBar` and
   `TierBadge` all read the same tokens, so this was a token edit, not a component sweep.
-- **The medal ladder is back** (rose gold → gold → silver → bronze → iron). #1060 retired it on the grounds
+- **The medal ladder is back** (rose gold → gold → silver → bronze → iron; S moved to a bright gold on 2026-12-14, entry at the top). #1060 retired it on the grounds
   that gold and bronze are amber and amber meant "bad"; with the warm end of the axis gone, the collision it
   was avoiding no longer exists. `PlayerPerformance.vue` reads `--color-tier-*` directly, so the performance
   verdicts followed for free (the dedication ranks did too, until #1701 dropped them for the OTP/Main verdict).

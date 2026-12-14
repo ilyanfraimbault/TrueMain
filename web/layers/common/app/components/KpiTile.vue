@@ -75,7 +75,7 @@ const tone = computed(() => {
           <UIcon
             :name="delta.direction === 'up' ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"
             class="size-3.5"
-            :class="tone === 'good' ? 'text-data-good' : tone === 'bad' ? 'text-data-bad' : 'text-muted'"
+            :class="tone === 'good' ? 'text-data-good' : tone === 'bad' ? 'text-dimmed' : 'text-muted'"
           />
           {{ delta.text }}
         </span>

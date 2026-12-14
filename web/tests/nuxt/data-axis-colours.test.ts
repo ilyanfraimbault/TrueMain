@@ -1,7 +1,14 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, type Component } from 'vue'
-import { ChampionScalingChart, MatchDetailScoreboardRow, UApp } from '#components'
+import {
+  ChampionScalingChart,
+  ChampionSynergyRow,
+  MatchDetailLaningStats,
+  MatchDetailScoreboardRow,
+  ProfileLpDeltaChip,
+  UApp,
+} from '#components'
 import type { MatchDetailParticipantReadModel } from '#shared/contract/api'
 import type { RuneTreeResponse } from '#shared/types/static-data'
 
@@ -80,5 +87,43 @@ describe('MatchDetailScoreboardRow', () => {
     const line = wrapper.findAll('span').find(s => s.text().replace(/\s/g, '') === '11/0/15')
     expect(line).toBeDefined()
     expect(line!.html()).not.toMatch(/red-|result-loss/)
+  })
+})
+
+// Below average, text is `text-dimmed`: the `data-bad` greys fail AA as text
+// and stay for fills (#2721).
+describe('below-average text', () => {
+  it('dims a lost LP delta, never a data-bad grey', async () => {
+    const wrapper = await mountInApp(ProfileLpDeltaChip, { label: '7d', delta: -18 })
+
+    expect(wrapper.html()).toContain('text-dimmed')
+    expect(wrapper.html()).not.toContain('text-data-bad')
+  })
+
+  it('dims a negative synergy', async () => {
+    const wrapper = await mountInApp(ChampionSynergyRow, {
+      champion: null,
+      championId: 86,
+      position: 'TOP',
+      games: 120,
+      winRate: 0.47,
+      synergy: -0.04,
+    })
+
+    expect(wrapper.html()).toContain('text-dimmed')
+    expect(wrapper.html()).not.toContain('text-data-bad')
+  })
+
+  it('dims a laning deficit and keeps a lead on the accent', async () => {
+    const participant = {
+      laning15: { csDiff: -12, goldDiff: 340, xpDiff: 0 },
+      firstToLevelTwo: false,
+    } as unknown as MatchDetailParticipantReadModel
+    const wrapper = await mountInApp(MatchDetailLaningStats, { participant })
+
+    const cs = wrapper.findAll('p').find(el => el.text() === '-12')
+    expect(cs?.classes()).toContain('text-dimmed')
+    const gold = wrapper.findAll('p').find(el => el.text() === '+340')
+    expect(gold?.classes()).toContain('text-data-good')
   })
 })

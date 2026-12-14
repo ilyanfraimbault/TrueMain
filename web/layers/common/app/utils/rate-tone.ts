@@ -15,6 +15,15 @@
  *
  * A build variation's share of its category is a fourth scale, for the same
  * reason the third exists — see `variationShareTone` at the foot of the file.
+ *
+ * Every rate is toned from the percent the reader sees, not the raw ratio
+ * (#2724): two cells both printed "53%" never get two tints, and a value
+ * printed "50%" is never coloured. `digits` is the precision the caller
+ * prints with — `formatPercentage`'s default, a whole percent, unless given.
+ *
+ * Below average, text steps to `text-dimmed` rather than the `--color-data-bad`
+ * greys (#2721): those two steps sit under AA as text and stay for fills
+ * (`MetricBar`), where 3:1 is the bar. Decisiveness lives on the good side only.
  */
 
 /** Win rates inside ±this of 50% are noise, not an edge. */
@@ -30,33 +39,60 @@ export const WIN_RATE_DECISIVE = 0.03
  */
 export type RateBand = 'default' | 'good' | 'mid' | 'bad'
 
+/** Tailwind class for below-average text — see the file header. */
+export const BELOW_AVERAGE_TEXT = 'text-dimmed'
+
+/**
+ * A 0..1 ratio as the percent `formatPercentage(value, digits)` prints, as a
+ * number (0.5349 → 53 at `digits` 0). Read through `toFixed` itself, so the
+ * colour and the printed figure can never round apart.
+ */
+export function printedPercent(value: number, digits = 0): number {
+  return Number((value * 100).toFixed(digits))
+}
+
 /**
  * Which side of the pack a win rate (0..1) is on. Symmetric around 50% — the
  * boundary value always belongs to the stronger band on both sides, so 51% and
  * 49% are equally emphatic.
  */
-export function winRateBand(value: number | null | undefined): RateBand {
+export function winRateBand(value: number | null | undefined, digits = 0): RateBand {
   if (value === null || value === undefined) return 'default'
 
-  const delta = value - 0.5
-  if (delta >= WIN_RATE_EDGE) return 'good'
-  if (delta <= -WIN_RATE_EDGE) return 'bad'
+  const delta = printedPercent(value, digits) - 50
+  if (delta >= WIN_RATE_EDGE * 100) return 'good'
+  if (delta <= -WIN_RATE_EDGE * 100) return 'bad'
   return 'mid'
 }
 
 /**
  * Colour for a win rate (0..1), or muted when there is nothing to colour. Same
- * bands as `winRateBand`, plus the dim step inside `WIN_RATE_DECISIVE` — a rate
- * that is ahead but not out of the pack should not shout as loudly as one that is.
+ * bands as `winRateBand`, plus the dim step inside `WIN_RATE_DECISIVE` on the
+ * good side — a rate that is ahead but not out of the pack should not shout as
+ * loudly as one that is. Below average is one step, `BELOW_AVERAGE_TEXT`.
  */
-export function winRateTone(value: number | null | undefined): string {
-  const band = winRateBand(value)
+export function winRateTone(value: number | null | undefined, digits = 0): string {
+  const band = winRateBand(value, digits)
   if (band === 'default') return 'text-muted'
   if (band === 'mid') return 'text-data-mid'
+  if (band === 'bad') return BELOW_AVERAGE_TEXT
 
-  const decisive = Math.abs((value as number) - 0.5) >= WIN_RATE_DECISIVE
-  if (band === 'good') return decisive ? 'text-data-good' : 'text-data-good-dim'
-  return decisive ? 'text-data-bad' : 'text-data-bad-dim'
+  const decisive = printedPercent(value as number, digits) - 50 >= WIN_RATE_DECISIVE * 100
+  return decisive ? 'text-data-good' : 'text-data-good-dim'
+}
+
+/**
+ * Colour for a win rate printed raw but judged on its sample-shrunk value (the
+ * directory: `winRate` is the figure, `shrunkWinRate` the call). The shrunk rate
+ * decides how loud, never which side: the prior it is pulled toward is the
+ * field's rate, not exactly 50%, so a printed "50%" could otherwise shrink to a
+ * tinted 51%, or a printed "52%" to a dimmed 49%. Either way it reads as average.
+ */
+export function shrunkWinRateTone(printed: number | null | undefined, shrunk: number | null | undefined, digits = 0): string {
+  const shown = winRateBand(printed, digits)
+  if (shown === 'default') return 'text-muted'
+  if (shown !== winRateBand(shrunk, digits)) return 'text-data-mid'
+  return winRateTone(shrunk, digits)
 }
 
 /**
@@ -79,10 +115,11 @@ export const PICK_RATE_NOTABLE = 0.02
 export const BAN_RATE_HIGH = 0.15
 export const BAN_RATE_NOTABLE = 0.05
 
-function presenceTone(value: number | null | undefined, notable: number, high: number): string {
+function presenceTone(value: number | null | undefined, notable: number, high: number, digits: number): string {
   if (value === null || value === undefined) return 'text-muted'
-  if (value >= high) return 'text-data-good'
-  if (value >= notable) return 'text-data-good-dim'
+  const printed = printedPercent(value, digits)
+  if (printed >= high * 100) return 'text-data-good'
+  if (printed >= notable * 100) return 'text-data-good-dim'
   return 'text-muted'
 }
 
@@ -90,13 +127,13 @@ function presenceTone(value: number | null | undefined, notable: number, high: n
  * Colour for a pick rate (0..1). One-sided on purpose: high presence gets the
  * accent end, everything else stays muted rather than being accused of being bad.
  */
-export function pickRateTone(value: number | null | undefined): string {
-  return presenceTone(value, PICK_RATE_NOTABLE, PICK_RATE_HIGH)
+export function pickRateTone(value: number | null | undefined, digits = 0): string {
+  return presenceTone(value, PICK_RATE_NOTABLE, PICK_RATE_HIGH, digits)
 }
 
 /** Colour for a ban rate (0..1), on its own scale — see the constants above. */
-export function banRateTone(value: number | null | undefined): string {
-  return presenceTone(value, BAN_RATE_NOTABLE, BAN_RATE_HIGH)
+export function banRateTone(value: number | null | undefined, digits = 0): string {
+  return presenceTone(value, BAN_RATE_NOTABLE, BAN_RATE_HIGH, digits)
 }
 
 /**

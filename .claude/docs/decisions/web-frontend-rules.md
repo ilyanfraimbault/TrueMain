@@ -563,7 +563,8 @@ card and on their profile, and the loading states split three ways. The profile'
 - **Tiers, narrowest first**: the bare line (portrait, K/D/A, build, score) fits a 320 px container; the chevron
   comes back at 22rem, compositions at 29rem, LP/duration + CS/min at 33rem, result + queue at 39rem. The
   compositions come before the stats — they are what a drawer row is read for — and the result column last,
-  since the edge mark already states it.
+  since the edge mark already states it. That edge mark goes from 39rem (`@[39rem]:hidden`): where the label
+  says the result, a 3 px bar is only the shape of a rejected accent stripe — product call, #2721 (2026-12-14).
 - **A new match list uses `MatchRow` and `MatchRowSkeleton`**; a surface that needs something the row lacks adds
   it to the row.
 - **The open game reuses the row's columns** (#2030): a scoreboard line draws the portrait, the spells and runes and

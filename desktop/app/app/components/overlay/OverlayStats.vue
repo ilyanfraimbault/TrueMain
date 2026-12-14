@@ -29,7 +29,7 @@ const tier = computed(() => (props.reference ? formatTierName(props.reference.ti
 const STANDING: Record<PaceStanding, { icon: string, tone: string }> = {
   above: { icon: 'i-lucide-arrow-up', tone: 'text-data-good' },
   within: { icon: 'i-lucide-equal', tone: 'text-data-mid' },
-  below: { icon: 'i-lucide-arrow-down', tone: 'text-data-bad' },
+  below: { icon: 'i-lucide-arrow-down', tone: 'text-dimmed' },
 }
 
 const comparisons = computed(() => {
