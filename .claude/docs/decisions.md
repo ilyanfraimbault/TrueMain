@@ -362,7 +362,7 @@ Last verified against `develop` on 2026-09-02.
 - Postgres ships tuned settings in compose, and parallelism stays off (2026-09-02) — #1366, #589
 - Champion reads are cached until the data changes, not for 60 seconds (2026-09-02) — #1374, #1368
 - Every cached Api read goes through `ApiCache.GetOrComputeAsync`; an unavailable ops measurement is a `Measured<T>` value (2026-11-10) — #2575
-- A warm pass fills the next version before anyone reads it, and the site stays on the maintenance page for the first one (2026-11-03) — #2425, #1945
+- A warm pass fills the next version before anyone reads it, and the site stays on the maintenance page for the first one; a failed pass is resumed on its version (2026-11-03) — #2425, #1945, #2807
 - The leaderboard reads its population once per aggregation version, so any filter and sort is a walk in memory (2026-11-03) — #2431
 - A leaderboard miss is computed once, and the champion page never asks for it during SSR (2026-09-15) — #1570
 - A Riot ID resolves through a functional index on the lowered name and tag (2026-09-15) — #1570
