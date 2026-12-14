@@ -57,7 +57,7 @@ const TONE_CLASS = {
   default: '',
   good: 'text-data-good',
   mid: 'text-data-mid',
-  bad: 'text-data-bad',
+  bad: 'text-dimmed',
 } as const
 
 const SIZE_CLASS = {

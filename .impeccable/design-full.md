@@ -31,7 +31,7 @@ colors:
   data-mid: "#8b8b95"
   data-bad-dim: "#7b7b85"
   data-bad: "#6a6a74"
-  tier-s: "#e58f83"
+  tier-s: "#f9d457"
   tier-a: "#e2b95c"
   tier-b: "#b9c2cd"
   tier-c: "#b3763f"
@@ -186,12 +186,13 @@ A cool near-black neutral ramp carrying one scarce warm accent, with Riot's in-g
   `data-good` (a Perfect KDA, a 75+ performance score). Text and small marks only — never a fill.
 
 ### Tertiary
-- **Medal ladder** (`tier-s` rose gold, `tier-a` gold, `tier-b` silver, `tier-c` bronze, `tier-d` iron): the champion tier S→D, on
-  `TierBadge` only. Five ranks that read as ranks without a legend.
-- **Result** (`result-win` sky-400, `result-loss` red-400 — Tailwind's own `sky` / `red` classes, written out in
-  `web/layers/common/app/utils/result-tone.ts`, not `theme.css` tokens): which side won a game — the match row's edge mark, wash and
-  Victory/Defeat label, match-detail team headers, the matchup spread's red-to-blue strip. A result, not a measurement: a good or bad
-  stat still reads on the data axis.
+- **Medal ladder** (`tier-s` bright gold, `tier-a` gold, `tier-b` silver, `tier-c` bronze, `tier-d` iron): the champion tier S→D, on
+  `TierBadge` only. Five ranks that read as ranks without a legend. No step is rose gold: in a table that also carries a win rate,
+  rose gold keeps its one meaning, above average (#2721).
+- **Result colours** (`result-win` sky, `result-loss` red — `--color-result-*` in `theme.css`, read through
+  `web/layers/common/app/utils/result-tone.ts`): which side won a game — the match row's wash and Victory/Defeat label (its 3 px
+  edge mark only on a row too narrow for the label), match-detail team headers, the matchup spread's red-to-blue wash. The one
+  named exception to the one-hue data axis: a result, not a measurement, so a good or bad stat still reads on the data axis.
 - **Ally / Enemy** (`ally` blue, `enemy` red): the client's "blue is us, red is them" — draft, overlay and the win-probability curve.
   Tints and hairlines only, never a fill behind text.
 
@@ -215,7 +216,13 @@ A cool near-black neutral ramp carrying one scarce warm accent, with Riot's in-g
 
 ### Named Rules
 **The Colour-on-the-Data Rule.** Rose gold marks what is above average; nothing below average gets a second hue. A losing figure is
-grey, not red. (Decision: `.claude/docs/decisions/design-system.md`, #1096.)
+grey, not red: below-average *text* is `text-dimmed`, the two `data-bad` greys are for fills (`MetricBar`), where 3:1 is the bar
+and their text contrast would fail AA (#2721). A rate is toned from the percent it prints, so two cells printed "53%" share a tint and
+a figure printed "50%" is never coloured (#2724). (Decision: `.claude/docs/decisions/design-system.md`, #1096.)
+
+**The Result Colours Exception.** Which side won a game, and only that, reads in two hues, `result-win` and `result-loss` (see
+Tertiary). It is the one place blue and red mean good and bad for the reader, kept on purpose so a match row and the matchup spread
+agree; it never extends to a stat (#2721).
 
 **The Scarce Accent Rule.** Rose gold is never a generic surface tint and never a decorative stripe: no accent bars on cards or rows.
 
@@ -317,8 +324,8 @@ badges 6 px (`rounded-md`), avatars a rounded square, portraits and dots circula
 
 ### Signature components
 - **TierBadge** — the medal-coloured Geist Mono tier letter; one tier mark everywhere.
-- **MatchRow** — 54 px match row, the result as an edge mark and a wash (the one sanctioned edge mark: a result, not decoration),
-  one component per column, container-query tiers from 320 px.
+- **MatchRow** — 54 px match row, the result as a wash and the Victory/Defeat label; a 3 px edge mark stands in for the label only
+  on a row too narrow for the label, one component per column, container-query tiers from 320 px.
 - **Account** — `UUser` + rounded-square `UAvatar`, `Name#TAG`, region flag, OTP pill; every player on every surface.
 - **WarningDot** — a 6 px warning-coloured dot whose tooltip states a qualifier (thin sample, retired count, fallback); never a
   triangle or a banner.

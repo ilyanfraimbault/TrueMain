@@ -117,12 +117,16 @@
    *
    * The `-dim` stops are for large fills (meters, heatmap cells) where the full
    * stop would shout; the full stops are for text and small marks.
+   *
+   * Except below average: both `data-bad` greys are fills only. As text they
+   * sit under AA on every surface, so a below-average figure is `text-dimmed`
+   * (#2721), and decisiveness is drawn on the good side alone.
    */
   --color-data-good: #e58f83;      /* above average, win — rosegold-400 */
   --color-data-good-dim: #b88d8c;  /* rosegold stepped toward the neutral */
   --color-data-mid: #8b8b95;       /* average / no signal — ink-400 */
   --color-data-bad-dim: #7b7b85;
-  --color-data-bad: #6a6a74;       /* below average, loss — ink-500 */
+  --color-data-bad: #6a6a74;       /* below average (fills) — ink-500 */
 
   /*
    * Stat / damage-type colors for rich game-entity tooltips. Text emphasis
@@ -177,17 +181,18 @@
 
   /*
    * Champion performance-tier scale (S → D) for the champions-list tier
-   * column: a **medal ladder** — rose gold, gold, silver, bronze, iron. Five
+   * column: a **medal ladder** — bright gold, gold, silver, bronze, iron. Five
    * ranks read as five ranks without a legend, which is what this column is
    * for.
    *
-   * `tier-s` is `rosegold-400`, the brand accent, and that is deliberate: the
-   * best tier is the one thing on the page that has earned it.
+   * No step is rose gold (#2721): a table that carries a win rate keeps rose
+   * gold for one meaning, above average, and the S letter would be a second
+   * rose pattern beside it. S tops the ladder by being the brighter gold.
    *
    * Tailwind v4 auto-generates `text-tier-*` / `bg-tier-*` utilities from these
    * vars; TierBadge.vue fills its pill with the matching one.
    */
-  --color-tier-s: #e58f83;               /* rose gold — rosegold-400 (best) */
+  --color-tier-s: #f9d457;               /* bright gold (best) */
   --color-tier-a: #e2b95c;               /* gold */
   --color-tier-b: #b9c2cd;               /* silver */
   --color-tier-c: #b3763f;               /* bronze */
