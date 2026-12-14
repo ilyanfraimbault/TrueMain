@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { winRateTone } from '#common/utils/rate-tone'
 import { formatPercentage } from '#shared/utils/ddragon'
 import { positionIndex } from '#shared/utils/positions'
 import type { GameTeam } from '~/types/game'

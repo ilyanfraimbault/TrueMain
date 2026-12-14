@@ -5,6 +5,7 @@ import { isChampionPosition, positionLabel } from '#shared/utils/positions'
 import type { LoadingPlayer, PlayerForm, Read } from '~/types/loading'
 import type { RankedQueue } from '~/types/record'
 import { formatLeaguePoints, formatRank } from '#shared/utils/ranks'
+import { winRateTone } from '#common/utils/rate-tone'
 import { tierColor } from '#common/utils/tiers'
 import {
   GOOD_KDA,

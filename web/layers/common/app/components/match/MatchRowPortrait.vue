@@ -50,7 +50,7 @@ const box = computed(() => ({ width: `${props.size}px`, height: `${props.size}px
       class="rounded-md"
     />
     <span
-      class="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-default text-[9px] font-bold ring-1 ring-default"
+      class="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-default text-2xs font-bold ring-1 ring-default"
       :title="positionLabel"
     >
       <img v-if="position" :src="getPositionIconUrl(position)" :alt="positionLabel" class="size-3">

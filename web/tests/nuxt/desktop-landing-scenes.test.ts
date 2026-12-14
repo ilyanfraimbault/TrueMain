@@ -141,8 +141,12 @@ describe('LandingInGame', () => {
     const wrapper = await mountSuspended(DesktopLandingInGame, { props: { patch: PATCH, items: ITEMS } })
     await nextTick()
 
-    // The steps drive the screen: all but the one drawn are dimmed.
-    expect(wrapper.findAll('li.lg\\:opacity-35')).toHaveLength(3)
+    // The steps drive the screen: all but the one drawn are dimmed, by colour
+    // rather than opacity, so their copy stays AA on the page (#2758).
+    expect(wrapper.findAll('h3.text-muted')).toHaveLength(3)
+    expect(wrapper.findAll('h3.text-highlighted')).toHaveLength(1)
+    expect(wrapper.findAll('li p.text-dimmed.leading-relaxed')).toHaveLength(3)
+    expect(wrapper.find('li[class*="opacity"]').exists()).toBe(false)
   })
 })
 

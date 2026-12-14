@@ -140,7 +140,7 @@ export default defineAppConfig({
       slots: {
         root: 'surface rounded-xl',
         tbody: 'divide-default/60',
-        th: 'px-1.5 py-2.5 first:ps-3 last:pe-3 @xl:px-2 text-2xs leading-[1.2] font-medium uppercase tracking-[0.12em] text-dimmed',
+        th: 'px-1.5 py-2.5 first:ps-3 last:pe-3 @xl:px-2 text-2xs leading-[1.2] font-medium uppercase tracking-[0.06em] @xl:tracking-[0.12em] text-dimmed',
         td: 'h-12 px-1.5 py-0 first:ps-3 last:pe-3 @xl:px-2 text-sm text-default',
         separator: 'bg-(--ui-border)',
       },

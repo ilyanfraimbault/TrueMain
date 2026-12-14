@@ -92,6 +92,26 @@ describe('LoadingBoard', () => {
   })
 })
 
+describe('the champion win rate', () => {
+  // Toned from the printed percent (`winRateTone`): a printed 50% stays neutral.
+  const played = (championGames: number, championWins: number) =>
+    known({ form: { state: 'ok', value: form({ championGames, championWins }) }, rank: { state: 'ok', value: null } })
+  const toneOf = (wrapper: ReturnType<typeof mount>, printed: string) =>
+    wrapper.findAll('span').find(span => span.text() === printed)?.classes()
+
+  it('leaves an even record neutral on the Game page and the loading board', () => {
+    expect(toneOf(intel(played(4, 2), false), '50%')).not.toContain('text-data-good')
+    const board = mount(LoadingBoard, { props: { players: [played(4, 2)] }, global })
+    expect(toneOf(board, '50%')).toContain('text-data-mid')
+  })
+
+  it('marks a winning record and dims a losing one', () => {
+    expect(toneOf(intel(played(4, 3), false), '75%')).toContain('text-data-good')
+    const board = mount(LoadingBoard, { props: { players: [played(4, 1)] }, global })
+    expect(toneOf(board, '25%')).toContain('text-dimmed')
+  })
+})
+
 describe('readValue', () => {
   it('is the value once read, else null', () => {
     expect(readValue({ state: 'ok', value: 3 })).toBe(3)

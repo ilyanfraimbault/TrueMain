@@ -163,7 +163,7 @@ a second unrelated typeface rather than as a register.
 
 - **`stat-value`** — family, weight and figure style, but deliberately *not* size: a headline KPI and a table
   cell are the same material at different scales, so the call site picks the step.
-- **`stat-label`** — 10 px, uppercase, wide tracking, dimmed.
+- **`stat-label`** — 11 px (`text-2xs`, the floor for functional text, #2758), uppercase, wide tracking, dimmed.
 
 The gap between the two is the point. The old scale put a value and its label one step apart (`text-sm` over
 `text-xs`, same family, same weight), which made a dense row read as undifferentiated noise.
