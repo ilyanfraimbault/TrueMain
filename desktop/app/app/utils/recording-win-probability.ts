@@ -2,7 +2,7 @@ import type { WinProbabilitySwingKind } from '#shared/types/win-probability'
 import type { MomentKind, RecordingWinProbability } from '~/types/recordings'
 import { buildWinProbability } from '#common/utils/win-probability-timeline'
 import { describeSwing, forTeam, SWINGS_SHOWN } from '#common/utils/win-probability-swing'
-import type { RecapCurvePoint, RecapTurningPoint, RecapWinProbability } from '#common/utils/recording-curve'
+import type { RecapWinProbability } from '#common/utils/recording-curve'
 
 /**
  * A recorded game's win-probability curve and turning points, placed

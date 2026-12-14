@@ -140,7 +140,7 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
               </template>
             </DraftCard>
             <div class="flex h-5 items-center justify-center">
-              <img v-if="slot.key" :src="getPositionIconUrl(POSITIONS[index]!)" alt="" class="size-4">
+              <img v-if="slot.key" :src="canonicalIcon(getPositionIconUrl(POSITIONS[index]!))" alt="" class="size-4">
             </div>
           </div>
         </div>

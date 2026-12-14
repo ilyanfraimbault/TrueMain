@@ -1,3 +1,5 @@
+import { formatDuration } from '#common/utils/relativeTime'
+
 /**
  * A recording's moment as the app's shell writes it (`Moment` in
  * `desktop/app/app/generated/shell.ts`, from `crates/game-recording`), spelled
@@ -24,8 +26,6 @@ export interface Moment {
   /** A marked moment's clip length, before the press. */
   windowMs?: number
 }
-
-import { formatDuration } from '#common/utils/relativeTime'
 
 /**
  * How a recording's moments read: their names and colours on the

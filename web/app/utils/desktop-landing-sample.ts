@@ -1,3 +1,4 @@
+import type { NextItemOrderStepReadModel } from '#shared/contract/api'
 import type { BuildPath } from '#common/utils/build-path-view'
 import type { Moment, MomentCast } from '#common/utils/recording-moments'
 import type { RecapWinProbability } from '#common/utils/recording-curve'
@@ -36,13 +37,13 @@ export const SAMPLE_BUILD_PATH: BuildPath = {
  * The build row under it, as the app's sample draws it: an item and the boots
  * done, the next item ringed, the rest still to come.
  */
-export const SAMPLE_BUILD_ORDER: { itemId: number, state: 'Completed' | 'Next' | 'Upcoming' }[] = [
-  { itemId: 6672, state: 'Completed' },
-  { itemId: 3006, state: 'Completed' },
-  { itemId: SAMPLE_NEXT_ITEM.itemId, state: 'Next' },
-  { itemId: 3036, state: 'Upcoming' },
-  { itemId: 3072, state: 'Upcoming' },
-  { itemId: 3026, state: 'Upcoming' },
+export const SAMPLE_BUILD_ORDER: NextItemOrderStepReadModel[] = [
+  { itemId: 6672, isBoots: false, state: 'Completed' },
+  { itemId: 3006, isBoots: true, state: 'Completed' },
+  { itemId: SAMPLE_NEXT_ITEM.itemId, isBoots: false, state: 'Next' },
+  { itemId: 3036, isBoots: false, state: 'Upcoming' },
+  { itemId: 3072, isBoots: false, state: 'Upcoming' },
+  { itemId: 3026, isBoots: false, state: 'Upcoming' },
 ]
 
 /** Our creep score and gold at each whole minute the shell keeps (`live_client::pace`). */

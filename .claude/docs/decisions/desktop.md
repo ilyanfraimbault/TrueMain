@@ -336,6 +336,19 @@ computer keeps the platform-first buttons (call 2, option b). The page keeps no 
 banner keeps its place right under the hero on mobile too, capture included: #1725 applies to every width (call 1,
 option a, keep) — #2721, #2725.
 
+**`/download` renders the app's own components, not drawings of them (2026-12-14).** The product owner's call on
+#2836. The scenes were the app's UI redrawn by hand, about 1,200 lines that drifted from the app at each release
+(#2707 had to redraw them after 0.7). Each scene now mounts the components the app itself renders, fed with the
+page's static sample (`utils/desktop-landing-sample.ts`): the draft strip, lane duel and pick cards
+(`DraftTopStrip`, `DraftLaneDuel`, `DraftSuggestionCard`, beside the shared `DraftCard`), the overlay's panels
+(`OverlayNextItemCard`, `GameBuildPath`, `GameBuildOrder`, `OverlayWinProbabilityBar`, `OverlayStats`,
+`OverlayObjectivesStrip`) and the recap (`RecapHeaderBar`, `RecapPlayerControls`, `RecapTimeline`,
+`RecapSidePanel`). Those moved to `web/layers/common` as presentational components taking plain props; what reads
+the shell, the client or the store stays in `desktop/app` and hands them its data. A scene's frame, beats and
+pointer stay the page's own (`components/desktop/landing/`), and the scenes stay inert. So the page shows whatever
+the app draws, the app's Lock in button and its empty slot ringed included; a change to one of these components
+changes `/download` in the same PR — #2836.
+
 **Game recording asks the player for two things, the resolution and the frame rate, and derives everything else.**
 The product owner wants the app to record games and replay them with the player's kills, deaths and assists marked
 (Outplayed's job), and to choose the best setting for their machine "without a configuration as complex as OBS",

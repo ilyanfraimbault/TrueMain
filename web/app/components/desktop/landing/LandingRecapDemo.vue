@@ -58,14 +58,14 @@ const champion = (championId: number) => {
   const face = sampleChampion(championId, props.patch)
   return { name: face.name, portrait: canonicalIcon(face.portrait) ?? null }
 }
-const yone = computed(() => canonicalIcon(championIconUrl('Yone', props.patch)))
+const yone = computed(() => championIconUrl('Yone', props.patch))
 </script>
 
 <template>
   <div ref="root" class="landing-recap flex flex-col gap-4" inert>
     <RecapHeaderBar title="Yone · Victory" :kept="false" reveal-label="Show in folder" class="landing-header">
       <template #portrait>
-        <img v-if="yone" :src="yone" alt="" width="32" height="32" class="size-8 rounded-md">
+        <img v-if="yone" :src="canonicalIcon(yone)" alt="" width="32" height="32" class="size-8 rounded-md">
       </template>
       <span>Ranked Solo/Duo</span>
       <span class="text-dimmed">·</span>
