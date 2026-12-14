@@ -9,7 +9,7 @@ import type { LandingOverlayPanelKind } from './LandingOverlayPanel.vue'
  * pinned beside the steps and the step crossing the middle of the viewport is
  * the one drawn; on a narrow one the screen shows every panel at once above the
  * list. Reduced motion keeps the steps — the visitor's own scroll drives them —
- * and only drops the transitions (#2707). One short line per step.
+ * and only drops the transitions. One short line per step.
  */
 defineProps<{ patch: string | null, items: Record<number, StaticItemData> | null }>()
 
@@ -54,6 +54,10 @@ onMounted(() => {
 const scrolly = computed(() => wide.value)
 const current = computed(() => (scrolly.value ? active.value : STEPS.length - 1))
 const shown = computed(() => STEPS.slice(0, current.value + 1).map(step => step.panel))
+// A step the scroll has not reached, or has left, steps its text down a grey
+// rather than fading: faded, the copy fell to 1.7–3.1:1 on the page (#2758);
+// `muted` and `dimmed` both clear AA. Only on `lg`, where the steps scroll.
+const isDimmed = (index: number) => scrolly.value && index !== current.value
 </script>
 
 <template>
@@ -63,17 +67,16 @@ const shown = computed(() => STEPS.slice(0, current.value + 1).map(step => step.
         v-for="(step, index) in STEPS"
         :key="step.panel"
         ref="steps"
-        class="transition-opacity duration-300 motion-reduce:transition-none lg:flex lg:min-h-[50vh] lg:flex-col lg:justify-center"
-        :class="scrolly && index !== current ? 'lg:opacity-35' : 'opacity-100'"
+        class="lg:flex lg:min-h-[50vh] lg:flex-col lg:justify-center"
       >
         <p class="flex items-center gap-2 text-sm tabular-nums text-dimmed">
           <span class="font-medium" :class="!scrolly || index === current ? 'text-primary' : 'text-dimmed'">{{ index + 1 }}</span>
           <span class="h-px w-6 bg-white/15" />
         </p>
-        <h3 class="mt-3 text-lg font-semibold text-highlighted">
+        <h3 class="mt-3 text-lg font-semibold transition-colors duration-300 motion-reduce:transition-none" :class="isDimmed(index) ? 'text-muted' : 'text-highlighted'">
           {{ step.title }}
         </h3>
-        <p class="mt-2 text-sm leading-relaxed text-muted text-pretty">
+        <p class="mt-2 text-sm leading-relaxed text-pretty transition-colors duration-300 motion-reduce:transition-none" :class="isDimmed(index) ? 'text-dimmed' : 'text-muted'">
           {{ step.body }}
         </p>
       </li>

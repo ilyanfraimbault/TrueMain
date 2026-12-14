@@ -6,7 +6,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { FAVORITE_CHAMPIONS_STORAGE_KEY } from '#common/utils/favorites'
 import type { FavoriteChampion } from '#common/utils/favorites'
 
-// Starred champions (#2080): the star on the champion banner, their rows on
+// Starred champions: the star on the champion banner, their rows on
 // the favorites page.
 
 const icon = (name: string) => `https://ddragon.leagueoflegends.com/cdn/16.20.1/img/champion/${name}.png`

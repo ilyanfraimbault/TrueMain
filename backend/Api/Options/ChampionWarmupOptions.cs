@@ -3,7 +3,7 @@ using TrueMain.Configuration;
 
 namespace TrueMain.Options;
 
-/// <summary>The champion cache warm-up (#2425), bound from <c>ChampionWarmup:*</c>.</summary>
+/// <summary>The champion cache warm-up, bound from <c>ChampionWarmup:*</c>.</summary>
 public sealed class ChampionWarmupOptions : IApiOptions, IValidatableObject
 {
     public const string SectionName = "ChampionWarmup";
@@ -11,8 +11,8 @@ public sealed class ChampionWarmupOptions : IApiOptions, IValidatableObject
     static string IApiOptions.Section => SectionName;
 
     /// <summary>
-    /// Off by default, so a local API and the test hosts behave as they always did: the read
-    /// cache follows the aggregation stamp and <c>/readyz</c> does not wait for anything.
+    /// Off by default, so a local API and the test hosts keep the plain behaviour: the read cache
+    /// follows the aggregation stamp and <c>/readyz</c> waits for nothing.
     /// </summary>
     public bool Enabled { get; set; }
 

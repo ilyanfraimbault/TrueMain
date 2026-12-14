@@ -11,7 +11,7 @@
 withDefaults(defineProps<{
   /** Badge label — a skill key (Q/W/E/R) or an item-slot number. */
   value: string | number
-  /** `sm` (default, h-3) for compact rows; `md` (h-4) for larger icon tiles. */
+  /** `sm` (default, h-3.5) for compact rows; `md` (h-4) for larger icon tiles. Both 11px (`text-2xs`). */
   size?: 'sm' | 'md'
   /** Brand-accent emphasis instead of the neutral pill. */
   primary?: boolean
@@ -25,7 +25,7 @@ withDefaults(defineProps<{
   <span
     class="pointer-events-none absolute bottom-0 left-1/2 inline-flex -translate-x-1/2 items-center justify-center rounded font-bold uppercase ring-1"
     :class="[
-      size === 'md' ? 'h-4 min-w-4 px-1 text-[10px]' : 'h-3 min-w-3 px-0.5 text-[8px]',
+      size === 'md' ? 'h-4 min-w-4 px-1 text-2xs leading-none' : 'h-3.5 min-w-3.5 px-0.5 text-2xs leading-none',
       primary ? 'bg-primary text-inverted ring-primary' : 'bg-default text-default ring-default',
     ]"
   >

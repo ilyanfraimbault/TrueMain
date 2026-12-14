@@ -4,8 +4,8 @@ public static class HealthCheckServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <c>/readyz</c>'s Postgres probe, through the shared <c>NpgsqlDataSource</c>
-    /// <c>AddTrueMainData</c> builds: the connection-string overload would open a second pool
-    /// outside the connection budget (#1637).
+    /// <c>AddTrueMainData</c> builds: the connection-string overload would open a second pool outside
+    /// the connection budget.
     /// </summary>
     public static IServiceCollection AddTrueMainHealthChecks(
         this IServiceCollection services,

@@ -3,32 +3,27 @@ using Microsoft.Extensions.Caching.Memory;
 namespace TrueMain.Services;
 
 /// <summary>
-/// One parameterless cockpit payload kept warm (#2305): cached, single-flighted, served stale
-/// while a background pass revalidates it, and kept as its last good value when that pass
-/// fails.
-///
+/// One parameterless cockpit payload kept warm: cached, single-flighted, served stale while a
+/// background pass revalidates it, and kept at its last good value when that pass fails.
+/// </summary>
+/// <remarks>
 /// <para>
-/// <b>Fresh, stale, absent.</b> A value younger than <see cref="Ttl"/> is fresh and served as
-/// is. An older one is still served at once — its payload carries its own computed-at time,
-/// which the admin prints, so it is never presented as live — and the
-/// <c>CockpitCacheRefresher</c> recomputes it within a tick, because the read just marked it
-/// wanted. Only a payload with no value at all (never computed, or unread for
-/// <see cref="WarmPayloadRetention.Value"/>) makes the caller wait for the computation.
+/// A value younger than <see cref="Ttl"/> is fresh. An older one is still served at once (its
+/// payload carries its computed-at time, which the admin prints, so it never passes as live), and
+/// the <c>CockpitCacheRefresher</c> recomputes it within a tick because the read marked it
+/// wanted. Only a missing value (never computed, or unread for
+/// <see cref="WarmPayloadRetention.Value"/>) makes the caller wait.
 /// </para>
-///
 /// <para>
-/// <b>One computation at a time.</b> The request path and the refresher go through the same
-/// <see cref="RequestCoalescer{TValue}"/> key, so a cold request and a background refresh
-/// share one pass instead of running two. A failed pass opens the <see cref="FailureBackoff"/>
-/// window under the same key and leaves the previous value where it was.
+/// The request path and the refresher share one <see cref="RequestCoalescer{TValue}"/> key, so a
+/// cold request and a refresh run one pass. A failed pass opens the <see cref="FailureBackoff"/>
+/// window under the same key and leaves the previous value in place.
 /// </para>
-///
 /// <para>
 /// The state lives in the shared <see cref="IMemoryCache"/> (one sized entry, see
-/// <see cref="ApiCache"/>), not in this object, so an instance is a stateless descriptor that
-/// can be a static (see <c>CockpitPayloads</c>).
+/// <see cref="ApiCache"/>), so an instance is a stateless descriptor that can be static.
 /// </para>
-/// </summary>
+/// </remarks>
 internal sealed class WarmPayload<T>(string key, TimeSpan ttl, TimeSpan failureBackoff) : IWarmPayload
     where T : class
 {
@@ -41,12 +36,12 @@ internal sealed class WarmPayload<T>(string key, TimeSpan ttl, TimeSpan failureB
     public TimeSpan FailureBackoffWindow { get; } = failureBackoff;
 
     /// <summary>
-    /// The payload for a request: the cached value, fresh or stale, or — when there is none —
-    /// the result of <paramref name="compute"/>, joined with any pass already running.
+    /// The payload for a request: the cached value, fresh or stale, or, when there is none, the
+    /// result of <paramref name="compute"/>, joined with any pass already running.
     /// </summary>
     /// <remarks>
-    /// <c>ownerAwaitsToCompletion</c> is <see cref="RequestCoalescer{TValue}.GetOrJoinAsync"/>'s:
-    /// set it when <paramref name="compute"/> borrows the calling request's scope.
+    /// <c>ownerAwaitsToCompletion</c> is <see cref="RequestCoalescer{TValue}.GetOrJoinAsync"/>'s: set it
+    /// when <paramref name="compute"/> borrows the calling request's scope.
     /// </remarks>
     public async Task<T> GetAsync(
         IMemoryCache cache,
@@ -91,17 +86,14 @@ internal sealed class WarmPayload<T>(string key, TimeSpan ttl, TimeSpan failureB
             ownerAwaitsToCompletion: true);
 
     /// <summary>
-    /// The payload for a background consumer that is not a reader (#2292, the health
-    /// alerter): the cached value while it is still fresh, else a new computation stored for
-    /// the next reader — without marking the payload read either way.
+    /// The payload for a background consumer that is not a reader (the health alerter): the cached
+    /// value while fresh, else a new computation stored for the next reader, without marking the
+    /// payload read.
     /// </summary>
     /// <remarks>
-    /// Not marking it read is the point. A read keeps the <c>CockpitCacheRefresher</c>
-    /// recomputing the payload for its whole idle window, so a consumer asking every few
-    /// minutes through <see cref="GetAsync"/> would keep it recomputed every few seconds, all
-    /// day, with nobody looking. Through here the consumer costs one computation per call at
-    /// most — none while an open cockpit already keeps the value fresh — and what it computes
-    /// still warms the next visit.
+    /// A read keeps the refresher recomputing the payload for its whole idle window, so a consumer
+    /// polling through <see cref="GetAsync"/> would keep it recomputed all day with nobody looking.
+    /// Here it costs one computation per call at most, none while an open cockpit keeps it fresh.
     /// </remarks>
     public Task<T> GetUnreadAsync(IMemoryCache cache, Func<Task<T>> compute, TimeProvider clock)
     {
@@ -120,10 +112,9 @@ internal sealed class WarmPayload<T>(string key, TimeSpan ttl, TimeSpan failureB
     }
 
     /// <summary>
-    /// The cached value, fresh or stale, or null when there is none — never computed, never
-    /// waited for. Unlike <see cref="GetAsync"/> it is not a read: a glance such as the admin
-    /// sidebar's (#2294) must not keep the <c>CockpitCacheRefresher</c> recomputing a payload
-    /// nobody has open.
+    /// The cached value, fresh or stale, or null; never computed, never waited for. Not a read: a
+    /// glance such as the admin sidebar's must not keep the refresher recomputing a payload nobody
+    /// has open.
     /// </summary>
     public T? PeekValue(IMemoryCache cache) => TryGetEntry(cache, out var entry) ? entry.Value : null;
 
@@ -143,9 +134,8 @@ internal sealed class WarmPayload<T>(string key, TimeSpan ttl, TimeSpan failureB
         var computed = await FailureBackoff.RunAsync(cache, Key, FailureBackoffWindow, compute, clock);
         var now = clock.GetUtcNow();
 
-        // A refresh keeps the read time the payload had: the refresher's own pass is not a
-        // reader, otherwise an unread payload would keep itself warm for ever. A first value
-        // stored by a non-reader starts as never read, so the refresher leaves it alone too.
+        // A refresh keeps the payload's read time: the refresher is not a reader, or an unread payload
+        // would keep itself warm for ever. A first value stored by a non-reader starts as never read.
         var lastReadAt = TryGetEntry(cache, out var previous)
             ? previous.LastReadAtUtc
             : countsAsRead ? now : DateTimeOffset.MinValue;
@@ -209,15 +199,14 @@ internal interface IWarmPayload
 internal sealed record WarmPayloadState(DateTimeOffset ComputedAtUtc, DateTimeOffset LastReadAtUtc);
 
 /// <summary>
-/// The retention every <see cref="WarmPayload{T}"/> shares, held outside the generic type so it
-/// is one value rather than one static per closed payload type.
+/// The retention every <see cref="WarmPayload{T}"/> shares, outside the generic type so it is one
+/// value rather than one static per closed type.
 /// </summary>
 internal static class WarmPayloadRetention
 {
     /// <summary>
-    /// How long a value is kept, and served stale, after its last computation. Long enough
-    /// that the first visit of the day still reads a value instantly: the refresher stops
-    /// recomputing an unread payload, so this is what an idle night leaves behind.
+    /// How long a value is kept, and served stale, after its last computation: long enough that the
+    /// first visit after an idle night still reads one instantly.
     /// </summary>
     public static readonly TimeSpan Value = TimeSpan.FromHours(24);
 }

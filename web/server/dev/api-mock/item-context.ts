@@ -8,10 +8,8 @@ type MockSituation = [axis: string, bucket: 'High' | 'Low']
 /**
  * The situations each archetype's mocked verdicts carry: the second and third build items,
  * then the two boots — an empty list is a `Preference`. Chosen per item the way the fold
- * would allow them (`ItemContextWhitelist.For` and `Answers`, #2256): the axis has to be one
- * the item's stats answer, at the end they answer it. A fixture that hung "against heavy crowd
- * control" on Rapid Firecannon made the preview show exactly the nonsense the rule exists to
- * prevent.
+ * would allow them (`ItemContextWhitelist.For` and `Answers`): the axis has to be one
+ * the item's stats answer, at the end they answer it.
  */
 const MOCK_SITUATIONS: Record<keyof typeof ARCHETYPES, [MockSituation[], MockSituation[], MockSituation[], MockSituation[]]> = {
   marksman: [
@@ -59,7 +57,7 @@ const MOCK_SITUATIONS: Record<keyof typeof ARCHETYPES, [MockSituation[], MockSit
 }
 
 /**
- * Situational build context (#1451): one verdict of each class, so the hover card can be
+ * Situational build context: one verdict of each class, so the hover card can be
  * eyeballed in every state without a backend — core (no lines), situational with one axis,
  * situational with two, and a preference. The item ids are pulled from the same archetype
  * `mockChampionDetail` builds its tree, boots and starter rows from, so the cards attach to
@@ -104,7 +102,7 @@ export function mockItemContext(championId: number, position: string | undefined
     pickRate: number,
     axes: ReturnType<typeof axis>[],
     patchWindow = 1,
-    // The branch the step was decided on (#1496) — 0 is where every build starts, and where
+    // The branch the step was decided on — 0 is where every build starts, and where
     // the boots and starter decisions live.
     parentItemId = 0,
   ) => ({

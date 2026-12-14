@@ -4,7 +4,7 @@ using Core.Lol.Ranking;
 namespace Data.Entities;
 
 /// <summary>
-/// One bin of the form benchmark (#2076): how many participants of games played at a tier
+/// One bin of the form benchmark: how many participants of games played at a tier
 /// ended a game in <see cref="Bucket"/> of <see cref="Metric"/>, per patch and position. The
 /// desktop dashboard reads its median to set the player's form tiles (KDA, kill
 /// participation, CS/min, deaths) against the players of their tier on their main role.

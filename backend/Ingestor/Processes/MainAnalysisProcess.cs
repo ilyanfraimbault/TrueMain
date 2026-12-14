@@ -48,11 +48,9 @@ public sealed class MainAnalysisProcess(
             .GetAccountsForMainAnalysisAsync(cutoff, Math.Max(1, options.BatchSize), ct);
     }
 
-    // Coverage is loaded once in its own short-lived session before any batch work, freezing
-    // the snapshot for the whole cycle while each batch opens its own session (AnalyzeBatchAsync).
-    // ScoringProcess reuses a single session for coverage + scoring because both fit one short
-    // transaction; the per-batch lifecycle here makes sharing one session impractical. Don't
-    // "simplify" this into the per-batch sessions.
+    // Coverage is loaded once in its own short-lived session before any batch work, freezing the
+    // snapshot for the whole cycle while each batch opens its own session (AnalyzeBatchAsync). Don't
+    // fold this into the per-batch sessions.
     private async Task<ChampionCoverageSnapshot> LoadCoverageAsync(CancellationToken ct)
     {
         await using var session = await sessionFactory.CreateAsync(ct);
@@ -88,7 +86,7 @@ public sealed class MainAnalysisProcess(
         return summary;
     }
 
-    // Postgres rolls a deadlock victim's whole transaction back (#2669), so nothing of the batch
+    // Postgres rolls a deadlock victim's whole transaction back, so nothing of the batch
     // was written and replaying it in a fresh session is safe. Once only: a second deadlock, or
     // any other failure, still fails the run.
     private async Task<AnalysisSummary> AnalyzeBatchReplayingDeadlockAsync(
@@ -122,14 +120,11 @@ public sealed class MainAnalysisProcess(
         var summary = new AnalysisSummary();
         await using var session = await sessionFactory.CreateAsync(ct);
 
-        // Reads stay outside the transaction (#264): they only feed an in-memory
-        // computation and take no row locks, so running them under BEGIN extended
-        // the lock lifetime for nothing. The stats must stay TRACKED — the writes
-        // below are change-tracked mutations of these very entities (in-place stat
-        // updates, Remove) — so no AsNoTracking here; the participant rows are already
-        // an untracked raw-SQL projection, capped at MatchesToConsider rows per account.
-        // The accounts are not loaded at all: their LastMainCalcAtUtc stamp is set-based
-        // (#2046), so the fetch lane's concurrent writes to the row cannot fail the run.
+        // Reads stay outside the transaction: they only feed an in-memory computation, and running them
+        // under BEGIN extends the lock lifetime for nothing. The stats must stay tracked: the writes below
+        // mutate these very entities. The participant rows are an untracked raw-SQL projection, capped at
+        // MatchesToConsider per account. The accounts are not loaded: their LastMainCalcAtUtc stamp is
+        // set-based, so the fetch lane's concurrent writes to the row cannot fail the run.
         var existingStatsByAccount = await session.MainChampionStats.GetByAccountsAsync(batch, ct);
         var participantRowsByAccount = await session.MatchParticipants
             .GetRecentParticipantsByAccountsAsync(batch, (int)options.QueueId, Math.Max(1, options.MatchesToConsider), ct);
@@ -151,18 +146,15 @@ public sealed class MainAnalysisProcess(
             summary.Merge(accountResult);
         }
 
-        // Deliberate write boundary (#264): the stat delta, the LastMainCalcAtUtc
-        // stamps and the candidate demotions commit — or roll back — as one unit.
-        // Pinned by MainAnalysisProcessIntegrationTests
-        // .RunAsync_ShouldRollBackStatWrites_WhenDemotionFails.
+        // Write boundary: the stat delta, the LastMainCalcAtUtc stamps and the candidate demotions commit or
+        // roll back as one unit (pinned by RunAsync_ShouldRollBackStatWrites_WhenDemotionFails).
         await using var transaction = await session.BeginTransactionAsync(ct);
         await session.SaveChangesAsync(ct);
         // Every account of the batch is stamped, the thin-sample ones included: they
         // wait a full recompute cycle before the next try.
         await session.RiotAccounts.StampLastMainCalcAsync(batch, nowUtc, ct);
-        // A slice of the pattern aggregation carries its player's main-ness, and a
-        // mains-only run folds nothing else, so every flip has to rebuild the slices it
-        // touches (#1367).
+        // A slice of the pattern aggregation carries its player's main-ness, and a mains-only run folds
+        // nothing else, so every flip has to rebuild the slices it touches.
         await session.Matches.InvalidatePatternAggregationAsync(summary.MainnessChanged, ct);
         summary.DemotedAccounts += await DemoteCandidatesAsync(session, accountsToDemote, ct);
         await transaction.CommitAsync(ct);
@@ -201,38 +193,23 @@ public sealed class MainAnalysisProcess(
         var newTotalMatches = newStats.Count > 0 ? newStats[0].TotalMatches : 0;
         var hasEstablishedMain = existingStats.Any(stat => stat.IsMain);
 
-        // Thin-sample guard (#825): an established main that became eligible via
-        // the passive-harvest path can arrive with a recent sample too small to
-        // classify anyone as a main (< MinMatchesToEvaluate). Applying the delta
-        // then would delete the existing main (RemoveMissingChampionStats) and
-        // replace it with non-main rows, dropping the player off the leaderboard
-        // on a sample we explicitly deem insufficient. Leave the established main
-        // untouched instead, but still stamp LastMainCalcAtUtc so the account
-        // waits a full recompute cycle before we retry — by then more games may
-        // have been harvested. Accounts with no established main keep the prior
-        // behaviour (nothing to protect).
+        // Thin-sample guard: an established main can arrive with a recent sample too small to classify
+        // anyone (< MinMatchesToEvaluate). Applying the delta would delete the main and drop the player off
+        // the leaderboard on a sample we deem insufficient. Leave it untouched, but still stamp
+        // LastMainCalcAtUtc so the account waits a full cycle before the retry.
         if (hasEstablishedMain && newTotalMatches < options.MinMatchesToEvaluate)
         {
-            // Thin and gone are not the same thing (#1216). The guard above protects
-            // an established main from a *thin* recent sample; zero participants is
-            // not insufficient evidence but absent evidence — the matches these rows
-            // were folded from have aged out of MatchDataRetention (two patches in
-            // prod), and no later cycle can bring them back on its own. Left as-is,
-            // the condition stays true forever and the row keeps asserting a game
-            // count nothing can corroborate, which is how a profile came to advertise
-            // "10 games on Graves" over a champion page holding nothing at all.
+            // Thin and gone are not the same thing. Zero participants is absent evidence, not insufficient
+            // evidence: the matches these rows were folded from aged out of retention and no later cycle can
+            // bring them back. Left as-is, the row would keep asserting a game count nothing can corroborate.
             //
-            // Flagged rather than deleted: deleting would drop the player off the
-            // leaderboard the moment their matches expire. Readers date the figures
-            // by CalculatedAtUtc instead.
+            // Flagged rather than deleted: deleting would drop the player off the leaderboard the moment their
+            // matches expire. Readers date the figures by CalculatedAtUtc instead.
             //
-            // Only ever *set* here, never cleared. This branch deliberately leaves
-            // ChampionMatches / PlayRate / CalculatedAtUtc frozen, so an account that
-            // comes back to a thin-but-nonzero sample is still carrying figures drawn
-            // from games we no longer hold — un-flagging it there would put the very
-            // same stale count back on the profile as an undated, current-looking
-            // number. Clearing belongs to UpsertChampionStats, the one path that
-            // actually refreshes the figures.
+            // Only ever set here, never cleared: this branch leaves ChampionMatches / PlayRate / CalculatedAtUtc
+            // frozen, so un-flagging an account that comes back to a thin-but-nonzero sample would show the same
+            // stale count as a current-looking number. Clearing belongs to UpsertChampionStats, the one path that
+            // refreshes the figures.
             if (newTotalMatches == 0)
             {
                 MarkSampleRetired(existingStats, summary);
@@ -271,9 +248,8 @@ public sealed class MainAnalysisProcess(
     }
 
     /// <summary>
-    /// Marks every row of an account that just recomputed to zero participants:
-    /// the games these figures were drawn from are gone (#1216). One-way on
-    /// purpose — see the call site, and <see cref="UpsertChampionStats"/> for the
+    /// Marks every row of an account that just recomputed to zero participants: the games these figures
+    /// were drawn from are gone. One-way; see the call site, and <see cref="UpsertChampionStats"/> for the
     /// only place the flag comes back off.
     /// </summary>
     private static void MarkSampleRetired(
@@ -297,10 +273,8 @@ public sealed class MainAnalysisProcess(
         IReadOnlyCollection<AccountKey> accountsToDemote,
         CancellationToken ct)
     {
-        // Set-based (#858): one round-trip per distinct platform in the batch
-        // instead of one per account, which is what mattered once #264 narrowed
-        // the transaction to wrap only the writes — N sequential round-trips here
-        // kept that window open exactly as long as the old, wider transaction did.
+        // Set-based: one round-trip per distinct platform in the batch instead of one per account, so the
+        // write transaction stays short.
         var demotedAccounts = await session.MainCandidates.SetStatusForAccountsAsync(
             accountsToDemote, MainCandidateStatus.Validated, MainCandidateStatus.Scored, ct);
 
@@ -367,12 +341,9 @@ public sealed class MainAnalysisProcess(
                 existing.IsMain = stat.IsMain;
                 existing.IsOtp = stat.IsOtp;
                 existing.IsExtendedSample = stat.IsExtendedSample;
-                // The ONLY place the retirement flag comes off (#1216). Reaching here
-                // means the figures on this row were just recomputed from a real
-                // sample — CalculatedAtUtc included — so they describe games we hold
-                // again. The early-return guard must not clear it: it leaves these
-                // very fields frozen, so an unflagged row there would be a stale count
-                // presented as current, which is the bug this all exists to stop.
+                // The only place the retirement flag comes off: the figures on this row were just recomputed from a
+                // real sample, CalculatedAtUtc included. The early-return guard must not clear it, since it leaves
+                // these fields frozen.
                 if (existing.IsSampleRetired)
                 {
                     existing.IsSampleRetired = false;
@@ -413,13 +384,13 @@ public sealed class MainAnalysisProcess(
         public int TotalStatsRemoved { get; set; }
         public int DemotedAccounts { get; set; }
 
-        /// <summary>Rows flagged this run because their matches are gone (#1216).</summary>
+        /// <summary>Rows flagged this run because their matches are gone.</summary>
         public int SampleRetired { get; set; }
 
         /// <summary>Rows un-flagged this run because games came back.</summary>
         public int SampleRestored { get; set; }
 
-        /// <summary>Champions whose main-ness this run flipped, added or removed (#1367).</summary>
+        /// <summary>Champions whose main-ness this run flipped, added or removed.</summary>
         public List<MainChampionKey> MainnessChanged { get; } = [];
 
         public void Merge(AnalysisSummary other)

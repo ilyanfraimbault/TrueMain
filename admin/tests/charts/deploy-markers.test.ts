@@ -9,7 +9,7 @@ import type { ChartMarker } from '~/utils/deploy-markers'
 import { indexToPixelFromTicks, layoutLabels, placeDeployMarkers, shortVersion } from '~/utils/deploy-markers'
 import type { DeploymentReadModel } from '#site-shared/contract/api'
 
-// Deploy markers (#2297). The placement is what makes a marker mean "this release started
+// Deploy markers. The placement is what makes a marker mean "this release started
 // in this bucket", so it is pinned case by case; the overlay is pinned against a hand-built
 // copy of the DOM unovis renders, since it reads the chart back rather than drawing into it.
 

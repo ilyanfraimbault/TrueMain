@@ -4,10 +4,10 @@ namespace Data.Entities;
 
 /// <summary>
 /// How often a champion built one item, in games sitting at one end of one draft axis
-/// (#1450) — the numerator of every situational sentence. Its denominator lives in
+/// — the numerator of every situational sentence. Its denominator lives in
 /// <see cref="ChampionItemContextTotal"/> on exactly the same grain minus the item, and
 /// the same fold writes both from the same games, so a rate is always computed over one
-/// cohort. The ban aggregate pair (#920) is the precedent, and for the same reason: the
+/// cohort. The ban aggregate pair is the precedent, and for the same reason: the
 /// denominator here is "games in this situation", which no read can recount once the
 /// matches are retired.
 ///
@@ -52,7 +52,7 @@ public class ChampionItemContextStat
 
     /// <summary>
     /// The item this decision was made <em>after</em> — the branch of the build tree this
-    /// row belongs to (#1496). 0 is the branch every game starts on: the first legendary,
+    /// row belongs to. 0 is the branch every game starts on: the first legendary,
     /// the boots and the starter basket are all decided before any completed item exists.
     /// </summary>
     /// <remarks>

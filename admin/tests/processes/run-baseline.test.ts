@@ -5,7 +5,7 @@ import ProcessSummaryView from '~~/app/components/ProcessSummaryView.vue'
 import ProcessesBaselineBadge from '~~/app/components/processes/ProcessesBaselineBadge.vue'
 import { flaggedCounters, flaggedMetric, formatDeviation } from '~~/shared/utils/process-baseline'
 
-// Pins how a run's gap from its recent median reads (#2298): the wording of the gap,
+// Pins how a run's gap from its recent median reads: the wording of the gap,
 // that only an API-flagged metric draws a badge, and that the summary view puts it
 // next to the top-level counter it belongs to.
 

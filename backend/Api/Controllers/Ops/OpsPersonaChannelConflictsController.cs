@@ -6,8 +6,8 @@ using TrueMain.Services.Personas.Conflicts;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// Known players listing the same social channel (#2286): the conflicts no account reveals. Settled
-/// with the homonyms actions — merge, or mark as different people — which make them leave the list.
+/// Known players listing the same social channel: the conflicts no account reveals. Settled with
+/// the homonyms actions (merge, or mark as different people), which make them leave the list.
 /// </summary>
 public sealed class OpsPersonaChannelConflictsController(PersonaChannelConflictQueryService queryService)
     : OpsControllerBase

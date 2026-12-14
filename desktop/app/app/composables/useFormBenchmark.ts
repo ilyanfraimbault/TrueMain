@@ -5,7 +5,7 @@ import { formReference } from '~/utils/form-benchmark'
 import { useKeyedRead } from '~/composables/useKeyedRead'
 
 /**
- * The tier reference for the dashboard's form tiles (#2076): the benchmark of
+ * The tier reference for the dashboard's form tiles: the benchmark of
  * the player's main role, read once per position for the app's life, set
  * against their Solo/Duo tier. No tier or no main role — no reference.
  */

@@ -4,8 +4,8 @@ using Ingestor.Processes.Components.IncrementalFolds;
 namespace Ingestor.Processes.Components.ItemContextAggregation;
 
 /// <summary>
-/// The two additive <c>ON CONFLICT ... + EXCLUDED</c> upserts behind the item-context fold
-/// (#1450): the per-step numerators and the per-branch denominators, written in the caller's
+/// The two additive <c>ON CONFLICT ... + EXCLUDED</c> upserts behind the item-context fold:
+/// the per-step numerators and the per-branch denominators, written in the caller's
 /// transaction so a batch can never leave one without the other.
 /// </summary>
 public static class ItemContextUpsert

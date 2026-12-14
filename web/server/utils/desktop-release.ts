@@ -1,7 +1,7 @@
 import type { DesktopChannel, DesktopPlatform, DesktopRelease } from '#shared/types/desktop'
 
 /**
- * The desktop companion's release for this site's channel (#1719, #1772), read
+ * The desktop companion's release for this site's channel, read
  * from the repository's GitHub releases. Every app version is built as a
  * `desktop-v*` pre-release (`.github/workflows/desktop-release.yml`), beside the
  * site's own releases, so "latest" in GitHub's sense is the site's and never the
@@ -9,7 +9,7 @@ import type { DesktopChannel, DesktopPlatform, DesktopRelease } from '#shared/ty
  *
  * Two channels, set per environment by `NUXT_DESKTOP_CHANNEL`: `beta` (preprod)
  * serves the newest preprod build — one per app change merged to develop
- * (#1799) — and `stable` (production, and the default) the one release that is
+ * — and `stable` (production, and the default) the one release that is
  * not a pre-release: a version bump, made stable only once production runs what
  * the build reads (`.github/scripts/desktop-held.sh`) or by hand
  * (`.github/workflows/desktop-promote.yml`).

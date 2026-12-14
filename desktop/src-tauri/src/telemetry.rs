@@ -1,4 +1,4 @@
-//! Anonymous usage counts (#1805): how many installs run the app, for how
+//! Anonymous usage counts: how many installs run the app, for how
 //! long, and what they use — so the admin portal can say whether the app is
 //! used at all, and which of its parts.
 //!
@@ -57,7 +57,7 @@ pub enum Feature {
     OverlayShown,
     /// A game the app recorded.
     GameRecorded,
-    /// A clip cut from a recording and saved, from the recap (#1952).
+    /// A clip cut from a recording and saved, from the recap.
     ClipSaved,
     /// A full game the player chose to keep, exempt from the storage budget.
     GameKept,
@@ -65,17 +65,17 @@ pub enum Feature {
     RecordingDeleted,
     /// A page of the site opened in the browser.
     SiteOpened,
-    /// A pick hovered from the draft screen, on the player's click (#1909).
+    /// A pick hovered from the draft screen, on the player's click.
     ChampSelectHover,
     /// A pick locked in from the draft screen.
     ChampSelectLock,
     /// A ban made from the draft screen.
     ChampSelectBan,
-    /// YouTube's upload page opened from a clip's publish dialog (#1815).
+    /// YouTube's upload page opened from a clip's publish dialog.
     YoutubeUploadOpened,
     /// A clip given the link of the YouTube video it was published as.
     ClipPublished,
-    /// A published clip's video deleted from disk, the clip kept (#2005).
+    /// A published clip's video deleted from disk, the clip kept.
     ClipVideoDeleted,
 }
 

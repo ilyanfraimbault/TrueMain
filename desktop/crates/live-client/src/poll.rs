@@ -1,7 +1,7 @@
 //! How often the running game is read.
 //!
 //! The request itself is `lcu::LiveClient::all_game_data`, the one client the
-//! app has for the game's API (shared with the game recording, #1744).
+//! app has for the game's API (shared with the game recording).
 
 use std::time::Duration;
 

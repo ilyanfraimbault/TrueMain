@@ -1,10 +1,10 @@
 namespace Core.Lol.Benchmarks;
 
 /// <summary>
-/// The fixed-width histogram the form benchmark (#2076) stores per (patch, tier, position,
-/// metric): the ingestor folds a game's value into <see cref="ToBucket"/>, the API reads
-/// quartiles back with <see cref="Percentile"/>. Shared so both sides agree on the bin
-/// width, as <c>PaceHistogram</c> is for the pace benchmark.
+/// The fixed-width histogram the form benchmark stores per (patch, tier, position, metric): the
+/// ingestor folds a game's value into <see cref="ToBucket"/>, the API reads quartiles back with
+/// <see cref="Percentile"/>. Shared so both sides agree on the bin width, as <c>PaceHistogram</c> is
+/// for the pace benchmark.
 /// </summary>
 public static class FormHistogram
 {

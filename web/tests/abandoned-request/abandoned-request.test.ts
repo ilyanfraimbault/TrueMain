@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import { abortOnAbandonment, isReportableAbandonment, watchForAbandonment } from '~~/layers/nitro/server/utils/abandoned-request'
 
-// A client that leaves before the server answered (#1569). The Node response is an
+// A client that leaves before the server answered. The Node response is an
 // EventEmitter carrying `writableFinished`, which is all the watcher reads.
 function eventWithResponse() {
   const res = Object.assign(new EventEmitter(), { writableFinished: false })

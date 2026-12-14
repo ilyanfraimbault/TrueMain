@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // Candidates card of the Accounts hub's Pipeline tab: the `main_candidates` rows,
 // searchable by Riot ID / PUUID / champion id, filterable by status + region,
-// server-paged. A row click asks the tab to open the candidate slide-over. Split
-// out of `AccountsPipeline.vue` (#1436); exposes `refresh`/`pending` for the
-// hub's navbar button.
+// server-paged. A row click asks the tab to open the candidate slide-over. Exposes
+// `refresh`/`pending` for the hub's navbar button.
 import type { TableColumn } from '@nuxt/ui'
 import type { CandidateRowReadModel, MainCandidateStatus } from '#site-shared/contract/api'
 
@@ -13,7 +12,7 @@ defineEmits<{
 
 const { nameFor, iconFor } = useChampionStatic()
 
-// Status badge colors/icons live in `utils/candidate-status.ts` (auto-imported)
+// Status badge colors/icons live in `utils/pipeline-status.ts` (auto-imported)
 // so this page and the account explorer badge a status identically.
 const candidateStatusItems = [
   { label: 'All statuses', value: ALL },
@@ -38,7 +37,7 @@ const {
 })
 
 const rows = computed<CandidateRowReadModel[]>(() => data.value?.candidates ?? [])
-// A wide filter's total is counted up to a cap (#2304): the badge and the page
+// A wide filter's total is counted up to a cap: the badge and the page
 // count then read as lower bounds, and the pager stops at the capped page.
 const totalCapped = computed(() => data.value?.totalCapped ?? false)
 
@@ -178,9 +177,7 @@ defineExpose({ refresh, pending })
       </template>
 
       <template #empty>
-        <div class="py-10 text-center text-sm text-muted">
-          No candidates match these filters.
-        </div>
+        <UEmpty icon="i-lucide-filter-x" description="No candidates match these filters." />
       </template>
     </UTable>
 

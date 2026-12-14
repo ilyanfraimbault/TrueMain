@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Channel conflicts (#2286): two known players listing the same social channel —
+// Channel conflicts: two known players listing the same social channel —
 // nobody else streams on it or posts from it — with no account in common, so the
 // account queue above cannot see them. Same-name ones are merged by the intake; these
 // are the rest. The operator compares both and merges them (into either, asked
@@ -137,9 +137,11 @@ function distinct() {
             </tr>
           </tbody>
         </table>
-        <p v-if="!pending && conflicts.length === 0" data-empty class="py-10 text-center text-sm text-muted">
-          {{ search ? 'No channel conflict matches this search.' : 'No two known players list the same channel.' }}
-        </p>
+        <UEmpty
+          v-if="!pending && conflicts.length === 0"
+          data-empty
+          :description="search ? 'No channel conflict matches this search.' : 'No two known players list the same channel.'"
+        />
       </div>
 
       <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="border-t border-default px-4 py-3" />

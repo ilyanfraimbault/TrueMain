@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { AppFooter } from '#components'
 
-// Riot's legal notice (#2090): the site's footer carries it under every page,
+// Riot's legal notice: the site's footer carries it under every page,
 // in Riot's wording, once.
 
 describe('AppFooter', () => {

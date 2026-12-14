@@ -5,9 +5,9 @@ using TrueMain.Services.Personas.Editing;
 namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
-/// Read side of the channel conflicts (#2286), from <see cref="PersonaChannelConflictFinder"/>: ranked
-/// and paged in memory — the open ones are a few hundred at most — then both personas of the page
-/// loaded in full, for the admin to compare them without a second request.
+/// Read side of the channel conflicts, from <see cref="PersonaChannelConflictFinder"/>: ranked and
+/// paged in memory (the open ones are few), then both personas of the page loaded in full, for the
+/// admin to compare them without a second request.
 /// </summary>
 public sealed class PersonaChannelConflictQueryService(TrueMainDbContext db, PersonaChannelConflictFinder finder)
 {

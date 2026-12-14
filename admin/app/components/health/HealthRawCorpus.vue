@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Raw corpus (#1031): the measurements the signals were judged from, stated without a verdict.
+// Raw corpus: the measurements the signals were judged from, stated without a verdict.
 //
-// The two totals are the planner's row estimates (#2132) — the figure `/database` prints per
-// table — because an exact participant count scanned the whole table and timed out the
+// The two totals are the planner's row estimates — the figure `/database` prints per
+// table — because an exact participant count would scan the whole table and time out the
 // cockpit. They can be unavailable on their own: the card then says why, and the
 // per-platform freshness below, which does not depend on them, still renders.
 import type { RawDataFreshnessReadModel } from '#site-shared/contract/api'

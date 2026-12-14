@@ -3,19 +3,14 @@ using TrueMain.Configuration;
 namespace TrueMain.Options;
 
 /// <summary>
-/// Cross-origin policy for the public API, bound from <c>Cors:*</c>. The single
-/// <see cref="Origins"/> list drives the <c>FrontendCors</c> policy: the browser
-/// receives <c>Access-Control-Allow-Origin</c> only for the hosts listed here.
-/// Named <c>FrontendCorsOptions</c> (not <c>CorsOptions</c>) to avoid colliding
-/// with ASP.NET Core's own <c>Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions</c>.
+/// Cross-origin policy for the public API, bound from <c>Cors:*</c>: the browser receives
+/// <c>Access-Control-Allow-Origin</c> only for the hosts in <see cref="Origins"/>. Not named
+/// <c>CorsOptions</c>, which would collide with ASP.NET Core's own.
 /// </summary>
 /// <remarks>
-/// An empty list is a silent-failure trap — the policy still builds, but with no
-/// allowed origins the frontend's cross-origin requests are rejected by the
-/// browser even though the API itself answers. It reads as "works locally,
-/// broken in prod" because Development ships real origins while
-/// <c>appsettings.json</c> ships an empty array. Startup therefore validates the
-/// list: empty fails the boot in every non-Development environment (<c>AddTrueMainCors</c>) and only logs a warning under Development.
+/// An empty list is a silent-failure trap: the policy still builds, but the browser rejects every
+/// cross-origin request although the API answers. <c>appsettings.json</c> ships an empty array, so
+/// an empty list fails the boot outside Development (<c>AddTrueMainCors</c>) and only warns under it.
 /// </remarks>
 public sealed class FrontendCorsOptions : IApiOptions
 {

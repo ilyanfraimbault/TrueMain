@@ -10,11 +10,11 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// A claimed account whose <c>platform_id</c> does not parse is an expected data
-/// condition, not a fault (#1223). It used to be thrown, which routed it through
+/// condition, not a fault. Throwing would route it through
 /// <see cref="IAccountValidationService.RevertAsync"/> — the path that deliberately does
 /// not stamp <c>LastMatchIngestAtUtc</c> so a transient failure is retried at once. Since
-/// claims are ordered never-ingested-first then oldest-ingested-first, the row then came
-/// back at the head of every batch and consumed a slot on every cycle, forever.
+/// claims are ordered never-ingested-first then oldest-ingested-first, the row would then come
+/// back at the head of every batch and consume a slot on every cycle, forever.
 /// </summary>
 public sealed class MatchIngestionProcessUnknownPlatformTests
 {

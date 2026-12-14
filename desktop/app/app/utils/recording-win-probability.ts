@@ -4,7 +4,7 @@ import { buildWinProbability } from '#common/utils/win-probability-timeline'
 import { describeSwing, forTeam, SWINGS_SHOWN, type DescribedSwing } from '#common/utils/win-probability-swing'
 
 /**
- * A recorded game's win-probability curve and turning points (#1911), placed
+ * A recorded game's win-probability curve and turning points, placed
  * on its video: the shared model (`buildWinProbability`) run on the timeline
  * the recording kept, read for the player's side, every game time moved onto
  * the video the way the shell places the moments.

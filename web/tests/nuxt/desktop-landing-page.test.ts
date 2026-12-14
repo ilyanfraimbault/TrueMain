@@ -13,12 +13,13 @@ import DownloadPage from '~/pages/download.vue'
 import { useSceneBeats } from '~/composables/useLandingMotion'
 import { useDesktopPlatform } from '~/composables/useDesktopPlatform'
 
-// `/download` (#2072): the download call to action and rows, the questions, the
+// `/download`: the download call to action and rows, the questions, the
 // section shell, the page as a whole, and the motion and platform composables
 // the scenes and the buttons stand on.
 
-const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))
+const { apiFetch, toast } = vi.hoisted(() => ({ apiFetch: vi.fn(), toast: { success: vi.fn(), warning: vi.fn(), failure: vi.fn() } }))
 mockNuxtImport('useApiFetch', () => () => apiFetch)
+mockNuxtImport('useActionToast', () => () => toast)
 
 const RELEASE: DesktopRelease = {
   channel: 'stable',
@@ -38,6 +39,8 @@ beforeEach(() => {
 
 afterEach(() => {
   apiFetch.mockReset()
+  toast.success.mockReset()
+  toast.failure.mockReset()
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
@@ -63,11 +66,60 @@ describe('LandingDownloadButtons', () => {
     expect(links[1]!.text()).toBe('macOS')
   })
 
-  it('says a preprod build reads preprod, and that the app needs a computer', async () => {
-    const wrapper = await buttons({ release: { ...RELEASE, channel: 'beta' }, onPhone: true })
+  it('says a preprod build reads preprod data', async () => {
+    const wrapper = await buttons({ release: { ...RELEASE, channel: 'beta' } })
 
     expect(wrapper.text()).toContain('Test build: it reads this preprod\'s data')
-    expect(wrapper.text()).toContain('open this page there')
+  })
+
+  it('offers a phone one action to send the page on, and the installers as plain links', async () => {
+    const wrapper = await buttons({ release: { ...RELEASE, channel: 'beta' }, onPhone: true })
+    const actions = wrapper.findAll('button')
+
+    expect(actions.map(action => action.text())).toEqual(['Send this page to my computer'])
+    expect(wrapper.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([
+      ['macOS', '/api/desktop/download/mac'],
+      ['Windows', '/api/desktop/download/windows'],
+    ])
+    expect(wrapper.text()).not.toContain('Download for')
+    expect(wrapper.text()).toContain('The app runs on a computer')
+    expect(wrapper.text()).toContain('Test build: it reads this preprod\'s data')
+  })
+
+  it('lists only the installers a phone can be sent to', async () => {
+    const wrapper = await buttons({ release: { ...RELEASE, installers: { windows: RELEASE.installers.windows } }, onPhone: true })
+
+    expect(wrapper.findAll('a').map(link => link.text())).toEqual(['Windows'])
+  })
+
+  it('opens the share sheet with the page\'s link where the phone has one', async () => {
+    const share = vi.fn(async () => { throw new DOMException('dismissed', 'AbortError') })
+    vi.stubGlobal('navigator', { ...navigator, share })
+    const wrapper = await buttons({ onPhone: true })
+
+    await wrapper.find('button').trigger('click')
+    await flushPromises()
+
+    expect(share).toHaveBeenCalledWith({ title: 'TrueMain desktop app', url: `${window.location.origin}/download` })
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(toast.failure).not.toHaveBeenCalled()
+  })
+
+  it('copies the link with a toast where there is no share sheet, and says so when the copy is refused', async () => {
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText } })
+    const wrapper = await buttons({ onPhone: true })
+
+    await wrapper.find('button').trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/download`)
+    expect(toast.success).toHaveBeenCalledWith('Link copied', 'Open it on your computer to download the app.')
+
+    writeText.mockRejectedValue(new Error('denied'))
+    Object.defineProperty(document, 'execCommand', { value: () => false, configurable: true })
+    await wrapper.find('button').trigger('click')
+    await flushPromises()
+    expect(toast.failure).toHaveBeenCalledWith('Could not copy the link', expect.any(String))
   })
 
   it('warns when the releases cannot be read, and waits quietly while they load', async () => {

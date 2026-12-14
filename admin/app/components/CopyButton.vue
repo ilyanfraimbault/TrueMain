@@ -3,9 +3,8 @@
 // project dependency via @vueuse/nuxt) and a toast for feedback. `legacy: true`
 // falls back to `document.execCommand('copy')` when the async Clipboard API is
 // unavailable (older/hardened browsers, non-fully-secure contexts) — without it
-// `isSupported` goes false and the button silently disappears, which is exactly
-// what happened on the admin Logs page. `@click.stop` so it can sit inside a
-// clickable row/panel without triggering the row's own click.
+// `isSupported` goes false and the button silently disappears. `@click.stop` so
+// it can sit inside a clickable row/panel without triggering the row's own click.
 const props = withDefaults(defineProps<{
   /** The text placed on the clipboard when clicked. */
   text: string

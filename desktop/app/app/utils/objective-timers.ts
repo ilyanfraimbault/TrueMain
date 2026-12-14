@@ -1,7 +1,7 @@
 import type { DrakeElement, NeutralTimers, ObjectiveSpawn } from '~/types/game'
 
 /**
- * The objectives strip's pills (#2078, #2184), from the timers the shell derives
+ * The objectives strip's pills, from the timers the shell derives
  * (`crates/live-client/src/timers.rs`) and the clock the page runs between
  * two readings. The shell sends game times, never countdowns, so the pills
  * count down here and move only when an objective falls.

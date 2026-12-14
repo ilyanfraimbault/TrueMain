@@ -8,10 +8,10 @@ import type { CompositionBuildRequest, CompositionBuildResponse } from '#shared/
  *
  * Tuned for the live-updating builder: `data` survives the next request rather
  * than being cleared on submit, so a consumer can choose to keep rendering it
- * (the matchup page no longer does — it shows skeletons while `isLoading`), and
+ * (the matchup page does not — it shows skeletons while `isLoading`), and
  * only the latest request may land (`useLatestRead`), so a slow older query can
- * never overwrite a newer draft's result, and a burst of draft edits no longer
- * leaves every older request running to completion (#1712).
+ * never overwrite a newer draft's result, and a burst of draft edits does not
+ * leave every older request running to completion.
  */
 export function useCompositionBuild() {
   const apiFetch = useApiFetch()

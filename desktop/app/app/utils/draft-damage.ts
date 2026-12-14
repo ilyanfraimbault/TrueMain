@@ -4,7 +4,7 @@ import { BUILT_AXES } from '~/utils/built-reasons'
 import { teamDamage } from '~/utils/damage-profile'
 
 /**
- * The draft's damage reading (#1907): the team bars in champion select and the
+ * The draft's damage reading: the team bars in champion select and the
  * note on a suggested pick, on the same rules as the damage axes of the
  * item-context fold, so what the player sees and what the build advice was
  * measured against cannot disagree. Held to the C# by a shared fixture
@@ -62,7 +62,7 @@ export interface DamageNote {
  * What a candidate does to our team's damage mix, said only when it answers
  * a one-sided team: the team sits at one end of the ally magic-damage axis
  * and the candidate at the other. A note, never a score — the ranking stays
- * the endpoint's measured deltas (#1675); a flex champion's blended split is
+ * the endpoint's measured deltas; a flex champion's blended split is
  * an expectation, not an answer, so it gets none.
  */
 export function damageNote(allies: (DamageProfile | null)[], candidate: DamageProfile | null): DamageNote | null {
@@ -104,8 +104,8 @@ const PUSH_MIN_RATIO = 1.25
  * The situations the draft advice may give as a reason: what the enemy team
  * and the lane opponent bring. The ally axes measure what a flex pick's team
  * already has — "build Shieldbow when your team deals magic damage" answers
- * nothing in this draft — and the gold lead, like what the enemies have built
- * (#1750), does not exist before the game.
+ * nothing in this draft — and the gold lead, like what the enemies have built,
+ * does not exist before the game.
  */
 export function isDraftReason(axis: ItemContextAxis): boolean {
   if (!axis) return false

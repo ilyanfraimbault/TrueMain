@@ -2,7 +2,7 @@ import type { ChampionSlugMap } from '../types/static-data'
 import { truemainProfilePath } from './truemain-path'
 
 /**
- * Champion URL slugs (#1124): building a link, and reading one back.
+ * Champion URL slugs: building a link, and reading one back.
  *
  * Pure and shared so the three places that must agree on a champion's URL — the
  * router (`pages/champions/[slug].vue`), every link builder, and the sitemap —
@@ -69,10 +69,9 @@ export type ChampionRouteAction =
    * We cannot tell yet — the slug map never loaded, so a real slug and a typo
    * look identical. **503, never 404**: a 404 on `/champions/ahri` during a
    * DDragon outage with a cold cache would ask search engines to drop a
-   * canonical, indexed URL over something transient and self-healing. This is
-   * the case the plugin's "an outage only costs pretty URLs" note missed — that
-   * is true of *link building*, which falls back to numeric ids, and false of
-   * *route resolution*, which has nothing to fall back to.
+   * canonical, indexed URL over something transient and self-healing. Link
+   * building falls back to numeric ids during an outage; *route resolution*
+   * has nothing to fall back to.
    */
   | { type: 'unavailable' }
 
@@ -110,8 +109,8 @@ export interface ResolvedChampionParam {
  *
  * Accepts three forms, and only one of them is canonical:
  *   - `ahri` — the slug. Canonical.
- *   - `103` — the legacy numeric id. Every link minted before #1124, plus any
- *     external backlink, is this shape; it resolves and the caller 301s.
+ *   - `103` — the numeric id, the shape of older links and external
+ *     backlinks; it resolves and the caller 301s.
  *   - `Ahri` — a slug in the wrong case, from a hand-typed or mangled URL.
  *     Resolved and redirected rather than 404'd, so case can never fork one
  *     page into two indexable URLs.

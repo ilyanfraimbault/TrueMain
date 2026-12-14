@@ -1,4 +1,3 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
 import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { addServerHandler, defineNuxtModule } from '@nuxt/kit'
@@ -18,13 +17,12 @@ const OG_IMAGE_FONTS = [400, 600, 700].map((weight) => {
   return { family: 'Inter', weight, style: 'normal', src, satoriSrc: src }
 })
 
-// Claims `/_ipx/**` before @nuxt/image sets up its own handler. The module
-// checks `nuxt.options.serverHandlers` for the route and steps aside when it
-// finds one (`hasUserProvidedIPX`), which is exactly what we want: everything
-// else about the module stays in place, but the route is served by
-// server/handlers/ipx-cached.ts, which adds the response cache IPX lacks.
-// Registered as a module (not `nitro.handlers`) because that is the only form
-// that also applies to `nuxt dev`.
+// Claims `/_ipx/**` before @nuxt/image sets up its own handler: the module
+// steps aside when `nuxt.options.serverHandlers` already has the route
+// (`hasUserProvidedIPX`), so the rest of the module stays in place while
+// server/handlers/ipx-cached.ts adds the response cache IPX lacks. A module
+// rather than `nitro.handlers`, because only this form also applies to
+// `nuxt dev`.
 const cachedIpxHandler = defineNuxtModule({
   meta: { name: 'truemain-cached-ipx' },
   setup() {
@@ -52,19 +50,12 @@ export default defineNuxtConfig({
     // results. `·` matches the separator style used inside compound titles.
     separator: '·',
   },
-  // The brand entity. Without this, nuxt-schema-org emits only `WebSite` +
-  // `WebPage` + `BreadcrumbList` — nothing a search engine can attach a *brand*
-  // to (#1122). Setting `identity` emits an `Organization` node and makes the
-  // `WebSite` node carry it as `publisher`, linking every page to the brand
-  // rather than leaving them as orphan documents. The `WebSite` node's
-  // `alternateName` (the names Google reads for a site) is set in `app.vue`.
+  // The brand entity: `identity` emits an `Organization` node and makes the
+  // `WebSite` node carry it as `publisher`, so every page links to the brand.
+  // The `WebSite` node's `alternateName` is set in `app.vue`.
   //
-  // Declared here rather than in `app.vue` because none of it depends on
-  // runtime data — the module's own guidance.
-  //
-  // `sameAs` lists only profiles TrueMain owns — today the public repository.
-  // A guessed or aspirational URL is worse than an absent one: it points the
-  // entity graph at an account someone else controls (#2744).
+  // `sameAs` lists only profiles TrueMain owns. A guessed URL is worse than an
+  // absent one: it points the entity graph at an account someone else controls.
   schemaOrg: {
     identity: {
       type: 'Organization',
@@ -73,7 +64,7 @@ export default defineNuxtConfig({
       // `NUXT_PUBLIC_SITE_URL` overrides per environment. Repeating the prod
       // host here would make preprod's Organization node advertise prod, the
       // one thing that override exists to prevent.
-      // Square, explicitly sized — see the comment in the file itself.
+      // Square and explicitly sized — see the comment in the file itself.
       logo: '/brand/truemain-logo.svg',
       description: 'League of Legends champion builds, runes and skill orders computed from the games of players who actually main the champion.',
       sameAs: ['https://github.com/ilyanfraimbault/TrueMain'],
@@ -85,56 +76,40 @@ export default defineNuxtConfig({
     // every sitemap below.
     exclude: ['/dev/**', ...sitemapGlobs(null)],
     // An index (`/sitemap_index.xml`, which `/sitemap.xml` redirects to) over
-    // one sitemap per page family (#1538), so Search Console reports what it
-    // read and indexed family by family. Static pages are auto-discovered from
-    // the file-based routes; champions and known players come from one cached
-    // endpoint (server/routes/__sitemap__/urls.ts, which also says why truemain
-    // profiles are *not* advertised, #1337), split by path.
+    // one sitemap per page family, so Search Console reports what it read and
+    // indexed family by family. Static pages are auto-discovered from the
+    // file-based routes; champions, known players and the top truemain profiles
+    // come from one cached endpoint (server/routes/__sitemap__/urls.ts), split
     sitemaps: {
       pages: { includeAppSources: true, exclude: DYNAMIC_SITEMAP_FAMILIES.flatMap(sitemapGlobs) },
       ...Object.fromEntries(DYNAMIC_SITEMAP_FAMILIES.map(family =>
         [family, { sources: ['/__sitemap__/urls'], include: sitemapGlobs(family) }])),
     },
   },
-  // On-demand social-share artwork (#926). This was `enabled: false` from the
-  // SEO foundation (#551) for one reason only — "no dedicated share artwork
-  // yet, so the Satori/resvg toolchain would be build weight for no benefit".
-  // #926 supplies the artwork (app/components/OgImage/*.satori.vue), so the
-  // trade flips; the *cost* half of that note still stands and is why the
-  // setup below stays deliberately narrow:
-  //   - only the two pages that have a card call `defineOgImage()`;
-  //     every other page keeps the plain og:title/og:description seo-utils
-  //     already derives, and never touches the renderer;
-  //   - the `.satori.vue` suffix pins the renderer to Satori + resvg (added as
-  //     explicit deps). No `.browser.vue` component exists, so playwright and
-  //     a headless Chromium are never pulled into the image;
-  //   - rendering happens in the web container, which shares a small VPS with
-  //     Postgres/Mongo/the ingestor, so every render is cached and the
-  //     crawler-only traffic pattern keeps it cold in practice.
-  // Fonts: Satori reads neither WOFF2 nor variable fonts, so the cards cannot
-  // use the files the site is set in. They get static latin cuts of Inter
-  // instead — the three weights the cards set — committed under
-  // `public/fonts/og/` and handed to the module by the `nitro:config` hook
-  // below; each render loads them with an internal request (nothing leaves the
-  // container, and nothing is downloaded at build time either, #1106).
+  // On-demand social-share artwork (app/components/OgImage/*.satori.vue). The
+  // renderer costs build weight and server time, so the setup stays narrow:
+  //   - only the pages that have a card call `defineOgImage()`; every other
+  //     page keeps the plain og:title/og:description seo-utils derives;
+  //   - the `.satori.vue` suffix pins the renderer to Satori + resvg (explicit
+  //     deps). No `.browser.vue` component exists, so playwright and a
+  //     headless Chromium are never pulled into the image;
+  //   - rendering happens in the web container, which shares its host with the
+  //     rest of the stack, so every render is cached.
+  // Fonts: Satori reads neither WOFF2 nor variable fonts, so the cards get
+  // static latin cuts of Inter, committed under `public/fonts/og/` and handed
+  // to the module by the `nitro:config` hook below. Each render loads them
+  // with an internal request, and nothing is downloaded at build time.
   ogImage: {
     // 1 h, mirroring the app-wide cache TTL (utils/static-cache.ts and the
-    // server `defineCachedEventHandler`s). Long enough that a burst of
-    // unfurls costs one render, short enough that a player's LP or a
-    // champion's win rate on the card is never more than an hour behind the
-    // page it was shared from.
+    // server `defineCachedEventHandler`s): a burst of unfurls costs one render,
+    // and a card is never more than an hour behind the page it was shared from.
     cacheMaxAgeSeconds: 60 * 60,
     security: {
-      // The module's 15 s default is shorter than a cold champion card (#1545).
-      // Measured on preprod: island-fetch 13.5 s + render 3.8 s = 17.4 s, the
-      // island almost entirely waiting on `GET /champions` for the card's
-      // filter — a slice only the cards read, so nothing else keeps the API's
-      // cache warm for it, and a cold key cost 6–12.5 s there. At 15 s the
-      // first crawler got a 408 and, worse, nothing was cached, so the next
-      // unfurl started from zero again. 30 s covers the measured worst case
-      // with headroom. It is a ceiling, not a cost: a warm render answers from
-      // the cache in milliseconds, and the 408 still bounds a stuck upstream.
-      // The same value bounds the island fetch and the renderer hooks.
+      // The module's 15 s default is shorter than a cold champion card, whose
+      // island waits on a `GET /champions` slice nothing else keeps warm. A
+      // timeout answers 408 and caches nothing, so the next unfurl starts from
+      // zero again. It is a ceiling, not a cost: a warm render answers from the
+      // cache. The same value bounds the island fetch and the renderer hooks.
       renderTimeout: 30_000,
     },
     defaults: {
@@ -166,21 +141,20 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
       ],
     },
-    // Page transitions (#1621, #1689); the motion itself is in main.css. A Vue
-    // `<Transition>` around the page's `<Suspense>`, not the View Transitions
-    // API: it only starts once the destination has resolved its awaited data,
-    // so the outgoing page and the loading bar stay live during the wait,
-    // where a view transition freezes the whole frame until `page:finish`.
-    // No `mode: 'out-in'`: a navigation during its leave left a blank page for
-    // good (#1714) — main.css makes the leave instant instead.
+    // Page transitions; the motion itself is in main.css. A Vue `<Transition>`
+    // around the page's `<Suspense>`, not the View Transitions API: it only
+    // starts once the destination has resolved its awaited data, so the
+    // outgoing page and the loading bar stay live during the wait, where a view
+    // transition freezes the whole frame until `page:finish`. No
+    // `mode: 'out-in'`: a navigation during its leave leaves a blank page for
+    // good — main.css makes the leave instant instead.
     pageTransition: { name: 'page' },
   },
-  // `~/…`, not a root-relative `./app/…`: since the Nuxt 4.5 / Vite 8.2 bump
-  // the relative form is resolved against the build dir (`.nuxt/`) in dev, so
-  // `nuxt dev` failed to resolve the stylesheet at all on a clean install and
-  // the client bundle never booted. The alias resolves off srcDir in both.
+  // `~/…`, not a root-relative `./app/…`: in dev the relative form resolves
+  // against the build dir (`.nuxt/`) and the stylesheet is not found. The alias
+  // resolves off srcDir in both modes.
   css: ['~/assets/css/main.css'],
-  // Registers Nuxt UI's `Prose*` components without @nuxt/content (#1624):
+  // Registers Nuxt UI's `Prose*` components without @nuxt/content:
   // the text pages (/about, /privacy, /terms) are written with them, so their
   // typography is themed once under `ui.prose` in `app.config.ts`.
   ui: {
@@ -189,20 +163,19 @@ export default defineNuxtConfig({
     // as a source, used or not, and all their utilities land in the stylesheet
     // every page downloads. Detection scans the layers' `app/` dirs for `U*`
     // names (templates and scripts) and keeps only those themes plus their
-    // dependencies: the entry CSS drops from 38.9 to 29.5 KB gzip (#1641,
-    // measured). Its one blind spot is a Nuxt UI component chosen at runtime
+    // dependencies. Its one blind spot is a Nuxt UI component chosen at runtime
     // from a string — list such a component here (`['Modal']`) instead of `true`.
     experimental: {
       componentDetection: true,
     },
   },
   hooks: {
-    // Nuxt UI registers the ~45 `Prose*` components as *global*, which is what
-    // MDC needs to resolve them by name at runtime — and which puts one lazy
-    // registration per component in the entry script of every page (+2.5 kB
-    // gzip, measured). Nothing here renders MDC: the pages name the components
-    // in their templates, so plain auto-imports resolve them at compile time
-    // and only the pages that use them pay for them.
+    // Nuxt UI registers the `Prose*` components as *global*, which is what MDC
+    // needs to resolve them by name at runtime — and which puts one lazy
+    // registration per component in the entry script of every page. Nothing
+    // here renders MDC: the pages name the components in their templates, so
+    // plain auto-imports resolve them at compile time and only the pages that
+    // use them pay for them.
     'components:extend'(components) {
       for (const component of components) {
         if (component.pascalName.startsWith('Prose')) {
@@ -210,28 +183,25 @@ export default defineNuxtConfig({
         }
       }
     },
-    // @nuxt/scripts registers its first-party proxy (`/_scripts/p/**`) on every
-    // server build, configured or not. Nothing here proxies a script (Umami is
-    // loaded from our own instance, unbundled), so the route only answered
-    // 500 "First-party proxy not configured" to whoever probed it, and its
-    // undici-based fetcher added ~1 MB to the server output (#1622, measured).
-    //
-    // nuxt-og-image builds the cards' font list (`#og-image/fonts`) from what
-    // @nuxt/fonts emits: here, variable WOFF2 that Satori cannot read, so left
-    // alone it would download static stand-ins from Google at build time — the
-    // network dependency #1106 removes — and fall back to its bundled Inter
-    // 400/700 when that fails, setting every `fontWeight: 600` in the wrong
-    // weight. The list is replaced with the committed files instead.
-    // No `<link rel="prefetch">` for every lazy chunk in every page's HTML (#2425): Nuxt lists
-    // them all by default, so a visitor to `/about` downloaded the whole site, the charts'
-    // library included, ahead of what the page needed. A `<NuxtLink>` about to be used still
-    // preloads where it leads, which is the part of this that pays for itself.
+    // No `<link rel="prefetch">` for every lazy chunk in every page's HTML: Nuxt lists them
+    // all by default, so a visitor to one page downloads the whole site ahead of what the
+    // page needs. A `<NuxtLink>` about to be used still preloads where it leads.
     'build:manifest'(manifest) {
       for (const chunk of Object.values(manifest)) {
         chunk.prefetch = false
         chunk.dynamicImports = []
       }
     },
+    // @nuxt/scripts registers its first-party proxy (`/_scripts/p/**`) on every
+    // server build, configured or not. Nothing here proxies a script (Umami is
+    // loaded from our own instance, unbundled), so the route is dropped.
+    //
+    // nuxt-og-image builds the cards' font list (`#og-image/fonts`) from what
+    // @nuxt/fonts emits: here, variable WOFF2 that Satori cannot read, so left
+    // alone it would download static stand-ins from Google at build time and
+    // fall back to its bundled Inter 400/700 when that fails, setting every
+    // `fontWeight: 600` in the wrong weight. The list is replaced with the
+    // committed files instead.
     'nitro:config'(config) {
       config.handlers = config.handlers?.filter(handler => handler?.route !== '/_scripts/p/**')
       config.virtual = {
@@ -242,14 +212,12 @@ export default defineNuxtConfig({
   },
   experimental: {
     // Inline the payload in the HTML of the first render and keep
-    // `_payload.json` for client-side navigation only (#1618). It only ever
-    // applies to the `swr` text pages below — Nuxt extracts payloads at
-    // runtime for cached routes alone; every other page always inlines.
-    // Measured: one fewer request on a first visit to those pages, client
-    // navigation unchanged. It is Nuxt 5's default.
+    // `_payload.json` for client-side navigation only. It only ever applies to
+    // the `swr` text pages below — Nuxt extracts payloads at runtime for cached
+    // routes alone; every other page always inlines. It is Nuxt 5's default.
     payloadExtraction: 'client',
-    // A link preloads where it leads when it is about to be used, not as soon as it is on screen:
-    // the navigation bar alone had every visitor download the other pages' chunks on landing (#2425).
+    // A link preloads where it leads when it is about to be used, not as soon as it is on
+    // screen, so a page does not download the chunks of every page it links to on landing.
     defaults: {
       nuxtLink: {
         prefetchOn: { visibility: false, interaction: true },
@@ -258,15 +226,11 @@ export default defineNuxtConfig({
   },
   compatibilityDate: '2026-05-15',
   devtools: { enabled: true },
-  // Dark-only: there is no colour-mode toggle in the header any more. The
-  // module stays installed because @nuxt/ui depends on it, and it has no
-  // "forced" switch — `preference` is only a *default*, and a returning visitor
-  // who had toggled light before the button was removed still carries
-  // `nuxt-color-mode=light` in localStorage. Nothing would ever write over it
-  // again, so they would be pinned for good to a theme that is no longer
-  // designed or tested. Moving to a fresh storage key retires those values in
-  // one line: the new key is never written (no toggle exists), so every visit
-  // falls through to the preference (dark, set by `layers/common`).
+  // Dark-only, with no colour-mode toggle. The module stays installed because
+  // @nuxt/ui depends on it, and it has no "forced" switch — `preference` is
+  // only a *default*, so a stored `nuxt-color-mode=light` would win over it.
+  // A storage key nothing ever writes (no toggle exists) makes every visit fall
+  // through to the preference (dark, set by `layers/common`).
   colorMode: {
     storageKey: 'truemain-color-mode',
   },
@@ -275,19 +239,17 @@ export default defineNuxtConfig({
     // themselves live in server/handlers/ipx-cached.ts, which owns `/_ipx/**`.
     domains: IPX_SOURCE_DOMAINS,
   },
-  // Satori shapes text with harfbuzzjs, which loads `hb.wasm` from a path it
-  // computes at runtime. Nitro's dependency trace only follows static
-  // imports, so the `.wasm` never reached `.output/server/node_modules/` and
-  // every `/_og/**` render died with `ENOENT ... hb.wasm` — a 500, i.e. a
-  // share card that unfurls on X/Discord with no image at all. Listing the
-  // file puts it back in the trace; it is the only asset in the OG chain
-  // loaded that way, which is why this is one entry and not a pattern.
   nitro: {
-    // One worker per useful core behind the same port (#1579); see docs/ci.md.
+    // One worker per useful core behind the same port; see docs/ci.md.
     preset: 'node-cluster',
     // Compressed once, at the highest level, at build time rather than per request at the
-    // edge's default: a page's JS is what its visitor waits longest for (#2425).
+    // edge's default: a page's JS is what its visitor waits longest for.
     compressPublicAssets: { brotli: true, gzip: true },
+    // Satori shapes text with harfbuzzjs, which loads `hb.wasm` from a path it
+    // computes at runtime. Nitro's dependency trace only follows static
+    // imports, so without this the `.wasm` is missing from the server output
+    // and every `/_og/**` render fails. It is the only asset in the OG chain
+    // loaded that way, hence one entry and not a pattern.
     externals: {
       traceInclude: [fileURLToPath(import.meta.resolve('harfbuzzjs/hb.wasm'))],
     },
@@ -301,25 +263,25 @@ export default defineNuxtConfig({
         'cache-control': `public, max-age=${IPX_CACHE_SECONDS}, immutable`,
       },
     },
-    // Pages served stale-while-revalidate (`shared/utils/site-pages.ts`, #1617).
+    // Pages served stale-while-revalidate (`shared/utils/site-pages.ts`).
     ...Object.fromEntries(SITE_PAGES.flatMap(page => page.swrSeconds ? [[page.path, { swr: page.swrSeconds }]] : [])),
   },
   runtimeConfig: {
     // Signs the share-card URLs (nuxt-og-image derives its key from it). A fresh
-    // one per build, as nuxt-og-image 6 generated itself: no deployment sets
-    // NUXT_APP_SECRET, which still overrides it. Without it every card is a 500.
+    // one per build unless NUXT_APP_SECRET overrides it; without it every card
+    // is a 500.
     appSecret: randomBytes(32).toString('hex'),
     apiBaseUrl: process.env.NUXT_API_BASE_URL
       ?? 'http://localhost:5008',
-    // Server-only key for the API's `POST /internal/logs` (#1556), from
+    // Server-only key for the API's `POST /internal/logs`, from
     // NUXT_LOG_INGEST_KEY. Empty keeps error forwarding off
     // (`layers/nitro/server/plugins/log-forwarding.ts`).
     logIngestKey: '',
-    // Which desktop app builds the site offers (#1772), from NUXT_DESKTOP_CHANNEL:
+    // Which desktop app builds the site offers, from NUXT_DESKTOP_CHANNEL:
     // `stable` serves only a release promoted by hand, `beta` (preprod) the newest
     // build too. See server/utils/desktop-release.ts.
     desktopChannel: 'stable',
-    // Warm this worker before the edge opens the site (#2425), from NUXT_WARMUP_ENABLED.
+    // Warm this worker before the edge opens the site, from NUXT_WARMUP_ENABLED.
     // Past the budget the site opens anyway. It has to leave the API's own budget
     // (`ChampionWarmup:ReadyBudgetSeconds`) room, since web waits for the API first.
     warmupEnabled: false,
@@ -331,14 +293,13 @@ export default defineNuxtConfig({
     // (`server/utils/html-cache.ts`).
     htmlCacheEnabled: false,
     public: {
-      // Which deployed environment this container is (`preprod` / `production`),
-      // and the build running in it — the preprod pipeline stamps a prerelease
-      // version (`1.20.0-rc.4`), the prod deploy the release tag (`1.19.0`).
-      // Both are read at *runtime* from NUXT_PUBLIC_APP_ENV / NUXT_PUBLIC_APP_VERSION
-      // rather than baked in at image build time, so one image can be promoted
-      // and no Docker layer is invalidated by a version that changes every
-      // merge. Empty locally, which is what makes the footer label disappear
-      // in dev (see app/utils/app-version.ts).
+      // Which deployed environment this container is (`preprod` / `production`)
+      // and the build running in it (a prerelease version on preprod, the
+      // release tag in prod). Both are read at *runtime* from
+      // NUXT_PUBLIC_APP_ENV / NUXT_PUBLIC_APP_VERSION rather than baked in at
+      // image build time, so one image can be promoted and no Docker layer is
+      // invalidated by a version that changes every merge. Empty locally, which
+      // hides the footer label in dev (see app/utils/app-version.ts).
       appEnv: '',
       appVersion: '',
       // Self-hosted Umami analytics (app/plugins/umami.client.ts). Both must

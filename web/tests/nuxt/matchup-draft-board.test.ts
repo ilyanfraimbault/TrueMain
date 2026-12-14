@@ -45,6 +45,9 @@ describe('BuilderDraftBoard', () => {
     // Eight draft slots and the two matchup cards: five a side.
     expect(wrapper.findAll('li button')).toHaveLength(10)
     expect(wrapper.html()).toContain('/img/champion/loading/Aatrox_0.jpg')
+    expect(wrapper.get('[aria-label="Your champion, top — Aatrox"]').text()).toBe('You')
+    expect(wrapper.get('[aria-label="Role opponent, top — Yone"]').text()).toBe('Opponent')
+    expect(wrapper.get('[aria-label="Ally jungle — Lee Sin"]').text()).toBe('')
     // The centre holds the role and the lane read, never a second pair of portraits.
     expect(wrapper.findAll('button[aria-label^="Choose"]')).toHaveLength(0)
   })

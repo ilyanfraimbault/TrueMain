@@ -4,7 +4,7 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
-/// The operator-action trail for <c>GET /ops/audit-events</c> (#2288): maps the Data-layer
+/// The operator-action trail for <c>GET /ops/audit-events</c>: maps the Data-layer
 /// <see cref="IAuditEventQuery"/> page onto the API contract and words each action from
 /// <see cref="AuditActions"/>.
 /// </summary>

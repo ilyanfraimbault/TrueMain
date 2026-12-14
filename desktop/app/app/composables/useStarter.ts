@@ -4,6 +4,7 @@ import type { GameState } from '~/types/game'
 import { compositionStarter, starterBought, starterRequest } from '~/utils/next-item'
 
 import { apiGet, apiPost } from '~/composables/useApi'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 /**
  * The starter to buy in the running game, until one is bought: the basket the
@@ -30,18 +31,15 @@ export function useStarter(game: Ref<GameState>) {
     return build.builds[0]?.core.starterItems ?? null
   }
 
-  let generation = 0
+  const latest = useLatestRequest()
   async function ask(current: NonNullable<typeof request.value>) {
-    const mine = ++generation
-    try {
+    const outcome = await latest.run(async () => {
       const composition = await apiPost<CompositionBuildResponse>(`/champions/${current.championId}/composition-build`, current.body, {}, { background: true })
-      const starter = compositionStarter(composition) ?? await laneStarter(current.championId, current.body.position)
-      if (mine === generation) answer.value = starter?.itemIds.length ? starter : null
-    }
-    catch {
-      // A starter that does not load is a starter not shown: the next item stands on its own.
-      if (mine === generation) answer.value = null
-    }
+      return compositionStarter(composition) ?? await laneStarter(current.championId, current.body.position)
+    })
+    if (!outcome.latest) return
+    // A starter that does not load is a starter not shown: the next item stands on its own.
+    answer.value = outcome.ok && outcome.value?.itemIds.length ? outcome.value : null
   }
 
   // Keyed on the draft, not the game state: items and gold move every reading.
@@ -52,7 +50,7 @@ export function useStarter(game: Ref<GameState>) {
       // A starter read for another game, or another draft, must not stand in
       // while this one's is asked.
       answer.value = null
-      ++generation
+      latest.cancel()
       if (key) ask(request.value!)
     },
     { immediate: true },

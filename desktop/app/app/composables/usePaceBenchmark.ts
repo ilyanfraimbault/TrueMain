@@ -6,7 +6,7 @@ import { readRankHistory } from '~/utils/lp-history'
 import { paceReference } from '~/utils/pace-benchmark'
 
 /**
- * The tier reference for the overlay's pace panel (#1912): the benchmark of
+ * The tier reference for the overlay's pace panel: the benchmark of
  * our lane, read once per position, and our Solo/Duo tier as this machine last
  * saw it (`utils/lp-history`, written each time the app reads the player's
  * record). No Solo/Duo tier — unranked, or Flex only — means no comparison.

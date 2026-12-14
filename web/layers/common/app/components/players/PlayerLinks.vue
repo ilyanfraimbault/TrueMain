@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { PersonaLinkReadModel } from '#shared/contract/api'
 
-// A known player's channels (#2016): Twitch, YouTube and X only, as square
+// A known player's channels: Twitch, YouTube and X only, as square
 // buttons carrying the brand's coloured logo and no label — the logo says which
 // platform; the name stays in the tooltip and the accessible label. The other
 // kinds the intake stores (wikis, stat sites, smaller platforms) are not shown.
-// One button per platform (#2177): two identical logos would tell the viewer
+// One button per platform: two identical logos would tell the viewer
 // nothing, and a source often lists one channel twice (old and new URL forms,
 // a renamed account). The API sorts each kind newest first, so the first wins.
 // The order is the API's (by kind), so a page never reshuffles.

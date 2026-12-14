@@ -5,27 +5,16 @@ using AwesomeAssertions;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class AccountRefreshFairMixTests : IAsyncLifetime
+public sealed class AccountRefreshFairMixTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string Platform = "KR";
-
-    private readonly PostgresFixture _fixture;
-
-    public AccountRefreshFairMixTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetAccountsForRefreshAsync_WithFullBuckets_Returns75PercentTruemains()
     {
         await SeedAccountsAsync(truemainCount: 200, otherCount: 200);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var batch = await repo.GetAccountsForRefreshAsync(200, CancellationToken.None);
@@ -42,7 +31,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
     {
         await SeedAccountsAsync(truemainCount: 50, otherCount: 500);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var batch = await repo.GetAccountsForRefreshAsync(200, CancellationToken.None);
@@ -60,7 +49,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
     {
         await SeedAccountsAsync(truemainCount: 100, otherCount: 0);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var batch = await repo.GetAccountsForRefreshAsync(200, CancellationToken.None);
@@ -75,7 +64,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
     {
         await SeedAccountsAsync(truemainCount: 0, otherCount: 300);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         var batch = await repo.GetAccountsForRefreshAsync(200, CancellationToken.None);
@@ -88,12 +77,12 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
     [Fact]
     public async Task GetAccountsForRefreshAsync_DrainsIncompleteTruemainsBeforeFairMix()
     {
-        // Priority 0 (issue #188): truemains with an incomplete identity
+        // Priority 0: truemains with an incomplete identity
         // (empty GameName or null TagLine) jump the 75/25 fair-mix and take
         // the whole batch if their pool is large enough. Complete-identity
         // truemains and non-truemains do not get refreshed until every
         // incomplete truemain is in flight.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var now = DateTime.UtcNow;
 
@@ -120,7 +109,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(verify);
 
         var batch = await repo.GetAccountsForRefreshAsync(50, CancellationToken.None);
@@ -138,7 +127,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
         // follows the legacy 75/25 truemain / non-truemain fair-mix. With
         // 10 incomplete truemains and a batch of 100, we expect 10 P0 picks
         // + (75 % of 90) ≈ 68 complete truemains + (25 % of 90) ≈ 22 others.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var now = DateTime.UtcNow;
 
@@ -162,7 +151,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(verify);
 
         var batch = await repo.GetAccountsForRefreshAsync(100, CancellationToken.None);
@@ -181,7 +170,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
     [Fact]
     public async Task GetAccountsForRefreshAsync_PrioritizesIncompleteIdentityWithinBucket()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var now = DateTime.UtcNow;
 
@@ -198,7 +187,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(verify);
 
         var batch = await repo.GetAccountsForRefreshAsync(2, CancellationToken.None);
@@ -211,7 +200,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
     [Fact]
     public async Task GetAccountsForRefreshAsync_OrdersByRankScoreDescWithinBucket_WhenUpdatedAtIsEqual()
     {
-        // #194: within a bucket, after the identity-missing prefix, accounts
+        // Within a bucket, after the identity-missing prefix, accounts
         // are ordered by rank Score DESC (NULLS LAST) before the UpdatedAtUtc
         // tiebreaker. With all three truemains sharing the same UpdatedAtUtc
         // and a complete identity, Challenger (highest score) must come back
@@ -219,7 +208,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
         // Same timestamp for all three so Score is the only discriminator.
         var sharedUpdatedAt = DateTime.UtcNow.AddDays(-1);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var challenger = NewAccount("puuid-truemain-challenger", "chall", "KR1", sharedUpdatedAt);
             challenger.Score = Core.Lol.Ranking.RankScore.Compute("CHALLENGER", null, 800);
@@ -239,7 +228,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(verify);
 
         var batch = await repo.GetAccountsForRefreshAsync(3, CancellationToken.None);
@@ -257,7 +246,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
         // An account whose PUUID no longer resolves is marked Invalid and must
         // never be re-selected — otherwise the refresh keeps burning a request
         // on the same dead PUUID every cycle.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var now = DateTime.UtcNow;
 
@@ -273,7 +262,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(verify);
 
         var batch = await repo.GetAccountsForRefreshAsync(100, CancellationToken.None);
@@ -284,12 +273,12 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
     [Fact]
     public async Task GetAccountsForRefreshAsync_GivesIncompleteNonTruemainsHalfBatchFloor()
     {
-        // #788: match-discovered PUUID-only accounts (identity-incomplete,
-        // non-truemains) used to be confined to the 25 % P1 bucket, so a large
-        // backlog never drained. They now get a dedicated priority-0.5 bucket
+        // Match-discovered PUUID-only accounts (identity-incomplete,
+        // non-truemains) confined to the 25 % P1 bucket would leave a large
+        // backlog that never drains. They get a dedicated priority-0.5 bucket
         // capped at half the remaining batch, on top of the identity-first
         // prefix of the P1 non-truemain bucket — so they land well above 25 %.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var now = DateTime.UtcNow;
 
@@ -311,7 +300,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(verify);
 
         var batch = await repo.GetAccountsForRefreshAsync(100, CancellationToken.None);
@@ -331,7 +320,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
         // Priority 0 (incomplete truemains) has no quota and runs before the
         // capped priority-0.5 (incomplete non-truemains): a truemain missing its
         // Riot ID is never starved by the non-truemain backfill backlog.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var now = DateTime.UtcNow;
 
@@ -351,7 +340,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(verify);
 
         var batch = await repo.GetAccountsForRefreshAsync(40, CancellationToken.None);
@@ -364,7 +353,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
 
     private async Task SeedAccountsAsync(int truemainCount, int otherCount)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
         var staleness = TimeSpan.FromMinutes(1);
 
@@ -386,7 +375,7 @@ public sealed class AccountRefreshFairMixTests : IAsyncLifetime
 
     private async Task<HashSet<string>> TruemainPuuidsAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var puuids = db.MainChampionStats.Where(s => s.IsMain).Select(s => s.Puuid).ToList();
         await Task.Yield();
         return puuids.ToHashSet();

@@ -6,7 +6,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #1368: <c>matches."Patch"</c> is a stored generated column whose SQL expression is
+/// <c>matches."Patch"</c> is a stored generated column whose SQL expression is
 /// meant to be the transcription of
 /// <c>PatchVersion.TryParse(gameVersion, out var v) ? v.ToMajorMinor() : null</c>.
 /// Nothing in the type system ties the two together, and the failure mode is silent —
@@ -16,7 +16,7 @@ namespace TrueMain.IntegrationTests;
 /// trailing junk) rather than only the Riot-shaped ones.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchPatchColumnIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class MatchPatchColumnIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string[] GameVersions =
     [
@@ -37,14 +37,10 @@ public sealed class MatchPatchColumnIntegrationTests(PostgresFixture fixture) : 
         "   ",
     ];
 
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task TheGeneratedPatchColumnAgreesWithPatchVersionOnEveryShape()
     {
-        await using (var seed = fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             for (var i = 0; i < GameVersions.Length; i++)
             {
@@ -57,7 +53,7 @@ public sealed class MatchPatchColumnIntegrationTests(PostgresFixture fixture) : 
             await seed.SaveChangesAsync();
         }
 
-        await using var db = fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stored = await db.Matches
             .AsNoTracking()
             .Where(match => match.Id.StartsWith("m-patch-col-"))
@@ -85,7 +81,7 @@ public sealed class MatchPatchColumnIntegrationTests(PostgresFixture fixture) : 
         // STORED means "recomputed on write", not "computed once": a match whose
         // version is corrected must not keep the old patch, or it would sit in the
         // wrong slice of every champion read for as long as it is retained.
-        await using (var seed = fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.Matches.Add(new MatchBuilder()
                 .WithId("m-patch-col-update")
@@ -94,14 +90,14 @@ public sealed class MatchPatchColumnIntegrationTests(PostgresFixture fixture) : 
             await seed.SaveChangesAsync();
         }
 
-        await using (var update = fixture.CreateDbContext())
+        await using (var update = Postgres.CreateDbContext())
         {
             var match = await update.Matches.SingleAsync(m => m.Id == "m-patch-col-update");
             match.GameVersion = "16.5.700.9999";
             await update.SaveChangesAsync();
         }
 
-        await using var db = fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var patch = await db.Matches
             .AsNoTracking()
             .Where(match => match.Id == "m-patch-col-update")

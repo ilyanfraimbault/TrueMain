@@ -16,7 +16,7 @@ interface KeyedFetchOptions<K> {
 }
 
 /**
- * One fetch for one entity at a time (#2471), as a `KeyedFetch` union: only the
+ * One fetch for one entity at a time, as a `KeyedFetch` union: only the
  * answer of the latest request is written (the `usePaletteSearch` token), so a slow
  * answer for A can never land while B is open, nor clear B's `loading`. A reload of
  * the same id keeps its answer on screen; asking for another id drops it.

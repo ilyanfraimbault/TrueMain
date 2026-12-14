@@ -5,24 +5,24 @@
 // response's `total`/`page`/`pageSize`. Failed runs are visually distinct (error tint) and each run's
 // `summary` JSON + error is inspectable in a slide-over.
 //
-// Two tabs since #1410, deep-linkable via `?view=runs|riot-api`: the Riot API
-// usage panel moved here from a page of its own, because how the pipeline spends
-// its call budget is a signal about these same runs, not a separate destination.
+// Tabs, deep-linkable via `?view=`: the Riot API usage panel lives here rather
+// than on a page of its own, because how the pipeline spends its call budget is a
+// signal about these same runs, not a separate destination.
 import type { ProcessIterationReadModel, ProcessRunReadModel, ProcessRunStatus } from '#site-shared/contract/api'
-// The chain is grouped by lane, not flat: since #1362 an iteration belongs to one
-// lane, and drawing the canonical 20 steps every time painted the other lane's
-// dozen as phantom "Not run" chips. `pickCurrentLanes` owns that grouping; the
-// cards themselves live in `components/processes/` (#1436).
+// The chain is grouped by lane, not flat: an iteration belongs to one lane, and
+// drawing every step every time would paint the other lane's as phantom "Not run"
+// chips. `pickCurrentLanes` owns that grouping; the cards themselves live in
+// `components/processes/`.
 import { processRunStatusValues } from '#site-shared/contract/api'
 
-// --- Tabs (#1410) ------------------------------------------------------------
+// --- Tabs -------------------------------------------------------------------
 // `runs` is the default and stays out of the URL; `/riot-api` redirects here with
-// `?view=riot-api`. `scrapers` (#2119) holds the ops scripts kept outside the repo;
-// `performance` (#2307) how fast the ops API answers the admin.
+// `?view=riot-api`. `scrapers` holds the ops scripts kept outside the repo;
+// `performance` how fast the ops API answers the admin.
 type ProcessesView = 'runs' | 'riot-api' | 'scrapers' | 'performance'
 const view = useQueryTab<ProcessesView>('view', ['runs', 'riot-api', 'scrapers', 'performance'], 'runs')
-// A `UTabs` (#2752): a tablist with `aria-selected` and arrow keys, like the rest
-// of the portal, where hand-switched buttons announced nothing.
+// A `UTabs`: a tablist with `aria-selected` and arrow keys, like the rest of the
+// portal.
 const VIEW_TABS: { value: ProcessesView, label: string, icon: string }[] = [
   { value: 'runs', label: 'Runs', icon: 'i-lucide-activity' },
   { value: 'riot-api', label: 'Riot API', icon: 'i-lucide-gauge' },
@@ -73,7 +73,7 @@ const {
   fetch: query => useOps('/process-runs', query),
 })
 
-// The rollup is live-refreshed and the runs table is not (#1411): re-ordering a page
+// The rollup is live-refreshed and the runs table is not: re-ordering a page
 // under a reader's cursor is worse than showing it a page that is thirty seconds old.
 // `status` is not a rollup filter: the rollup covers the process and the window only.
 const {
@@ -131,7 +131,7 @@ const catalog = usePipelineCatalog()
 const currentLanes = computed(() => pickCurrentLanes(catalog.value, latestIterations.value))
 const currentIterationRunning = computed(() => currentLanes.value.some(lane => lane.isRunning))
 
-// --- Live refresh (#1411) ----------------------------------------------------
+// --- Live refresh -----------------------------------------------------------
 // The two blocks that claim to describe *now* — the lanes in flight and the
 // per-process rollup — re-fetch every 30 s while the tab is visible, so a lane
 // transition lands without a reload. The runs table and the iterations list are
@@ -153,7 +153,7 @@ async function refreshRuns() {
 // --- Slide-overs -------------------------------------------------------------
 // A run (from the chain or the table) and a finished iteration each open their
 // own formatted breakdown rather than the raw JSON. The run is read back from the
-// live feeds (#2471), so a Running one settles in place when the chain refreshes.
+// live feeds, so a Running one settles in place when the chain refreshes.
 const selected = ref<ProcessRunReadModel | null>(null)
 const detailOpen = ref(false)
 const selectedRun = computed(() => liveRun(selected.value, [
@@ -186,7 +186,6 @@ function openIterationDetail(iteration: ProcessIterationReadModel) {
     </template>
 
     <template #toolbar>
-      <!-- Tab switch: the runs table vs the Riot API usage panel (#1410). -->
       <UDashboardToolbar>
         <template #left>
           <UTabs

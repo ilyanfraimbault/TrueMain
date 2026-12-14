@@ -16,7 +16,7 @@ public class RiotOptions
     /// attempts rather than shrinking the attempt timeout, so an absurd retry
     /// count would inflate <see cref="EffectiveTotalRequestTimeout"/> — and
     /// therefore the ingestor's <c>HttpClient.Timeout</c> for the Riot clients —
-    /// to an unreasonable length rather than failing fast (#855).
+    /// to an unreasonable length rather than failing fast.
     /// </summary>
     [Range(1, 10)]
     public int MaxRetryAttempts { get; set; } = 3;
@@ -47,14 +47,10 @@ public class RiotOptions
     /// every attempt at <see cref="AttemptTimeoutSeconds"/>.
     /// </summary>
     /// <remarks>
-    /// Both <c>Riot.RiotResilienceExtensions.AddRiotResilienceHandler</c> and
-    /// <c>Ingestor/Program.cs</c>'s <c>ConfigureRiotClient</c> (which sizes the
-    /// typed clients' <c>HttpClient.Timeout</c> around it) call this single
-    /// calculation, so the outer client timeout can never fall behind the
-    /// pipeline it wraps — the two used to be computed independently, and the
-    /// client timeout was left at the 100s default entirely, silently
-    /// truncating the pipeline whenever a Riot rate-limit backoff pushed the
-    /// effective total past it (#855).
+    /// Both <c>Riot.RiotResilienceExtensions.AddRiotResilienceHandler</c> and <c>Ingestor/Program.cs</c>'s
+    /// <c>ConfigureRiotClient</c> (which sizes the typed clients' <c>HttpClient.Timeout</c> around it) call
+    /// this single calculation, so the outer client timeout can never fall behind the pipeline it wraps and
+    /// silently truncate a Riot rate-limit backoff.
     /// </remarks>
     public TimeSpan EffectiveTotalRequestTimeout()
     {

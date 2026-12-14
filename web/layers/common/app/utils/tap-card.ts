@@ -1,9 +1,9 @@
 /**
  * The hover cards that a tap opens (`TapTooltip`, the game-entity icons' `LazyTooltip`)
- * are Reka hover cards with `enable-touch` (#2726). Reka toggles one on a touch
+ * are Reka hover cards with `enable-touch`. Reka toggles one on a touch
  * `pointerup` of its trigger, but the `pointerdown` before it already counts as a
- * press outside the open card and dismisses it, so the `pointerup` reopened it: a
- * second tap on the icon could never close its card. A press on the card's own
+ * press outside the open card and dismisses it, so the `pointerup` would reopen it
+ * and a second tap on the icon could never close its card. A press on the card's own
  * trigger — the one open trigger — is therefore not "outside"; a press anywhere
  * else, another icon included, still closes it.
  */

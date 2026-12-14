@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// What holds a known player against its sources (#2019): the open conflicts its
+// What holds a known player against its sources: the open conflicts its
 // accounts are in — each linking to the queue to settle it — the accounts it may
 // no longer claim and the links an operator removed. Presentational.
 import type { PersonaAdminConflictReadModel, PersonaAdminExclusionReadModel, PersonaAdminRemovedLinkReadModel } from '#site-shared/contract/api'

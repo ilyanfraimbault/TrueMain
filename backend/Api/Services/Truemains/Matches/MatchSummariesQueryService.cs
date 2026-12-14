@@ -8,12 +8,9 @@ using TrueMain.Services.Truemains.Identity;
 namespace TrueMain.Services.Truemains.Matches;
 
 /// <summary>
-/// Read path for the truemain match-history feed
-/// (<c>GET /truemains/{nameTag}/matches</c>): resolves the account, pages the
-/// player's matches, and hands the page's (match, participant) keys to the
-/// shared <see cref="MatchSummaryHydrator"/> — which grades every participant
-/// with the same scorer as the single-match detail page, so a row's score,
-/// placement and MVP/ACE badge can never disagree with what expanding it shows.
+/// Read path for the match history (<c>GET /truemains/{nameTag}/matches</c>): resolves the
+/// account, pages the player's matches, and hands the page's keys to
+/// <see cref="MatchSummaryHydrator"/>.
 /// </summary>
 public sealed class MatchSummariesQueryService(
     TrueMainDbContext db,
@@ -26,13 +23,9 @@ public sealed class MatchSummariesQueryService(
     private const string Surface = "match-summaries";
 
     /// <summary>
-    /// Returns the page of matches for the player identified by
-    /// <paramref name="nameTag"/> (<c>gameName-tagLine</c>), ordered by game
-    /// start time descending. Page numbers are 1-indexed; values outside the
-    /// valid range are clamped. Optional <paramref name="position"/> and
-    /// <paramref name="championId"/> filters narrow the feed to matches
-    /// where the player played that lane / champion. Returns <c>null</c>
-    /// when the name tag is malformed or no Riot account matches.
+    /// A page of the player's matches, newest first. Pages are 1-indexed and clamped; optional
+    /// <paramref name="position"/> and <paramref name="championId"/> narrow to matches where the
+    /// player played that lane or champion. Null when the name tag is malformed or no account matches.
     /// </summary>
     public async Task<MatchSummariesResponse?> GetAsync(
         string nameTag,
@@ -41,10 +34,7 @@ public sealed class MatchSummariesQueryService(
         int? championId,
         CancellationToken ct)
     {
-        // Normalize the position filter once. The DB stores team positions
-        // as upper-case Riot strings (TOP/JUNGLE/MIDDLE/BOTTOM/UTILITY);
-        // any other value clamps to null so a bogus query param doesn't
-        // wedge the comparison.
+        // Anything but a Riot lane string clamps to null, so a bogus parameter cannot wedge the filter.
         var normalizedPosition = LanePositions.Normalize(position);
 
         var championFilter = championId is > 0 ? championId : null;
@@ -57,27 +47,10 @@ public sealed class MatchSummariesQueryService(
 
         var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
-        // Total first so the frontend can render the pagination control even
-        // when it lands directly on a deep page via the URL. Filtered to the
-        // same predicate as the data query — we never want the count and the
-        // list to disagree about which matches "belong to" this player.
-        //
-        // The ingestor now pulls match ids with `type=ranked` at the Riot
-        // source so nothing non-ranked enters the DB going forward. But
-        // historical CHERRY (Arena) rows pre-date that change and still
-        // live in `matches` — we keep them on disk on purpose (no
-        // destructive cleanup) but exclude them from the aggregations and
-        // visible feeds so Arena rounds don't pollute a user's "what
-        // games have I played" view. The other aggregation surface —
-        // MainChampionStat — already filters to QueueId=420 in
-        // MainStatsCalculator, so the sidebar mains / role distribution
-        // were never affected.
-        //
-        // Position / champion filters live on the same `Any(...)` clause so
-        // the count and the page slice share a single predicate. Both apply
-        // to the self participant in the match — `p.Puuid == account.Puuid`
-        // narrows to that row, and the optional extras filter on its
-        // championId / teamPosition.
+        // One predicate for the count and the page, so they never disagree about which matches belong to
+        // this player; the total lets the frontend paginate when it lands on a deep page. Old Arena
+        // (CHERRY) rows stay on disk on purpose but out of the feed. The filters apply to the self
+        // participant.
         var matchesQuery = db.Matches
             .AsNoTracking()
             .Where(m => m.GameMode != "CHERRY")
@@ -92,9 +65,8 @@ public sealed class MatchSummariesQueryService(
         var total = liveTotal + await truncatedSeats.CountAsync(ct);
         if (total == 0)
         {
-            // Same clamped page as the past-end-page branch below, so an empty
-            // result never disagrees with an out-of-range one about which page
-            // it's reporting (#222).
+            // The same clamped page as the past-end branch, so an empty result and an out-of-range one report
+            // the same page.
             return new MatchSummariesResponse
             {
                 Matches = Array.Empty<MatchSummaryReadModel>(),
@@ -104,16 +76,9 @@ public sealed class MatchSummariesQueryService(
             };
         }
 
-        // The page slice carries the self participant id straight out of the
-        // ordering query, so hydration needs no second lookup to know whose
-        // slice of each match the row renders.
-        //
-        // Offset paging on purpose (#1635): the depth is one player's history,
-        // the count above already reads every row the slice could skip, and no
-        // index yields a player's matches pre-sorted by start time, so a seek
-        // would save nothing but the top-N sort. The id tie-break makes the
-        // ordering unique, so two matches sharing a start time can never repeat
-        // or vanish between pages.
+        // The page carries the self participant id, so hydration needs no second lookup. Offset paging on
+        // purpose: the depth is one player's history, the count already reads every row the slice could
+        // skip, and no index yields the matches pre-sorted. The id tie-break keeps pages stable.
         var skip = effective.Skip;
         var pageKeys = await matchesQuery
             .OrderByDescending(m => m.GameStartTimeUtc)
@@ -152,8 +117,8 @@ public sealed class MatchSummariesQueryService(
             .Select(summary => summary!)
             .ToList();
 
-        // The page's rest, past the live games. A page past the last one comes back empty with
-        // the real total, so the frontend's pagination control still resolves to a valid range.
+        // The page's rest, past the live games. A page past the last comes back empty with the real
+        // total, so the pagination control still resolves.
         matches.AddRange(await ReadTruncatedPageAsync(
             truncatedSeats, Math.Max(0, skip - liveTotal), effective.PageSize - pageKeys.Count, ct));
 
@@ -167,8 +132,8 @@ public sealed class MatchSummariesQueryService(
     }
 
     /// <summary>
-    /// A player's games past match retention (#2358), which follow the live ones: retention only
-    /// truncates what left the window. Keyed on the account, the only key a truncated seat keeps.
+    /// A player's games past match retention, which follow the live ones: retention only truncates
+    /// what left the window. Keyed on the account, the only key a truncated seat keeps.
     /// </summary>
     private IQueryable<TruncatedMatchSeat> TruncatedSeatsOf(Guid accountId, int? championId, string? position)
         => db.TruncatedMatchSeats

@@ -7,9 +7,9 @@ public static class OpsStatsServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the query services behind <c>OpsStatsController</c>, the charted series under
-    /// <c>/ops/stats</c> and <c>/ops/riot-*</c>: champion rows, matches over time, matches
-    /// ingested, aggregation progress, Riot API usage and quota, and the Ingestor's own meter
-    /// (#1636). The Mongo stores they read are registered by <c>AddMongoLogging</c>.
+    /// <c>/ops/stats</c> and <c>/ops/riot-*</c>: champion rows, matches over time, matches ingested,
+    /// aggregation progress, Riot API usage and quota, and the Ingestor's own meter. The Mongo stores
+    /// they read are registered by <c>AddMongoLogging</c>.
     /// </summary>
     public static IServiceCollection AddTrueMainOpsStats(this IServiceCollection services)
     {
@@ -17,8 +17,7 @@ public static class OpsStatsServiceCollectionExtensions
         services.AddScoped<IChampionStatsQueryService, ChampionStatsQueryService>();
         services.AddScoped<MatchesOverTimeQueryService>();
         services.AddScoped<MatchesIngestedQueryService>();
-        // Callers get the cached, single-flighted payload; only its reader reaches the
-        // measurement itself (#2303).
+        // Callers get the cached, single-flighted payload; only its reader reaches the measurement itself.
         services.AddWarmCachedRead<AggregationStatsQueryService, AggregationsReadModel>(
             CockpitPayloads.AggregationStats,
             (inner, ct) => inner.GetAsync(ct),

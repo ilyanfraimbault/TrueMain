@@ -40,7 +40,7 @@ export async function mockCompositionBuild(id: number, body?: unknown): Promise<
   // reachable in mock mode (the real API returns the true selected count).
   // A second deterministic sliver of opponents (id % 17 === 0, e.g. Teemo)
   // comes back as a barely-recorded matchup, so the matchup page's thin-sample
-  // fallback (#921) is reachable without filling all eight draft slots.
+  // fallback is reachable without filling all eight draft slots.
   const thinMatchup = matchupRequested && matchupFound && roleOpponent!.championId! % 17 === 0
   const games = thinMatchup ? 3 : Math.max(6, Math.round(100 - slotCount * 11))
   const wins = Math.round(games * Math.min(0.6, s.wr + rng() * 0.02))
@@ -123,7 +123,7 @@ export async function mockCompositionBuild(id: number, body?: unknown): Promise<
       // confidence strip visibly reacts to draft edits in mock mode.
       meanSimilarity: round3(Math.max(0.18, 0.75 - slotCount * 0.05 + rng() * 0.1)),
     },
-    // Judged over the sampled games (#1117): fewer are measurable than sampled (a
+    // Judged over the sampled games: fewer are measurable than sampled (a
     // game that ended before 15 min is not a judgeable lane), fewer still decided,
     // and the XP gap points the other way one champion in three so the "gold ahead,
     // XP behind" reading is reachable without a backend.
@@ -166,7 +166,7 @@ export async function mockCompositionBuild(id: number, body?: unknown): Promise<
 }
 
 /**
- * Games the composition recommendation was computed from (#940), paged. Mirrors
+ * Games the composition recommendation was computed from, paged. Mirrors
  * `mockCompositionBuild`'s matchup/games-count logic exactly (same seed, same
  * draft-derived `games`) so a drawer opened right after a recommendation loads
  * always lists a sample consistent with the confidence strip that opened it.

@@ -1,7 +1,7 @@
-// The post-game win-probability curve and its turning points (#1911).
+// The post-game win-probability curve and its turning points.
 // `MatchWinProbability` is what the desktop app builds from the client's timeline
 // with `buildWinProbability` (`web/layers/common/app/utils/win-probability-timeline.ts`);
-// the API sends none (#2009).
+// the API sends none.
 // Every probability and delta reads for team 100 (blue side); the UI turns it
 // to the viewer's side.
 
@@ -59,7 +59,7 @@ export interface WinProbabilityObjective {
 
 /**
  * A game's timeline reduced to what the model and the match detail's curves
- * (#2102) read — the shape the desktop shell hands over from the client's
+ * read — the shape the desktop shell hands over from the client's
  * timeline and the shared fixture holds.
  * Names follow Riot's match-v5 / LCU timeline.
  */
@@ -90,7 +90,7 @@ export interface WinProbabilityTimelinePlayer {
   level: number
   /**
    * Gold earned so far and experience, for the match detail's gold / XP / CS
-   * curves (#2102) — the model reads neither. Absent from recordings made before
+   * curves — the model reads neither. Absent from recordings made before
    * them, so a reader treats a missing figure as no curve, never as zero.
    */
   gold?: number

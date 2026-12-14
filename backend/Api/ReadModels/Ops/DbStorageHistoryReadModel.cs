@@ -1,9 +1,8 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Storage growth over a window, plus the disk-exhaustion forecast (#925). Read
-/// entirely from the daily snapshot collection — the page never runs a
-/// <c>pg_catalog</c> scan of its own, which is the point of snapshotting.
+/// Storage growth over a window, plus the disk-exhaustion forecast. Read entirely from the
+/// daily snapshot collection, so the page never runs a <c>pg_catalog</c> scan of its own.
 /// </summary>
 public sealed record DbStorageHistoryReadModel
 {
@@ -11,39 +10,28 @@ public sealed record DbStorageHistoryReadModel
     public IReadOnlyList<DbStorageDailyPoint> Daily { get; init; } = [];
 
     /// <summary>
-    /// The largest tables, each with its own series. Capped by
-    /// <c>StorageHistory:TopTables</c>; smaller tables still count towards
-    /// <see cref="DbStorageDailyPoint.TotalBytes"/>, they just are not charted.
+    /// The largest tables, each with its own series, capped by <c>StorageHistory:TopTables</c>;
+    /// smaller tables still count towards <see cref="DbStorageDailyPoint.TotalBytes"/>.
     /// </summary>
     public IReadOnlyList<DbStorageTableSeries> Tables { get; init; } = [];
 
     /// <summary>
-    /// The storage engines the window actually contains readings for — <c>postgres</c>,
-    /// <c>mongo</c>, or both (#1023). The panel states it rather than implying the
-    /// figures are the whole disk: before the first Mongo snapshot lands, and in any
-    /// environment where Mongo is unconfigured, the totals cover Postgres only.
+    /// The storage engines the window holds readings for: <c>postgres</c>, <c>mongo</c>, or both.
+    /// Where Mongo is unconfigured the totals cover Postgres only, and the panel says so.
     /// </summary>
     public IReadOnlyList<string> Engines { get; init; } = [];
 
     /// <summary>
-    /// How many of the most recent days the forecast is actually allowed to fit: the
-    /// trailing run of days measuring the same engines as the latest one. Equal to
-    /// <see cref="Daily"/>'s length in the steady state, and smaller only just after
-    /// an engine started or stopped being measured — the day Mongo first appears adds
-    /// its footprint in one step, and a step is not a growth rate (#1023).
-    ///
-    /// <para>
-    /// Exposed rather than left implicit so the panel can name the real reason a
-    /// forecast is missing instead of re-deriving the rule with its own heuristic and
-    /// drifting from this one.
-    /// </para>
+    /// How many of the most recent days the forecast may fit: the trailing run of days measuring
+    /// the same engines as the latest one. An engine appearing adds its footprint in one step,
+    /// and a step is not a growth rate. Exposed so the panel names the reason a forecast is
+    /// missing rather than re-deriving the rule.
     /// </summary>
     public int ComparableDays { get; init; }
 
     /// <summary>
-    /// Null when no projection can honestly be made: fewer than three days of
-    /// history, flat or shrinking storage, or no configured disk capacity. Never a
-    /// placeholder — the panel shows why instead.
+    /// Null when no honest projection can be made (too little history, flat or shrinking storage,
+    /// or no configured disk capacity); <see cref="ForecastAbsence"/> says which.
     /// </summary>
     public DbStorageForecast? Forecast { get; init; }
 
@@ -60,24 +48,20 @@ public sealed record DbStorageDailyPoint
     public DateTime DateUtc { get; init; }
 
     /// <summary>
-    /// What actually occupies the volume that day: measured <c>pg_database_size</c>
-    /// (catalogs included) plus Mongo's own on-disk size, summed because both engines
-    /// share one volume (#1023). This, not <see cref="TotalBytes"/>, is what the
-    /// forecast projects.
+    /// What occupies the volume that day: measured <c>pg_database_size</c> (catalogs included)
+    /// plus Mongo's on-disk size, summed because both engines share one volume. This, not
+    /// <see cref="TotalBytes"/>, is what the forecast projects.
     /// </summary>
     public long DatabaseBytes { get; init; }
 
     /// <summary>
-    /// The Postgres half of <see cref="DatabaseBytes"/>, so the panel can show the
-    /// split instead of asserting one opaque total. 0 when the day has no Postgres
-    /// reading.
+    /// The Postgres half of <see cref="DatabaseBytes"/>; 0 when the day has no Postgres reading.
     /// </summary>
     public long PostgresBytes { get; init; }
 
     /// <summary>
-    /// The Mongo half of <see cref="DatabaseBytes"/>. 0 for every day before #1023
-    /// shipped and in environments where Mongo is unconfigured — which is why the
-    /// forecast only fits days measuring the same engines as the latest one.
+    /// The Mongo half of <see cref="DatabaseBytes"/>; 0 on days Mongo was not measured, which is
+    /// why the forecast only fits days measuring the same engines as the latest one.
     /// </summary>
     public long MongoBytes { get; init; }
 
@@ -114,9 +98,8 @@ public sealed record DbStorageTableSeries
     public long RowsPerDay { get; init; }
 
     /// <summary>
-    /// Growth over the window as a fraction of the starting size (0.25 = +25%). Null
-    /// when the table started the window at zero bytes — the growth is then undefined
-    /// rather than infinite, and the absolute figures already say what happened.
+    /// Growth over the window as a fraction of the starting size (0.25 = +25%). Null when the
+    /// table started at zero bytes: undefined rather than infinite.
     /// </summary>
     public double? GrowthRate { get; init; }
 }
@@ -152,9 +135,8 @@ public sealed record DbStorageThresholdCrossing
     public long ThresholdBytes { get; init; }
 
     /// <summary>
-    /// Projected crossing date. Null when it lands more than a century away in either
-    /// direction — no meaningful date at this rate, rather than a spurious one. A date
-    /// in the past means the level is already breached.
+    /// Projected crossing date. Null when it lands more than a century away in either direction.
+    /// A date in the past means the level is already breached.
     /// </summary>
     public DateTime? ProjectedAtUtc { get; init; }
 }

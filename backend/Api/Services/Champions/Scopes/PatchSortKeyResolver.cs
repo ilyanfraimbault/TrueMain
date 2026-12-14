@@ -3,19 +3,16 @@ using Core.Lol.Patches;
 namespace TrueMain.Services.Champions.Scopes;
 
 /// <summary>
-/// Turns a persisted <c>gameVersion</c> into the (major, minor) key champion
-/// rows are ordered on, and makes the malformed-value fallback observable.
+/// Turns a persisted <c>gameVersion</c> into the (major, minor) key champion rows are ordered on,
+/// and makes the malformed-value fallback observable.
 /// </summary>
 /// <remarks>
-/// A value that does not parse still sorts as <c>0.0</c> — the oldest patch —
-/// which is indistinguishable from a genuine <c>0.0</c> row and quietly skews
-/// the series it lands in. The ordering is deliberately left alone (#394): the
-/// warning, not a different sort, is what turns the silent skew into a signal.
+/// A value that does not parse sorts as <c>0.0</c>, the oldest patch, indistinguishable from a
+/// genuine <c>0.0</c> row. The ordering is left alone on purpose: the warning is what turns the
+/// silent skew into a signal.
 /// <para>
-/// One instance per query. The same corrupt value can repeat across every row
-/// of a result set and ops logs are deliberately signal-only (#444), so each
-/// distinct offending value is warned about once per resolver — i.e. once per
-/// query — instead of once per row.
+/// One instance per query. A corrupt value can repeat on every row and ops logs are signal-only, so
+/// each distinct offending value is warned about once per query, not once per row.
 /// </para>
 /// </remarks>
 internal sealed class PatchSortKeyResolver(ILogger logger, string surface, int championId)

@@ -4,11 +4,9 @@ using TrueMain.Services.Truemains.Leaderboard;
 namespace TrueMain.Requests.Truemains;
 
 /// <summary>
-/// Query parameters for <c>GET /truemains</c>. <see cref="Page"/> and
-/// <see cref="PageSize"/> carry <see cref="RangeAttribute"/>s so
-/// <c>[ApiController]</c> rejects an out-of-range value with a 400
-/// ProblemDetails at binding time, instead of the service silently clamping
-/// it.
+/// Query parameters for <c>GET /truemains</c>. <see cref="Page"/> and <see cref="PageSize"/> carry
+/// <see cref="RangeAttribute"/>s, so an out-of-range value is a 400 at binding time rather than
+/// silently clamped.
 /// </summary>
 public sealed record LeaderboardQuery
 {

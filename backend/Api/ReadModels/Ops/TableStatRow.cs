@@ -1,20 +1,15 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Physical storage footprint of a single table in the <c>public</c> schema,
-/// sourced from <c>pg_catalog</c>. <see cref="RowEstimate"/> is the planner's
-/// live-tuple estimate (<c>pg_stat_user_tables.n_live_tup</c>), not an exact count,
-/// and can read 0 until the table is analysed/vacuumed. Byte figures are
-/// <c>pg_total_relation_size</c> (total) = <c>pg_relation_size</c> (table heap) +
+/// Storage footprint of a single table in the <c>public</c> schema, from <c>pg_catalog</c>. Byte
+/// figures are <c>pg_total_relation_size</c> (total) = <c>pg_relation_size</c> (heap) +
 /// <c>pg_indexes_size</c> (indexes) + TOAST.
 /// </summary>
 public sealed record TableStatRow
 {
     /// <summary>
-    /// Which engine the object belongs to: <c>postgres</c> or <c>mongo</c> (#1023). A
-    /// table and a collection are not the same kind of object, and two of them share a
-    /// name (<c>process_runs</c>, <c>seed_requests</c>), so the list says which is
-    /// which rather than merging them into one undifferentiated column.
+    /// <c>postgres</c> or <c>mongo</c>. Some tables and collections share a name, so the list says
+    /// which is which.
     /// </summary>
     public string Engine { get; init; } = string.Empty;
 

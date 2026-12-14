@@ -33,7 +33,7 @@ public sealed record HarvestResult(
     HarvestCoverage Coverage);
 
 /// <summary>
-/// What a harvest run selected out of what qualified (#495). The harvest budget
+/// What a harvest run selected out of what qualified. The harvest budget
 /// (<c>Harvest:MaxCandidatesPerRun</c>) is smaller than the eligible pool as soon as the
 /// orphan population grows, so every run drops rows; this makes the drop explicit and
 /// reportable instead of an invisible <c>LIMIT</c>. Counted separately for pairs with no

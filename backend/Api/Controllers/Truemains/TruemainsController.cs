@@ -31,11 +31,9 @@ public sealed class TruemainsController(
     TruemainLookupQueryService lookupQueryService) : ControllerBase
 {
     /// <summary>
-    /// Which players of one game are true mains of the champion they are on —
-    /// the desktop app's mark on its loading screen and Game page (#1910). One
-    /// call per game: up to ten <c>player=Name#TAG:championId</c> pairs and the
-    /// game's <paramref name="platformId"/>. Only the true mains come back; a
-    /// player who is not one, or whom TrueMain does not track, is absent.
+    /// Which players of one game are true mains of the champion they are on: the desktop app's mark
+    /// on its loading screen and Game page. One call per game, up to ten
+    /// <c>player=Name#TAG:championId</c> pairs. Only the true mains come back; anyone else is absent.
     /// </summary>
     /// <param name="platformId">The Riot platform the game is played on, e.g. <c>EUW1</c>.</param>
     /// <param name="player">Each player as <c>Name#TAG:championId</c>, at most ten.</param>
@@ -57,16 +55,13 @@ public sealed class TruemainsController(
     }
 
     /// <summary>
-    /// Name/tag lookup for the search box: returns a short, ranked list of
-    /// truemains whose Riot id matches <paramref name="q"/> (case-insensitive
-    /// substring on the game name; a <c>Name#TAG</c> query also narrows by
-    /// tag). Always 200 with a (possibly empty) list — a too-short or no-match
-    /// query is a normal empty result, not an error.
+    /// Name/tag lookup for the search box: a short, ranked list of truemains whose Riot id matches
+    /// <paramref name="q"/> (case-insensitive substring on the game name; a <c>Name#TAG</c> query
+    /// also narrows by tag). Always 200: a too-short or no-match query is an empty result.
     /// </summary>
     /// <param name="q">The search term: a partial game name, or a full <c>Name#TAG</c> Riot id.</param>
     /// <param name="limit">
-    /// Maximum results to return. Omitted or <c>0</c> means "use the default",
-    /// and values above the cap are clamped down to it.
+    /// Maximum results to return. Omitted or <c>0</c> means the default; values above the cap are clamped.
     /// </param>
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("search")]
@@ -101,10 +96,9 @@ public sealed class TruemainsController(
             sort,
             ct);
 
-        // Shared caches (CDN / reverse proxy) serve the leaderboard for the window the
-        // service caches it in memory, and stale-while-revalidate keeps an edge serving
-        // it another 60s while it refreshes, so an expiry never lands on the cold DB
-        // path. The LIST action only: the per-player routes stay uncached.
+        // Shared caches serve the leaderboard for the window the service caches it in memory, and
+        // stale-while-revalidate keeps an edge serving it while it refreshes, so an expiry never lands on
+        // the cold DB path. The list action only: the per-player routes stay uncached.
         Response.Headers.CacheControl =
             $"public, s-maxage={(int)TruemainsLeaderboardQueryService.ResponseCacheTtl.TotalSeconds}, stale-while-revalidate=60";
 
@@ -123,12 +117,10 @@ public sealed class TruemainsController(
     }
 
     /// <summary>
-    /// Player-scoped champion page: the same <see cref="ChampionResponse"/>
-    /// contract as <c>GET /champions/{championId}</c>, but every aggregate is
-    /// computed only from this player's games on the champion. 404 when the
-    /// account is unknown or the player has no aggregated games on the champion;
-    /// a thin sample still renders (<c>ChampionsListOptions.MinPlayerBuildGames</c>
-    /// only steers which patch is picked).
+    /// Player-scoped champion page: the <see cref="ChampionResponse"/> contract of
+    /// <c>GET /champions/{championId}</c>, computed only from this player's games on the champion.
+    /// 404 when the account is unknown or has no aggregated games on the champion; a thin sample
+    /// still renders (<c>ChampionsListOptions.MinPlayerBuildGames</c> only steers the patch pick).
     /// </summary>
     [HttpGet("{nameTag}/champions/{championId:int}")]
     [ProducesResponseType(typeof(ChampionResponse), StatusCodes.Status200OK)]
@@ -154,15 +146,12 @@ public sealed class TruemainsController(
     }
 
     /// <summary>
-    /// Player-scoped lane matchups: the same <see cref="ChampionMatchupsResponse"/>
-    /// contract as <c>GET /champions/{championId}/matchups</c>, but every line is
-    /// computed only from this player's games on the champion, and with no games floor:
-    /// every opponent the player faced is listed, from one game up. <paramref name="position"/>
-    /// is required — a role opponent is only meaningful within a position — but may be
-    /// <c>ALL</c>, which pairs each game with the opponent of the position the player
-    /// held in it and merges the lines by opponent champion. A missing or unrecognised
-    /// one is a 400; 404 when the account is unknown. <paramref name="opponent"/>
-    /// narrows to a single head-to-head.
+    /// Player-scoped lane matchups: the <see cref="ChampionMatchupsResponse"/> contract of
+    /// <c>GET /champions/{championId}/matchups</c>, computed only from this player's games, with no
+    /// games floor. <paramref name="position"/> is required (a role opponent only means something
+    /// within a position) but may be <c>ALL</c>, which pairs each game with the opponent of the
+    /// position held in it. A missing or unrecognised one is a 400; 404 when the account is unknown.
+    /// <paramref name="opponent"/> narrows to a single head-to-head.
     /// </summary>
     [HttpGet("{nameTag}/champions/{championId:int}/matchups")]
     [ProducesResponseType(typeof(ChampionMatchupsResponse), StatusCodes.Status200OK)]
@@ -191,12 +180,10 @@ public sealed class TruemainsController(
     }
 
     /// <summary>
-    /// Player-scoped performance: TrueMain's per-match performance score
-    /// aggregated over this player's most recent ranked games on the champion,
-    /// with the per-component breakdown behind it. 400 for an unrecognised
-    /// position; 404 when the name tag is malformed or the account is unknown.
-    /// A known player with too thin a sample is a 200 carrying the counts and no
-    /// averages, so the page renders an honest "not enough games yet".
+    /// Player-scoped performance: TrueMain's per-match performance score aggregated over this
+    /// player's most recent ranked games on the champion, with its per-component breakdown. 400 for
+    /// an unrecognised position; 404 when the name tag is malformed or the account is unknown. A thin
+    /// sample is a 200 carrying the counts and no averages.
     /// </summary>
     /// <param name="nameTag">The player's Riot id in <c>Name-TAG</c> route form.</param>
     /// <param name="championId">The champion to scope the sample to.</param>
@@ -240,18 +227,14 @@ public sealed class TruemainsController(
     }
 
     /// <summary>
-    /// Activity grid under the profile's LP curve (#927, reshaped in #1473): the
-    /// player's ranked games drawn one square per UTC day, in three windows — every
-    /// day of the current patch, the last seven days, and today's games one square
-    /// each. 404 only when the name tag is malformed or the account is unknown.
+    /// Activity grid under the profile's LP curve: the player's ranked games one square per UTC day,
+    /// over the current patch, the last seven days, and today's games one square each. 404 only when
+    /// the name tag is malformed or the account is unknown.
     /// </summary>
     /// <remarks>
-    /// The three windows ship in one response because they are foldings of the same
-    /// participant rows, read once: switching window is a client-side toggle, which
-    /// is what keeps two of them from disagreeing about the same afternoon. Every
-    /// day inside a calendar window is emitted, played or not — an idle day carries
-    /// <c>games: 0</c> and a <b>null</b> win rate, which is the wire-level
-    /// difference between "did not queue" and "lost everything".
+    /// The windows ship in one response, folded from the same rows read once, so two of them cannot
+    /// disagree about the same afternoon. An idle day carries <c>games: 0</c> and a null win rate:
+    /// "did not queue" is not "lost everything".
     /// </remarks>
     [HttpGet("{nameTag}/activity")]
     [ProducesResponseType(typeof(TruemainActivityReadModel), StatusCodes.Status200OK)]
@@ -286,12 +269,10 @@ public sealed class TruemainsController(
     }
 
     /// <summary>
-    /// Full detail payload for a single match the player took part in: all 10
-    /// participants with their build order, skill order, rune page and the
-    /// timeline-derived laning stats. <paramref name="nameTag"/> scopes the
-    /// route (the account must have played the match) but the response covers
-    /// every participant. 404 when the name tag is malformed, the account is
-    /// unknown, or the match id is not one this account played in.
+    /// Full detail for a single match the player took part in: every participant with build order,
+    /// skill order, rune page and laning stats. <paramref name="nameTag"/> scopes the route, but the
+    /// response covers every participant. 404 when the name tag is malformed, the account is unknown,
+    /// or the account did not play the match.
     /// </summary>
     [HttpGet("{nameTag}/matches/{matchId}")]
     [ProducesResponseType(typeof(MatchDetailReadModel), StatusCodes.Status200OK)]

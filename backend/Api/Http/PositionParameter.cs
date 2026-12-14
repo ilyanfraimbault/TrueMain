@@ -5,14 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace TrueMain.Http;
 
 /// <summary>
-/// The <c>position</c> query parameter: canonicalisation to Riot's team-position vocabulary,
-/// the 400 message, and the two acceptance rules the controllers share.
+/// The <c>position</c> query parameter: canonicalisation to Riot's team-position vocabulary, the
+/// 400 message, and the acceptance rules the controllers share.
 /// </summary>
 /// <remarks>
-/// The two Try methods are extensions on <see cref="ControllerBase"/> rather than a shared
-/// base class: the controllers that take a position have nothing else in common, and this
-/// keeps the 400 body (RFC 7807 via <c>ValidationProblem</c>) produced by the controller
-/// itself.
+/// Extensions on <see cref="ControllerBase"/> rather than a base class: the controllers taking a
+/// position have nothing else in common, and the controller itself produces the 400 body.
 /// </remarks>
 internal static class PositionParameter
 {

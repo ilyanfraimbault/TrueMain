@@ -13,29 +13,25 @@ using TrueMain.Services.Truemains.Identity;
 namespace TrueMain.Services.Truemains.Lookup;
 
 /// <summary>
-/// The desktop app's true-main mark on the loading screen and the Game page:
-/// up to ten (Riot ID, champion) pairs answered in one SQL round trip.
+/// The desktop app's true-main mark on the loading screen and the Game page: up to ten (Riot ID,
+/// champion) pairs answered in one round trip.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Same population as the leaderboard.</b> A pair is a true main when its
-/// account is ranked (<c>Score IS NOT NULL</c>), on an exposed platform, and has
-/// an <c>IsMain AND IsActive</c> row on the champion past the leaderboard's
-/// ranked-games floor — the predicate of <c>LeaderboardEligibility</c>, so no
-/// one carries the mark who cannot be found on <c>/truemains</c>.
+/// The leaderboard's population: a ranked account on an exposed platform with an
+/// <c>IsMain AND IsActive</c> row on the champion past the ranked-games floor, the predicate of
+/// <c>LeaderboardEligibility</c>, so nobody carries the mark who cannot be found on
+/// <c>/truemains</c>.
 /// </para>
 /// <para>
-/// <b>Matched by Riot ID, on the game's platform.</b> Puuids are encrypted per
-/// API key, so the one the client knows is not ours; the Riot ID is matched the
-/// way <see cref="TruemainAccountResolver"/> does — lowered on both halves,
-/// through <c>IX_riot_accounts_game_name_tag_line_lower</c>, the most recently
-/// active row winning a collision — narrowed to the platform first, so an EUW
-/// Riot ID never lands on a KR account.
+/// Matched by Riot ID on the game's platform: puuids are encrypted per API key, so the client's is
+/// not ours. Matched as <see cref="TruemainAccountResolver"/> does (lowered, through
+/// <c>IX_riot_accounts_game_name_tag_line_lower</c>, most recently active wins), platform first so
+/// an EUW Riot ID never lands on a KR account.
 /// </para>
 /// <para>
-/// Every app in the same game asks the same question as the game loads, so
-/// the answer is cached for a few minutes and concurrent misses share a pass.
-/// <c>main_champion_stats</c> only moves when main analysis reruns.
+/// Every app in a game asks the same question as it loads, so the answer is cached briefly and
+/// concurrent misses share a pass; <c>main_champion_stats</c> only moves when main analysis reruns.
 /// </para>
 /// </remarks>
 public sealed class TruemainLookupQueryService(
@@ -53,9 +49,8 @@ public sealed class TruemainLookupQueryService(
     private static readonly TruemainLookupResponse Empty = new();
 
     /// <summary>
-    /// Which of the players of one game are true mains of the champion they are
-    /// on (#1910). A player who is not, or whom TrueMain does not track, is
-    /// absent from the answer.
+    /// Which players of one game are true mains of the champion they are on. A player who is not, or is
+    /// untracked, is absent from the answer.
     /// </summary>
     public async Task<TruemainLookupResponse> LookupAsync(TruemainLookupRequest request, CancellationToken ct)
     {
@@ -87,9 +82,8 @@ public sealed class TruemainLookupQueryService(
         var champions = request.Pairs.Select(p => p.ChampionId).ToArray();
         var minGames = Math.Max(0, leaderboardOptions.Value.MinRankedGames);
 
-        // One account per asked pair (DISTINCT ON its ordinal, the resolver's
-        // tiebreak), then eligibility on that account only: an older row of a
-        // recycled Riot ID must not lend the current holder its mark.
+        // One account per asked pair (DISTINCT ON its ordinal, the resolver's tiebreak), then eligibility
+        // on that account only: an older row of a recycled Riot ID must not lend the holder its mark.
         FormattableString sql = $"""
             WITH asked AS (
                 SELECT *

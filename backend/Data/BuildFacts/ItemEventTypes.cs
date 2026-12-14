@@ -6,13 +6,10 @@ namespace Data.BuildFacts;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="BootsResolver"/>, <see cref="FinalBuildResolver"/> and
-/// <see cref="StarterItemAnalyzer"/> each fold the <c>ItemEvents</c> jsonb of every
-/// participant of every match on every aggregation cycle, so this classification sits on
-/// the hottest loop of the pipeline. The three of them used to switch on
-/// <c>EventType.ToUpperInvariant()</c> — one string allocated per event, thrown away
-/// immediately — while another comparison in the same file already used the allocation-free
-/// <see cref="string.Equals(string, System.StringComparison)"/>. Both styles are now this one.
+/// <see cref="BootsResolver"/>, <see cref="FinalBuildResolver"/> and <see cref="StarterItemAnalyzer"/>
+/// each fold the <c>ItemEvents</c> jsonb of every participant of every match on every aggregation cycle,
+/// so this classification sits on the hottest loop of the pipeline and must not allocate per event (no
+/// <c>EventType.ToUpperInvariant()</c>).
 /// </para>
 /// <para>
 /// The spellings live here rather than as literals in each resolver so the three cannot

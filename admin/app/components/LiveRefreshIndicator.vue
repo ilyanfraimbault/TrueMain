@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Navbar companion to `useLiveRefresh` (#1411): says how old the panel's live
+// Navbar companion to `useLiveRefresh`: says how old the panel's live
 // blocks are and lets the operator stop the timer.
 //
 // It ticks every second and prints seconds below the minute, unlike the shared

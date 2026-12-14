@@ -3,10 +3,10 @@ import type { PopoverProps } from '@nuxt/ui'
 import { keepOpenOnOwnTrigger } from '#common/utils/tap-card'
 
 /**
- * A tooltip every reader can open (#2726): the pointer hovers it, keyboard focus
+ * A tooltip every reader can open: the pointer hovers it, keyboard focus
  * opens it and a tap on a touch screen toggles it. `UTooltip` only answers the
- * first two, so a phone never saw the precision a figure keeps in its tooltip
- * (a variation's win rate and games, #1469; a tile's reference patch).
+ * first two, so a phone would never see the precision a figure keeps in its
+ * tooltip (a variation's win rate and games; a tile's reference patch).
  *
  * It is Nuxt UI's `UPopover` in hover mode with `enable-touch`: Reka's hover card
  * opens on pointer enter and on focus, closes on leave, blur, Escape or a tap
@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
   /** The tooltip's text, when the `content` slot is not used. */
   text?: string
   disabled?: boolean
-  /** Placement. Above by default, like the game-entity cards (#1698). */
+  /** Placement. Above by default, like the game-entity cards. */
   content?: PopoverProps['content']
   /** Classes merged onto the floating surface. */
   contentClass?: string
@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
 const contentProps = computed(() => ({ ...props.content, onPointerDownOutside: keepOpenOnOwnTrigger }))
 
 // The tooltip's own look (Nuxt UI's `tooltip.content`), so a figure's detail
-// reads the same as the tooltips it replaced.
+// reads the same as the site's other tooltips.
 const ui = computed(() => ({
   content: ['max-w-72 rounded-sm px-2.5 py-1 text-xs text-highlighted shadow-sm', props.contentClass].filter(Boolean).join(' '),
 }))

@@ -4,22 +4,19 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.Services.Champions.NextItem;
 
 /// <summary>
-/// The build as one row (#2101): the legendaries and the boots already completed, the step
-/// to complete next, and the likely rest of the build — so the panel can say where the game
-/// stands in it, and when the boots come.
+/// The build as one row: the legendaries and boots already completed, the step to complete next,
+/// and the likely rest, so the panel can say where the game stands and when the boots come.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The continuation is the tree walked forward</b>: from the next item, each branch's
-/// best candidate for this game's situation, until the build holds
-/// <see cref="MaxLegendaries"/> legendaries or the tree ends. It is the mains' most likely
-/// path from here, not a promise — every purchase asks again.
+/// <b>The continuation is the tree walked forward</b>: from the next item, each branch's best
+/// candidate for this game's situation, until the build holds <see cref="MaxLegendaries"/>
+/// legendaries or the tree ends. The mains' most likely path, not a promise.
 /// </para>
 /// <para>
 /// <b>The boots sit at the step the mains complete them at</b>
-/// (<see cref="NextItemModel.BootsStep"/>). A game already past that step without boots has
-/// them as its next step: being late on boots is exactly what the row exists to say. Once a
-/// pair is held it stays where it was bought.
+/// (<see cref="NextItemModel.BootsStep"/>). A game past that step without boots has them next:
+/// being late on boots is what the row exists to say. A held pair stays where it was bought.
 /// </para>
 /// </remarks>
 public static class NextItemBuildOrder

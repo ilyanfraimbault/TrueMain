@@ -16,23 +16,19 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #2448: AccountRefresh and Discovery hold accounts tracked across Riot round-trips while the
+/// AccountRefresh and Discovery hold accounts tracked across Riot round-trips while the
 /// fetch lane writes the same rows in raw SQL. Under a whole-row <c>xmin</c> token that write
 /// made the save match 0 rows: the slice rolled back and the rest of the run was dropped. The
 /// two writers touch different columns, so both writes have to land.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string Platform = "KR";
     private const string RacedPuuid = "puuid-raced";
     private const string NextPuuid = "puuid-next";
 
     private static readonly DateTime SeenInMatchUtc = new(2026, 10, 1, 20, 0, 0, DateTimeKind.Utc);
-
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task AccountRefresh_KeepsBothWritesAndFinishesTheRun_WhenTheFetchLaneWritesTheAccountMidSlice()
@@ -73,7 +69,7 @@ public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture
             NullLogger<AccountRefreshProcess>.Instance,
             accountClient,
             platformClient,
-            fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new RankSnapshotWriter(),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new AccountRefreshOptions
@@ -85,7 +81,7 @@ public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var raced = await verify.RiotAccounts.AsNoTracking().SingleAsync(a => a.Puuid == RacedPuuid);
         raced.LastSeenInMatchAtUtc.Should().Be(SeenInMatchUtc, "the fetch lane's write must survive the save");
         raced.GameName.Should().Be("renamed");
@@ -143,7 +139,7 @@ public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture
         var process = new DiscoveryProcess(
             NullLogger<DiscoveryProcess>.Instance,
             platformClient,
-            fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             ladder,
             new AccountUpsertService(),
             candidates,
@@ -159,7 +155,7 @@ public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var raced = await verify.RiotAccounts.AsNoTracking().SingleAsync(a => a.Puuid == RacedPuuid);
         raced.LastSeenInMatchAtUtc.Should().Be(SeenInMatchUtc, "the fetch lane's write must survive the save");
         raced.Score.Should().BeGreaterThan(0);
@@ -169,7 +165,7 @@ public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture
 
     private async Task WriteFromTheFetchLaneAsync(string puuid)
     {
-        await using var concurrent = fixture.CreateDbContext();
+        await using var concurrent = Postgres.CreateDbContext();
         await concurrent.RiotAccounts
             .Where(a => a.Puuid == puuid)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.LastSeenInMatchAtUtc, SeenInMatchUtc));
@@ -177,7 +173,7 @@ public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture
 
     private async Task SeedAccountAsync(string puuid)
     {
-        await using var seed = fixture.CreateDbContext();
+        await using var seed = Postgres.CreateDbContext();
         var longAgo = DateTime.UtcNow.AddDays(-30);
         seed.RiotAccounts.Add(new RiotAccount
         {

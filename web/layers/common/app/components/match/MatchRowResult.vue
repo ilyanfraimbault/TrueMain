@@ -19,6 +19,6 @@ const queueLabel = computed(() => getQueueLabel(props.queueId, props.gameMode))
     <p class="text-[13px] font-semibold" :class="tone.text">
       {{ tone.label }}
     </p>
-    <p class="truncate text-[11px] text-muted" :title="queueLabel">{{ queueLabel }}</p>
+    <p class="truncate text-2xs text-muted" :title="queueLabel">{{ queueLabel }}</p>
   </div>
 </template>

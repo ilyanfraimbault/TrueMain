@@ -1,8 +1,7 @@
 namespace TrueMain.ReadModels.Ladder;
 
 /// <summary>
-/// Payload behind <c>GET /ladder/{platformId}/apex-cutoffs</c> (#2174): the region's
-/// Grandmaster and Challenger thresholds, one entry per measured UTC day, oldest first.
+/// The region's Grandmaster and Challenger thresholds, one entry per measured UTC day, oldest first.
 /// </summary>
 public sealed class ApexCutoffsReadModel
 {

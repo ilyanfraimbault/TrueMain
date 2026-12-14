@@ -1,23 +1,17 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Per-platform balance on the health cockpit (#1153): is ingestion spread across the regions
-/// the way the claim allocator (#1150) means it to be?
-///
-/// <para>
-/// The 82/14/4 imbalance behind #1150 took a manual investigation to find, because the only
-/// per-region view was one run summary's <c>byPlatform</c> split. This answers the question
-/// from one payload: what each region holds, what it ingested over a window and how that
-/// moved day by day, and the coverage deficit the allocator weighs each region's share of the
-/// claim by — computed with the same arithmetic (<c>Core.Coverage.CoverageDeficit</c>) over
-/// the same counts (<c>Data.Queries.ActiveMainCoverageQuery</c>).
-/// </para>
+/// Per-platform balance on the health cockpit: is ingestion spread across the regions the way the
+/// claim allocator means it to be? What each region holds, what it ingested over a window and how
+/// that moved day by day, and the coverage deficit the allocator weighs each region by, computed
+/// with the same arithmetic (<c>Core.Coverage.CoverageDeficit</c>) over the same counts
+/// (<c>Data.Queries.ActiveMainCoverageQuery</c>).
 /// </summary>
 public sealed record RegionBalanceReadModel
 {
     /// <summary>
-    /// When these figures were measured. Up to five minutes older than the cockpit's own
-    /// evaluation time: the panel is cached, and says so rather than borrowing that timestamp.
+    /// When these figures were measured. The panel is cached, so this can be older than the
+    /// cockpit's own evaluation time.
     /// </summary>
     public DateTime MeasuredAtUtc { get; init; }
 
@@ -28,10 +22,9 @@ public sealed record RegionBalanceReadModel
     public DateTime WindowStartUtc { get; init; }
 
     /// <summary>
-    /// <c>Coverage:TargetMainsPerChampion</c> as the Ingestor published it at its last boot.
-    /// Null when it has not published one; every deficit is then null too, with
-    /// <see cref="CoverageUnknownReason"/> saying why — a deficit computed against a guessed
-    /// target would be one the allocator never used.
+    /// <c>Coverage:TargetMainsPerChampion</c> as the Ingestor published it at its last boot. Null
+    /// when it has not published one; every deficit is then null too, since a deficit against a
+    /// guessed target is not one the allocator used.
     /// </summary>
     public int? TargetMainsPerChampion { get; init; }
 
@@ -49,8 +42,8 @@ public sealed record RegionBalanceReadModel
     public string? CoverageUnknownReason { get; init; }
 
     /// <summary>
-    /// Champions with an active main on any platform — the denominator of every deficit and
-    /// of every below-target share. 0 on a cold start, where the allocator splits evenly.
+    /// Champions with an active main on any platform: the denominator of every deficit and
+    /// below-target share. 0 on a cold start, where the allocator splits evenly.
     /// </summary>
     public int ChampionUniverse { get; init; }
 
@@ -64,8 +57,7 @@ public sealed record RegionBalanceReadModel
     public IReadOnlyList<PlatformDailyMatchesReadModel> DailyMatches { get; init; } = [];
 
     /// <summary>
-    /// Set when the panel could not be measured at all; everything else is then empty. The
-    /// cockpit renders the reason in place rather than an empty table that reads as "no regions".
+    /// Set when the panel could not be measured at all; everything else is then empty.
     /// </summary>
     public string? UnknownReason { get; init; }
 }
@@ -75,9 +67,8 @@ public sealed record PlatformBalanceReadModel
     public string PlatformId { get; init; } = string.Empty;
 
     /// <summary>
-    /// Whether the claim allocates to this platform. False for a platform the corpus still holds
-    /// but the claim no longer covers (e.g. after narrowing <c>Platforms:Active</c>); null when
-    /// the claim's platform list is unknown.
+    /// Whether the claim allocates to this platform. False for a platform the corpus still holds but
+    /// the claim no longer covers; null when the claim's platform list is unknown.
     /// </summary>
     public bool? InClaim { get; init; }
 

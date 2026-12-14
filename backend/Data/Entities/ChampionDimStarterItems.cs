@@ -8,16 +8,14 @@ namespace Data.Entities;
 /// The row's identity is <see cref="CanonicalKey"/>, and Postgres computes it: a stored
 /// generated column over <see cref="StarterItems"/> holding the item ids ascending, with
 /// multiplicity, under a UNIQUE index. Nothing the writer does can store the same basket
-/// twice (#1418).
+/// twice.
 /// </para>
 ///
 /// <para>
-/// The column it replaced was written by the application, joining the items in the
-/// analyser's display order — <em>most expensive first</em>. That order is derived from
-/// patch-dependent item prices and degrades to 0 when an item's metadata is missing, so
-/// the same basket keyed differently across generations and the UNIQUE index, faithfully
-/// enforced, let both rows in: 17 baskets were split that way in production. Identity may
-/// not depend on data that changes.
+/// Not the items joined in the analyser's display order (<em>most expensive first</em>): that order is
+/// derived from patch-dependent item prices and degrades to 0 when an item's metadata is missing, so the
+/// same basket would key differently across generations and the UNIQUE index would let both rows in.
+/// Identity may not depend on data that changes.
 /// </para>
 /// </summary>
 public sealed class ChampionDimStarterItems

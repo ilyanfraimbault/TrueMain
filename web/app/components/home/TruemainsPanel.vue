@@ -16,7 +16,7 @@ const props = defineProps<{
   /** Skeleton state — true until the very first page resolves. */
   initialLoading: boolean
   patch: string | null
-  /** The leaderboard fetch failed: an alert with Retry, never the empty state (#2723). */
+  /** The leaderboard fetch failed: an alert with Retry, never the empty state. */
   error?: unknown
 }>()
 
@@ -24,16 +24,15 @@ defineEmits<{ retry: [] }>()
 
 // ─── Build-icon assets (client-only enrichment) ───────────────────────────
 // Each main champion's keystone + first item needs the static rune tree and
-// item map. The rune tree is tiny, but the item map is ~373 KiB — dead weight
+// item map. The rune tree is tiny, but the item map is large — dead weight
 // on the homepage's initial payload for a panel that sits below the fold. Gate
 // the *item-map* fetch behind visibility: the fetch key stays `null` (so the
 // `immediate: false` source never fires) until `useVisibleOnce` flips
 // `buildAssetsVisible`, at which point the resolved patch drives the fetch.
 //
 // Mismatch-safe: at SSR and at the initial client hydration the map is still
-// empty (identical to today, where it resolved post-hydration), so the build
-// icons render null on both sides and only fill in later as a reactive update —
-// never a hydration reconciliation.
+// empty, so the build icons render null on both sides and only fill in later
+// as a reactive update — never a hydration reconciliation.
 const rootEl = ref<HTMLElement | null>(null)
 const buildAssetsVisible = useVisibleOnce(rootEl)
 const { data: runeTreeData } = useStaticRuneTree(() => props.patch)
@@ -89,7 +88,7 @@ const { perk, perkStyle, item: buildItem } = useBuildResolvers(runeTree, itemsMa
     <header class="flex min-h-6 items-center justify-between">
       <h3
         id="home-truemains-title"
-        class="text-xs font-semibold uppercase tracking-wide text-muted"
+        class="text-sm font-semibold text-highlighted"
       >
         Top truemains
       </h3>
@@ -119,7 +118,7 @@ const { perk, perkStyle, item: buildItem } = useBuildResolvers(runeTree, itemsMa
         </div>
       </div>
 
-      <!-- An outage is not an empty leaderboard (#2723). -->
+      <!-- An outage is not an empty leaderboard. -->
       <div
         v-else-if="error != null"
         class="px-3 py-1.5"

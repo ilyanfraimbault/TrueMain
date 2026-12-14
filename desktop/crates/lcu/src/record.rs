@@ -2,7 +2,7 @@
 //! standing, profile background, and recent games.
 //!
 //! Read from the client rather than from TrueMain because the client knows
-//! every player, and TrueMain only tracks true mains (#1682). The dashboard is
+//! every player, and TrueMain only tracks true mains. The dashboard is
 //! for whoever installed the app, so it cannot depend on being tracked.
 //!
 //! Like `model`, every payload is `#[serde(default)]`: match history is the
@@ -287,7 +287,7 @@ pub struct PlayerGame {
 
 /// One participant of a game: who played what, for a match row's composition
 /// strip, and their line of the scoreboard with their standing at the
-/// timeline's marks, which the site's performance score grades (#2075).
+/// timeline's marks, which the site's performance score grades.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase", default)]
 pub struct GameParticipant {

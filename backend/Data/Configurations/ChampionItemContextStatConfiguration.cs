@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Data.Configurations;
 
 /// <summary>
-/// The item-context triple (#1450). The four enum columns are stored as <b>text</b>, per
+/// The item-context triple. The four enum columns are stored as <b>text</b>, per
 /// the enum rule in <c>decisions/backend-conventions.md</c>: these are exactly the columns
 /// an operator reads by hand while asking why a card says what it says, and
 /// <c>Axis = 'EnemyMagicDamage'</c> beats <c>"Axis" = 1</c> in every psql session that

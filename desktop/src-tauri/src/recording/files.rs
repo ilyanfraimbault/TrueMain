@@ -6,7 +6,7 @@
 //! WebKit's MP4 reader asks for each box of the `moov` in one explicit range
 //! and drops the track when the answer comes back short — and a video's
 //! sample table passes 1000 KiB at about 36 minutes of 60 fps, so a long
-//! game played as a black screen with its sound (#1830). An explicit range is
+//! game played as a black screen with its sound. An explicit range is
 //! therefore answered in full, up to a bound no real box reaches; only an
 //! open-ended one is cut into chunks, which every player follows.
 

@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BuilderGamesDrawer, UApp } from '#components'
 
 /**
- * The provenance drawer (#940) lists the games behind a recommendation. Games past match
- * retention count in it but keep nothing to list (#2368), so the drawer says how many.
+ * The provenance drawer lists the games behind a recommendation. Games past match
+ * retention count in it but keep nothing to list, so the drawer says how many.
  */
 let truncatedGames: number | undefined = 12
 

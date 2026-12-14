@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Riot API tab: call volume per bucket as GROUPED BARS (#1218). Calls-per-bucket is
+// Riot API tab: call volume per bucket as GROUPED BARS. Calls-per-bucket is
 // a flow, and the window fixes the bucket size server-side (5m / 1h / 6h) to land
 // 12-28 buckets, so bars stay wide enough to read at every window.
-// Retries (429s) are a second series (#1035): budget spent for no data, worth
+// Retries (429s) are a second series: budget spent for no data, worth
 // seeing distinctly from the total volume rather than buried in "errors". Grouped
 // and never stacked — `Retries` is documented as a SUBSET of `Calls`, so a stack
 // would draw a total that counts every 429 twice.
@@ -22,7 +22,7 @@ const timeSeriesData = computed(() =>
     retries: bucket.retries,
   })),
 )
-// Deploy markers (#2297): a pacing change usually starts with a release.
+// Deploy markers: a pacing change usually starts with a release.
 const timeSeriesMarkers = useDeployMarkers(() => props.timeSeries.map(bucket => bucket.bucketUtc))
 const timeSeriesCategories = {
   calls: { name: 'Calls', color: CHART_SERIES[0] },

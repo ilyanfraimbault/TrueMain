@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A known player's links in the edit panel (#2019): each with its source, a removal
+// A known player's links in the edit panel: each with its source, a removal
 // that asks twice (the sources can no longer add the URL back), and the form that
 // adds one by hand. Emits; the container calls the API.
 import type { PersonaAdminLinkReadModel, PersonaLinkEntry } from '#site-shared/contract/api'

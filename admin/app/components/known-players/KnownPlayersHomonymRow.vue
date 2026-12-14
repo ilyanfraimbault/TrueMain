@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One known player of a homonyms group (#2273), on one line so the group reads
+// One known player of a homonyms group, on one line so the group reads
 // top-down: who it is (name, slug, source, created), its accounts as Riot ID chips
 // (untracked ones dimmed) and its channels as labelled chips — the ones another
 // player of the group lists too marked, the strongest hint the two are one person.

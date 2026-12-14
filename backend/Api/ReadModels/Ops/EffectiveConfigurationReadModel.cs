@@ -1,9 +1,8 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// What every host is actually running with (#1034): one entry per process, each grouped
-/// into the allow-listed sections <see cref="Data.Configuration.EffectiveConfigurationCatalog"/>
-/// declares for it.
+/// What every host is running with: one entry per process, grouped into the allow-listed
+/// sections <see cref="Data.Configuration.EffectiveConfigurationCatalog"/> declares for it.
 /// </summary>
 public sealed record EffectiveConfigurationOverviewReadModel
 {
@@ -24,9 +23,8 @@ public sealed record EffectiveConfigurationProcessReadModel
     public string? Version { get; init; }
 
     /// <summary>
-    /// When this snapshot was taken. For the Api this is always "now" — it is built live
-    /// on every request. For the Ingestor it is the boot time of its last run: still what
-    /// that process is running, even if older than the last deploy.
+    /// When this snapshot was taken: "now" for the Api, built live on every request; the boot time
+    /// of its last run for the Ingestor.
     /// </summary>
     public DateTime CapturedAtUtc { get; init; }
 

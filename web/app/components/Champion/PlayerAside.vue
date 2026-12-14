@@ -5,14 +5,14 @@ import type { PositionFilter } from '#shared/utils/positions'
 // The player-scoped champion page's cards beside the build: the ranked card the
 // profile opens its column on (it renders even when the champion aggregate
 // failed — it never depended on it) and their performance on the champion. The
-// matchups moved to the main column as a spread (the page itself).
+// matchups are a spread in the main column (the page itself).
 const props = defineProps<{
   /** Null until the profile has loaded: the ranked card skeletons. */
   ranked: ProfileRankedReadModel | null | undefined
   profileLoaded: boolean
   history: readonly RankHistoryEntryReadModel[]
   historyLoading: boolean
-  /** The player's platform, for the LP curve's Grandmaster / Challenger lines (#2174). */
+  /** The player's platform, for the LP curve's Grandmaster / Challenger lines. */
   platformId: string | null
   /** The champion aggregate failed: only the ranked card stays. */
   championFailed: boolean
@@ -24,7 +24,7 @@ const props = defineProps<{
   championName: string | null
 }>()
 
-// Frozen prop bundle for the lazy performance card (#918), whose only client-only
+// Frozen prop bundle for the lazy performance card, whose only client-only
 // inputs are the two display names it prints. `patch`/`position` stay live — they feed the
 // fetch key, never the SSR markup, so they can't desynchronise hydration.
 const performanceSnapshot = useLazyHydrationSnapshot(
@@ -42,8 +42,8 @@ const performanceSnapshot = useLazyHydrationSnapshot(
     :platform-id="platformId"
   />
 
-  <!-- Performance score (#918), lazy + hydrate-on-visible with the
-       client-only display names frozen until it mounts (#834/#837). -->
+  <!-- Performance score, lazy + hydrate-on-visible with the
+       client-only display names frozen until it mounts. -->
   <LazyChampionPlayerPerformance
     v-if="!championFailed"
     hydrate-on-visible

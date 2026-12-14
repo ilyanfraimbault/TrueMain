@@ -1,7 +1,7 @@
-//! The moments the player marked with the mark key while the game recorded
-//! (#2079): a press notes the second of the video, and once the video is
+//! The moments the player marked with the mark key while the game recorded:
+//! a press notes the second of the video, and once the video is
 //! closed each mark becomes a clip of the length chosen in the settings
-//! before it — 30 s, a minute or two (#1767's instant replay) — a saved clip
+//! before it — 30 s, a minute or two, as an instant replay — a saved clip
 //! like any other, so the disk budget never deletes it.
 //!
 //! A mark is the video's own clock, read from the capture when the key was
@@ -16,8 +16,8 @@ use crate::anchor::Anchor;
 /// and for a mark kept before the length could be chosen.
 pub const MARK_WINDOW_MS: u64 = 30_000;
 
-/// How much of the game before a press its clip keeps: the short list of
-/// #1767, saved in the settings as seconds.
+/// How much of the game before a press its clip keeps, from a short list,
+/// saved in the settings as seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, specta::Type)]
 #[serde(try_from = "u32", into = "u32")]
 #[specta(type = u32)]

@@ -5,8 +5,8 @@ using TrueMain.Services.Ops.Alerting;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// What the pipeline-health alerter did (#2292): whether it is on, which incidents it holds
-/// open, and the last alerts it sent — the panel under the <c>/health</c> verdict.
+/// What the pipeline-health alerter did: whether it is on, which incidents it holds open, and the
+/// last alerts it sent.
 /// </summary>
 public sealed class OpsHealthAlertsController(IHealthAlertsQueryService queryService) : OpsControllerBase
 {

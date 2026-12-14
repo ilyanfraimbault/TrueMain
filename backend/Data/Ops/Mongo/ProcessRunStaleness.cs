@@ -7,7 +7,7 @@ namespace Data.Ops.Mongo;
 /// <summary>
 /// The effective-status rule for a recorded run: a <see cref="ProcessRunStatus.Running"/> row
 /// whose heartbeat went stale reads as <see cref="ProcessRunStatus.Abandoned"/>. Owned by Data
-/// (#2474) so the store's own counts — the failure streak, the cadence gate, the rollup — judge
+/// so the store's own counts — the failure streak, the cadence gate, the rollup — judge
 /// a dead host's run the way the admin panels show it, instead of only the read mapping doing so.
 /// </summary>
 public static class ProcessRunStaleness
@@ -15,7 +15,7 @@ public static class ProcessRunStaleness
     /// <summary>
     /// How often the ingestor refreshes a running run's heartbeat — and, on the same cadence,
     /// its container liveness file, since a signal that only ticks at pass boundaries cannot
-    /// tell a wedged process from a slow one (#1229).
+    /// tell a wedged process from a slow one.
     /// </summary>
     public static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(30);
 

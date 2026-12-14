@@ -9,14 +9,11 @@ namespace Ingestor.Processes.Components.Retention;
 /// <c>MatchDataRetention:RetainedPatchCount</c> most recent ones it has played.
 ///
 /// <para>
-/// Two processes have to agree on it, which is why it lives here rather than inside
-/// either of them. <c>MatchDataRetentionProcess</c> uses it to decide which matches to
-/// keep; the champion pattern aggregation uses it to decide which patches it may rebuild
-/// aggregates for. When the two disagreed, "a patch is live if a single match of it
-/// survives" let a handful of late-arriving old games un-freeze a whole retired patch —
-/// its aggregates were then replaced by a rebuild over those few stragglers, and the
-/// per-champion rebuild raced its own run-start snapshot into a duplicate-key crash
-/// (#466, #1549).
+/// Two processes have to agree on it, which is why it lives here rather than inside either of them.
+/// <c>MatchDataRetentionProcess</c> uses it to decide which matches to keep; the champion pattern
+/// aggregation uses it to decide which patches it may rebuild aggregates for. If they disagree, a few
+/// late-arriving old games can un-freeze a retired patch and have its aggregates rebuilt over those
+/// stragglers alone.
 /// </para>
 /// </summary>
 public static class RetainedPatchWindow
@@ -29,12 +26,10 @@ public static class RetainedPatchWindow
     /// start time of its most recent match.
     ///
     /// <para>
-    /// Grouped server-side on purpose: callers only need the couple of newest patches per
-    /// platform, but the table holds hundreds of thousands of matches, and projecting one
-    /// row per match pulled the whole retained history into memory on every run. The
+    /// Grouped server-side on purpose: callers only need the couple of newest patches per platform, and
+    /// projecting one row per match would pull the whole retained history into memory. The
     /// <c>PatchVersion</c> normalisation below is not translatable to SQL, but the
-    /// <c>GROUP BY (platform_id, game_version)</c> and its <c>max(game_start_time_utc)</c>
-    /// are, and they return a few hundred rows instead.
+    /// <c>GROUP BY (platform_id, game_version)</c> and its <c>max(game_start_time_utc)</c> are.
     /// </para>
     ///
     /// <para>

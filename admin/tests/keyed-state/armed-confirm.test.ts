@@ -4,7 +4,7 @@ import { nextTick, ref } from 'vue'
 import { useArmedConfirm } from '~/composables/useArmedConfirm'
 import { armedKey, pressArmed } from '~/utils/armed-confirm'
 
-// The two-click confirmation shared by the known-players actions (#2471).
+// The two-click confirmation shared by the known-players actions.
 
 describe('pressArmed', () => {
   it('arms on the first click and sends on the second', () => {

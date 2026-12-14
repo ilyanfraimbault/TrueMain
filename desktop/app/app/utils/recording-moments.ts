@@ -27,8 +27,8 @@ export function momentSide(moment: Moment): MomentSide {
 /**
  * How much of the game before a press of the mark key its clip holds unless
  * the mark says otherwise — the shell's `MARK_WINDOW_MS`
- * (`crates/game-recording/src/marks.rs`), #2079; a mark keeps its own
- * length since #1767 (`Moment.windowMs`).
+ * (`crates/game-recording/src/marks.rs`); a mark that chose its own length
+ * keeps it (`Moment.windowMs`).
  */
 export const MARK_WINDOW_MS = 30_000
 

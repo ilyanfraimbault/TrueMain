@@ -37,9 +37,9 @@ export function sinceToIso(windowKey: TimeWindowKey): string {
 }
 
 /**
- * The ISO `since` for a "Since" select, sampled once each time the window changes. A
- * filter object that called `sinceToIso` inside a computed re-sampled `Date.now()` on
- * every recompute, so each page click slid the window forward and became a new
+ * The ISO `since` for a "Since" select, sampled once each time the window changes.
+ * Calling `sinceToIso` inside a computed would re-sample `Date.now()` on every
+ * recompute, so each page click would slide the window forward and become a new
  * ops-cache key.
  */
 export function frozenSince(window: MaybeRefOrGetter<SinceWindow>): Readonly<Ref<string | undefined>> {

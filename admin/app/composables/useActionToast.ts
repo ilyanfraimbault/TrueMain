@@ -1,6 +1,6 @@
 /**
  * The toast half of the error vocabulary, mirroring `web/`'s composable of the
- * same name (#1661).
+ * same name.
  *
  * A toast reports the outcome of an action the operator just took whose result
  * would otherwise leave no trace on screen — a value copied, a seed queued, a

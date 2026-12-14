@@ -6,12 +6,10 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Truemains.Leaderboard;
 
 /// <summary>
-/// Every account the leaderboard can show and their mains, read once per aggregation version, so
-/// any combination of filters is a walk in memory (#2425). Each sort used to re-run its eligibility
-/// over the whole population per filter shape, at seconds a shape, and a shape rarely came up twice
-/// within its cache. The predicate lives here once: every filter lands on the same
-/// <c>main_champion_stats</c> row, so <c>?championId=X&amp;position=Y</c> means "has an X main played
-/// in Y".
+/// Every account the leaderboard can show and their mains, read once per aggregation version, so any
+/// combination of filters is a walk in memory rather than a query per filter shape. The predicate
+/// lives here once: every filter lands on the same <c>main_champion_stats</c> row, so
+/// <c>?championId=X&amp;position=Y</c> means "has an X main played in Y".
 /// </summary>
 internal sealed class LeaderboardPopulation
 {

@@ -29,11 +29,11 @@ const championName = computed(() => championDisplayName(props.participant.champi
 
 <template>
   <!-- The row sizes off its own width, not the viewport, like the match row
-       around it (#967): the same scoreboard opens on a phone, in the builder's
+       around it: the same scoreboard opens on a phone, in the builder's
        games drawer and in the desktop app's window. The name keeps a floor and
        the columns come back as the row widens — spells and runes, CS and KP,
        the damage, then the items — each tier where the name still gets its
-       5.5rem (#2725). -->
+       5.5rem. -->
   <li class="@container">
     <div class="flex items-center gap-2 px-3 py-2">
       <!-- The scoreboard names the level, not the role: no `position`. -->
@@ -54,10 +54,10 @@ const championName = computed(() => championDisplayName(props.participant.champi
         <span class="font-semibold tabular-nums">
           {{ participant.kills }}<span class="text-muted/70">/</span>{{ participant.deaths }}<span class="text-muted/70">/</span>{{ participant.assists }}
         </span>
-        <span class="text-[10px] text-muted tabular-nums">{{ formatKda(participant) }}</span>
+        <span class="text-2xs text-muted tabular-nums">{{ formatKda(participant) }}</span>
       </div>
 
-      <div class="hidden w-[3.5rem] shrink-0 flex-col items-center text-[10px] text-muted tabular-nums @[26.5rem]:flex">
+      <div class="hidden w-[3.5rem] shrink-0 flex-col items-center text-2xs text-muted tabular-nums @[26.5rem]:flex">
         <span>{{ participant.cs }} CS</span>
         <span>{{ formatPercentage(participant.killParticipation, 0) }} KP</span>
       </div>

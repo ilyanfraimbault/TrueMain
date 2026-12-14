@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// The light per-patch record (#1956, decided in #1467): games and wins per
+/// The light per-patch record: games and wins per
 /// <c>(queue, patch, champion, position, elo bracket, population)</c>, the grain of the
 /// "Trend by patch" chart and of its rank filter. It is
 /// <c>champion_aggregate_scopes</c> summed over the account and the platform, so it
@@ -9,7 +9,7 @@ namespace Data.Entities;
 ///
 /// <para>
 /// <b>Why it exists.</b> The full aggregates are to be kept for the current and the
-/// previous patch only (#1958); this record is what remains of a patch afterwards, so
+/// previous patch only; this record is what remains of a patch afterwards, so
 /// the trend can still draw five patches. Its pick-rate denominator is the sum of
 /// <see cref="Games"/> over every champion of the same lane, bracket and population —
 /// the record holds every champion, so it needs no stored total. The ban rate is not
@@ -46,7 +46,7 @@ public class ChampionPatchStat
     /// </summary>
     public string EloBracket { get; set; } = string.Empty;
 
-    /// <summary>The scope's <c>IsMain</c>: the truemain population, or the widened one (#1346).</summary>
+    /// <summary>The scope's <c>IsMain</c>: the truemain population, or the widened one.</summary>
     public bool IsMain { get; set; }
 
     public int Games { get; set; }

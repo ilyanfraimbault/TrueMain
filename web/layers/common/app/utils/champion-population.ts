@@ -1,7 +1,7 @@
 /**
- * Which population the champion pages fold their numbers from (#1346): the
- * champion's *mains* — the site's truemains, and the only population the
- * aggregate held before #1346 — or every tracked player with games on it.
+ * Which population the champion pages fold their numbers from: the
+ * champion's *mains* — the site's truemains — or every tracked player with
+ * games on it.
  *
  * Extracted from `useChampionFilters` so the rule can be tested without a Nuxt
  * context, the same way `champion-fetch`'s fallback is.
@@ -16,10 +16,8 @@ export const EVERYONE_QUERY_VALUE = '1'
 /**
  * Resolves the population from the URL.
  *
- * On by default: truemains are the site's thesis, and they are also the
- * population every number on these pages described before the aggregate started
- * carrying the rest — so the absence of a param has to mean the pre-existing
- * answer.
+ * On by default: truemains are the site's thesis, and a URL without the param
+ * has always meant mains, so a shared link keeps its meaning.
  *
  * A pinned matchup forces it back on, whatever the param says. Matchups are
  * folded from an aggregate whose champion side is mains-only, so "everyone" is

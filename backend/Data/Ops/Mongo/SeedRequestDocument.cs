@@ -7,17 +7,15 @@ namespace Data.Ops.Mongo;
 /// <summary>
 /// A request to bring a single account into the pipeline by its Riot ID, persisted
 /// in the <c>seed_requests</c> collection. The API records a Pending document
-/// (admin "add a main" panel, #410); the Ingestor's <c>ManualSeedProcess</c> claims
+/// (admin "add a main" panel); the Ingestor's <c>ManualSeedProcess</c> claims
 /// it atomically (Pending→Resolving), resolves the PUUID via account-v1, upserts
 /// the account and its candidates, and stamps the terminal status.
 /// </summary>
 /// <remarks>
-/// Moved out of Postgres with the rest of the admin-portal data: the queue is
-/// created by and surfaced to the admin only, joins nothing relationally (the
-/// candidate detail read looks it up by resolved PUUID in a separate query), and
-/// its claim semantics map onto a single-document atomic update. Ids and statuses
-/// are stored as strings for shell readability and a trivial one-shot backfill.
-/// No TTL: seed requests are functional history, small in volume.
+/// Lives in Mongo with the rest of the admin-portal data: the queue is created by and surfaced to the admin
+/// only, joins nothing relationally (the candidate detail read looks it up by resolved PUUID in a separate
+/// query), and its claim semantics map onto a single-document atomic update. Ids and statuses are stored as
+/// strings for shell readability. No TTL: seed requests are functional history, small in volume.
 /// </remarks>
 public sealed class SeedRequestDocument
 {

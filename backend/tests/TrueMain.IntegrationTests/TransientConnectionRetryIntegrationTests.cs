@@ -8,7 +8,7 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The API's retrying execution strategy against a real server-side failure (#1634):
+/// The API's retrying execution strategy against a real server-side failure:
 /// the backend serving a pooled connection is terminated with
 /// <c>pg_terminate_backend</c>, the way a Postgres or PgBouncer restart drops it, and
 /// the next query lands on that dead connection.

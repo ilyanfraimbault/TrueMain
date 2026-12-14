@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // A lazily-hydrated child the way the champion pages use one: props bound from
 // the snapshot bundle, `@vue:mounted` (compiled to `onVnodeMounted`) revealing
-// the live value (#834/#837).
+// the live value.
 const ChampionCount = defineComponent({
   props: { champions: { type: Array as PropType<string[]>, required: true } },
   setup(props) {

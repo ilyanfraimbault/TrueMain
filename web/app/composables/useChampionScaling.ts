@@ -1,7 +1,7 @@
 import type { ChampionScalingResponse } from '#shared/contract/api'
 
 /**
- * Win rate by game duration for the champion page (#537): patch-scoped, keyed on
+ * Win rate by game duration for the champion page: patch-scoped, keyed on
  * (champion, position, patch, rank) so it re-fetches when any filter changes,
  * and client-only like the champion read.
  *

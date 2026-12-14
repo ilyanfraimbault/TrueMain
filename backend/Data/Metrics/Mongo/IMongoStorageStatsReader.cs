@@ -2,7 +2,7 @@ namespace Data.Metrics.Mongo;
 
 /// <summary>
 /// Reads MongoDB's own storage footprint — per collection and for the database as a
-/// whole (#1023).
+/// whole.
 ///
 /// <para>
 /// It exists because the database panel and its disk forecast measured Postgres only,

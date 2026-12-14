@@ -29,10 +29,10 @@ public interface IMatchParticipantRepository
     /// players) grouped by (platform, puuid, champion) for matches started on/after
     /// <paramref name="sinceUtc"/>, gated on a minimum observed-games count. Near-zero
     /// cost: reads only data already persisted by match ingestion, makes no Riot API
-    /// calls. Feeds the participant harvest candidate generator (#485).
+    /// calls. Feeds the participant harvest candidate generator.
     ///
     /// Every eligible pair is classified against <c>main_candidates</c> as brand-new or
-    /// already-known (#495) so the caller can budget the two independently instead of
+    /// already-known so the caller can budget the two independently instead of
     /// letting the most-observed (already harvested) players monopolise a single top-N.
     /// <paramref name="maxRowsPerBucket"/> caps EACH class on EACH platform, so the
     /// returned set is a superset of any global top-N the caller may take of either

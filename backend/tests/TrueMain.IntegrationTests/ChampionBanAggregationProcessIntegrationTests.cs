@@ -14,31 +14,20 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the ban fold (#920) against real Postgres — the two <c>ON CONFLICT</c>
+/// Exercises the ban fold against real Postgres — the two <c>ON CONFLICT</c>
 /// upserts and the per-match flag that makes a re-run a no-op — plus the arithmetic
 /// that is specific to bans: a stored <c>ALL</c> band that is deliberately NOT the
 /// sum of the per-tier bands, and a denominator that counts matches which banned
 /// nothing.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifetime
+public sealed class ChampionBanAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Banned = 266;      // Aatrox, banned in the seeded games.
     private const int NeverBanned = 350; // Yuumi, played but never banned.
     private const string Patch = "16.4";
     private const string RawVersion = "16.4.521.123";
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionBanAggregationProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_CountsABanOncePerMatch_AcrossTheAllBandAndEachPlayerBand()
@@ -48,7 +37,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var stats = await db.ChampionBanStats.AsNoTracking().ToListAsync();
 
         stats.Should().HaveCount(2, "one row for ALL and one for the players' band");
@@ -69,7 +58,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var total = await db.BanScopeTotals.AsNoTracking().SingleAsync(t => t.EloBracket == EloBracket.All);
         total.Matches.Should().Be(10, "a match nobody banned in is exactly what the denominator measures");
@@ -92,7 +81,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var totals = await db.BanScopeTotals.AsNoTracking().ToDictionaryAsync(t => t.EloBracket, t => t.Matches);
 
         totals[EloBracket.All].Should().Be(1);
@@ -111,7 +100,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var totals = await db.BanScopeTotals.AsNoTracking().ToListAsync();
         totals.Should().ContainSingle().Which.EloBracket.Should().Be(EloBracket.All);
@@ -127,7 +116,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         (await db.ChampionBanStats.AsNoTracking().MaxAsync(s => s.Bans))
             .Should().Be(6, "counts must not double on a second run with nothing pending");
@@ -147,7 +136,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
         await SeedMatchesAsync(count: 4, bands: [EloBracket.Gold], bans: [], matchPrefix: "m2");
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var stat = await db.ChampionBanStats.AsNoTracking().SingleAsync(s => s.EloBracket == EloBracket.All);
         stat.Bans.Should().Be(6, "the second batch banned nobody, so the numerator is unchanged");
@@ -163,14 +152,14 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
 
         // Batches of 2 under a cap of 5: 2 + 2 + 1 this run, the last 2 on the next. Every
         // batch upserts the same rows again, so the counters only add up if the conflict
-        // branch adds rather than replaces (#1239).
+        // branch adds rather than replaces.
         var process = CreateProcess(new BanAggregationOptions { MatchBatchSize = 2, MaxMatchesPerRun = 5 });
 
         var first = (BanAggregationSummary)(await process.RunCoreAsync(RunInput.Whole, CancellationToken.None))!;
         first.Matches.Should().Be(5);
         first.Batches.Should().Be(3);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             (await db.Matches.CountAsync(m => !m.BansAggregated)).Should().Be(2, "the run cap left the tail pending");
         }
@@ -179,7 +168,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
         second.Matches.Should().Be(2);
         second.Batches.Should().Be(1);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var stats = await verify.ChampionBanStats.AsNoTracking().ToListAsync();
         stats.Should().HaveCount(2);
         stats.Should().AllSatisfy(stat => stat.Bans.Should().Be(7));
@@ -195,7 +184,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.BanScopeTotals.CountAsync()).Should().Be(0);
         (await db.Matches.CountAsync(m => !m.BansAggregated))
             .Should().Be(3, "an out-of-queue match is left pending, exactly as the other folds leave it");
@@ -205,7 +194,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(options ?? new BanAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -221,7 +210,7 @@ public sealed class ChampionBanAggregationProcessIntegrationTests : IAsyncLifeti
         string matchPrefix = "m",
         int queueId = QueueId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         for (var i = 0; i < count; i++)
         {

@@ -1,8 +1,8 @@
 import type { H3Event } from 'h3'
 
 /**
- * The one way the site's server routes read the API or the static-data routes
- * (#1557): only an absence is cached, and the fan-out is attributed to the
+ * The one way the site's server routes read the API or the static-data routes:
+ * only an absence is cached, and the fan-out is attributed to the
  * visitor who caused it.
  *
  * - **A 404 describes the thing asked for** — the champion has no aggregate on

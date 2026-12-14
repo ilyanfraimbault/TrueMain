@@ -6,7 +6,7 @@ using MongoDB.Driver;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Mongo adapter for the ops request-latency rollups (#2307). Direct-call, no channel, like
+/// Mongo adapter for the ops request-latency rollups. Direct-call, no channel, like
 /// <see cref="MeterRollupStore"/>: the Api's accumulator already folds the requests in memory
 /// and its flusher writes a handful of documents at a time.
 /// </summary>

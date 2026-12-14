@@ -13,7 +13,7 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// Riot meters its application limit per routing value, so a claim batch that walks its
 /// accounts in one serial loop spends the run inside a single region's allowance while
-/// the others idle (#1359). These tests pin the two properties the fan-out has to keep:
+/// the others idle. These tests pin the two properties the fan-out has to keep:
 /// the platforms really do run at the same time, and one platform's failure stays its own.
 /// </summary>
 public sealed class MatchIngestionPlatformConcurrencyTests

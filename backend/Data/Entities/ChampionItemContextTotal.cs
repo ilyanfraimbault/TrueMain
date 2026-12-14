@@ -4,7 +4,7 @@ namespace Data.Entities;
 
 /// <summary>
 /// How many games a champion played in one bucket of one draft axis, whatever it built
-/// (#1450) — the denominator <see cref="ChampionItemContextStat"/> is divided by. Written
+/// — the denominator <see cref="ChampionItemContextStat"/> is divided by. Written
 /// by the same fold, from the same games, in the same transaction.
 /// </summary>
 /// <remarks>
@@ -35,7 +35,7 @@ public class ChampionItemContextTotal
     public ItemContextSlot Slot { get; set; }
 
     /// <summary>
-    /// The branch of the build tree this denominator counts (#1496) — the item the decision
+    /// The branch of the build tree this denominator counts — the item the decision
     /// was made after, 0 for the branch every game starts on. See
     /// <see cref="ChampionItemContextStat.ParentItemId"/>.
     /// </summary>
@@ -43,8 +43,7 @@ public class ChampionItemContextTotal
     /// A game is counted here <b>only if it actually made a decision on this branch</b>,
     /// i.e. it completed a further item after the parent. A game that reached the parent and
     /// then ended contributes to no branch total, so the siblings' rates share one
-    /// denominator and add up to the branch: an axis can no longer lift every sibling at
-    /// once, which is exactly what "ahead at 15 minutes" used to do.
+    /// denominator and add up to the branch: an axis cannot lift every sibling at once.
     /// </remarks>
     public int ParentItemId { get; set; }
 

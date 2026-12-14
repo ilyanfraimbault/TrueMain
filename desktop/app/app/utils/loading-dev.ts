@@ -84,7 +84,7 @@ export function devLoadingView(): LoadingView {
 }
 
 /**
- * `GET /truemains/lookup`'s answer for the scenario above (#1910): two true
+ * `GET /truemains/lookup`'s answer for the scenario above: two true
  * mains of the champion they are on, one of them a one-trick. Wrenfield is
  * listed too, on another champion, to show that such a player gets no mark.
  */

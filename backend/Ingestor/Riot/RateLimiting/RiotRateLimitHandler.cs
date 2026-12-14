@@ -2,7 +2,7 @@ namespace Ingestor.Riot.RateLimiting;
 
 /// <summary>
 /// Holds every outbound Riot request until <see cref="IRiotRateLimiter"/> grants it a
-/// permit for its routing value (#1359).
+/// permit for its routing value.
 /// </summary>
 /// <remarks>
 /// Registered <strong>outside</strong> the resilience handler, and that placement is the
@@ -40,7 +40,7 @@ internal sealed class RiotRateLimitHandler(IRiotRateLimiter limiter) : Delegatin
 
 /// <summary>
 /// Feeds every physical Riot response's rate-limit headers back into
-/// <see cref="IRiotRateLimiter"/> (#1359).
+/// <see cref="IRiotRateLimiter"/>.
 /// </summary>
 /// <remarks>
 /// Separate from <see cref="RiotRateLimitHandler"/> because the two halves belong on

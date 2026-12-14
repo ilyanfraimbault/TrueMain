@@ -8,10 +8,10 @@ using TrueMain.ReadModels.Benchmarks;
 namespace TrueMain.Services.Benchmarks;
 
 /// <summary>
-/// Reads <c>form_benchmark_stats</c> (#2076) for one position: the bins of the newest
-/// <see cref="PaceBenchmarkQueryService.PatchWindow"/> patches are summed — the pace
-/// benchmark's window, since both are folded from the same games — then each (tier, metric)
-/// histogram is read back as quartiles.
+/// Reads <c>form_benchmark_stats</c> for one position: the bins of the newest
+/// <see cref="PaceBenchmarkQueryService.PatchWindow"/> patches are summed (the pace benchmark's
+/// window, since both fold the same games), then each (tier, metric) histogram is read back as
+/// quartiles.
 /// </summary>
 public sealed class FormBenchmarkQueryService(TrueMainDbContext db, IMemoryCache cache)
 {

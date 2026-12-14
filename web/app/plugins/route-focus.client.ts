@@ -2,7 +2,7 @@ import { focusMainContent, shouldMoveFocus } from '~/utils/route-focus'
 
 /**
  * Moves keyboard focus to the main region once a path-changing client-side
- * navigation has rendered its page (#1616). The rules for *which* navigations
+ * navigation has rendered its page. The rules for *which* navigations
  * qualify live in `utils/route-focus.ts`.
  *
  * The focus waits for `page:finish` rather than running in `afterEach`: the

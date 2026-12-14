@@ -3,44 +3,31 @@ using Data.Entities;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// The operator cockpit payload (#1031): one rolled-up verdict, one line per signal,
-/// and the raw measurements behind them.
-///
-/// <para>
-/// This is the "is the pipeline healthy right now?" answer in a single response. It
-/// composes the signals that already have their own admin panels — the data-quality
-/// detectors, the per-process run rollup, the disk forecast — rather than re-measuring
-/// them, so a tile can never disagree with the page it links to. The verdict lives here
-/// and not in the frontend because thresholds are a domain decision, and because a
-/// second consumer (alerting) must be able to ask the same question and get the same
-/// answer.
-/// </para>
+/// The operator cockpit payload: one rolled-up verdict, one line per signal, and the raw
+/// measurements behind them. It composes the signals that have their own admin panels rather
+/// than re-measuring them, so a tile never disagrees with the page it links to. The verdict
+/// lives server-side so alerting gets the same answer.
 /// </summary>
 public sealed record PipelineHealthReadModel
 {
     /// <summary>
-    /// The single verdict: <c>green</c> | <c>amber</c> | <c>red</c> | <c>unknown</c>. The
-    /// worst of <see cref="Signals"/> with precedence <c>red &gt; amber &gt; unknown &gt;
-    /// green</c> — the same vocabulary and the same precedence as the data-quality
-    /// detectors, so one dot means one thing across the whole portal.
+    /// The worst of <see cref="Signals"/>, with precedence <c>red &gt; amber &gt; unknown &gt;
+    /// green</c>: the data-quality detectors' vocabulary and precedence.
     /// </summary>
     public DetectorStatus Status { get; init; }
 
     /// <summary>
-    /// The verdict as one sentence an operator can act on ("All 5 signals pass", "1
-    /// signal of 4 is failing, 2 need attention"). Never blank.
+    /// The verdict as one sentence an operator can act on. Never blank.
     /// </summary>
     public string Headline { get; init; } = string.Empty;
 
     /// <summary>
-    /// When these signals were measured. Stated on the page because a cockpit that does
-    /// not say how old it is invites being read as live when it is a minute stale.
+    /// When these signals were measured, stated so a stale cockpit is not read as live.
     /// </summary>
     public DateTime EvaluatedAtUtc { get; init; }
 
     /// <summary>
-    /// One line per signal, severity-ordered. Each carries the admin route that owns its
-    /// detail — this payload deliberately holds no depth of its own.
+    /// One line per signal, severity-ordered, each with the admin route that owns its detail.
     /// </summary>
     public IReadOnlyList<PipelineHealthSignalReadModel> Signals { get; init; } = [];
 
@@ -51,8 +38,7 @@ public sealed record PipelineHealthReadModel
     public PipelineGapReadModel Gaps { get; init; } = new();
 
     /// <summary>
-    /// Per-platform balance (#1153). Informational: it feeds no signal and does not move the
-    /// verdict — where the balance becomes a problem is a threshold nobody has set yet.
+    /// Per-platform balance. Informational: it feeds no signal and does not move the verdict.
     /// </summary>
     public RegionBalanceReadModel RegionBalance { get; init; } = new();
 }
@@ -77,9 +63,8 @@ public sealed record PipelineHealthSignalReadModel
     public string Headline { get; init; } = string.Empty;
 
     /// <summary>
-    /// Why the signal could not be measured. Set <b>iff</b> <see cref="Status"/> is
-    /// <c>unknown</c> — the tile renders this in place instead of a zero that would look
-    /// healthy. A degraded sub-signal must explain itself, never fail the page.
+    /// Why the signal could not be measured. Set iff <see cref="Status"/> is <c>unknown</c>, so the
+    /// tile never shows a healthy-looking zero.
     /// </summary>
     public string? UnknownReason { get; init; }
 
@@ -96,15 +81,9 @@ public sealed record ProcessHealthReadModel
 
     /// <summary>
     /// Effective status, PascalCase: <c>Success</c> | <c>Failed</c> | <c>Running</c> |
-    /// <c>Abandoned</c> | <c>Skipped</c> | <c>Cancelled</c> | <c>Missing</c>.
-    ///
-    /// <para>
-    /// Effective, not stored: a <c>Running</c> row whose heartbeat has gone stale reads
-    /// <c>Abandoned</c> here, via the same <c>ProcessRunStaleness</c> policy
-    /// <c>/ops/process-runs</c> applies. Before #1031 this endpoint skipped that step and
-    /// lower-cased the name, so a dead run read <c>"running"</c> on the cockpit and
-    /// <c>"Abandoned"</c> on the panel the cockpit links to.
-    /// </para>
+    /// <c>Abandoned</c> | <c>Skipped</c> | <c>Cancelled</c> | <c>Missing</c>. A <c>Running</c> row
+    /// whose heartbeat has gone stale reads <c>Abandoned</c>, via the <c>ProcessRunStaleness</c>
+    /// policy <c>/ops/process-runs</c> applies, so the cockpit and that panel agree.
     /// </summary>
     public ProcessRunStatus? Status { get; init; }
 
@@ -115,8 +94,8 @@ public sealed record ProcessHealthReadModel
     public DateTime? LastFinishedAtUtc { get; init; }
 
     /// <summary>
-    /// Last successful finish, all-time. Null when the process has never succeeded — which
-    /// is a different answer from "succeeded long ago" and must not collapse into one.
+    /// Last successful finish, all-time. Null when the process has never succeeded, which differs
+    /// from "succeeded long ago".
     /// </summary>
     public DateTime? LastSuccessAtUtc { get; init; }
 
@@ -136,9 +115,8 @@ public sealed record RawDataFreshnessReadModel
     public int QueueId { get; init; }
 
     /// <summary>
-    /// The planner's live-tuple estimate of <c>matches</c> (#2132), not an exact count —
-    /// the figure the <c>/database</c> panel prints. Null when it could not be read, with
-    /// <see cref="CountsUnknownReason"/> saying why.
+    /// The planner's live-tuple estimate of <c>matches</c>, not an exact count. Null when it could
+    /// not be read, with <see cref="CountsUnknownReason"/> saying why.
     /// </summary>
     public long? RawMatchCount { get; init; }
 
@@ -169,9 +147,7 @@ public sealed record PipelineGapReadModel
 
     /// <summary>
     /// Minutes between the newest scoped match and the newest <c>main_champion_stats</c>
-    /// computation. Null when either side has nothing to measure — notably when no scoped
-    /// match exists at all, which before #1031 produced a vast negative number because the
-    /// missing timestamp defaulted to <c>0001-01-01</c> instead of null.
+    /// computation. Null when either side has nothing to measure.
     /// </summary>
     public double? ChampionDataLagMinutes { get; init; }
 }

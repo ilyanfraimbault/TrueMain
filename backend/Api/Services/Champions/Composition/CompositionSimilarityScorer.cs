@@ -16,13 +16,11 @@ public readonly record struct CompositionSlot(bool IsEnemy, string TeamPosition,
 public readonly record struct CompositionScoreWeights(int RoleOpponent, int Enemy, int Ally);
 
 /// <summary>
-/// Pure slot-based similarity scoring between a requested (possibly partial)
-/// draft and one candidate game. Score = sum of the weights of the requested
-/// slots the candidate game reproduces: the role opponent counts
-/// <see cref="CompositionScoreWeights.RoleOpponent"/>, any other enemy slot
-/// <see cref="CompositionScoreWeights.Enemy"/>, any ally slot
-/// <see cref="CompositionScoreWeights.Ally"/>. Unrequested slots contribute
-/// nothing, so partial input just lowers the reachable maximum.
+/// Slot-based similarity between a requested (possibly partial) draft and one candidate game: the
+/// sum of the weights of the requested slots the game reproduces (role opponent
+/// <see cref="CompositionScoreWeights.RoleOpponent"/>, other enemy
+/// <see cref="CompositionScoreWeights.Enemy"/>, ally <see cref="CompositionScoreWeights.Ally"/>).
+/// Unrequested slots add nothing, so partial input only lowers the reachable maximum.
 /// </summary>
 public static class CompositionSimilarityScorer
 {
@@ -53,9 +51,7 @@ public static class CompositionSimilarityScorer
                 && criteria.Allies.TryGetValue(slot.TeamPosition, out var ally)
                 && ally == slot.ChampionId)
             {
-                // The player's own slot is the hard filter, never an ally
-                // signal — a stray Allies entry at the player's position is
-                // ignored rather than scored.
+                // The player's own slot is the hard filter, never an ally signal: a stray entry there is ignored.
                 score += weights.Ally;
             }
         }

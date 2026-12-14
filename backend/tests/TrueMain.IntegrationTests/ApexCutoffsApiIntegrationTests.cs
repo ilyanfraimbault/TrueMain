@@ -4,13 +4,12 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Core.Lol.Ranking;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Ladder;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for <c>GET /ladder/{platformId}/apex-cutoffs</c> (#2174), the Grandmaster
+/// End-to-end cover for <c>GET /ladder/{platformId}/apex-cutoffs</c>, the Grandmaster
 /// and Challenger lines of the ranked card's LP curve: one entry per measured day, oldest
 /// first, scoped to the platform asked for and to the window.
 /// </summary>
@@ -19,24 +18,13 @@ namespace TrueMain.IntegrationTests;
 /// margin: the service builds its lower bound from the wall clock at request time.
 /// </remarks>
 [Collection(IntegrationCollection.Name)]
-public sealed class ApexCutoffsApiIntegrationTests : IAsyncLifetime
+public sealed class ApexCutoffsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ApexCutoffsApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Returns400ForAnUnknownPlatform()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ladder/MOON1/apex-cutoffs");
 
@@ -47,7 +35,7 @@ public sealed class ApexCutoffsApiIntegrationTests : IAsyncLifetime
     public async Task ReturnsAnEmptyListWhenNothingWasMeasured()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<ApexCutoffsReadModel>("/ladder/EUW1/apex-cutoffs", ApiJson.Options);
 
@@ -58,7 +46,7 @@ public sealed class ApexCutoffsApiIntegrationTests : IAsyncLifetime
     public async Task ReturnsOneEntryPerDayOldestFirstForThePlatformAndWindow()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.ApexCutoffSnapshots.AddRange(
                 Cutoff("EUW1", RankTier.Grandmaster, today, 402),
@@ -70,7 +58,7 @@ public sealed class ApexCutoffsApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ladder/EUW1/apex-cutoffs?days=30");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -99,14 +87,5 @@ public sealed class ApexCutoffsApiIntegrationTests : IAsyncLifetime
         UpdatedAtUtc = DateTime.UtcNow,
     };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
+    private ApiFactory CreateFactory() => new(Postgres);
 }

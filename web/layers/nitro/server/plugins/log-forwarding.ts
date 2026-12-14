@@ -1,11 +1,11 @@
 /**
- * Sends this server's errors to the ops logs (#1556): every request that fails
+ * Sends this server's errors to the ops logs: every request that fails
  * here with a 5xx — a render error, a handler that threw, a proxy (the site's
  * `/api`, the admin's `/api/ops`) unable to reach the API — plus, from the
  * proxies themselves, each 429 or 5xx the API answered.
  *
  * Off unless `NUXT_LOG_INGEST_KEY` is set: it is the key the API expects on
- * `POST /internal/logs`. Shared by both apps through `web/layers/nitro` (#1625);
+ * `POST /internal/logs`. Shared by both apps through `web/layers/nitro`;
  * what differs between them — the process name the errors are filed under and
  * the API they go to — comes from each app's `logForwardingTarget()`
  * (`server/utils/log-forwarding-target.ts`).
@@ -33,7 +33,7 @@ export default defineNitroPlugin((nitroApp) => {
     })
   })
 
-  // A client that left before this server answered (#1569), once per request and
+  // A client that left before this server answered, once per request and
   // counted per route like everything else here. Nothing else would ever report it:
   // an abandoned response is never written, so the error hook above does not run.
   nitroApp.hooks.hook('request', (event) => {

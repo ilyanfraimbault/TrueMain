@@ -6,7 +6,7 @@
 //! change on nearly every reading; carrying them would turn every poll into a
 //! change, which is exactly what the frontend is not to receive. A panel that
 //! needs one of them adds it here with the pace it actually needs — our gold,
-//! for the next-item panel (#1751), moves in steps of [`GOLD_STEP`]; every
+//! for the next-item panel, moves in steps of [`GOLD_STEP`]; every
 //! player's creep score, for the win probability, in steps of [`CS_STEP`].
 
 use serde::{Deserialize, Serialize};

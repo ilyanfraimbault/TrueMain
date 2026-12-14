@@ -4,7 +4,7 @@ import { useClientAction } from '~/composables/useClientAction'
 import { shell } from '~/utils/shell'
 
 /**
- * The rune import button's one call (#1678): the page on screen pushed into
+ * The rune import button's one call: the page on screen pushed into
  * the client as the TrueMain page, and selected. Only ever run on a click —
  * the shell's write path is built on that rule (`lcu::runes`).
  */

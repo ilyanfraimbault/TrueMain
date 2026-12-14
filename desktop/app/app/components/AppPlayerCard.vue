@@ -7,7 +7,7 @@ import { riotIdLabel } from '#shared/utils/truemain-path'
 /**
  * The player, at the foot of the sidebar: who the client is logged in as, and
  * where it is in the gameflow. With no client it says it is waiting for one —
- * the rest of the app works without it. Drawn by the site's `Account` (#2027),
+ * the rest of the app works without it. Drawn by the site's `Account`,
  * the level on the picture's edge and the client's status under the name.
  *
  * `compact`, in the sidebar's rail: the picture and the status dot alone, the

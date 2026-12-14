@@ -8,9 +8,9 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The candidate queue that feeds discovery: the rows themselves, the funnel they move through,
-/// the stock left at each stage and how long they wait. Four views of one pipeline stage, which
-/// is why they share a controller and a filter vocabulary.
+/// The candidate queue that feeds discovery: the rows, the funnel they move through, the stock
+/// left at each stage and how long they wait. Four views of one pipeline stage, sharing a filter
+/// vocabulary.
 /// </summary>
 public sealed class OpsCandidatesController(
     CandidateQueryService candidateQueryService,
@@ -19,11 +19,9 @@ public sealed class OpsCandidatesController(
     CandidateQueueLatencyQueryService candidateQueueLatencyQueryService) : OpsControllerBase
 {
     /// <summary>
-    /// Lists main candidates (the ingestion pipeline: New → Scored → Queued →
-    /// Processing → Validated), most-relevant first, paged. Filterable
-    /// by <paramref name="status"/> and <paramref name="region"/> (PlatformId), and
-    /// searchable by <paramref name="search"/> over the joined Riot ID
-    /// (gameName/tagLine), PUUID, or — when numeric — champion id. Read-only.
+    /// Lists main candidates, most relevant first, paged. Filterable by <paramref name="status"/> and
+    /// <paramref name="region"/>, and searchable by <paramref name="search"/> over the joined Riot ID,
+    /// PUUID, or (when numeric) champion id.
     /// </summary>
     /// <param name="status">
     /// Restrict to a single <c>MainCandidateStatus</c> (case-insensitive name:
@@ -50,15 +48,13 @@ public sealed class OpsCandidatesController(
     }
 
     /// <summary>
-    /// Candidate funnel throughput per period (#1024): intake split by source, scored,
-    /// promoted, validated and demoted, from the recorded run summaries.
+    /// Candidate funnel throughput per period: intake split by source, scored, promoted, validated
+    /// and demoted, from the recorded run summaries.
     /// </summary>
     /// <remarks>
-    /// Deliberately not derived from <c>main_candidates</c> row counts: retention prunes
-    /// stale candidates, so counting rows by status per past period under-reports every
-    /// bucket and increasingly so the further back it looks. Bounded by the
-    /// <c>process_runs</c> TTL, which the response reports. The validated series is
-    /// forward-only and reads null before the counter existed — never zero.
+    /// Not derived from <c>main_candidates</c> row counts: retention prunes stale candidates, so
+    /// counting rows per past period under-reports. Bounded by the <c>process_runs</c> TTL, which the
+    /// response reports. The validated series reads null before the counter existed, never zero.
     /// </remarks>
     [HttpGet("candidates/funnel")]
     [ProducesResponseType(typeof(CandidateFunnelReadModel), StatusCodes.Status200OK)]
@@ -78,15 +74,12 @@ public sealed class OpsCandidatesController(
     }
 
     /// <summary>
-    /// The candidate funnel's level per period (#1403): how many candidates sat in each
-    /// status at the end of each period, from the hourly snapshots.
+    /// The candidate funnel's level per period: how many candidates sat in each status at the end of
+    /// each period, from the hourly snapshots.
     /// </summary>
     /// <remarks>
-    /// The companion of <c>candidates/funnel</c>, which measures the same funnel's flow.
-    /// Forward-only and never backfilled: periods before the first snapshot are absent
-    /// from the series, never zero, because the level then was unmeasured rather than
-    /// empty — and unlike a counter, it cannot be reconstructed afterwards
-    /// (<c>main_candidates</c> has no <c>QueuedAtUtc</c>, and pruning deletes rows).
+    /// The companion of <c>candidates/funnel</c>, which measures flow. Periods before the first
+    /// snapshot are absent, never zero: the level then was unmeasured and cannot be reconstructed.
     /// </remarks>
     [HttpGet("candidates/stock")]
     [ProducesResponseType(typeof(CandidateStockReadModel), StatusCodes.Status200OK)]
@@ -106,13 +99,11 @@ public sealed class OpsCandidatesController(
     }
 
     /// <summary>
-    /// Queue latency for the candidates currently retained (#1024): median and p90 of
-    /// discovery → scoring and scoring → validated.
+    /// Queue latency for the candidates currently retained: median and p90 of discovery → scoring and
+    /// scoring → validated.
     /// </summary>
     /// <remarks>
-    /// A snapshot over the rows that exist right now, not a historical average, and it
-    /// takes no window for that reason — pruned candidates are simply not in it. The
-    /// companion of <c>candidates/funnel</c>, which is the historical half.
+    /// A snapshot over the rows that exist now, so it takes no window.
     /// </remarks>
     [HttpGet("candidates/queue-latency")]
     [ProducesResponseType(typeof(CandidateQueueLatencyReadModel), StatusCodes.Status200OK)]
@@ -123,10 +114,8 @@ public sealed class OpsCandidatesController(
     }
 
     /// <summary>
-    /// Detail for one candidate: its pipeline fields + timestamps, the joined
-    /// account identity, the count of ingested matches for its PUUID, and the
-    /// linked manual seed request (matched on ResolvedPuuid + platform) when one
-    /// exists. 404 if no such candidate.
+    /// Detail for one candidate: its pipeline fields, the joined account identity, the count of
+    /// ingested matches for its PUUID, and the linked manual seed request. 404 if no such candidate.
     /// </summary>
     [HttpGet("candidates/{id:guid}")]
     [ProducesResponseType(typeof(CandidateDetailReadModel), StatusCodes.Status200OK)]

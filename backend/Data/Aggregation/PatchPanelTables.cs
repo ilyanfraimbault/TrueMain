@@ -9,19 +9,19 @@ public enum PatchPanelFamily
     /// <summary>Champion vs lane opponent counters and lane verdicts.</summary>
     Matchups,
 
-    /// <summary>Same-team pairs and the baselines they are read against (#922).</summary>
+    /// <summary>Same-team pairs and the baselines they are read against.</summary>
     Synergies,
 
-    /// <summary>Champion vs enemy pairs and their baselines (#1713).</summary>
+    /// <summary>Champion vs enemy pairs and their baselines.</summary>
     Opponents,
 
-    /// <summary>The game-length buckets of the scaling chart (#1368).</summary>
+    /// <summary>The game-length buckets of the scaling chart.</summary>
     Scaling,
 
-    /// <summary>Champion profiles, item context counters, totals, verdicts, next-item terms and component orders (#1449, #1450).</summary>
+    /// <summary>Champion profiles, item context counters, totals, verdicts, next-item terms and component orders.</summary>
     Context,
 
-    /// <summary>The desktop app's pace (#1912) and form (#2076) benchmarks.</summary>
+    /// <summary>The desktop app's pace and form benchmarks.</summary>
     Benchmarks
 }
 
@@ -54,7 +54,7 @@ public sealed record PatchPanelTable(PatchPanelFamily Family, Type Entity, bool 
 /// <remarks>
 /// Not here, on purpose: the aggregate scopes and their patterns (deleted by scope, cascading),
 /// and the light per-patch level — <c>champion_patch_stats</c> and the ban pair — which is what
-/// is left of a patch once its panels go (#1467, #1956).
+/// is left of a patch once its panels go.
 /// </remarks>
 public static class PatchPanelTables
 {

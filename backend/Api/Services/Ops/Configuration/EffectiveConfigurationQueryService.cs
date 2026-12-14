@@ -5,11 +5,10 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Configuration;
 
 /// <summary>
-/// Serves the admin configuration page (#1034) by combining two different kinds of
-/// snapshot: the Api's own, built live from its container on every request, and the
-/// Ingestor's, published to Mongo at its own boot because the Api cannot introspect a
-/// container it does not run in. The Api's sections are the ones its features registered with
-/// their options, shown by title.
+/// Serves the admin configuration page from two kinds of snapshot: the Api's own, built live from
+/// its container on every request, and the Ingestor's, published to Mongo at its boot because the
+/// Api cannot introspect a container it does not run in. The Api's sections are those its features
+/// registered with their options, shown by title.
 /// </summary>
 public sealed class EffectiveConfigurationQueryService(
     IEnumerable<EffectiveConfigurationSectionDescriptor> sections,

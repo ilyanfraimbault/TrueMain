@@ -5,32 +5,21 @@ using TrueMain.Services.Champions.Composition;
 namespace TrueMain.Services.Champions.Builds;
 
 /// <summary>
-/// Folds raw participant facts into the champion page's own shape — builds, each with a
-/// core and its variations, plus the item tree (#923).
-///
-/// <para>
-/// The offline pipeline produces this shape by aggregating into <c>champion_dim_*</c> and
-/// <c>champion_aggregate_patterns</c>. Those aggregates carry no opponent dimension, so a
-/// matchup-scoped page cannot read them and folds the same facts in memory instead. This
-/// is that fold, kept pure so the arithmetic — which is what a reader will argue with —
-/// is testable without a database.
-/// </para>
-///
-/// <para>
-/// <b>The core is derived, never assumed.</b> It is the most common value of each
-/// dimension <em>within the slice being folded</em>, so a matchup-filtered slice yields a
-/// matchup-specific core. Deriving it from anything else would let the page show a core
-/// build that none of the variations beside it support.
-/// </para>
-///
-/// <para>
-/// <b>No sample floor</b> (decided 2026-07-30). Measured on production, the median
-/// champion-vs-opponent pair holds 4 games on a patch and only 24% reach 20, so most
-/// matchup slices are thin. Every variation therefore carries its own game count and the
-/// caller renders it: the honest answer to a thin sample is to show how thin it is, not
-/// to hide the section or to silently widen it.
-/// </para>
+/// Folds raw participant facts into the champion page's shape (builds, each with a core and its
+/// variations, plus the item tree) for matchup-scoped pages: the offline aggregates carry no
+/// opponent dimension. Pure, so the arithmetic is testable without a database.
 /// </summary>
+/// <remarks>
+/// <para>
+/// The core is the most common value of each dimension within the slice folded, never assumed,
+/// so the page cannot show a core that none of the variations beside it support.
+/// </para>
+/// <para>
+/// No sample floor: most matchup slices are thin, so every variation carries its own game count
+/// and the caller shows it. The honest answer to a thin sample is to show how thin it is, not to
+/// hide or silently widen it.
+/// </para>
+/// </remarks>
 internal static class LiveBuildVariationAggregator
 {
     /// <summary>Variations listed per dimension — <see cref="ChampionBuildDisplayCaps.MaxVariations"/>.</summary>
@@ -53,10 +42,8 @@ internal static class LiveBuildVariationAggregator
 
         var sliceGames = facts.Count;
 
-        // A "build" is keyed the way the aggregate path keys it: the first completed item
-        // and the keystone. Facts missing either cannot be placed on that grid — they
-        // still counted in sliceGames, so the pick rates below stay honest about the
-        // whole slice rather than about the placeable part of it.
+        // Keyed like the aggregate path: first completed item and keystone. Facts missing either still
+        // count in sliceGames, so pick rates describe the whole slice.
         return facts
             .Where(fact => fact.BuildItems.Count > 0 && fact.RunePage is not null)
             .GroupBy(fact => (FirstItemId: fact.BuildItems[0], fact.RunePage!.PrimaryKeystoneId))
@@ -113,8 +100,7 @@ internal static class LiveBuildVariationAggregator
             games,
             (key, groupGames, groupWins, denominator) => new BuildSkillOrderReadModel
             {
-                // Same '-' separated key the dimension table stores, split the same way
-                // ChampionBuildsQueryService splits it.
+                // The dimension table's '-' separated key, split as ChampionBuildsQueryService splits it.
                 Sequence = key.Split('-', StringSplitOptions.RemoveEmptyEntries),
                 Games = groupGames,
                 PickRate = RateMath.Rate(groupGames, denominator),
@@ -138,14 +124,12 @@ internal static class LiveBuildVariationAggregator
             FirstItemId = firstItemId,
             PrimaryKeystoneId = keystoneId,
             Games = games,
-            // Against the whole slice, so the builds of a matchup add up to how much of
-            // that matchup they cover.
+            // Against the whole slice, so a matchup's builds add up to how much of it they cover.
             PickRate = RateMath.Rate(games, sliceGames),
             WinRate = RateMath.Rate(wins, games),
             Core = new BuildCoreReadModel
             {
-                // The most played of each dimension in this build — recomputed here, so
-                // a matchup slice moves the core with it.
+                // Recomputed here, so a matchup slice moves the core with it.
                 ItemPath = itemPaths.FirstOrDefault(),
                 Boots = boots.FirstOrDefault(),
                 StarterItems = starters.FirstOrDefault(),
@@ -169,9 +153,8 @@ internal static class LiveBuildVariationAggregator
         IReadOnlyList<CompositionParticipantFacts> facts,
         int games)
     {
-        // The tree builder takes observed progressions with their own games/wins, the
-        // same rows the aggregate path feeds it from champion_dim_builds — so grouping
-        // identical chains here reproduces that input exactly.
+        // The tree builder takes observed progressions with their games and wins, as the aggregate path
+        // feeds it from champion_dim_builds; grouping identical chains reproduces that input.
         var sequences = facts
             .Where(fact => fact.BuildItems.Count > 1)
             .GroupBy(fact => new ItemList([.. fact.BuildItems.Skip(1).Take(ChampionBuildPathAnalyzer.BuildTreeMaxDepth)]))

@@ -79,7 +79,7 @@ describe('resolveDevApiMock', () => {
   })
 })
 
-// The synergies panel has two threshold-driven empty states (#1878): no
+// The synergies panel has two threshold-driven empty states: no
 // teammate past the shared-games floor, and a duo too thin for any third pick.
 // Random draws always clear both floors, so the mock reserves a sliver of ids
 // for each; these pin that the slivers stay reachable and that the rest of the
@@ -131,7 +131,7 @@ describe('resolveDevApiMock: /champions/{id}/synergies', () => {
 // The dev mock exists so the frontend can be verified without a backend, so a
 // branch that contradicts the real contract is worse than no mock at all — it
 // makes a wrong frontend look correct locally. These pin the mains-comparison
-// payload (#528) against ChampionMainsComparisonResponse.
+// payload against ChampionMainsComparisonResponse.
 describe('resolveDevApiMock: /champions/{id}/mains-comparison', () => {
   const path = '/champions/157/mains-comparison'
 

@@ -1,6 +1,6 @@
 import { shell } from '~/utils/shell'
 /**
- * Counts the pages the player opens (#1805) — a view per page reached, not per
+ * Counts the pages the player opens — a view per page reached, not per
  * filter change on it. The shell keeps the counts and sends them, and does
  * nothing with them when the player turned "Share Anonymous Usage Data" off.
  * An overlay panel's page has no key (`utils/telemetry.ts`), and a browser

@@ -1,14 +1,13 @@
 namespace Data.Configuration;
 
 /// <summary>
-/// What one process is actually running with: the options it bound at boot, section by
-/// section, each value tagged with where it came from (#1034).
+/// What one process is actually running with: the options it bound at boot, section by section, each
+/// value tagged with where it came from.
 ///
 /// <para>
-/// This is a snapshot of <c>IOptions</c> values, never a re-parse of a settings file. The
-/// distinction is the whole point of the feature: the API and the Ingestor run in separate
-/// containers with different environments, so reading the ingestor's <c>appsettings.json</c>
-/// from the API would report defaults for the four knobs production actually overrides.
+/// A snapshot of <c>IOptions</c> values, never a re-parse of a settings file: the API and the Ingestor
+/// run in separate containers with different environments, so reading the ingestor's
+/// <c>appsettings.json</c> from the API would report defaults for the knobs production overrides.
 /// </para>
 /// </summary>
 public sealed record EffectiveConfigurationSnapshot
@@ -109,10 +108,9 @@ public static class EffectiveConfigurationOrigins
     public const string Override = "override";
 
     /// <summary>
-    /// No provider supplies the key, yet the bound value differs from the class default —
-    /// something computed it at boot. The ingestor's per-stage <c>Platforms</c> lists, filled
-    /// in from the shared <c>Platforms:Active</c> scope, are the live example: calling those
-    /// "default" would be a lie.
+    /// No provider supplies the key, yet the bound value differs from the class default: something
+    /// computed it at boot (e.g. the ingestor's per-stage <c>Platforms</c> lists, filled from
+    /// <c>Platforms:Active</c>).
     /// </summary>
     public const string Derived = "derived";
 }

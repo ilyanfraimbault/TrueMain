@@ -1,9 +1,8 @@
 import type { SeedRequestReadModel, SeedRequestStatus } from '#site-shared/contract/api'
 
 /**
- * Where the Add-mains single seed stands (#2471): one value instead of five refs
- * (`submitting`, `tracked`, `submitError`, `polling`, `polledOut`) whose
- * combinations the form had to untangle.
+ * Where the Add-mains single seed stands, as one value so the form never has to
+ * untangle a combination of flags.
  *
  * - `idle`: nothing submitted.
  * - `submitting`: the POST is in flight.

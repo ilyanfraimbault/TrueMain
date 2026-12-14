@@ -1,7 +1,7 @@
 namespace Data.BuildFacts;
 
 /// <summary>
-/// The item archetypes a champion's final inventory is classified into (#1449) — a
+/// The item archetypes a champion's final inventory is classified into — a
 /// bit set, since one item can belong to several and one inventory usually does.
 /// </summary>
 [Flags]
@@ -142,7 +142,7 @@ public static class ItemArchetypes
     ];
 
     /// <summary>
-    /// The one archetype a final inventory leans on (#1905): the archetype the most of its
+    /// The one archetype a final inventory leans on: the archetype the most of its
     /// classified items carry, ties broken by <see cref="DominancePrecedence"/>, or
     /// <see cref="ItemArchetype.None"/> when no item is classified. Counted per item rather
     /// than read off the union, because the union of an AD Kai'Sa holding one hybrid item

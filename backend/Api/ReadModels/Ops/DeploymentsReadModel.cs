@@ -1,8 +1,8 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// The version changes of every backend process over a window (#2297), drawn by the admin
-/// time-series charts as deploy markers. A restart on the same version is not in it.
+/// The version changes of every backend process over a window, drawn by the admin time-series
+/// charts as deploy markers. A restart on the same version is not in it.
 /// </summary>
 public sealed record DeploymentsReadModel
 {

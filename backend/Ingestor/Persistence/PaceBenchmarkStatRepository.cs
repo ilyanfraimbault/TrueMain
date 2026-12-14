@@ -7,7 +7,7 @@ namespace Ingestor.Persistence;
 public sealed class PaceBenchmarkStatRepository(TrueMainDbContext db) : IPaceBenchmarkStatRepository
 {
     // Every ingesting account increments the same hot rows: they are taken in conflict-key
-    // order so two transactions never lock them in opposite orders (#2448).
+    // order so two transactions never lock them in opposite orders.
     private static readonly AdditiveUpsert<PaceBenchmarkCount> Upsert =
         new AdditiveUpsert<PaceBenchmarkCount>("pace_benchmark_stats")
             .Key("Position", "text", count => count.Key.Position)

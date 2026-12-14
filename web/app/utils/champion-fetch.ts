@@ -13,7 +13,7 @@ export interface ChampionSliceFilters {
   position?: string
   eloBracket?: string
   /**
-   * Lane opponent to scope every section to (#923). The API answers it from a
+   * Lane opponent to scope every section to. The API answers it from a
    * live fold of the games where the two champions actually met, so it needs a
    * `position` alongside — "vs Darius" is only meaningful in a lane.
    */

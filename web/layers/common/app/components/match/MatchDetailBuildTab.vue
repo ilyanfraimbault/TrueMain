@@ -43,7 +43,7 @@ const tone = computed(() => resultTone(selected.value?.win ?? false))
         <span class="text-sm font-semibold text-default">
           {{ selected.gameName ?? selected.summonerName }}
         </span>
-        <span class="ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold" :class="tone.chip">
+        <span class="ml-auto rounded px-1.5 py-0.5 text-2xs font-semibold" :class="tone.chip">
           {{ tone.short }}
         </span>
       </div>

@@ -4,7 +4,7 @@ import { lanePlates } from '~/utils/lane-gold'
 import { SCOREBOARD_ROWS } from '~/utils/scoreboard-geometry'
 
 /**
- * The lane-gold plates (#2186): the game's TAB scoreboard's five rows, each
+ * The lane-gold plates: the game's TAB scoreboard's five rows, each
  * holding the item-gold gap of the two players on it, centred on the row.
  * Fills its box, which the shell sizes to the rows (`scoreboard::plates_rect`):
  * the rows are its height split in five. Nothing but the plates is drawn, the

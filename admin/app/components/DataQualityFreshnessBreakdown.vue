@@ -1,9 +1,6 @@
 <script setup lang="ts">
 // The body of the per-champion aggregate-freshness slide-over — the one heavy
 // measurement, loaded on an explicit click rather than with the panel.
-//
-// Extracted from pages/data-quality.vue (#992) alongside the match detail, for
-// the same reason: the page should read as its own structure.
 import type { AggregateFreshnessReadModel } from '#site-shared/contract/api'
 
 defineProps<{

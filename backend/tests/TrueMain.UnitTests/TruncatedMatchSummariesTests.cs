@@ -4,7 +4,7 @@ using TrueMain.Services.Truemains.Matches;
 
 namespace TrueMain.UnitTests;
 
-/// <summary>A game past match retention as a simplified match row (#2358).</summary>
+/// <summary>A game past match retention as a simplified match row.</summary>
 public sealed class TruncatedMatchSummariesTests
 {
     private static readonly Guid Account = Guid.Parse("11111111-1111-1111-1111-111111111111");

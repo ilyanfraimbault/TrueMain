@@ -24,11 +24,9 @@ public sealed class MatchesOverTimeQueryService(TrueMainDbContext db)
     {
         var normalizedRegion = Trimmed(region);
 
-        // Patch buckets are categorical (normalised "MAJOR.MINOR"), so they take a
-        // different shape and, crucially, a different ordering: chronological by the
-        // first game seen on each patch rather than lexical — otherwise "16.10"
-        // would sort before "16.4". The time granularities all share one query,
-        // parameterised only by the (validated) date_trunc unit.
+        // Patch buckets are categorical, ordered chronologically by each patch's first game, not lexically
+        // ("16.10" after "16.4"). The time granularities share one query, parameterised by the validated
+        // date_trunc unit.
         FormattableString sql = granularity == MatchTimeGranularity.Patch
             ? BuildPatchSql(normalizedRegion)
             : BuildPeriodSql(TruncUnit(granularity), normalizedRegion);
@@ -40,24 +38,15 @@ public sealed class MatchesOverTimeQueryService(TrueMainDbContext db)
             .ToList();
     }
 
-    // week/month/year: truncate the game timestamp to the period start and emit it
-    // as an unambiguous ISO-8601 UTC string. GameStartTimeUtc is a timestamptz, so
-    // we pin truncation to UTC ("AT TIME ZONE 'UTC'" yields the UTC wall-clock
-    // timestamp) before truncating — this makes the bucket boundaries independent of
-    // the database session's TimeZone setting. to_char then renders the period start
-    // as YYYY-MM-DDTHH:MM:SSZ.
+    // Truncated in UTC ("AT TIME ZONE 'UTC'") so bucket boundaries do not depend on the session's
+    // TimeZone, and rendered as an ISO-8601 UTC string.
     //
-    // EF's SqlQuery turns every interpolation hole into a parameter, so the
-    // date_trunc unit (which must be raw SQL, not a bound value) cannot ride as a
-    // {hole}. We bake the validated unit literal into the format text and hand the
-    // region to FormattableStringFactory.Create as the sole real parameter ({0}).
+    // SqlQuery turns every interpolation hole into a parameter, but the date_trunc unit must be raw
+    // SQL: the validated unit is baked into the format text and region is the sole parameter ({0}).
     private static FormattableString BuildPeriodSql(string truncUnit, string? region)
     {
-        // truncUnit is a constant chosen by TruncUnit() from the validated enum — never
-        // a user value — so inlining it as a literal fragment is safe. The format text
-        // is a plain (non-interpolated) raw string so its {0} stays a literal
-        // composite-format placeholder; we splice the trusted period fragment in via a
-        // token replace, then hand region to Create as the sole {0} parameter.
+        // truncUnit comes from TruncUnit() over the validated enum, never from a user, so inlining it is
+        // safe. The format text is a plain raw string so its {0} stays a composite-format placeholder.
         var period = $"date_trunc('{truncUnit}', \"GameStartTimeUtc\" AT TIME ZONE 'UTC')";
 
         var format =
@@ -74,9 +63,8 @@ public sealed class MatchesOverTimeQueryService(TrueMainDbContext db)
         return FormattableStringFactory.Create(format, region);
     }
 
-    // patch: normalise GameVersion to "MAJOR.MINOR" (mirrors Core PatchVersion.Normalize
-    // and ChampionStatsQueryService) and order patches chronologically by the earliest
-    // game on each, so 16.10 follows 16.4 instead of sorting lexically before it.
+    // GameVersion normalised to "MAJOR.MINOR" (as PatchVersion.Normalize), patches ordered by their
+    // earliest game, so 16.10 follows 16.4.
     private static FormattableString BuildPatchSql(string? region)
         => $"""
             SELECT
@@ -88,9 +76,7 @@ public sealed class MatchesOverTimeQueryService(TrueMainDbContext db)
             ORDER BY min("GameStartTimeUtc")
             """;
 
-    // Map the validated granularity to the literal date_trunc field. Switching here
-    // (rather than interpolating the enum/string) guarantees only these three
-    // constants ever reach the SQL — never a user-controlled value.
+    // Only these three constants can ever reach the SQL.
     private static string TruncUnit(MatchTimeGranularity granularity) => granularity switch
     {
         MatchTimeGranularity.Day => "day",

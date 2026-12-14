@@ -20,36 +20,29 @@ public interface ILanePriorQueryService
 
 /// <summary>
 /// Where champions are played, read from the synergy baselines.
-///
-/// <para>
-/// The source is <c>champion_synergy_baseline_stats</c> on the <c>ALLY</c>
-/// side — "this champion at this lane on a tracked player's team". It is the
-/// only aggregate that covers the <em>whole</em> champion pool: the scope table
-/// only holds champions our population actually mains, so a champion nobody
-/// mains would have no lane distribution at all — precisely on the rare picks
-/// where a guess is most needed.
-/// </para>
-///
-/// <para>
-/// Patch weighting decays rather than switches. The current patch should count
-/// most, but a freshly released one is empty for hours while the fold drains
-/// behind Riot's rate limits, and a guesser reading only the current patch
-/// would be blind on patch day — which is exactly the day lanes move.
-/// </para>
 /// </summary>
+/// <remarks>
+/// <para>
+/// <c>champion_synergy_baseline_stats</c> on the <c>ALLY</c> side is the only aggregate covering
+/// the whole champion pool: the scope table only holds champions our population mains, which
+/// would leave the rare picks, where a guess is most needed, with no distribution.
+/// </para>
+/// <para>
+/// Patch weighting decays rather than switches: a fresh patch is empty for hours while the fold
+/// drains, and reading only it would be blind on patch day, exactly when lanes move.
+/// </para>
+/// </remarks>
 public sealed class LanePriorQueryService(TrueMainDbContext db) : ILanePriorQueryService
 {
     /// <summary>
-    /// How many patches back to read. Four is roughly two months: long enough
-    /// to survive an empty current patch, short enough that a champion reworked
-    /// into a new lane stops being read as its old one within a patch or two.
+    /// Patches read back: enough to survive an empty current patch, few enough that a champion
+    /// reworked into a new lane stops reading as its old one within a patch or two.
     /// </summary>
     private const int PatchesConsidered = 4;
 
     /// <summary>
-    /// Weight multiplier per patch of age. At 0.5 the current patch outweighs
-    /// every older one put together once it has comparable volume, while an
-    /// empty current patch simply yields to the ones behind it.
+    /// Weight multiplier per patch of age. At 0.5 a current patch of comparable volume outweighs every
+    /// older one together, while an empty one simply yields.
     /// </summary>
     private const double PatchDecay = 0.5;
 
@@ -82,12 +75,9 @@ public sealed class LanePriorQueryService(TrueMainDbContext db) : ILanePriorQuer
     internal sealed record LaneRow(int ChampionId, string TeamPosition, string Patch, int Games);
 
     /// <summary>
-    /// Fold the rows into one distribution per champion.
+    /// Folds the rows into one distribution per champion; separate from the query so the weighting,
+    /// all of this service's judgement, is testable without a database.
     /// </summary>
-    /// <remarks>
-    /// Separated from the query so the weighting is unit-testable without a
-    /// database — it carries all of this service's judgement.
-    /// </remarks>
     internal static IReadOnlyDictionary<int, LanePrior> BuildPriors(
         IReadOnlyCollection<LaneRow> rows,
         string? requestedPatch,
@@ -111,9 +101,7 @@ public sealed class LanePriorQueryService(TrueMainDbContext db) : ILanePriorQuer
             priors[championId] = new LanePrior
             {
                 ChampionId = championId,
-                // A champion seen only on patches outside the window weighs
-                // zero everywhere; an empty map reads as "unseen", which is the
-                // honest answer and makes the solver treat it as uniform.
+                // Seen only outside the window: an empty map reads as unseen, which the solver treats as uniform.
                 ByLane = total <= 0
                     ? new Dictionary<string, double>()
                     : weighted.ToDictionary(e => e.Key, e => e.Value / total, StringComparer.Ordinal),
@@ -128,11 +116,9 @@ public sealed class LanePriorQueryService(TrueMainDbContext db) : ILanePriorQuer
     /// Weight per patch: 1 for the most recent, decaying with age.
     /// </summary>
     /// <remarks>
-    /// Recency is decided by sorting the patches we actually have, not by
-    /// counting back from today: we cannot know which patches Riot shipped, only
-    /// which ones we hold data for. When the caller names a patch, anything newer
-    /// is excluded — a patch filter has to mean the same thing here as everywhere
-    /// else on the site.
+    /// Recency comes from sorting the patches we hold, not from counting back from today: we only
+    /// know which patches we have data for. A named patch excludes anything newer, so the filter means
+    /// the same as everywhere else.
     /// </remarks>
     private static Dictionary<string, double> PatchWeights(
         IEnumerable<string> patches,

@@ -8,18 +8,10 @@ using TrueMain.Services.Ops.Database;
 namespace TrueMain.Services.Ops.Health;
 
 /// <summary>
-/// The judgement half of the operator cockpit (#1031): everything that turns the measured
-/// signals into per-tile verdicts and one rolled-up answer, with no database and no clock
-/// of its own.
-///
-/// <para>
-/// Pure and separate for the same reason <see cref="DataQualityDetectorEvaluator"/> and
-/// <see cref="StorageForecastCalculator"/> are: the thresholds and the "what counts as
-/// healthy" calls are the part that will be argued about, so they have to be testable
-/// without a Postgres container. It borrows that class's <see cref="DetectorStatus"/>
-/// vocabulary and its <c>Worst</c> precedence on purpose — the cockpit's dots and the
-/// data-quality panel's dots have to mean the same thing.
-/// </para>
+/// The judgement half of the operator cockpit: turns the measured signals into per-tile verdicts
+/// and one rolled-up answer, with no database and no clock, so the thresholds are testable without
+/// a Postgres container, as for <see cref="StorageForecastCalculator"/>. It borrows <see cref="DetectorStatus"/> and its <c>Worst</c> precedence
+/// on purpose: the cockpit's dots and the data-quality panel's must mean the same thing.
 /// </summary>
 internal static class PipelineHealthEvaluator
 {
@@ -30,24 +22,20 @@ internal static class PipelineHealthEvaluator
 
     /// <summary>
     /// Judges the per-process rollup.
-    ///
-    /// <para>
-    /// A failed or abandoned latest run is red; a process that has never recorded a run is
-    /// <em>unknown</em>, not amber — "never ran" is an absence of measurement, and on a
-    /// fresh environment all ten are absent. Deliberately does <b>not</b> judge how long
-    /// ago a process last succeeded: the ten processes have wildly different cadences and
-    /// inventing a per-process expectation here would be a second, competing source of
-    /// truth. "The pipeline has stopped" is what the ingestion-lag detector and raw-data
-    /// freshness are for.
-    /// </para>
-    ///
-    /// <para>
-    /// A latest run that is still <c>Running</c> (its heartbeat live — a stale one already
-    /// reads <c>Abandoned</c>) after a failure streak is amber (#2727): the run is not a
-    /// failure yet, but the process has not succeeded since the streak began, and a green
-    /// tile over it would hide a stuck process behind the run currently retrying.
-    /// </para>
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A failed or abandoned latest run is red; a process that never recorded a run is unknown, not
+    /// amber, since that is an absence of measurement. How long ago a process last succeeded is not
+    /// judged: cadences differ wildly, and a per-process expectation here would compete with the
+    /// ingestion-lag detector and raw-data freshness, which own "the pipeline has stopped".
+    /// </para>
+    /// <para>
+    /// A latest run still <c>Running</c> (a stale heartbeat already reads <c>Abandoned</c>) after a
+    /// failure streak is amber: not a failure yet, but a green tile would hide a stuck process behind
+    /// the run currently retrying.
+    /// </para>
+    /// </remarks>
     public static PipelineHealthSignalReadModel EvaluateProcesses(
         IReadOnlyList<ProcessHealthReadModel> processes,
         DateTime nowUtc)
@@ -121,10 +109,8 @@ internal static class PipelineHealthEvaluator
     }
 
     /// <summary>
-    /// Rolls the five data-quality detectors into the cockpit's one-line verdict, reusing
-    /// their own statuses rather than re-measuring anything. The wording matches the
-    /// <c>/data-quality</c> page's opening line so the tile and its destination read the
-    /// same.
+    /// Rolls the data-quality detectors into one verdict from their own statuses, worded like the
+    /// <c>/data-quality</c> page's opening line so the tile and its destination read the same.
     /// </summary>
     public static PipelineHealthSignalReadModel EvaluateDataQuality(DataQualityDetectorsReadModel detectors)
     {
@@ -169,9 +155,8 @@ internal static class PipelineHealthEvaluator
     }
 
     /// <summary>
-    /// Lifts one named detector out of the data-quality payload as its own tile, verbatim —
-    /// same status, same sentence. Used for the ingestion-lag/queue-depth signal, which the
-    /// cockpit wants at the top level rather than buried in a five-item list.
+    /// Lifts one named detector out of the data-quality payload as its own tile, verbatim. Used for
+    /// the ingestion-lag signal, which the cockpit wants at the top level.
     /// </summary>
     public static PipelineHealthSignalReadModel EvaluateDetectorAsSignal(
         DataQualityDetectorsReadModel detectors,
@@ -207,10 +192,8 @@ internal static class PipelineHealthEvaluator
     }
 
     /// <summary>
-    /// Judges the disk forecast, keeping its three <em>absent</em> states apart instead of
-    /// collapsing them into one "no data" shrug — the whole point of #925's forecast is that
-    /// it is absent rather than guessed, and prod currently sits in the
-    /// no-configured-capacity state.
+    /// Judges the disk forecast, keeping its three absent states apart: the forecast is absent rather
+    /// than guessed, and the tile must say which absence it is.
     /// </summary>
     public static PipelineHealthSignalReadModel EvaluateDiskForecast(
         DbStorageHistoryReadModel history,
@@ -278,8 +261,7 @@ internal static class PipelineHealthEvaluator
 
         var daysAway = (nextCrossing.ProjectedAtUtc!.Value - nowUtc).TotalDays;
 
-        // Fewer days is worse, the inverse of every other threshold here, so the comparison
-        // is spelled out rather than run through Classify (which models "more is worse").
+        // Fewer days is worse, the inverse of Classify's "more is worse", so the comparison is spelled out.
         var status = options.DiskForecastRedDays > 0 && daysAway <= options.DiskForecastRedDays
             ? DetectorStatus.Red
             : options.DiskForecastAmberDays > 0 && daysAway <= options.DiskForecastAmberDays
@@ -305,9 +287,8 @@ internal static class PipelineHealthEvaluator
     }
 
     /// <summary>
-    /// The single verdict: the worst signal, with the same <c>red &gt; amber &gt; unknown
-    /// &gt; green</c> precedence the detectors use, plus the sentence that goes above the
-    /// tiles.
+    /// The single verdict: the worst signal, with the detectors' <c>red &gt; amber &gt; unknown &gt;
+    /// green</c> precedence, plus the sentence above the tiles.
     /// </summary>
     public static (DetectorStatus Status, string Headline) Rollup(IReadOnlyList<PipelineHealthSignalReadModel> signals)
     {
@@ -337,8 +318,7 @@ internal static class PipelineHealthEvaluator
     }
 
     /// <summary>
-    /// Severity-ordered for display — worst first, so the thing to act on is the thing at
-    /// the top. Ties keep their declaration order, which is the pipeline's own order.
+    /// Worst first, so the thing to act on is at the top. Ties keep the pipeline's own order.
     /// </summary>
     public static IReadOnlyList<PipelineHealthSignalReadModel> OrderBySeverity(
         IEnumerable<PipelineHealthSignalReadModel> signals)
@@ -365,18 +345,15 @@ internal static class PipelineHealthEvaluator
             Key = key,
             Title = title,
             Status = DetectorStatus.Unknown,
-            // The tile shows the reason in place of a number. A zero here would read as a
-            // pass, which is the failure mode #1031 exists to prevent.
+            // The reason replaces the number: a zero here would read as a pass.
             Headline = reason,
             UnknownReason = reason,
             DetailPath = detailPath
         };
 
     /// <summary>
-    /// Names each severity in its own word (#2727): red is "failing", amber "needs
-    /// attention" — the same two labels the admin's status vocabulary prints — so the
-    /// sentence states what the colour does instead of calling an amber signal failing.
-    /// "1 signal of 4 is failing, 2 need attention."
+    /// Names each severity in its own word, the admin's labels ("failing", "needs attention"), so an
+    /// amber signal is not called failing: "1 signal of 4 is failing, 2 need attention."
     /// </summary>
     private static string SeverityHeadline(
         IReadOnlyCollection<DetectorStatus> statuses,

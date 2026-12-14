@@ -12,9 +12,9 @@ public sealed record PersonaChannel(PersonaLinkKind Kind, string Url);
 public sealed record PersonaPictureResolution(string? Url, bool Unsettled);
 
 /// <summary>
-/// Picks a known player's picture (#2446): the first channel with a picture, in
-/// <see cref="Priority"/> order. X, TikTok and Instagram have no official access to read one with;
-/// wikis and stat sites are not the person's own.
+/// Picks a known player's picture: the first channel with a picture, in <see cref="Priority"/>
+/// order. X, TikTok and Instagram have no official access to read one with; wikis and stat sites are
+/// not the person's own.
 /// </summary>
 public sealed class PersonaPictureResolver(IEnumerable<IPersonaPictureReader> readers)
 {

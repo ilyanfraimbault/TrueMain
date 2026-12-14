@@ -17,7 +17,7 @@ internal sealed record FoldParticipant(
 
 /// <summary>
 /// What every fold that pairs a champion with the other seats of its game reads for one batch —
-/// the matchup (#606), synergy (#922) and opponent (#1713) folds: each match's patch, the cohort
+/// the matchup, synergy and opponent folds: each match's patch, the cohort
 /// that may sit on the queried side, and the match's seats on a canonical lane.
 /// </summary>
 /// <remarks>

@@ -54,9 +54,9 @@ public class MatchParticipant
     public int TotalDamageDealtToChampions { get; set; }
 
     /// <summary>
-    /// Context fields mapped since #1448 — damage split by type, healing and
-    /// shielding, crowd control, damage taken and mitigated — the raw material of
-    /// the measured champion profiles (#1449). <c>null</c> means the row predates
+    /// Context fields (damage split by type, healing and
+    /// shielding, crowd control, damage taken and mitigated): the raw material of
+    /// the measured champion profiles. <c>null</c> means the row predates
     /// the mapping (or Riot omitted the field) and must be skipped by any fold,
     /// never read as zero.
     /// </summary>
@@ -109,9 +109,7 @@ public class MatchParticipant
     /// <summary>
     /// Riot's <c>roleBoundItem</c>: the slot outside the six inventory slots and the
     /// trinket. A bot laner's boots always live there; the other roles get their quest
-    /// reward. 0 = empty. <c>null</c> = never recorded (ingested before the column, #1612);
-    /// such rows read as empty. A backfill step recovered bot laners' boots until every
-    /// retained match carried the column, and was retired with #2481.
+    /// reward. 0 = empty. <c>null</c> = never recorded (ingested before the column); such rows read as empty.
     /// </summary>
     public int? RoleBoundItemId { get; set; }
 

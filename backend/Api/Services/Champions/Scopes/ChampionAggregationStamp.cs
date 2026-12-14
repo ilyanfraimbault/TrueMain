@@ -16,15 +16,13 @@ public interface IChampionAggregationStamp
 }
 
 /// <summary>
-/// Reads the stamp from <c>champion_aggregate_scopes</c>, whose every row the pattern
-/// aggregation re-stamps as it writes it (#1368).
+/// Reads the stamp from <c>champion_aggregate_scopes</c>, whose every row the pattern aggregation
+/// re-stamps as it writes it.
 /// </summary>
 /// <remarks>
-/// Deliberately not cached here: <see cref="ChampionReadCache"/> owns the caching and
-/// the single flight around this call, so there is exactly one place that decides how
-/// often the question is asked. It has to stay a question worth asking that often — a
-/// <c>max()</c> over one column of a table that holds tens of thousands of rows, not
-/// something that grows with traffic.
+/// Not cached here: <see cref="ChampionReadCache"/> owns the caching and single flight around this
+/// call, the one place that decides how often it is asked. It must stay cheap enough for that: a
+/// <c>max()</c> over one column, not something that grows with traffic.
 /// </remarks>
 public sealed class ChampionAggregationStamp(TrueMainDbContext db) : IChampionAggregationStamp
 {

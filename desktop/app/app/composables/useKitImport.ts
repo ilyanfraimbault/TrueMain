@@ -6,7 +6,7 @@ import { kitItemSetBlocks } from '~/utils/item-set'
 import { shell } from '~/utils/shell'
 
 /**
- * A kit's two writes beyond the rune page (#2185), each the twin of a build's
+ * A kit's two writes beyond the rune page, each the twin of a build's
  * import and only ever run on its click: the kit's tree as the one TrueMain
  * item set — one block per path, after the starter and the boots — and its
  * summoner spells into the player's champion select (`my-selection`). The

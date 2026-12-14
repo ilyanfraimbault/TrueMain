@@ -3,7 +3,7 @@ import { truemainNameTag, truemainProfilePath } from '#site-shared/utils/truemai
 import type { ChampionSlugMap } from '#site-shared/types/static-data'
 
 /**
- * Links from the admin to the public site (#2291). The paths come from the site's
+ * Links from the admin to the public site. The paths come from the site's
  * own builders (`web/shared/utils`), so an admin link never disagrees with the page
  * it points at; only the origin is the admin's, from `runtimeConfig.public.siteUrl`.
  */

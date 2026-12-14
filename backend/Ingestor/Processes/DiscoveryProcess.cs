@@ -24,9 +24,8 @@ public sealed class DiscoveryProcess(
     IOptions<DiscoveryOptions> discoveryOptions) : ICadencedProcess
 {
     /// <summary>
-    /// Reduced cadence (#487): now that the participant harvest is the primary candidate source,
-    /// the mastery-backed ladder crawl runs on a maintenance cadence so its Riot budget goes to
-    /// match ingestion.
+    /// Reduced cadence: the participant harvest is the primary candidate source, so the mastery-backed ladder
+    /// crawl runs on a maintenance cadence and its Riot budget goes to match ingestion.
     /// </summary>
     public TimeSpan MinRunInterval => discoveryOptions.Value.MinRunInterval;
 
@@ -105,8 +104,8 @@ public sealed class DiscoveryProcess(
 
         await using var session = await sessionFactory.CreateAsync(ct);
 
-        // Sliding window (#486): resume from the persisted per-platform offset so
-        // successive runs sweep the whole ladder instead of re-scanning the top.
+        // Sliding window: resume from the persisted per-platform offset so successive runs sweep the whole ladder
+        // instead of re-scanning the top.
         var offset = options.SlidingWindowEnabled
             ? await session.DiscoveryCursors.GetOffsetAsync(platformId, ct) ?? 0
             : 0;
@@ -121,20 +120,14 @@ public sealed class DiscoveryProcess(
         var discovered = result.Discovered;
         summary.ProfileCallsSkipped = result.ProfileCallsSkipped;
 
-        // Advance the cursor past this window for the next run, wrapping at the ladder
-        // end. Written immediately by its own upsert statement, independently of the
-        // SaveChanges calls below.
+        // Advance the cursor past this window for the next run, wrapping at the ladder end, in its own upsert
+        // independent of the SaveChanges calls below.
         //
-        // Deliberately advanced *before* the per-account work below, so the sweep keeps
-        // moving even when that work fails mid-window. The ladder is re-fetched from Riot
-        // every run (unordered, so an offset is a coarse sweep position, not a work-item
-        // pointer) and LadderDiscoveryService wraps it with `offset % ladderSize`, so a
-        // window cut short is covered again on the next sweep, and the failure is surfaced
-        // (logged, plus FailureReason in the run payload) rather than swallowed. Advancing
-        // only after the whole window succeeded would instead let a single deterministically
-        // failing account — a champion-mastery 404 throws out of the loop — pin the cursor
-        // at that offset forever and starve new-account discovery, which is the failure mode
-        // this cursor was introduced to fix (#486).
+        // Advanced before the per-account work, so the sweep keeps moving when that work fails mid-window. The
+        // ladder is re-fetched every run (an offset is a coarse sweep position, not a work-item pointer) and
+        // LadderDiscoveryService wraps it with `offset % ladderSize`, so a window cut short is covered on the next
+        // sweep, and the failure is surfaced. Advancing only after a whole window succeeded would let one
+        // deterministically failing account (a champion-mastery 404 throws out of the loop) pin the cursor forever.
         if (options.SlidingWindowEnabled && result.LadderSize > 0)
         {
             var window = Math.Max(1, options.MaxAccountsPerPlatformPerRun);
@@ -161,22 +154,17 @@ public sealed class DiscoveryProcess(
 
         var discoveredAccounts = 0;
 
-        // Walk the window in save-sized slices, each with its own preload / save /
-        // tracker drain. The whole window used to run on one accumulating change
-        // tracker across hundreds of Riot round-trips (#1229), so every SaveChanges
-        // re-ran DetectChanges over every entity the platform had touched so far.
-        // The preload moves inside the slice for that to be safe: the rank snapshots
-        // it returns are TRACKED and mutated in place by RankSnapshotWriter, so a
-        // tracker drain under a window-wide preload would silently swallow the rank
-        // updates of every later slice.
+        // Walk the window in save-sized slices, each with its own preload / save / tracker drain, so SaveChanges
+        // never re-runs DetectChanges over everything the platform touched. The preload must stay inside the
+        // slice: the rank snapshots it returns are tracked and mutated in place by RankSnapshotWriter, so a drain
+        // under a window-wide preload would silently swallow later slices' rank updates.
         for (var offsetInWindow = 0; offsetInWindow < discovered.Count; offsetInWindow += saveBatchSize)
         {
             var slice = discovered.Skip(offsetInWindow).Take(saveBatchSize).ToList();
             var latestByAccountId = await PreloadLatestSnapshotsAsync(session, platformId, slice, ct);
 
-            // Same idea as the profile gate, one query per slice: an account whose candidate
-            // rows were written within the freshness window would have its masteries re-read
-            // for nothing (#1358).
+            // Same idea as the profile gate, one query per slice: an account whose candidate rows were written within
+            // the freshness window would have its masteries re-read for nothing.
             var masteryFreshPuuids = options.ProfileSyncFreshness > TimeSpan.Zero
                 ? await session.MainCandidates.GetPuuidsWithCandidatesSeenSinceAsync(
                     platformId,
@@ -264,9 +252,9 @@ public sealed class DiscoveryProcess(
     }
 
     /// <summary>
-    /// The <see cref="ProfileFreshnessProbe"/> handed to the crawl: which of the window's
-    /// PUUIDs are already stored with a profile synced since <paramref name="freshSinceUtc"/>
-    /// (#1358). One query for the window, on the session the platform pass already owns.
+    /// The <see cref="ProfileFreshnessProbe"/> handed to the crawl: which of the window's PUUIDs are already
+    /// stored with a profile synced since <paramref name="freshSinceUtc"/>. One query for the window, on the
+    /// session the platform pass already owns.
     /// </summary>
     private static async Task<IReadOnlySet<string>> ProbeProfileFreshnessAsync(
         IDataSession session,
@@ -304,8 +292,7 @@ public sealed class DiscoveryProcess(
 
     private void LogPlatformSummary(PlatformSummary platformSummary)
     {
-        // Named ops event (#444): one per platform per discovery run, so the
-        // operator can follow ladder-discovery throughput from /ops/logs.
+        // One ops event per platform per discovery run, so ladder-discovery throughput is followable from /ops/logs.
         logger.LogInformation(
             OpsEvents.DiscoveryCycleCompleted,
             "Discovery summary for {Platform}: accounts={AccountsProcessed}, newAccounts={NewAccounts}, candidatesInserted={Inserted}, candidatesUpdated={Updated}, rankSnapshotsInserted={RankInserted}, rankSnapshotsUpdated={RankUpdated}, rankSnapshotsUnchanged={RankUnchanged}, profileCallsSkipped={ProfileCallsSkipped}, masteryCallsSkipped={MasteryCallsSkipped}.",

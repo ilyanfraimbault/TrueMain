@@ -46,11 +46,11 @@ public static class TruemainsServiceCollectionExtensions
                 },
                 "TruemainsLeaderboard:MinRankedGames is out of range.");
 
-        // The single name-tag -> account lookup shared by every player-scoped route
-        // (#1230), so they cannot disagree on which account a Riot ID means.
+        // The single name-tag -> account lookup shared by every player-scoped route, so they cannot disagree
+        // on which account a Riot ID means.
         services.AddScoped<TruemainAccountResolver>();
-        // Shared by the truemain match feed and the composition provenance drawer (#940),
-        // so a game renders as the same row on both.
+        // Shared by the truemain match feed and the composition provenance drawer, so a game renders as the
+        // same row on both.
         services.AddScoped<MatchSummaryHydrator>();
         services.AddScoped<MatchSummariesQueryService>();
         services.AddScoped<MatchDetailQueryService>();

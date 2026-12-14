@@ -1,8 +1,8 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// What the admin sidebar flags on its entries (#2294): the queues waiting for the operator and
-/// the cockpit's verdict, so a pending triage or a red pipeline shows without opening each page.
+/// What the admin sidebar flags on its entries: the queues waiting for the operator and the
+/// cockpit's verdict, so a pending triage or a red pipeline shows without opening each page.
 /// </summary>
 public sealed record NavSummaryReadModel
 {
@@ -16,15 +16,14 @@ public sealed record NavSummaryReadModel
     public DateTime CountedAtUtc { get; init; }
 
     /// <summary>
-    /// The cockpit verdict — <c>green</c> | <c>amber</c> | <c>red</c> | <c>unknown</c> — as the warm
-    /// pipeline-health payload holds it. <c>unknown</c> as well when no recent evaluation is held:
-    /// this read never runs one (see <see cref="HealthEvaluatedAtUtc"/>).
+    /// The cockpit verdict as the warm pipeline-health payload holds it; <c>unknown</c> as well
+    /// when no recent evaluation is held, since this read never runs one.
     /// </summary>
     public DetectorStatus HealthStatus { get; init; }
 
     /// <summary>
-    /// When that verdict was evaluated; null when no evaluation recent enough is held, which tells an
-    /// <c>unknown</c> that was measured from one that was not.
+    /// When that verdict was evaluated; null when no recent evaluation is held, which separates a
+    /// measured <c>unknown</c> from an unmeasured one.
     /// </summary>
     public DateTime? HealthEvaluatedAtUtc { get; init; }
 }

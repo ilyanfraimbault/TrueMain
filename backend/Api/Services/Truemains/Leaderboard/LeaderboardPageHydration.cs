@@ -6,11 +6,9 @@ using TrueMain.Services.Truemains.Identity;
 namespace TrueMain.Services.Truemains.Leaderboard;
 
 /// <summary>
-/// The per-page reads that turn a slice of eligible accounts into leaderboard
-/// rows — the top champions and the main-champion stats — and the projection
-/// of one row from everything the page fetched. Every fetch runs on the
-/// caller's context: the query service hydrates concurrently, so it passes a
-/// short-lived one per fetch.
+/// The per-page reads that turn a slice of eligible accounts into leaderboard rows, and the
+/// projection of one row. Every fetch runs on the caller's context: the query service hydrates
+/// concurrently, with a short-lived context per fetch.
 /// </summary>
 internal static class LeaderboardPageHydration
 {
@@ -28,13 +26,9 @@ internal static class LeaderboardPageHydration
         }
 
         var take = TopChampionsPerRow;
-        // ROW_NUMBER per puuid keeps the top-3 cap inside the database so we
-        // don't fetch every main row only to throw most away in C#. The platform
-        // filter adds nothing to the result (a puuid is global) but lets the
-        // (PlatformId, Puuid, ChampionId) index seek: on Puuid alone Postgres
-        // walks the whole index, 300 ms instead of 1.5 ms for a page (#1570). PlayRate
-        // ties tend to coincide with championMatches ties, so the secondary
-        // sort matches ProfileQueryService for consistency.
+        // ROW_NUMBER keeps the top-3 cap in the database. The platform filter adds nothing to the result
+        // (a puuid is global) but lets the (PlatformId, Puuid, ChampionId) index seek, where Puuid alone
+        // walks the whole index. The secondary sort matches ProfileQueryService.
         FormattableString sql = $"""
             WITH ranked AS (
                 SELECT
@@ -61,9 +55,7 @@ internal static class LeaderboardPageHydration
 
         var rows = await ctx.Database.SqlQuery<TopChampionRow>(sql).ToListAsync(ct);
 
-        // PlayRate is stored 0..1 by main analysis (MainStatsCalculator computes
-        // championMatches / totalMatches), matching the JSON contract — passed
-        // through without rescaling.
+        // PlayRate is stored 0..1, matching the JSON contract: passed through as is.
         return rows
             .GroupBy(r => r.Puuid)
             .ToDictionary(
@@ -89,27 +81,15 @@ internal static class LeaderboardPageHydration
             return new Dictionary<string, StatsRow>();
         }
 
-        // Games / W-L / KDA summed from the frozen per-champion aggregate scopes
-        // (champion_aggregate_scopes), not live match_participants. Retention
-        // hard-deletes participants beyond the last couple of patches, which
-        // zeroed this cell for players whose recent ranked games have aged out
-        // (a #1-LP main could read "0 games"); scopes persist because old
-        // patches are frozen, so the numbers stay stable — and one indexed SUM
-        // is cheaper than the old join over participants.
-        //
-        // Each scope row is already one (champion, patch, position, elo bracket)
-        // slice and every match maps to exactly one row, so a straight SUM never
-        // double-counts. The synthetic ALL bracket is a read-time union that is
-        // never stored, so summing every persisted row for the account is its
-        // total. This covers the player's main champions only (the aggregation
-        // source is gated on IsMain) — off-champion ranked games are out of
-        // scope by design, matching the mains-centric top-champions cell.
+        // Summed from champion_aggregate_scopes, not match_participants: retention hard-deletes old
+        // participants, which would zero this cell for a player whose recent games aged out, while the
+        // scopes of frozen patches persist. Each scope row is one (champion, patch, position, bracket)
+        // slice and every match maps to one row, so a straight SUM never double-counts; ALL is never
+        // stored. Main champions only, matching the top-champions cell.
         var rows = await ctx.ChampionAggregateScopes
             .AsNoTracking()
             .Where(scope => scope.QueueId == queueId && accountIds.Contains(scope.RiotAccountId))
-            // Mains only — see #1346. The comment above already says this total is
-            // "gated on IsMain"; that used to be true of the source rows, and is
-            // now true because the read says so.
+            // Mains only.
             .Where(scope => scope.IsMain)
             .GroupBy(scope => scope.RiotAccountId)
             .Select(group => new
@@ -142,10 +122,8 @@ internal static class LeaderboardPageHydration
     }
 
     /// <summary>
-    /// Projects one leaderboard row from the page's identity cells and the
-    /// hydration lookups. Every lookup is optional: a cell whose data the
-    /// pipeline hasn't produced yet degrades to an empty / zero value instead
-    /// of dropping the row.
+    /// Projects one row from the page's identity cells and the hydration lookups. Every lookup is
+    /// optional: a cell the pipeline has not produced yet degrades to empty instead of dropping the row.
     /// </summary>
     public static LeaderboardRowReadModel BuildRow(
         int rank,
@@ -157,10 +135,7 @@ internal static class LeaderboardPageHydration
         LeaderboardPositionsReadModel? positions,
         DedicationReadModel? dedication)
     {
-        // Enrich each top champion with the player's dominant build. The
-        // build is absent for champions the aggregate pipeline hasn't
-        // produced a pattern for yet — the three ids stay null then, never
-        // throwing (GetValueOrDefault returns the struct's default).
+        // A champion with no aggregated pattern yet gets no build: the ids stay null.
         var topChamps = (topChampions ?? new List<LeaderboardTopChampionReadModel>())
             .Select(champion =>
             {
@@ -174,9 +149,7 @@ internal static class LeaderboardPageHydration
             })
             .ToList();
 
-        // platformId → region slug. RouteToSlug can return null for
-        // platforms we don't expose (JP1/SEA); the platforms filter
-        // already excluded them, so this is just a defensive default.
+        // Unexposed platforms are already filtered out; a defensive default.
         var regionSlug = RegionFilterParser.RouteToSlug(row.PlatformId) ?? string.Empty;
 
         return new LeaderboardRowReadModel
@@ -201,14 +174,9 @@ internal static class LeaderboardPageHydration
             Stats = new LeaderboardStatsReadModel
             {
                 Games = stats?.Games ?? 0,
-                // WR / W-L are the player's overall ranked split totals from the
-                // latest rank snapshot (League-V4 Wins/Losses), not the
-                // main-champion aggregate. A main whose tracked-champion games
-                // have aged out of champion_aggregate_scopes (or whose displayed
-                // main is a stale snapshot they no longer play) still has a live
-                // ranked W-L on their snapshot, so the WR cell stays populated
-                // instead of vanishing. Games / KDA remain the main-champion
-                // aggregate (games on tracked mains), so games and W+L can differ.
+                // WR and W-L come from the latest rank snapshot (the overall ranked split), not the main-champion
+                // aggregate, so the cell stays filled when a main's tracked games aged out. Games and KDA stay the
+                // main-champion aggregate, so games and W+L can differ.
                 Wins = latestRank?.Wins,
                 Losses = latestRank?.Losses,
                 WinRate = RateMath.WinRate(latestRank?.Wins, latestRank?.Losses),

@@ -8,16 +8,16 @@ import { laneRows, leftTeam } from '~/utils/item-value'
 import { loadingLineOf } from '~/utils/player-intel'
 
 /**
- * The running game, read through its own API (#1748): the ten players, lane
+ * The running game, read through its own API: the ten players, lane
  * by lane, ours on the left and theirs mirrored on the right, each with their
  * level and summoner spells, and who they are — standing, role, form on the
- * champion, streak — from what the loading screen read through the client
- * (#1828), and between them the side the lane favours (#1863). Items and
+ * champion, streak — from what the loading screen read through the client,
+ * and between them the side the lane favours. Items and
  * K/D/A are the game's own scoreboard's. The strip over it
  * carries the map, the kills of each side and the game clock.
  *
- * This is the frame the in-game panels of #1747 land in: over the board, the
- * next item to complete (#1751) when we are a player rather than spectating.
+ * This is the frame the in-game panels land in: over the board, the
+ * next item to complete when we are a player rather than spectating.
  */
 const props = defineProps<{
   game: GameState
@@ -58,7 +58,7 @@ const { idOfAlias } = useChampionStatics()
 const lineOf = (player: GamePlayer | null) =>
   player ? loadingLineOf(player, props.lines ?? [], alias => idOfAlias(alias) ?? undefined) : null
 const reading = computed(() => props.loadingStatus === 'reading')
-/** Each lane's edge, by position (#1863). */
+/** Each lane's edge, by position. */
 const edges = useLaneEdges(() => props.lines ?? [])
 
 /** Lane by lane, so each row is a lane's face-off (`utils/item-value.ts`, shared with the overlay). */

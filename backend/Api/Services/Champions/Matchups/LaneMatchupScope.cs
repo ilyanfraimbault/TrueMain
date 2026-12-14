@@ -26,12 +26,10 @@ public sealed record LaneMatchupScope
     public int OpponentChampionId { get; }
 
     /// <summary>
-    /// Narrows <paramref name="champion"/> to <paramref name="opponentChampionId"/>, or names why
-    /// it cannot be: "vs Darius" is only meaningful in a lane, since the self-join matches both
-    /// sides on it; and the matchup aggregate's champion side is mains-only (#1087), so the
-    /// truemains population is the only one it has. Both are rejected rather than answered —
-    /// global data under a matchup label, or mains-only rows under an everyone label, would be
-    /// a fabricated answer, not a lenient one.
+    /// Narrows <paramref name="champion"/> to <paramref name="opponentChampionId"/>, or names why it
+    /// cannot: a matchup is only meaningful in a lane, since the self-join matches both sides on it, and
+    /// the matchup aggregate's champion side is mains-only, so the truemains population is the only one
+    /// it has. Answering anyway would fabricate data under the wrong label.
     /// </summary>
     public static bool TryCreate(
         ChampionScope champion,

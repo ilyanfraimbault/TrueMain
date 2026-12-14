@@ -6,7 +6,7 @@ namespace Ingestor.Processes.Components.ItemContextAggregation;
 
 /// <summary>
 /// Replays one participant's item timeline to say which completed items it held at given
-/// instants (#1750) — what an enemy had built when a decision opened.
+/// instants — what an enemy had built when a decision opened.
 /// </summary>
 /// <remarks>
 /// <para>

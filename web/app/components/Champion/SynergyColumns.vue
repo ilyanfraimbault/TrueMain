@@ -9,8 +9,8 @@ defineProps<{
   <!-- Column key. "Synergy" is points of win rate above expectation, so it
        needs naming — a bare signed number would read as a win-rate delta.
        The definition sits behind the header's info button, not in a footnote:
-       a native title only ever opened for a mouse (#2726). -->
-  <div class="flex items-center gap-3 px-1.5 text-[0.65rem] font-semibold uppercase tracking-wide text-dimmed">
+       a native title only ever opens for a mouse. -->
+  <div class="flex items-center gap-3 px-1.5 text-2xs font-semibold uppercase tracking-wide text-dimmed">
     <span
       class="size-8 shrink-0"
       aria-hidden="true"

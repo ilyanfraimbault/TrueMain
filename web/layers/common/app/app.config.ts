@@ -3,13 +3,21 @@ export default defineAppConfig({
     colors: {
       // Custom palettes defined in assets/css/theme.css @theme. `rosegold` is
       // the brand accent — brand, interaction *and* the good end of a
-      // measurement since #1096 (`--color-data-good` is `rosegold-400`), but
+      // measurement (`--color-data-good` is `rosegold-400`), but
       // never a generic surface tint; `ink` is the near-neutral, faintly cool
       // charcoal every surface is built from. The two are deliberately
       // unrelated in hue — that separation is what lets a scarce warm accent
       // register at all.
       primary: 'rosegold',
       neutral: 'ink',
+    },
+    // `text-2xs` is the theme's own font-size step (theme.css). Declared to
+    // tailwind-merge so it conflicts with the stock `text-sm`/`text-xs` of a
+    // slot (and wins when it comes last) instead of being kept beside it.
+    tv: {
+      twMergeConfig: {
+        extend: { theme: { text: ['2xs'] } },
+      },
     },
     // Give every UCard the app-wide `surface` material (the dashboard tile's
     // translucent pane — see theme.css) and trim the default padding a notch.
@@ -50,10 +58,9 @@ export default defineAppConfig({
         },
       },
     },
-    // Every "there is nothing here" state on the site (#1669). Themed rather
-    // than styled per call site for the same reason `card` is: there were a
-    // dozen hand-rolled variants of this card, in three paddings and four title
-    // styles, and the next one would have been a thirteenth.
+    // Every "there is nothing here" state on the site. Themed rather
+    // than styled per call site for the same reason `card` is: one padding
+    // and one title style for every empty state.
     //
     // `soft` is the default and carries the app-wide `surface` material — and,
     // exactly like `card` above, its stock `bg-elevated/50` has to be restated
@@ -76,7 +83,7 @@ export default defineAppConfig({
         // Nuxt UI's `size` scales the type and the avatar but not the box, so a
         // "small" empty state still sat in the full `p-4 sm:p-6 lg:p-8` block.
         // These two carry the padding that makes one usable inside a card body
-        // or a compact list, which is where most of them live (#1681) — without
+        // or a compact list, which is where most of them live — without
         // it, converting a `py-3` line grew it threefold.
         size: {
           sm: { root: 'p-3 sm:p-4 lg:p-5' },
@@ -87,9 +94,9 @@ export default defineAppConfig({
         variant: 'soft',
       },
     },
-    // Nuxt UI paints a skeleton `bg-elevated` — which, since #1060, is the exact
-    // fill of every `surface` card. A skeleton inside a card was therefore
-    // invisible: same colour, no edge, nothing to see while a page loaded.
+    // Nuxt UI paints a skeleton `bg-elevated` — the exact fill of every
+    // `surface` card. A skeleton inside a card would therefore be invisible:
+    // same colour, no edge, nothing to see while a page loads.
     //
     // `ink-700` rather than the next ladder step (`bg-accented`, #24242a)
     // because `animate-pulse` is `50% { opacity: .5 }` — half of every cycle the
@@ -103,15 +110,22 @@ export default defineAppConfig({
     // `subtle` ships a translucent `bg-{color}/10` fill + a matching
     // `ring ring-inset ring-{color}/25`, which is the right shape for a badge:
     // it tints without becoming a surface of its own, and keeps the per-color
-    // (pick vs. win) distinction those variants carry. The global
-    // `backdrop-blur-sm` that used to sit on top is gone with the rest of the
-    // glass — there is nothing behind a badge left to blur.
+    // (pick vs. win) distinction those variants carry.
+    //
+    // The two small sizes ship 8px and 10px labels, under the 11px floor of
+    // functional text (#2758): both take `text-2xs`.
     badge: {
       defaultVariants: {
         variant: 'subtle',
       },
+      variants: {
+        size: {
+          xs: { base: 'text-2xs/3' },
+          sm: { base: 'text-2xs/3' },
+        },
+      },
     },
-    // The list tables (#1734 — `/truemains`, `/champions`). The table is a
+    // The list tables (`/truemains`, `/champions`). The table is a
     // `surface` card; header cells are the site's `stat-label` micro-labels and
     // rows sit at 48px. Cells tighten under `@xl` (the table is a container):
     // on a phone every pixel the padding keeps goes to the name column.
@@ -120,48 +134,56 @@ export default defineAppConfig({
     // `stat-label`: a `@utility` loses the cascade to the stock `th` classes
     // (`text-sm font-semibold text-highlighted`), while tailwind-merge drops
     // those in favour of these. The clickable-row hover lives with the row
-    // click in `utils/table-rows.ts` (`CLICKABLE_ROW_CLASS`, #2729): the tables
-    // no longer pass `@select`, so the stock `data-selectable` rules never apply.
+    // click in `utils/table-rows.ts` (`CLICKABLE_ROW_CLASS`): the tables
+    // do not pass `@select`, so the stock `data-selectable` rules never apply.
     table: {
       slots: {
         root: 'surface rounded-xl',
         tbody: 'divide-default/60',
-        th: 'px-1.5 py-2.5 first:ps-3 last:pe-3 @xl:px-2 text-[10px] leading-[1.2] font-medium uppercase tracking-[0.12em] text-dimmed',
+        th: 'px-1.5 py-2.5 first:ps-3 last:pe-3 @xl:px-2 text-2xs leading-[1.2] font-medium uppercase tracking-[0.06em] @xl:tracking-[0.12em] text-dimmed',
         td: 'h-12 px-1.5 py-0 first:ps-3 last:pe-3 @xl:px-2 text-sm text-default',
         separator: 'bg-(--ui-border)',
       },
     },
-    // Long-form text (#1624) — `/about`, `/privacy`, `/terms`. Nuxt UI's prose
+    // Long-form text — `/about`, `/privacy`, `/terms`. Nuxt UI's prose
     // defaults are tuned for documentation pages (a `text-2xl` bold h2, 20px
-    // paragraph gaps, `text-base` body); this app's prose sits inside a
-    // `surface` card and follows the site's own scale instead: `text-sm`
-    // `text-muted` body, `text-lg` semibold `text-highlighted` headings — the
-    // muted/highlighted split from DESIGN_SYSTEM.md.
+    // paragraph gaps); this app's prose sits inside a `surface` card and reads
+    // as long-form copy (#2721): a 16px `text-base` body on a 28px line,
+    // `text-muted`, held to a measure of about 68 characters so the line, not
+    // the card, sets the width — `33em`, not `68ch`: Inter's `0`, which `ch`
+    // measures, is wider than its average letter, and 68ch prints ~84 a line;
+    // `text-xl` / `text-lg` semibold `text-highlighted` headings, one
+    // clear step above the body — the muted/highlighted split from DESIGN.md.
     //
-    // Spacing is a 12px rhythm (`my-3`, collapsing between siblings) with the
+    // Spacing is a 16px rhythm (`my-4`, collapsing between siblings) with the
     // outer margins trimmed by `first:` / `last:`, so a block placed first or
     // last in a padded card adds nothing to the padding. A page grouping its
     // text into `<section>`s spaces those itself (`space-y-8`); an h2 that is
     // not first in its parent brings the same 32px on its own.
     //
     // `text-wrap` restores normal wrapping over the default `text-pretty`, and
-    // links keep the body weight (the default is `font-medium`): both keep the
-    // pages exactly as they were set before the migration. `strong` is the
+    // links keep the body weight (the default is `font-medium`), so long-form
+    // text reads like the rest of the site. `strong` is the
     // site's emphasis — one weight step and the default text colour, not bold.
     prose: {
       h2: {
+        slots: {
+          base: 'text-xl font-semibold mt-8 mb-4 first:mt-0',
+        },
+      },
+      h3: {
         slots: {
           base: 'text-lg font-semibold mt-8 mb-3 first:mt-0',
         },
       },
       p: {
-        base: 'my-3 first:mt-0 last:mb-0 text-sm leading-relaxed text-muted text-wrap',
+        base: 'my-4 first:mt-0 last:mb-0 max-w-[33em] text-base leading-7 text-muted text-wrap',
       },
       ul: {
-        base: 'my-3 first:mt-0 last:mb-0 ps-5 text-sm text-muted marker:text-muted',
+        base: 'my-4 first:mt-0 last:mb-0 max-w-[33em] ps-5 text-base text-muted marker:text-muted',
       },
       li: {
-        base: 'my-1 ps-0 leading-relaxed',
+        base: 'my-1.5 ps-0 leading-7',
       },
       a: {
         base: 'font-normal',

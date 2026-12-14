@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { MAIN_CONTENT_ID, focusMainContent, shouldMoveFocus } from '~/utils/route-focus'
 
 /**
- * Focus handling after client-side navigation (#1616). The rule worth pinning
+ * Focus handling after client-side navigation. The rule worth pinning
  * is which navigations move focus: a filter click on the champion page is a
  * same-path navigation, and moving focus there would yank the keyboard out of
  * the control being used.

@@ -1,7 +1,7 @@
 namespace Data.Configuration;
 
 /// <summary>
-/// The belt to the allow-list's braces (#1034): a name-shaped test for "this property holds
+/// The belt to the allow-list's braces: a name-shaped test for "this property holds
 /// a credential".
 ///
 /// <para>
@@ -23,7 +23,7 @@ public static class EffectiveConfigurationRedaction
         "connectionstring",
         "apikey",
         "privatekey",
-        // A webhook URL carries its own credential in the path (#2292): whoever has it can post.
+        // A webhook URL carries its own credential in the path: whoever has it can post.
         "webhook"
     ];
 

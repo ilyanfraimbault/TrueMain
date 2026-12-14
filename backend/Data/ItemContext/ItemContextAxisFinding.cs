@@ -4,7 +4,7 @@ namespace Data.ItemContext;
 
 /// <summary>
 /// One situation that measurably moves an item's pick rate, as stored on a verdict and
-/// served to the page (#1450). Everything a sentence needs is here, counts included:
+/// served to the page. Everything a sentence needs is here, counts included:
 /// "built in 62% of games against a magic-damage team, 21% otherwise — 1 430 games".
 /// </summary>
 /// <remarks>

@@ -1,20 +1,19 @@
 namespace Data.ItemContext;
 
 /// <summary>
-/// Where the in-game axes of what the enemies have built (#1750) cut into Low / Mid / High.
+/// Where the in-game axes of what the enemies have built cut into Low / Mid / High.
 /// Bound from configuration beside <see cref="DraftAxisThresholds"/>, and mirrored by the API
 /// read with the class defaults, like them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Provisional, from the items' own stats, not yet from a measured distribution.</b> The
-/// issue asks for bands at measured quantiles, like the gold-lead axis's deciles — and no
-/// distribution of "armour the enemies held when this decision opened" existed before this
-/// fold measured it. So each run's summary reports the quantiles it observed per axis
-/// (<c>BuiltAxisDistribution</c>), and these edges are to be moved onto them after the first
-/// re-fold on preprod. Until then they are set in item units: an armour item grants 40 to 80
-/// armour, Plated Steelcaps 25, a magic-resist item 40 to 60, Mercury's Treads 20. A mis-set
-/// band cannot invent a situation — it makes the axis less discriminating, never wrong.
+/// <b>Provisional, from the items' own stats, not yet from a measured distribution.</b> The bands are
+/// meant to sit at measured quantiles, like the gold-lead axis's deciles, and no distribution of "armour
+/// the enemies held when this decision opened" existed before this fold measured it. So each run's summary
+/// reports the quantiles it observed per axis (<c>BuiltAxisDistribution</c>), and these edges are to be
+/// moved onto them after a re-fold. Until then they are set in item units: an armour item grants 40 to 80
+/// armour, Plated Steelcaps 25, a magic-resist item 40 to 60, Mercury's Treads 20. A mis-set band cannot
+/// invent a situation: it makes the axis less discriminating, never wrong.
 /// </para>
 /// <para>
 /// The bands apply at every branch alike, although the enemies have built more by the third

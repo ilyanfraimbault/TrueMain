@@ -8,7 +8,7 @@ import {
   PERSONA_RESULT_LIMIT,
 } from '~/utils/palette-search'
 
-// What the ⌘K palette recognises in the typed term (#2290), and where each result
+// What the ⌘K palette recognises in the typed term, and where each result
 // leads: the query each target page reads.
 
 const CHAMPIONS = [

@@ -2,7 +2,7 @@
 import type { Clip } from '~/types/recordings'
 
 /**
- * A published clip whose file left this PC, played from YouTube (#2005). The
+ * A published clip whose file left this PC, played from YouTube. The
  * frame is the shell's loopback page (`recording/embed.rs`) — YouTube's player
  * refuses to play inside the app's own page on macOS. A private video does not
  * play embedded, so "Watch on YouTube" always sits under it.

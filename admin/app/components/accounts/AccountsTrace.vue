@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// Trace tab of the Accounts hub (#1410), formerly the standalone `/accounts`
-// page. Account explorer (#1032) — start from a Riot ID, see what the pipeline did
-// with it. The question "why does this player not show up on the site?" has many
+// Trace tab of the Accounts hub. Account explorer — start from a Riot ID, see
+// what the pipeline did with it. The question "why does this player not show up on the site?" has many
 // distinct answers, each living in a different table: never discovered,
 // discovered but not tracked, tracked but its lease never came up, PUUID
 // invalidated, retired by MainActivity, never promoted past the IsMain floor, or
@@ -16,7 +15,7 @@
 //     are three different populations and must never be shown as one.
 // Read-only: no force-refresh, no re-queue.
 //
-// Each section is its own card component (`AccountsTrace*.vue`, #1436); this one
+// Each section is its own card component (`AccountsTrace*.vue`); this one
 // owns the search and the one fetch, and hands each card its slice of the answer.
 import type { AccountExplorerReadModel } from '#site-shared/contract/api'
 import { RIOT_ID_MAX_LENGTH, isRiotIdOrSlug } from '#site-shared/utils/riot-id'
@@ -34,7 +33,7 @@ const router = useRouter()
 const riotIdInput = ref('')
 const regionInput = ref<string>(ALL)
 
-// One keyed fetch (#2471): the trace on screen is the one for the latest search, so
+// One keyed fetch: the trace on screen is the one for the latest search, so
 // a slow answer for the previous Riot ID can neither replace it nor end its loading.
 interface TraceKey { riotId: string, region: string | undefined }
 const { state: trace, load: loadTrace } = useKeyedFetch<TraceKey, AccountExplorerReadModel>(
@@ -74,7 +73,7 @@ function submit() {
     return
   }
   // Keep whatever else is on the URL — the hub's `?view=` above all — so tracing
-  // an account does not navigate the tab out from under the operator (#1410).
+  // an account does not navigate the tab out from under the operator.
   // `undefined` values are dropped by the router, which is how "All regions"
   // clears the param.
   router.replace({ query: { ...route.query, riotId, region: selectedRegion.value } })
@@ -85,7 +84,7 @@ function submit() {
 // means re-running the current search (a no-op until one has been submitted).
 defineExpose({ refresh: submit, pending })
 
-// A deep link — or a ⌘K jump while the tab is already open (#2290) — runs the
+// A deep link — or a ⌘K jump while the tab is already open — runs the
 // trace for the Riot ID it carries. The trace's own `submit` mirrors the same
 // value into the URL, which this skips rather than loading it twice.
 useQueryValue('riotId', (riotId) => {

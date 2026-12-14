@@ -2,8 +2,8 @@ import type { ChampionSlugMap } from '#site-shared/types/static-data'
 
 /**
  * `championId → url slug` from `/api/static/champion-slugs`, the map the public
- * site's router and links resolve (`web/layers/nitro`, #1124), read here to link a
- * champion to its page on the site (#2291). Kept in the shared cache like the
+ * site's router and links resolve (`web/layers/nitro`), read here to link a
+ * champion to its page on the site. Kept in the shared cache like the
  * champion list: a champion's slug never moves between two navigations. Until it
  * lands (or when it fails) the links fall back to the numeric id, which the site
  * redirects.

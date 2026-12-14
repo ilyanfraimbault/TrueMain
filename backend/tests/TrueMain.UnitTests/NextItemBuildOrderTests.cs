@@ -8,7 +8,7 @@ using TrueMain.Services.Champions.NextItem;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The build order of #2101: when a game's boots came (<see cref="BootsStepResolver"/>), the
+/// The build order: when a game's boots came (<see cref="BootsStepResolver"/>), the
 /// step the model reads off those counts, and the row the next-item answer lays out from it.
 /// </summary>
 public sealed class NextItemBuildOrderTests

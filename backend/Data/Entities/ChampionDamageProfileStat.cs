@@ -3,7 +3,7 @@ using Data.BuildFacts;
 namespace Data.Entities;
 
 /// <summary>
-/// How a champion's damage splits by type <em>per build archetype</em> (#1905): the
+/// How a champion's damage splits by type <em>per build archetype</em>: the
 /// physical, magic and true damage to champions summed over the games where its final
 /// inventory leaned on one <see cref="ItemArchetype"/>. One row per
 /// <c>(champion, position, patch, archetype)</c>, additive like

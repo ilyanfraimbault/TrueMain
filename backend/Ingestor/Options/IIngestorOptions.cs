@@ -11,6 +11,6 @@ public interface IIngestorOptions
 {
     static abstract string Section { get; }
 
-    /// <summary>The section's entry on the admin configuration page (#1034), or null when it is not shown.</summary>
+    /// <summary>The section's entry on the admin configuration page, or null when it is not shown.</summary>
     static virtual EffectiveConfigurationSectionDescriptor? ConfigurationPage => null;
 }

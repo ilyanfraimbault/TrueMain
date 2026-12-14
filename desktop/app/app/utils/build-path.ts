@@ -6,7 +6,7 @@ import { GOLD_STEP } from '~/generated/shell'
 export { GOLD_STEP }
 
 /**
- * One component on the way to an item (#2183), as `POST /champions/{id}/next-item`
+ * One component on the way to an item, as `POST /champions/{id}/next-item`
  * serves it on each candidate: in the order the champion's mains buy them, or
  * the recipe's when too few games measured it (`measured: false`).
  */
@@ -37,7 +37,7 @@ export interface PathEntry extends PathTile {
 
 export interface BuildPath {
   entries: PathEntry[]
-  /** False when the order is the recipe's: too few games, or an API that predates #2183. */
+  /** False when the order is the recipe's: too few games, or an API too old to send the order. */
   measured: boolean
 }
 
@@ -80,7 +80,7 @@ function holdsPart(itemId: number, pool: number[], items: Record<number, StaticI
 }
 
 /**
- * The build path toward `itemId` (#2183): its components in the order the
+ * The build path toward `itemId`: its components in the order the
  * mains buy them, each owned, bought now or later.
  *
  * The gold in hand walks the ordered list and covers every component it

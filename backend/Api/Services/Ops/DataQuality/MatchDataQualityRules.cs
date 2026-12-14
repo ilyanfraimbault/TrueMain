@@ -42,20 +42,17 @@ internal static class MatchDataQualityRules
         var issues = new List<DataQualityIssueType>();
         var profile = match.Profile;
 
-        // Missing timeline — queue-agnostic, age-gated so the normal pending
-        // backlog isn't reported as stuck.
+        // Age-gated, so the normal pending backlog isn't reported as stuck.
         if (!match.TimelineIngested && match.GameStartTimeUtc <= staleTimelineCutoff)
         {
             issues.Add(DataQualityIssueType.MissingTimeline);
         }
 
-        // Zero duration — queue-agnostic.
         if (match.GameDurationSeconds <= 0)
         {
             issues.Add(DataQualityIssueType.ZeroDuration);
         }
 
-        // Count/position rules only make sense for known queues.
         if (profile.IsKnown)
         {
             if (match.ParticipantCount != profile.ExpectedParticipants)
@@ -150,12 +147,9 @@ internal sealed class MatchSummary
             Profile = profile
         };
 
-    // Detail-path overload: derive team shapes from raw participant rows so
-    // the per-team rule inputs match the DB-side GROUP BY exactly. The header
-    // facts (start time, duration, timeline flag) are passed through so this
-    // summary is complete — Evaluate reads them off the summary, so leaving them
-    // at C# defaults would silently flag every detail match as MissingTimeline +
-    // ZeroDuration.
+    // Detail path: team shapes derived from raw rows so the rule inputs match the database GROUP BY.
+    // The header facts are passed through: left at their defaults, every detail match would read as
+    // MissingTimeline and ZeroDuration.
     public static MatchSummary From(
         string matchId,
         string platformId,

@@ -14,9 +14,7 @@ namespace TrueMain.UnitTests;
 /// <see cref="BsonElementAttribute"/> silently persists under its PascalCase C# name. It
 /// round-trips fine — the same POCO writes and reads it — so nothing fails; what breaks is
 /// everything that reads the collection without this class: a `mongosh` query, a raw
-/// migration, an admin panel built against the documented field name. That is exactly how
-/// #1362's `jobMode` shipped documented as camelCase and persisted as `JobMode`, caught in
-/// review rather than by a test. Hence this one.
+/// migration, an admin panel built against the documented field name.
 /// </remarks>
 public sealed class MongoDocumentFieldNamingTests
 {

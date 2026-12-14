@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The questions a player asks before installing a League companion (#2072),
+ * The questions a player asks before installing a League companion,
  * answered from what the app does (`.claude/docs/features.md`, desktop) —
  * nothing here may promise more than it ships.
  */

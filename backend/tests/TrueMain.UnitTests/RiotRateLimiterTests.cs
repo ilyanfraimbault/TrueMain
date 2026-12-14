@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The Riot budget is enforced per routing value (#1359), so these tests pin the two
+/// The Riot budget is enforced per routing value, so these tests pin the two
 /// properties the pipeline's throughput rests on: a routing value never issues more than
 /// its advertised limit, and two routing values never wait on each other.
 /// </summary>

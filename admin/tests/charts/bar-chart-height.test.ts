@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { barChartHeight } from '~/utils/charts'
 
 // Horizontal bar charts grow with their row count, floored so a short list does
-// not collapse; the loading skeletons mirror the same height to avoid CLS (#690).
+// not collapse; the loading skeletons mirror the same height to avoid CLS.
 
 describe('barChartHeight', () => {
   const sizing = { min: 160, step: 28 }

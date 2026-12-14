@@ -1,11 +1,11 @@
 import type { ChampionItemContextAxisReadModel, ChampionItemContextItemReadModel, ItemContextAxis, ItemContextSlot } from '../contract/api'
 
 /**
- * The wording of the situational build context (#1451).
+ * The wording of the situational build context.
  *
  * The API sends axis identifiers, never prose: the fold has no business deciding how a
- * situation reads, and the same identifier has to render differently on a card, in a
- * summary sentence and (later) in the matchup tool. This module is that one translation.
+ * situation reads, and the same identifier has to render differently on each surface. This
+ * module is that one translation.
  */
 
 /**
@@ -155,17 +155,15 @@ export function wordableAxes(item: ChampionItemContextItemReadModel): ChampionIt
 }
 
 /**
- * A verdict as the card renders it. Nothing is added to the API's item today — the alias
- * stays because every call site is typed on it, and the next thing the card needs to know
- * that the API cannot tell it will land here rather than in a new prop drilled through
- * five components.
+ * A verdict as the card renders it. An alias, so the next thing the card needs that the API
+ * cannot tell it lands here rather than in a new prop drilled through five components.
  */
 export type ItemContextCard = ChampionItemContextItemReadModel
 
 /**
  * The key a verdict is looked up by: a slot, the branch, and the item.
  *
- * All three, because all three change the question (#1496). The slot separates Mercury's
+ * All three, because all three change the question. The slot separates Mercury's
  * Treads *as the boots choice* from Mercury's Treads as a build item, and the parent
  * separates "which item follows Sterak's" from the same item taken two steps earlier — a
  * verdict is about a step of a build, never about an item on its own. Boots and starters are
@@ -176,7 +174,7 @@ export function itemContextKey(slot: ItemContextSlot, itemId: number, parentItem
 }
 
 /**
- * The key a borrowed verdict is filed under: the item, on no particular branch (#1518). See
+ * The key a borrowed verdict is filed under: the item, on no particular branch. See
  * `resolveItemContext` for when one is borrowed.
  */
 function itemContextFallbackKey(slot: ItemContextSlot, itemId: number): string {
@@ -187,8 +185,8 @@ function itemContextFallbackKey(slot: ItemContextSlot, itemId: number): string {
  * Index a response for the O(1) lookups the build panels do while rendering, keyed by
  * slot, branch and item id — plus, under a wildcard branch, the borrowable verdicts.
  *
- * **Why anything is borrowable (#1518).** The verdicts are folded over the all-ranks mains
- * cohort, deliberately (#1450: splitting by rank starves the buckets a situation rests on),
+ * **Why anything is borrowable.** The verdicts are folded over the all-ranks mains cohort,
+ * deliberately (splitting by rank starves the buckets a situation rests on),
  * while the tree the reader hovers is drawn for the page's slice — one rank band, one first
  * item, one keystone, pruned. The two populations do not build in the same order, so a verdict
  * can sit on a step the picture never draws: on Irelia the finding is measured on

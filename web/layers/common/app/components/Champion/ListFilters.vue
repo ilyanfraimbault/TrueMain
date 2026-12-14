@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The filter row of the champion lists — the /champions directory and the tier
-// list (#2032): lane, champion search, rank, population and patch, all read
+// list: lane, champion search, rank, population and patch, all read
 // from and written to the URL through `useChampionFilters`, so moving between
 // the two pages keeps every control in place.
 import type { ChampionStaticListItem } from '#shared/types/static-data'
@@ -49,7 +49,7 @@ function onPatchChange(value: unknown) {
        the search centered regardless of how wide the flanks are; below md
        everything stacks. On a phone each line fills the width — the lanes
        spread across it, the search runs full width, the rank select takes what
-       the patch leaves — so the block ends on one right edge (#2725). -->
+       the patch leaves — so the block ends on one right edge. -->
   <div class="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
     <RolePicker
       class="justify-self-start"

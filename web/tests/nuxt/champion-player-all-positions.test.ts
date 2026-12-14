@@ -9,7 +9,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { ALL_POSITIONS, type PositionFilter } from '#shared/utils/positions'
 
 /**
- * The player champion page's "All positions" slice (#2158): the matchup spread
+ * The player champion page's "All positions" slice: the matchup spread
  * asks the player route for `ALL` and drops the `/matchup` links it cannot fill,
  * the heading names the slice, and the build filter offers the button only when
  * asked to.

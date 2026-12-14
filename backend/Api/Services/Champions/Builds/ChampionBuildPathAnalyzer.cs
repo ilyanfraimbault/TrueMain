@@ -3,19 +3,15 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.Services.Champions.Builds;
 
 /// <summary>
-/// Shared logic for the "core build path" — the most representative item
-/// progression for a <c>(champion, position, firstItem, primaryKeystone)</c>
-/// slice. Used by both the per-champion detail builds query and the
-/// directory list, so the path shown on each row of the champions index
-/// matches the path on that champion's detail page for the same slice.
-///
-/// The algorithm builds a pruned item-progression tree from every
-/// <c>(BuildItem1..6)</c> sequence observed in the slice (low-support nodes
-/// dropped, fan-out capped) and walks it greedily, picking at each step the
-/// most-popular child, breaking ties by deepest subtree then wins then
-/// itemId. The walk stops once the next step's parent-relative pick rate
-/// dips below <see cref="ItemPathProbThreshold"/>.
+/// The "core build path": the most representative item progression of a
+/// <c>(champion, position, firstItem, primaryKeystone)</c> slice, shared by the detail builds
+/// query and the directory so a list row and its detail page show the same path.
 /// </summary>
+/// <remarks>
+/// A pruned progression tree (low-support nodes dropped, fan-out capped) walked greedily: the most
+/// popular child at each step, ties by deepest subtree, then wins, then item id, stopping once the
+/// next step's parent-relative pick rate dips below <see cref="ItemPathProbThreshold"/>.
+/// </remarks>
 internal static class ChampionBuildPathAnalyzer
 {
     public const int ItemPathMaxDepth = 6;
@@ -26,11 +22,9 @@ internal static class ChampionBuildPathAnalyzer
     public const double BuildTreeMinPickRate = 0.10;
 
     /// <summary>
-    /// One observed item progression inside a slice. Maps 1:1 onto
-    /// <see cref="Data.Entities.ChampionDimBuild"/> with the
-    /// <c>BuildItem1..6</c> tail plus the per-row games / wins. The
-    /// <c>BuildItem0</c> + keystone are slice-level and live on the
-    /// caller — they're not stored on the sequence itself.
+    /// One observed progression in a slice: the <c>BuildItem1..6</c> tail of a
+    /// <see cref="Data.Entities.ChampionDimBuild"/> with its games and wins. <c>BuildItem0</c> and the
+    /// keystone are slice-level and live on the caller.
     /// </summary>
     public readonly record struct BuildSequence(
         int BuildItem1,
@@ -54,12 +48,10 @@ internal static class ChampionBuildPathAnalyzer
     }
 
     /// <summary>
-    /// Build the pruned tree of item progressions. Each level drops nodes
-    /// below <see cref="BuildTreeMinGames"/> absolute support and below
-    /// <see cref="BuildTreeMinPickRate"/> parent-relative pick rate, then
-    /// caps fan-out to <see cref="BuildTreeMaxChildrenPerNode"/>. The
-    /// <paramref name="sliceGames"/> argument is the games denominator at
-    /// the synthetic root (top of the tree).
+    /// The pruned progression tree. Each level drops nodes below <see cref="BuildTreeMinGames"/> and
+    /// below <see cref="BuildTreeMinPickRate"/> of their parent, then caps fan-out at
+    /// <see cref="BuildTreeMaxChildrenPerNode"/>. <paramref name="sliceGames"/> is the root's
+    /// denominator.
     /// </summary>
     public static IReadOnlyList<TreeNode> BuildItemTree(
         IReadOnlyList<BuildSequence> rows,
@@ -97,16 +89,10 @@ internal static class ChampionBuildPathAnalyzer
     }
 
     /// <summary>
-    /// Walk the pruned tree starting from <paramref name="firstItemId"/>,
-    /// choosing the most-popular child at each step (ties broken by deepest
-    /// subtree, then wins, then itemId). Returns the item-id chain plus the
-    /// games / wins counts at the final node of the walked path — which may
-    /// be the synthetic root when the first step fails the probability
-    /// gate, or any node short of <see cref="ItemPathMaxDepth"/> if the
-    /// probability gate triggers before max depth. The walk stops at
-    /// <see cref="ItemPathMaxDepth"/> or once the next step's
-    /// parent-relative pick rate falls below
-    /// <see cref="ItemPathProbThreshold"/>.
+    /// Walks the tree from <paramref name="firstItemId"/>, most popular child first (ties by deepest
+    /// subtree, wins, item id), to <see cref="ItemPathMaxDepth"/> or until the next step's pick rate
+    /// falls below <see cref="ItemPathProbThreshold"/>. Returns the chain plus the games and wins at
+    /// its last node, which is the root when the first step fails the gate.
     /// </summary>
     public static (List<int> ItemIds, int Games, int Wins) WalkPath(
         IReadOnlyList<TreeNode> rootChildren,
@@ -148,9 +134,8 @@ internal static class ChampionBuildPathAnalyzer
     }
 
     /// <summary>
-    /// Converts one pruned tree node (and its subtree) to the read model,
-    /// with pick rates relative to <paramref name="parentGames"/>. Shared by
-    /// the champion-page builds query and the composition recommender so both
+    /// Converts a node and its subtree to the read model, pick rates relative to
+    /// <paramref name="parentGames"/>. Shared so the champion page and the composition recommender
     /// serialize the tree identically.
     /// </summary>
     public static BuildTreeNodeReadModel ToReadModel(TreeNode node, int parentGames)

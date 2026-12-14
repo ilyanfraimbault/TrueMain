@@ -13,7 +13,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// AccountRefresh spent ~15 k calls per three days rewriting game names that had not changed:
-/// reaching the head of the queue was the only condition (#1358). This is the profile mirror of
+/// reaching the head of the queue was the only condition. This is the profile mirror of
 /// the rank freshness gate the same process already had.
 /// </summary>
 public sealed class AccountRefreshProfileFreshnessTests
@@ -39,7 +39,7 @@ public sealed class AccountRefreshProfileFreshnessTests
     {
         // Every bucket of GetAccountsForRefreshAsync drains oldest-UpdatedAtUtc-first, so a
         // skip that leaves the stamp alone re-selects the same account on every cycle — the
-        // batch would then do nothing at all, for ever (#1223's failure mode, #1358's gate).
+        // batch would then do nothing at all, for ever.
         var account = NewAccount(lastProfileSyncAtUtc: NowUtc.AddDays(-1));
         account.UpdatedAtUtc = NowUtc.AddDays(-30);
 

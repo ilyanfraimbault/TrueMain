@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The operator-action trail as a timeline (#2288): when, who, what in plain words,
+// The operator-action trail as a timeline: when, who, what in plain words,
 // the target as a link to where it lives, and the context as chips. Shared by the
 // Audit page and the known-player History, which hides the target (it is the player).
 import type { AuditEventReadModel } from '#site-shared/contract/api'
@@ -41,8 +41,6 @@ const rows = computed(() => props.events.map(event => ({
         </span>
       </li>
     </ul>
-    <p v-else-if="!pending" data-empty class="py-6 text-center text-sm text-muted">
-      {{ emptyText }}
-    </p>
+    <UEmpty v-else-if="!pending" data-empty :description="emptyText" />
   </div>
 </template>

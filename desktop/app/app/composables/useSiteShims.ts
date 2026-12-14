@@ -77,11 +77,11 @@ async function readClientDetail(matchId: string): Promise<MatchDetail | null> {
  * client's timeline carries no purchases and no skill points. A game TrueMain
  * has not ingested falls back to the client's read (`player_game`): the
  * scoreboard, the roles and the lane at fifteen, without those two, its ten
- * players graded by the site's model (`gradeDetail`, #2075). In
+ * players graded by the site's model (`gradeDetail`). In
  * `npm run dev` the dev fixtures stand in for the client.
  *
- * The win-probability curve (#1911) is always built from the client's timeline
- * (`winProbabilityTimeline`): TrueMain stores none (#2009), so its copy borrows
+ * The win-probability curve is always built from the client's timeline
+ * (`winProbabilityTimeline`): TrueMain stores none, so its copy borrows
  * the client's once the panel is shown, and the Timeline tab appears whenever
  * the game allows it.
  */

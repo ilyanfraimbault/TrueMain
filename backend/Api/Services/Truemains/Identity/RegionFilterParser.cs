@@ -4,24 +4,16 @@ using Core.Lol.Identifiers;
 namespace TrueMain.Services.Truemains.Identity;
 
 /// <summary>
-/// Translates the public <c>?region=</c> query param into the concrete
-/// <c>PlatformId</c> strings stored on <c>riot_accounts</c>. The truemains
-/// leaderboard exposes a curated set of buckets — <c>europe</c>,
-/// <c>americas</c>, <c>korea</c> — and intentionally drops JP/SEA in V1
-/// (the user is European; SEA gets its own bucket if/when we add it).
-///
-/// We deliberately do not surface every <see cref="RegionalRoute"/> value:
-/// the UI filter pills are the source of truth for what's exposed, and the
-/// mapping table here stays in sync with them. Membership of the underlying
-/// shards in each routing region still comes from <see cref="RiotRouting.ToRegional"/>
-/// so we never duplicate Riot's grouping logic.
+/// Translates the public <c>?region=</c> parameter into the <c>PlatformId</c> strings stored on
+/// <c>riot_accounts</c>. The leaderboard exposes a curated set (<c>europe</c>, <c>americas</c>,
+/// <c>korea</c>), matching the UI pills, not every <see cref="RegionalRoute"/>; shard membership
+/// still comes from <see cref="RiotRouting.ToRegional"/>, so Riot's grouping is not duplicated.
 /// </summary>
 public static class RegionFilterParser
 {
     /// <summary>
-    /// Returns the platform ids that belong to <paramref name="region"/> (case-insensitive,
-    /// whitespace-tolerant), or <c>null</c> when the slug is missing or unrecognised — meaning
-    /// "no region filter, scan every platform we expose".
+    /// The platform ids of <paramref name="region"/> (case- and whitespace-tolerant), or <c>null</c>
+    /// when the slug is missing or unknown: no region filter, every exposed platform.
     /// </summary>
     public static IReadOnlyList<string>? Parse(string? region)
     {
@@ -57,9 +49,8 @@ public static class RegionFilterParser
     }
 
     /// <summary>
-    /// The union of all platform ids exposed by the leaderboard — used as the
-    /// implicit filter when the request has no <c>?region=</c>. Mirrors the
-    /// three pills in the UI: Europe + Americas + Korea (no JP/SEA in V1).
+    /// Every platform the leaderboard exposes: the implicit filter without <c>?region=</c>, mirroring
+    /// the UI pills.
     /// </summary>
     public static IReadOnlyList<string> AllExposedPlatforms()
     {
@@ -70,9 +61,8 @@ public static class RegionFilterParser
     }
 
     /// <summary>
-    /// Maps each <see cref="RegionalRoute"/> to the slug we expose on the API.
-    /// Returns <c>null</c> when the route isn't surfaced (JP1 / SEA in V1) so
-    /// row mapping can skip the row instead of mislabelling it.
+    /// The exposed slug of a platform, or <c>null</c> when it is not surfaced, so a row is skipped
+    /// rather than mislabelled.
     /// </summary>
     public static string? RouteToSlug(string platformId)
     {

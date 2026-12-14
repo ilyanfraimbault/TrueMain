@@ -48,7 +48,7 @@ const showScenarioPicker = computed(() => fakeShell && !standalone.value)
  * it takes the player back home — but only from the draft, so a page they
  * navigated to by hand is never pulled away from under them.
  *
- * The game opens its page the same way (#1748), from home or from the draft
+ * The game opens its page the same way, from home or from the draft
  * the game started out of — never from a page the player opened by hand —
  * and its end takes the player home only from the game page.
  */

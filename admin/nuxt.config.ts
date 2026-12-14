@@ -11,18 +11,18 @@ const IPX_IMAGE_CACHE_SECONDS = 60 * 60 * 24 * 7 // 7 days
 export default defineNuxtConfig({
   // The server code this app shares with the public site — the proxy guards,
   // the ops-log forwarder, the Data Dragon patch resolution and the champion
-  // list (`web/layers/nitro/README.md`, #1625). The Docker build copies it in
+  // list (`web/layers/nitro/README.md`). The Docker build copies it in
   // from the `web` build context (`Dockerfile`).
   extends: ['../web/layers/nitro'],
   // The site's Data Dragon helpers and static types (`shared/utils/ddragon.ts`,
   // `shared/types/static-data.ts`), read from the site's copy rather than kept
-  // twice (#1226, #1625). Copied into the image beside the layer.
+  // twice. Copied into the image beside the layer.
   alias: {
     '#site-shared': fileURLToPath(new URL('../web/shared', import.meta.url)),
   },
   // Inter and Geist Mono, from the files the site commits rather than a copy or
-  // a font CDN (#2731): the same repo-local provider as `web/layers/common`
-  // (`fonts.ts`, #1106), every remote provider off so no build reaches for the
+  // a font CDN: the same repo-local provider as `web/layers/common`
+  // (`fonts.ts`), every remote provider off so no build reaches for the
   // network. Nuxt UI installs @nuxt/fonts; this is its configuration. The
   // files are served at `/fonts/*` by `nitro.publicAssets` below, both copied
   // into the image beside the nitro layer (`Dockerfile`).
@@ -65,10 +65,9 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   compatibilityDate: '2026-06-09',
   // Auth-gated internal tool with no SEO need: render as a client-side SPA.
-  // Disabling SSR removes server/client hydration mismatches entirely (the
-  // client-only data fetches and chart ResizeObserver had no stable server
-  // DOM to hydrate against) and simplifies/​speeds the boot. Nitro still
-  // serves the /api/* proxy + auth routes.
+  // Client-only data fetches and the chart ResizeObserver have no stable server
+  // DOM to hydrate against, so SSR would only add hydration mismatches. Nitro
+  // still serves the /api/* proxy + auth routes.
   ssr: false,
   devtools: { enabled: true },
   // An unresolved `<Component>` renders as an empty custom element with only a
@@ -76,14 +75,19 @@ export default defineNuxtConfig({
   typescript: {
     tsConfig: { vueCompilerOptions: { checkUnknownComponents: true } },
   },
+  // Dark-only, like the site (#2721): no toggle exists. `preference` is only a
+  // default and the module has no "forced" switch, so a stored
+  // `nuxt-color-mode=light` from the old toggle would still win; a storage key
+  // nothing ever writes makes every visit fall through to dark.
   colorMode: {
     preference: 'dark',
     fallback: 'dark',
+    storageKey: 'truemain-admin-color-mode',
   },
   // With `ssr: false`, @nuxt/icon defaults to fetching icons from the public
-  // Iconify API, which prod's CSP (`connect-src 'self'`) blocks — most icons
-  // rendered blank. Bundle the statically used icons into the client and serve
-  // any other one from Nitro's own `/api/_nuxt_icon` endpoint instead.
+  // Iconify API, which prod's CSP (`connect-src 'self'`) blocks. Bundle the
+  // statically used icons into the client and serve any other one from Nitro's
+  // own `/api/_nuxt_icon` endpoint instead.
   icon: {
     provider: 'server',
     fallbackToApi: false,
@@ -121,10 +125,10 @@ export default defineNuxtConfig({
     // `X-Ops-Key` header so the key never reaches the browser.
     opsApiBaseUrl: 'http://localhost:5008',
     opsKey: '',
-    // Key for the API's `POST /internal/logs` (#1556), distinct from the ops key.
+    // Key for the API's `POST /internal/logs`, distinct from the ops key.
     // Empty keeps error forwarding off (`web/layers/nitro`'s log-forwarding plugin).
     logIngestKey: '',
-    // TCP port the edge proxy streams its error log to (#1580), relayed to the
+    // TCP port the edge proxy streams its error log to, relayed to the
     // ops logs under process `Edge`. Empty keeps the relay off
     // (`server/plugins/edge-error-relay.ts`); it needs `logIngestKey` too.
     edgeLogPort: '',
@@ -150,14 +154,14 @@ export default defineNuxtConfig({
       cookie: { secure: false },
     },
     public: {
-      // Self-hosted Umami analytics instance embedded by the Analytics page
-      // (#728). `umamiUrl` is the Umami app URL, used for the "Open in Umami"
+      // Self-hosted Umami analytics instance embedded by the Analytics page.
+      // `umamiUrl` is the Umami app URL, used for the "Open in Umami"
       // link and as the iframe fallback; `umamiShareUrl` is a public
       // share-link dashboard that embeds without an Umami login inside the
       // iframe. Both empty (dev default) → the page shows a setup notice.
       umamiUrl: '',
       umamiShareUrl: '',
-      // Origin of the public site this admin's data feeds (#2291), for the "Open
+      // Origin of the public site this admin's data feeds, for the "Open
       // on the site" buttons (`SiteLink.vue`). Empty (dev default) hides them.
       siteUrl: '',
     },

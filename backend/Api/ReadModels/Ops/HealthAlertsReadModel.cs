@@ -1,8 +1,8 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// The <c>/health</c> page's alerts panel (#2292): whether the alerter is on, the rules it
-/// applies, and the last alerts it sent.
+/// The <c>/health</c> page's alerts panel: whether the alerter is on, the rules it applies, and
+/// the last alerts it sent.
 /// </summary>
 public sealed record HealthAlertsReadModel
 {

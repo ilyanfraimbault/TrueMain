@@ -10,7 +10,7 @@ using TrueMain.Services.Personas.Merging;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The same-name conflict sweep the API runs once at startup (#2273): it sweeps through a scope of
+/// The same-name conflict sweep the API runs once at startup: it sweeps through a scope of
 /// its own, and a database failure is logged rather than taking the host down.
 /// </summary>
 public sealed class PersonaAutoMergeStartupSweepTests

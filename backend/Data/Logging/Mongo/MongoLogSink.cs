@@ -7,20 +7,15 @@ using MongoDB.Driver;
 namespace Data.Logging.Mongo;
 
 /// <summary>
-/// Background service that drains the <see cref="MongoLogChannel"/> and
-/// batch-inserts records as <see cref="MongoLogDocument"/>s into the diagnostic
-/// <c>logs</c> collection. Batches by count
-/// (<see cref="MongoLoggingOptions.BatchSize"/>) or by time
-/// (<see cref="MongoLoggingOptions.FlushInterval"/>), whichever comes first, so a
-/// single error is still persisted promptly. Replaces the Postgres
-/// <c>DatabaseLogSink</c> (#416) and keeps its bounded channel, batch insert,
-/// graceful degradation and re-entry guard.
+/// Drains the <see cref="MongoLogChannel"/> and batch-inserts <see cref="MongoLogDocument"/>s into the
+/// diagnostic <c>logs</c> collection. Batches by count (<see cref="MongoLoggingOptions.BatchSize"/>) or
+/// time (<see cref="MongoLoggingOptions.FlushInterval"/>), whichever comes first, so a single error is
+/// still persisted promptly.
 /// </summary>
 /// <remarks>
-/// This service deliberately never logs through <c>ILogger</c>: doing so could
-/// re-enter the channel it is draining. All failures are swallowed and reported
-/// to <see cref="Console.Error"/> instead, so a Mongo outage degrades to "logs
-/// not persisted" rather than crashing the host or looping.
+/// Never logs through <c>ILogger</c>: that could re-enter the channel it is draining. Failures are
+/// reported to <see cref="Console.Error"/> and dropped, so a Mongo outage degrades to "logs not
+/// persisted" rather than crashing the host or looping.
 /// </remarks>
 internal sealed class MongoLogSink(
     MongoLogChannel channel,
@@ -141,10 +136,9 @@ internal sealed class MongoLogSink(
     }
 
     /// <summary>
-    /// Adds one <see cref="OpsEvents.LogRecordsDropped"/> row to the batch when the
-    /// channel evicted records since the last flush (#1555). Built here, as a
-    /// document, rather than logged: an <c>ILogger</c> call would go back into the
-    /// very channel that is full.
+    /// Adds one <see cref="OpsEvents.LogRecordsDropped"/> row to the batch when the channel evicted records
+    /// since the last flush. Built as a document rather than logged: an <c>ILogger</c> call would go back
+    /// into the channel that is full.
     /// </summary>
     private void AppendDroppedNotice(List<MongoLogDocument> buffer)
     {
@@ -197,10 +191,8 @@ internal sealed class MongoLogSink(
     {
         TimestampUtc = record.TimestampUtc,
         Level = record.Level.ToString(),
-        // Truncate the bounded infra fields exactly as the old Postgres
-        // DatabaseLogSink did (Category->256, ProcessName->64, Host->128) so a
-        // runaway category/host name can't bloat a document. Message/Exception are
-        // intentionally left uncapped — a stack trace must be persisted in full.
+        // Truncate the bounded infra fields so a runaway category/host name cannot bloat a document.
+        // Message/Exception are left uncapped: a stack trace must be persisted in full.
         Category = TruncateRequired(record.Category, 256),
         Message = record.Message,
         Exception = record.Exception,

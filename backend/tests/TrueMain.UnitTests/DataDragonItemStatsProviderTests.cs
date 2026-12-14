@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Drives <see cref="DataDragonItemStatsProvider"/> (#1750) through a fake handler: the stats
+/// Drives <see cref="DataDragonItemStatsProvider"/> through a fake handler: the stats
 /// read off <c>item.json</c>, the patch-to-version mapping and its newest-version fallback, the
 /// per-patch cache, and eviction of a faulted load so the next call retries.
 /// </summary>

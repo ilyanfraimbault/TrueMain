@@ -3,7 +3,7 @@ using Data.Entities;
 namespace Ingestor.Processes.Components.PatternAggregation;
 
 /// <summary>
-/// The unit the pattern aggregation rebuilds (#1367): one account's games on one champion,
+/// The unit the pattern aggregation rebuilds: one account's games on one champion,
 /// patch and platform. Every scope row lives inside exactly one slice — the scope adds the
 /// position and the elo bracket, both read off the games — so replacing a slice's scopes
 /// from that slice's games alone is complete, and nothing outside it can change.
@@ -63,7 +63,7 @@ internal sealed class AggregateSourceRow
 
     // Elo bucket of the player at game time: match_participants.elo_bracket, the stamp
     // MatchParticipantEloBracketEnrichment writes once, so a scope and the live panels
-    // bucket a game the same way (#1365, #1367). UNRANKED while the stamp is still empty
+    // bucket a game the same way. UNRANKED while the stamp is still empty
     // (no snapshot yet); stamping it later re-queues the match.
     public string EloBracket { get; init; } = Core.Lol.Ranking.EloBracket.Unranked;
 
@@ -132,10 +132,9 @@ internal sealed record ExpandedSourceRow(
     /// in-memory grouping key and the database's uniqueness agree by construction.
     ///
     /// <para>
-    /// It used to be <see cref="StarterItems"/> joined as stored, i.e. in the analyser's
-    /// price-descending display order. That made identity depend on item prices, which
-    /// change with patches and read as 0 when an item's metadata is missing, so the same
-    /// basket keyed two ways and sat in the dimension twice (#1418).
+    /// Not <see cref="StarterItems"/> joined as stored (the analyser's price-descending display order): that
+    /// would make identity depend on item prices, which change with patches and read as 0 when an item's
+    /// metadata is missing, so the same basket would key two ways and sit in the dimension twice.
     /// </para>
     /// </summary>
     public string StarterItemsKey { get; } = string.Join("-", StarterItems.Order());

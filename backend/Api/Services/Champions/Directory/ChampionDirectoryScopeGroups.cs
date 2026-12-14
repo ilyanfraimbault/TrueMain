@@ -9,8 +9,8 @@ namespace TrueMain.Services.Champions.Directory;
 /// <summary>
 /// The aggregated figures of a patch's <c>(champion, position)</c> groups: every scope row of the
 /// patch, kept once per aggregation version, and <see cref="Resolve"/> to fold them under an elo
-/// and population filter, as <see cref="ChampionDirectoryTopBuilds"/> does for the builds and for
-/// the same reason (#2425). The mains are distinct accounts, so they are counted per filter.
+/// and population filter, as <see cref="ChampionDirectoryTopBuilds"/> does for the builds. The
+/// mains are distinct accounts, so they are counted per filter.
 /// </summary>
 internal sealed class ChampionDirectoryScopeGroups
 {

@@ -8,11 +8,9 @@ namespace TrueMain.Http;
 
 /// <summary>
 /// Answers a <see cref="ReadBackoffException"/> with <c>503 Service Unavailable</c> and a
-/// <c>Retry-After</c> header (#2132 follow-up). The read is not broken in an unknown way — it
-/// failed moments ago and is deliberately not re-run until its window ends — so a generic 500
-/// told the caller less than the server knew. The body stays a ProblemDetails like every other
-/// error, and names neither the read nor the failure behind it: the inner exception is logged
-/// where it happened, not echoed.
+/// <c>Retry-After</c> header: the read failed moments ago and is deliberately not re-run until its
+/// window ends, which a generic 500 would not say. The ProblemDetails body names neither the read
+/// nor the failure; the inner exception is logged where it happened.
 /// </summary>
 /// <remarks>
 /// An MVC filter rather than an <c>IExceptionHandler</c>, so the mapping is the same in every

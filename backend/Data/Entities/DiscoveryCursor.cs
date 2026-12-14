@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// Per-platform sliding window cursor for ladder discovery (#486). The league
+/// Per-platform sliding window cursor for ladder discovery. The league
 /// endpoints return the full Master/GM/Challenger list every run, so always
 /// taking the top <c>MaxAccountsPerPlatformPerRun</c> re-processed the same top
 /// accounts (a big reason <c>newAccounts</c> ≈ 0). This persists the offset to

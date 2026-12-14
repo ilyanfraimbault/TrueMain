@@ -4,7 +4,7 @@ import { computed, defineComponent, h, ref, useTemplateRef } from 'vue'
 import DefaultLayout from '~~/app/layouts/default.vue'
 
 // The layout hands the ⌘K palette the groups `usePaletteSearch` builds for the
-// typed term (#2290), and the term back as the palette's model.
+// typed term, and the term back as the palette's model.
 
 const passthrough = (name: string) => defineComponent({
   name,
@@ -48,7 +48,7 @@ describe('default layout', () => {
     expect(search.props('groups')).toEqual([{ id: 'monitor', items: [] }])
 
     const menu = wrapper.findComponent({ name: 'UNavigationMenu' })
-    // The sidebar carries the nav summary's badges (#2294).
+    // The sidebar carries the nav summary's badges.
     expect(JSON.stringify(menu.vm.$attrs.items)).toContain('"label":2')
 
     search.vm.$emit('update:searchTerm', 'EUW1_7012345678')

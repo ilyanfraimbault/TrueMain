@@ -7,11 +7,9 @@ namespace TrueMain.Services.Champions.Warmup;
 public sealed record ChampionWarmLine(int ChampionId, string Position);
 
 /// <summary>
-/// What a warm pass requests. These are the URLs the site really sends — the shape of each is
-/// the web app's, so the entries they fill are the ones a visitor will read — rather than calls
-/// into the query services, where a difference in how a parameter is normalised would warm an
-/// entry nobody ever hits. Replaying them also warms what a direct call would not: the routing,
-/// the serializers and the first run of each query.
+/// What a warm pass requests: the URLs the site really sends, not calls into the query services,
+/// where a difference in parameter normalisation would warm an entry nobody hits. Replaying them
+/// also warms the routing, the serializers and each query's first run.
 /// </summary>
 public static class ChampionWarmCatalog
 {
@@ -37,9 +35,8 @@ public static class ChampionWarmCatalog
     ];
 
     /// <summary>
-    /// The directory and the tier list, for every rank and population of each patch. These are
-    /// the reads that cost seconds when cold, so they come first; the rest only reshape what
-    /// the first request of each slice has computed.
+    /// The directory and the tier list, for every rank and population of each patch. These are the
+    /// expensive cold reads, so they come first; the rest reshape what they computed.
     /// </summary>
     public static IReadOnlyList<string> Directory(IReadOnlyList<string> patchesNewestFirst)
     {
@@ -78,9 +75,8 @@ public static class ChampionWarmCatalog
     }
 
     /// <summary>
-    /// A champion page's reads, as the page opens: on <paramref name="rank"/>, on the active
-    /// patch, and for each of the champion's lines. A rank or a patch the visitor picks after
-    /// that is read on demand, which does not touch the directory's cost.
+    /// A champion page's reads as it opens: on <paramref name="rank"/>, the active patch, and each of
+    /// the champion's lines. A rank or patch picked afterwards is read on demand.
     /// </summary>
     public static IReadOnlyList<string> ChampionPages(
         IReadOnlyList<ChampionWarmLine> lines, string activePatch, string rank)
@@ -113,9 +109,8 @@ public static class ChampionWarmCatalog
     }
 
     /// <summary>
-    /// The leaderboard: its count on each filter a visitor reaches in one click, and its whole
-    /// ranking under each sort. A page of it is then a few indexed reads, whatever the
-    /// 30 s response cache has let go.
+    /// The leaderboard: its count on each filter one click away, and its whole ranking under each
+    /// sort, so a page is then a few indexed reads whatever the response cache has let go.
     /// </summary>
     public static IReadOnlyList<string> Leaderboard()
     {

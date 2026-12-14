@@ -9,7 +9,7 @@
  *   - a `<TIER>_PLUS` form (e.g. `GOLD_PLUS`) — that tier and every tier above.
  *
  * `ALL` is the *backend* default (a blank `?eloBracket=` reads every bucket).
- * It is no longer the *page* default — see `DEFAULT_ELO_BRACKET`.
+ * It is not the *page* default — see `DEFAULT_ELO_BRACKET`.
  */
 
 import { formatTierName, isEloTier, type EloTier } from './ranks'
@@ -22,10 +22,8 @@ export const ELO_PLUS_SUFFIX = '_PLUS'
  * because the site's promise is high-elo builds and blending every tier into
  * one average is the thing it exists not to do.
  *
- * It is safe to open on: on the production aggregate, Master+ is already ~72%
- * of the games on the live patch, every champion clears the build sample floor
- * on its dominant position but two, and those two fall back to the existing
- * low-sample warning rather than an empty page.
+ * It is safe to open on: a champion under the build sample floor at Master+
+ * falls back to the low-sample warning rather than an empty page.
  *
  * Deliberately *not* the default on the player-scoped champion page: there the
  * scope is one account's games, and re-slicing them by rank empties the build

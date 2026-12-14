@@ -10,7 +10,7 @@ public static class OptionsConfigurationExtensions
 {
     public static IServiceCollection AddValidatedOptions(this IServiceCollection services, IConfiguration configuration)
     {
-        // Shared platform scope (#496). Bound eagerly instead of read through
+        // Shared platform scope. Bound eagerly instead of read through
         // IOptions<PlatformScopeOptions> from each section, so an invalid shared list surfaces one
         // actionable error rather than the same failure cascading through every section that
         // inherits it. Both come from the same configuration section, which the ingestor reads
@@ -42,7 +42,7 @@ public static class OptionsConfigurationExtensions
             .ValidateOnStart();
 
         // Range / Required rules live as attributes on each options class, checked by the
-        // source-generated validators in OptionsValidators.cs (#271). What stays below is what an
+        // source-generated validators in OptionsValidators.cs. What stays below is what an
         // attribute cannot express: cross-field invariants, conditional rules and custom parsing.
         services.AddOptionsWithValidator<RiotOptions, RiotOptionsValidator>(configuration, RiotOptions.SectionName)
             .Validate(
@@ -143,9 +143,8 @@ public static class OptionsConfigurationExtensions
         services.AddOptionsWithValidator<MainActivityOptions, MainActivityOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        // PlayRateFloor's upper bound is exclusive: DedicationScore.Commitment divides by
-        // (1 - floor), so a floor of exactly 1 would divide by zero (#930 review — this bound used
-        // to be the loose <= 1, disagreeing with the Api's stricter < 1 on the same option).
+        // PlayRateFloor's upper bound is exclusive: DedicationScore.Commitment divides by (1 - floor), so a floor
+        // of exactly 1 would divide by zero. The Api applies the same < 1 bound to this option.
         services.AddOptionsWithValidator<MainAnalysisOptions, MainAnalysisOptionsValidator>(configuration, "MainAnalysis")
             .Validate(options => Enum.IsDefined(options.QueueId), "MainAnalysis:QueueId must be a defined LolQueueId.")
             // Cross-property constraints: the generated validator reports each out-of-range value
@@ -228,9 +227,8 @@ public static class OptionsConfigurationExtensions
         return values.Any(value => !string.IsNullOrWhiteSpace(value));
     }
 
-    // GM and GRANDMASTER are accepted as synonyms — LadderDiscoveryService.FetchLadderEntriesAsync
-    // checks for both. Anything else silently matched nothing at runtime (no warning), which is
-    // exactly the kind of divergence #860 also guards against for unknown platform ids.
+    // GM and GRANDMASTER are accepted as synonyms; LadderDiscoveryService.FetchLadderEntriesAsync checks for
+    // both. Anything else would silently match nothing at runtime.
     private static readonly string[] KnownTiers = ["CHALLENGER", "GM", "GRANDMASTER", "MASTER"];
 
     private const string KnownTierScopeMessage =

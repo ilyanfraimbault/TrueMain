@@ -155,7 +155,7 @@ const hoveredDot = computed(() => {
           :x="tick.x"
           :y="HEIGHT - 4"
           :text-anchor="tick.x < 12 ? 'start' : tick.x > width - 12 ? 'end' : 'middle'"
-          class="fill-(--ui-text-dimmed) text-[10px]"
+          class="fill-(--ui-text-dimmed) text-2xs"
         >{{ tick.label }}</text>
       </svg>
 

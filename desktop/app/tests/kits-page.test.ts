@@ -9,7 +9,7 @@ import { useKitAction } from '../app/composables/useKitAction'
 import { kit, RUNE_TREE } from './kit-fixtures'
 
 /**
- * The My kits page (#2205) outside Nuxt: every kit grouped by champion, the
+ * The My kits page outside Nuxt: every kit grouped by champion, the
  * kit's detail and its "use" mark on all its positions, and a new kit made for
  * a champion picked and several positions. Nuxt UI and the site's pickers are
  * plain elements the test drives.

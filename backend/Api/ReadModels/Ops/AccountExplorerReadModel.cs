@@ -2,21 +2,16 @@ using Data.Entities;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Everything the pipeline knows about one Riot ID, for the admin account
-/// explorer (#1032): identity, tracking/lease state, the candidate funnel, the
-/// main-champion rows and the rank history, in one read.
+/// Everything the pipeline knows about one Riot ID, for the admin account explorer: identity,
+/// tracking/lease state, the candidate funnel, the main-champion rows and the rank history.
 /// <para>
-/// The endpoint answers "why does this player not show up on the site?", so its
-/// contract is that <em>no state is ever inferred from an absent row without
-/// saying so</em>. An unknown Riot ID is a 200 with <see cref="State"/> =
-/// <c>NeverDiscovered</c>, never a 404 — "we have never seen this account" is an
-/// answer, not an error. Counts each carry the population they count, and the
-/// retention-bounded ones carry the window they were measured over.
+/// It answers "why does this player not show up on the site?", so no state is inferred from
+/// an absent row without saying so. An unknown Riot ID is a 200 with <see cref="State"/> =
+/// <c>NeverDiscovered</c>, never a 404. Retention-bounded counts carry their window.
 /// </para>
 /// <para>
-/// Read-only, and deliberately database-only: the API holds no Riot client, so
-/// this read cannot (and does not claim to) tell "never discovered" apart from
-/// "this Riot ID does not exist at Riot".
+/// Database-only: the API holds no Riot client, so this cannot tell "never discovered" from
+/// "does not exist at Riot".
 /// </para>
 /// </summary>
 public sealed record AccountExplorerReadModel
@@ -25,16 +20,13 @@ public sealed record AccountExplorerReadModel
     public AccountExplorerQueryReadModel Query { get; init; } = new();
 
     /// <summary>
-    /// One-word verdict, resolved first-match-wins so a player always lands in
-    /// exactly one state. See <see cref="AccountPipelineState"/> for the ladder
-    /// and what each value means. The booleans behind it stay exposed in the
-    /// sections below — the state is a headline, not the source of truth.
+    /// One-word verdict, resolved first-match-wins (see <see cref="AccountPipelineState"/>). The
+    /// booleans behind it stay exposed below: the state is a headline, not the source of truth.
     /// </summary>
     public AccountPipelineState State { get; init; }
 
     /// <summary>
-    /// The state in a sentence, built server-side so every consumer explains a
-    /// given state identically.
+    /// The state in a sentence, built server-side so every consumer explains it identically.
     /// </summary>
     public string StateDetail { get; init; } = string.Empty;
 
@@ -42,11 +34,9 @@ public sealed record AccountExplorerReadModel
     public AccountExplorerIdentityReadModel? Identity { get; init; }
 
     /// <summary>
-    /// The other accounts carrying the same Riot ID. <c>(GameName, TagLine,
-    /// PlatformId)</c> is deliberately <em>not</em> unique — Riot IDs are
-    /// recyclable and can collide across regions — so the resolver picks the
-    /// most recently active row and lists the rest here rather than arbitrating
-    /// in silence. Empty in the normal single-account case.
+    /// The other accounts carrying the same Riot ID. <c>(GameName, TagLine, PlatformId)</c> is not
+    /// unique (Riot IDs are recyclable), so the resolver picks the most recently active row and
+    /// lists the rest here.
     /// </summary>
     public IReadOnlyList<AccountExplorerAccountRefReadModel> OtherAccountsWithSameRiotId { get; init; } = [];
 
@@ -57,21 +47,16 @@ public sealed record AccountExplorerReadModel
     public AccountExplorerMatchesIngestedReadModel? MatchesIngested { get; init; }
 
     /// <summary>
-    /// The account's <c>main_candidates</c> rows, highest score first. Always
-    /// empty when <see cref="Identity"/> is null: candidates are keyed on
-    /// <c>(PlatformId, Puuid)</c> and carry no Riot ID of their own, so a
-    /// candidate whose account has not been upserted yet is unreachable from a
-    /// Riot ID search.
+    /// The account's <c>main_candidates</c> rows, highest score first. Always empty when
+    /// <see cref="Identity"/> is null: candidates are keyed on <c>(PlatformId, Puuid)</c> and carry
+    /// no Riot ID, so one whose account is not upserted yet is unreachable from a Riot ID search.
     /// </summary>
     public IReadOnlyList<AccountExplorerCandidateReadModel> Candidates { get; init; } = [];
 
     /// <summary>
-    /// The manual "add a main" request behind this account, if any — the only
-    /// reliable manual-seed signal (see
-    /// <see cref="AccountExplorerCandidateReadModel.Source"/>). Matched on the
-    /// resolved PUUID + platform when the account exists, and on the Riot ID
-    /// text when it does not — which is how a seed that never resolved is still
-    /// visible.
+    /// The manual "add a main" request behind this account, if any: the only reliable manual-seed
+    /// signal. Matched on PUUID and platform when the account exists, otherwise on the Riot ID
+    /// text, so a seed that never resolved is still visible.
     /// </summary>
     public SeedRequestReadModel? SeedRequest { get; init; }
 
@@ -79,72 +64,58 @@ public sealed record AccountExplorerReadModel
     public AccountExplorerMainsReadModel Mains { get; init; } = new();
 
     /// <summary>
-    /// Rank snapshots, most recent first, capped at
-    /// <c>AccountExplorerPanelReads.RankSnapshotCap</c>. At most one row per
-    /// UTC day, solo queue only, and never pruned by retention — so this is the
-    /// one series whose gaps really are gaps in play, not in storage.
+    /// Rank snapshots, most recent first, capped at <c>AccountExplorerPanelReads.RankSnapshotCap</c>.
+    /// At most one row per UTC day, solo queue only, never pruned by retention: gaps here are gaps
+    /// in play, not in storage.
     /// </summary>
     public IReadOnlyList<AccountExplorerRankSnapshotReadModel> RankSnapshots { get; init; } = [];
 }
 
 /// <summary>
-/// The verdict ladder, resolved in declaration order — the first matching state
-/// wins. Serialized as its name.
+/// The verdict ladder, resolved in declaration order: the first matching state wins.
 /// </summary>
 public enum AccountPipelineState
 {
     /// <summary>
-    /// No <c>riot_accounts</c> row and no seed request for this Riot ID. The
-    /// pipeline has never encountered it. Says nothing about whether the Riot ID
-    /// exists — this read never calls Riot.
+    /// No <c>riot_accounts</c> row and no seed request for this Riot ID. Says nothing about
+    /// whether the Riot ID exists: this read never calls Riot.
     /// </summary>
     NeverDiscovered,
 
     /// <summary>
-    /// No account row, but a manual seed request exists. Either it has not been
-    /// drained yet (Pending/Resolving) or it failed to resolve — the request's
-    /// own status and error say which.
+    /// No account row, but a manual seed request exists, not drained yet or failed to resolve.
     /// </summary>
     SeedRequestedOnly,
 
     /// <summary>
-    /// <c>RiotAccount.Status = Invalid</c>: account-v1 404s on the PUUID and
-    /// <c>AccountRefresh</c> could not recover it by Riot ID. The row is kept for
-    /// history but excluded from every refresh and ingest selection, so nothing
-    /// downstream will ever move again.
+    /// <c>RiotAccount.Status = Invalid</c>: account-v1 404s on the PUUID and <c>AccountRefresh</c>
+    /// could not recover it by Riot ID. Excluded from every refresh and ingest selection.
     /// </summary>
     Invalidated,
 
     /// <summary>
-    /// In the match-ingestion population: a <c>Queued</c> candidate, an active
-    /// main, or both — the two membership arms of the ingest claim.
+    /// In the match-ingestion population: a <c>Queued</c> candidate, an active main, or both.
     /// </summary>
     Tracked,
 
     /// <summary>
-    /// Was a main and no longer is: at least one <c>IsMain</c> row exists and
-    /// none of them is still <c>IsActive</c>. <c>MainActivity</c> deactivates,
-    /// never deletes (#900).
+    /// Was a main and no longer is: <c>IsMain</c> rows exist and none is still <c>IsActive</c>.
     /// </summary>
     Retired,
 
     /// <summary>
-    /// <c>MainAnalysis</c> has written rows for this account but promoted none of
-    /// them past the adaptive <c>IsMain</c> floor (#407) — the account is
-    /// analysed, just not a main of anything.
+    /// <c>MainAnalysis</c> has written rows for this account but promoted none past the adaptive
+    /// <c>IsMain</c> floor.
     /// </summary>
     NotAMain,
 
     /// <summary>
-    /// Known to the candidate funnel but never analysed: candidate rows exist,
-    /// <c>main_champion_stats</c> is empty. The candidates' own statuses say how
-    /// far up the funnel they got.
+    /// Candidate rows exist but <c>main_champion_stats</c> is empty: never analysed.
     /// </summary>
     CandidateOnly,
 
     /// <summary>
-    /// The account exists and nothing else has happened to it: no candidate, no
-    /// main row, not in the ingest population.
+    /// The account exists and nothing else: no candidate, no main row, not in the ingest population.
     /// </summary>
     Discovered
 }
@@ -191,8 +162,8 @@ public sealed record AccountExplorerIdentityReadModel
     public DateTime? LastProfileSyncAtUtc { get; init; }
 
     /// <summary>
-    /// Last successful league-v4 read. Stamped even when the rank was unchanged
-    /// (no snapshot row written), so it is a freshness stamp, not a change log.
+    /// Last successful league-v4 read. Stamped even when the rank was unchanged, so it is a
+    /// freshness stamp, not a change log.
     /// </summary>
     public DateTime? LastRankSyncAtUtc { get; init; }
 
@@ -204,9 +175,8 @@ public sealed record AccountExplorerIdentityReadModel
     public DateTime? LastMainCalcAtUtc { get; init; }
 
     /// <summary>
-    /// Last <em>successful</em> champion-mastery check by <c>MainActivity</c>. A
-    /// failed lookup leaves this untouched on purpose, which is what makes it a
-    /// usable "the retirement below was confirmed" marker.
+    /// Last successful champion-mastery check by <c>MainActivity</c>. A failed lookup leaves it
+    /// untouched, which makes it a "the retirement was confirmed" marker.
     /// </summary>
     public DateTime? LastActivityCheckAtUtc { get; init; }
 
@@ -214,8 +184,7 @@ public sealed record AccountExplorerIdentityReadModel
     public DateTime? LastMatchIngestAtUtc { get; init; }
 
     /// <summary>
-    /// Denormalised rank sort key (tier/division/LP) from the latest snapshot.
-    /// Null when the account has never been seen ranked — not zero.
+    /// Denormalised rank sort key from the latest snapshot. Null, not zero, when never seen ranked.
     /// </summary>
     public int? RankScore { get; init; }
 }
@@ -235,27 +204,20 @@ public sealed record AccountExplorerAccountRefReadModel
 }
 
 /// <summary>
-/// Whether the account is in the match-ingestion population, and where its lease
-/// currently stands.
-/// <para>
-/// Every threshold that would turn these numbers into a verdict — the claim
-/// lease, the inactivity window, the retained patch count — is Ingestor
-/// configuration the API cannot see. So this section reports timestamps and ages
-/// and stops there; it never claims a lease is "stale".
-/// </para>
+/// Whether the account is in the match-ingestion population, and where its lease stands.
+/// Every threshold that would turn these into a verdict is Ingestor configuration the API
+/// cannot see, so this reports timestamps and ages and never calls a lease stale.
 /// </summary>
 public sealed record AccountExplorerTrackingReadModel
 {
     /// <summary>
-    /// True when the account satisfies either membership arm of the ingest claim.
-    /// There is no <c>IsTracked</c> column — this is derived, exactly as
+    /// True when the account satisfies either membership arm of the ingest claim, derived the way
     /// <c>ClaimAccountsForMatchIngestAtomicallyAsync</c> derives it.
     /// </summary>
     public bool IsTracked { get; init; }
 
     /// <summary>
-    /// Which arm: "EstablishedMain", "QueuedCandidate", "Both", or null when
-    /// neither — i.e. the account is never selected for ingestion.
+    /// Which arm selects the account; null when neither does.
     /// </summary>
     public AccountTrackingArm? TrackedVia { get; init; }
 
@@ -263,8 +225,8 @@ public sealed record AccountExplorerTrackingReadModel
     public bool HasActiveMain { get; init; }
 
     /// <summary>
-    /// True when a candidate sits at <c>Queued</c>. It is the claim's new-candidate arm only
-    /// while the account was never ingested (#1535) — <see cref="TrackedVia"/> applies that rule.
+    /// True when a candidate sits at <c>Queued</c>. It is the claim's new-candidate arm only while
+    /// the account was never ingested; <see cref="TrackedVia"/> applies that rule.
     /// </summary>
     public bool HasQueuedCandidate { get; init; }
 
@@ -276,40 +238,35 @@ public sealed record AccountExplorerTrackingReadModel
 
     /// <summary>
     /// Age of the current claim. Compare against the Ingestor's
-    /// <c>MatchIngestion:ClaimLeaseMinutes</c> (30 by default) to judge whether a
-    /// run died holding the lease — the API does not make that call for you.
+    /// <c>MatchIngestion:ClaimLeaseMinutes</c> to judge whether a run died holding the lease.
     /// </summary>
     public double? ClaimAgeSeconds { get; init; }
 
     public DateTime? LastMatchIngestAtUtc { get; init; }
 
     /// <summary>
-    /// True when <see cref="LastMatchIngestAtUtc"/> is null: the account has been
-    /// claimable but its lease has never come up. Never-ingested accounts sort
-    /// first in the claim query, so this plus a tracked flag means the queue has
-    /// not drained that far yet.
+    /// True when <see cref="LastMatchIngestAtUtc"/> is null. Never-ingested accounts sort first in
+    /// the claim query, so this plus a tracked flag means the queue has not drained that far yet.
     /// </summary>
     public bool NeverIngested { get; init; }
 }
 
 /// <summary>
-/// How many games the pipeline holds for this account. Three different numbers
-/// exist and they are not interchangeable — each is reported with the population
-/// it counts, because presenting any one of them as "games" is how the
-/// retention-asymmetry trap (#927) gets sprung.
+/// How many games the pipeline holds for this account. The three counts are not
+/// interchangeable (retention bounds one, the aggregates cover only main champions), so each
+/// is reported with the population it counts.
 /// </summary>
 public sealed record AccountExplorerMatchesIngestedReadModel
 {
     /// <summary>
-    /// Live <c>match_participants</c> rows for the PUUID: every champion, every
-    /// queue, but <strong>bounded by retention</strong> (matches outside the
-    /// retained patch window are hard-deleted).
+    /// Live <c>match_participants</c> rows for the PUUID: every champion and queue, but bounded by
+    /// retention.
     /// </summary>
     public long LiveParticipantCount { get; init; }
 
     /// <summary>
-    /// Start of the surviving window, measured off the rows themselves rather
-    /// than derived from the retention config. Null when nothing survives.
+    /// Start of the surviving window, measured off the rows rather than the retention config.
+    /// Null when nothing survives.
     /// </summary>
     public DateTime? OldestRetainedGameStartUtc { get; init; }
 
@@ -317,10 +274,8 @@ public sealed record AccountExplorerMatchesIngestedReadModel
     public DateTime? NewestRetainedGameStartUtc { get; init; }
 
     /// <summary>
-    /// Career games summed from the frozen <c>champion_aggregate_scopes</c>,
-    /// which retention never deletes — but the aggregation only ever folded
-    /// <strong>main champions</strong>, so this is not the account's whole
-    /// history either.
+    /// Career games summed from the frozen <c>champion_aggregate_scopes</c>, which retention never
+    /// deletes, but which only fold main champions.
     /// </summary>
     public long CareerGamesFromAggregates { get; init; }
 
@@ -328,23 +283,20 @@ public sealed record AccountExplorerMatchesIngestedReadModel
     public int AggregatedPatchCount { get; init; }
 
     /// <summary>
-    /// Oldest <c>LastGameStartTimeUtc</c> across the scopes — a lower bound on how
-    /// far the frozen history reaches, since a scope records only its most recent
-    /// game, not its first.
+    /// Oldest <c>LastGameStartTimeUtc</c> across the scopes: a lower bound on how far the frozen
+    /// history reaches, since a scope records only its most recent game.
     /// </summary>
     public DateTime? OldestAggregatedGameStartUtc { get; init; }
 
     /// <summary>
     /// Sample size of the most recent <c>MainAnalysis</c> pass, capped by
-    /// <c>MainAnalysis:MatchesToConsider</c> (50). A ceiling, not a total.
+    /// <c>MainAnalysis:MatchesToConsider</c>. A ceiling, not a total.
     /// </summary>
     public int? LastAnalysisSampleSize { get; init; }
 
     /// <summary>
-    /// True when the frozen aggregates prove games existed that the live
-    /// participant rows no longer hold. <strong>False does not mean nothing was
-    /// pruned</strong> — the aggregates only cover main champions, so off-main
-    /// games can be deleted without leaving any trace to detect.
+    /// True when the frozen aggregates prove games existed that the live rows no longer hold.
+    /// False does not mean nothing was pruned: off-main games leave no trace to detect.
     /// </summary>
     public bool Pruned { get; init; }
 

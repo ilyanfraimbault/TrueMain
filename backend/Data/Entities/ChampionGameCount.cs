@@ -2,7 +2,7 @@ namespace Data.Entities;
 
 /// <summary>
 /// How many stored <c>match_participants</c> rows played a champion, per
-/// <c>(platform, patch, queue, position, champion)</c> (#2132) — the "Games" column of
+/// <c>(platform, patch, queue, position, champion)</c> — the "Games" column of
 /// the operator champion stats (<c>GET /ops/stats/champions</c>), moved off the request
 /// path. Every filter that read accepts is one of these dimensions, so any filter
 /// combination is a <c>SUM</c> over a few thousand rows instead of a grouped scan of the
@@ -14,8 +14,8 @@ namespace Data.Entities;
 /// counted what <c>match_participants</c> holds right now: retention deleting a patch
 /// takes its games away, and a lane fix moves a participant from one position to
 /// another. A fold-once counter would keep both. So <c>ChampionGameCountRefreshProcess</c>
-/// recomputes the whole table from the raw rows and replaces it in one transaction
-/// (#2217), slices no stored match belongs to any more included — the table is a
+/// recomputes the whole table from the raw rows and replaces it in one transaction,
+/// slices no stored match belongs to any more included — the table is a
 /// snapshot of the raw corpus as of <see cref="RefreshedAtUtc"/>, never a history.
 /// </para>
 ///

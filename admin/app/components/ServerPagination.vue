@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The pager under every server-paginated list: "Page X of Y" and the page buttons,
 // shown only once the list spans more than one page. A list whose total is counted up
-// to a cap (#2304) passes `capped`, and its page count reads as a lower bound.
+// to a cap passes `capped`, and its page count reads as a lower bound.
 
 const props = defineProps<{
   total: number

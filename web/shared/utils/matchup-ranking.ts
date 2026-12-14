@@ -6,18 +6,17 @@ type RankedMatchup = Pick<ChampionMatchupEntry, 'opponentChampionId' | 'winRateL
 export const MATCHUP_LEADERBOARD_SIZE = 5
 
 /**
- * The best and worst matchups of a champion's leaderboard (#1087).
+ * The best and worst matchups of a champion's leaderboard.
  *
- * One function for the Matchups panel and the server-rendered matchup sentences
- * (#1954): the prose names the opponents the panel leads with, and two rankings
+ * One function for the Matchups panel and the server-rendered matchup sentences:
+ * the prose names the opponents the panel leads with, and two rankings
  * would be two definitions of "best matchup" on the same page.
  *
  * Best by the *lower* Wilson bound — "at worst, this matchup is this good".
- * Ranking the raw win rate instead is what put Sett-on-eleven-games (82%) above
- * Ambessa-on-739 (57%) at the top of every jungle champion: on a field of eighty
- * opponents the biggest rate is essentially always the smallest sample, so a raw
- * sort ranks variance, not matchups. The backend's games floor drops the noise;
- * this decides the order of what survives it.
+ * Ranking the raw win rate instead would rank variance, not matchups: on a
+ * field of dozens of opponents the biggest rate is essentially always the
+ * smallest sample. The backend's games floor drops the noise; this decides the
+ * order of what survives it.
  *
  * Worst by the *upper* bound ascending — "at best, this matchup is only this
  * good". Deliberately not the mirror of `best`: sorting the lower bound upwards

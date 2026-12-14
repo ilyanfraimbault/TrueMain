@@ -1,5 +1,5 @@
-//! What the loading screen's board shows, as one explicit state per thing read
-//! (#2472): the view's `LoadingStatus`, each player `Hidden` or `Known`, and
+//! What the loading screen's board shows, as one explicit state per thing read:
+//! the view's `LoadingStatus`, each player `Hidden` or `Known`, and
 //! each of a known player's fields a `Read` — pending, read, or failed for
 //! good. The reader (`super::read`) only hands answers to `LoadingView`; every
 //! transition is decided here, and mirrored in `desktop/app/app/types/loading.ts`.
@@ -82,7 +82,7 @@ pub struct Known {
     /// Solo/Duo, else a ranked Flex (`RankedStats::headline`); `Ok(None)` for
     /// an unranked player.
     pub rank: Read<Option<RankedQueue>>,
-    /// How they fare on the champion they are on (#1863): read once their
+    /// How they fare on the champion they are on: read once their
     /// history is, failed with it.
     pub laning: Read<LaningForm>,
 }
@@ -138,7 +138,7 @@ pub struct LoadingView {
     pub status: LoadingStatus,
     pub players: Vec<LoadingPlayer>,
     /// The shard the game is played on, e.g. `EUW1`, from the first history
-    /// read; empty until then. The true-main lookup is asked on it (#1910).
+    /// read; empty until then. The true-main lookup is asked on it.
     pub platform_id: String,
 }
 

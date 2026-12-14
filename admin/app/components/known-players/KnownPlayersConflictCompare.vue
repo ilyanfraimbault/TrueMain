@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The two known players of a conflict, lined up (#2275): one column each, and every
+// The two known players of a conflict, lined up: one column each, and every
 // account and link on the row of its counterpart, so the same channel on both sides
 // reads as one line marked identical and two channels of one kind as one line marked
 // different. What the operator reads to tell a duplicate from a wrong account.
@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<{
   claimant: PersonaOpsReadModel
   /** The known player holding it. */
   owner: PersonaOpsReadModel
-  /** The two columns' headings; a channel conflict (#2286) has no claimant or holder. */
+  /** The two columns' headings; a channel conflict has no claimant or holder. */
   labels?: [string, string]
 }>(), { labels: () => ['Claims it', 'Holds it'] })
 

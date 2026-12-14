@@ -8,29 +8,24 @@ using TrueMain.Services.Champions.Scopes;
 namespace TrueMain.Services.Champions.Draft;
 
 /// <summary>
-/// Which champion to ban, for this player in this draft (#1906).
+/// Which champion to ban, for this player in this draft.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A ban protects something. With a declared pick — the player's hover during
-/// the planning phase — the threats are the lane opponents that pick is
-/// measurably behind into, weighted by how often each is played on the lane:
-/// a champion our pick loses to but nobody plays is not worth the ban. Without a
-/// pick, the same over the player's pool, each pool champion weighted by its
-/// mastery. Everything comes from <c>champion_matchup_stats</c> and the lane
-/// shares <see cref="IDraftLaneReader"/> gives the picks, so the two answers
-/// cannot disagree on a matchup.
+/// A ban protects something. With a declared pick (the player's planning hover), the threats are
+/// the lane opponents that pick is measurably behind into, weighted by how often each is played on
+/// the lane: a champion nobody plays is not worth the ban. Without a pick, the same over the
+/// player's pool, weighted by mastery. Everything comes from <c>champion_matchup_stats</c> and the
+/// lane shares of <see cref="IDraftLaneReader"/>, so bans and picks cannot disagree on a matchup.
 /// </para>
 /// <para>
-/// Never suggested: a champion already banned or picked, one an ally has locked
-/// or is hovering (banning a teammate's intended pick is the one suggestion
-/// worse than none), and the champions we protect. With nothing to protect, or
-/// no threat measured, the lane's most banned champions — labelled with their
-/// ban rate, not presented as a threat to the player.
+/// Never suggested: a champion already banned or picked, one an ally locked or is hovering (banning
+/// a teammate's intended pick is worse than no suggestion), and the champions we protect. With
+/// nothing to protect or no threat measured, the lane's most banned champions, labelled with their
+/// ban rate rather than presented as threats.
 /// </para>
 /// <para>
-/// The enemy team beyond our lane is not weighed yet: it needs the opposing-pair
-/// aggregate of #1713.
+/// The enemy team beyond our lane is not weighed yet.
 /// </para>
 /// </remarks>
 public sealed class DraftBanQueryService(
@@ -115,7 +110,7 @@ public sealed class DraftBanQueryService(
             return (DraftBanTarget.None, []);
         }
 
-        // No mastery known (every weight zero or negative): the pool counts evenly.
+        // No mastery known: the pool counts evenly.
         if (pool.All(entry => entry.Weight <= 0d))
         {
             pool = pool.Select(entry => entry with { Weight = 1d }).ToList();
@@ -146,8 +141,8 @@ public sealed class DraftBanQueryService(
             token => ChampionBanRateQueries.LoadAsync(db, window, bands, token),
             ct);
 
-        // Bans exist for the current patch once its first matches are folded; until
-        // then the previous patch's are the honest answer.
+        // The current patch has bans once its first matches are folded; until then the previous patch's
+        // are the honest answer.
         var patch = rates.ContainsKey(window[0]) ? window[0] : window.FirstOrDefault(rates.ContainsKey);
         if (patch is null)
         {

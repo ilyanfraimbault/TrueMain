@@ -1,16 +1,14 @@
 namespace Core.Lol.Ranking;
 
 /// <summary>
-/// Resolves the per-game <see cref="EloBracket"/> band for a tracked account by
-/// picking the <c>rank_snapshots</c> capture nearest (in absolute time) to a
-/// match's start and mapping its tier to a band. Ties break toward the earlier
-/// capture so the same game always buckets the same way across re-runs.
-///
-/// Shared by every writer that stamps a per-game band — the champion pattern
-/// aggregation source reader and the <c>match_participants</c> enrichment pass —
-/// so both derive brackets identically. The nearest-capture reduction is a plain
-/// in-memory fold (a correlated "nearest" subquery does not translate to
+/// Resolves the per-game <see cref="EloBracket"/> band for a tracked account from the
+/// <c>rank_snapshots</c> capture nearest a match's start. Ties break toward the earlier capture, so a
+/// game always buckets the same way across re-runs.
+/// <para>
+/// Shared by every writer that stamps a per-game band, so they derive brackets identically. The
+/// nearest-capture reduction is in memory (a correlated "nearest" subquery does not translate to
 /// efficient SQL), so callers load the candidate snapshots first.
+/// </para>
 /// </summary>
 public static class EloBracketResolver
 {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatCount } from '#shared/utils/counts'
-import { formatPointDelta } from '#shared/utils/deltas'
+import { formatPointDelta, pointDeltaRoundsToZero } from '#shared/utils/deltas'
 import { championDisplayName } from '#shared/utils/champion-name'
 import type { ChampionTrendPoint } from '#shared/contract/api'
 import { formatPercentage, formatPercentageAdaptive, formatPercentageOrDash } from '#shared/utils/percentages'
@@ -15,12 +15,12 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
  *
  * The four figures come from the trend series (`/champions/{id}/trend`). On the
  * champion page that series follows the page's rank and population, so the
- * figures and their moves describe the slice the sample line names (#2353),
+ * figures and their moves describe the slice the sample line names,
  * and `trendFollowsSlice` drops the "every rank" caveat from the move tooltip.
  * The app's champion page reads the API's default series (every rank, mains),
  * and its tooltip says so.
  *
- * The one champion banner (#2026): the champion page, the player-scoped
+ * The one champion banner: the champion page, the player-scoped
  * champion page and the desktop app's champion page all draw it. What differs
  * comes in as props and slots — the player-scoped page passes its player's wins
  * (the line then carries their win rate) and no trend, since its numbers are
@@ -36,9 +36,9 @@ const props = withDefaults(defineProps<{
   /** The patch the page reads; the trend point it names is the current one. */
   patch?: string | null
   totalGames: number
-  /** Wins on the slice: given, the sample line ends on its win rate (whole percent, #1469). */
+  /** Wins on the slice: given, the sample line ends on its win rate (whole percent). */
   totalWins?: number | null
-  /** Which population the sample counts (#1466); undefined where no toggle exists. */
+  /** Which population the sample counts; undefined where no toggle exists. */
   truemainsOnly?: boolean
   lowSampleMessage?: string | null
   tier?: string | null
@@ -76,8 +76,10 @@ type Delta = { text: string, direction: 'up' | 'down', good: boolean | null }
 function move(now: number | null | undefined, before: number | null | undefined, higherIsGood: boolean | null): Delta | null {
   if (now == null || before == null) return null
   const delta = now - before
+  // A move that prints as `0.0 pts` is no move: no figure, no arrow.
+  if (pointDeltaRoundsToZero(delta)) return null
   return {
-    // Signed as well as arrowed (#2726): the figure must read on its own, without the icon.
+    // Signed as well as arrowed: the figure must read on its own, without the icon.
     text: formatPointDelta(delta),
     direction: delta >= 0 ? 'up' : 'down',
     good: higherIsGood === null ? null : (delta >= 0) === higherIsGood,
@@ -166,7 +168,7 @@ const tiles = computed(() => {
         class="gap-2 bg-ink-950/60 ring ring-inset ring-white/10 backdrop-blur-md"
       >
         <TierBadge :tier="tier" class="min-w-0!" />
-        <span class="text-[10px] font-medium uppercase tracking-[0.1em] text-muted">Tier</span>
+        <span class="text-2xs font-medium uppercase tracking-[0.1em] text-muted">Tier</span>
       </UBadge>
       <slot name="actions" />
     </template>

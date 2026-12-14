@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes.Components.PatternAggregation;
 
 /// <summary>
-/// Keeps <c>champion_patch_stats</c> — the light per-patch record (#1956) — equal to
+/// Keeps <c>champion_patch_stats</c> — the light per-patch record — equal to
 /// <c>champion_aggregate_scopes</c> summed over the account and the platform. The pattern
 /// aggregation is the only writer of the scopes, so folding its replacements is enough: a
 /// batch's slices are subtracted (<see cref="SubtractSlicesAsync"/>) before they are deleted
@@ -15,9 +15,8 @@ namespace Ingestor.Processes.Components.PatternAggregation;
 internal static class ChampionPatchStatFold
 {
     /// <summary>
-    /// The backfill is one grouped pass over the whole scope table, which on production is
-    /// longer than the connection's 300 s is meant for — the same allowance as
-    /// <c>ChampionGameCountRefreshProcess</c>.
+    /// The backfill is one grouped pass over the whole scope table, longer than the connection's default
+    /// timeout is meant for; the same allowance as <c>ChampionGameCountRefreshProcess</c>.
     /// </summary>
     internal static readonly TimeSpan BackfillCommandTimeout = TimeSpan.FromMinutes(15);
 
@@ -25,7 +24,7 @@ internal static class ChampionPatchStatFold
     /// Fills an empty record from every scope present, once, before the first fold. The
     /// fold is only exact over a record that already holds the scopes it replaces, so this
     /// runs at the start of every aggregation run and does nothing once the table has a
-    /// row: in production that is the backfill of every patch whose full aggregates still
+    /// row: on an existing database that is the backfill of every patch whose full aggregates still
     /// exist, on a fresh database a no-op until the first fold writes.
     /// </summary>
     internal static async Task<int> BackfillIfEmptyAsync(
