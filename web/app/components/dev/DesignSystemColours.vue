@@ -131,7 +131,7 @@ const STAT_FAMILIES = ([
             :class="stop.class"
           />
           <span class="stat-label">{{ stop.name }}</span>
-          <span class="font-mono text-[10px] text-dimmed">{{ hexOf(stop.class) }}</span>
+          <span class="font-mono text-2xs text-dimmed">{{ hexOf(stop.class) }}</span>
         </div>
       </div>
     </SectionCard>
@@ -152,7 +152,7 @@ const STAT_FAMILIES = ([
             :class="stop.class"
           />
           <span class="stat-label">{{ stop.name }}</span>
-          <span class="font-mono text-[10px] text-dimmed">{{ hexOf(stop.class) }}</span>
+          <span class="font-mono text-2xs text-dimmed">{{ hexOf(stop.class) }}</span>
         </div>
       </div>
     </SectionCard>
@@ -199,7 +199,7 @@ const STAT_FAMILIES = ([
           </div>
           <span class="stat-label">{{ DATA_STANDOUT.name }}</span>
           <span class="text-xs text-muted">{{ DATA_STANDOUT.use }}</span>
-          <span class="font-mono text-[10px] text-dimmed">{{ hexOf(DATA_STANDOUT.class) }}</span>
+          <span class="font-mono text-2xs text-dimmed">{{ hexOf(DATA_STANDOUT.class) }}</span>
         </div>
       </div>
     </SectionCard>
@@ -228,7 +228,7 @@ const STAT_FAMILIES = ([
                 :class="tone.class"
               >{{ tone.use }}</span>
               <span class="stat-label">{{ tone.name }}</span>
-              <span class="font-mono text-[10px] text-dimmed">{{ hexOf(tone.class) }}</span>
+              <span class="font-mono text-2xs text-dimmed">{{ hexOf(tone.class) }}</span>
             </div>
           </div>
         </div>

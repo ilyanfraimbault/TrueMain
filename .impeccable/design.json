@@ -213,7 +213,7 @@
       "refersTo": "card",
       "description": "Every UCard: the translucent pane with a hairline, 16px radius.",
       "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Truemains</div><div class=\"ds-card-body\"><span class=\"ds-stat\">53%</span><span class=\"ds-label\">Win rate</span></div></div>",
-      "css": ".ds-card{background:rgb(11 11 13/.55);border:1px solid rgb(255 255 255/.05);border-radius:16px;color:#d9d9dd;font-family:Inter,system-ui,sans-serif}.ds-card-title{padding:14px 16px;font-size:14px;font-weight:500;color:#fff;border-bottom:1px solid #26262c}.ds-card-body{padding:16px;display:flex;flex-direction:column;gap:2px}.ds-stat{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#e58f83;font-size:24px}.ds-label{font-size:10px;line-height:1.2;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:#82828c}"
+      "css": ".ds-card{background:rgb(11 11 13/.55);border:1px solid rgb(255 255 255/.05);border-radius:16px;color:#d9d9dd;font-family:Inter,system-ui,sans-serif}.ds-card-title{padding:14px 16px;font-size:14px;font-weight:500;color:#fff;border-bottom:1px solid #26262c}.ds-card-body{padding:16px;display:flex;flex-direction:column;gap:2px}.ds-stat{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#e58f83;font-size:24px}.ds-label{font-size:11px;line-height:1.2;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:#82828c}"
     },
     {
       "name": "Tier Badge",

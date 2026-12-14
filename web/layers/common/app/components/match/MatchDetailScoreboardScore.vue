@@ -30,7 +30,7 @@ const pillClass = computed(() => {
     <template v-if="participant.placement > 0">
       <UTooltip :text="`Performance score ${participant.performanceScore}/100`">
         <span
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums ring-1"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-bold leading-none tabular-nums ring-1"
           :class="pillClass"
         >
           <UIcon
@@ -43,7 +43,7 @@ const pillClass = computed(() => {
           {{ participant.performanceScore }}
         </span>
       </UTooltip>
-      <span class="text-[10px] leading-none text-muted tabular-nums">
+      <span class="text-2xs leading-none text-muted tabular-nums">
         {{ ordinal(participant.placement) }}
       </span>
     </template>

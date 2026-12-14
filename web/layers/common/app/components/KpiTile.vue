@@ -40,7 +40,7 @@ const tone = computed(() => {
         :text="reference.hint"
       >
         <span
-          class="inline-flex shrink-0 items-center gap-1 rounded-sm text-[11px] font-medium tabular-nums text-muted focus-ring"
+          class="inline-flex shrink-0 items-center gap-1 rounded-sm text-2xs font-medium tabular-nums text-muted focus-ring"
           data-testid="kpi-reference"
           tabindex="0"
           :aria-label="reference.hint"
@@ -88,7 +88,7 @@ const tone = computed(() => {
     />
     <p
       v-else-if="foot"
-      class="truncate text-[11px] text-muted"
+      class="truncate text-2xs text-muted"
     >
       {{ foot }}
     </p>

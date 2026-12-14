@@ -83,6 +83,14 @@
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /*
+   * The smallest step of the type scale, one under Tailwind's `text-xs`: 11px,
+   * the floor for functional text (labels, table headers, axis ticks, chips).
+   * Nothing the reader needs is set smaller; `stat-label` reads it too (#2758).
+   */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  /*
    * Fixed row widths for the build-path/starter item rows (Champion/Core).
    * Named so the sizing math lives in one place instead of being repeated as
    * arbitrary `w-[…]` values at each call site — see the components for the
@@ -521,7 +529,7 @@ html {
 
 @utility stat-label {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: 1.2;
   font-weight: 500;
   text-transform: uppercase;

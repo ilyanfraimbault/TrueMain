@@ -136,7 +136,7 @@ const differenceTone = computed(() => {
     <div class="flex flex-col gap-4 @2xl:flex-row">
       <div class="min-w-0 flex-1" @pointermove="onMove" @pointerleave="hoverIndex = null">
         <div class="flex gap-2">
-          <div class="relative h-40 w-10 shrink-0 text-right text-[10px] tabular-nums text-dimmed">
+          <div class="relative h-40 w-10 shrink-0 text-right text-2xs tabular-nums text-dimmed">
             <span v-for="value in [top, top / 2, 0]" :key="value" class="absolute right-0 -translate-y-1/2" :style="{ top: `${y(value)}%` }">{{ formatCurveValue(value, metric) }}</span>
           </div>
           <div ref="plot" class="relative h-40 min-w-0 flex-1">
@@ -153,7 +153,7 @@ const differenceTone = computed(() => {
         </div>
 
         <div class="mt-2 flex gap-2">
-          <div class="relative h-12 w-10 shrink-0 text-right text-[10px] tabular-nums text-dimmed">
+          <div class="relative h-12 w-10 shrink-0 text-right text-2xs tabular-nums text-dimmed">
             <!-- Inside the band's edges, clear of the curves' `0` just above. -->
             <span class="absolute right-0 top-0 leading-none">{{ formatCurveDelta(leadTop, metric) }}</span>
             <span class="absolute bottom-0 right-0 leading-none">{{ formatCurveDelta(-leadTop, metric) }}</span>

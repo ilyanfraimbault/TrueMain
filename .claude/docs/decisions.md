@@ -212,6 +212,7 @@ Last verified against `develop` on 2026-09-02.
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
+- Functional text has an 11 px floor, the named `text-2xs` (stat labels, table headers, ticks, chips, small badges); only digits fitted to a fixed slot stay smaller; the design lint waives Inter and the wordmark's gradient, nothing else (2026-12-14) — #2758, #2721, #1709
 - Rose gold keeps one meaning: win/loss are the named "result colours" exception (match rows, match detail, the matchup spread wash, kept), the S tier is a bright gold and A the gold, the match row's 3 px result bar only under the `@[39rem]` label tier, below-average text `text-dimmed` (the `data-bad` greys are fills), rates toned from the printed percent (2026-12-14) — #2721, #2724, #2730
 - On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719

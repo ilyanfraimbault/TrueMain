@@ -1,5 +1,33 @@
 # Design system
 
+## Functional text has an 11 px floor, `text-2xs`; the design lint waives Inter and the wordmark (2026-12-14)
+
+**Decided by the product owner in #2721** (related calls on #2758: the 10 px labels go to 11–12 px, they were
+never a settled choice; `overused-font` is waived because Inter is settled, #1709). Applied in #2758's PR.
+
+- **One named step under `text-xs`.** `--text-2xs` (11 px, 16 px line height) in `theme.css` gives `text-2xs`,
+  and `stat-label` reads it. Every 9–11 px arbitrary size on the site and the shared layer — table headers
+  (`UTable`'s `th`, `TableSortHeader`), stat labels, axis ticks, chips, the OTP pill and the verdict pill,
+  `UBadge`'s `xs`/`sm` sizes (8 and 10 px stock) — is `text-2xs`. A short line read as text (the Truemain
+  score's breakdown, "last played") takes `text-xs`: the detector's body-text floor is 12 px. `text-2xs` is
+  declared to tailwind-merge (`ui.tv.twMergeConfig`) so it replaces a slot's stock size instead of sitting
+  beside it.
+- **What the step costs a phone table, it takes back from the header.** At 11 px the list tables' headers
+  widened the short columns enough to push the truemains row's OTP pill under the main champion's portrait at
+  375 px, so under `@xl` a header is tracked `0.06em` (`0.12em` from `@xl`), the OTP pill drops its tracking and
+  a side of padding, and the row's flag-and-pill line tightens to `gap-1`: the player's name now shows more
+  than before at 375 px.
+- **Kept under 11 px on purpose:** a leaderboard place of six digits or more under `@xl` (8 px), where a larger
+  glyph no longer fits its fixed slot. Skill keys on a spell icon (`ItemRankBadge`, a 14 px pill now) and the
+  champion level on a match row portrait take `text-2xs`. The desktop app's own compact surfaces (overlays,
+  draft chips) and the `/download` scenes that redraw them are #2812.
+- **The design lint's waivers** live in `web/.impeccable/config.json`, their reasons in `docs/ci.md`:
+  `overused-font` for Inter (#1709) and `gradient-text`, whose only use is the wordmark's rose→gold sheen
+  ("True" in `AppLogo` / `AppWordmark`). A finding that is not a settled call stays visible.
+- **`/download`'s in-game steps dim by colour, not opacity.** A step the scroll has not reached took
+  `opacity-35`, which set its title and copy at 3.1:1 and 1.7:1 on the page; its title steps to `text-muted`
+  and its copy to `text-dimmed` instead, both AA.
+
 ## Rose gold keeps one meaning: result colours named, S tier in bright gold, below-average text dimmed (2026-12-14)
 
 **Decided by the product owner in #2721 (calls 5, 6 and 11) and #2724**, closing what #2730 left open. Applied in
