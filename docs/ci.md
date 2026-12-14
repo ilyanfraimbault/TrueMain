@@ -18,7 +18,7 @@ two environments and the migration path in detail.
 | `build-images.yml` | called by both deploys | Builds and pushes the four images with the requested tags |
 | `rollout.yml` | called by both deploys | Applies migrations over SSH, pre-pulls the images over SSH where enabled, then redeploys the Docker Manager project |
 | `loadtest-preprod.yml` | manual | k6 load test against preprod from a GitHub runner; summary on the job page (`docs/load-testing.md`) |
-| `desktop.yml` | PRs and `develop`/`master` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | fmt, clippy and tests of the desktop app's Rust crates; the macOS capture spike built and published as an artifact; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
+| `desktop.yml` | PRs and `develop`/`master` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | rustfmt over the whole Rust workspace, the Tauri shell included; clippy and tests of the desktop app's Rust crates; the macOS capture spike built and published as an artifact; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
 | `desktop-release.yml` | `develop` pushes touching `desktop/`, `web/layers/common/` or `web/shared/` (Markdown aside), or manual | Builds the desktop app for macOS and Windows: a preprod build every time, a production build on a version bump, served by production once it runs what the build reads (below) |
 | `desktop-promote.yml` | manual, with a version | Serves a desktop production build on truemain.lol by hand — a rollback, or a held build (below) |
 
@@ -768,6 +768,12 @@ environment with no Nuxt runtime. `npm ci` runs `nuxt prepare` (the app's
 `postinstall`, as on `web/` and `admin/`) because the tests' TypeScript
 transform reads the generated `.nuxt` tsconfig.
 
+The `Rust format` job runs `cargo fmt --check` on every workspace member, the
+Tauri shell (`truemain-desktop`) included. It is a job of its own because it
+must run on a shell-only change, which the `Rust crates` job skips, and
+rustfmt builds nothing, so the shell's GTK libraries, missing on Linux, do not
+stand in its way.
+
 The `macOS capture helper and shell` job builds the Swift capture helper
 (`desktop/capture/macos`, ScreenCaptureKit, so only a Mac can compile it — the
 Linux job never sees it) universal (arm64 + x86_64) and smoke-runs it for its
@@ -777,7 +783,7 @@ one driver of a recording session.
 
 The `Windows capture helper and shell` job (#1797) runs clippy and the tests
 of the Windows helper (`desktop/capture/windows`, a workspace crate whose code
-is all `cfg(windows)` — the Linux job only formats it and tests its
+is all `cfg(windows)` — the Linux jobs only format it and test its
 platform-free parts) and of `capture-helper` on a Windows runner, builds and
 runs the Tauri shell's tests on Windows (its `cfg(windows)` paths are compiled
 nowhere else before a release, and no other job can build the shell to test it:
@@ -824,7 +830,7 @@ are uploaded as an artifact.
 A `changes` job gates each of these jobs on what it compiles (#2218), as in
 `ci.yml`: the `Rust crates` job on the workspace manifests, `desktop/crates/`,
 `desktop/capture/windows/` and the fixtures their tests read (`desktop/fixtures/`,
-the app's dev scenarios); the Windows shell job on those, `desktop/src-tauri/`
+the app's dev scenarios); the `Rust format` job and the Windows shell job on those, `desktop/src-tauri/`
 and the API's OpenAPI document its route table is checked against, and the files
 whose copies the shell's tests pin (`src-tauri/src/pinned_settings.rs`: the
 site's image hosts and channel kinds, the app's Nuxt config, the overlay smoke
