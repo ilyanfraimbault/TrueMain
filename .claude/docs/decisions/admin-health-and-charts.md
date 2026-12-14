@@ -406,8 +406,10 @@ signal**: it does not move the verdict.
 **Decision.** Every ops read (`useOps`) is a keyed `useFetch` (`ops:<path>:<query>`) on Nuxt's data layer, with
 no cache of the admin's own (#2835, reversing #2306's hand-rolled `ops-cache.ts`). The admin sets
 `experimental.purgeCachedData: false`, so Nuxt keeps a read's payload (`nuxtApp.payload.data[key]`) after its
-last panel unmounts, and `useOps`' `default` reads that payload: a panel mounting a key fetched earlier in the
-session draws it at once while the request runs behind it. Panels mounting one key share the request in flight
+last panel unmounts, and `useOps`' `data` *is* that payload for the current key, not `useFetch`'s own `data`:
+a panel mounting a key fetched earlier in the session draws it at once while the request runs behind it, and a
+filter switch draws the new key's payload or the loading state, never the previous key's figures (#2845).
+Panels mounting one key share the request in flight
 (`dedupe: 'defer'`); a refresh button or a live tick replaces it (`dedupe: 'cancel'`). `useOps`' `pending`
 means **nothing to draw yet** (the skeleton's condition) and `refreshing` is any request in flight (the refresh
 button's spinner). Nuxt's whole data cache is emptied whenever `loggedIn` turns false — logout and the
@@ -425,9 +427,12 @@ session (the DDragon champion list, the champion slugs) are drawn from that payl
 - *Redefining `pending` rather than every skeleton condition.* About thirty panels and child components draw
   their skeleton on `pending`; changing its meaning once in `useOps` keeps them all — and any new panel — from
   blanking stored content.
-- *The error rule is unchanged* (#1668): a failed revalidation falls back to the stored payload (Nuxt resets
-  `data` to `default()`, which reads it) under the page's own single `FetchErrorAlert`. `lastGood` is therefore
-  `data ?? null`, and no other key's payload stands in once a request for this one settles.
+- *The error rule is unchanged* (#1668): a failed revalidation leaves the stored payload in place (Nuxt only
+  writes it on success) under the page's own single `FetchErrorAlert`. `lastGood` is therefore `data ?? null`.
+- *Not `useFetch`'s `data`* (#2845): on a key change Nuxt seeds a key it holds no live entry for with the
+  previous key's data until the new request lands, and no option turns that off (a `getCachedData` returning
+  the payload would skip the revalidation). Reading the payload store keyed by the current key is the one
+  place a filter switch can be made to never draw another window's figures.
 - *Never another session's figures*: nothing goes to `localStorage`, and the logout clear covers every key Nuxt
   holds, so a request still in flight is dropped when it lands.
 - *Live panels keep their cadence* (#1411): a live tick or a manual refresh always goes to the network; only a
