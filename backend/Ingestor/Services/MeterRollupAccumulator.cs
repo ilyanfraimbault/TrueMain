@@ -1,6 +1,6 @@
 using System.Diagnostics.Metrics;
 using System.Globalization;
-using Data.Metrics.Mongo;
+using Observability.Metrics;
 
 namespace Ingestor.Services;
 

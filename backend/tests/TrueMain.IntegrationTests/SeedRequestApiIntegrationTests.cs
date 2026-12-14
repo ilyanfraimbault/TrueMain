@@ -3,8 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
 using MongoDB.Driver;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 

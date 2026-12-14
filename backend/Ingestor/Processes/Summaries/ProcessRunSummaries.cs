@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
-using Data.Entities;
 using Data.Pipeline;
 using Ingestor.Processes.Components.ItemContextAggregation;
+using Observability.Ops;
 
 namespace Ingestor.Processes.Summaries;
 

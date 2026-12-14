@@ -2650,7 +2650,7 @@ Ce que chaque hôte fait réellement tourner (#1034) : les options de l'Api lues
 **en direct** dans son conteneur, plus celles de l'Ingestor — publiées en Mongo à
 son propre démarrage, puisque l'Api ne peut pas introspecter un process dans lequel
 elle ne tourne pas. Lecture seule. Aucune section porteuse de secret n'est jamais
-incluse (allow-list `Data.Configuration.EffectiveConfigurationCatalog`).
+incluse (allow-list `Observability.Configuration.EffectiveConfigurationCatalog`).
 
 Pas de paramètre.
 

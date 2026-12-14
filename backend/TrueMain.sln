@@ -35,6 +35,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextItemEvaluation", "Tools
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DraftEvaluation", "Tools\DraftEvaluation\DraftEvaluation.csproj", "{3CD56725-9834-47AF-B95B-887C43BD2AF8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Observability", "Observability\Observability.csproj", "{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -153,6 +155,18 @@ Global
 		{3CD56725-9834-47AF-B95B-887C43BD2AF8}.Release|x64.Build.0 = Release|Any CPU
 		{3CD56725-9834-47AF-B95B-887C43BD2AF8}.Release|x86.ActiveCfg = Release|Any CPU
 		{3CD56725-9834-47AF-B95B-887C43BD2AF8}.Release|x86.Build.0 = Release|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Debug|x64.Build.0 = Debug|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Debug|x86.Build.0 = Debug|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Release|x64.ActiveCfg = Release|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Release|x64.Build.0 = Release|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Release|x86.ActiveCfg = Release|Any CPU
+		{812F5BDB-541E-4DC7-AD02-2BBA3D83165E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

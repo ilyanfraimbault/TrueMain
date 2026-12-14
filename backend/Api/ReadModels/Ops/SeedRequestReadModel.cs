@@ -1,4 +1,4 @@
-using Data.Entities;
+using Observability.Ops;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>

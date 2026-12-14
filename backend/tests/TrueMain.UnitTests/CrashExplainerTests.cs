@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Data.Logging.Crash;
+using Observability.Logging.Crash;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Ops.Candidates;
 using TrueMain.Services.Ops.Configuration;

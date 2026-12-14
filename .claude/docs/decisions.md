@@ -292,6 +292,7 @@ Last verified against `develop` on 2026-09-02.
 ## Backend code conventions — [`decisions/backend-conventions.md`](decisions/backend-conventions.md)
 
 - Where API reads live — #865, #924
+- Mongo observability code is its own project, `Observability`; `Data` keeps the relational schema and shared SQL (2026-12-14, reverses "`Data` owns the Mongo-side query objects") — #2837
 - Tables are snake_case, columns are PascalCase — and enums split by who reads them (2026-08-28) — #1251
 - Postgres columns stay quoted PascalCase; only tables are snake_case — #227
 - The EF compiled model must be regenerated on every schema change — #242
@@ -485,7 +486,7 @@ Last verified against `develop` on 2026-09-02.
 - On a phone `/download` offers one "Send this page to my computer" action (share sheet, else copy + toast) and the installers as plain links; the home banner keeps its place on mobile (2026-12-14) — #2721, #2725, #1725
 - The beta ships unsigned as `desktop-v*` GitHub pre-releases, resolved by the site (download + update feed), and updates itself on the player's click (2026-09-28, revised 2026-10-01) — #1719
 - App version bumped by hand; each bump merged to develop builds a pre-release preprod serves; production serves only a build promoted by hand (`Desktop promote`) (2026-10-01; revised by #1799) — #1772
-- Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data}` (2026-10-02) — #1799
+- Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data,Observability}` (2026-10-02) — #1799
 - Each app version is built twice — production flavour (`truemain.*`) and preprod flavour (`truemain-<version>.*`, *TrueMain Beta*) — and each site serves, and updates, only the build that reads it (2026-10-01) — #1779
 - The app polls its own site's feed every 15 min, downloads in the background, installs itself at launch outside champion select/game and otherwise offers "Restart now"; "Check for Updates…" in the macOS app menu / a Windows tray menu (2026-10-01) — #1789
 - Picks are ranked from the player's mastery pool or the whole lane, never a "meta" slice; comfort (mastery, recent games) chooses the pool and is a shown reason, never a score term; enemy-team component is #1713 — #1675, #1906

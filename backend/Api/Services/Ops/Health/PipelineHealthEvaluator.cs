@@ -1,9 +1,9 @@
 using System.Globalization;
-using Data.Entities;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.DataQuality;
 using TrueMain.Services.Ops.Database;
+using TrueMain.Services.Ops.DataQuality;
 
 namespace TrueMain.Services.Ops.Health;
 

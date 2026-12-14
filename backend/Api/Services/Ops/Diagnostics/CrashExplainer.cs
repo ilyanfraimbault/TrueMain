@@ -1,5 +1,5 @@
 using System.Globalization;
-using Data.Logging.Crash;
+using Observability.Logging.Crash;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 

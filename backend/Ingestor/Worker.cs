@@ -1,10 +1,10 @@
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.FetchWorkers;
 using Ingestor.Options;
 using Ingestor.Processes;
 using Ingestor.Services;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 
 namespace Ingestor;
 

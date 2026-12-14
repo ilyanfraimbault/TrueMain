@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Data.Configuration;
+using Observability.Configuration;
 using TrueMain.Configuration;
 using TrueMain.Services.Truemains.PlayerChampions;
 

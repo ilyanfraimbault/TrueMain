@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Data.Entities;
+using Observability.Ops;
 
 namespace TrueMain.ReadModels.Ops;
 

@@ -121,12 +121,21 @@ services:
             - Data.csproj
             - bin/
             - obj/
+        - action: sync
+          path: ./backend/Observability
+          target: /workspace/Observability
+          ignore:
+            - Observability.csproj
+            - bin/
+            - obj/
         - action: rebuild
           path: ./backend/Api/Api.csproj
         - action: rebuild
           path: ./backend/Core/Core.csproj
         - action: rebuild
           path: ./backend/Data/Data.csproj
+        - action: rebuild
+          path: ./backend/Observability/Observability.csproj
         - action: rebuild
           path: ./backend/Directory.Build.props
     networks:
@@ -252,12 +261,21 @@ services:
             - Data.csproj
             - bin/
             - obj/
+        - action: sync
+          path: ./backend/Observability
+          target: /workspace/Observability
+          ignore:
+            - Observability.csproj
+            - bin/
+            - obj/
         - action: rebuild
           path: ./backend/Ingestor/Ingestor.csproj
         - action: rebuild
           path: ./backend/Core/Core.csproj
         - action: rebuild
           path: ./backend/Data/Data.csproj
+        - action: rebuild
+          path: ./backend/Observability/Observability.csproj
         - action: rebuild
           path: ./backend/Directory.Build.props
     networks:

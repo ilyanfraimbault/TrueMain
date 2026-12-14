@@ -5,7 +5,7 @@ using Ingestor.Processes.Summaries;
 using Ingestor.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using Data.Ops.Mongo;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 

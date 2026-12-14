@@ -1,7 +1,5 @@
 using System.Diagnostics.Metrics;
 using AwesomeAssertions;
-using Data.Logging;
-using Data.Metrics.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Processes.Components.MatchIngestion;
@@ -11,6 +9,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.Services.Ops.Stats;
 
 namespace TrueMain.UnitTests;
