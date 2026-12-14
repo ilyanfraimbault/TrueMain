@@ -16,32 +16,21 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The read surface of the situational build context (#1451): one range read of the
-/// verdicts the fold wrote (#1450), projected — no statistics on this side.
+/// The read surface of the situational build context: one range read of the
+/// verdicts the fold wrote, projected — no statistics on this side.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionItemContextApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 266;
     private const string Position = "TOP";
     // A pair whose string order disagrees with the version order ("16.9" > "16.10"
-    // lexically), so the default-patch test catches a string sort (#2348).
+    // lexically), so the default-patch test catches a string sort.
     private const string Patch = "16.10";
     private const string OlderPatch = "16.9";
     private const int Visage = 3065;
     private const int Kindlegem = 3067;
     private const int Cowl = 3211;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionItemContextApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetItemContext_ProjectsTheVerdictWithItsFindings()
@@ -80,7 +69,7 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
     public async Task GetItemContext_CarriesTheBuildPathOfEachBuildItem()
     {
         await SeedAsync();
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Measured on the patch before, which the served one reaches back to: the Cowl first.
             db.ChampionItemComponentOrders.AddRange(
@@ -133,8 +122,8 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetItemContext_RequiresAPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/item-context");
 
@@ -143,16 +132,10 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
 
     private async Task<ChampionItemContextResponse> GetAsync(string url)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
         return (await client.GetFromJsonAsync<ChampionItemContextResponse>(url, ApiJson.Options))!;
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     /// <summary>API factory with a deterministic item-metadata source: the build paths never call CommunityDragon from the suite.</summary>
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
@@ -166,24 +149,18 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IItemMetadataProvider>();
-                services.AddSingleton<IItemMetadataProvider>(new RecipeMetadataProvider());
+                services.AddSingleton<IItemMetadataProvider>(new StaticItemMetadataProvider(KnownItems));
             });
         }
     }
 
-    private sealed class RecipeMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Items = new Dictionary<int, ItemMetadata>
-        {
-            // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
-            [Visage] = new(Visage, 2700, true, false, false, false, true, false) { Components = [Kindlegem, Cowl] },
-            [Kindlegem] = new(Kindlegem, 800, true, false, false, false, false, false),
-            [Cowl] = new(Cowl, 1250, true, false, false, false, false, false),
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Items));
-    }
+        // Id, PriceTotal, InStore, IsConsumable, IsBootsItem, IsBaseBoots, IsFinalItem, IsFinalBoots
+        [Visage] = new(Visage, 2700, true, false, false, false, true, false) { Components = [Kindlegem, Cowl] },
+        [Kindlegem] = new(Kindlegem, 800, true, false, false, false, false, false),
+        [Cowl] = new(Cowl, 1250, true, false, false, false, false, false),
+    };
 
     private static ChampionItemComponentOrder Order(int item, int component, int rank, int games)
         => new()
@@ -227,7 +204,7 @@ public sealed class ChampionItemContextApiIntegrationTests : IAsyncLifetime
         int branchGames,
         List<ItemContextAxisFinding> axes)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.ChampionItemContextVerdicts.Add(new ChampionItemContextVerdict
         {
             ChampionId = Champion,

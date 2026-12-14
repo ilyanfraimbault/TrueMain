@@ -3,7 +3,7 @@ import type { StaticItemData } from '#shared/types/static-data'
 import type { NextItemOrderStep } from '~/utils/next-item'
 
 /**
- * The build as one row of small icons (#2101): where the game stands in the
+ * The build as one row of small icons: where the game stands in the
  * mains' order — completed items dimmed, the next one ringed, the rest still
  * to come, the boots at the step the mains complete them at. Under the next
  * item in the game page's panel and on the overlay.

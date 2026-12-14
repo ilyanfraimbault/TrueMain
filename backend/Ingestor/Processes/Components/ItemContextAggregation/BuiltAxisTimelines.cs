@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes.Components.ItemContextAggregation;
 
 /// <summary>
-/// Loads, for one batch, the item timelines the in-game axes (#1750) replay: those of the
+/// Loads, for one batch, the item timelines the in-game axes replay: those of the
 /// enemies of every cohort member.
 /// </summary>
 /// <remarks>
@@ -15,12 +15,10 @@ namespace Ingestor.Processes.Components.ItemContextAggregation;
 /// team in one array, so a batch costs two round trips however many games it folds.
 /// </para>
 /// <para>
-/// <b>The working set stays at the batch's.</b> Only the timeline column is projected, only
-/// for the teams a cohort member actually faced, and only for the untracked participants: a
-/// tracked player's timeline is already in hand, loaded with the builds. A match with a
-/// cohort member on one side loads five timelines more than before this axis existed, one with
-/// members on both sides ten at most — the bound the pattern fold lacked when it was OOM-killed
-/// (#600).
+/// <b>The working set stays at the batch's.</b> Only the timeline column is projected, only for the teams
+/// a cohort member actually faced, and only for the untracked participants: a tracked player's timeline is
+/// already in hand, loaded with the builds. A match loads five more timelines per side with a cohort
+/// member, ten at most.
 /// </para>
 /// </remarks>
 public static class BuiltAxisTimelines

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { keepOpenOnOwnTrigger } from '#common/utils/tap-card'
 
-// A press on the open card's own trigger must not count as "outside" (#2726): the
-// press dismissed the card and the tap's `pointerup` reopened it.
+// A press on the open card's own trigger must not count as "outside": the
+// press would dismiss the card and the tap's `pointerup` reopen it.
 
 function pressOn(target: Element) {
   const event = new CustomEvent('dismissableLayer.pointerDownOutside', {

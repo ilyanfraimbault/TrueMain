@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// The marginal win rates the opposing-pair metric is measured against (#1713),
+/// The marginal win rates the opposing-pair metric is measured against,
 /// folded by the same process and from the same matches as
 /// <see cref="ChampionOpponentStat"/> — the reason
 /// <see cref="ChampionSynergyBaselineStat"/> exists, applied to enemies.

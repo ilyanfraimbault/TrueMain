@@ -12,9 +12,9 @@ namespace TrueMain.Services.Champions.Scopes;
 internal static class ChampionAggregateScopeQueries
 {
     /// <summary>
-    /// Leaves out the patches whose builds were purged (#1958). Their account-level scopes
-    /// stay for the leaderboard, so without this a build reader would resolve to, or list,
-    /// a patch with no patterns left and render an empty build behind live-looking totals.
+    /// Leaves out the patches whose builds were purged. Their account-level scopes stay for the
+    /// leaderboard, so without this a build reader would resolve to a patch with no patterns left and
+    /// render an empty build behind live-looking totals.
     /// </summary>
     public static IQueryable<ChampionAggregateScope> WithBuilds(
         this IQueryable<ChampionAggregateScope> source,
@@ -66,10 +66,8 @@ internal static class ChampionAggregateScopeQueries
             query = query.Where(scope => eloBrackets.Contains(scope.EloBracket));
         }
 
-        // Truemains filter (#1346). Defaults to true — mains only — because that
-        // is what the aggregate held before it started carrying the non-main
-        // population, so every caller that doesn't opt out keeps the numbers it
-        // has always returned. Turning it off widens to every tracked player.
+        // Mains only by default, which keeps the numbers callers had before the aggregate carried the
+        // non-main population. Turning it off widens to every tracked player.
         if (truemainsOnly)
         {
             query = query.Where(scope => scope.IsMain);

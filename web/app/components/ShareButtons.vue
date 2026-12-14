@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /**
- * Share affordance for the pages that carry a dynamic OG card (#926):
+ * Share affordance for the pages that carry a dynamic OG card:
  * champion pages and truemain profiles.
  *
  * Three controls, in decreasing order of how often they are the right one:
  *   - **Copy link** — the universal one. Pasting the URL into Discord (or
  *     anywhere else that unfurls) is what produces the stats card, so this is
- *     also the "Discord button" the issue asks for; Discord has no share
- *     intent URL to link to.
+ *     also the "Discord button"; Discord has no share intent URL to link to.
  *   - **Share** — the native sheet, rendered only where `navigator.share`
  *     exists (essentially mobile). Mount-gated, since its availability is a
  *     client fact and branching on it during SSR is a hydration mismatch.
@@ -60,44 +59,6 @@ onBeforeUnmount(() => {
   if (copiedTimer) clearTimeout(copiedTimer)
 })
 
-/**
- * `navigator.clipboard` only exists in secure contexts. Production is HTTPS and
- * `localhost` counts as secure, but the preprod stack is reachable over plain
- * HTTP on an IP, where the modern API is simply undefined — hence the legacy
- * `execCommand` path, which is the difference between "copy works everywhere"
- * and "copy silently fails on the environment we test on".
- */
-async function writeToClipboard(text: string): Promise<boolean> {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-    catch {
-      // Fall through: a denied permission still has the legacy path left.
-    }
-  }
-
-  try {
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    // Keep it out of the layout and off screen readers, but still focusable —
-    // `display: none` would make the selection (and therefore the copy) fail.
-    textarea.setAttribute('readonly', '')
-    textarea.setAttribute('aria-hidden', 'true')
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
-    document.body.appendChild(textarea)
-    textarea.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(textarea)
-    return ok
-  }
-  catch {
-    return false
-  }
-}
-
 async function copyLink() {
   const ok = await writeToClipboard(shareUrl.value)
   if (!ok) {
@@ -115,7 +76,7 @@ async function copyLink() {
   }, 2000)
 
   // A toast is right here and nowhere near a page load: copying is an action
-  // whose result is otherwise invisible — the clipboard says nothing (#1661).
+  // whose result is otherwise invisible — the clipboard says nothing.
   actionToast.success(
     'Link copied',
     'Paste it in Discord or X — it unfurls with a stats card.',

@@ -1,6 +1,6 @@
 namespace Data.Ops.Mongo;
 
-/// <summary>What counts as a deploy between two boots of one process (#2297).</summary>
+/// <summary>What counts as a deploy between two boots of one process.</summary>
 public static class ProcessVersions
 {
     /// <summary>

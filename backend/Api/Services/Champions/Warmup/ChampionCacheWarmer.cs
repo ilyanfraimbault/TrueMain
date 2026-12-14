@@ -11,18 +11,16 @@ using TrueMain.Services.Champions.Scopes;
 namespace TrueMain.Services.Champions.Warmup;
 
 /// <summary>
-/// Fills the champion read cache before anyone asks (#2425): at boot, behind the maintenance
-/// page, and again after each aggregation run, behind the version visitors are still reading
-/// (see <see cref="ChampionReadVersion"/>).
-///
-/// <para>
-/// <b>It replays the site's own requests over loopback</b> (see
-/// <see cref="ChampionWarmCatalog"/>), so what it warms is what is read. Each pass reads the
-/// data as it is now under a version of its own, so an entry computed by a pass is never mixed
-/// with one computed before it. A request that fails only counts: it leaves that slice to be
-/// computed on demand, which is what would have happened without the warm-up.
-/// </para>
+/// Fills the champion read cache before anyone asks: at boot, behind the maintenance page, and
+/// after each aggregation run, behind the version visitors still read (see
+/// <see cref="ChampionReadVersion"/>).
 /// </summary>
+/// <remarks>
+/// It replays the site's own requests over loopback (<see cref="ChampionWarmCatalog"/>), so what it
+/// warms is what is read. Each pass reads under a version of its own, so its entries never mix with
+/// older ones. A failed request only leaves that slice to be computed on demand, as without the
+/// warm-up.
+/// </remarks>
 public sealed class ChampionCacheWarmer(
     IServiceScopeFactory scopeFactory,
     IServer server,
@@ -35,8 +33,8 @@ public sealed class ChampionCacheWarmer(
 {
     internal const string ClientName = nameof(ChampionCacheWarmer);
 
-    // Past the longest read behind a request: the directory's patterns read has 180 s, and the
-    // first slices of a patch wait for it.
+    // Past the longest read behind a request: the directory's patterns read, which the first slices of
+    // a patch wait for.
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(200);
 
     // A pass with more than a tenth of its requests failed is not published.
@@ -168,9 +166,9 @@ public sealed class ChampionCacheWarmer(
         var total = directory.Count + leaderboard.Count + pages.Count;
         if (!IsWorthPublishing(failures.Count, total))
         {
-            // Postgres went away, typically. Publishing would move every reader to a version
-            // nothing is cached under, where keeping them put costs them nothing. A site that
-            // has never published retries at the next poll; otherwise the interval applies.
+            // Postgres went away, typically. Publishing would move every reader to a version nothing is cached
+            // under, while keeping them put costs nothing. A site that never published retries at the next
+            // poll; otherwise the interval applies.
             _lastPassEndedAt = version.HasPublished ? clock.GetUtcNow() : null;
             logger.LogError(
                 "Champion warm pass {Pass} not published: {Failures} of {Total} requests failed (first: {FirstFailure})",

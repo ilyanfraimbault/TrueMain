@@ -45,9 +45,9 @@ public sealed class MatchRepository(TrueMainDbContext db) : IMatchRepository
             return Task.CompletedTask;
         }
 
-        // Ingest writes the canonical marks only (#772), so a timeline stored now is already what
-        // retention's dense-snapshot prune (#694) reduces old ones to: flagging it pruned keeps
-        // that prune from re-selecting every new match forever (#2481, F14).
+        // Ingest writes the canonical marks only, so a timeline stored now is already what retention's
+        // dense-snapshot prune reduces old ones to: flagging it pruned keeps that prune from re-selecting every
+        // new match forever.
         return db.Matches
             .Where(m => matchIds.Contains(m.Id))
             .ExecuteUpdateAsync(

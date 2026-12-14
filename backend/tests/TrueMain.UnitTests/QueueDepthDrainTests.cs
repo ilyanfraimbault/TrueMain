@@ -6,7 +6,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// How much of an over-deep <c>Queued</c> backlog one retention run demotes, and in statements
-/// of what size (#1361).
+/// of what size.
 /// </summary>
 public sealed class QueueDepthDrainTests
 {
@@ -41,9 +41,9 @@ public sealed class QueueDepthDrainTests
     [Fact]
     public void StopsAtTheRunBudget_SoADeepBacklogDrainsAcrossCycles()
     {
-        // 258 000 rows over the cap is the production shape: one run takes 4 x 5 000 and the
+        // 258 000 rows over the cap: one run takes 4 x 5 000 and the
         // rest waits for the next cycle rather than putting the whole backlog in one
-        // transaction (#988).
+        // transaction.
         var batches = QueueDepthDrain.PlanBatches(263_000, Options(batchSize: 5000, maxBatches: 4));
 
         batches.Should().Equal(5000, 5000, 5000, 5000);

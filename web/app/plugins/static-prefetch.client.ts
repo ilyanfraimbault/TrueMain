@@ -6,8 +6,8 @@
 // round trip.
 //
 // It calls the composables the pages call, so it warms exactly the keys they
-// read: spelling a key out here is how this warm-up silently went dead once
-// (#1231). An entry the server already rendered into the payload is not
+// read: a key spelled out here would drift from theirs and silently warm nothing.
+// An entry the server already rendered into the payload is not
 // fetched again.
 //
 // Intentionally skips the patch-keyed items map — we'd have to guess which

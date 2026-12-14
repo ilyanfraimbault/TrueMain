@@ -3,7 +3,7 @@ import type { Kit } from '~/types/kit'
 import { cloneKit } from '~/utils/kit'
 
 /**
- * My kits (#2205): every kit of the player's, grouped by champion, read and
+ * My kits: every kit of the player's, grouped by champion, read and
  * edited as on the champion page (`KitDetail`, `KitEditor`), and new ones made
  * here for any champion and one or several positions (`KitNew`). Each is
  * offered in champion select on its positions, beside TrueMain's builds.

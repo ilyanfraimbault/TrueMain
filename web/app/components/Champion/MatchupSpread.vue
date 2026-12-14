@@ -10,11 +10,12 @@ import { rovingIndex } from '#common/utils/roving-index'
 import {
   beeswarmRows,
   buildMatchupSpread,
+  matchupSpreadMetrics,
   matchupSpreadPosition,
   type MatchupSpreadPoint,
 } from '#shared/utils/matchup-spread'
 
-// Every lane opponent on one axis, hardest left to easiest right (#2094). The
+// Every lane opponent on one axis, hardest left to easiest right. The
 // axis is the lane win rate at 15 minutes — ahead in gold over the opponent
 // holding the same role — not the game win rate: the question this answers is
 // "do I win the lane", which a game won by the jungler does not.
@@ -34,8 +35,6 @@ const props = defineProps<{
   patch?: string | null
 }>()
 
-const ICON = 28
-const ROW = 32
 const MIN_ROWS = 5
 
 const { data, status, error } = useChampionMatchups(
@@ -45,7 +44,7 @@ const { data, status, error } = useChampionMatchups(
 )
 
 // `idle` counts as loading: the fetch is client-only, and the server must not
-// render a "no matchups" claim for a crawler to index (#1954).
+// render a "no matchups" claim for a crawler to index.
 const isLoading = computed(() => isLoadingStatus(status.value) && !data.value)
 
 const championById = useChampionsById(() => props.champions)
@@ -66,21 +65,24 @@ const { width } = useElementSize(strip)
 
 // Icons are positioned over the strip minus one icon, so the outermost ones
 // stay inside it; the beeswarm gap is one icon plus a hair in that same unit.
+// A narrow strip draws smaller icons on shorter rows (`matchupSpreadMetrics`).
 const layout = computed(() => {
+  const { icon, gap, row } = matchupSpreadMetrics(width.value)
   const points = spread.value.points
-  const span = Math.max(1, width.value - ICON)
+  const span = Math.max(1, width.value - icon)
   const xs = points.map(p => matchupSpreadPosition(p.delta, spread.value.halfWidth))
-  const rows = beeswarmRows(xs, (ICON + 4) / span)
+  const rows = beeswarmRows(xs, (icon + gap) / span)
   const low = Math.min(-1, ...rows)
   const high = Math.max(1, ...rows)
   const rowCount = Math.max(MIN_ROWS, high - low + 1)
   const offset = Math.floor((rowCount - (high - low + 1)) / 2)
   return {
-    height: rowCount * ROW,
+    icon,
+    height: rowCount * row,
     marks: points.map((point, i) => ({
       point,
       left: xs[i]! * span,
-      top: (rows[i]! - low + offset) * ROW + (ROW - ICON) / 2,
+      top: (rows[i]! - low + offset) * row + (row - icon) / 2,
     })),
   }
 })
@@ -92,8 +94,8 @@ function opponentName(point: MatchupSpreadPoint): string {
 
 // The tooltip sits on the opponent's own icon, so it states only the rate. It is
 // the lane win rate at 15 min, never the game win rate the rest of the site calls
-// "WR", so it says so, and spells out the minute rather than an "@15" shorthand
-// (#2354). One player's games are a handful per opponent, so theirs also states the
+// "WR", so it says so, and spells out the minute rather than an "@15" shorthand.
+// One player's games are a handful per opponent, so theirs also states the
 // sample; the aggregate needs no such caveat.
 function rateLabel(point: MatchupSpreadPoint): string {
   const rate = `Lane WR ${formatPercentage(point.laneWinRate, 0)} (at 15 minutes)`
@@ -108,7 +110,7 @@ function accessibleLabel(point: MatchupSpreadPoint): string {
 }
 
 // Same deep link as the matchup rows: the `/matchup` tool with both champions
-// and the role pinned (#939).
+// and the role pinned.
 function matchupToolLink(opponentChampionId: number): string | undefined {
   if (!props.position || isAllPositions.value) return undefined
   const query = new URLSearchParams({
@@ -119,7 +121,7 @@ function matchupToolLink(opponentChampionId: number): string | undefined {
   return `/matchup?${query.toString()}`
 }
 
-// A tooltip is hover-only, so a touch reader would never see a rate (#2354). On
+// A tooltip is hover-only, so a touch reader would never see a rate. On
 // touch, the first tap on an icon selects it and the line under the strip reads its
 // rate; a second tap on the same icon follows its link to the matchup.
 // The strip catches the tap in its capture phase: the icon's own link handler would
@@ -148,7 +150,7 @@ function onStripClick(event: MouseEvent) {
 useEventListener(strip, 'pointerdown', notePointer, { capture: true })
 useEventListener(strip, 'click', onStripClick, { capture: true })
 
-// One Tab stop for the whole band (#2752): some forty icons in a row each took
+// One Tab stop for the whole band: some forty icons in a row would each take
 // one before the synergies. A roving tabindex keeps the band as drawn — the
 // arrows walk the opponents in axis order, hardest to easiest, Home and End
 // jump to the ends — and Tab leaves it at once. The stop stays on the last icon
@@ -205,15 +207,15 @@ const NuxtLinkComponent = resolveComponent('NuxtLink')
           :data-opponent-id="mark.point.entry.opponentChampionId"
           class="focus-ring absolute rounded"
           :class="{ 'outline-2 outline-offset-2 outline-primary': selectedId === mark.point.entry.opponentChampionId }"
-          :style="{ left: `${mark.left}px`, top: `${mark.top}px`, width: `${ICON}px`, height: `${ICON}px` }"
+          :style="{ left: `${mark.left}px`, top: `${mark.top}px`, width: `${layout.icon}px`, height: `${layout.icon}px` }"
           @focus="focusIndex = index"
         >
           <SkeletonImage
             v-if="championById.get(mark.point.entry.opponentChampionId)?.iconUrl"
             :src="championById.get(mark.point.entry.opponentChampionId)!.iconUrl"
             :alt="opponentName(mark.point)"
-            :width="ICON"
-            :height="ICON"
+            :width="layout.icon"
+            :height="layout.icon"
             loading="lazy"
             class="size-full rounded"
           />

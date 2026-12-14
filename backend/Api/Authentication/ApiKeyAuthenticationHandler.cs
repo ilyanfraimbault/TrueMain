@@ -24,11 +24,8 @@ public sealed class ApiKeyAuthenticationHandler(
         var configured = opsOptions.CurrentValue.ApiKey;
         if (string.IsNullOrEmpty(configured))
         {
-            // Defence-in-depth: Ops:ApiKey is validated at startup
-            // (ValidateDataAnnotations + ValidateOnStart), so an empty key
-            // normally fails the host boot. Guard here too so the handler can
-            // never authenticate against an empty configured key if that
-            // startup validation is ever weakened or bypassed.
+            // Defence in depth: Ops:ApiKey is validated at startup, but the handler must never
+            // authenticate against an empty key if that validation is ever weakened.
             Logger.LogError(
                 "Ops API key is not configured; rejecting request from {RemoteIp}.",
                 Context.Connection.RemoteIpAddress);

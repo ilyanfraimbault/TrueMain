@@ -1,10 +1,8 @@
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Write and read access to the daily storage snapshots (#925, extended to Mongo by
-/// #1023). Both halves
-/// sit on one interface because they are two ends of the same tiny collection and
-/// splitting them would mean two near-identical Mongo adapters.
+/// Write and read access to the daily storage snapshots. Both halves sit on one interface because they are
+/// two ends of the same tiny collection and splitting them would mean two near-identical Mongo adapters.
 /// </summary>
 public interface IDbStorageSnapshotStore
 {
@@ -22,10 +20,8 @@ public interface IDbStorageSnapshotStore
     /// the volume. See <see cref="DbTableSizeSnapshotDocument.DatabaseBytes"/>.
     /// </para>
     /// <para>
-    /// One call per engine. The engine is part of the upsert key, so writing Mongo's
-    /// readings never disturbs the Postgres series of the same day — including for a
-    /// name that exists on both sides (<c>process_runs</c> and <c>seed_requests</c> did,
-    /// until #1244 dropped their Postgres tables).
+    /// One call per engine. The engine is part of the upsert key, so writing Mongo's readings never disturbs
+    /// the Postgres series of the same day, even for a name that exists on both sides.
     /// </para>
     /// </remarks>
     /// <returns>Documents written, or 0 when Mongo is not configured.</returns>

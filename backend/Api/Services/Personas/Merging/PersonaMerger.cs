@@ -7,9 +7,9 @@ using TrueMain.Services.Personas.Homonyms;
 namespace TrueMain.Services.Personas.Merging;
 
 /// <summary>
-/// Folds one persona into another (#2253, #2271): the merged persona's accounts, links, exclusions
-/// and different-people marks move to the kept one, and it stays behind empty, pointing at the kept
-/// persona — its slug redirects there and the intake feeds the kept persona when a source sends it.
+/// Folds one persona into another: the merged persona's accounts, links, exclusions and
+/// different-people marks move to the kept one, and it stays behind empty, pointing at the kept
+/// persona, so its slug redirects there and the intake feeds the kept persona when a source sends it.
 /// Shared by the conflict queue, the automatic same-name merge and the homonyms queue. Runs inside
 /// the caller's transaction and leaves the conflict rows it re-points tracked for the caller's save.
 /// </summary>
@@ -34,7 +34,7 @@ public sealed class PersonaMerger(TrueMainDbContext db, TimeProvider clock)
         await db.PersonaAccounts.Where(a => a.PersonaId == mergedId)
             .ExecuteUpdateAsync(set => set.SetProperty(a => a.PersonaId, keptId), ct);
 
-        // One channel spelled two ways by two sources (a scheme, a case, an escape) is one link (#2286).
+        // One channel spelled two ways by two sources (a scheme, a case, an escape) is one link.
         var keptChannels = (await db.PersonaLinks.Where(l => l.PersonaId == keptId).Select(l => l.Url).ToListAsync(ct))
             .Select(PersonaConflictConfidence.ChannelKey)
             .ToHashSet(StringComparer.Ordinal);

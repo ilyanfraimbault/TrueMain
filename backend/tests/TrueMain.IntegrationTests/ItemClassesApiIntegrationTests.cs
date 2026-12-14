@@ -50,7 +50,7 @@ public sealed class ItemClassesApiIntegrationTests(PostgresFixture fixture)
     }
 
     private static HttpClient Client(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        => factory.CreateHttpsClient();
 
     /// <summary>API factory whose item classes never reach CommunityDragon.</summary>
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture, IItemClassProvider provider)

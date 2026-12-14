@@ -9,10 +9,10 @@ using TrueMain.Services.Personas.Merging;
 namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
-/// The operator's side of the persona conflict queue (#2253). Every action leaves the two unique
-/// rules of <c>persona_accounts</c> intact (one persona per tracked account, one per Riot ID) and
-/// writes what the scrapers must not undo: an exclusion for the persona that lost the account, or,
-/// for a merge, the merged persona's pointer to the kept one.
+/// The operator's side of the persona conflict queue. Every action keeps the two unique rules of
+/// <c>persona_accounts</c> (one persona per tracked account, one per Riot ID) and writes what the
+/// scrapers must not undo: an exclusion for the persona that lost the account, or, for a merge, the
+/// merged persona's pointer to the kept one.
 /// </summary>
 public sealed class PersonaConflictResolutionService(
     TrueMainDbContext db,
@@ -26,7 +26,7 @@ public sealed class PersonaConflictResolutionService(
         Guid id, PersonaConflictResolveRequest request, CancellationToken ct) =>
         ResolveAsync(id, request, AuditActors.Operator, ct);
 
-    /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the same-name merge (#2271).</summary>
+    /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the same-name merge.</summary>
     public async Task<CommandOutcome<PersonaConflictResolvedResponse>> ResolveAsync(
         Guid id, PersonaConflictResolveRequest request, string actor, CancellationToken ct)
     {

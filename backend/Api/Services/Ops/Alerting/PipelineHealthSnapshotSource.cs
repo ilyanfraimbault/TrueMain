@@ -4,18 +4,17 @@ using TrueMain.Services.Ops.Health;
 
 namespace TrueMain.Services.Ops.Alerting;
 
-/// <summary>The cockpit verdict as the alerter reads it (#2292).</summary>
+/// <summary>The cockpit verdict as the alerter reads it.</summary>
 internal interface IPipelineHealthSnapshotSource
 {
     Task<PipelineHealthReadModel> GetAsync(CancellationToken ct);
 }
 
 /// <summary>
-/// Reads the cockpit's own warm payload (#2305) — the very evaluation <c>/health</c> shows, never
-/// a second one — through <see cref="WarmPayload{T}.GetUnreadAsync"/>: a value an open cockpit
-/// keeps fresh costs nothing, an older one is recomputed once and left in the cache for the next
-/// visit, and the alerter's reads never count as visits that would keep the background
-/// refresher busy all day.
+/// Reads the cockpit's own warm payload, the very evaluation <c>/health</c> shows, through
+/// <see cref="WarmPayload{T}.GetUnreadAsync"/>: a value an open cockpit keeps fresh costs nothing,
+/// an older one is recomputed once and cached, and the alerter's reads never count as visits that
+/// would keep the background refresher busy.
 /// </summary>
 internal sealed class WarmPipelineHealthSnapshotSource(
     IMemoryCache cache,

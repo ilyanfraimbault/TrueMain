@@ -5,9 +5,9 @@ using Ingestor.Riot.Dto;
 namespace Ingestor.Processes.Components.LadderSync;
 
 /// <summary>
-/// The Grandmaster and Challenger thresholds the ranked card's LP curve draws (#2174): measured
+/// The Grandmaster and Challenger thresholds the ranked card's LP curve draws: measured
 /// from each apex league the ladder sync reads, and estimated once for the days before the first
-/// measurement (#2181).
+/// measurement.
 /// </summary>
 public static class ApexCutoffs
 {

@@ -4,7 +4,7 @@ using MongoDB.Driver;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// The lifecycle writes of a run (#2474): the Running insert, the heartbeat, the finalize and
+/// The lifecycle writes of a run: the Running insert, the heartbeat, the finalize and
 /// the boot reconcile. Every write after the insert is filtered on
 /// <see cref="ProcessRunStatus.Running"/>, the only status a run moves from
 /// (<see cref="ProcessRunStatusExtensions.CanTransitionTo"/>).
@@ -53,7 +53,7 @@ internal sealed partial class ProcessRunStore
             .Set(doc => doc.Error, error)
             .Set(doc => doc.SummaryJson, summaryJson);
 
-        // Guarded on Running (#2474), like every other write to a run: the only transition a
+        // Guarded on Running, like every other write to a run: the only transition a
         // run takes is Running → terminal. Without the guard a run the boot reconcile had
         // already closed as Abandoned could be flipped to Success by a late finalize.
         var result = await context.ProcessRuns.UpdateOneAsync(
@@ -109,7 +109,7 @@ internal sealed partial class ProcessRunStore
         // Per-document duration (finish − that run's own start) can't ride a
         // single UpdateMany, so fetch the (few) running docs and bulk-update them.
         // Narrowed to the caller's own processes when it names them: with the pipeline
-        // split into a fetch lane and an aggregate lane (#1362), each in its own process,
+        // split into a fetch lane and an aggregate lane, each in its own process,
         // an unrestricted sweep at one lane's boot would abandon the other lane's in-flight
         // runs and make the admin panels report a healthy pipeline as broken.
         var filter = processNames.Count == 0

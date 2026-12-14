@@ -11,10 +11,8 @@ public sealed class RankHistoryQueryService(
     TruemainAccountResolver resolver,
     TimeProvider clock)
 {
-    // Hard ceiling on the requested window. A snapshot is a single row
-    // (~30 bytes), so even two years of dense ranked play comfortably
-    // fits in one response — but the cap stops a hostile caller from
-    // tipping the query into a sequential scan of the whole table.
+    // Hard ceiling on the requested window: snapshots are tiny, so this fits one response, and the cap
+    // stops a hostile caller from tipping the query into a sequential scan.
     private const int MaxDays = 730;
     private const int DefaultDays = 90;
 

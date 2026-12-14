@@ -24,16 +24,15 @@ internal sealed class LeaderboardRanking(
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     IChampionReadCache readCache)
 {
-    // What the population holds of each account and its mains: a few dozen bytes each, for hundreds
-    // of thousands of mains, where one unit is roughly a page response (tens of KB).
+    // The population holds a few dozen bytes per account and main, where one unit is roughly a page
+    // response; sized in those units.
     private const int PopulationCacheSize = 256;
 
-    // A stat line is a Guid, the score and six counters (~80 bytes with the record header).
+    // A stat line is a Guid, the score and six counters.
     private const int StatLinesCacheSize = 256;
 
-    // Past this offset a rank-sorted page reads the population's order rather than seek through
-    // the filter: a fresh order is what the first pages are read for, and SQL takes seconds to skip
-    // this many rows.
+    // Past this offset a rank-sorted page reads the population's order: a fresh order is what the first
+    // pages are read for, and skipping this many rows in SQL is slow.
     private const int DeepPageOffset = 1000;
 
     /// <summary>
@@ -57,10 +56,9 @@ internal sealed class LeaderboardRanking(
     }
 
     /// <summary>
-    /// Games / KDA / win-rate sorted path (#1737): every account's figures are read once, whatever the
-    /// filter, and a filter orders the accounts it admits. Derived from other tables, so there is no
-    /// column to seek. Ordering a few tens of thousands of lines takes milliseconds, paid only on a
-    /// response-cache miss.
+    /// Games / KDA / win-rate sorted path: every account's figures are read once, whatever the filter,
+    /// and a filter orders the accounts it admits. Derived from other tables, so there is no column to
+    /// seek; the in-memory ordering is paid only on a response-cache miss.
     /// </summary>
     public async Task<Result> RankByStatAsync(
         LeaderboardFilter filter,

@@ -48,14 +48,13 @@ const yDomain = computed<[number, number] | undefined>(() => {
 // Qualitative read of the index (a win-rate gap, e.g. 0.04 = +4 points). Three
 // points either way is the "meaningfully scales / fades" line; inside it is flat.
 //
-// Inside that band the chip renders nothing at all (#1466). It used to say
-// "−2.7% Even", which prints a decimal on a measurement the same line has just
-// declared insignificant — and a reader who takes the number seriously has been
-// told the opposite of what the threshold means. Outside the band the label is
-// the answer and the curve carries the magnitude, so the percentage is dropped
-// there too.
+// Inside that band the chip renders nothing at all: a decimal on a
+// measurement the same line has just declared insignificant would tell a
+// reader who takes the number seriously the opposite of what the threshold
+// means. Outside the band the label is the answer and the curve carries the
+// magnitude, so the percentage is dropped there too.
 //
-// Both labels are a neutral badge (#2730): scaling early or late is a play
+// Both labels are a neutral badge: scaling early or late is a play
 // pattern, not a better or worse champion, so neither earns the data axis'
 // rose gold nor a warning hue.
 const SCALING_THRESHOLD = 0.03

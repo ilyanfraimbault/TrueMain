@@ -1,6 +1,5 @@
 // Parsing and presentation for the "Add in bulk" form of the Accounts hub's
-// "Add mains" tab (split out of `AccountsSeed.vue`, #1436). Pure — the run state
-// lives in `useBulkSeed`.
+// "Add mains" tab. Pure — the run state lives in `useBulkSeed`.
 import type { BadgeColor } from '~~/shared/utils/badge-color'
 import type { SeedRequestStatus } from '#site-shared/contract/api'
 import type { TrackedRegion } from '~~/shared/utils/regions'
@@ -39,9 +38,8 @@ export interface BulkPreviewRow extends BulkParsedRow {
 // a hard error (we don't silently fall back, to avoid seeding the wrong shard).
 //
 // The Riot ID half is judged by `#site-shared/utils/riot-id`, i.e. by the same rules
-// the ops endpoints apply — this parser used to be laxer (no length cap, a
-// second '#' swallowed into the tag), so the preview counted lines as valid
-// that the API would have refused.
+// the ops endpoints apply, so the preview never counts a line as valid that the API
+// would refuse.
 function parseLine(line: string, lineNo: number, fallback: TrackedRegion): BulkParsedRow | null {
   const trimmed = line.trim()
   if (!trimmed) {

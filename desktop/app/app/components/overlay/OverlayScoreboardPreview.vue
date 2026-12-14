@@ -7,7 +7,7 @@ import { platesBox } from '~/utils/scoreboard-geometry'
 
 /**
  * A 1920 × 1080 screen, small, with the game's HUD outlined and the lane-gold
- * plates (#2186) on the scoreboard's rows — for the game simulator, which
+ * plates on the scoreboard's rows — for the game simulator, which
  * shows them as each reading of the tape lands. The plates keep their real
  * size: on a screen this small they look larger than in game.
  */

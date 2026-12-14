@@ -9,20 +9,16 @@ using TrueMain.Services.Champions.Builds;
 namespace TrueMain.Services.Champions.Composition;
 
 /// <summary>
-/// Aggregates a win-weighted build recommendation from the top-K games
-/// selected by <see cref="ICompositionMatchQueryService"/> — the second stage
-/// of the composition-based build recommender (#563).
+/// Aggregates a win-weighted build recommendation from the games
+/// <see cref="ICompositionMatchQueryService"/> selected: the recommender's second stage.
 /// </summary>
 public interface ICompositionBuildQueryService
 {
     /// <summary>
-    /// Loads the selected participants' raw build data (items, timeline
-    /// events, spells, rune selections) and folds it into one recommendation.
-    /// <paramref name="championId"/> / <paramref name="position"/> re-identify
-    /// the selected rows inside their matches;
-    /// <paramref name="maxPossibleScore"/> normalises each match's similarity
-    /// score into its vote weight (0 when no slot was requested — every game
-    /// then votes with weight 1).
+    /// Loads the selected participants' build data and folds it into one recommendation.
+    /// <paramref name="championId"/> and <paramref name="position"/> re-identify the rows in their
+    /// matches; <paramref name="maxPossibleScore"/> normalises each match's similarity into its vote
+    /// weight (0 when no slot was requested: every game votes with weight 1).
     /// </summary>
     Task<CompositionBuildRecommendation> AggregateAsync(
         int championId,
@@ -33,11 +29,10 @@ public interface ICompositionBuildQueryService
 }
 
 /// <summary>
-/// Folds the top-K participants' raw build data into a win-weighted
-/// <see cref="CompositionBuildRecommendation"/>. Fact extraction is the shared
-/// <see cref="ParticipantBuildFactsLoader"/>, so this and the matchup-scoped champion
-/// page (#923) read a game identically; the folding itself is the pure
-/// <see cref="CompositionBuildAggregator"/>.
+/// Folds the selected participants' build data into a win-weighted
+/// <see cref="CompositionBuildRecommendation"/>. Facts come from the shared
+/// <see cref="ParticipantBuildFactsLoader"/>, so this and the matchup-scoped champion page read a
+/// game identically; the fold is the pure <see cref="CompositionBuildAggregator"/>.
 /// </summary>
 public sealed class CompositionBuildQueryService(
     TrueMainDbContext db,
@@ -59,10 +54,8 @@ public sealed class CompositionBuildQueryService(
 
         var options = searchOptions.Value;
 
-        // The incoming top-K is deterministically ranked (score, then game time). That
-        // order matters downstream: the aggregator's vote breaks exact weight+games ties
-        // on insertion order, so the facts must follow the ranking, not whatever order
-        // Postgres returns the rows in.
+        // The selection is deterministically ranked, and the aggregator breaks exact ties on insertion
+        // order, so the facts follow the ranking, not Postgres' row order.
         var keys = new List<ParticipantKey>(matches.Count);
         var truncatedKeys = new List<ParticipantKey>();
         var weightByKey = new Dictionary<ParticipantKey, double>(matches.Count);
@@ -72,8 +65,7 @@ public sealed class CompositionBuildQueryService(
             if (!weightByKey.ContainsKey(key))
             {
                 (match.IsTruncated ? truncatedKeys : keys).Add(key);
-                // Similarity, patch recency and pilot, multiplied (#1659) — the
-                // aggregator applies the win weight on top.
+                // Similarity, patch recency and pilot, multiplied; the aggregator applies the win weight on top.
                 weightByKey[key] = CompositionVoteWeight.For(match, maxPossibleScore, options);
             }
         }
@@ -86,8 +78,8 @@ public sealed class CompositionBuildQueryService(
     }
 
     /// <summary>
-    /// The facts of the selected games past match retention (#2368), resolved at truncation and
-    /// kept in the selection's order, after the live ones.
+    /// The facts of the selected games past match retention, resolved at truncation, after the live
+    /// ones in selection order.
     /// </summary>
     private async Task<IEnumerable<CompositionParticipantFacts>> LoadTruncatedFactsAsync(
         List<ParticipantKey> keys,

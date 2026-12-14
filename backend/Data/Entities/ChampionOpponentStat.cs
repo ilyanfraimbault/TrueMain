@@ -1,8 +1,8 @@
 namespace Data.Entities;
 
 /// <summary>
-/// How a tracked player on a champion fared against one enemy champion on any lane
-/// (#1713): the opposing-pair twin of <see cref="ChampionSynergyStat"/>. One row per
+/// How a tracked player on a champion fared against one enemy champion on any lane:
+/// the opposing-pair twin of <see cref="ChampionSynergyStat"/>. One row per
 /// (champion, position, opponent, opponent position, patch, elo band), additive,
 /// with no sample floor — the read folds rows to its scope and floors the total.
 ///

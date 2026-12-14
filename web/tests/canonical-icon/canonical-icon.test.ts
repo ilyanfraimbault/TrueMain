@@ -5,16 +5,15 @@ import { useCanonicalIcon } from '~~/app/composables/useCanonicalIcon'
 import { ICON_FETCH_SIZE } from '#common/utils/icon-fetch'
 
 /**
- * Guards the invariant #1000 was opened to restore, rather than the four lines
- * of `useCanonicalIcon()` itself.
+ * Guards an invariant rather than the four lines of `useCanonicalIcon()`
+ * itself.
  *
  * The helper is trivial; what is not trivial is that *every* icon call site
- * goes through it. That was true before too — informally — and it drifted: the
- * same lane glyph ended up fetched at 12, 20, 22 and 64 px by four components,
- * and the search palette bound the raw Data Dragon URL, shipping a 30 KB PNG
- * into a 20 px box. A unit test over a mocked `useImage()` would not have
- * caught any of that, because each of those call sites was individually
- * correct — they just were not the *same*.
+ * goes through it. Kept informally, that drifts: the same lane glyph fetched
+ * at four sizes by four components, or the raw Data Dragon URL bound into a
+ * 20 px box. A unit test over a mocked `useImage()` would catch none of that,
+ * because each of those call sites is individually correct — they just are
+ * not the *same*.
  *
  * So this asserts the rule directly: nothing outside the allowed files builds
  * its own IPX URL. If you are here because this test failed, the fix is almost
@@ -96,13 +95,13 @@ describe('canonical icon URLs', () => {
   })
 
   it('binds every raw <img> to a URL builder rather than to an upstream URL', () => {
-    // The regression the search palette shipped was `:src="champion.iconUrl"`
-    // — a *variable* holding the upstream CDN URL, so the browser fetched a
-    // 120×120 asset from Riot with no resize, no WebP and no cache of ours.
-    // Matching CDN hostnames in the source would not have caught that (the
-    // hostname is nowhere in the template), and neither would the useImage()
-    // whitelist above (the component simply never called it). Allow-listing
-    // the *expression* is what closes it: `champion.iconUrl` is none of these.
+    // A *variable* holding the upstream CDN URL (`:src="champion.iconUrl"`)
+    // makes the browser fetch a 120×120 asset from Riot with no resize, no
+    // WebP and no cache of ours. Matching CDN hostnames in the source would
+    // not catch that (the hostname is nowhere in the template), and neither
+    // would the useImage() whitelist above (the component never calls it).
+    // Allow-listing the *expression* is what closes it: `champion.iconUrl` is
+    // none of these.
     const ALLOWED_SRC = [
       /^canonicalIcon\(/, // the shared helper
       /^optimizedSrc$/, // SkeletonImage's own computed, itself the helper

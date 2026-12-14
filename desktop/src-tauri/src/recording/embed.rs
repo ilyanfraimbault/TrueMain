@@ -1,5 +1,5 @@
 //! A published clip whose video left the disk plays from YouTube's embedded
-//! player (#2005) — but not from the app's own page: YouTube's player refuses
+//! player — but not from the app's own page: YouTube's player refuses
 //! to play without a `Referer` (error 153), and a page on a custom scheme, as
 //! the app's `tauri://localhost` on macOS, sends none.
 //!

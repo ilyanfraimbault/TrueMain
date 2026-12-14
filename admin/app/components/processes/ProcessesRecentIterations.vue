@@ -1,12 +1,10 @@
 <script setup lang="ts">
 // Recent iterations of the Processes page: each finished pass on one line, newest
-// first, paged independently of the runs table. Split out of `pages/processes.vue`
-// (#1436); the page owns the fetch, the page number and the lane filter.
+// first, paged independently of the runs table. The page owns the fetch, the page
+// number and the lane filter.
 //
-// A pass used to be drawn as its full chain of named chips, the fetch and aggregate
-// lanes interleaved: every row was a paragraph and a skipped step stood out more than
-// a successful one. A row now says what kind of pass it was, where its time went and
-// how its steps ended, and expands into the step timeline.
+// A row says what kind of pass it was, where its time went and how its steps ended,
+// and expands into the step timeline.
 import type { ProcessIterationReadModel, ProcessRunReadModel } from '#site-shared/contract/api'
 
 defineProps<{
@@ -80,12 +78,11 @@ function setExpanded(id: string, value: boolean) {
     <div v-else-if="pending" class="space-y-2">
       <USkeleton v-for="i in 4" :key="i" class="h-10 w-full rounded-lg" />
     </div>
-    <div
+    <UEmpty
       v-else-if="iterations.length === 0"
-      class="py-8 text-center text-sm text-muted border border-default rounded-lg"
-    >
-      {{ lane === 'all' ? 'No finished iterations yet.' : 'No finished iterations of this lane yet.' }}
-    </div>
+      variant="outline"
+      :description="lane === 'all' ? 'No finished iterations yet.' : 'No finished iterations of this lane yet.'"
+    />
     <div v-else class="rounded-lg border border-default bg-elevated/25">
       <ProcessesIterationRow
         v-for="iteration in iterations"

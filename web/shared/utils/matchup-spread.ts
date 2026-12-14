@@ -1,7 +1,7 @@
 import type { ChampionMatchupEntry } from '../contract/api'
 
 /**
- * The champion page's matchup spread (#2094): every lane opponent placed on one
+ * The champion page's matchup spread: every lane opponent placed on one
  * axis by the **lane** win rate at 15 minutes — the share of decided lanes the
  * champion came out of ahead in gold — never by the game win rate. A lane is
  * judged against 50% rather than against the champion's own average: "am I ahead
@@ -48,6 +48,30 @@ export function buildMatchupSpread(entries: readonly ChampionMatchupEntry[]): Ma
 /** Where a delta sits on the axis, 0 (left edge) → 1 (right edge). */
 export function matchupSpreadPosition(delta: number, halfWidth: number): number {
   return Math.min(1, Math.max(0, 0.5 + delta / (2 * halfWidth)))
+}
+
+/** The icon, the beeswarm gap and the row height the strip is drawn with, in px. */
+export interface MatchupSpreadMetrics {
+  icon: number
+  /** Least distance between two icons on one row, edge to edge. */
+  gap: number
+  row: number
+}
+
+/** Under this strip width the compact metrics apply: a phone, a narrow app window. */
+export const COMPACT_SPREAD_WIDTH = 480
+
+/**
+ * The strip's metrics for its width. The rows a beeswarm needs grow as its
+ * width shrinks — they are the most icons that fall within one icon's width of
+ * each other — so the 28 px icons that take ten rows on a desktop column took
+ * fourteen on a phone. A narrow strip draws smaller icons, closer, on shorter
+ * rows: about a third less height, and still no two icons overlap.
+ */
+export function matchupSpreadMetrics(width: number): MatchupSpreadMetrics {
+  return width > 0 && width < COMPACT_SPREAD_WIDTH
+    ? { icon: 22, gap: 2, row: 24 }
+    : { icon: 28, gap: 4, row: 32 }
 }
 
 /** The `step`-th row tried, outward from the centre: 0, −1, 1, −2, 2… */

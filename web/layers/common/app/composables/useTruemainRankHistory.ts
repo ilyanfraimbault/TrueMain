@@ -3,7 +3,7 @@ import type { RankHistoryReadModel } from '#shared/contract/api'
 /**
  * Fetch the rank-history payload for the given <c>nameTag</c>. Mirrors the
  * shape of <c>useTruemainProfile</c> — a 404 surfaces as <c>notFound</c>, any
- * other failure as <c>error</c> (#2476), and the result is fetched client-side so different
+ * other failure as <c>error</c>, and the result is fetched client-side so different
  * viewers never share an SSR cache entry.
  */
 export function useTruemainRankHistory(

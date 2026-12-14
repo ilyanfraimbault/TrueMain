@@ -20,8 +20,8 @@ public class MainChampionStat
 
     /// <summary>
     /// False when <c>MainActivityProcess</c> saw, through champion mastery
-    /// <c>lastPlayTime</c>, that the player stopped playing this champion
-    /// (#900). The row is kept — history stays readable and a returning player
+    /// <c>lastPlayTime</c>, that the player stopped playing this champion.
+    /// The row is kept — history stays readable and a returning player
     /// is reactivated without going through discovery again — but an inactive
     /// row is excluded from the leaderboard, from the coverage counts and from
     /// the match-ingestion queue, so a dead main stops consuming match-v5 calls.
@@ -31,8 +31,8 @@ public class MainChampionStat
     /// <summary>
     /// True when the last analysis cycle found <b>no</b> match participants for
     /// this account at all, so the numbers on this row describe a sample that no
-    /// longer exists (#1216). That happens on its own: raw matches age out of
-    /// <c>MatchDataRetention</c> — two patches in prod — and an account nobody
+    /// longer exists. That happens on its own: raw matches age out of
+    /// <c>MatchDataRetention</c> and an account nobody
     /// re-ingested drops to zero participants.
     ///
     /// Distinct from <see cref="IsActive"/>, which asks whether the *player*
@@ -59,8 +59,8 @@ public class MainChampionStat
 
     /// <summary>
     /// Riot champion-mastery points on this champion, written by
-    /// <c>MainActivityProcess</c> from the mastery-v4 call it already makes
-    /// (#1701). 0 when Riot has no mastery entry for the champion; null until
+    /// <c>MainActivityProcess</c> from the mastery-v4 call it already makes.
+    /// 0 when Riot has no mastery entry for the champion; null until
     /// the mastery has been read for this row. Feeds the truemain score.
     /// </summary>
     public long? MasteryPoints { get; set; }

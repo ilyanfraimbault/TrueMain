@@ -16,29 +16,26 @@ public sealed record AccountExplorerMainsReadModel
 public sealed record AccountExplorerMainThresholdsReadModel
 {
     /// <summary>
-    /// Base play rate required to be a main for a well-covered champion (0.20).
+    /// Base play rate required to be a main for a well-covered champion.
     /// </summary>
     public double PlayRateThreshold { get; init; }
 
     /// <summary>
-    /// Lowest the adaptive threshold can drop to, for a maximally under-covered
-    /// champion (0.12, #407).
+    /// Lowest the adaptive threshold can drop to, for a maximally under-covered champion.
     /// </summary>
     public double PlayRateFloor { get; init; }
 
     public double OtpPlayRateThreshold { get; init; }
 
     /// <summary>
-    /// Below this many analysed matches, <c>MainAnalysis</c> refuses to overwrite
-    /// an account that already has an established main (#825).
+    /// Below this many analysed matches, <c>MainAnalysis</c> refuses to overwrite an account that
+    /// already has an established main.
     /// </summary>
     public int MinMatchesToEvaluate { get; init; }
 
     /// <summary>
-    /// Why only a band is given: the effective per-champion threshold interpolates
-    /// between the floor and the base threshold according to a live
-    /// champion-coverage snapshot that is computed inside the Ingestor and never
-    /// persisted. Naming an exact number here would be an invention.
+    /// Why only a band is given: the effective per-champion threshold depends on a champion-coverage
+    /// snapshot computed inside the Ingestor and never persisted.
     /// </summary>
     public string EffectiveThresholdNote { get; init; } = string.Empty;
 }
@@ -60,8 +57,7 @@ public sealed record AccountExplorerMainRowReadModel
     public bool IsOtp { get; init; }
 
     /// <summary>
-    /// A main only thanks to the coverage-relaxed floor: its play rate sits below
-    /// the base threshold (#407).
+    /// A main only thanks to the coverage-relaxed floor: its play rate sits below the base threshold.
     /// </summary>
     public bool IsExtendedSample { get; init; }
 
@@ -74,9 +70,8 @@ public sealed record AccountExplorerMainRowReadModel
     public DateTime CalculatedAtUtc { get; init; }
 
     /// <summary>
-    /// True when the account's last <c>MainAnalysis</c> run is newer than this
-    /// row's own <c>CalculatedAtUtc</c>: the process looked at the account and
-    /// declined to overwrite — the thin-sample guard (#825). Not a stale-data bug.
+    /// True when the account's last <c>MainAnalysis</c> run is newer than this row's
+    /// <c>CalculatedAtUtc</c>: the thin-sample guard declined to overwrite. Not a stale-data bug.
     /// </summary>
     public bool AnalysisSkipped { get; init; }
 
@@ -85,22 +80,18 @@ public sealed record AccountExplorerMainRowReadModel
 }
 
 /// <summary>
-/// What is knowable about a deactivated main row — which is less than one would
-/// like, and this record says so rather than guessing.
+/// What is knowable about a deactivated main row, which is less than one would like.
 /// </summary>
 public sealed record AccountExplorerDeactivationReadModel
 {
     /// <summary>
-    /// The account's last successful mastery check. Deactivation is only
-    /// trustworthy alongside this: a failed lookup leaves both the flag and the
-    /// stamp untouched, so a null here means the retirement was never confirmed
-    /// by a completed check.
+    /// The account's last successful mastery check. A failed lookup leaves both the flag and the
+    /// stamp untouched, so null means the retirement was never confirmed by a completed check.
     /// </summary>
     public DateTime? ConfirmedByActivityCheckAtUtc { get; init; }
 
     /// <summary>
     /// Always false: there is no retirement-reason column.
-    /// <c>MainActivityProcess</c> writes the boolean and nothing else.
     /// </summary>
     public bool ReasonKnown { get; init; }
 

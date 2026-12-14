@@ -1,8 +1,8 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// One page of the operator-action trail for the admin Audit page and the known-player History
-/// (#2288), newest first. The catalogs ride on every page so the filters need no extra call.
+/// One page of the operator-action trail, newest first. The catalogs ride on every page so the
+/// filters need no extra call.
 /// </summary>
 public sealed record AuditEventsReadModel
 {

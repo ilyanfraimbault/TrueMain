@@ -32,11 +32,10 @@ public sealed class MatchClaimService(
     }
 
     public Task<ExpiredClaimRelease> ReleaseOrphanedClaimsAsync(CancellationToken ct)
-        // "Now" as the cutoff, which reaches every claim there is (#1513). Sound only at
-        // startup, and only because the ingestor runs one instance per lane: the process
-        // that could have been holding a live claim is the one that just died, and this
-        // one has not claimed anything yet. Anywhere else this would free rows another
-        // pass is still working on, which is why the lease-based reap above exists.
+        // "Now" as the cutoff, which reaches every claim there is. Sound only at startup, and only because the
+        // ingestor runs one instance per lane: the process that could have held a live claim is the one that
+        // just died, and this one has not claimed anything yet. Anywhere else this would free rows another pass
+        // is still working on.
         => ReleaseClaimsHeldBeforeAsync(timeProvider.GetUtcNow().UtcDateTime, null, ct);
 
     public Task<ExpiredClaimRelease> ReleaseOrphanedClaimsAsync(IReadOnlyCollection<string> platforms, CancellationToken ct)
@@ -83,20 +82,16 @@ public sealed class MatchClaimService(
     {
         await using var session = await sessionFactory.CreateAsync(ct);
 
-        // Split the batch across platforms by coverage deficit before claiming anything
-        // (#1150). Read outside the transaction: it is a read-only signal that only decides
-        // how many slots each platform gets, and holding the claim transaction open across it
-        // would widen the window in which another instance's claim races this one.
+        // Split the batch across platforms by coverage deficit before claiming anything. Read outside the
+        // transaction: it only decides how many slots each platform gets, and holding the claim transaction open
+        // across it would widen the window in which another instance's claim races this one.
         var coverage = await coverageProvider.GetSnapshotAsync(session, ct);
         var quotas = PlatformBudgetAllocator.Allocate(platforms, batchSize, coverage);
 
-        // The same deficit signal, one level up (#1361): the allocator decides *where* the
-        // batch goes, this decides *what* each platform's slots are spent on. Far below
-        // Coverage:TargetMainsPerChampion a platform tilts towards new candidates (breadth —
-        // there are champions with no main at all to deepen); at target it tilts back towards
-        // established mains (depth, #900). Per platform since #1533: one quota-weighted scalar
-        // made a saturated region keep paying for breadth it did not need while diluting the
-        // thin ones' share with a deficit that was not theirs.
+        // The same deficit signal one level up: the allocator decides where the batch goes, this decides what
+        // each platform's slots are spent on. Far below Coverage:TargetMainsPerChampion a platform tilts towards
+        // new candidates (breadth); at target it tilts back towards established mains (depth). Per platform, so
+        // a saturated region does not pay for breadth it does not need while diluting the thin ones' share.
         var shares = ResolveEstablishedMainShares(establishedMainShare, quotas, coverage);
 
         logger.ClaimAllocated(
@@ -118,12 +113,9 @@ public sealed class MatchClaimService(
             lease,
             ct);
 
-        // One statement per distinct platform instead of one per account (#858, #1229).
-        // The per-account loop this replaces issued up to BatchSize sequential UPDATEs
-        // inside the claim transaction, widening the very race window the comment above
-        // exists to shrink. No SaveChanges follows: the claim and this transition are
-        // both set-based ExecuteUpdate statements that never touch the change tracker,
-        // so the call that used to sit here only simulated a commit point.
+        // One statement per distinct platform instead of one per account, which would widen the claim
+        // transaction's race window. No SaveChanges follows: the claim and this transition are both set-based
+        // ExecuteUpdate statements that never touch the change tracker.
         var candidateAccounts = await session.MainCandidates.SetStatusForAccountsAsync(
             accounts,
             MainCandidateStatus.Queued,
@@ -134,27 +126,23 @@ public sealed class MatchClaimService(
 
         await transaction.CommitAsync(ct);
 
-        // Every claimed account is returned, including the established mains that have
-        // no Queued candidate left to move to Processing (their candidates are already
-        // Validated). Filtering on that transition — the pre-#900 behaviour — silently
-        // dropped exactly the accounts the established-main arm of the claim exists to
-        // refresh: the row was already flagged Processing, so it was neither ingested
-        // nor reverted, and sat out its whole lease. ValidateAsync / RevertAsync both
-        // no-op on zero candidates and still reset the account, so returning them is safe.
+        // Every claimed account is returned, including established mains with no Queued candidate left to move
+        // to Processing (their candidates are already Validated). Filtering on that transition would drop
+        // exactly the accounts the established-main arm exists to refresh, leaving them flagged Processing for
+        // their whole lease. ValidateAsync / RevertAsync both no-op on zero candidates and still reset the
+        // account, so returning them is safe.
         return accounts;
     }
 
     /// <summary>
-    /// Each platform's own coverage deficit turned into its established-main share around the
-    /// configured midpoint (#1361, per platform since #1533).
+    /// Each platform's own coverage deficit turned into its established-main share around the configured
+    /// midpoint.
     /// </summary>
     /// <remarks>
-    /// A neutral snapshot returns the configured share unchanged for every platform. Its
-    /// deficits are all 0, which means "no signal" rather than "fully covered" — reading it as
-    /// full coverage would tilt a cold-start claim towards established mains that do not exist
-    /// yet. The share is linear in the deficit, so short of the [0, 1] clamp the quota-weighted
-    /// mean of these shares is exactly the single scalar the claim used before: the total
-    /// split is redistributed between platforms, not inflated.
+    /// A neutral snapshot returns the configured share unchanged: its deficits of 0 mean "no signal", not
+    /// "fully covered", and would otherwise tilt a cold-start claim towards established mains that do not
+    /// exist yet. The share is linear in the deficit, so short of the [0, 1] clamp the quota-weighted mean of
+    /// these shares equals the configured split: it is redistributed between platforms, not inflated.
     /// </remarks>
     private Dictionary<string, double> ResolveEstablishedMainShares(
         double configuredShare,

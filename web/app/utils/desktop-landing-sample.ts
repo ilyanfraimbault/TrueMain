@@ -1,7 +1,7 @@
 import { winProbability } from '#common/utils/win-probability'
 
 /**
- * What `/download` draws the app's panels with (#2072): the shape of the app's own
+ * What `/download` draws the app's panels with: the shape of the app's own
  * overlay preview sample (`desktop/app/app/utils/overlay-sample.ts`), moved to the
  * real game the page shows under them (`public/desktop/game.webp`, one of our own
  * Yone games at 13:23) so no panel contradicts the HUD beside it: our champion,
@@ -19,7 +19,7 @@ export const SAMPLE_CLOCK = 803
 export const SAMPLE_NEXT_ITEM = { itemId: 3031, gold: 1500, missing: 1400 } as const
 
 /**
- * Its build path (#2183): the components in the order the mains buy them, each
+ * Its build path: the components in the order the mains buy them, each
  * owned, bought now with the gold in hand, or later — the Cloak held, the B. F.
  * Sword (1300) within the 1500, the Pickaxe (875) past it. Prices are the shop's.
  */
@@ -30,7 +30,7 @@ export const SAMPLE_BUILD_PATH: readonly { itemId: number, cost: number, state: 
 ]
 
 /**
- * The build row under it (#2101), as the app's sample draws it: an item and the boots
+ * The build row under it, as the app's sample draws it: an item and the boots
  * done, the next item ringed, the rest still to come.
  */
 export const SAMPLE_BUILD_ORDER: readonly { itemId: number, state: 'Completed' | 'Next' | 'Upcoming' }[] = [
@@ -60,7 +60,7 @@ export const SAMPLE_PACE_REFERENCE = {
 } as const
 
 /**
- * The objectives strip's sample at 13:23 (#2078's rules, #2184's strip): a drake
+ * The objectives strip's sample at 13:23: a drake
  * each side, the Rift turned Infernal so the next one is named, due at 16:00; the
  * grubs gone, so the Herald counts down to 15:00, and Baron, due at 20:00, waits
  * on the Herald. Each spawn is a game time, in seconds, as the shell sends it.

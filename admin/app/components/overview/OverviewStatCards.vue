@@ -2,8 +2,8 @@
 // Overview stat cards: the site-wide totals of `GET /api/ops/stats/overview`,
 // fetched by the page (its navbar button refreshes them).
 //
-// The match-side figures are planner estimates (#2301) — exact counts scanned the
-// two largest tables and timed the endpoint out — so they read `≈`. Unavailable,
+// The match-side figures are planner estimates — exact counts would scan the two
+// largest tables and time the endpoint out — so they read `≈`. Unavailable,
 // they read as a dash with the reason, never as zero.
 import type { OverviewReadModel } from '#site-shared/contract/api'
 import { computed } from 'vue'

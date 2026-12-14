@@ -5,9 +5,9 @@ import { banRateTone, pickRateTone, winRateTone } from '#common/utils/rate-tone'
 import { formatPercentage, formatPercentageOrDash } from '#shared/utils/percentages'
 
 // A champion in the tier list: the portrait, its lane badged into the corner,
-// and nothing else. The name and the three rates moved into the hover tooltip
-// (#1079) so a tier group reads as a wall of faces — the unit a player actually
-// scans — instead of a column of stat lines that made a five-tier page scroll.
+// and nothing else. The name and the three rates are in the hover tooltip
+// so a tier group reads as a wall of faces — the unit a player actually
+// scans — instead of a column of stat lines that would make a five-tier page scroll.
 const props = defineProps<{
   to: RouteLocationRaw
   name: string
@@ -16,7 +16,7 @@ const props = defineProps<{
   position: string
   winRate: number
   pickRate: number
-  /** Null on patches predating ban ingestion (#920) — rendered as a dash. */
+  /** Null on patches predating ban ingestion — rendered as a dash. */
   banRate: number | null
 }>()
 

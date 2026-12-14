@@ -14,26 +14,15 @@ namespace TrueMain.IntegrationTests;
 /// cascade vs restrict semantics) so they're worth pinning explicitly.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionPatternJunctionSchemaIntegrationTests : IAsyncLifetime
+public sealed class ChampionPatternJunctionSchemaIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string UniqueViolationSqlState = "23505";
     private const string ForeignKeyViolationSqlState = "23503";
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionPatternJunctionSchemaIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task DimBuild_RejectsDuplicateContent()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionDimBuilds.Add(BuildBuild(bootsId: 3006));
         await db.SaveChangesAsync();
@@ -46,7 +35,7 @@ public sealed class ChampionPatternJunctionSchemaIntegrationTests : IAsyncLifeti
     [Fact]
     public async Task DimBuild_AcceptsDistinctContent()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionDimBuilds.Add(BuildBuild(bootsId: 3006));
         db.ChampionDimBuilds.Add(BuildBuild(bootsId: 3047));
@@ -59,7 +48,7 @@ public sealed class ChampionPatternJunctionSchemaIntegrationTests : IAsyncLifeti
     [Fact]
     public async Task DimRunePage_RejectsDuplicateContent()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionDimRunePages.Add(BuildRunePage(keystoneId: 8005));
         await db.SaveChangesAsync();
@@ -74,7 +63,7 @@ public sealed class ChampionPatternJunctionSchemaIntegrationTests : IAsyncLifeti
     [InlineData("Q-W-E", "Q-E-W", false)]
     public async Task DimSkillOrder_UniquenessIsKeyedOnSkillOrderKey(string first, string second, bool expectConflict)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionDimSkillOrders.Add(new ChampionDimSkillOrder { SkillOrderKey = first });
         await db.SaveChangesAsync();
@@ -97,7 +86,7 @@ public sealed class ChampionPatternJunctionSchemaIntegrationTests : IAsyncLifeti
     [Fact]
     public async Task Pattern_RejectsDuplicateScopeAndDimensionTuple()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var (scope, build, runes, skill, spells, starters) = await SeedScopeAndDimensionsAsync(db);
 
@@ -109,7 +98,7 @@ public sealed class ChampionPatternJunctionSchemaIntegrationTests : IAsyncLifeti
     [Fact]
     public async Task Pattern_CascadesDeleteFromScope()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var (scope, _, _, _, _, _) = await SeedScopeAndDimensionsAsync(db);
 
@@ -128,7 +117,7 @@ public sealed class ChampionPatternJunctionSchemaIntegrationTests : IAsyncLifeti
     public async Task DimBuild_RestrictsDeleteWhilePatternReferencesIt()
     {
         Guid buildId;
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             var (_, build, _, _, _, _) = await SeedScopeAndDimensionsAsync(seedDb);
             buildId = build.Id;
@@ -139,7 +128,7 @@ public sealed class ChampionPatternJunctionSchemaIntegrationTests : IAsyncLifeti
         // fails locally with InvalidOperationException about a severed
         // required relationship — which proves nothing about the DB-level
         // FK constraint we actually want to lock down.
-        await using var deleteDb = _fixture.CreateDbContext();
+        await using var deleteDb = Postgres.CreateDbContext();
         var act = async () => await deleteDb.ChampionDimBuilds
             .Where(b => b.Id == buildId)
             .ExecuteDeleteAsync();

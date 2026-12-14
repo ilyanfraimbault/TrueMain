@@ -38,51 +38,43 @@ public class RiotAccount
     public DateTime? LastMatchIngestAtUtc { get; set; }
 
     /// <summary>
-    /// Ranked games this account has played according to the most recent ladder reading —
-    /// the sum of the wins and losses on its latest rank snapshot (#1360). Null when no
-    /// reading has ever carried them (an unranked account, or a tier the ladder sweep does
-    /// not cover).
+    /// Ranked games this account has played according to the most recent ladder reading: the wins plus
+    /// losses on its latest rank snapshot. Null when no reading carried them (unranked, or a tier the ladder
+    /// sweep does not cover).
     /// </summary>
     /// <remarks>
-    /// Denormalised onto the account, rather than joined from <c>rank_snapshots</c> at claim
-    /// time, because it exists to be part of an ORDER BY over the claimable set: a lateral
-    /// join to the newest snapshot per account is exactly the query the claim cannot afford
-    /// to run for every candidate row it considers.
+    /// Denormalised onto the account because it is part of an ORDER BY over the claimable set: a lateral join
+    /// to the newest snapshot per account is a query the claim cannot afford per candidate row.
     /// </remarks>
     public int? LadderGames { get; set; }
 
     /// <summary>
-    /// The value <see cref="LadderGames"/> held when this account's matches were last
-    /// ingested (#1360), or at the ladder reading that found it empty or above the count
-    /// (#2447). The difference between the two is how many ranked games the player has played
-    /// since then — the signal the claim orders by.
+    /// The value <see cref="LadderGames"/> held when this account's matches were last ingested, or at the
+    /// ladder reading that found it empty or above the count. The difference is how many ranked games the
+    /// player has played since: the signal the claim orders by.
     /// </summary>
     public int? LadderGamesAtLastIngest { get; set; }
 
     /// <summary>
-    /// Last time <c>MainActivityProcess</c> asked champion mastery whether this
-    /// account still plays its mains (#900). Throttles that one call per account
-    /// per <c>MainActivity:RecheckAfterHours</c> and orders the selection
+    /// Last time <c>MainActivityProcess</c> asked champion mastery whether this account still plays its
+    /// mains. Throttles that call to one per <c>MainActivity:RecheckAfterHours</c> and orders the selection
     /// (never-checked first, then oldest).
     /// </summary>
     public DateTime? LastActivityCheckAtUtc { get; set; }
 
     /// <summary>
-    /// Start time of the most recent ingested match this account played, stamped by match
-    /// ingestion on the participant write path (#1475). Stamped on accounts holding a main
-    /// and on accounts already ingested once. An account seen in a match within
-    /// <c>MainActivity:InactiveAfterDays</c> is demonstrably still playing, so the mastery
-    /// check skips it until its mastery facts are themselves that old. An ingested account
-    /// with no main seen in a game newer than its <see cref="LastMainCalcAtUtc"/> is due for
-    /// main analysis again (#2039): no claim class revisits it, the harvest is its only way back.
+    /// Start time of the most recent ingested match this account played, stamped by match ingestion on
+    /// accounts holding a main and on accounts already ingested once. An account seen in a match within
+    /// <c>MainActivity:InactiveAfterDays</c> is still playing, so the mastery check skips it until its
+    /// mastery facts are that old. An ingested account with no main seen in a game newer than its
+    /// <see cref="LastMainCalcAtUtc"/> is due for main analysis again: no claim class revisits it.
     /// </summary>
     public DateTime? LastSeenInMatchAtUtc { get; set; }
 
     /// <summary>
-    /// When <see cref="ProfileIconId"/> and <see cref="SummonerLevel"/> were last observed:
-    /// the summoner-v4 read time, or the start of the ingested match that carried them (#2002).
-    /// Match ingestion only overwrites them from a game newer than this, so replaying an old
-    /// match never brings back a stale icon. Null until either source has seen the account.
+    /// When <see cref="ProfileIconId"/> and <see cref="SummonerLevel"/> were last observed: the summoner-v4
+    /// read time, or the start of the ingested match that carried them. Match ingestion only overwrites them
+    /// from a newer game, so replaying an old match never brings back a stale icon. Null until seen.
     /// </summary>
     public DateTime? SummonerObservedAtUtc { get; set; }
 

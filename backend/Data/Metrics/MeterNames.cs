@@ -2,7 +2,7 @@ namespace Data.Metrics;
 
 /// <summary>
 /// The names of TrueMain's own <c>System.Diagnostics.Metrics</c> meters, shared by the host
-/// that declares one and the Api that reads its rollups back (#1636).
+/// that declares one and the Api that reads its rollups back.
 /// </summary>
 public static class MeterNames
 {

@@ -1,5 +1,5 @@
-//! truemain-capture — the Windows screen-capture helper for game recording
-//! (#1797), the twin of the macOS one (`capture/macos`): the same commands and
+//! truemain-capture — the Windows screen-capture helper for game recording,
+//! the twin of the macOS one (`capture/macos`): the same commands and
 //! the same events, so the shell drives either through `crates/capture-helper`
 //! without knowing which it runs.
 //!

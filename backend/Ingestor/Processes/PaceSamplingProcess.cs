@@ -19,7 +19,7 @@ namespace Ingestor.Processes;
 
 /// <summary>
 /// Reads games of the tiers TrueMain does not ingest (Iron → Platinum by default) into the pace
-/// benchmark (#1912), under its own hard request caps.
+/// benchmark, under its own hard request caps.
 /// </summary>
 /// <remarks>
 /// <para>

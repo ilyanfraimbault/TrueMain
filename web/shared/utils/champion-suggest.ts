@@ -1,7 +1,7 @@
 import type { ChampionSlugMap } from '../types/static-data'
 
 /**
- * Champions whose slug is close to a segment that named none (#2723): the
+ * Champions whose slug is close to a segment that named none: the
  * unknown-champion page offers them, since a typo or an old shared link is the
  * common way to land there. Pure so the matching rule is pinned by a test.
  *

@@ -17,9 +17,9 @@ defineProps<{
   summonersPending?: boolean
   runeTree: RuneTreeResponse | null
   /**
-   * The situational build context (#1451), indexed by `indexItemContext` and read through
-   * `resolveItemContext` — never by hand, since a card may be borrowed from another branch
-   * (#1518). Fetched once by `ChampionBuildTabs`. Empty on the surfaces that do not have a
+   * The situational build context, indexed by `indexItemContext` and read through
+   * `resolveItemContext` — never by hand, since a card may be borrowed from another branch.
+   * Fetched once by `ChampionBuildTabs`. Empty on the surfaces that do not have a
    * population slice to read it for (the builder preview, the player-scoped page).
    */
   itemContext?: Map<string, ItemContextCard>
@@ -30,15 +30,15 @@ defineProps<{
 
 <template>
   <!--
-    The panel answers first and nuances after (#1466). Core plus the build tree
+    The panel answers first and nuances after. Core plus the build tree
     is the whole answer — what to buy, and the shape of the path that gets there
     — so nothing sits between them. Everything below is the alternatives, in
     descending order of how often a reader is actually arbitrating them.
   -->
   <div class="space-y-6">
-    <!-- Section 1: Core view. Flattened to a bare block (no UCard) — the whole
-         panel now lives inside the single enveloping card from BuildTabs, so a
-         card here would nest card-in-card. -->
+    <!-- Section 1: Core view. A bare block (no UCard) — the whole panel lives
+         inside the single enveloping card from BuildTabs, so a card here
+         would nest card-in-card. -->
     <div>
       <ChampionBuildPanelCore
         :core="build.core"
@@ -56,8 +56,7 @@ defineProps<{
          rather than a margin, because the panel's `space-y-6` already owns the
          children's top margin and would win: the tree's first node is drawn
          flush against the top of its box, so without this it sits nearly
-         against the core block now that the card that used to stand it off is
-         gone. -->
+         against the core block. -->
     <ChampionBuildPanelBuildTree
       class="pt-6"
       :tree="build.buildTree"

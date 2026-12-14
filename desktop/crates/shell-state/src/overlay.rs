@@ -2,12 +2,12 @@
 //! when each panel shows, and where.
 //!
 //! The overlay is a few independent panels, each its own window placed on its
-//! own (#1671's choice over one HUD): the next item, the win probability, the
+//! own rather than one HUD: the next item, the win probability, the
 //! player's own pace, the item value, which by default shows only while the
-//! scoreboard (TAB) is held, the neutral objectives' timers (#2078), and the
-//! lane-gold plates down the scoreboard's middle (#2186), held with TAB too and
+//! scoreboard (TAB) is held, the neutral objectives' timers, and the
+//! lane-gold plates down the scoreboard's middle, held with TAB too and
 //! placed by the scoreboard rather than by the player. Each panel shows always, while a chord is held,
-//! or toggled by one (#1915, chords in `keys`). The windows are the shell's (`src-tauri/src/overlay`), macOS-only and
+//! or toggled by one (chords in `keys`). The windows are the shell's (`src-tauri/src/overlay`), macOS-only and
 //! impossible to build on the Linux CI box; the decisions they apply live here
 //! so they are tested anywhere. The settings file is read the way the
 //! recording settings are: a value this build does not know, or one out of
@@ -303,7 +303,7 @@ impl Default for OverlaySettings {
 /// the panels anchored to the top, above the champion.
 const CONFIRMATION_DOWN: f64 = 0.2;
 
-/// Where the confirmation of a kept mark goes (#1767): centred across the
+/// Where the confirmation of a kept mark goes: centred across the
 /// game's screen, a fifth of the way down, in whole points.
 pub fn confirmation_origin(screen: Rect, size: (f64, f64)) -> (f64, f64) {
     let (width, height) = size;
@@ -435,7 +435,7 @@ impl OverlaySettings {
             .map(|other| format!("Already the shortcut of {}.", other.name()))
     }
 
-    /// The panel `chord` brings on screen, if one does: the mark key (#2079)
+    /// The panel `chord` brings on screen, if one does: the mark key
     /// may not be a panel's chord too.
     /// Why `trigger` cannot be `panel`'s, the recording's mark key
     /// (`mark_key`) counted: no panel may share it.
@@ -501,7 +501,7 @@ impl OverlaySettings {
         flags
     }
 
-    /// Whether `panel` has a window at all (#1916). Each one is a webview
+    /// Whether `panel` has a window at all. Each one is a webview
     /// running the whole app bundle, so only the panels switched on get one,
     /// and only while it can be shown: for the preview, or from the game's
     /// loading screen — which leaves the page time to load before the panel
@@ -635,7 +635,7 @@ impl OverlaySettings {
     /// Each panel the file does not know — it predates the panel — on its
     /// default spot, unless a panel the file places already holds that spot:
     /// then on the first one no panel holds. The objectives' default is the
-    /// item value's former one (#2184), which a file from before the
+    /// item value's former one, which a file from before the
     /// objectives still gives the item value.
     fn with_new_panels_placed(mut self, known: impl Fn(OverlayPanel) -> bool) -> Self {
         // The lane gold sits on the scoreboard, never on an anchor: it holds no spot.

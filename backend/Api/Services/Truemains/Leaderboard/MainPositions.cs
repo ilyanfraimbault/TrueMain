@@ -6,30 +6,23 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.Services.Truemains.Leaderboard;
 
 /// <summary>
-/// Primary/secondary lane derivation from position share across a player's
-/// main champions. Single source of truth for every surface that shows a
-/// player's lanes next to their name (leaderboard rows, search results) —
-/// mirrors <see cref="MainChampionsPolicy"/> so the views can't drift apart.
-/// The share logic itself mirrors the profile's #205 aggregation.
+/// Primary and secondary lanes from position share across a player's mains, for every surface
+/// showing lanes beside a name (leaderboard, search); mirrors <see cref="MainChampionsPolicy"/>
+/// so the views cannot drift.
 /// </summary>
 internal static class MainPositions
 {
     /// <summary>
-    /// Minimum share of games for a lane to count as meaningful. Used both as
-    /// the secondary-lane floor here and as the leaderboard's position-filter
-    /// bar (any player who plays the lane at least this often is visible
-    /// there), so the two bars stay the same by construction.
+    /// Share of games for a lane to count: the secondary-lane floor here and the leaderboard's
+    /// position-filter bar, the same by construction.
     /// </summary>
     public const double MinShare = 0.2d;
 
     /// <summary>
-    /// Fetches the per-champion position breakdowns for the given puuids'
-    /// mains and derives each player's primary/secondary lane. Runs on the
-    /// caller's context — callers that hydrate concurrently must pass their
-    /// own short-lived context (a single DbContext is not thread-safe).
-    /// <paramref name="platformIds"/> are the platforms the puuids live on: a
-    /// puuid is global, so they filter nothing, but they let the
-    /// (PlatformId, Puuid, ChampionId) index seek instead of being walked (#1570).
+    /// Derives each player's primary and secondary lane from their mains' position breakdowns. Runs
+    /// on the caller's context: concurrent hydration needs its own (a DbContext is not thread-safe).
+    /// <paramref name="platformIds"/> filter nothing (a puuid is global) but let the
+    /// (PlatformId, Puuid, ChampionId) index seek.
     /// </summary>
     public static async Task<Dictionary<string, LeaderboardPositionsReadModel>> FetchAsync(
         TrueMainDbContext ctx,
@@ -42,9 +35,7 @@ internal static class MainPositions
             return new Dictionary<string, LeaderboardPositionsReadModel>();
         }
 
-        // PositionBreakdown is JSONB on the row; EF materialises it as
-        // List<PositionStat>, so the share aggregation runs in memory over the
-        // requested slice (~25 players × few mains each).
+        // PositionBreakdown is a JSONB list, so the share aggregation runs in memory over the page's rows.
         var rows = await ctx.MainChampionStats
             .AsNoTracking()
             .Where(m => platformIds.Contains(m.PlatformId) && puuids.Contains(m.Puuid) && m.IsMain && m.IsActive)
@@ -54,12 +45,8 @@ internal static class MainPositions
         var result = new Dictionary<string, LeaderboardPositionsReadModel>(puuids.Length);
         foreach (var group in rows.GroupBy(r => r.Puuid))
         {
-            // Mirror ProfileQueryService.FetchMainsAsync exactly: order by
-            // PlayRate desc, ChampionMatches desc and keep only the top mains
-            // before summing position shares. Without the cap a player flagged
-            // IsMain on more than the policy cap would have lanes aggregated
-            // over champions the profile never counts, so the surfaces could
-            // show a different primary/secondary for the same player.
+            // Same order and cap as ProfileQueryService.FetchMainsAsync before summing shares, or a player
+            // flagged IsMain beyond the cap would get lanes the profile never counts.
             var topMains = group
                 .OrderByDescending(r => r.PlayRate)
                 .ThenByDescending(r => r.ChampionMatches)
@@ -74,13 +61,8 @@ internal static class MainPositions
         return result;
     }
 
-    // Primary + secondary lane from position share across a player's mains.
-    // Sum games per lane across every main, then share = lane games / total
-    // games. The primary is the highest-share lane (always shown when the
-    // player has any positioned games); the secondary is the next lane down,
-    // shown only when its share clears the noise floor — otherwise it would
-    // surface a one-off off-role cameo that doesn't reflect how the player
-    // actually flexes.
+    // Lane games summed across mains, shared over the total. The primary is the top lane; the
+    // secondary shows only above the noise floor, so a one-off off-role cameo does not read as a flex.
     private static LeaderboardPositionsReadModel? Compute(IEnumerable<PositionStat> breakdown)
     {
         var positionSums = breakdown
@@ -88,8 +70,7 @@ internal static class MainPositions
             .GroupBy(p => p.Position)
             .Select(g => new { Position = g.Key, Games = g.Sum(x => x.Games) })
             .Where(p => p.Games > 0)
-            // Deterministic tiebreak: equal-games lanes would otherwise pick a
-            // primary/secondary at random across requests, making the row flap.
+            // Deterministic tiebreak, or equal lanes would flap between requests.
             .OrderByDescending(p => p.Games)
             .ThenBy(p => p.Position, StringComparer.Ordinal)
             .ToList();
@@ -99,8 +80,7 @@ internal static class MainPositions
             return null;
         }
 
-        // Every group cleared the Games > 0 filter and at least one survives, so
-        // totalGames is always > 0 here — safe to divide for the share below.
+        // At least one group survives the Games > 0 filter, so the total is positive.
         var totalGames = positionSums.Sum(p => p.Games);
 
         var primary = positionSums[0];
@@ -110,9 +90,6 @@ internal static class MainPositions
         {
             var candidate = positionSums[1];
             var share = (double)candidate.Games / totalGames;
-            // Below the primary by construction (ordered desc) and meaningful —
-            // the "secondary lane" bar matches the position-filter bar the
-            // leaderboard already exposes.
             if (share >= MinShare)
             {
                 secondary = candidate.Position;

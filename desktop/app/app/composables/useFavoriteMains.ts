@@ -6,8 +6,8 @@ import { useKeyedRead } from '~/composables/useKeyedRead'
 type Profile = ProfileReadModel | null
 
 /**
- * The true mains the player follows (the site's favorites, #531) who main a
- * champion — what the build view lists first (#1733), since the reason to
+ * The true mains the player follows (the site's favorites) who main a
+ * champion — what the build view lists first, since the reason to
  * follow a main is to copy what they run. Whether a favorite mains the
  * champion is read from their profile's mains, asked once per launch for each
  * favorite; one whose profile cannot be read is left out rather than guessed.

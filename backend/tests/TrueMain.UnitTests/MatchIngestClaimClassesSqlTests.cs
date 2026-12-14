@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Pins the SQL of the claim's two classes and of the promotion ranking (#1535): breadth only
+/// Pins the SQL of the claim's two classes and of the promotion ranking: breadth only
 /// claims accounts never ingested, and a candidate whose account was ingested neither competes
 /// for promotion nor keeps a queue place. Shape assertions, run through the Npgsql translation
 /// with <c>ToQueryString()</c> and no connection, as in <see cref="BoundedReadPathSqlTests"/> —
@@ -41,7 +41,7 @@ public sealed class MatchIngestClaimClassesSqlTests
         var where = sql[sql.IndexOf("WHERE", StringComparison.Ordinal)..];
 
         // Depth is where an ingested account comes back when due; gating it on history would
-        // stop refreshing exactly the accounts breadth now hands over.
+        // stop refreshing exactly the accounts breadth hands over.
         where.Should().NotContain("\"LastMatchIngestAtUtc\"");
         sql.Should().Contain("main_champion_stats");
     }

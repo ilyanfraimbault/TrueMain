@@ -131,14 +131,16 @@ decided-lane floor, as it has no games floor: one decided lane places an icon, a
 lanes the rate rests on. The spread sits in the main column between the build and the games, cross-patch like the
 list was, and its role picker offers All positions there — product call, 2026-10-22.
 The strip carries no caption, band labels, ring colours, counts or hardest/easiest summary: the icons' positions
-say it, and each icon's tooltip reads only the opponent and its lane win rate. The card is titled "Matchups" — product call after seeing it live, 2026-10-20, #2159.
+say it, and each icon's tooltip reads only the opponent and its lane win rate. The card is titled "Matchups" — product call after seeing it live, 2026-10-20, #2159. **Confirmed 2026-12-14
+(#2726, #2721):** no band captions or "Loses lane / Wins lane" labels were added; #2159 stands.
 **The spread follows the page's lane only, says "WR", and washes red to blue.** The panel's own role picker is
 gone: the opponent is always whoever held the role the reader is looking at, and a lane picked inside the panel
 apart from the page's contradicted the build beside it. The tooltip reads only `54% WR` (plus `(N games)` on the
 player page) — the icon already names the opponent, and "lanes won" read wrong on a jungler, whose 15-minute lead
 is the same measure but not a lane; the accessible name keeps the opponent's name. The strip's wash takes the match
 rows' result colours (`result-tone.ts`: red on the losing left, blue on the winning right) rather than the
-rose-gold `data-*` axis — product call, 2026-10-22.
+rose-gold `data-*` axis — product call, 2026-10-22. Confirmed on 2026-12-14 (#2721): the wash stays and is written
+into `DESIGN.md` as the "result colours" exception (`decisions/design-system.md`).
 
 **The spread says "Lane WR … (at 15 minutes)", and a touch reader can read it (2026-11-01).** Revises the "WR" half of the entry
 above: everywhere else on the site "WR" is the game win rate, and the SSR build summary ranks best and worst

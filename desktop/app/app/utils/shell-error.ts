@@ -3,7 +3,7 @@ import type { ApiError } from '~/generated/shell'
 /**
  * An error status TrueMain answered, shaped the way the shared pages read one
  * from ofetch: `statusCode` on an `Error` (`fetchErrorStatus`). That keeps a
- * 404 "not found" in the app too (#2476), and the error copy names the right
+ * 404 "not found" in the app too, and the error copy names the right
  * cause. It prints as the shell words it, like the other refusals.
  */
 class TrueMainAnswer extends Error {

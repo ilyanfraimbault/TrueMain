@@ -75,8 +75,8 @@ public sealed class MainChampionStatRepository(TrueMainDbContext db) : IMainCham
         // Conditional on the stamp moving forward, so re-observing an account already
         // stamped by a later game rewrites no row. Restricted to the two readers' populations,
         // since most participants are neither: accounts holding a main (the main-activity
-        // selection) and accounts already ingested once (the main-analysis selection, #2039 —
-        // a demoted or never-main account has no other way back to a verdict).
+        // selection) and accounts already ingested once (the main-analysis selection: a demoted or
+        // never-main account has no other way back to a verdict).
         var accountsStamped = await db.Database.ExecuteSqlAsync(
             $"""
             UPDATE "riot_accounts" AS a

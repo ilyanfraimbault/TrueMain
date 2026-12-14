@@ -21,10 +21,10 @@ useEventListener(navWrapper, ['mouseover', 'focusin'], warm)
 const open = ref(false)
 
 // Sidebar groups live in `utils/navigation.ts`; the ⌘K palette adds, above its
-// pages, what it recognises in the typed term (#2290, `usePaletteSearch`).
+// pages, what it recognises in the typed term (`usePaletteSearch`).
 const { term: searchTerm, groups: searchGroups, loading: searchLoading } = usePaletteSearch()
 
-// Pending counts and the health dot (#2294), refreshed every minute while visible.
+// Pending counts and the health dot, refreshed every minute while visible.
 const { summary } = useNavSummary()
 
 // Closing the mobile drawer is a link concern; the group labels are not links.
@@ -67,7 +67,7 @@ const groups = computed<NavigationMenuItem[][]>(() =>
       <template #default="{ collapsed }">
         <UDashboardSearchButton :collapsed="collapsed" tooltip class="mb-2" />
 
-        <!-- Hovering or focusing an entry warms its page's main reads (#2306). Listened
+        <!-- Hovering or focusing an entry warms its page's main reads. Listened
              on the wrapper — the events bubble from the menu's own links. -->
         <div ref="navWrapper">
           <UNavigationMenu
@@ -85,10 +85,8 @@ const groups = computed<NavigationMenuItem[][]>(() =>
       </template>
     </UDashboardSidebar>
 
-    <!-- ⌘K anywhere in the portal. The app runs `ssr: false`, so the shortcut is
-         bound on the client at mount like any other listener. The portal is
-         dark-only (no theme switch anywhere), so the palette's built-in
-         light/dark commands are dropped rather than offering a dead end. -->
+    <!-- ⌘K anywhere in the portal. The portal is dark-only, so the
+         palette's built-in light/dark commands are dropped. -->
     <UDashboardSearch
       v-model:search-term="searchTerm"
       :groups="searchGroups"

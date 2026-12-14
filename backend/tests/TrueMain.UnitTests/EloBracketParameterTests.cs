@@ -27,8 +27,8 @@ public sealed class EloBracketParameterTests
     [InlineData("not-a-bracket")]
     public void TryNormalizeEloBracket_RejectsAValueThatIsNotABracket(string input)
     {
-        // The bug (#1224): these used to normalise to null, which every service
-        // reads as "every bracket" — so a typo answered with the whole population
+        // Normalising these to null would be read by every service as
+        // "every bracket" — a typo would answer with the whole population
         // under a rank label instead of failing loudly.
         EloBracketParameter.TryNormalize(input, out var normalized).Should().BeFalse();
         normalized.Should().BeNull();

@@ -5,8 +5,8 @@ using TrueMain.Services.Champions.Profiles;
 namespace TrueMain.Controllers.Champions;
 
 /// <summary>
-/// Every champion's measured damage profile (#1905), read by the desktop draft to build
-/// each team's physical / magic / true damage bar locally.
+/// Every champion's measured damage profile, read by the desktop draft to build each team's
+/// physical / magic / true damage bar locally.
 /// </summary>
 public sealed class ChampionDamageProfilesController(ChampionDamageProfileQueryService profiles) : ChampionsControllerBase
 {

@@ -2,14 +2,13 @@ using Data.ItemContext;
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// What to complete next in one live game (#1749): for each open slot, the items the
-/// champion's mains continue into from where this game stands, ranked by the share the
-/// model predicts for a game in this one's situation.
+/// What to complete next in one live game: for each open slot, the items the champion's
+/// mains continue into from where this game stands, ranked by the share the model predicts
+/// for a game in this situation.
 /// </summary>
 /// <remarks>
-/// The ranking is a <b>prediction of the mains' choice</b>, not a win-rate argmax: an item's
-/// win rate is mostly a statement about the game state it gets bought in. The games and wins
-/// are carried as measured facts beside it.
+/// The ranking predicts the mains' choice, not a win-rate argmax: an item's win rate mostly
+/// describes the game state it gets bought in. Games and wins are carried beside it as facts.
 /// </remarks>
 public sealed record ChampionNextItemResponse
 {
@@ -27,8 +26,8 @@ public sealed record ChampionNextItemResponse
     public NextItemSlotReadModel? Boots { get; init; }
 
     /// <summary>
-    /// The build as one row (#2101): what is completed, the next step — the boots when they
-    /// are due — then the likely rest, the boots at the step the mains complete them at.
+    /// The build as one row: what is completed, the next step (the boots when they are due),
+    /// then the likely rest, the boots at the step the mains complete them at.
     /// Empty when the champion has no model at this position.
     /// </summary>
     public IReadOnlyList<NextItemOrderStepReadModel> Order { get; init; } = [];
@@ -47,8 +46,8 @@ public sealed record NextItemSlotReadModel
     public int ParentItemId { get; init; }
 
     /// <summary>
-    /// False when the build left the mains' tree — it completed an item the mains never take
-    /// at that step — and the branch was re-anchored on its latest item that is one.
+    /// False when the build left the mains' tree (it completed an item the mains never take at
+    /// that step) and the branch was re-anchored on its latest item that is on it.
     /// </summary>
     public bool OnTree { get; init; } = true;
 
@@ -89,22 +88,22 @@ public sealed record NextItemCandidateReadModel
     /// <summary>Predicted share of the branch for a game in this situation, over the candidates left.</summary>
     public double Share { get; init; }
 
-    /// <summary>Share of the branch whatever the game — what the build tree on the champion page shows.</summary>
+    /// <summary>Share of the branch whatever the game: what the build tree on the champion page shows.</summary>
     public double BaseShare { get; init; }
 
     /// <summary>Games of the branch that took it.</summary>
     public int Games { get; init; }
 
-    /// <summary>Of which won — a measured fact, never the ranking key.</summary>
+    /// <summary>Of which won: a measured fact, never the ranking key.</summary>
     public int Wins { get; init; }
 
     /// <summary>The situations that moved this item most, largest shift first, at most three.</summary>
     public IReadOnlyList<NextItemReasonReadModel> Reasons { get; init; } = [];
 
     /// <summary>
-    /// The item's components in the order the mains buy them (#2183) — each step's
-    /// <c>Measured</c> says whether that order was measured or is the recipe's. Empty for an
-    /// item with no recipe, or when the item metadata could not be read.
+    /// The item's components in the order the mains buy them; each step's <c>Measured</c> says
+    /// whether that order was measured or is the recipe's. Empty for an item with no recipe, or
+    /// when the item metadata could not be read.
     /// </summary>
     public IReadOnlyList<ItemRouteStepReadModel> Route { get; init; } = [];
 
@@ -118,7 +117,7 @@ public sealed record NextItemReasonReadModel
     /// <summary>The axis, named as the item-context read names it, so the site's wording applies.</summary>
     public ItemContextAxis Axis { get; init; }
 
-    /// <summary><c>Low</c> or <c>High</c> — the middle of an axis moves a share but has no wording, so it is never a reason.</summary>
+    /// <summary><c>Low</c> or <c>High</c>: the middle of an axis moves a share but has no wording, so it is never a reason.</summary>
     public ItemContextBucket Bucket { get; init; }
 
     /// <summary>Factor applied to the item's share by this situation (1.4 = forty percent more often).</summary>

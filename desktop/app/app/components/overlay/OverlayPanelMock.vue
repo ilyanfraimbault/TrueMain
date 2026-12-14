@@ -10,8 +10,8 @@ import { PANEL_WIDTHS } from '~/utils/overlay-layout'
  * by `zoom` to the copy of the screen — so what is placed is what shows, edges
  * included. Its size before the shrink is reported (`measure`) for the editor
  * to place it by. On the screen, a × takes it off, over the corner while the
- * panel is hovered or focused, and the chord that brings it up (#1915) is
- * marked in its corner, unshrunk. The lane gold (#2186) is given its `height`,
+ * panel is hovered or focused, and the chord that brings it up is
+ * marked in its corner, unshrunk. The lane gold is given its `height`,
  * the scoreboard's rows', and drawn with no card under it: in game only its
  * plates cover the scoreboard. The item value is drawn without its lanes
  * while the plates are on (`lanes`).

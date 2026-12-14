@@ -5,7 +5,6 @@ using Data;
 using Data.Entities;
 using Ingestor.Processes.Components.PatternAggregation;
 using Ingestor.Processes.Components.Retention;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.ReadModels.Champions;
@@ -14,13 +13,12 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The light per-patch record (#1956) must answer "Trend by patch" exactly as the full
-/// aggregates did, per elo bracket, and keep answering it once those are purged — the
-/// acceptance of #1956, of #1957 (the trend endpoint reads the record) and what #1958
-/// (purge) rests on.
+/// The light per-patch record must answer "Trend by patch" exactly as the full
+/// aggregates did, per elo bracket, and keep answering it once those are purged: the
+/// trend endpoint reads the record, and the purge of the full aggregates rests on it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
+public sealed class ChampionPatchStatIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int ChampionId = 157;
@@ -31,34 +29,23 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
     private static readonly int[] Champions = [ChampionId, 238, 103];
     private static readonly string[] Positions = [Position, "BOTTOM"];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionPatchStatIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task LightRecord_ReproducesTheTrendRatesPerBracket_AndOutlivesTheFullAggregates()
     {
         await SeedFullAggregatesAsync();
-        var factory = new TestDbContextFactory(_fixture);
+        var factory = new TestDbContextFactory(Postgres);
         var persister = new ChampionPatternAggregatePersister(factory, new ChampionDimensionResolver(factory));
 
         (await persister.BackfillPatchStatsIfEmptyAsync(DateTime.UtcNow, CancellationToken.None))
             .Should().BeGreaterThan(0, "the record is filled from the scopes already there");
 
-        // What the chart shows: the trend endpoint, reading the light record (#1957).
+        // What the chart shows: the trend endpoint, reading the light record.
         var served = await GetServedTrendAsync();
         served.Points.Select(point => point.Patch).Should().Equal(Patches);
 
         Dictionary<string, TrendFigures> unfilteredBefore;
         var perBracketBefore = new Dictionary<string, Dictionary<string, TrendFigures>>(StringComparer.Ordinal);
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // The endpoint serves what the full aggregates gave before the read moved.
             ShouldMatchServed(await FromScopesAsync(db, brackets: null), served);
@@ -83,7 +70,7 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
         // Aggregate retention keeping one patch: the full aggregates of 16.3 and 16.4 go.
         await AggregateRetention.DeleteExpiredAsync(factory, 1, NullLogger.Instance, CancellationToken.None);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             (await db.ChampionAggregateScopes.Select(scope => scope.GameVersion).Distinct().ToListAsync())
                 .Should().Equal("16.5");
@@ -102,11 +89,11 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
     public async Task TrendEndpoint_ServesTheFullAggregateFiguresPerRankFilter_BeforeAndAfterThePurge()
     {
         await SeedFullAggregatesAsync();
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
-        // Every rank, each stored bracket, and an "and above" filter: the endpoint, now on
+        // Every rank, each stored bracket, and an "and above" filter: the endpoint, on
         // the light record, against ChampionTrendQueryService's arithmetic over the full
-        // aggregates — the read it replaced (#1957).
+        // aggregates.
         string?[] filters = [null, .. Brackets, "PLATINUM_PLUS"];
         var servedBefore = new Dictionary<string, ChampionTrendReadModel>(StringComparer.Ordinal);
         foreach (var filter in filters)
@@ -114,7 +101,7 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
             var served = await GetServedTrendAsync(filter);
             served.Points.Select(point => point.Patch).Should().Equal(Patches, filter ?? "every rank");
 
-            await using var db = _fixture.CreateDbContext();
+            await using var db = Postgres.CreateDbContext();
             var bands = filter is null ? null : EloBracket.ResolveFilterOrEmpty(filter)!.ToArray();
             ShouldMatchServed(await FromScopesAsync(db, bands), served);
             servedBefore[filter ?? EloBracket.All] = served;
@@ -126,7 +113,7 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
 
         // The full aggregates of 16.3 and 16.4 go; the served series does not change.
         await AggregateRetention.DeleteExpiredAsync(
-            new TestDbContextFactory(_fixture), 1, NullLogger.Instance, CancellationToken.None);
+            new TestDbContextFactory(Postgres), 1, NullLogger.Instance, CancellationToken.None);
 
         foreach (var filter in filters)
         {
@@ -138,11 +125,8 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
     public async Task TrendEndpoint_RejectsAnUnknownRankFilter()
     {
         await using var api = new TrueMainWebApplicationFactory<Program>(
-            _fixture, [new KeyValuePair<string, string?>("MainAnalysis:QueueId", "420")]);
-        using var client = api.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+            Postgres, [new KeyValuePair<string, string?>("MainAnalysis:QueueId", "420")]);
+        using var client = api.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{ChampionId}/trend?position=middle&eloBracket=WOOD");
 
@@ -153,7 +137,7 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
     public async Task Backfill_RunsOnlyOnAnEmptyRecord()
     {
         await SeedFullAggregatesAsync();
-        var factory = new TestDbContextFactory(_fixture);
+        var factory = new TestDbContextFactory(Postgres);
         var persister = new ChampionPatternAggregatePersister(factory, new ChampionDimensionResolver(factory));
 
         var written = await persister.BackfillPatchStatsIfEmptyAsync(DateTime.UtcNow, CancellationToken.None);
@@ -161,7 +145,7 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
         // Once filled, the fold owns the record: a second backfill would double every row.
         (await persister.BackfillPatchStatsIfEmptyAsync(DateTime.UtcNow, CancellationToken.None)).Should().Be(0);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionPatchStats.CountAsync()).Should().Be(written);
         (await db.ChampionPatchStats.SumAsync(row => row.Games))
             .Should().Be(await db.ChampionAggregateScopes.SumAsync(scope => scope.Games));
@@ -184,11 +168,8 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
     private async Task<ChampionTrendReadModel> GetServedTrendAsync(string? eloBracket = null)
     {
         await using var api = new TrueMainWebApplicationFactory<Program>(
-            _fixture, [new KeyValuePair<string, string?>("MainAnalysis:QueueId", "420")]);
-        using var client = api.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+            Postgres, [new KeyValuePair<string, string?>("MainAnalysis:QueueId", "420")]);
+        using var client = api.CreateHttpsClient();
 
         var query = eloBracket is null ? string.Empty : $"&eloBracket={eloBracket}";
         var trend = await client.GetFromJsonAsync<ChampionTrendReadModel>(
@@ -199,7 +180,7 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
 
     /// <summary>
     /// <c>ChampionTrendQueryService</c>'s arithmetic over the full aggregates, the read it
-    /// replaced (#1957) — mains only, lane total over every champion — with its rank filter.
+    /// replaced — mains only, lane total over every champion — with its rank filter.
     /// </summary>
     private static async Task<Dictionary<string, TrendFigures>> FromScopesAsync(TrueMainDbContext db, string[]? brackets)
     {
@@ -229,7 +210,7 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
         List<PatchRow> laneRows,
         string[]? brackets)
     {
-        // Unfiltered reads the stored ALL band, a bracket set sums its bands (#920).
+        // Unfiltered reads the stored ALL band, a bracket set sums its bands.
         var banBands = brackets ?? [EloBracket.All];
         var banMatches = await db.BanScopeTotals.AsNoTracking()
             .Where(total => banBands.Contains(total.EloBracket))
@@ -270,7 +251,7 @@ public sealed class ChampionPatchStatIntegrationTests : IAsyncLifetime
     private async Task SeedFullAggregatesAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var accounts = new[] { ("KR", true), ("EUW1", true), ("NA1", false) }
             .Select((entry, index) => (

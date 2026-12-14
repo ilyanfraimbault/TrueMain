@@ -11,7 +11,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #2448: a counter upsert holds its rows until the account's transaction commits. One upsert
+/// A counter upsert holds its rows until the account's transaction commits. One upsert
 /// per save batch meant a transaction locked the hot rows in several passes and kept them
 /// through the rest of the account's writes, so ordering each statement could not make two
 /// transactions agree on an order. The whole plan folds once, last.

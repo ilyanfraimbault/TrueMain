@@ -13,8 +13,8 @@ namespace Data.Statics;
 /// <para>
 /// Sources publish a patch hours (Data Dragon) to days (CommunityDragon) after Riot ships it, so on
 /// every patch day the first games of the new patch are read while its data does not exist yet.
-/// The previous patch's data is a far better answer than none (#1107), but it must not stand for
-/// the life of a process that runs for days (#2212): the recheck bounds it.
+/// The previous patch's data is a far better answer than none, but it must not stand for
+/// the life of a process that runs for days: the recheck bounds it.
 /// </para>
 /// <para>
 /// Loads run with <see cref="CancellationToken.None"/>: the in-flight task is shared, so one

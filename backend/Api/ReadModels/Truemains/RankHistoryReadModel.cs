@@ -1,9 +1,8 @@
 namespace TrueMain.ReadModels.Truemains;
 
 /// <summary>
-/// Rank-history payload behind <c>GET /truemains/{nameTag}/rank-history</c>.
-/// Wraps the per-snapshot rows so the response shape can grow (totals,
-/// pagination, queue scoping) without breaking the existing consumer.
+/// Rank-history payload, wrapping the per-snapshot rows so the shape can grow without breaking
+/// the consumer.
 /// </summary>
 public sealed class RankHistoryReadModel
 {
@@ -12,11 +11,9 @@ public sealed class RankHistoryReadModel
 }
 
 /// <summary>
-/// One <c>RankSnapshot</c> row projected for the chart consumer. At most one
-/// row exists per account per UTC calendar day (see <c>RankSnapshotWriter</c>),
-/// so consecutive entries are never duplicates of each other and the gap
-/// between two rows is at least a day, spanning however long the player held
-/// the earlier rank.
+/// One <c>RankSnapshot</c> row. At most one exists per account per UTC day (see
+/// <c>RankSnapshotWriter</c>), so the gap between two rows spans however long the player held the
+/// earlier rank.
 /// </summary>
 public sealed class RankHistoryEntryReadModel
 {

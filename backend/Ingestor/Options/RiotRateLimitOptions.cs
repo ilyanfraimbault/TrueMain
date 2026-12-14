@@ -4,19 +4,15 @@ using Data.Pipeline;
 namespace Ingestor.Options;
 
 /// <summary>
-/// Pacing of outbound Riot API calls (#1359). Riot enforces its application limit
-/// <em>per routing value</em> — <c>europe</c>, <c>americas</c> and <c>asia</c> for the
-/// regional APIs, <c>euw1</c>, <c>kr</c> and <c>na1</c> for the platform ones — so the
-/// limiter keeps one budget per routing value rather than one for the whole process.
+/// Pacing of outbound Riot API calls. Riot enforces its application limit per routing value
+/// (<c>europe</c>, <c>americas</c>, <c>asia</c> for the regional APIs, <c>euw1</c>, <c>kr</c>, <c>na1</c>
+/// for the platform ones), so the limiter keeps one budget per routing value.
 /// </summary>
 public class RiotRateLimitOptions
 {
     public const string SectionName = "RiotRateLimit";
 
-    /// <summary>
-    /// Whether outbound calls wait for a permit. Disabling falls back to the previous
-    /// behaviour: no pacing at all, 429s discovered by taking them.
-    /// </summary>
+    /// <summary>Whether outbound calls wait for a permit. Disabled, nothing paces calls and 429s are discovered by taking them.</summary>
     public bool Enabled { get; set; } = true;
 
     /// <summary>
@@ -51,41 +47,34 @@ public class RiotRateLimitOptions
     public int DefaultRetryAfterSeconds { get; set; } = 5;
 
     /// <summary>
-    /// Longest a single call may wait for a permit, in seconds. Serves two purposes: it is
-    /// added to the Riot clients' <c>HttpClient.Timeout</c>, which now has to cover the wait
-    /// <em>and</em> the resilience pipeline beneath it, and it caps a single acquisition.
+    /// Longest a single call may wait for a permit, in seconds. Also added to the Riot clients'
+    /// <c>HttpClient.Timeout</c>, which has to cover the wait and the resilience pipeline beneath it.
     /// </summary>
     /// <remarks>
-    /// The default covers a ten-minute window, which is the longest a production key
-    /// advertises. A wait that would exceed it means our model of the budget and Riot's have
-    /// diverged badly; the call then proceeds rather than waiting indefinitely, takes a 429
-    /// if it was wrong, and the response's own count headers resynchronise the window — which
-    /// recovers, where an unbounded wait would simply stall the pipeline behind one call.
+    /// The default covers a ten-minute window, the longest a production key advertises. A longer wait means
+    /// our model of the budget and Riot's have diverged; the call proceeds, takes a 429 if it was wrong, and
+    /// the response's count headers resynchronise the window, where an unbounded wait would stall the pipeline.
     /// </remarks>
     [Range(1, 3600)]
     public int MaxPermitWaitSeconds { get; set; } = 600;
 
     /// <summary>
-    /// Fraction of every application window on a regional route (<c>americas</c>,
-    /// <c>europe</c>, <c>asia</c>, <c>sea</c>) held back for a caller, by process name, while
-    /// that caller is active (#1457). The permanent match-fetch workers run on those routes
-    /// all the time; this is what keeps them from starving the cadenced processes that also
-    /// need them. An idle reservation holds nothing, so its share goes to whoever can use it.
+    /// Fraction of every application window on a regional route (<c>americas</c>, <c>europe</c>,
+    /// <c>asia</c>, <c>sea</c>) held back for a caller, by process name, while that caller is active. Keeps
+    /// the permanent match-fetch workers from starving the cadenced processes on those routes. An idle
+    /// reservation holds nothing.
     /// </summary>
     /// <remarks>
-    /// Binding adds to these defaults rather than replacing them; set a caller to 0 to drop
-    /// its reservation. On a personal key (95 permits per 2 minutes after the headroom) the
-    /// defaults reserve 5 + 2 permits per window, so another caller keeps at most 44 a
-    /// minute while both are active.
+    /// Binding adds to these defaults rather than replacing them; set a caller to 0 to drop its reservation.
     /// </remarks>
     public Dictionary<string, double> ReservedShares { get; set; } = PipelineCatalog.Steps
         .Where(step => step.ReservedRiotShare is not null)
         .ToDictionary(step => step.Name, step => step.ReservedRiotShare!.Value, StringComparer.Ordinal);
 
     /// <summary>
-    /// How long after its last request a reserved caller still counts as active, in seconds.
-    /// Covers the gap between two calls of the same run — the database work in between — so
-    /// a permanent worker cannot take the reservation back between them.
+    /// How long after its last request a reserved caller still counts as active, in seconds. Covers the
+    /// database work between two calls of the same run, so a permanent worker cannot take the reservation back
+    /// in between.
     /// </summary>
     [Range(0, 600)]
     public int ReservationLingerSeconds { get; set; } = 5;

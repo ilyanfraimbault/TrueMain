@@ -19,7 +19,7 @@ import { useActionToast } from '#common/composables/useActionToast'
  *   they never click. A restart in the middle of champion select would cost
  *   them the draft, so the app never restarts under a running phase.
  *
- * Nothing pops up by itself during champion select or a game (#1914): a build
+ * Nothing pops up by itself during champion select or a game: a build
  * found then is offered in the sidebar at once, and its toast waits until the
  * phase is over; an offer already on screen when one starts steps aside and
  * comes back after it. "Check for Updates…" still answers at once — the
@@ -27,7 +27,7 @@ import { useActionToast } from '#common/composables/useActionToast'
  *
  * An install that has not restarted the app after `INSTALL_DEADLINE_MS` —
  * seen once on macOS, the bundle untouched and the process still running
- * (#1793) — drops the progress toast for a "Restart now". The shell's install
+ * — drops the progress toast for a "Restart now". The shell's install
  * cannot be cancelled from here, so the stalled one is never retried in this
  * run: the restart either opens the new build or the old one, whose launch
  * check offers the update again.
@@ -179,7 +179,7 @@ export function useAppUpdate() {
   async function check(trigger: 'launch' | 'timer' | 'manual') {
     const manual = trigger === 'manual'
     if (installing.value) return
-    // Nothing installs during a game, so the timer leaves it alone (#1916): the next tick after it checks.
+    // Nothing installs during a game, so the timer leaves it alone: the next tick after it checks.
     if (trigger === 'timer' && state.value.connected && isGameRunning(state.value.phase)) return
     // Once a build waits for a restart, a newer one is picked up by the next launch's check.
     if (downloaded) {

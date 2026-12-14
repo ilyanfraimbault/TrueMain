@@ -3,7 +3,7 @@ using Core.Lol.Ranking;
 namespace Data.Entities;
 
 /// <summary>
-/// The lowest LP held in one region's Grandmaster or Challenger league on one UTC day (#2174):
+/// The lowest LP held in one region's Grandmaster or Challenger league on one UTC day:
 /// the threshold the ranked card's LP curve draws for that tier. Below Master a tier starts at
 /// a fixed LP; these two move every day, so they are measured rather than derived.
 /// <para>
@@ -12,7 +12,7 @@ namespace Data.Entities;
 /// </para>
 /// <para>
 /// The days before the first measurement are estimated once from the tracked accounts' rank
-/// snapshots (#2181, <see cref="IsEstimated"/>), so the curve has a threshold to draw before
+/// snapshots (<see cref="IsEstimated"/>), so the curve has a threshold to draw before
 /// LadderSync has measured one. A measurement always replaces an estimate, never the reverse.
 /// </para>
 /// </summary>

@@ -1,6 +1,6 @@
 //! What the player chooses about their recordings — deliberately little.
 //!
-//! The product owner's call (#1744): the resolution and the frame rate, so the
+//! The product owner's call: the resolution and the frame rate, so the
 //! player can pick what their machine runs best, and nothing like OBS's
 //! settings. Codec, bitrate and keyframe interval are derived from those two,
 //! so no combination the player can pick produces a broken recording.
@@ -24,7 +24,7 @@ use crate::marks::MarkLength;
 
 /// The settings file's format version, written into it so a later format can
 /// migrate rather than guess.
-/// 2: Flash plays and the shorter default list of automatic clips (#2382).
+/// 2: Flash plays and the shorter default list of automatic clips.
 pub const SETTINGS_VERSION: u32 = 2;
 
 /// Every kind before version 2 — the default then, which a file saved since
@@ -54,7 +54,7 @@ const BITS_PER_PIXEL: f64 = 0.1;
 
 /// The mark key's default, ⌥⇧0 / Alt+Shift+0: in the overlay's Alt+Shift
 /// and digit family, at the far end of the digits it suggests for its panels
-/// — counted up from 1, one per panel — and on no default League bind (#2079).
+/// — counted up from 1, one per panel — and on no default League bind.
 pub const DEFAULT_MARK_KEY: Chord = Chord::with(true, true, false, KeyCode::Digit0);
 
 /// One keyframe a second: a jump to a highlight lands on a keyframe within a
@@ -233,13 +233,12 @@ pub struct RecordingSettings {
     pub budget_bytes: u64,
     /// `None` is the app's own data folder, decided by the shell.
     pub folder: Option<PathBuf>,
-    /// The chord that marks the moment while a game records (#2079); `None`
+    /// The chord that marks the moment while a game records; `None`
     /// turns marking off.
     pub mark_key: Option<Chord>,
-    /// How much of the game before a press of the mark key its clip keeps
-    /// (#1767).
+    /// How much of the game before a press of the mark key its clip keeps.
     pub mark_length: MarkLength,
-    /// The plays cut as clips of their own once a game is finalised (#1766);
+    /// The plays cut as clips of their own once a game is finalised;
     /// empty turns automatic clips off. In [`AutoClipKind::ALL`]'s order.
     pub auto_clips: Vec<AutoClipKind>,
 }
@@ -249,8 +248,8 @@ impl Default for RecordingSettings {
         Self {
             enabled: false,
             queues: Queues::All,
-            // The conservative end until #1745 measures what recording costs
-            // in game; the player can raise it.
+            // The conservative end of what recording costs in game; the
+            // player can raise it.
             quality: Quality {
                 resolution: Resolution::P1080,
                 frame_rate: FrameRate::Fps30,

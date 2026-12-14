@@ -18,21 +18,15 @@ internal sealed record LeaderboardFilter(
     bool OtpOnly)
 {
     /// <summary>
-    /// Cache-key fragment for this filter shape. The per-page response cache
-    /// and the dedication ranking cache both embed it, so they can never
-    /// disagree about what a "filter shape" is — adding a filter here covers
-    /// both by construction.
+    /// Cache-key fragment for this filter shape. The per-page response cache and the dedication ranking
+    /// cache both embed it, so a filter added here covers both.
     /// </summary>
     public string Key
     {
         get
         {
-            // Caller-stable: platforms are normalised upstream (RegionFilterParser
-            // returns a deterministic iteration), but sorting defends against
-            // future drift if another caller passes them in a different order.
-            // The "_" sentinel keeps nullable values distinct from any literal
-            // filter value that could collide on the key (no champion uses "_"
-            // as an ID, no position is "_").
+            // Sorted though callers normalise platforms already, so a caller with another order cannot split
+            // the key. The "_" sentinel keeps a null distinct from any real filter value.
             var platformPart = string.Join(",", Platforms.OrderBy(p => p, StringComparer.Ordinal));
             var championPart = ChampionId?.ToString() ?? "_";
             var positionPart = Position ?? "_";

@@ -5,19 +5,17 @@ using Microsoft.EntityFrameworkCore;
 namespace Data.ItemContext;
 
 /// <summary>
-/// The champion profiles (#1449) a fold uses to qualify the drafts of one patch, resolved
-/// once and then read per participant.
+/// The champion profiles a fold uses to qualify the drafts of one patch, resolved once and then read per
+/// participant.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why a snapshot instead of "the profile of this patch".</b> Profiles are folded from
-/// the same matches this pass is folding, so on the first day of a patch they are nearly
-/// empty — and a draft qualified against an empty profile is not qualified at all. The
-/// snapshot therefore takes, per champion and position, the most recent profile at or
-/// before the patch that clears the games floor, walking back a bounded number of patches.
-/// A champion's damage type, sustain, crowd control and range are among the most stable
-/// things in the game; last patch's profile is a far better answer than this patch's
-/// forty games, and an infinitely better one than nothing.
+/// <b>Why a snapshot instead of "the profile of this patch".</b> Profiles are folded from the same matches
+/// this pass is folding, so on the first day of a patch they are nearly empty, and a draft qualified
+/// against an empty profile is not qualified at all. The snapshot takes, per champion and position, the
+/// most recent profile at or before the patch that clears the games floor, walking back a bounded number
+/// of patches. A champion's damage type, sustain, crowd control and range are among the most stable
+/// things in the game.
 /// </para>
 /// <para>
 /// <b>The position fallback.</b> A champion played off-role — Yasuo support, Sett mid —

@@ -5,7 +5,7 @@ using MongoDB.Driver;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// Mongo adapter for the published effective-configuration snapshots (#1034), modelled on
+/// Mongo adapter for the published effective-configuration snapshots, modelled on
 /// <see cref="Data.Metrics.Mongo.DbStorageSnapshotStore"/>: a direct-call store with no channel
 /// and no sink, because there is exactly one write per process boot.
 /// </summary>
@@ -103,7 +103,7 @@ internal sealed class EffectiveConfigurationStore(MongoLogContext context) : IEf
 
     /// <summary>
     /// Creates the supporting index for the <c>effective_configuration</c> collection
-    /// idempotently (#1034): a unique ascending index on <c>processName</c>, which is the whole
+    /// idempotently: a unique ascending index on <c>processName</c>, which is the whole
     /// key — the collection holds exactly one document per process and every boot overwrites
     /// it. Unique so two overlapping ingestor containers during a redeploy cannot split a
     /// process into duplicate snapshots that the page would then render twice. No TTL: this is

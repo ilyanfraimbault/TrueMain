@@ -4,8 +4,8 @@ import type { MarkLength } from '~/types/recordings'
 import { chordOf, isKnownKey, isModifier } from '~/utils/overlay-keys'
 
 /**
- * The mark key (#2079): while a game records, a press keeps the 30 seconds,
- * the minute or the two minutes before it as a clip (#1767), which the
+ * The mark key: while a game records, a press keeps the 30 seconds,
+ * the minute or the two minutes before it as a clip, which the
  * overlay confirms over the game. Recorded like an overlay panel's chord — from the keys
  * pressed on the field, by position — and checked by the shell before it is
  * saved (`recording_check_mark_key`): a refusal shows under the field, and a

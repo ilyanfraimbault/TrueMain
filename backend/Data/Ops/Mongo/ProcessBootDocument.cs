@@ -4,7 +4,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// One process boot (#2297), appended to the <c>process_boots</c> collection by
+/// One process boot, appended to the <c>process_boots</c> collection by
 /// <see cref="Data.Configuration.ProcessBootRecorder"/> and never updated.
 ///
 /// <para>

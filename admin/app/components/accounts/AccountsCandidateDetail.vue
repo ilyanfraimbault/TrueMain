@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // Candidate detail slide-over of the Accounts hub's Pipeline tab: the exact
 // pipeline stage, timestamps, ingested match count and the linked manual seed
-// request. Split out of `AccountsPipeline.vue` (#1436); the tab owns the
-// deep-linked fetch (`?candidate=`).
+// request. The tab owns the deep-linked fetch (`?candidate=`).
 import type { CandidateDetailReadModel } from '#site-shared/contract/api'
 import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 import { truemainPath } from '~~/shared/utils/site-link'

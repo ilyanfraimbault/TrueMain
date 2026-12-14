@@ -10,10 +10,9 @@ const props = withDefaults(defineProps<{
 })
 
 // Area charts side by side — win rate, pick rate, and ban rate once it has
-// history (#920) — each on its own clear scale. A combined dual-axis made the
-// small pick-rate line look taller than the win-rate one, so they read better
-// split. The per-patch win-rate movement (issue #112) is read straight off the
-// left chart.
+// history — each on its own clear scale. A combined dual-axis would make the
+// small pick-rate line look taller than the win-rate one. The per-patch
+// win-rate movement is read straight off the left chart.
 interface ChartRow extends Record<string, unknown> {
   patch: string
   winRate: number
@@ -36,7 +35,7 @@ const rows = computed<ChartRow[]>(() =>
 )
 
 // Ban rate gets its own series rather than a third column on `rows`: it is null
-// for every patch older than ban ingestion (#920), and the chart has no
+// for every patch with no ban data, and the chart has no
 // per-point null handling — a null would reach unovis as a gap in a line that is
 // otherwise continuous. Filtering instead keeps the ban chart honest about the
 // patches it actually covers, at the cost of its own x-axis indices.
@@ -52,12 +51,11 @@ const hasData = computed(() => rows.value.length > 0)
 // rather than a one-point line that reads as a flat bar.
 const hasTrend = computed(() => rows.value.length > 1)
 
-// Same rule for bans, applied to the patches that have ban data. Right after
-// #920 ships that is zero or one patch, so the chart simply stays hidden until
-// there is a real history to draw.
+// Same rule for bans, applied to the patches that have ban data, so the chart
+// stays hidden until there is a real history to draw.
 const hasBanTrend = computed(() => banRows.value.length > 1)
 
-// One formatter for all three charts: every rate is a whole percentage (#2552).
+// One formatter for all three charts: every rate is a whole percentage.
 // A wrapper rather than `formatPercentage` itself, so a caller passing extra
 // arguments (a tick index) never lands in its `digits`.
 const percentFormatter = (value: number): string => formatPercentage(value)
@@ -102,7 +100,7 @@ const chartGridClass = computed(() =>
         value-key="pickRate"
         :format="percentFormatter"
       />
-      <!-- Ban rate only appears once at least two patches have ban data (#920);
+      <!-- Ban rate only appears once at least two patches have ban data;
            its history starts at deploy and cannot be backfilled. -->
       <ChampionTrendSeriesChart
         v-if="hasBanTrend"

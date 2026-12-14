@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// "Resolve the certain ones" (#2295): pick a score floor, read every conflict it
+// "Resolve the certain ones": pick a score floor, read every conflict it
 // would touch and the merge it would get — into the older known player — then
 // confirm twice, like every merge. What is sent is the ids on screen, never the
 // floor alone; the API re-checks each and answers what it did, shown in place.
@@ -10,7 +10,7 @@ const emit = defineEmits<{ resolved: [] }>()
 
 const floorItems = [...BULK_FLOORS]
 const floor = ref<number>(DEFAULT_BULK_FLOOR)
-// The preview is keyed by the floor it was asked for (#2471): only the answer for
+// The preview is keyed by the floor it was asked for: only the answer for
 // the floor on screen is ever drawn — or sent. A superseded request, failed or not,
 // writes nothing.
 const { state: previewState, load, reset } = useKeyedFetch<number, PersonaConflictBulkPreviewReadModel>(asked => previewBulkResolve(asked))
@@ -121,9 +121,7 @@ const confirmLabel = computed(() => {
           </li>
         </ul>
 
-        <p v-else-if="!loading" data-empty class="py-6 text-center text-sm text-muted">
-          No open conflict reaches this floor without a differing channel.
-        </p>
+        <UEmpty v-else-if="!loading" data-empty description="No open conflict reaches this floor without a differing channel." />
       </div>
     </template>
 

@@ -4,20 +4,18 @@ using Core.Lol.Synergy;
 using DraftEvaluation;
 using NextItemEvaluation;
 
-// Offline back-test of the draft suggestions (#1906). Reads the matchup and synergy
-// aggregates of the training patches, then replays the test patch's games: for every
-// main's pick, is a higher score a better predictor of the game being won? The figure is
-// the AUC of the score against the result — the probability that a won pick was scored
-// above a lost one (0.5 = no signal). "A higher-ranked pick wins more often than a lower
-// one", measured, for the old scoring (#1675: raw matchup + summed synergy) and the new one
-// (#1906: shrunk lane term + the champion's strength at the lane + mean synergy), over a
-// grid of shrinkage k, strength weight and synergy weight; then the weights still at 0 —
-// the enemy team (#1713) and the team composition — one at a time.
+// Offline back-test of the draft suggestions. Reads the matchup and synergy aggregates of the training
+// patches, then replays the test patch's games: for every main's pick, is a higher score a better
+// predictor of the game being won? The figure is the AUC of the score against the result: the
+// probability that a won pick was scored above a lost one (0.5 = no signal). Measured for the old scoring
+// (raw matchup + summed synergy) and the current one (shrunk lane term + the champion's strength at the
+// lane + mean synergy), over a grid of shrinkage k, strength weight and synergy weight; then the weights
+// still at 0 (the enemy team and the team composition) one at a time.
 //
 // Two moments of the draft are replayed:
 //   - lane known: the whole board is visible (the real lane opponent, the four allies);
-//   - blind: nothing is visible — the old scoring had no signal here (pool order), the new
-//     one ranks by blind-pick safety; the champion's lane win rate is the reference.
+//   - blind: nothing is visible; the old scoring had no signal here (pool order), the current one ranks
+//     by blind-pick safety; the champion's lane win rate is the reference.
 //
 // Input: a directory of psql CSV exports, produced by export.sql next to this file.
 // Usage:  dotnet run --project backend/Tools/DraftEvaluation -- <dir>
@@ -25,13 +23,13 @@ var directory = args.Length > 0 ? args[0] : ".";
 string File(string name) => Path.Combine(directory, name);
 
 var data = EvaluationData.Load(File("matchups.csv"), File("baselines.csv"), File("synergy.csv"));
-// The opposing-pair aggregate (#1713) only exists once its fold has drained; without the
-// export the enemy-team section is skipped.
+// The opposing-pair aggregate only exists once its fold has drained; without the export the enemy-team
+// section is skipped.
 var opponents = System.IO.File.Exists(File("opponents.csv"))
     ? OpponentData.Load(File("opponents.csv"), File("opponentbaselines.csv"))
     : null;
-// The team-composition term (#1906) reads the item-context fold's totals and the champion
-// profiles; without both exports its section is skipped.
+// The team-composition term reads the item-context fold's totals and the champion profiles; without both
+// exports its section is skipped.
 var teamFit = System.IO.File.Exists(File("teamfit.csv")) && System.IO.File.Exists(File("profiles.csv"))
     ? TeamFitData.Load(File("teamfit.csv"), File("profiles.csv"))
     : null;
@@ -143,8 +141,7 @@ foreach (var k in shrinkGrid)
 
 if (opponents is not null)
 {
-    // The weights settled by the previous runs (DraftScoringWeights.Default), the enemy
-    // term's weight the only thing varied.
+    // The settled weights (DraftScoringWeights.Default), the enemy term's weight the only thing varied.
     Console.WriteLine();
     Console.WriteLine("Lane known + enemy team (#1713) — AUC of the score against the result");
     var row = new[] { 0d, 0.25d, 0.5d, 1d }.Select(enemy => F(Auc.Of(known, sample => NewLaneKnownScore(
@@ -164,9 +161,9 @@ if (teamFit is not null)
 }
 
 /// <summary>
-/// The opposing-pair aggregate (#1713), folded to what the enemy-team term reads, with the
-/// API's arithmetic (<c>DraftEnemyReader</c>): observed minus the <c>SynergyMath</c>
-/// expectation from the SELF and ENEMY marginals, the enemy's own lane ignored past "not ours".
+/// The opposing-pair aggregate, folded to what the enemy-team term reads, with the API's arithmetic
+/// (<c>DraftEnemyReader</c>): observed minus the <c>SynergyMath</c> expectation from the SELF and ENEMY
+/// marginals, the enemy's own lane ignored past "not ours".
 /// </summary>
 internal sealed class OpponentData
 {

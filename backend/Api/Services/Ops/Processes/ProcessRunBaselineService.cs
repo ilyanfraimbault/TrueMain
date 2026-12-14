@@ -6,10 +6,9 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Processes;
 
 /// <summary>
-/// Attaches a baseline to each successful run of a page (#2298): one bounded store
-/// lookup per distinct (process, mode) on the page — never one per row — each kept
-/// for <see cref="ProcessRunBaselinePolicy.CacheTtl"/> since the history moves with
-/// every new run.
+/// Attaches a baseline to each successful run of a page: one bounded store lookup per distinct
+/// (process, mode) on the page, never one per row, each kept for
+/// <see cref="ProcessRunBaselinePolicy.CacheTtl"/> since the history moves with every run.
 /// </summary>
 public sealed class ProcessRunBaselineService(IProcessRunStore store, IMemoryCache cache)
 {

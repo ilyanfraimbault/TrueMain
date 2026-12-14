@@ -3,11 +3,10 @@
 // layout when the data resolves — including the same @container breakpoints.
 // The shell is `surface`, the same material the real row gets from
 // ListRowSurface: a translucent stand-in reads as a *dimmer* row, so the whole
-// list brightened when the data landed. Radius, padding and gap were drifting
-// from ListRowSurface too (rounded-md/py-2/gap-3 against rounded-lg/py-2.5/
-// gap-2), which is a 4px height shift per row — realigned here. The real row
-// is `dense`, i.e. exactly as tall as its 40px avatar with no vertical
-// padding, so the placeholder takes that height explicitly (`h-10`).
+// list would brighten when the data lands. Radius, padding and gap match
+// ListRowSurface too, or each row would shift height. The real row is
+// `dense`, i.e. exactly as tall as its 40px avatar with no vertical padding,
+// so the placeholder takes that height explicitly (`h-10`).
 </script>
 
 <template>

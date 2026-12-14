@@ -7,9 +7,9 @@ using TrueMain.Services.Ops.DataQuality;
 namespace TrueMain.Services.Ops.Coverage;
 
 /// <summary>
-/// The assembly half of the patch-coverage view (#1033): turns the measured counts and
-/// the <see cref="PatchCoverageEvaluator"/> verdicts into the read-model rows and the
-/// sentences an operator reads, with no database and no clock of its own.
+/// The assembly half of the patch-coverage view: turns the measured counts and the
+/// <see cref="PatchCoverageEvaluator"/> verdicts into read-model rows and operator sentences, with
+/// no database and no clock of its own.
 /// </summary>
 internal static class PatchCoverageRows
 {
@@ -22,9 +22,8 @@ internal static class PatchCoverageRows
         + "a card on the overview, and served from a cache a few minutes old at most.";
 
     /// <summary>
-    /// How the participant figures are obtained (#2302): derived, not counted. Counting them
-    /// meant grouping the participant table — the largest in the store — per (patch, day),
-    /// which ran into the statement timeout on every call.
+    /// How the participant figures are obtained: derived, not counted. Counting them means grouping the
+    /// largest table per (patch, day), which exceeds the statement timeout.
     /// </summary>
     public static string ParticipantsNote(int expectedParticipants)
         => expectedParticipants > 0

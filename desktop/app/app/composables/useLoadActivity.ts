@@ -1,5 +1,5 @@
 /**
- * Whether the window is waiting on anything a page shows (#1788): a route
+ * Whether the window is waiting on anything a page shows: a route
  * change, a shared page's first read, a read of TrueMain. One count for the
  * whole window, drawn by `AppLoadingBar` across its top edge — the app has no
  * header to hang the site's bar under, and a read through the shell can take

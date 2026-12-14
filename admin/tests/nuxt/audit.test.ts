@@ -8,7 +8,7 @@ import KnownPlayersHistory from '~/components/known-players/KnownPlayersHistory.
 import AuditPage from '~/pages/audit.vue'
 import { emitModel } from './page-stubs'
 
-// The operator-action trail (#2288) in the running app: the timeline, the known-player
+// The operator-action trail in the running app: the timeline, the known-player
 // History and the Audit page's filters, read through the real ops client.
 
 const event = (overrides: Partial<AuditEventReadModel> = {}): AuditEventReadModel => ({

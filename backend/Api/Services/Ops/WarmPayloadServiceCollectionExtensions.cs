@@ -6,10 +6,10 @@ namespace TrueMain.Services.Ops;
 internal static class WarmPayloadServiceCollectionExtensions
 {
     /// <summary>
-    /// Hands <paramref name="payload"/> to the <see cref="CockpitCacheRefresher"/> (#2305),
-    /// registered on the first call. <paramref name="compute"/> runs in a scope the refresher
-    /// creates, so it resolves the <em>uncached</em> service — its <see cref="WarmCachedRead{T}"/> would
-    /// only answer from the cache it is meant to refill.
+    /// Hands <paramref name="payload"/> to the <see cref="CockpitCacheRefresher"/>, registered on the
+    /// first call. <paramref name="compute"/> runs in a scope the refresher creates, so it resolves the
+    /// <em>uncached</em> service: its <see cref="WarmCachedRead{T}"/> would only answer from the cache it
+    /// is meant to refill.
     /// </summary>
     public static IServiceCollection AddWarmPayload<T>(
         this IServiceCollection services,

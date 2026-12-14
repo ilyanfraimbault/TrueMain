@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatPercentage, formatPercentageOrDash } from '#shared/utils/percentages'
 
 /**
- * Ban rate (#920) is the first stat the backend can legitimately not know: it is
+ * Ban rate is the first stat the backend can legitimately not know: it is
  * null on every patch older than ban ingestion. `formatPercentage` takes a plain
  * number and would print "NaN%" for those, which reads as a real measurement.
  */

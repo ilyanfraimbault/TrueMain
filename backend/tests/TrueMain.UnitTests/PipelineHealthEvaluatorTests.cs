@@ -16,7 +16,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The cockpit (#1031) exists so an operator does not have to open four pages to answer
+/// The cockpit exists so an operator does not have to open four pages to answer
 /// "is the pipeline healthy?", so what these tests pin is the ways the rolled-up verdict
 /// could mislead: a never-run process reading as a failure instead of unmeasured, a
 /// composed tile disagreeing with the panel it links to, a disk forecast firing on a
@@ -97,7 +97,7 @@ public sealed class PipelineHealthEvaluatorTests
     [Fact]
     public void EvaluateProcesses_RunningAfterAFailureStreak_IsAmberAndNamesTheProcess()
     {
-        // #2727: a live Running run retrying after failures is not a failure yet, but the
+        // A live Running run retrying after failures is not a failure yet, but the
         // process has not succeeded since the streak began — a green tile would hide it.
         var signal = PipelineHealthEvaluator.EvaluateProcesses(
         [
@@ -212,7 +212,7 @@ public sealed class PipelineHealthEvaluatorTests
         });
 
         // Worst of {green, amber, red} is red; the red one is "failing", the amber one
-        // "needs attention" (#2727), and green counts towards neither.
+        // "needs attention", and green counts towards neither.
         signal.Status.Should().Be(DetectorStatus.Red);
         signal.Headline.Should().Be("1 check is failing, 1 needs attention.");
     }
@@ -457,7 +457,7 @@ public sealed class PipelineHealthEvaluatorTests
     [Fact]
     public void Rollup_AmberWithoutRed_NeverSaysFailing()
     {
-        // #2727: the headline sat under "Needs attention" and read "2 signals of 4 are
+        // The headline sat under "Needs attention" and read "2 signals of 4 are
         // failing" — amber has its own word.
         var (status, headline) = PipelineHealthEvaluator.Rollup(
         [

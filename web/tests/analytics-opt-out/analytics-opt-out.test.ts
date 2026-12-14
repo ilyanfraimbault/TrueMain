@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ANALYTICS_OPT_OUT_KEY, isAnalyticsOptedOut, setAnalyticsOptOut } from '~/utils/analytics-opt-out'
 
 /**
- * The analytics opt-out (#2089). The key is pinned on purpose: it is Umami's
+ * The analytics opt-out. The key is pinned on purpose: it is Umami's
  * tracker that reads it, so renaming it would silently stop honouring every
  * refusal already recorded.
  */

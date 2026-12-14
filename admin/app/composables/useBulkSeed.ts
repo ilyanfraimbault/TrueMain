@@ -1,10 +1,10 @@
-// Run state of the "Add in bulk" form on the Accounts hub's "Add mains" tab
-// (split out of `AccountsSeed.vue`, #1436): the pasted list, its parse, and a
+// Run state of the "Add in bulk" form on the Accounts hub's "Add mains" tab:
+// the pasted list, its parse, and a
 // "seed all" that POSTs the valid rows with limited concurrency, tracking
 // per-row outcomes, progress and a summary. Parsing itself is in
 // `utils/seed-bulk.ts`.
 //
-// Every seed spends Riot budget and fills the queue, so a run has brakes (#2728):
+// Every seed spends Riot budget and fills the queue, so a run has brakes:
 // at most `BULK_SEED_CAP` rows per run, a second click above
 // `BULK_SEED_CONFIRM_ABOVE`, and a Stop that keeps the workers from pulling
 // another row (requests already sent finish). Rows a run did not send stay
@@ -211,7 +211,7 @@ export function useBulkSeed(onFinished: () => void) {
       confirmation.settle()
       // A toast, and legitimately so: a bulk run can finish while the operator is
       // reading another panel, and its outcome is otherwise only in the summary
-      // alert further down the page (#1661).
+      // alert further down the page.
       if (summaryClean.value) actionToast.success(summaryTitle.value, summaryDescription.value)
       else actionToast.warning(summaryTitle.value, summaryDescription.value)
       // Surface the newly-queued rows at the top of the queue list.

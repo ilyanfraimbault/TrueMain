@@ -1,5 +1,5 @@
-// The ops scripts kept outside the repo report their runs to `POST /ops/process-runs`
-// (#2119), so their runs sit in `process_runs` next to the Ingestor's. This module knows
+// The ops scripts kept outside the repo report their runs to `POST /ops/process-runs`,
+// so their runs sit in `process_runs` next to the Ingestor's. This module knows
 // which processes those are and reads the summary convention they share: a `steps` list
 // (one entry per phase, with its own counters), the `currentStep`, and a `progress`
 // gauge for the phase in flight. Everything else in the summary is the run's report and

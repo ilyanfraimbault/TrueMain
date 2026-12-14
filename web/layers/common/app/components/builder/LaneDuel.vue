@@ -7,7 +7,7 @@ import { winRateTone } from '#common/utils/rate-tone'
 /**
  * Between the two teams, as the desktop app's champion select draws it
  * (`DraftLaneDuel`): the role, then how that lane goes — over the same games
- * the build below is computed from (#1117), so it never describes another
+ * the build below is computed from, so it never describes another
  * sample.
  *
  * The role strip is the one control here: it gates every fetch on the page and
@@ -24,7 +24,7 @@ const props = defineProps<{
   /**
    * The recommendation request failed: the page's alert says so and offers the
    * retry, so the centre keeps the dash and drops "nothing decided yet", which
-   * would read as a measured result (#2723).
+   * would read as a measured result.
    */
   failed?: boolean
 }>()
@@ -33,7 +33,7 @@ defineEmits<{
   'update:position': [value: ChampionPosition | null]
 }>()
 
-// The jungle has no lane (#939): the same figures are read as a matchup tempo.
+// The jungle has no lane: the same figures are read as a matchup tempo.
 const laneNoun = computed<'lane' | 'matchup'>(() => (props.position === 'JUNGLE' ? 'matchup' : 'lane'))
 
 /** The figures are read once all three picks are in; before that the centre says what is missing. */

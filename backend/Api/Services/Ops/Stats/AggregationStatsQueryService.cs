@@ -10,18 +10,18 @@ using TrueMain.Services.Ops.Processes;
 namespace TrueMain.Services.Ops.Stats;
 
 /// <summary>
-/// The admin Aggregation panel (#2303). Every Postgres figure is a catalog lookup or an index
-/// probe, never a pass over a fold table:
+/// The admin Aggregation panel. Every Postgres figure is a catalog lookup or an index probe, never
+/// a pass over a fold table:
 /// <list type="bullet">
-/// <item>row counts are the planner's estimates, as <c>/database</c> and <c>/health</c> show them
-/// (an exact <c>count(*)</c> of a fold table is a full pass over it);</item>
-/// <item>distinct champions are a skip scan of an index leading on the champion — about 170
-/// probes instead of a <c>DISTINCT</c> over every row;</item>
+/// <item>row counts are the planner's estimates, as <c>/database</c> and <c>/health</c> show
+/// them;</item>
+/// <item>distinct champions are a skip scan of an index leading on the champion, one probe per
+/// champion instead of a <c>DISTINCT</c> over every row;</item>
 /// <item>the two backlogs are counts over partial indexes that hold only the pending rows.</item>
 /// </list>
-/// Distinct patches and the newest row timestamp per family were dropped rather than paid
-/// for: no fold table is indexed on either column, <c>/patch-coverage</c> measures each fold
-/// per patch, and the producing process's last success says when the family last wrote.
+/// No distinct patches or newest row timestamp per family: no fold table is indexed on either,
+/// <c>/patch-coverage</c> measures each fold per patch, and the producing process's last success
+/// says when the family last wrote.
 /// </summary>
 public sealed class AggregationStatsQueryService(
     TrueMainDbContext db,

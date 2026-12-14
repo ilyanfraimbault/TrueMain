@@ -5,7 +5,7 @@
  *
  * The reference apps put a win probability here. We do not have a model that
  * produces one, and a number that comes from neither an endpoint nor a
- * measurement is not one this app shows (#1671) — so the middle is the clock.
+ * measurement is not one this app shows — so the middle is the clock.
  */
 const props = defineProps<{
   allyBans: number[]

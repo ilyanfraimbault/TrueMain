@@ -14,14 +14,14 @@ import {
 } from '~/utils/recording-timeline'
 
 /**
- * The recap's timeline (#1777): the video's length, the game's events as dots
+ * The recap's timeline: the video's length, the game's events as dots
  * above it — blue the player's side's way, red the enemy's, rose gold a
- * moment the player marked with the mark key (#2079), which also draws a line
+ * moment the player marked with the mark key, which also draws a line
  * across the panel; listed in a tooltip when the pointer passes over them
- * anywhere on the track (#2171) — the playhead, and the ranges being cut. A
+ * anywhere on the track — the playhead, and the ranges being cut. A
  * click seeks, a click on an event's dot seeks a few seconds before it (to
  * the start of a marked moment's 30 s). Under the dots, when the game has
- * one, the win-probability curve (#1911), its turning points seeking like
+ * one, the win-probability curve, its turning points seeking like
  * events. When `editable`, a drag across the track draws a new
  * range and a range's handles move its ends. Read-only (a clip's player), a
  * drag scrubs.

@@ -14,7 +14,7 @@ import {
 } from '../OgImage/theme'
 
 /**
- * The frame both share cards draw (#926): the wordmark row with a corner label,
+ * The frame both share cards draw: the wordmark row with a corner label,
  * the card's own identity block (the default slot), the measured tiles and the
  * footer. It lives outside `OgImage/` so nuxt-og-image does not take it for a
  * card of its own; styled inline like the cards, see `OgImage/theme.ts`.

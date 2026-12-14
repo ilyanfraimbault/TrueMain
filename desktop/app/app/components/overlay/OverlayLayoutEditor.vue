@@ -6,7 +6,7 @@ import { PANEL_WIDTHS, currentScreen, customAt, panelBox, panelSize } from '~/ut
 import { platesBox } from '~/utils/scoreboard-geometry'
 
 /**
- * The overlay's layout (#1819): the screen, small, with each panel that is on
+ * The overlay's layout: the screen, small, with each panel that is on
  * where it sits over the game, and beside it the panels that are off.
  *
  * A panel is dragged on the screen to move it, and its × takes it off; a
@@ -15,7 +15,7 @@ import { platesBox } from '~/utils/scoreboard-geometry'
  * goes off too. Arrow keys nudge a focused panel, Delete takes it off. Each
  * drop is one change for the page to save.
  *
- * The lane gold (#2186) is not dragged: it sits on the game's scoreboard,
+ * The lane gold is not dragged: it sits on the game's scoreboard,
  * outlined on the screen at the player's HUD scale (`hud`), moved only by its
  * nudge; dropped from the side, it comes back there.
  */

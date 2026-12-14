@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // Runs table of the Processes page: one server page of `GET /api/ops/process-runs`
 // with its pager. Failed runs carry an error tint and each row opens the run
-// slide-over. Split out of `pages/processes.vue` (#1436); the page owns the
-// filters, the fetch and the page number.
+// slide-over. The page owns the filters, the fetch and the page number.
 import type { TableColumn } from '@nuxt/ui'
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
 
@@ -184,9 +183,10 @@ const tableMeta = {
       </template>
 
       <template #empty>
-        <div class="py-10 text-center text-sm text-muted">
-          {{ hasActiveFilters ? 'No runs match these filters.' : 'No runs recorded yet.' }}
-        </div>
+        <UEmpty
+          :icon="hasActiveFilters ? 'i-lucide-filter-x' : undefined"
+          :description="hasActiveFilters ? 'No runs match these filters.' : 'No runs recorded yet.'"
+        />
       </template>
     </UTable>
   </UCard>

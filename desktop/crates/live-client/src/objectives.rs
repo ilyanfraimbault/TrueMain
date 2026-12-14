@@ -1,8 +1,8 @@
 //! What each team has taken on the map, read off the game's event feed: the
 //! turrets and inhibitors it destroyed, the drakes it slew, and
 //! whether it holds the Baron's or the Elder's buff. The overlay's win
-//! probability weighs them (#1795); its objectives panel counts down to the
-//! neutral objectives' next spawns beside them (#2078, [`crate::timers`]).
+//! probability weighs them; its objectives panel counts down to the
+//! neutral objectives' next spawns beside them ([`crate::timers`]).
 //!
 //! Only what the game itself announces to every player goes in. The feed
 //! carries every event since the start on every reading, so the state is

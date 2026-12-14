@@ -1,18 +1,13 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// High-level corpus counters for the admin dashboard landing panel. Nothing here is scoped
-/// to a single queue or patch (use <see cref="ChampionStatRow"/> for filtered slices).
-///
+/// Corpus counters for the admin dashboard landing panel, unscoped by queue or patch.
 /// <para>
-/// <b>Exact and estimated figures (#2301).</b> The match-side figures —
-/// <see cref="TotalMatches"/>, <see cref="TotalParticipants"/>,
-/// <see cref="MatchesLast7Days"/>, <see cref="MatchesLast30Days"/> — are the planner's
-/// estimates, which the admin prints with <c>≈</c>: exact counts are full scans of the two
-/// largest tables and ran the endpoint into the API's statement timeout. They are null, with
+/// The match-side figures are planner estimates, printed with <c>≈</c>: exact counts are full
+/// scans of the two largest tables and hit the API's statement timeout. They are null, with
 /// <see cref="EstimatesUnknownReason"/>, when the estimates could not be read. Every other
-/// figure is exact; <see cref="DistinctChampionsWithGames"/> is exact as of the ingestor's
-/// last <c>champion_game_counts</c> recount.
+/// figure is exact; <see cref="DistinctChampionsWithGames"/> as of the ingestor's last
+/// <c>champion_game_counts</c> recount.
 /// </para>
 /// </summary>
 public sealed record OverviewReadModel
@@ -26,9 +21,8 @@ public sealed record OverviewReadModel
     public long? TotalParticipants { get; init; }
 
     /// <summary>
-    /// Main-candidate counts keyed by their <c>MainCandidateStatus</c> name
-    /// (e.g. "New", "Scored", "Validated"). Every defined status is present, so
-    /// the map is stable for the frontend even when a status has zero rows.
+    /// Main-candidate counts keyed by their <c>MainCandidateStatus</c> name. Every status is present,
+    /// zeros included, so the map is stable.
     /// </summary>
     public IReadOnlyDictionary<string, int> CandidatesByStatus { get; init; } =
         new Dictionary<string, int>();
@@ -50,6 +44,6 @@ public sealed record OverviewReadModel
     /// <summary>Why the estimated figures are null, when they are.</summary>
     public string? EstimatesUnknownReason { get; init; }
 
-    /// <summary>When this payload was computed — it is served from a short cache.</summary>
+    /// <summary>When this payload was computed: it is served from a short cache.</summary>
     public DateTime ComputedAtUtc { get; init; }
 }

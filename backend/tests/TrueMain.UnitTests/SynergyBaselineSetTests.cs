@@ -6,7 +6,7 @@ using TrueMain.Services.Champions.Synergies;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Pins the scope model the champion-synergies read (#922) scores against, with no
+/// Pins the scope model the champion-synergies read scores against, with no
 /// database: which side feeds the cohort, how a missing marginal reads, the
 /// lane-reality check, and that the expected win rate is anchored on this scope's
 /// cohort rather than on a constant.

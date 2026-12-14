@@ -2,7 +2,7 @@ import type { Clip } from '~/types/recordings'
 import { getQueueLabel } from '#shared/utils/queues'
 
 /**
- * What a clip's publish dialog hands to YouTube's upload form (#1815): the
+ * What a clip's publish dialog hands to YouTube's upload form: the
  * title, a description built from what the app knows about the game, and the
  * tags. The player reviews and copies each one; nothing is sent from here.
  */

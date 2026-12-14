@@ -1,14 +1,9 @@
 namespace Core.Lol.Performance;
 
 /// <summary>
-/// One canonical timeline mark's lead over the lane opponent — the same
-/// participant-vs-participant comparison the match detail page already shows at
-/// @15, generalised to every mark the ingestor stores
-/// (<c>match_participant_timeline_snapshots</c>: 5 / 10 / 15 / 20 / 30).
-///
-/// <para>A mark only exists when <em>both</em> sides have a snapshot at it, so a
-/// game that ended at 22 minutes simply carries fewer marks — never a zeroed
-/// one.</para>
+/// One timeline mark's lead over the lane opponent: the detail page's @15 comparison, generalised
+/// to every mark the ingestor stores. A mark exists only when both sides have a snapshot, so a game
+/// that ended early carries fewer marks, never a zeroed one.
 /// </summary>
 /// <param name="Minute">The canonical mark this lead was measured at (5, 10, 15, 20, 30).</param>
 /// <param name="GoldDiff">Total-gold lead over the lane opponent at that mark.</param>
@@ -17,11 +12,9 @@ namespace Core.Lol.Performance;
 public readonly record struct LaneLead(int Minute, int GoldDiff, int CsDiff, int XpDiff);
 
 /// <summary>
-/// Everything <see cref="PerformanceScore"/> needs to grade a single
-/// participant. Deliberately a plain value bag of numbers the database already
-/// stores — end-of-game totals from <c>match_participants</c> and the per-mark
-/// timeline leads derived from <c>match_participant_timeline_snapshots</c> — so
-/// the scoring stays a pure function with no persistence or Riot-API coupling.
+/// Everything <see cref="PerformanceScore"/> needs to grade one participant: stored end-of-game
+/// totals and the per-mark lane leads, so scoring stays a pure function with no persistence or
+/// Riot coupling.
 /// </summary>
 public sealed record PerformanceScoreInput
 {
@@ -59,12 +52,10 @@ public sealed record PerformanceScoreInput
     public double GameDurationMinutes { get; init; }
 
     /// <summary>
-    /// Leads over the lane opponent at each canonical timeline mark both sides
-    /// have a snapshot for. Marks at or before
-    /// <see cref="PerformanceScore.LaningPhaseLastMinute"/> feed the laning
-    /// component, later ones feed the mid-game component; an empty list drops
-    /// both. Order is irrelevant and duplicate minutes are summed as separate
-    /// marks, so the caller does not have to sort or de-duplicate.
+    /// Leads over the lane opponent at each mark both sides have a snapshot for. Marks up to
+    /// <see cref="PerformanceScore.LaningPhaseLastMinute"/> feed the laning component, later ones the
+    /// mid game; an empty list drops both. Order is irrelevant and duplicate minutes count as separate
+    /// marks, so the caller need not sort or de-duplicate.
     /// </summary>
     public IReadOnlyList<LaneLead> LaneLeads { get; init; } = Array.Empty<LaneLead>();
 }

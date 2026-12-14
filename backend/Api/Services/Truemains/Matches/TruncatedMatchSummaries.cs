@@ -6,10 +6,10 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.Services.Truemains.Matches;
 
 /// <summary>
-/// A player's games past match retention, as match rows (#2358): what a truncated seat keeps
-/// and nothing it does not. No CS, kill participation, LP or performance grade, and no detail
-/// to open, which <see cref="MatchSummaryReadModel.IsTruncated"/> tells the row. Past the first
-/// tier a match only keeps its tracked seats, so its teams can be partial.
+/// A player's games past match retention, as match rows: what a truncated seat keeps and nothing it
+/// does not. No CS, kill participation, LP or performance grade, and no detail to open, which
+/// <see cref="MatchSummaryReadModel.IsTruncated"/> tells the row. Past the first tier a match only
+/// keeps its tracked seats, so its teams can be partial.
 /// </summary>
 public static class TruncatedMatchSummaries
 {

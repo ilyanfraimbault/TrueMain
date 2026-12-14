@@ -8,7 +8,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 import type { ChampionPosition } from '#shared/utils/positions'
 
 /**
- * The champion page's matchup spread (#2094), mounted against a mocked matchups
+ * The champion page's matchup spread, mounted against a mocked matchups
  * endpoint: what it places, what it leaves off, and that it follows the page's
  * lane with no role picker of its own.
  */

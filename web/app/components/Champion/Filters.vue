@@ -9,13 +9,13 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 // the same goes for the matchup picker, which needs a champion list to search.
 // `withDefaults` with an explicit `undefined`, not a bare `defineProps`: Vue
 // casts an *absent* Boolean prop to `false` rather than leaving it undefined, so
-// `truemainsOnly?: boolean` alone made `truemainsOnly !== undefined` always true
-// and rendered the population toggle on the player-scoped champion page — which
-// passes no such prop, and where the question has no meaning. The elo select
-// beside it never had the bug because String props are not cast.
+// `truemainsOnly?: boolean` alone would make `truemainsOnly !== undefined`
+// always true and render the population toggle on the player-scoped champion
+// page — which passes no such prop, and where the question has no meaning. The
+// elo select beside it needs no such default because String props are not cast.
 //
 // On a phone the global page's row would stack four lines of controls before
-// the champion's name (#2725): there the lanes and the rank stay in view and
+// the champion's name: there the lanes and the rank stay in view and
 // the population, patch and opponent move into a "Filters" drawer. The player
 // page has only the patch beside its lanes, so it keeps the row as is.
 const props = withDefaults(defineProps<{
@@ -24,19 +24,19 @@ const props = withDefaults(defineProps<{
   patchOptions: Array<{ label: string, value: string }>
   selectedEloBracket?: string
   /**
-   * Opponents offered by the matchup picker (#923). Omit to hide it. The page
+   * Opponents offered by the matchup picker. Omit to hide it. The page
    * excludes the champion itself — a champion has no matchup against itself.
    */
   opponentOptions?: ChampionStaticListItem[]
   selectedOpponentId?: number | null
   /**
-   * Population toggle (#1346). Optional like the rank select, and for the same
+   * Population toggle. Optional like the rank select, and for the same
    * reason: the per-player champion page is already scoped to one account, so
    * "truemains or everyone" is not a question it can ask.
    */
   truemainsOnly?: boolean
   /**
-   * Offer the picker's "All positions" button (#2158), emitted as `null`. Only the
+   * Offer the picker's "All positions" button, emitted as `null`. Only the
    * player-scoped page sums a champion across positions; the global page's
    * aggregates answer for one position, so it keeps the button hidden.
    */

@@ -4,8 +4,8 @@ namespace Data.ItemContext;
 
 /// <summary>
 /// One champion's profile as the axis evaluator reads it: the shares, rates and
-/// per-minute figures derived from the additive sums of <see cref="ChampionProfileStat"/>
-/// (#1449). The division happens here, once per champion per patch, which is what lets
+/// per-minute figures derived from the additive sums of <see cref="ChampionProfileStat"/>.
+/// The division happens here, once per champion per patch, which is what lets
 /// the fold stay additive and the normalisations change without re-folding anything.
 /// </summary>
 /// <remarks>

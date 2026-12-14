@@ -6,7 +6,7 @@ import type { PersonaAccountReadModel, SearchPlayerReadModel } from '#shared/con
 import { useTruemainSearch } from '#common/composables/useTruemainSearch'
 import PlayerPage from '~/pages/players/[slug].vue'
 
-// Known players (#2016, #2018): the page's channel buttons and account rows,
+// Known players: the page's channel buttons and account rows,
 // the search palette's player row, and the search composable carrying the
 // players the same request answers.
 
@@ -305,7 +305,7 @@ describe('known player page', () => {
     expect(wrapper.text()).toContain('Unknown player')
   })
 
-  // #2476: an outage used to resolve to an empty body, read as "unknown" — and
+  // An outage must not resolve to an empty body, read as "unknown" — and
   // answered to a crawler with the 404 that drops the page from the index.
   it('says an outage is a failure, not an unknown player', async () => {
     apiFetch.mockImplementation(failingWith(502))

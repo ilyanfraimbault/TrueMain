@@ -4,10 +4,9 @@ using TrueMain.Options;
 namespace TrueMain.RateLimiting;
 
 /// <summary>
-/// Closes a <see cref="RateLimitRejectionRecorder"/> window every
-/// <c>RateLimit:WindowSeconds</c>, so the per-partition rejection counts reach the
-/// ops logs on the limiter's own cadence (#1555). A final window is published on
-/// shutdown so the last burst before a restart is not lost.
+/// Closes a <see cref="RateLimitRejectionRecorder"/> window every <c>RateLimit:WindowSeconds</c>,
+/// so the per-partition counts reach the ops logs on the limiter's cadence. A final window is
+/// published on shutdown so the last burst before a restart is not lost.
 /// </summary>
 public sealed class RateLimitRejectionSummaryService(
     RateLimitRejectionRecorder recorder,

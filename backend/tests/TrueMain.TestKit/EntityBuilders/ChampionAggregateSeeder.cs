@@ -15,9 +15,8 @@ public sealed class ChampionAggregateSeeder
     private readonly Dictionary<ScopeKey, ScopeAccumulator> _scopes = [];
 
     /// <summary>
-    /// Population the next <c>Add*</c> calls seed into. Defaults to mains — the
-    /// only population the aggregate held before #1346, and the one every test
-    /// written before it describes. Without this default the seeded scopes would
+    /// Population the next <c>Add*</c> calls seed into. Defaults to mains, the
+    /// population most tests describe. Without this default the seeded scopes would
     /// carry <c>IsMain = false</c> (a non-nullable bool is always written, so the
     /// column default never applies) and every mains-only read would see nothing.
     /// </summary>
@@ -304,7 +303,7 @@ public sealed class ChampionAggregateSeeder
 
     /// <summary>
     /// Sorts the pair before storing it, the way the ingestor does and the way the
-    /// dimension's CHECK requires (#1418): a loadout is a set, so a test that passes
+    /// dimension's CHECK requires: a loadout is a set, so a test that passes
     /// (Ignite, Flash) is asking for the same row as one that passes (Flash, Ignite).
     /// </summary>
     private static ChampionDimSpellPair GetOrAddDimSpellPair(
@@ -335,8 +334,8 @@ public sealed class ChampionAggregateSeeder
             return existing;
         }
 
-        // No key to set: Postgres generates it from the basket (#1418). The cache key is
-        // still the caller's, so a seeder that hands out two spellings of one basket now
+        // No key to set: Postgres generates it from the basket. The cache key is
+        // still the caller's, so a seeder that hands out two spellings of one basket
         // hits the database's UNIQUE index — which is the point.
         var row = new ChampionDimStarterItems { StarterItems = items.ToList() };
         db.Set<ChampionDimStarterItems>().Add(row);

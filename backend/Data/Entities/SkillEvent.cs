@@ -9,7 +9,7 @@ namespace Data.Entities;
 /// <remarks>
 /// As for <see cref="ItemEvent"/>, the <see cref="JsonPropertyNameAttribute"/> on
 /// every property pins the wire shape of the stored documents to the PascalCase
-/// keys already written in production
+/// keys already written to the stored rows
 /// (<c>{"SkillSlot":…,"LevelUpType":…,"TimestampMs":…}</c>), so a property rename or
 /// a serializer naming policy cannot silently orphan the existing rows.
 /// </remarks>

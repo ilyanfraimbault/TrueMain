@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:net'
 import type { ForwardedError } from '../../../web/layers/nitro/server/utils/log-forwarder'
 
 /**
- * The edge proxy's own failures (#1580): requests it answered with a 5xx because it
+ * The edge proxy's own failures: requests it answered with a 5xx because it
  * could not reach or read the site's or the admin's server — the class no other
  * process ever sees. The edge streams its error log here as JSON lines (Caddy's
  * `output net`, see `docs/ci.md`); each line naming a 5xx becomes one report,

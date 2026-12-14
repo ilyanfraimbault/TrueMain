@@ -1,4 +1,4 @@
-//! How a player fares on the champion they are on (#1863): over their last
+//! How a player fares on the champion they are on: over their last
 //! games on it, how often they won and where they stood against their own lane
 //! opponent at fifteen minutes — gold, creep score and experience. The Game
 //! page weighs it, per role, into the lane's chance; the figures themselves are

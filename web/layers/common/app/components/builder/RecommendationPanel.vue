@@ -7,31 +7,31 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { isLoadingStatus } from '#common/utils/async-data'
 
 /**
- * Full composition recommendation (#563): the same core panels the champion page
+ * Full composition recommendation: the same core panels the champion page
  * renders (spells, starter, skill order, boots, core path, runes) plus the pruned
  * build tree. Self-contained: mounts only when a recommendation exists, so the
  * static asset fetches (items, rune tree, summoners, champion spells) fire lazily
  * with the right patch instead of on page load.
  *
- * It no longer carries a numbers strip — that merged into `BuilderMatchupStats`
- * above it (#1111). What stays here is the thin-sample warning dot beside the
- * title, which qualifies *this card's* build rather than any single figure.
+ * Its figures are in `BuilderMatchupStats` above it. What is here is the
+ * thin-sample warning dot beside the title, which qualifies *this card's*
+ * build rather than any single figure.
  */
 const props = defineProps<{
   recommendation: CompositionBuildResponse
   championName: string | null
   championIconUrl: string | null
-  /** Role opponent, when the matchup is pinned — headlines the card (#921). */
+  /** Role opponent, when the matchup is pinned — headlines the card. */
   opponentName?: string | null
   opponentIconUrl?: string | null
   /**
    * Same body the recommendation was fetched with — reused verbatim by the
-   * provenance drawer (#940) so it lists exactly this recommendation's
+   * provenance drawer so it lists exactly this recommendation's
    * selection rather than re-deriving the draft from scratch.
    */
   draftRequest: CompositionBuildRequest | null
   champions: ChampionStaticListItem[]
-  /** Owned by the page, because the strip that opens it lives there now (#1111). */
+  /** Owned by the page, because the strip that opens it lives there. */
   gamesDrawerOpen: boolean
 }>()
 
@@ -63,11 +63,10 @@ const { data: championStatic } = useChampionStatic(
   () => assetsPatch.value,
 )
 
-// The situational build context (#1451) of the champion at this role, from its aggregate
+// The situational build context of the champion at this role, from its aggregate
 // scope. Deliberately NOT re-sliced by the draft on screen: the verdicts are not folded
 // per opponent, so a matchup answers a different question from a situation, and the card
-// carries the scope it was measured on. Highlighting the axes the entered draft actually
-// matches is the epic's follow-up, not this.
+// carries the scope it was measured on.
 const { data: itemContext } = useChampionItemContext(
   () => props.recommendation.championId,
   () => props.recommendation.position,
@@ -105,11 +104,8 @@ const lowDataMessage = computed(() => {
 })
 
 /**
- * The sample strip that used to live here moved out to `BuilderMatchupStats`
- * (#1111), which now carries the recommendation's figures and the matchup's lane
- * figures on one line — the page had grown two `games` numbers and two `win rate`
- * numbers a few centimetres apart, measuring different populations, with nothing
- * on screen saying so.
+ * The recommendation's figures are in `BuilderMatchupStats`, on one line with
+ * the matchup's lane figures.
  *
  * The provenance drawer stays here, because it needs the item / rune / spell maps
  * this component already fetches at the recommendation's patch. The strip only
@@ -147,10 +143,10 @@ const gamesDrawerOpen = computed({
         <!-- Thin-data qualifier: only the dot shows next to the title; the
              message lives in its tooltip so it never crowds the header. -->
         <WarningDot v-if="lowDataMessage" :text="lowDataMessage" />
-        <!-- The refined state (#2361): the matchup slice shown while this loaded
+        <!-- The refined state: the matchup slice shown while this loaded
              said it was refining; this says the draft has now been weighed.
-             Not on a thin sample (#2726): a positive badge beside the warning dot
-             outweighed it, and "Games used" says the sample is small instead. -->
+             Not on a thin sample: a positive badge beside the warning dot
+             would outweigh it, and "Games used" says the sample is small instead. -->
         <UBadge
           v-if="refinedByDraft && !lowSample"
           color="primary"

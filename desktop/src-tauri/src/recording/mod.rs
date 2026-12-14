@@ -1,16 +1,16 @@
-//! Recording the player's games from the app (#1744): the capture helper
+//! Recording the player's games from the app: the capture helper
 //! driven through `game-recording`'s session while a game runs, and the
 //! recordings and clips on disk offered to the Recordings page and the
-//! post-game recap (#1755, #1777).
+//! post-game recap.
 //!
 //! The phase comes from the supervisor like every other part of the app
 //! (`follow`, called on each publish); the runner (`runner.rs`) owns the
 //! session and does the slow work — starting the helper, following the game
 //! clock, waiting for the match history — on its own task. The commands
 //! (`commands.rs`) read and change what is on disk; `cut.rs` cuts clips, the
-//! recap's and those of the moments the player marked with the mark key
-//! (#2079), which the overlay's key watch reports through `mark` and the
-//! overlay confirms (#1767);
+//! recap's and those of the moments the player marked with the mark key,
+//! which the overlay's key watch reports through `mark` and the
+//! overlay confirms;
 //! `publish.rs` hands a clip to YouTube's upload page.
 //!
 //! Recording only happens against a real client: a tape or the simulator
@@ -65,7 +65,7 @@ const ASKED_FILE: &str = "screen-recording-asked";
 /// The game being recorded, shared between the runner and the mark key.
 pub(crate) type SharedSession = Arc<Mutex<Session<HelperCapture>>>;
 
-/// What the runner is busy with (#2472): one state, read by the mark and
+/// What the runner is busy with: one state, read by the mark and
 /// Flash keys, the status the sidebar shows and the library alike, so none of
 /// them can say a game records while another says it is over. Mirrored as
 /// `RecordingActivity` in `desktop/app/app/types/recordings.ts`.
@@ -267,7 +267,7 @@ impl Recorder {
     }
 
     /// Whether the key watch reads the Flash key: while a game records and the
-    /// Flash plays are among the automatic clips chosen (#2382).
+    /// Flash plays are among the automatic clips chosen.
     pub fn reads_flash(&self) -> bool {
         let recording = self.session().is_some();
         recording
@@ -294,7 +294,7 @@ impl Recorder {
     /// The player pressed the mark key: mark this second of the game being
     /// recorded, keeping the length chosen in the settings before it. Its
     /// clip is cut once the video is closed (`cut::cut_marks`). The length
-    /// kept, for the overlay's confirmation (#1767); `None` when nothing was
+    /// kept, for the overlay's confirmation; `None` when nothing was
     /// marked.
     pub fn mark(&self) -> Option<MarkLength> {
         let session = self.session()?;

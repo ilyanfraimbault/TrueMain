@@ -8,7 +8,7 @@ import { championSliceQuery } from '#common/utils/champion-slice-query'
  * patch — the series intentionally spans the recent patches the backend
  * selects, so pinning a single `patch` would collapse it to one point. The rank
  * and population make the banner's moves and the chart describe the page's
- * slice (#2353); omitted, the API reads every rank and mains only (the desktop
+ * slice; omitted, the API reads every rank and mains only (the desktop
  * app's slice). Keyed on all four so it re-fetches when any of them changes.
  * `server: false` mirrors `useChampion`: the detail page is client-rendered,
  * which keeps the chart (a `<ClientOnly>` consumer) free of hydration

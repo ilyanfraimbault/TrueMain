@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LOW_SAMPLE_GAMES } from '#common/utils/sample-floor'
 
-// The matchup slice's sample, said where the build is read (#2355). Picking an
+// The matchup slice's sample, said where the build is read. Picking an
 // opponent re-slices every build section from the games against it, with no
-// pick-rate floor, and the median pair holds a handful of games on a patch: a core
+// pick-rate floor, and a pair often holds only a handful of games on a patch: a core
 // build from four games must not read like the default build. Always the count;
 // under `LOW_SAMPLE_GAMES` the warning dot beside the opponent's name.
 const props = defineProps<{

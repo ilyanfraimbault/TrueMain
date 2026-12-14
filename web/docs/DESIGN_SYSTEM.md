@@ -21,7 +21,8 @@ sit on `:root`. Don't add a light variant to a component — it will never be re
 
 **The data axis is one-sided**: `--color-data-good` is `rosegold-400`, `--color-data-mid` is `ink-400`
 ("measured, and it is average"), and everything below steps down the neutral ramp to `--color-data-bad`
-(`ink-500`). A losing value is not flagged in a warning colour, it is simply not highlighted. `-dim` stops are
+(`ink-500`). A losing value is not flagged in a warning colour, it is simply not highlighted. Those two greys are
+fills only: below-average *text* takes `text-dimmed`, which clears AA where `ink-500` does not (#2721). `-dim` stops are
 for large fills, where a full stop would shout.
 
 **One-sided is a claim about the bottom of the axis.** The top has a second, rarer step: `--color-gold` above
@@ -33,7 +34,7 @@ axis that is **text and small marks only** — a gold fill would out-shout the a
 for a genuine outlier, not as a third band on every metric; a scale with a gold on every row has no standout
 left.
 
-The `--color-tier-*` ladder is the **medal** scale — rose gold, gold, silver, bronze, iron. Five ranks read as
+The `--color-tier-*` ladder is the **medal** scale — bright gold, gold, silver, bronze, iron. Five ranks read as
 five ranks without a legend.
 
 > A cold→warm axis (teal good → amber bad) shipped in #1060 and was withdrawn in #1096. If you are tempted to
@@ -87,8 +88,9 @@ Reach for the material utilities rather than composing a surface by hand:
   for panels. The general-purpose `glass` is gone — the home hero's search field reads better solid against
   the eclipse.
 - **`eyebrow`** — the short label above a page or section heading: Inter `text-sm`, medium, sentence case,
-  rose gold. Headings under it are Inter semibold with `tracking-tight`. The home page carries none: it
-  opens on its headline and titles its sections plainly. A mono uppercase eyebrow and lighter, looser headings were tried in #1709 and withdrawn.
+  rose gold. Headings under it are Inter semibold with `tracking-tight`. Every inner page carries one (`PageHeader`); the home
+  page and `/download` are the exceptions (#2721): they open on their headline and title their sections and panels
+  plainly, in sentence-case `text-sm font-semibold` for a panel. A mono uppercase eyebrow and lighter, looser headings were tried in #1709 and withdrawn.
 
 **`surface` owns `background-color` and `border` — don't restate them.** Writing `class="surface border
 border-default/60 bg-elevated/60"` is not merely redundant: a plain utility out-cascades a `@utility`
@@ -139,8 +141,10 @@ preference:
 `ui.prose` is enabled (`nuxt.config.ts`), and text pages — `/about`, `/privacy`, `/terms` — are written with
 `ProseH2`, `ProseP`, `ProseUl` / `ProseLi`, `ProseA` and `ProseStrong` rather than hand-classed `h2` / `p` / `a`.
 The theme lives under `ui.prose` in `app.config.ts` and follows this site's scale, not Nuxt UI's documentation
-defaults: `text-sm` `text-muted` body, `text-lg` semibold `text-highlighted` h2, a 12 px rhythm between blocks,
-links at body weight, `strong` as one weight step plus `text-default`.
+defaults: a 16 px `text-base` `text-muted` body on a 28 px line, held to a measure of about 68 characters (`33em`), `text-xl` semibold
+`text-highlighted` h2 (`text-lg` h3), a 16 px rhythm between blocks, links at body weight, `strong` as one weight
+step plus `text-default` (#2721: these are the site's only long-form pages, so they read as long-form copy, not at
+the 14 px of a table).
 
 - **The page owns the shell, prose owns the text.** Keep the `surface` card and `PageHeader`; don't restate
   text size, colour or spacing on a `Prose*` call site. A one-off (the Riot disclaimer's `text-xs text-dimmed`)
@@ -149,7 +153,7 @@ links at body weight, `strong` as one weight step plus `text-default`.
   nothing to the padding. Sections are spaced by the page (`space-y-8`); an h2 that is not first in its parent
   carries the same 32 px itself.
 - **Before adding a new `Prose*` component to a page**, check its default in Nuxt UI's theme — the unthemed ones
-  (`h3`, `ol`, `hr`, `code`, …) still carry documentation-page sizes and margins, and need an entry next to the
+  (`ol`, `hr`, `code`, …) still carry documentation-page sizes and margins, and need an entry next to the
   others first.
 
 ## A stat is a pair, and the pair has a house style
@@ -161,7 +165,7 @@ a second unrelated typeface rather than as a register.
 
 - **`stat-value`** — family, weight and figure style, but deliberately *not* size: a headline KPI and a table
   cell are the same material at different scales, so the call site picks the step.
-- **`stat-label`** — 10 px, uppercase, wide tracking, dimmed.
+- **`stat-label`** — 11 px (`text-2xs`, the floor for functional text, #2758), uppercase, wide tracking, dimmed.
 
 The gap between the two is the point. The old scale put a value and its label one step apart (`text-sm` over
 `text-xs`, same family, same weight), which made a dense row read as undifferentiated noise.

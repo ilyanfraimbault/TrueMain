@@ -7,14 +7,14 @@ public interface IMatchRepository
     Task<HashSet<string>> GetExistingMatchIdsAsync(IReadOnlyCollection<string> matchIds, CancellationToken ct);
     Task<HashSet<string>> GetTimelinePendingMatchIdsAsync(IReadOnlyCollection<string> matchIds, CancellationToken ct);
     /// <summary>
-    /// Flags the timeline state of a whole batch of matches in one statement (#1229).
+    /// Flags the timeline state of a whole batch of matches in one statement.
     /// </summary>
     Task SetTimelineIngestedAsync(IReadOnlyCollection<string> matchIds, bool timelineIngested, CancellationToken ct);
     void Add(Match match);
 
     /// <summary>
     /// Flips <see cref="Match.PaceBenchmarkAggregated"/> for those of <paramref name="matchIds"/>
-    /// that are not folded yet and returns what the fold needs of each (#1912). A conditional
+    /// that are not folded yet and returns what the fold needs of each. A conditional
     /// update rather than a read then a write: a concurrent transaction holding the same match
     /// waits on the row lock, re-checks the condition and gets nothing back, so a match is
     /// never counted twice.
@@ -25,7 +25,7 @@ public interface IMatchRepository
 
     /// <summary>
     /// Sends back to the champion pattern aggregation every match in which one of
-    /// <paramref name="mains"/> played that champion on that platform (#1367). Main-ness is
+    /// <paramref name="mains"/> played that champion on that platform. Main-ness is
     /// stored on the aggregate slice and decides whether a mains-only run folds the slice at
     /// all, so a slice whose player was just promoted or demoted has to be rebuilt.
     /// </summary>

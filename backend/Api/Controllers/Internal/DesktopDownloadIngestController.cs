@@ -8,10 +8,9 @@ using TrueMain.Services.Desktop;
 namespace TrueMain.Controllers.Internal;
 
 /// <summary>
-/// Where the public site's download route reports each installer it redirected a visitor to
-/// (#1805). Under <c>/internal</c>, behind the key the site already holds for its logs, so a
-/// download can only be counted by the site that served it — never posted through the public
-/// proxy, which refuses <c>/internal</c>.
+/// Where the public site's download route reports each installer it redirected a visitor to.
+/// Under <c>/internal</c>, behind the site's log key, so only the site that served a download can
+/// count it: the public proxy refuses <c>/internal</c>.
 /// </summary>
 [ApiController]
 [Route("internal/desktop/downloads")]

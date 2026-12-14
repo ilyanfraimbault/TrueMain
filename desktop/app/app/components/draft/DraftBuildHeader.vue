@@ -4,7 +4,7 @@ import { isChampionPosition, positionLabel } from '#shared/utils/positions'
 
 /**
  * Whose build the draft's build pane shows: the champion, its lane, and the way back to ours. The player's kits
- * are rows of the pane's list (#2205), not a switch here.
+ * are rows of the pane's list, not a switch here.
  */
 defineProps<{
   championId: number

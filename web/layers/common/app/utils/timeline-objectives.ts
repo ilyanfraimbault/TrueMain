@@ -3,7 +3,7 @@ import { monsterLabel, structureLabel } from './win-probability-swing'
 import { sideOf } from './win-probability-timeline'
 
 /**
- * The objectives under the gold / XP / CS curves (#2102): every epic monster
+ * The objectives under the gold / XP / CS curves: every epic monster
  * and structure the game's timeline records, by the side that took it — the
  * events the win probability already reads (`win-probability-timeline.ts`).
  * Voidgrubs come one event a grub; a camp's grubs are one mark with a count.

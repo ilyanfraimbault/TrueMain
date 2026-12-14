@@ -16,17 +16,16 @@ public interface IPersonaRemovalService
 }
 
 /// <summary>
-/// Removal and takedown of a known player (#2019). The persona keeps its row and slug — the same
-/// reason a merged persona does — but loses every account, link and open conflict, so
-/// <c>GET /players/{slug}</c> answers 404, search, directory and leaderboard tags (which all go
-/// through accounts) drop it, and the intake answers <c>removed</c> for the slug.
+/// Removal and takedown of a known player. The persona keeps its row and slug, as a merged persona
+/// does, but loses every account, link and open conflict, so <c>GET /players/{slug}</c> answers 404,
+/// search, directory and leaderboard tags (all through accounts) drop it, and the intake answers
+/// <c>removed</c> for the slug.
 /// </summary>
 /// <remarks>
-/// A takedown goes one step further for a person who asked not to be listed: every account the
-/// persona held gets an exclusion marked <see cref="PersonaAccountExclusion.IsTakedown"/>, which
-/// the intake applies to every persona, so a source listing the same person under another slug
-/// cannot put those accounts back on the site. A plain removal leaves the accounts free, for a
-/// persona that was simply wrong.
+/// A takedown goes further, for a person who asked not to be listed: every account the persona held
+/// gets an exclusion marked <see cref="PersonaAccountExclusion.IsTakedown"/>, which the intake
+/// applies to every persona, so a source listing the same person under another slug cannot put those
+/// accounts back. A plain removal leaves the accounts free, for a persona that was simply wrong.
 /// </remarks>
 public sealed class PersonaRemovalService(TrueMainDbContext db, PersonaAudit audit, TimeProvider clock) : IPersonaRemovalService
 {

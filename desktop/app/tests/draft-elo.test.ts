@@ -7,7 +7,7 @@ const ipc = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: ipc.invoke }))
 
 /**
- * The bracket the draft requests carry (#1906): the player's tier and above,
+ * The bracket the draft requests carry: the player's tier and above,
  * read from the rank history this machine keeps, and sent with both the pick
  * and the ban requests.
  */

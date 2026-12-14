@@ -9,7 +9,7 @@ import { buildWinProbability } from './win-probability-timeline'
 import { formatDuration } from './durations'
 
 /**
- * How the post-game curve's turning points read (#1911), shared by the desktop
+ * How the post-game curve's turning points read, shared by the desktop
  * dashboard's match detail and the recording recap. Everything the
  * curve stores reads for team 100; these turn it to the viewer's side.
  */
@@ -18,7 +18,7 @@ export const SWINGS_SHOWN = 5
 
 /**
  * The detail's curve, built from the client's timeline the desktop app attaches;
- * null on the site (the API sends none, #2009) and for a game that gets none.
+ * null on the site (the API sends none) and for a game that gets none.
  */
 export function resolveWinProbability(detail: Pick<MatchDetail, 'winProbabilityTimeline'>): MatchWinProbability | null {
   return detail.winProbabilityTimeline ? buildWinProbability(detail.winProbabilityTimeline) : null

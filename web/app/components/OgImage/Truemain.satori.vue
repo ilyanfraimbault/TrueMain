@@ -18,7 +18,7 @@ import {
 } from './theme'
 
 /**
- * Share card for `/truemains/{nameTag}` (#926).
+ * Share card for `/truemains/{nameTag}`.
  *
  * Like the champion card, the only prop is the identifier the page had at SSR
  * time; the profile is resolved at render time by `/api/og/truemain/{nameTag}`.

@@ -2,8 +2,8 @@ namespace Ingestor.Riot;
 
 /// <summary>
 /// One Riot API method the ingestor calls, named by Riot's own method id
-/// (<c>match-v5.match</c>, …): the key of its method rate-limit bucket and of its usage rollups
-/// (#93, #1359). Every Riot request carries its endpoint from the client method that builds it
+/// (<c>match-v5.match</c>, …): the key of its method rate-limit bucket and of its usage rollups.
+/// Every Riot request carries its endpoint from the client method that builds it
 /// (<see cref="RiotCall"/>), so nothing downstream re-derives it from the URL.
 /// </summary>
 /// <param name="Method">The stable method id, persisted in the usage rollups.</param>

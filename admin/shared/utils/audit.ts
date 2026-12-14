@@ -1,6 +1,6 @@
 import type { AuditEventReadModel } from '#site-shared/contract/api'
 
-// How the Audit page and the known-player History draw one operator action (#2288):
+// How the Audit page and the known-player History draw one operator action:
 // what it acted on, as a link to where that thing lives, and its context as chips.
 
 export interface AuditTarget {

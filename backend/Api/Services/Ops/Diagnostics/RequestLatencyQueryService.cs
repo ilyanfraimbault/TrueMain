@@ -7,8 +7,8 @@ using TrueMain.RequestLatency;
 namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
-/// Reads the ops request-latency rollups (#2307). The store sums the minutes into bins per
-/// route; the percentiles, the window totals and the full sparkline grid are made here.
+/// Reads the ops request-latency rollups. The store sums the minutes into bins per route; the
+/// percentiles, window totals and full sparkline grid are made here.
 /// </summary>
 public sealed class RequestLatencyQueryService(
     IRequestLatencyStore store,
@@ -16,7 +16,7 @@ public sealed class RequestLatencyQueryService(
     TimeProvider timeProvider,
     IOptions<MongoLoggingOptions> mongoOptions)
 {
-    /// <summary>The p95 above which the panel calls a route slow: the epic's one-second target (#2300).</summary>
+    /// <summary>The p95 above which the panel calls a route slow: the one-second target.</summary>
     internal const double SlowThresholdMs = 1_000;
 
     /// <summary>

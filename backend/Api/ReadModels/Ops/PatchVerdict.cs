@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace TrueMain.ReadModels.Ops;
 
-/// <summary>Whether the public reads can serve a patch (#1033).</summary>
+/// <summary>Whether the public reads can serve a patch.</summary>
 public enum PatchVerdict
 {
     /// <summary>No match and no aggregate row on the patch: nothing to judge.</summary>

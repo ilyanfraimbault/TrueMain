@@ -7,59 +7,34 @@ using Ingestor.Options;
 namespace Ingestor.Processes.Components.ItemContextAggregation;
 
 /// <summary>
-/// Turns the item-context counters into the verdicts the page reads (#1450): for each step
-/// of each slot — one edge of the build tree — whether the item is <c>Core</c>,
-/// <c>Situational</c> or a <c>Preference</c>, and, when situational, the situations that
-/// measurably move it.
+/// Turns the item-context counters into the verdicts the page reads: for each step of each slot (one
+/// edge of the build tree), whether the item is <c>Core</c>, <c>Situational</c> or a
+/// <c>Preference</c>, and, when situational, the situations that measurably move it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A situation only exists where the build branches (#1496).</b> Every rate here is
-/// relative to its branch: the games that reached the parent item and went on to complete
-/// something. An item no sibling competes with — nothing else on the branch clears
-/// <c>MinAlternativeShare</c> — is <c>Core</c> whatever its rate, because there was no
-/// decision to explain and a situation attached to a forced step is a coincidence with a
-/// sentence around it. Where two siblings do compete, the axis test is a comparison between
-/// them over one cohort, which is the question a reader is actually asking of a branch:
-/// <em>this one or that one, and when</em>.
+/// <b>A situation only exists where the build branches.</b> Every rate is relative to its branch (the
+/// games that reached the parent item and went on to complete something). An item no sibling competes with
+/// (nothing else clears <c>MinAlternativeShare</c>) is <c>Core</c> whatever its rate.
 /// </para>
 /// <para>
-/// <b>The rule, in one place.</b> Below <c>MinPickRate</c> of its branch an item is not a
-/// decision worth a card at all. At or above <c>CoreRate</c> it is taken whatever the draft
-/// and no situation is looked for. In between, and only on a branch that offers a real
-/// alternative, every whitelisted axis is tested by contrasting its two ends — the middle
-/// bucket is stored but never compared, so a lift is the gap between "AP-heavy" and "not
-/// AP-heavy" rather than a cut through the middle of the distribution. An axis has to clear
-/// <em>three</em> floors together: enough games in both buckets, an absolute lift worth
-/// reading, and statistical significance. Any one of them alone lies — a large sample makes
-/// a two-point gap significant, and a spectacular gap over eleven games is noise.
+/// <b>The rule.</b> Below <c>MinPickRate</c> of its branch an item is not worth a card; at or above
+/// <c>CoreRate</c> it is taken whatever the draft. In between, and only on a branch with a real
+/// alternative, every whitelisted axis is tested by contrasting its two ends (never the middle bucket), and
+/// must clear three floors together: enough games in both buckets, an absolute lift worth reading, and
+/// statistical significance. Any one alone lies: a large sample makes a two-point gap significant, and a
+/// spectacular gap over eleven games is noise. An axis known at champion select outranks one that is not
+/// whatever their lifts.
 /// </para>
 /// <para>
-/// <b>Draft-time findings come first.</b> The feature answers "what do I build against this
-/// draft", so an axis known at champion select outranks the one that is not (the gold lead
-/// at 15 minutes) whatever their lifts — the strongest finding a reader cannot act on until
-/// minute 15 must not take the first line from one they can act on before the game starts.
+/// <b>Widening.</b> A thin bucket folds previous patches into both ends together (never one, or the two
+/// rates would come from different windows) until the floor is met, up to <c>MaxPatchLookback</c>. The
+/// window is recorded per finding. The class and the pick rate are never widened.
 /// </para>
 /// <para>
-/// <b>Widening, and what it is honest about.</b> A situation is much rarer than a champion,
-/// so a bucket can be thin on a patch the champion itself is well covered on. Rather than
-/// drop the axis, the builder folds the previous patches into <em>both</em> ends together
-/// (never one, or the two rates would come from different windows) until the floor is met,
-/// up to <c>MaxPatchLookback</c>. The window is recorded per finding, because "over the last
-/// three patches" is a different claim from "this patch" and the sentence has to say which
-/// one it is making. The class and the pick rate are never widened: those describe the
-/// served patch alone.
-/// </para>
-/// <para>
-/// <b>Known limit: the lane opponent is not held out.</b> A team-level axis can in principle
-/// be carried by one recurring lane opponent rather than by the situation itself. Testing
-/// that needs the opponent as a dimension of the counters, which multiplies them by the
-/// number of opponents a champion meets (~70 on production) — prohibitive at this grain, so
-/// it is deliberately not done here (#1462). What blocks the absurd cases meanwhile is the
-/// mechanical whitelist upstream: an item is only ever offered situations it could answer,
-/// and a finding is only kept on the end of the axis the item itself answers — the mirror of
-/// a rival's finding ("Lord Dominik's, when the team has little magic damage") is dropped
-/// (<see cref="ItemContextWhitelist.Answers"/>).
+/// <b>Known limit: the lane opponent is not held out.</b> A team-level axis can be carried by one recurring
+/// lane opponent; testing that would multiply the counters by the opponents a champion meets. The mechanical
+/// whitelist blocks the absurd cases (<see cref="ItemContextWhitelist.Answers"/>).
 /// </para>
 /// </remarks>
 public static class ItemContextVerdictBuilder
@@ -105,10 +80,8 @@ public static class ItemContextVerdictBuilder
         var maxWindow = Math.Min(options.MaxPatchLookback + 1, patchWindow.Count);
         var verdicts = new List<ChampionItemContextVerdict>();
 
-        // One verdict per step the served patch actually saw. Items that only appear in the
-        // older patches of the window are not decisions of this patch and get no row — the
-        // window exists to deepen a finding, never to resurrect an item.
-        // The boots' timing is a step number, not an item: nothing a card could name (#2101).
+        // One verdict per step the served patch actually saw: the window deepens a finding, it never
+        // resurrects an item. The boots' timing is a step number, not an item: nothing a card could name.
         var branches = stats
             .Where(row => row.Patch == servedPatch
                 && row.Axis == ItemContextAxis.Overall
@@ -189,8 +162,8 @@ public static class ItemContextVerdictBuilder
     {
         var findings = new List<ItemContextAxisFinding>();
 
-        // The overlay-only axes (#1750) are folded and read by the next-item model, never
-        // judged into a verdict: the site has no sentence for them.
+        // The overlay-only axes are read by the next-item model, never judged into a verdict: the site has
+        // no sentence for them.
         foreach (var axis in ItemContextAxes.OnSite)
         {
             var finding = Judge(slot, parentItemId, item, axis, statsByKey, totalsByKey, patchWindow, maxWindow, options);

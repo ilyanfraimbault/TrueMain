@@ -9,7 +9,7 @@ using TrueMain.Services.Ops.Navigation;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The admin sidebar's health dot (#2294) reads the warm cockpit payload (#2305) without being a
+/// The admin sidebar's health dot reads the warm cockpit payload without being a
 /// reader of it, never computes one, and drops a verdict too old to stand for now.
 /// </summary>
 public sealed class NavSummaryHealthTests : IDisposable

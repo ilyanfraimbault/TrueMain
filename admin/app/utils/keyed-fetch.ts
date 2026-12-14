@@ -1,9 +1,7 @@
 /**
- * Where one fetch for one entity stands (#2471): which entity was asked for travels
- * with every phase, so an answer can never be drawn — or acted on — under another
- * entity's name. The flag bundle it replaces (`detail` + `pending` + `error` + a
- * separate open id) could hold A's answer while B was open, or B's `pending`
- * cleared by A's late answer.
+ * Where one fetch for one entity stands: which entity was asked for travels with
+ * every phase, so an answer can never be drawn — or acted on — under another
+ * entity's name, and A's late answer cannot clear B's loading state.
  *
  * - `idle`: nothing asked.
  * - `loading`: a request for `id` is in flight; `previous` is the last answer for

@@ -11,7 +11,7 @@ import {
   resolveFavoriteChampion,
 } from '#common/utils/favorites'
 
-// Starred champions (#2080): their own key next to the player list, the same
+// Starred champions: their own key next to the player list, the same
 // untrusted-storage rules, a cap.
 
 function makeStore(now: () => number = () => 1_000) {

@@ -25,8 +25,7 @@ import DeployMarkers from './DeployMarkers.vue'
 //      mutates a Vue ref and then reads the hidden slot wrapper's `innerHTML`
 //      in the same tick — one frame before Vue has flushed that render. Any
 //      second mousemove over the same bar fixes it, which is what made the bug
-//      look intermittent rather than systematic. This one predates the bar
-//      conversion (#1218): the horizontal bar charts already had it.
+//      look intermittent rather than systematic.
 //
 // Repairing all three here rather than at each call site: (1) by rendering the
 // tooltip ourselves through the `#tooltip` slot, which is handed the datum and
@@ -38,8 +37,7 @@ import DeployMarkers from './DeployMarkers.vue'
 //      handled, and this one is not about timing. Upstream's trigger returns the
 //      hidden slot wrapper's `innerHTML` for the tooltip to copy; on a stacked
 //      chart that copy never lands, while the wrapper itself holds exactly the
-//      right markup (verified in a browser on 2.2.1: wrapper 916 chars of the
-//      hovered bucket's three series, tooltip container 0). The same code path
+//      right markup (verified in a browser on 2.2.1). The same code path
 //      works on grouped and horizontal bars, so it is specific to the stacked
 //      trigger. Repaired by doing the copy ourselves once Vue has rendered.
 //
@@ -70,11 +68,10 @@ const props = withDefaults(defineProps<{
    * Builds the tooltip title from the hovered row. `any` is deliberate, not
    * laziness: function parameters are contravariant under `strictFunctionTypes`,
    * so widening this to `Record<string, unknown>` makes the shared
-   * `labelTooltipTitle(d: { label: string })` unassignable — measured at 12
-   * errors, one per call site.
+   * `labelTooltipTitle(d: { label: string })` unassignable at every call site.
    */
   tooltipTitleFormatter?: (row: any) => string | number
-  /** Deploy markers (#2297), by row index, on a vertical time chart; see `DeployMarkers`. */
+  /** Deploy markers, by row index, on a vertical time chart; see `DeployMarkers`. */
   markers?: readonly ChartMarker[]
   /** Draws a skeleton of the chart's height instead, like `<ChartsAreaChart>`. */
   loading?: boolean
@@ -85,9 +82,9 @@ const props = withDefaults(defineProps<{
   emptyMessage: 'No data available',
 })
 
-// A horizontal chart reads first-at-top (#2728). Call sites hand their top-N in reading
+// A horizontal chart reads first-at-top. Call sites hand their top-N in reading
 // order, largest first, but @unovis/ts puts index 0 at the BOTTOM of a horizontal chart's
-// category axis, so every top-N drew its leader last. The rows are reversed once here, and
+// category axis, so a top-N would draw its leader last. The rows are reversed once here, and
 // the index -> label lookup with them, so no call site has to know. The tooltip is
 // unaffected: it reads the hovered row itself, never its index.
 const horizontal = computed(() => props.orientation === Orientation.Horizontal)

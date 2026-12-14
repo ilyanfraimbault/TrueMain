@@ -4,10 +4,10 @@ import type { GamePlayer, GameState } from '~/types/game'
 import { itemGold, laneRows, leftTeam } from '~/utils/item-value'
 
 /**
- * The item value while the scoreboard is open (TAB, #1752): what each team's
+ * The item value while the scoreboard is open (TAB): what each team's
  * items are worth, an arrow toward the side ahead with the gap, then the
  * same for each lane, ours against theirs. Arithmetic on what the scoreboard
- * itself shows. The lanes leave the panel while the lane-gold plates (#2186)
+ * itself shows. The lanes leave the panel while the lane-gold plates
  * are on: those pin each lane's gap to the scoreboard's own rows.
  */
 const props = withDefaults(defineProps<{ game: GameState, lanes?: boolean }>(), { lanes: true })

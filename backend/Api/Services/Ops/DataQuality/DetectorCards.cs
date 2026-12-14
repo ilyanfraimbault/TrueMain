@@ -44,9 +44,8 @@ internal static class DetectorCards
             {
                 Label = platform,
                 Status = DetectorStatus.Unknown,
-                // Zero matches is a measured finding, not a missing measurement: without a
-                // label the panel prints its "not measured" fallback, which it keeps for the
-                // rows nothing could read (#2727).
+                // Zero matches is a measured finding, not a missing measurement: without a label the panel prints
+                // its "not measured" fallback, kept for rows nothing could read.
                 ValueLabel = NoMatchYetLabel,
                 Note = note
             });

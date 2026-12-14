@@ -10,7 +10,7 @@ namespace TrueMain.UnitTests;
 /// Startup validation for the Riot API client options. These drive the real
 /// <see cref="IStartupValidator"/> that <c>ValidateOnStart()</c> registers — the
 /// same one the host runs before the ingestor serves anything — so a
-/// misconfiguration fails fast with a named error (#855).
+/// misconfiguration fails fast with a named error.
 /// </summary>
 public sealed class RiotOptionsValidationTests
 {

@@ -1,7 +1,7 @@
 namespace Data.Configuration;
 
 /// <summary>
-/// The allow-list of configuration sections one host exposes (#1034), declared next to the
+/// The allow-list of configuration sections one host exposes, declared next to the
 /// options classes it names.
 ///
 /// <para>

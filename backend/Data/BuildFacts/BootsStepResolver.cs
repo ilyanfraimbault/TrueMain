@@ -3,7 +3,7 @@ using Data.Entities;
 namespace Data.BuildFacts;
 
 /// <summary>
-/// The step of the build order a game's boots took (#2101): 1 when they were bought before
+/// The step of the build order a game's boots took: 1 when they were bought before
 /// the first legendary, 2 right after it, and so on. The in-game panel shows the build as one
 /// row and has to say where the boots go in it — "after your first item" is the question a
 /// player actually asks, and which boots is a separate one (<see cref="BootsResolver"/>).

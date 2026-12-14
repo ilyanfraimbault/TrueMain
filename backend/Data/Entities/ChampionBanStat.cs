@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// How many retained matches banned a champion, per patch and elo band (#920) —
+/// How many retained matches banned a champion, per patch and elo band —
 /// the numerator of the ban rate. Its denominator lives in
 /// <see cref="BanScopeTotal"/> on exactly the same grain minus the champion, and
 /// the two are written by the same fold from the same matches so a rate is always

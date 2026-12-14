@@ -2,7 +2,7 @@ import type { CompositionBuildGamesResponse, CompositionBuildRequest } from '#sh
 
 /**
  * Imperative client for `POST /champions/{id}/composition-build/games`
- * (#940) — the provenance listing behind the confidence strip's "games used"
+ * — the provenance listing behind the confidence strip's "games used"
  * stat. Same shape as {@link useCompositionBuild}: only the latest request may
  * land (`useLatestRead`), so a stale page load from a since-changed draft can
  * never overwrite a fresher one.

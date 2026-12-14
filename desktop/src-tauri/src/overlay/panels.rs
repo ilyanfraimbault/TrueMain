@@ -1,10 +1,10 @@
 //! The overlay's panels, whatever the window layer: one window per panel
-//! switched on, built when a game starts and closed when it ends (#1916),
+//! switched on, built when a game starts and closed when it ends,
 //! sized to its page and placed by the settings, shown or hidden by
 //! `shell_state::overlay`'s rule, dragged into place in the preview — and the
 //! watch that feeds the rule the game's frontmost state and the keys held,
-//! and reports a press of the mark key while a game records (#2079) — whose
-//! confirmation (#1767) is one more window, shown a moment, the same way.
+//! and reports a press of the mark key while a game records — whose
+//! confirmation is one more window, shown a moment, the same way.
 //!
 //! The platform module (`macos.rs`, `windows.rs`) builds the windows and
 //! owns what differs: how a window stays above the game without taking its
@@ -78,10 +78,10 @@ struct Screen {
 }
 
 static APPLIED: Mutex<Option<HashMap<Slot, Applied>>> = Mutex::new(None);
-/// The monitor the game was last seen on (#1914).
+/// The monitor the game was last seen on.
 static GAME_SCREEN: Mutex<Option<Screen>> = Mutex::new(None);
 /// The game's window as last seen, in points: the scoreboard is drawn in it,
-/// not across the monitor, when the game is windowed (#2186).
+/// not across the monitor, when the game is windowed.
 static GAME_FRAME: Mutex<Option<Rect>> = Mutex::new(None);
 
 /// Serialises `rebuild`: two of them interleaved could build a panel twice.
@@ -402,7 +402,7 @@ fn apply_window(app: &AppHandle, which: Slot, next: Applied) {
     }
     if previous.map(|p| p.visible) != Some(next.visible) {
         platform::show(app, &label, next.visible);
-        // A panel over a game, not in the settings' preview (#1805).
+        // A panel over a game, not in the settings' preview.
         if next.visible && !next.interactive && matches!(which, Slot::Panel(_)) {
             crate::telemetry::feature(app, crate::telemetry::Feature::OverlayShown);
         }
@@ -533,7 +533,7 @@ fn watch(app: &AppHandle) {
     }
 }
 
-/// The keys that cast the player's Flash (#2382): the summoner spell slot the
+/// The keys that cast the player's Flash: the summoner spell slot the
 /// game's feed shows Flash in, through the player's binds. None unless a game
 /// records with the Flash plays chosen, or without Flash.
 fn read_flash_keys(app: &AppHandle) -> Vec<shell_state::keys::KeyCode> {

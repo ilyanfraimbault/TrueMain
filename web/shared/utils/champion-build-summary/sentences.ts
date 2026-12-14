@@ -74,9 +74,9 @@ export function capitalise(value: string): string {
 /**
  * ─── The sentences, as tokens ───────────────────────────────────────────────
  *
- * The summary is the actual indexable text of the champion page, and since
- * #1143 it is also *typeset*: each named entity carries its icon and a tone, so
- * the paragraph is scannable the way the icon grid above it is.
+ * The summary is the actual indexable text of the champion page, and it is
+ * also *typeset*: each named entity carries its icon and a tone, so the
+ * paragraph is scannable the way the icon grid above it is.
  *
  * Tokens rather than a string the component parses back apart. A regex over
  * finished prose would have to find "Doran's Ring" inside a sentence that also
@@ -88,7 +88,7 @@ export function capitalise(value: string): string {
  * the sentence a crawler reads identical to the one a reader reads: there is
  * one builder, not a plain version and a decorated version that can drift.
  *
- * One rule survives from #1123 and still governs everything: a sentence is
+ * One rule governs everything: a sentence is
  * emitted only when every figure in it is real. Nothing is padded to reach a
  * word count, because each sentence is a claim about a measurement, and a
  * generic filler sentence next to real numbers makes the real numbers read as
@@ -203,9 +203,8 @@ export function championBuildSentenceTokens(summary: ChampionBuildSummary): Buil
 
   // The build's own share and record, stated before its contents: the contents
   // are only worth reading once you know how much of the sample chose them.
-  // Its own sentence rather than an aside inside the next one, which is what
-  // the em dashes used to buy — they read as a stumble in a narrow column, and
-  // splitting also means the share survives a build with no item data at all.
+  // Its own sentence rather than an aside inside the next one, so the share
+  // survives a build with no item data at all.
   sentences.push([
     plain('Their most common build appears in '),
     figure(formatPercentage(build.pickRate)),
@@ -228,17 +227,13 @@ export function championBuildSentenceTokens(summary: ChampionBuildSummary): Buil
     sentences.push([plain('It '), ...joinTokens(itemClauses, ', and '), plain('.')])
   }
 
-  // Runes, skill order and summoner spells used to get a sentence each. They are
-  // gone (#1466): every one of them named, in words, a row of icons sitting a few
-  // hundred pixels away — the reader's own complaint, and the reason the whole
-  // paragraph now opens on demand rather than leading the sidebar. What is left
-  // is what the icon grid does not say: the scope of the sample, how much of it
-  // this build is, and the item progression as an ordered claim.
-  //
-  // This is a deliberate trade against #1123: the paragraph is still the only
-  // build content in the server HTML, so shortening it costs indexable text. It
-  // keeps the substantive claims — champion, patch, bracket, lane, win rate,
-  // build share, items — which is what the page's own title promises.
+  // No sentence for runes, skill order or summoner spells: each would name, in
+  // words, a row of icons sitting a few hundred pixels away. What is said is
+  // what the icon grid does not: the scope of the sample, how much of it this
+  // build is, and the item progression as an ordered claim. The paragraph is
+  // still the only build content in the server HTML, so it keeps the
+  // substantive claims — champion, patch, bracket, lane, win rate, build share,
+  // items — which is what the page's own title promises.
 
   const others = summary.buildCount - 1
   if (others > 0) {

@@ -1,4 +1,4 @@
-//! One game recorded from start to recap: the steps the #1745 capture spike
+//! One game recorded from start to recap: the steps the capture spike
 //! measured (`docs/desktop-capture-spike.md`), run by the app.
 //!
 //! When the phase enters a game and the player turned recording on for its
@@ -7,7 +7,7 @@
 //! the highlights land on the video. When the game ends the video is closed,
 //! the recap is opened on it, and the recording is finalised once the match
 //! history has the game (its timeline gives the definitive highlights and the
-//! objectives) — then the plays the player chose are cut as clips (#1766).
+//! objectives) — then the plays the player chose are cut as clips.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

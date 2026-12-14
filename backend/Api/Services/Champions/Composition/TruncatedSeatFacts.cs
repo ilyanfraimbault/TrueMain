@@ -3,9 +3,9 @@ using Data.Entities;
 namespace TrueMain.Services.Champions.Composition;
 
 /// <summary>
-/// A truncated seat (#2368) as the build facts every live build read folds. The facts were
-/// resolved at truncation by the same primitives <see cref="Builds.ParticipantBuildFactsLoader"/>
-/// uses, so a game reads the same build whether it is still live or kept truncated.
+/// A truncated seat as the build facts every live build read folds. The facts were resolved at
+/// truncation by the primitives <see cref="Builds.ParticipantBuildFactsLoader"/> uses, so a game
+/// reads the same build whether it is live or truncated.
 /// </summary>
 public static class TruncatedSeatFacts
 {

@@ -24,7 +24,7 @@ public sealed class TruncatedMatchSeatConfiguration : IEntityTypeConfiguration<T
         entity.HasIndex(e => new { e.ChampionId, e.TeamPosition, e.Patch })
             .HasDatabaseName("IX_truncated_match_seats_champion_position_patch");
 
-        // A profile lists one account's games past match retention (#2358).
+        // A profile lists one account's games past match retention.
         entity.HasIndex(e => e.RiotAccountId)
             .HasFilter("\"RiotAccountId\" IS NOT NULL")
             .HasDatabaseName("IX_truncated_match_seats_account");

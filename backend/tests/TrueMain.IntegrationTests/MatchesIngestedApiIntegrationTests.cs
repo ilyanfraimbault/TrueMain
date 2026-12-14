@@ -4,7 +4,6 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
 using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
@@ -12,41 +11,22 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end ingestion-throughput series (#1025): seeds recorded
+/// End-to-end ingestion-throughput series: seeds recorded
 /// <c>MatchIngestion</c> runs in Mongo and asserts the endpoint buckets their
 /// summaries. Postgres is needed only because the API host requires it — the series
 /// itself never touches it, which is the whole point: deleting a match must not
 /// rewrite the run that ingested it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
+public sealed class MatchesIngestedApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     /// <summary>
     /// The host's clock, frozen at midday of the current UTC day. The runs are seeded and the
     /// buckets asserted relative to it, so a suite that straddles UTC midnight can no longer
-    /// seed one day and query the next (#1246); midday keeps every seeded run in its past,
+    /// seed one day and query the next; midday keeps every seeded run in its past,
     /// and the current day keeps them inside the run-retention TTL Mongo reaps by.
     /// </summary>
     private static readonly DateTimeOffset Now = new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
-
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public MatchesIngestedApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetMatchesIngested_SumsRunSummariesPerDayAndReportsTheRetentionBound()
@@ -61,7 +41,7 @@ public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
         ]);
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/stats/matches-ingested?granularity=day&windowDays=7");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -83,7 +63,7 @@ public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
     public async Task GetMatchesIngested_ReturnsNoBucketsWhenNoRunSurvives()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<MatchesIngestedReadModel>(
             "/ops/stats/matches-ingested?granularity=day", ApiJson.Options);
@@ -106,7 +86,7 @@ public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
     public async Task GetMatchesIngested_InvalidGranularity_ShouldReturn400ProblemDetails(string url)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -117,30 +97,17 @@ public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
     public async Task GetMatchesIngested_ShouldRequireOpsApiKey()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/stats/matches-ingested?granularity=day");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    private ApiWebApplicationFactory CreateFactory()
-        => new(_fixture, _mongo) { TimeProvider = new FixedTimeProvider(Now) };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
+    private ApiFactory CreateFactory()
+        => new(Postgres, Mongo) { TimeProvider = new FixedTimeProvider(Now) };
 
     private IMongoCollection<ProcessRunDocument> Runs()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     // Summary shaped exactly like MatchIngestionSummary serializes — camelCase, as
     // locked by ProcessRunSummaryJsonTests.
@@ -169,16 +136,4 @@ public sealed class MatchesIngestedApiIntegrationTests : IAsyncLifetime
                 byPlatform = Array.Empty<object>()
             })
         };
-
-    // Point the host at the test Mongo container (the series is read from the Mongo
-    // process-run store, not from Postgres) and mute the diagnostic sink so incidental
-    // host warnings never write extra documents.
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 }

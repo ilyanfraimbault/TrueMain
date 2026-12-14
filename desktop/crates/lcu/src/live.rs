@@ -1,10 +1,10 @@
 //! The game's own local API, the Live Client Data API, served by the game
 //! process on port 2999 while a game runs — not by the League client.
 //!
-//! Read for the game recording (#1744): the game clock, to tie a second of the
+//! Read for the game recording: the game clock, to tie a second of the
 //! game to a second of the video, and the game's events, the fallback for the
 //! highlights when the match history never delivers the game's timeline. And
-//! for the game page (#1748): the whole game in one reading (`allgamedata`),
+//! for the game page: the whole game in one reading (`allgamedata`),
 //! which `live-client` derives the in-game state from. It serves the same
 //! Riot-rooted certificate as the client, so it goes through the same pinned
 //! TLS, and it needs no credentials.
@@ -66,7 +66,7 @@ pub struct EventData {
 
 /// One event of the game, in the feed's own PascalCase. Only the fields the
 /// recording reads — champion kills, and the plays the game announces itself
-/// (a steal, an ace, first blood, #1766); the others (multikill
+/// (a steal, an ace, first blood); the others (multikill
 /// announcements, turrets) are skipped.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "PascalCase", default)]

@@ -6,7 +6,7 @@ import { kitPaths } from '~/utils/kit-tree'
 /**
  * The player's kits, as rows in the build list's style (`BuildList`): the
  * name, the keystone, the spells and the default path as icons — and, on the
- * My kits page (#2205), the positions each is offered on.
+ * My kits page, the positions each is offered on.
  */
 withDefaults(defineProps<{ kits: Kit[], showPositions?: boolean }>(), { showPositions: false })
 const selected = defineModel<string | null>({ required: true })

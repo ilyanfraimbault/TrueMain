@@ -2,7 +2,7 @@
 // The tier mark: the S/A/B/C/D letter in its medal colour (`--color-tier-*`,
 // theme.css), the one component every surface draws a tier with — the
 // directory and tier list, the champion banner, the home teaser, and the
-// desktop app's draft cards (#2026). The tier is computed server-side
+// desktop app's draft cards. The tier is computed server-side
 // (ChampionTierCalculator); this only maps the letter to its colour.
 // Lives at the top level so it auto-registers as <TierBadge>.
 //
@@ -47,7 +47,7 @@ const ariaLabel = computed(() => (isKnown.value ? `Tier ${normalized.value}` : '
     :aria-label="ariaLabel"
   >
     <span class="font-mono text-[22px] font-bold tracking-tight drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]">{{ label }}</span>
-    <span class="mt-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-default/80">tier</span>
+    <span class="mt-0.5 text-2xs font-medium uppercase tracking-[0.14em] text-highlighted">tier</span>
   </span>
   <span
     v-else

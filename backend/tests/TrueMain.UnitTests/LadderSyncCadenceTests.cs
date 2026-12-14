@@ -6,7 +6,7 @@ using Ingestor.Processes.Summaries;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Two of the three bounds #1474 puts on the ladder sync — a daily request ceiling and an
+/// Two of the three bounds on the ladder sync — a daily request ceiling and an
 /// apex-refresh cadence — each measured against the process's own run history rather than
 /// against the loop that happens to invoke it. The third, the run cadence, is the recording
 /// decorator's (<c>RecordedProcessCadenceTests</c>).

@@ -7,7 +7,7 @@ import type { KnownPlayer, LoadingPlayer, PlayerForm } from '~/types/loading'
 import { readValue } from '~/types/loading'
 
 /**
- * The loading screen's reads as the board and the Game page draw them (#2472):
+ * The loading screen's reads as the board and the Game page draw them:
  * each field pending, read or failed, a hidden player with nothing read.
  */
 
@@ -89,6 +89,26 @@ describe('LoadingBoard', () => {
     expect(text).toContain('–')
     expect(text).toContain('Anonymous')
     expect(wrapper.findAll('[data-skeleton]')).toHaveLength(1)
+  })
+})
+
+describe('the champion win rate', () => {
+  // Toned from the printed percent (`winRateTone`): a printed 50% stays neutral.
+  const played = (championGames: number, championWins: number) =>
+    known({ form: { state: 'ok', value: form({ championGames, championWins }) }, rank: { state: 'ok', value: null } })
+  const toneOf = (wrapper: ReturnType<typeof mount>, printed: string) =>
+    wrapper.findAll('span').find(span => span.text() === printed)?.classes()
+
+  it('leaves an even record neutral on the Game page and the loading board', () => {
+    expect(toneOf(intel(played(4, 2), false), '50%')).not.toContain('text-data-good')
+    const board = mount(LoadingBoard, { props: { players: [played(4, 2)] }, global })
+    expect(toneOf(board, '50%')).toContain('text-data-mid')
+  })
+
+  it('marks a winning record and dims a losing one', () => {
+    expect(toneOf(intel(played(4, 3), false), '75%')).toContain('text-data-good')
+    const board = mount(LoadingBoard, { props: { players: [played(4, 1)] }, global })
+    expect(toneOf(board, '25%')).toContain('text-dimmed')
   })
 })
 

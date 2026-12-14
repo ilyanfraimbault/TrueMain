@@ -1,6 +1,6 @@
 import type { DeploymentReadModel } from '#site-shared/contract/api'
 
-// Deploy markers on the time-series charts (#2297): where a version change lands among a
+// Deploy markers on the time-series charts: where a version change lands among a
 // chart's buckets. The chart wrappers draw markers by row INDEX — vue-chrts plots every
 // series against the row index, not a time scale — so the mapping from a rollout time to a
 // bucket happens here, once, and is tested apart from any chart.

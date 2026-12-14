@@ -3,27 +3,22 @@ using Microsoft.Extensions.Caching.Memory;
 namespace TrueMain.Services.Ops;
 
 /// <summary>
-/// Keeps the admin cockpit's cached payloads warm (#2305): pipeline health, the data-quality
-/// detectors, the Overview counters, the aggregation stats and the patch coverage are each
-/// recomputed shortly before their cache goes stale, so the operator's click reads a value
-/// instead of paying the cold path.
-///
+/// Keeps the admin cockpit's cached payloads warm: each is recomputed shortly before it goes stale,
+/// so an operator's click reads a value instead of paying the cold path.
+/// </summary>
+/// <remarks>
 /// <para>
-/// <b>Only what someone reads.</b> A payload is refreshed only while it was read within
-/// <see cref="IdleWindow"/>, and never before its first read: an admin nobody has open costs
-/// nothing. What an idle stretch leaves behind is the last value, served stale with its
-/// computed-at time on the next visit while this loop catches up (see
+/// Only what someone reads: a payload is refreshed only while read within <see cref="IdleWindow"/>,
+/// never before its first read, so an admin nobody has open costs nothing. After an idle stretch
+/// the last value is served stale, with its computed-at time, while this loop catches up (see
 /// <see cref="WarmPayload{T}"/>).
 /// </para>
-///
 /// <para>
-/// <b>One at a time.</b> Each tick refreshes at most one payload — the most overdue — and
-/// waits for it, so the refreshes never pile onto Postgres together; they go through the
-/// payload's own single-flight, so a refresh and a cold request never run the same
-/// computation twice. A payload whose last pass failed is skipped until its backoff window
-/// closes, and keeps serving its last good value meanwhile.
+/// One at a time: each tick refreshes at most the most overdue payload and waits for it, so
+/// refreshes never pile onto Postgres; they share the payload's single-flight with cold requests. A
+/// payload whose last pass failed is skipped until its backoff closes, serving its last good value.
 /// </para>
-/// </summary>
+/// </remarks>
 internal sealed class CockpitCacheRefresher(
     IEnumerable<WarmPayloadTarget> targets,
     IMemoryCache cache,
@@ -38,8 +33,8 @@ internal sealed class CockpitCacheRefresher(
     internal static readonly TimeSpan IdleWindow = TimeSpan.FromMinutes(15);
 
     /// <summary>
-    /// Share of its TTL a value may reach before it is refreshed: early enough that the
-    /// refresh lands before the value goes stale, with a tick to spare on the 30 s cockpit.
+    /// Share of its TTL a value may reach before it is refreshed: early enough for the refresh to land
+    /// before it goes stale, with a tick to spare on the shortest cockpit TTL.
     /// </summary>
     internal const double RefreshAtTtlFraction = 0.75;
 

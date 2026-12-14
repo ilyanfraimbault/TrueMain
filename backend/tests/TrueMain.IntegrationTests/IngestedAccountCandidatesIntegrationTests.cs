@@ -11,30 +11,19 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The candidate side of #1535: a candidate whose account was already ingested is no longer
+/// A candidate whose account was already ingested is not
 /// promoted, and retention returns its <c>Queued</c> rows to <c>Scored</c> — bounded per
 /// platform, never deleted — while a never-ingested account's rows are left alone.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class IngestedAccountCandidatesIntegrationTests : IAsyncLifetime
+public sealed class IngestedAccountCandidatesIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public IngestedAccountCandidatesIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Retention_SettlesQueuedRowsOfIngestedAccounts_AndLeavesNeverIngestedOnesQueued()
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(
                 Account("ingested", "KR", now, lastMatchIngestAtUtc: now.AddDays(-3)),
@@ -56,11 +45,11 @@ public sealed class IngestedAccountCandidatesIntegrationTests : IAsyncLifetime
             })
             .RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var byPuuid = await verifyDb.MainCandidates.AsNoTracking()
             .ToDictionaryAsync(c => c.Puuid, c => c.Status);
 
-        // Settled, never deleted (#900): the row is still the record that the pair was seen.
+        // Settled, never deleted: the row is still the record that the pair was seen.
         byPuuid.Should().HaveCount(3);
         byPuuid["ingested"].Should().Be(MainCandidateStatus.Scored);
         byPuuid["never"].Should().Be(MainCandidateStatus.Queued);
@@ -72,7 +61,7 @@ public sealed class IngestedAccountCandidatesIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Five ingested EUW1 accounts against a bound of 1 x 2 per run, and one KR account
             // whose own bound is untouched by EUW1's backlog.
@@ -96,7 +85,7 @@ public sealed class IngestedAccountCandidatesIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var verifyDb = _fixture.CreateDbContext())
+        await using (var verifyDb = Postgres.CreateDbContext())
         {
             var statuses = await verifyDb.MainCandidates.AsNoTracking()
                 .Select(c => new { c.PlatformId, c.Status })
@@ -111,7 +100,7 @@ public sealed class IngestedAccountCandidatesIntegrationTests : IAsyncLifetime
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var finalDb = _fixture.CreateDbContext();
+        await using var finalDb = Postgres.CreateDbContext();
         (await finalDb.MainCandidates.AsNoTracking()
                 .CountAsync(c => c.Status == MainCandidateStatus.Queued))
             .Should().Be(0);
@@ -122,7 +111,7 @@ public sealed class IngestedAccountCandidatesIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(
                 Account("ingested", "KR", now, lastMatchIngestAtUtc: now.AddDays(-3)),
@@ -135,7 +124,7 @@ public sealed class IngestedAccountCandidatesIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var readDb = _fixture.CreateDbContext();
+        await using var readDb = Postgres.CreateDbContext();
         var promotable = await new MainCandidateRepository(readDb)
             .GetScoredByPlatformAsync("KR", 10, [], CancellationToken.None);
 
@@ -144,8 +133,8 @@ public sealed class IngestedAccountCandidatesIntegrationTests : IAsyncLifetime
 
     private MatchDataRetentionProcess BuildProcess(IntakeOptions intake) => new(
         NullLogger<MatchDataRetentionProcess>.Instance,
-        new TrueMain.TestKit.TestDbContextFactory(_fixture),
-        _fixture.CreateSessionFactory(),
+        new TrueMain.TestKit.TestDbContextFactory(Postgres),
+        Postgres.CreateSessionFactory(),
         TimeProvider.System,
         Microsoft.Extensions.Options.Options.Create(new MatchDataRetentionOptions { RetainedPatchCount = 2 }),
         Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),

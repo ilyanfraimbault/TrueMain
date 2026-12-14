@@ -6,14 +6,13 @@ using MongoDB.Driver;
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// The <c>process_iterations</c> headers behind <see cref="ProcessRunStore.QueryIterationsAsync"/>
-/// (#2124): written next to every iteration-stamped run, paged by the admin.
+/// The <c>process_iterations</c> headers behind <see cref="ProcessRunStore.QueryIterationsAsync"/>:
+/// written next to every iteration-stamped run, paged by the admin.
 /// </summary>
 /// <remarks>
-/// The iteration list used to group the whole <c>process_runs</c> collection on every request
-/// and page the result, so its cost followed the 180-day history rather than the page: 158k
-/// runs read for 8 iterations on preprod. A header per pass makes the page an index read and
-/// the total an index count; the runs are then loaded for the page's iterations only.
+/// Grouping the whole <c>process_runs</c> collection on every request would make the page's cost follow
+/// the whole retained history rather than the page. A header per pass makes the page an index read and the
+/// total an index count; the runs are then loaded for the page's iterations only.
 /// </remarks>
 internal sealed class ProcessIterationHeaders(MongoLogContext context)
 {

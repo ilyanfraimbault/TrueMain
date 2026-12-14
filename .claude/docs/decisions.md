@@ -73,11 +73,11 @@ Last verified against `develop` on 2026-09-02.
 ## Champion directory, tier list and served patch — [`decisions/product-directory-and-tiers.md`](decisions/product-directory-and-tiers.md)
 
 - Tier score is presence-first (pick rate + ban rate, weighted above a sample-shrunk win rate) — this reverses #920's "bans don't feed the tier score"
-- A presence ranking is never labelled as strength: the homepage and desktop say "Most played and banned" (2026-11-01) — #2356
+- A presence ranking is never labelled as strength: the desktop says "Most played and banned", the home teaser "Top of the tier list" (2026-11-01, retitled 2026-12-14) — #2356, #2724
 - The static champion list drops Data Dragon entries with an id at or above 10 000 — alternate-mode kits, not champions — #966
 - A champion gets at most two lines in the directory — its dominant lanes — and the cap is applied before tiering — #1082
-- A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content
-- The directory's win rate sorts and colours on the sample-shrunk rate the tier uses (raw rate shown; under 20 games no colour and a warning dot); a pick rate under 1% keeps a decimal (2026-12-09) — #2724
+- A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content; kept on touch too (2026-12-14) — #2721
+- The directory's win rate sorts and colours on the sample-shrunk rate the tier uses (raw rate shown; under 20 games no colour and a warning dot); a pick rate under 1% keeps a decimal (2026-12-09); `K` = 100 kept (2026-12-14) — #2724
 - The tier list carries the directory's header and filter row, control for control (2026-10-01)
 - A patch is served only once it can fill a directory (2026-08-12) — #1109, #1107
 - The directory listing reads `GET /champions/directory`: one page, filtered and ordered in memory over the cached directory (one read-cache entry per ordering, sliced per page); the bare `GET /champions` array stays (2026-10-01) — #1734
@@ -103,9 +103,10 @@ Last verified against `develop` on 2026-09-02.
 - The matchups panel follows the page's patch filter on the global route, and deliberately does not on the player one — #1087
 - One player's matchups carry no games floor, and the player champion page has an explicit "All positions" slice (2026-10-20) — #2158
 - The champion page shows its matchups as a spread on the lane win rate at 15 min (centred on 50%), replacing the sidebar list — #2094
+- The spread carries no caption, band labels, ring colours, counts or hardest/easiest summary; titled "Matchups" (2026-10-20, confirmed 2026-12-14) — #2159, #2726
 - The spread's rate reads "Lane WR NN% (at 15 minutes)", never "WR"; on touch a first tap selects an icon and shows its rate under the strip (2026-11-01) — #2354
 - The player champion page shows the same spread on the player's own lanes (live from their 15-min snapshots, no lane floor), replacing its sidebar list — 2026-10-22
-- The spread follows the page's lane (no picker of its own), its tooltip says only `% WR`, and its wash is the match rows' red-to-blue — 2026-10-22
+- The spread follows the page's lane (no picker of its own), its tooltip says only `% WR`, and its wash is the match rows' red-to-blue — 2026-10-22, kept as the named result-colours exception 2026-12-14 (#2721)
 - Lane win rate stores three counters and divides by the *decided* lanes, not by games played; the gold threshold is one constant, not a per-host option (2026-11-10) — #466, #919, #606, #2481
 - A match's game and lane counters are folded in one pass, off one flag, because `elo_bracket` is mutable — #1445, #919, #1362
 - The draft assistant's lane guess is an assignment solved by exact enumeration — not per-champion arg-maxes, not Hungarian — #1674, #1706
@@ -178,9 +179,9 @@ Last verified against `develop` on 2026-09-02.
 - A row rendered on more than one surface sizes off its own width, not the viewport — #967
 - The full-page lists (truemains, champions) are `UTable`s with header sorting bound to the URL and served by the API; a row's destination is the real link on its name, the whole-row click is a mouse convenience (2026-10-01, revised 2026-12-09) — #1726, #1734, #2729
 - A player is drawn by one `Account` component (UUser + a canonical-URL `UAvatar`, rounded square) on both apps; the search palette is the exception; a Riot ID is written `gameName#tagLine` (2026-10-01, 2026-10-13) — #1734, #2027
-- A match is drawn by one `MatchRow` (the profile's 54 px design, one component per column, `@container` tiers from 320 px) and every list loads with `MatchRowSkeleton`; the open game reuses its columns and its result colours (`result-tone.ts`) (2026-10-13) — #2020, #2030
+- A match is drawn by one `MatchRow` (the profile's 54 px design, one component per column, `@container` tiers from 320 px) and every list loads with `MatchRowSkeleton`; the open game reuses its columns and its result colours (`result-tone.ts`) (2026-10-13); its 3 px result edge shows only under the 39rem tier, where the Victory/Defeat label is hidden (2026-12-14) — #2020, #2030, #2721
 - A day-grouped match list is drawn by one `MatchHistoryList` (skeletons, empty state, day headings, pager; hosts keep their headings and filters, row controls through its `actions` slot) (2026-10-13) — #2024
-- Every stat has one formatter: KDA (`kda.ts`, two decimals, `Perfect`), signed deltas (`deltas.ts`, rate moves in `pts`), percentages (whole numbers, #2552), counts, clocks, champion names and positions (2026-10-13) — #2031
+- Every stat has one formatter: KDA (`kda.ts`, two decimals, `Perfect`), signed deltas (`deltas.ts`, rate moves in `pts`; an arrowed move that rounds to zero is hidden, 2026-12-14), percentages (whole numbers, #2552), counts, clocks, champion names and positions (2026-10-13) — #2031
 - A tooltip trigger keeps the same DOM element for the life of the component
 - Game-entity hover cards open above their icon, flipping below only when they must (2026-09-25) — #1698
 - A champion page builds only what is on screen: hidden build tabs and unreached tooltips wait (2026-09-15) — #1585
@@ -211,9 +212,12 @@ Last verified against `develop` on 2026-09-02.
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
+- Functional text has an 11 px floor, the named `text-2xs` (stat labels, table headers, ticks, chips, small badges); only digits fitted to a fixed slot stay smaller; the design lint waives Inter and the wordmark's gradient, nothing else (2026-12-14) — #2758, #2721, #1709
+- Rose gold keeps one meaning: win/loss are the named "result colours" exception (match rows, match detail, the matchup spread wash, kept), the S tier is a bright gold and A the gold, the match row's 3 px result bar only under the `@[39rem]` label tier, below-average text `text-dimmed` (the `data-bad` greys are fills), rates toned from the printed percent (2026-12-14) — #2721, #2724, #2730
 - On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
 - The lane verdict (primary/neutral) and the death count (no colour) are on the one-sided data axis; win/loss read `--color-result-win` / `--color-result-loss`, the OTP pill `--color-gold`; the scaling verdict is a neutral badge (2026-12-09) — #2730, #1096
+- Eyebrows stay on inner pages (`PageHeader`); the home page and `/download` are the exceptions, and a home panel title is a sentence-case `text-sm font-semibold` heading (2026-12-14) — #2721, #1709, #2552, #2707
 - The home page keeps its eclipse but drops the star field, the eyebrows, the slogan and the CTA band; plain copy (2026-11-10) — #2552
 - A failed icon is hollow; a loading one is solid and moving (2026-09-02) — #1396
 - An icon whose source never arrives is hollow too, never a raw Riot id — #1665, #1396
@@ -222,10 +226,11 @@ Last verified against `develop` on 2026-09-02.
 - The rose-gold-only surface rule is reversed: neutral surfaces, a scarce accent, and a data axis of its own (2026-08-10) — #1060, #1059, #927
 - Measurements are rose gold again: the cold→warm data axis is withdrawn (2026-08-11) — #1096, #1060, #927
 - Measurements are set in Inter again: the mono stat face is withdrawn — #1060, #1111
+- The prose pages read as long-form copy: 16 px body on a 28 px line, a ~68-character measure, `text-xl` h2 (2026-12-14) — #2721, revising #1624's scale
 - Long-form text uses Nuxt UI's prose layer, themed to the site's scale; non-global components, +3.6 KB gzip CSS accepted (2026-09-17) — #1624
 - Page transitions are a fade-in of the content only, run by Vue's `<Transition>` once the destination has resolved; the old page leaves at once, never `out-in`; none on query-only navigations or reduced motion (2026-09-18, 2026-09-23, 2026-09-27) — #1621, #1689, #1714
 - Reduced motion stops skeleton pulses and layout movement (match expand), never progress spinners; skeleton pulses end after eight cycles for everyone (2026-12-09) — #2732, #2129
-- One error vocabulary: `UError` for a dead route, `FetchErrorAlert` for a dead region, a toast only for an action — never two surfaces for one failure; a failed refetch keeps the previous content, one toast + a stale notice; the inline alert carries the retry and the undo (2026-09-22, #1668 2026-10-05, #2723 2026-12-09) — #1661, #1668, #1234, #2723
+- One error vocabulary: `UError` for a dead route, `FetchErrorAlert` for a dead region, a toast only for an action — never two surfaces for one failure; a failed refetch keeps the previous content, one toast + a stale notice; the inline alert carries the retry and the undo, the `/champions` list's included, one refetch per click and never a loop (2026-09-22, #1668 2026-10-05, #2723 2026-12-09, #2721 2026-12-14) — #1661, #1668, #1234, #2723, #2721
 - Empty states go through `UEmpty`, themed like the cards; an empty state is not an error, and "player not found" stays one (2026-09-22) — #1669, #1681, #1661, #862
 - Keycap edge on surfaces and filled buttons; translucency returns for the floating header only; type stays Inter set tight with rose eyebrows, primary buttons stay rose gold (2026-09-27) — #1709, #1060
 - Nuxt UI feeds Tailwind only the themes of the components the site uses (`componentDetection`): entry CSS 38.9 → 29.5 KB gzip, no visual change (2026-10-04) — #1641
@@ -233,9 +238,10 @@ Last verified against `develop` on 2026-09-02.
 - The UI refresh: `surface` becomes the dashboard tile's translucent pane (its blur an opt-in, `surface-blur`, since 2026-10-19 — #2129), stars under the home page only (the star field withdrawn in #2552), Nuxt UI only and no accent bars, splash banners on detail pages, one profile page and one match detail for both apps (2026-10-07) — #1983, #1060, #1498, #1682
 - One champion banner (`ChampionHero`) on the champion page and the app's champion page; one tier mark (`TierBadge`) on every surface (2026-10-13) — #2026
 - The player-scoped champion page is the profile's page (`PagePlayerProfile`) on the champion's splash, no longer the champion banner (2026-10-13, revises #2026) — #2043
-- One rank emblem (`RankEmblem`) on every row, one rank label in title case (`formatRank`: `Diamond II · 42 LP`); the truemains table and the champion page's rows share their columns (2026-10-13) — #2025, #2028
+- One rank emblem (`RankEmblem`) on every row, one rank label in title case (`formatRank`: `Diamond II · 42 LP`); the truemains table and the champion page's rows share their columns (2026-10-13; apex rows keep no LP, confirmed 2026-12-14) — #2025, #2028, #2721
 - A qualifier beside a figure or a title (thin sample, retired count, standard-build fallback) is a small warning-coloured dot (`WarningDot`) whose tooltip states the fact only, never a warning triangle (2026-10-13)
 - Focus is one solid 2px rose-gold outline (`focus-ring` utilities); Nuxt UI's 25 % halo is recoloured solid rose gold by one unlayered `[data-slot]` rule (2026-12-10) — #2752
+- A small control's tap area grows to 44 px on touch (`touch-target`), never its drawing; abutting lanes are drawn 44 px wide instead (2026-12-14) — #2725
 
 ## Aggregates, retention and the schema — [`decisions/data-aggregation.md`](decisions/data-aggregation.md)
 
@@ -444,7 +450,8 @@ Last verified against `develop` on 2026-09-02.
 - Slots 4-6 of the chart palette are a measured downgrade, spent on one chart — #1403, #1404
 - Admin bar charts go through a wrapper, because vue-chrts' bar tooltip is broken three times (2026-08-25, extended 2026-09-03); it also plots horizontal charts first-at-top (2026-12-09) — #1218, #1404, #2728
 - The portal's charts are on the public site's design system, while its chrome is not — reversed 6 days later, see next line (2026-09-03) — #1404, #1059
-- The portal's chrome moves onto rosegold/ink too, reversing the #1059 scoping (2026-09-03) — #1409
+- The portal's chrome moves onto rosegold/ink too, reversing the #1059 scoping (2026-09-03); its light mode was reversed, see next line — #1409
+- The portal is dark-only and imports the site's `theme.css` instead of a copy; its empty states are `UEmpty` (2026-12-14) — #2721, #2731
 - The portal navigates by question, not by table: four sidebar groups, one Accounts hub, Riot API as a Processes tab (2026-09-03) — #1410, #1416
 - A panel answers in one line; the explanation lives behind an info control (2026-09-03) — #1414, #1416
 - Logs opens on Warning and above (an explicit `?level=` still wins), and pages are reachable by name through a ⌘K palette rather than a longer sidebar (2026-09-03) — #1415, #1416
@@ -472,6 +479,7 @@ Last verified against `develop` on 2026-09-02.
 - The home page announces the app right under the hero, above "This patch"; `/download` shows a real capture of the app (live API data, never a fixture podium) over plain typography, no icon-tile cards; the home banner shows the dashboard whole, on fixture data by the product owner's exception (2026-10-01) — #1725
 - `/download` is organised by moment of a game (champion select, in game, recordings), each with the app's UI drawn live in HTML and no caption under it; the overlay and the recap sit on a real frame of one of our own games, no table of contents (2026-10-16) — #2072
 - `/download` in the site's current language (#2552's clean-up, `UCard` surfaces instead of hairline columns), its scenes redrawn after the app 0.7, the capture retaken; reduced motion keeps the scroll-driven in-game steps; as little text as possible, no TAB step, the drawn draft above the capture (2026-12-04) — #2707, #2072, #1725
+- On a phone `/download` offers one "Send this page to my computer" action (share sheet, else copy + toast) and the installers as plain links; the home banner keeps its place on mobile (2026-12-14) — #2721, #2725, #1725
 - The beta ships unsigned as `desktop-v*` GitHub pre-releases, resolved by the site (download + update feed), and updates itself on the player's click (2026-09-28, revised 2026-10-01) — #1719
 - App version bumped by hand; each bump merged to develop builds a pre-release preprod serves; production serves only a build promoted by hand (`Desktop promote`) (2026-10-01; revised by #1799) — #1772
 - Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data}` (2026-10-02) — #1799
@@ -500,7 +508,7 @@ Last verified against `develop` on 2026-09-02.
 - Runes are imported on a click only, from a discreet corner icon; the app reuses its one `TrueMain: ` page and never deletes a page of the player's; no spell import (2026-10-03) — #1678
 - Items are imported on a click too, as one `TrueMain: ` item set replaced in place; the whole-list write round-trips the player's sets raw and writes nothing after a failed read (2026-10-05) — #1908
 - A kit is the player's own item tree + rune page + two spells per champion and position, kept on their machine; the active one takes champion select's build pane (its imports reuse the one TrueMain set and page, and set its spells on a click — revising #1678/#1909 for kits only) and drives the next item until it runs out (2026-10-21) — #2185; its boots are a list to pick between, its tree legendaries only — #2201; its picker filters by the shop's classes, served by the API from the game data — #2203; it is offered on several positions, listed on a My kits page, and every kit is a choice in champion select beside the draft's build, no active switch (revises #2185) — #2205
-- The app hovers, locks and bans in champion select on the player's click only — lock = complete what the client shows hovered, from its own button (under the hovered card since #2465); a ban (or an ally's intent) asks first; no auto-lock/ban/accept, ever (2026-10-05) — #1909; during our pick a click on the card hovers (build behind a corner icon), a ban keeps a bar that arms then bans (2026-10-31) — #2381; a hover raises no toast (2026-11-08) — #2465
+- The app hovers, locks and bans in champion select on the player's click only — lock = complete what the client shows hovered, from its own button (under the hovered card since #2465); a ban (or an ally's intent) asks first; no auto-lock/ban/accept, ever (2026-10-05) — #1909; during our pick a click on the card hovers (build behind a corner icon) (2026-10-31) — #2381; a hover raises no toast (2026-11-08) — #2465; both phases select on a click (the ban hovered too) and commit from one "Lock in" / "Ban" button under the champions, no control on any card (2026-12-13) — #2804
 - The player's own account is never highlighted — loading screen, game page, match rows, scoreboard, runes; ours only orders the sides (2026-10-02); exception: our line on the match detail's gold / XP / CS curves, in the primary colour (2026-10-19) — #1803, #2102
 - The match detail's Timeline view opens on the ten players' gold / XP / CS curves (lead band, kills and objectives as the recap's blue-above / red-below dots on the axis, a pinning list per side) above the win probability, from the client's timeline, app only, shown only when the timeline carries gold (2026-10-19) — #2102
 - The dashboard's Today card: games, W–L, time played and net LP since local midnight, LP summed only over measured games (partial sum flagged), following the queue filter, absent on a day without a game (2026-10-16) — #2073

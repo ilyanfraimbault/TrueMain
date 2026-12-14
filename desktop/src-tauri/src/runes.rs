@@ -1,4 +1,4 @@
-//! The rune import button (#1678): the build's rune page pushed into the
+//! The rune import button: the build's rune page pushed into the
 //! client, on the player's click.
 //!
 //! The rules that keep this a tool rather than an automation — a click only,

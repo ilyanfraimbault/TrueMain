@@ -1,4 +1,4 @@
-//! The player's kits (#2185): their own builds — a branching item tree, a rune
+//! The player's kits: their own builds — a branching item tree, a rune
 //! page and two summoner spells for a champion on one or several positions —
 //! and which one is used on each champion and position.
 //!

@@ -2,11 +2,11 @@
 import type { ButtonProps } from '@nuxt/ui'
 
 /**
- * The directory's and the tier list's empty answer (#2723): an empty slice is a
- * correct answer, not an error (#1669), but it is usually a filter the reader
+ * The directory's and the tier list's empty answer: an empty slice is a
+ * correct answer, not an error, but it is usually a filter the reader
  * set — so it says which one is the likely cause and offers to drop it. The
  * common case is a champion filtered on a lane it is not listed on: a champion
- * appears on at most its two dominant lanes (#1082).
+ * appears on at most its two dominant lanes.
  */
 const props = defineProps<{
   /** A paginated list: dropping a filter anchors back on page 1, like the filter row does. */

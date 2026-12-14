@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { RawDataFreshnessReadModel } from '#site-shared/contract/api'
 import HealthRawCorpus from '~~/app/components/health/HealthRawCorpus.vue'
 
-// The raw-corpus card (#2132): the two totals are planner estimates and can be unavailable on
+// The raw-corpus card: the two totals are planner estimates and can be unavailable on
 // their own. A missing count must read as a dash with the reason, never as zero, and must not
 // take the per-platform freshness down with it.
 const global = {

@@ -5,15 +5,14 @@ using AwesomeAssertions;
 using Core.Lol.Ranking;
 using Data.Entities;
 using Data.ItemContext;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Champions;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for the draft assistant (#1935): <c>POST /champions/draft</c> and
+/// End-to-end cover for the draft assistant: <c>POST /champions/draft</c> and
 /// <c>POST /champions/draft/bans</c> against Postgres, through the query services, their
-/// SQL and the patch fallback (#1923). The scoring arithmetic has unit tests of its own;
+/// SQL and the patch fallback. The scoring arithmetic has unit tests of its own;
 /// these pin what only the database can break — which rows are read, on which patch,
 /// and which champions are filtered out before anything is scored.
 /// </summary>
@@ -27,12 +26,11 @@ namespace TrueMain.IntegrationTests;
 /// <para>
 /// Three patches are stored. <see cref="Current"/> and <see cref="Previous"/> are the
 /// draft's window; <see cref="Stale"/> carries numbers that would visibly move every
-/// assertion if a read leaked past the window, the "every stored patch" read #1906
-/// removed.
+/// assertion if a read leaked past the window into every stored patch.
 /// </para>
 /// </remarks>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionDraftApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string Position = "MIDDLE";
     private const string Current = "16.20";
@@ -61,24 +59,13 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
 
     private static readonly string[] TextFreeStringFields = ["kind", "position", "axis", "bucket"];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionDraftApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task PostDraftAsync_WithAnEnemyOnOurLane_RanksByTheMatchupIntoIt_AndKeepsTheShippedFields()
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Zed is unpinned: the solver places him from his lane prior, MIDDLE on every
         // stored patch.
@@ -130,8 +117,8 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var draft = await PostDraftAsync(client, new
         {
@@ -175,8 +162,8 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var draft = await PostDraftAsync(client, new
         {
@@ -226,8 +213,8 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
         await SeedAsync();
         await SeedTeamFitAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync("/champions/draft", new
         {
@@ -268,8 +255,8 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var draft = await PostDraftAsync(client, new
         {
@@ -309,8 +296,8 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.PostAsJsonAsync("/champions/draft/bans", new
         {
@@ -347,8 +334,8 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var pool = new[]
         {
@@ -384,8 +371,8 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     {
         await SeedAsync();
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Nothing to protect: the lane's most banned champions on the current patch,
         // the enemy's Zed aside. Garen is banned most of all but is no mid, and the
@@ -504,7 +491,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionMatchupStats.AddRange(
             // Ahri on the current patch: 600 of 1,200 — +10 pts into Zed, −10 into
@@ -578,7 +565,7 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedTeamFitAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionProfileStats.AddRange(
             Profile(LeeSin, "JUNGLE", magicShare: 0.1, tankRate: 0.1),
@@ -694,10 +681,4 @@ public sealed class ChampionDraftApiIntegrationTests : IAsyncLifetime
             Bans = bans,
             AggregatedAtUtc = DateTime.UtcNow,
         };
-
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 }

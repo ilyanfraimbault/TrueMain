@@ -7,7 +7,7 @@ using Npgsql;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// What the API's retrying execution strategy replays and what it lets through (#1634).
+/// What the API's retrying execution strategy replays and what it lets through.
 /// The operations never reach a database: they throw the exception Npgsql would.
 /// </summary>
 public sealed class TransientConnectionRetryStrategyTests : IAsyncDisposable

@@ -4,7 +4,7 @@ using Core.Lol.Synergy;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Pins the properties the champion-synergies read (#922) relies on: that the
+/// Pins the properties the champion-synergies read relies on: that the
 /// expected win rate stays a probability, that an ally at the cohort mean is
 /// neutral, and that the metric answers "better than the sum of its parts"
 /// rather than "wins a lot".

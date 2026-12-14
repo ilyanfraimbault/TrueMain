@@ -11,7 +11,7 @@ public sealed class ChampionDimRunePageConfiguration : IEntityTypeConfiguration<
     {
         // The two secondary perks are a set, so the identity is the page with that pair
         // sorted — not the eleven columns as stored, which is what let one page exist as
-        // two rows for 48% of the dimension (#911). The UNIQUE index over the canonical
+        // two rows for 48% of the dimension. The UNIQUE index over the canonical
         // expression lives in the migration (EF cannot model an expression index); the
         // CHECK keeps the stored pair sorted so the reader's lookup and the index agree.
         entity.ToTable(

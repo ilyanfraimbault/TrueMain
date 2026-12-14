@@ -6,18 +6,16 @@ using Ingestor.Processes.Components.Coverage;
 namespace Ingestor.Processes.Components.Discovery;
 
 /// <summary>
-/// Turns orphan <c>match_participants</c> rows (untracked players we already
-/// persisted at zero extra Riot cost) into <see cref="MainCandidate"/>s (#485).
+/// Turns orphan <c>match_participants</c> rows (untracked players already stored at no extra Riot
+/// cost) into <see cref="MainCandidate"/>s.
 ///
-/// The observed (puuid, champion) play sample is a biased prior — we only see a
-/// player's games when they shared a lobby with a tracked account — so harvested
-/// candidates are NOT marked as mains here. They are queued like any other
-/// candidate and only confirmed (or not) later by real history ingestion +
+/// The observed (puuid, champion) sample is a biased prior (we only see a player's games when they
+/// shared a lobby with a tracked account), so harvested candidates are not marked as mains here:
+/// they are queued like any other candidate and confirmed later by history ingestion and
 /// <c>MainAnalysis</c>.
 ///
-/// Match ingestion claims <see cref="RiotAccount"/> rows (not raw puuids), so each
-/// harvested puuid also gets a minimal account (puuid + platform only); its Riot ID
-/// identity is left blank for <c>AccountRefreshProcess</c> to backfill.
+/// Match ingestion claims <see cref="RiotAccount"/> rows, so each harvested puuid also gets a
+/// minimal account (puuid + platform); its Riot ID is left blank for <c>AccountRefreshProcess</c>.
 /// </summary>
 public sealed class ParticipantHarvestService : IParticipantHarvestService
 {
@@ -28,32 +26,20 @@ public sealed class ParticipantHarvestService : IParticipantHarvestService
         DateTime nowUtc,
         CancellationToken ct)
     {
-        // Bound the scan to the configured lookback window (0 disables → scan all). UnixEpoch
-        // is a safe far-past UTC sentinel for the "no filter" case (LoL predates nothing here).
+        // Lookback 0 disables the bound; UnixEpoch is the far-past sentinel for "no filter".
         var sinceUtc = options.LookbackDays > 0 ? nowUtc.AddDays(-options.LookbackDays) : DateTime.UnixEpoch;
 
-        // MinObservedGames/MaxCandidatesPerRun are validated > 0 at startup and clamped by
-        // the repository, so pass them through here — the repository is the single guard.
-        // MaxCandidatesPerRun caps each class on each platform there; the run-wide budget is
-        // split per platform below and then applied inside each slice (#1150).
+        // MinObservedGames/MaxCandidatesPerRun are validated at startup and clamped by the repository, the
+        // single guard. MaxCandidatesPerRun caps each class on each platform there; the run-wide budget is
+        // split per platform below and applied inside each slice.
         //
-        // The full budget has to be the per-class cap, not a fraction of it: the reservation
-        // spills, so either class may legitimately take the whole budget when the other is
-        // short. Fetching less per class would let a row the run would have selected fall
-        // outside the slice.
+        // The full budget has to be the per-class cap, not a fraction of it: the reservation spills, so
+        // either class may take the whole budget when the other is short, and fetching less would let a row
+        // the run would have selected fall outside the slice.
         //
-        // So the worst case (every class saturated on every platform) materialises
-        // platforms x 2 x MaxCandidatesPerRun rows before SelectWithinBudget re-caps —
-        // 3 x 2 x 5000 = 30k rows at the shipped defaults. A row is ~280 B (a ~56 B record,
-        // a ~180 B 78-char puuid string, a ~32 B platform string, an 8 B list slot), so
-        // ~8 MB. That is three orders of magnitude below the ~6 GB heap that OOM-killed the
-        // pattern aggregation (#600), and unlike that one it is flat: no timeline JSON, no
-        // per-match rows, and the per-platform scan list is garbage after each iteration.
-        //
-        // It scales linearly with the option — roughly 1.7 MB per extra 1000 of
-        // MaxCandidatesPerRun across three platforms, so raising it to 50k would cost ~85 MB
-        // of transient heap per run. Fine at that order; a raise into the millions would need
-        // this to stream instead of materialise.
+        // The worst case materialises platforms x 2 x MaxCandidatesPerRun small rows before
+        // SelectWithinBudget re-caps. It is flat (no timeline JSON, no per-match rows) and linear in the
+        // option; a raise by orders of magnitude would need this to stream instead.
         var batch = await session.MatchParticipants.GetHarvestCandidatesAsync(
             options.Platforms,
             options.QueueId,
@@ -76,17 +62,14 @@ public sealed class ParticipantHarvestService : IParticipantHarvestService
         var updated = 0;
         var accountsCreated = 0;
 
-        // One slice per save, each with its own preload and its own tracker drain (#1229).
-        // The preload is what turns an O(N) chain of per-row round-trips into two queries
-        // — the candidates we might refresh and the puuids that already have an account —
-        // and it is scoped to the slice rather than to the run so those two properties can
-        // coexist: the candidates it returns are TRACKED and mutated in place, so a
-        // run-wide preload plus a per-slice ClearTracking would detach every candidate a
-        // later slice still has to update and drop those writes silently.
+        // One slice per save, each with its own preload and tracker drain. The preload turns per-row
+        // round-trips into two queries (the candidates we might refresh, the puuids that already have an
+        // account), and it is scoped to the slice because the candidates it returns are tracked and mutated
+        // in place: a run-wide preload plus a per-slice ClearTracking would detach every candidate a later
+        // slice still has to update and drop those writes silently.
         //
-        // Slicing costs two extra queries per slice, not per row, and reading per slice is
-        // correct across slices: a puuid inserted in an earlier slice is already committed,
-        // so the account lookup below finds it and the unique Puuid index is never raced.
+        // Reading per slice is correct across slices: a puuid inserted in an earlier slice is committed, so
+        // the account lookup finds it and the unique Puuid index is never raced.
         for (var offset = 0; offset < rows.Count; offset += saveBatchSize)
         {
             ct.ThrowIfCancellationRequested();
@@ -98,9 +81,8 @@ public sealed class ParticipantHarvestService : IParticipantHarvestService
             var existingCandidates = (await session.MainCandidates
                     .GetByPlatformsAndPuuidsAsync(platformIds, puuids, ct))
                 .ToDictionary(CandidateKey, candidate => candidate);
-            // The ensured set also absorbs the accounts we Add within this slice (the
-            // unique Puuid index would otherwise reject a second insert for a puuid seen
-            // on another champion).
+            // The ensured set also absorbs the accounts added within this slice (the unique Puuid index would
+            // otherwise reject a second insert for a puuid seen on another champion).
             var ensuredPuuids = await session.RiotAccounts.GetExistingPuuidsAsync(puuids, ct);
 
             foreach (var row in slice)
@@ -134,33 +116,26 @@ public sealed class ParticipantHarvestService : IParticipantHarvestService
     }
 
     /// <summary>
-    /// Spends the run's budget across platforms (#1150) and, inside each, across the two
-    /// classes the repository tagged (#495).
+    /// Spends the run's budget across platforms and, inside each, across the two classes the
+    /// repository tagged.
     ///
     /// <para>
-    /// Ordering the whole eligible pool by observed games and cutting at
-    /// <see cref="HarvestOptions.MaxCandidatesPerRun"/> is self-defeating once the pool
-    /// outgrows the cap: the head of that order is the most-observed players, i.e. exactly
-    /// the ones already harvested, so the run spends its entire budget refreshing known
-    /// candidates and a pair that just crossed MinObservedGames never reaches the window.
-    /// Reserving <see cref="HarvestOptions.NewCandidateShare"/> of the budget for pairs with
-    /// no candidate yet guarantees discovery keeps moving, and because harvesting a pair
-    /// moves it to the known class, that reservation drains a different slice of the backlog
-    /// every run instead of re-reading the same head.
+    /// Cutting the whole pool by observed games is self-defeating once it outgrows the cap: the head of
+    /// that order is the most-observed players, i.e. the ones already harvested, and a pair that just
+    /// crossed MinObservedGames never reaches the window. Reserving
+    /// <see cref="HarvestOptions.NewCandidateShare"/> for pairs with no candidate yet keeps discovery
+    /// moving, and drains a different slice of the backlog every run.
     /// </para>
     ///
     /// <para>
-    /// That single ordering had the same flaw one dimension up. Observed games come from the
-    /// matches we already ingested, so the densest observations are always the region we
-    /// ingest most, and a global order handed it most of the budget — the harvest could only
-    /// ever reproduce the region mix that produced it. The budget is now split per platform
+    /// The same flaw exists one dimension up: observed games are densest in the region we ingest most,
+    /// so a global order would only reproduce the existing region mix. The budget is split per platform
     /// by coverage deficit first, and the class split applies inside each platform's slice.
     /// </para>
     ///
     /// <para>
-    /// Both splits are floors, not partitions: a class may use whatever the other leaves, and
-    /// a platform that cannot fill its slice releases it to the platforms that can. So the run
-    /// still fills its whole budget when one class — or one region — is short.
+    /// Both splits are floors, not partitions: a class may use whatever the other leaves, and a platform
+    /// that cannot fill its slice releases it, so the run still fills its whole budget.
     /// </para>
     /// </summary>
     private static List<HarvestedCandidateRow> SelectWithinBudget(
@@ -199,9 +174,8 @@ public sealed class ParticipantHarvestService : IParticipantHarvestService
         var takenNew = platforms.ToDictionary(platform => platform, _ => 0, StringComparer.OrdinalIgnoreCase);
         var takenKnown = platforms.ToDictionary(platform => platform, _ => 0, StringComparer.OrdinalIgnoreCase);
 
-        // Pass 1 — each platform spends its own slice, new pairs first: they are the run's
-        // priority, and a failure part-way through leaves discovery advanced rather than only
-        // stats refreshed.
+        // Pass 1: each platform spends its own slice, new pairs first. They are the run's priority, and a
+        // failure part-way through leaves discovery advanced rather than only stats refreshed.
         foreach (var platform in platforms)
         {
             var quota = Math.Min(quotas.TryGetValue(platform, out var slot) ? slot : 0, budget);
@@ -213,9 +187,8 @@ public sealed class ParticipantHarvestService : IParticipantHarvestService
             Take(knownRows[platform], takenKnown, platform, takeKnown);
         }
 
-        // Pass 2 — spill, round-robin across platforms so an unfilled slice is shared rather
-        // than handed whole to whichever platform sorts first (which is what a single global
-        // ordering did).
+        // Pass 2: spill, round-robin across platforms so an unfilled slice is shared rather than handed
+        // whole to whichever platform sorts first.
         var progressed = true;
         while (selected.Count < budget && progressed)
         {
@@ -310,10 +283,8 @@ public sealed class ParticipantHarvestService : IParticipantHarvestService
 
     private static void AddMinimalAccount(IDataSession session, HarvestedCandidateRow row, DateTime nowUtc)
     {
-        // Minimal account: puuid + platform only. GameName/TagLine left blank so the
-        // account lands in AccountRefreshProcess's identity-backfill bucket (capped
-        // priority 0 across all accounts, #788) to be resolved via account-v1.
-        // CreatedAtUtc/UpdatedAtUtc fall back to their now() DB defaults.
+        // Minimal account: puuid + platform only. GameName/TagLine are left blank so AccountRefreshProcess's
+        // identity backfill resolves them via account-v1. CreatedAtUtc/UpdatedAtUtc use their DB defaults.
         session.RiotAccounts.Add(new RiotAccount
         {
             Id = Guid.NewGuid(),
@@ -366,11 +337,9 @@ public sealed class ParticipantHarvestService : IParticipantHarvestService
         existing.ObservedWins = row.ObservedWins;
         existing.LastPlayTimeUtc = row.LastSeenUtc;
 
-        // Re-score on the refreshed sample: a harvested candidate that was Scored but never
-        // promoted should compete again now that it has accumulated more observed games (its
-        // stored score is stale otherwise). Reset to New so the same-pass ScoringProcess
-        // re-scores it. In-flight (Queued/Processing) and Validated candidates keep their
-        // state — they are already in or through the pipeline.
+        // Re-score on the refreshed sample: a Scored but never promoted candidate competes again with more
+        // observed games. Reset to New so the same-pass ScoringProcess re-scores it. Queued/Processing and
+        // Validated candidates keep their state.
         if (existing.Status == MainCandidateStatus.Scored)
         {
             existing.Status = MainCandidateStatus.New;

@@ -43,9 +43,8 @@ float fbm(vec2 p) {
 // keep their on-screen position on any aspect ratio. Normalising by height
 // (not min(w,h)) is deliberate: the hero text is vertically centred and
 // height-driven, so tying the orb's size and vertical position to height too
-// keeps them locked together — resizing width no longer shrinks or shifts
-// the eclipse relative to the text. In landscape this equals min(w,h), so
-// the common case is unchanged.
+// keeps them locked together — resizing width does not shrink or shift
+// the eclipse relative to the text. In landscape this equals min(w,h).
 vec2 anchor(vec2 uv) {
   return (uv * 2.0 - 1.0) * u_resolution / u_resolution.y;
 }
@@ -125,11 +124,10 @@ void main() {
   col = max(col, 0.0);
 
   // Premultiplied-alpha output: colour carries its own intensity and alpha =
-  // luminance, composited as src + dst*(1-a) — same additive-over-the-page
-  // result as the previous unpremultiplied form, but iOS Safari ignores
-  // premultipliedAlpha:false and composited the normalised (full-brightness)
-  // colours directly, flooding the page rose and turning the grain into
-  // static. Premultiplied is honoured everywhere.
+  // luminance, composited as src + dst*(1-a). Not the unpremultiplied form:
+  // iOS Safari ignores premultipliedAlpha:false and composites the normalised
+  // (full-brightness) colours directly, flooding the page rose and turning the
+  // grain into static. Premultiplied is honoured everywhere.
   float lum = max(col.r, max(col.g, col.b));
   float alpha = clamp(lum, 0.0, 0.95);
   gl_FragColor = vec4(col * (alpha / max(lum, 1e-4)), alpha);

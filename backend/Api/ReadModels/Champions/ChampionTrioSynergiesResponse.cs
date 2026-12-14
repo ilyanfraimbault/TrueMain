@@ -1,24 +1,13 @@
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// Trio completions for an already-chosen duo (#922): "you play this champion,
-/// your friend plays that one — what should the third pick?".
-///
-/// Unlike the duo slice this is NOT pre-aggregated. The pair space is bounded by
-/// (champion × lane × partner × lane), but the triple space multiplies that by a
-/// third champion and lane, which is both far larger and almost entirely empty —
-/// most triples are never played, and the few that are carry single-digit samples.
-/// Storing it would cost orders of magnitude more rows than it could ever answer,
-/// so a trio is computed on demand from <c>match_participants</c>, narrowed first
-/// to the games where the chosen pair actually played together. That keeps the
-/// query bounded by the pair's own game count rather than by the champion's.
-///
-/// The consequence is a scope difference worth surfacing: the pair figures here are
-/// counted over the currently-retained matches, while the duo endpoint reads an
-/// aggregate that also holds frozen older patches. The two therefore describe the
-/// same pairing over different windows and their game counts will not match — which
-/// is why <see cref="PairGames"/> is returned explicitly instead of being taken
-/// from the duo response.
+/// Trio completions for an already-chosen duo: what should the third pick be?
+/// Computed on demand from <c>match_participants</c>, narrowed first to the games the pair
+/// played together, rather than pre-aggregated: the triple space is far larger than the pair
+/// space and almost entirely empty.
+/// The pair figures are therefore counted over the retained matches, while the duo endpoint
+/// also reads frozen older patches; <see cref="PairGames"/> is returned so the two windows are
+/// not confused.
 /// </summary>
 public sealed record ChampionTrioSynergiesResponse
 {
@@ -37,16 +26,13 @@ public sealed record ChampionTrioSynergiesResponse
     public string? Patch { get; init; }
 
     /// <summary>
-    /// Minimum games a trio needed to appear in <see cref="Completions"/>. Echoed
-    /// so a caller can say "no third pick has been played with this duo often
-    /// enough yet" rather than "this duo has no good third".
+    /// Minimum games a trio needed to appear in <see cref="Completions"/>, so a caller can tell
+    /// "not played often enough" from "no good third".
     /// </summary>
     public int MinGames { get; init; }
 
     /// <summary>
-    /// Games the duo itself played together in the live window. This is the ceiling
-    /// every completion's sample is drawn from: a duo with 30 games can never offer
-    /// a third pick with more than 30.
+    /// Games the duo played together in the live window: the ceiling of every completion's sample.
     /// </summary>
     public int PairGames { get; init; }
 
@@ -59,9 +45,8 @@ public sealed record ChampionTrioSynergiesResponse
     public double PairWinRate { get; init; }
 
     /// <summary>
-    /// One entry per third pick above the floor, ordered by
-    /// <see cref="ChampionTrioSynergyEntry.Synergy"/> descending. Empty whenever the
-    /// duo is too rare to support a third dimension — the expected case, not an error.
+    /// One entry per third pick above the floor, by <see cref="ChampionTrioSynergyEntry.Synergy"/>
+    /// descending. Empty whenever the duo is too rare, which is expected, not an error.
     /// </summary>
     public IReadOnlyList<ChampionTrioSynergyEntry> Completions { get; init; } = [];
 }
@@ -81,9 +66,8 @@ public sealed record ChampionTrioSynergyEntry
     public double WinRate { get; init; }
 
     /// <summary>
-    /// Games behind the third pick's marginal win rate — read from the same
-    /// baseline table the duo slice uses, so a trio and a duo judge a champion
-    /// against the same reference.
+    /// Games behind the third pick's marginal win rate, read from the duo slice's baseline table
+    /// so both judge a champion against the same reference.
     /// </summary>
     public int BaselineGames { get; init; }
 

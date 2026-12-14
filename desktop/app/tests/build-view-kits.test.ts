@@ -5,7 +5,7 @@ import BuildView from '../app/components/build/BuildView.vue'
 import { kit } from './kit-fixtures'
 
 /**
- * The build pane's kits (#2205): the player's kits on the champion and lane are
+ * The build pane's kits: the player's kits on the champion and lane are
  * rows beside the builds, the draft's build stays the default, a kit picked
  * takes the pane, and a build picked goes back to the builds.
  */

@@ -6,7 +6,7 @@ export function groupedEntryCount(groups: ReadonlyArray<{ entries: readonly unkn
 }
 
 /**
- * The status line of the champion lists (#2752): how many rows the filters
+ * The status line of the champion lists: how many rows the filters
  * leave, and on the paginated directory which page is shown. Read aloud by a
  * screen reader each time a filter, sort or page change lands (a live region),
  * so it names the result rather than the action. Empty while nothing is known.

@@ -3,14 +3,13 @@ using System.ComponentModel.DataAnnotations;
 namespace TrueMain.Requests.Desktop;
 
 /// <summary>
-/// Request body for <c>POST /desktop/telemetry</c> (#1805): what one install of the desktop app
-/// counted since its previous batch. Counters, not events — the app adds them up between two
-/// sends, and the API adds the batch to the install's day.
+/// Request body for <c>POST /desktop/telemetry</c>: what one install of the desktop app counted
+/// since its previous batch. Counters, not events: the API adds the batch to the install's day.
 /// </summary>
 /// <remarks>
-/// Anyone can post this: the endpoint is public, because the app has no secret it could keep.
-/// The bounds below are what a real install can produce in one batch, so a forged one can
-/// inflate a counter only as fast as the rate limiter lets one address post.
+/// The endpoint is public, since the app can keep no secret. The bounds below are what a real
+/// install can produce in one batch, so a forged one inflates a counter only as fast as the rate
+/// limiter lets one address post.
 /// </remarks>
 public sealed record DesktopTelemetryRequest
 {

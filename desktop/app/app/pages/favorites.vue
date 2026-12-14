@@ -1,6 +1,6 @@
-<!-- The site's favorites page, the same component (`web/layers/common`,
-     #1732): only the frame is the app's (`SharedPage`), and the app's own
-     kind, the favourite clips (#2080), in the page's `extra` slot. -->
+<!-- The site's favorites page, the same component (`web/layers/common`):
+     only the frame is the app's (`SharedPage`), and the app's own
+     kind, the favourite clips, in the page's `extra` slot. -->
 <script setup lang="ts">
 import { favouriteClips } from '~/utils/recording-library'
 

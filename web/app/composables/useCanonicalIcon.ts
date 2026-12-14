@@ -48,7 +48,7 @@ export function useChampionSplash(iconUrl: MaybeRefOrGetter<string | null | unde
   return computed(() => splashOf(championSplashUrlFromIcon(toValue(iconUrl))))
 }
 
-/** The canonical `/_ipx/…` URL for a champion's loading-screen art (`/download`'s drawn pick cards, #2072; the matchup board's, #2241). */
+/** The canonical `/_ipx/…` URL for a champion's loading-screen art (`/download`'s drawn pick cards, the matchup board's). */
 export function useCanonicalLoadingArt() {
   const ipx = useImage()
 

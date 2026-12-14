@@ -37,7 +37,7 @@ interface UseTruemainFetchOptions<TResponse> {
  * (<c>useTruemainProfile</c> / <c>useTruemainRankHistory</c> /
  * <c>useTruemainMatches</c>): one {@link RemoteRead} phase (`state`) plus the
  * fetch lifecycle around it; `isLoading` / `isInitialLoading` / `notFound` /
- * `error` are read-only views of that phase (#2476). Deliberately hand-rolled instead of
+ * `error` are read-only views of that phase. Deliberately hand-rolled instead of
  * `useAsyncData` — these fetches are client-only by design (private-ish, no
  * SSR cross-pollination between viewers), so there is no payload cache to
  * integrate with.
@@ -46,7 +46,7 @@ interface UseTruemainFetchOptions<TResponse> {
  * (or any extra watch source) changes. An empty name tag short-circuits into
  * the cleared state so a parent page can bind to a still-empty ref without
  * triggering a 404 round trip on the first tick. `enabled` holds the request
- * back entirely — that is how the favorites page bounds its fan-out (#872).
+ * back entirely — that is how the favorites page bounds its fan-out.
  *
  * Responses go through `useLatestRequest`, like `useCompositionBuild` /
  * `useCompositionBuildGames`: only the newest request may write the refs, so a
@@ -56,7 +56,7 @@ interface UseTruemainFetchOptions<TResponse> {
  * hydration the initial run hangs off `onMounted`, which is what makes
  * "client-only" true rather than merely intended (see the comment on that
  * call). On a client-side navigation it runs during setup instead, and `ready`
- * resolves once it has settled, so a page can await it (#1689).
+ * resolves once it has settled, so a page can await it.
  */
 export function useTruemainFetch<TResponse>(
   nameTag: MaybeRefOrGetter<string>,
@@ -80,7 +80,7 @@ export function useTruemainFetch<TResponse>(
   // last and write its rows under a pager reading 4. Superseded on *any* run —
   // including the cleared path — so clearing also invalidates whatever is still
   // in flight, and aborted, so stepping through pages or leaving the profile no
-  // longer leaves every superseded request running to completion (#1712).
+  // longer leaves every superseded request running to completion.
   const latest = useLatestRequest()
 
   async function run(fresh: boolean) {
@@ -129,33 +129,21 @@ export function useTruemainFetch<TResponse>(
   }
 
   // The initial run is deliberately hung off `onMounted` rather than an
-  // `immediate: true` watcher, and that distinction is the whole of #862.
-  //
-  // An immediate watcher also fires during SSR, so the request the doc block
-  // above calls "client-only by design" was in fact issued on the server. It
-  // then usually *won*: the page's render is meanwhile awaiting its two
-  // SSR-enabled static lookups (`useStaticRuneTree` / `useStaticSummonerSpells`
-  // — external DDragon/CDragon round trips, and summoner-spells resolves the
-  // latest patch uncached on every request), which is far slower than a local
-  // `/api/truemains/{nameTag}/*` hit. So the profile landed in the shared
+  // `immediate: true` watcher. An immediate watcher also fires during SSR, so
+  // the request would run on the server and could land in the shared
   // server-rendered markup, while the client's first — hydration — render
-  // always starts from `isInitialLoading = true`, i.e. the skeleton branch.
-  // Vue therefore reconciled skeletons against fully-rendered content: dozens
-  // of node/children mismatches, then `insertBefore: node is not a child of
-  // this node`, then a crash on a null `component` inside the patch loop. The
-  // renderer is dead at that point, so the page sits in its skeletons for good
-  // — the reported hang. Client-side navigation was never affected because it
-  // hydrates nothing.
+  // always starts from `isInitialLoading = true`, i.e. the skeleton branch. Vue
+  // would then reconcile skeletons against rendered content, and the renderer
+  // can crash mid-patch and leave the page in its skeletons for good.
   //
   // `onMounted` never runs during SSR, so the server render is deterministic
   // (always the loading state), hydration is exact, and the per-viewer payload
-  // stays out of shared HTML — which is what the no-cross-viewer-SSR rule on
-  // profiles asked for in the first place.
+  // stays out of shared HTML.
   //
   // A client-side navigation hydrates nothing, so the first request runs right
   // away and `ready` hands it to the page: a page that awaits it in setup keeps
   // the outgoing page on screen under the loading bar until the answer is in,
-  // and opens on its data rather than its skeleton (#1689).
+  // and opens on its data rather than its skeleton.
   const hydrating = !import.meta.client || useNuxtApp().isHydrating
   const ready = hydrating ? Promise.resolve() : execute()
   if (hydrating) onMounted(() => { void execute() })

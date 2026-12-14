@@ -5,9 +5,9 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Sql;
 
 /// <summary>
-/// "Faced champion X in lane", asked of the truncated seats matches leave behind past
-/// retention (#2368) — the same question <see cref="MatchupParticipantQuery"/> asks of the
-/// live rows. Remakes never reach the table, so no game filter is needed here.
+/// "Faced champion X in lane", asked of the truncated seats matches leave behind past retention: the
+/// question <see cref="MatchupParticipantQuery"/> asks of the live rows. Remakes never reach the
+/// table, so no game filter is needed here.
 /// </summary>
 public static class TruncatedMatchupQuery
 {

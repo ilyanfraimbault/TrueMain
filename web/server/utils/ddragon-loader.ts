@@ -107,8 +107,7 @@ export function rewriteCdragonAsset(iconPath: string, patch?: string | null): st
  * the `StaticPerkData` shape stays in lockstep across both code paths.
  *
  * @param patch - If provided, icon URLs are rewritten to the per-patch CDN
- *   path (long cache-control). Falls back to `latest` when omitted for
- *   backwards compatibility.
+ *   path (long cache-control). Falls back to `latest` when omitted.
  */
 export function buildPerkMap(perks: CdragonPerkRow[], patch?: string | null): Record<number, StaticPerkData> {
   return Object.fromEntries(
@@ -140,11 +139,11 @@ const SPELL_SLOTS = ['Q', 'W', 'E', 'R'] as const
  * A champion's name, portrait and spells on a patch. A champion DDragon does not
  * list is an absence, answered as {@link EMPTY_STATIC_DATA}; an unreachable or
  * failing DDragon throws, so the hour-long cache in front of this never keeps a
- * nameless champion for a blip (#1557).
+ * nameless champion for a blip.
  *
  * The patch is resolved against DDragon's published versions rather than used as
  * given: a patch Riot has shipped but DDragon has not yet published answers 403
- * for the first part of every patch cycle (#1693).
+ * for the first part of every patch cycle.
  */
 export async function loadStaticData(championId: number, patch: string | null): Promise<ChampionStaticData> {
   const normalized = await resolveDDragonVersion(normalizeDataDragonPatch(patch))

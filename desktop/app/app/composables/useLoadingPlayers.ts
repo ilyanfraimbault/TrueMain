@@ -3,7 +3,7 @@ import { useShellValue } from '~/composables/useShellValue'
 import { shell, shellEvents } from '~/utils/shell'
 
 /**
- * The loading screen's roster (#1753) as the shell reads it through the
+ * The loading screen's roster as the shell reads it through the
  * player's own client: the ten players, then each one's form as its history
  * lands, and the board's status (`src-tauri/src/loading/`), followed from the
  * first caller's mount for the window's life.

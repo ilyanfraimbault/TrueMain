@@ -27,13 +27,26 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ view: [championId: number], swap: [from: Lane, to: Lane] }>()
 
-const { nameOf } = useChampionStatics()
+const { nameOf, loadingOf, portraitOf } = useChampionStatics()
 const { entryOf, mainEntryOf } = useTierList()
 
 /** The tier on the lane the card holds; an enemy on no lane yet reads its main lane's. */
 function tierOf(row: TeamRow): string | null {
   if (row.championId === null) return null
   return (entryOf(row.championId, row.lane) ?? mainEntryOf(row.championId))?.tier ?? null
+}
+
+/** The card's floor is washed in its tier's colour (`card-floor`). */
+function tierColor(row: TeamRow): string {
+  const letter = tierOf(row)?.toLowerCase()
+  return letter && 'sabcd'.includes(letter) ? `var(--color-tier-${letter})` : 'transparent'
+}
+
+function ringOf(index: number, row: TeamRow): 'selected' | 'opponent' | 'target' | null {
+  if (dragging.value !== null && row.lane !== null && dragging.value !== row.lane) return 'target'
+  if (props.selectedCell === index) return 'selected'
+  if (props.opponentCell === index) return 'opponent'
+  return null
 }
 
 const dragging = ref<Lane | null>(null)
@@ -90,9 +103,14 @@ function label(row: TeamRow) {
       @dragover.prevent="onDragOver"
       @drop.prevent="onDrop(row.lane)"
     >
-      <button
-        type="button"
-        class="block h-[140px] w-full rounded-lg outline-none transition-[filter] focus-visible:ring-2 focus-visible:ring-primary enabled:cursor-pointer enabled:hover:brightness-110 disabled:cursor-default"
+      <DraftCard
+        class="h-[140px]"
+        :style="{ '--tier': tierColor(row) }"
+        :champion="row.championId === null ? null : { name: nameOf(row.championId), art: loadingOf(row.championId) }"
+        :lane="row.lane"
+        :ring="ringOf(index, row)"
+        :team="team"
+        :tentative="row.championId !== null && !row.locked"
         :disabled="!readable(row)"
         :draggable="correctable && row.championId !== null"
         :aria-label="label(row)"
@@ -100,18 +118,21 @@ function label(row: TeamRow) {
         @dragstart="onDragStart($event, row.lane)"
         @dragend="dragging = null"
       >
-        <DraftCard
-          :team="team"
-          :champion-id="row.championId"
-          :tier="tierOf(row)"
-          :lane="row.lane"
-          :selected="selectedCell === index"
-          :opponent="opponentCell === index"
-          :tentative="row.championId !== null && !row.locked"
-          :drop-target="dragging !== null && row.lane !== null && dragging !== row.lane"
-          :suggested="row.me ? suggested : []"
-        />
-      </button>
+        <template v-if="row.championId !== null">
+          <div class="card-floor pointer-events-none absolute inset-0" />
+          <TierBadge v-if="tierOf(row) && row.locked" stacked :tier="tierOf(row)!" class="absolute bottom-2 left-2" />
+        </template>
+        <template v-if="row.me && suggested.length" #empty>
+          <div class="absolute inset-x-0 bottom-2 flex flex-col items-center gap-1">
+            <span class="stat-label text-[9px]!">Suggested</span>
+            <div class="flex -space-x-1">
+              <template v-for="id in suggested.slice(0, 3)" :key="id">
+                <img v-if="portraitOf(id)" :src="portraitOf(id)!" :alt="nameOf(id)" class="img-skeleton size-5 rounded ring-1 ring-ink-950">
+              </template>
+            </div>
+          </div>
+        </template>
+      </DraftCard>
 
       <!-- The lane, under a placed champion — an empty card already carries it. An enemy's is a menu to correct it. -->
       <div class="flex h-5 items-center justify-center">

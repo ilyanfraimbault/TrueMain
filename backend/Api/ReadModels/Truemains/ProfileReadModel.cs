@@ -3,12 +3,8 @@ using TrueMain.ReadModels.Personas;
 namespace TrueMain.ReadModels.Truemains;
 
 /// <summary>
-/// One truemain profile (<c>GET /truemains/{nameTag}/profile</c>) — the
-/// payload behind the profile page. Composes identity (from
-/// <c>RiotAccount</c>), latest ranked snapshot (from <c>RankSnapshot</c>),
-/// the player's main champions (from <c>MainChampionStat</c> where
-/// <c>IsMain=true</c>), and an aggregated position breakdown summed across
-/// those mains.
+/// One truemain profile: identity, latest ranked snapshot, the player's main champions and a
+/// position breakdown summed across those mains.
 /// </summary>
 public sealed record ProfileReadModel
 {
@@ -21,23 +17,19 @@ public sealed record ProfileReadModel
         = Array.Empty<ProfileMainChampionReadModel>();
 
     /// <summary>
-    /// How devoted the player is to their signature champion (their top main),
-    /// 0..100 with the full component breakdown. Null when the player has no
-    /// champion classified as a main yet — the profile hides the card rather
-    /// than showing a zero that would read as "not dedicated".
+    /// The Truemain score of the player's top main, with its breakdown. Null when no champion is
+    /// classified as a main yet: the profile hides the card rather than show a misleading zero.
     /// </summary>
     public DedicationReadModel? Dedication { get; init; }
 
     /// <summary>
-    /// Account-level position distribution, summed across the player's main
-    /// champions. Each entry covers TOP / JUNGLE / MIDDLE / BOTTOM / UTILITY
-    /// (Riot strings, uppercase). Always present, possibly empty when the
-    /// player has no main champions tracked yet.
+    /// Account-level position distribution, summed across the player's main champions. Possibly
+    /// empty, never null.
     /// </summary>
     public IReadOnlyList<ProfilePositionStatReadModel> Positions { get; init; }
         = Array.Empty<ProfilePositionStatReadModel>();
 
-    /// <summary>The known player this account belongs to (#2016); null when none.</summary>
+    /// <summary>The known player this account belongs to; null when none.</summary>
     public PersonaTagReadModel? Persona { get; init; }
 }
 
@@ -71,8 +63,6 @@ public sealed record ProfileRankedReadModel
 
     /// <summary>
     /// <c>wins / (wins + losses)</c> when both are present, otherwise null.
-    /// The frontend hides the winrate label when null instead of rendering
-    /// 0% or NaN.
     /// </summary>
     public double? WinRate { get; init; }
 }
@@ -84,12 +74,9 @@ public sealed record ProfileMainChampionReadModel
     public int Games { get; init; }
 
     /// <summary>
-    /// How many recent ranked matches <see cref="Games"/> was counted out of —
-    /// the main analysis reads a capped window per account
-    /// (<c>MainAnalysis:MatchesToConsider</c>), not the player's whole history.
-    /// Sent so the profile can name the denominator instead of printing a bare
-    /// count that contradicts the champion page's own, differently scoped one
-    /// (#1498).
+    /// How many recent ranked matches <see cref="Games"/> was counted out of: main analysis reads a
+    /// capped window per account (<c>MainAnalysis:MatchesToConsider</c>), so the profile names the
+    /// denominator rather than print a count that contradicts the champion page's.
     /// </summary>
     public int SampleMatches { get; init; }
 
@@ -102,11 +89,9 @@ public sealed record ProfileMainChampionReadModel
     public bool IsOtp { get; init; }
 
     /// <summary>
-    /// True when the matches these figures were computed from have aged out of
-    /// retention, so <see cref="Games"/> and <see cref="PlayRate"/> describe a
-    /// sample the site no longer holds (#1216). The row is kept on purpose — the
-    /// player stays on the leaderboard — but the UI must date it with
-    /// <see cref="MeasuredAtUtc"/> rather than present it as current.
+    /// True when the matches these figures came from have aged out of retention. The row is kept so
+    /// the player stays on the leaderboard, but the UI dates it with <see cref="MeasuredAtUtc"/>
+    /// rather than present it as current.
     /// </summary>
     public bool IsSampleRetired { get; init; }
 
