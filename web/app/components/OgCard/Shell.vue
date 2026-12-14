@@ -30,10 +30,13 @@ defineProps<{
 </script>
 
 <template>
+  <!-- Satori sizes boxes content-box, so without `border-box` the padding is
+       added to the 630 px height and the footer falls off the canvas. -->
   <div
     :style="{
       display: 'flex',
       flexDirection: 'column',
+      boxSizing: 'border-box',
       width: '100%',
       height: '100%',
       padding: '56px 64px',
