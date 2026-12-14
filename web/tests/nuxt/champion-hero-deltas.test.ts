@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import { ChampionHero } from '#components'
+import { defineComponent, h } from 'vue'
+import { ChampionHero, UApp } from '#components'
 import type { ChampionTrendPoint } from '#shared/contract/api'
 
 /**
@@ -16,19 +17,21 @@ const trend: ChampionTrendPoint[] = [
 
 describe('ChampionHero moves', () => {
   it('hides a move that rounds to zero and keeps the others', async () => {
-    const wrapper = await mountSuspended(ChampionHero, {
-      props: {
-        championName: 'Ahri',
-        championIconUrl: null,
-        championId: 103,
-        splashUrl: null,
-        position: 'MIDDLE',
-        patch: '16.22',
-        totalGames: 1350,
-        trend,
-      },
-      global: { stubs: { KpiTile: true } },
-    })
+    const props = {
+      championName: 'Ahri',
+      championIconUrl: null,
+      championId: 103,
+      splashUrl: null,
+      position: 'MIDDLE',
+      patch: '16.22',
+      totalGames: 1350,
+      trend,
+    }
+    // The banner's tooltips need the app's tooltip provider.
+    const wrapper = await mountSuspended(
+      defineComponent({ setup: () => () => h(UApp, null, () => h(ChampionHero, props)) }),
+      { global: { stubs: { KpiTile: true } } },
+    )
 
     const tiles = wrapper.findAllComponents({ name: 'KpiTile' })
     const deltas = Object.fromEntries(tiles.map(tile => [tile.props('label'), tile.props('delta')]))
