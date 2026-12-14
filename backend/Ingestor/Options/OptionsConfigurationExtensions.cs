@@ -173,10 +173,7 @@ public static class OptionsConfigurationExtensions
         services.AddOptionsWithValidator<PatternAggregationOptions, PatternAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
-        services.AddOptionsWithValidator<SynergyAggregationOptions, SynergyAggregationOptionsValidator>(configuration)
-            .ValidateOnStart();
-
-        services.AddOptionsWithValidator<OpponentAggregationOptions, OpponentAggregationOptionsValidator>(configuration)
+        services.AddOptionsWithValidator<PairAggregationOptions, PairAggregationOptionsValidator>(configuration)
             .ValidateOnStart();
 
         services.AddOptionsWithValidator<ScalingAggregationOptions, ScalingAggregationOptionsValidator>(configuration)

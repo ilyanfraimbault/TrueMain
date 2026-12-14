@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Data.Logging;
 using Ingestor.FetchWorkers;
 using Ingestor.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
+using Observability.Logging;
 
 namespace TrueMain.UnitTests;
 

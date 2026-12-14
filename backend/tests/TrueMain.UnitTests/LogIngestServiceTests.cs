@@ -1,7 +1,6 @@
-using Data.Logging;
-using Data.Logging.Mongo;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+using Observability.Logging;
 using TrueMain.LogIngest;
 using TrueMain.Requests.Internal;
 

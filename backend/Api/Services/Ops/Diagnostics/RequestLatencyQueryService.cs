@@ -1,6 +1,6 @@
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.ReadModels.Ops;
 using TrueMain.RequestLatency;
 

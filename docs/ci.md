@@ -944,7 +944,7 @@ the site release running in production **aligned** with it:
 - the release contains the bump commit (it was cut from `develop` after the
   merge), or
 - the two do not differ on what the app reads: `web/`, and the API behind it
-  (`backend/Api`, `backend/Core`, `backend/Data`).
+  (`backend/Api`, `backend/Core`, `backend/Data`, `backend/Observability`).
 
 The check runs twice. Right after the bump's build, `desktop-release.yml` runs it
 against the tag of the last successful `Deploy Prod` run — a bump that changed

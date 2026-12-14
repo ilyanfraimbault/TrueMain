@@ -11,7 +11,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the synergy fold against real Postgres, which is where the
+/// Exercises the synergy side of the pair pass against real Postgres, which is where the
 /// parts a unit test cannot reach live: the two <c>ON CONFLICT</c> upserts, and
 /// the per-match flag that has to make a re-run a no-op.
 /// </summary>
@@ -198,10 +198,10 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests(PostgresFi
         pairs.Where(pair => pair.Patch == "16.5").Should().AllSatisfy(pair => pair.Games.Should().Be(11));
     }
 
-    private ChampionSynergyAggregationProcess CreateProcess()
+    private ChampionPairAggregationProcess CreateProcess()
         => new(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
-            Microsoft.Extensions.Options.Options.Create(new SynergyAggregationOptions()),
+            Microsoft.Extensions.Options.Options.Create(new PairAggregationOptions()),
             new TestDbContextFactory(Postgres),
             TimeProvider.System);
 

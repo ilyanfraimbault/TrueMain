@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.ReadModels.Ops;
 using TrueMain.RequestLatency;
 

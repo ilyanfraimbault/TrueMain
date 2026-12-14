@@ -1,4 +1,4 @@
-using Data.Logging;
+using Observability.Logging;
 
 namespace Ingestor.Processes.Components.MatchIngestion;
 

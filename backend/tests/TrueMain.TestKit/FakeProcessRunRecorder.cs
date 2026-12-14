@@ -1,6 +1,7 @@
 using Data.Entities;
 using Ingestor.Processes.Summaries;
 using Ingestor.Services;
+using Observability.Ops;
 
 namespace TrueMain.TestKit;
 

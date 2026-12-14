@@ -116,7 +116,7 @@ Last verified against `develop` on 2026-09-02.
 - The draft's team composition is read from the item-context fold's ally-axis totals, no aggregate of its own; weight 0 until a back-test sets it, stated as a reason after the score terms meanwhile (2026-10-21) — #1906
 - Draft ban suggestions protect the declared pick (else the mastery pool) from the lane opponents it is behind into, weighted by how often they are played; never an ally's champion — #1906
 - Draft reads use the current patch with the previous one as a per-champion fallback, not every stored patch — #1906
-- The draft's enemy team is its own opposing-pair aggregate behind its own match flag, weight 0 until a back-test sets it — #1713, #1906
+- The draft's enemy team is its own opposing-pair aggregate, folded in one pass with the synergies (reverses "its own process and flag"), weight 0 until a back-test sets it (2026-12-14) — #1713, #1906, #2834
 - A matchup-scoped build page is folded live, not aggregated — #923, #1075, #1098
 - A matchup slice states its games above the build tabs; under 20 the warning dot sits beside the opponent's name (2026-11-02) — #2355
 - The matchup tool shows the cached `?vs=` slice first, labelled as refining, then the composition build (2026-11-01) — #2361
@@ -257,6 +257,7 @@ Last verified against `develop` on 2026-09-02.
 - Build retention (prod) purges a patch's patterns and panel tables outside the live window but keeps its scopes, light record and bans; build readers skip purged patches (2026-10-22) — #1958
 - Timeline snapshots keep the canonical marks {5, 10, 15, 20, 30} only; retention prunes the legacy per-minute grid — #772, #694, #1599
 - Aggregation is incremental per match, flagged on `matches`, never a full recompute — #811, #922, #920
+- Folds that read the same input share one pass — one batch load, one transaction, every flag it covers set together — rather than one step per fold (2026-12-14) — #2834
 - The pattern aggregation is incremental by slice, not fold-once: a rewritten participant sends its match back, and the bracket is the participant's stamp (2026-10-19) — #1367, #1365
 - The operator champion game counts are a whole-table recompute of the raw rows in one statement, not a fold (2026-10-19, 2026-10-21) — #2132, #2217, #811
 - A retention run that deleted a mass of participants ends with a throttled `VACUUM (ANALYZE)` of the raw match tables, before the game count refresh reads them (2026-11-04) — #2444, #2217
@@ -292,6 +293,7 @@ Last verified against `develop` on 2026-09-02.
 ## Backend code conventions — [`decisions/backend-conventions.md`](decisions/backend-conventions.md)
 
 - Where API reads live — #865, #924
+- Mongo observability code is its own project, `Observability`; `Data` keeps the relational schema and shared SQL (2026-12-14, reverses "`Data` owns the Mongo-side query objects") — #2837
 - Tables are snake_case, columns are PascalCase — and enums split by who reads them (2026-08-28) — #1251
 - Postgres columns stay quoted PascalCase; only tables are snake_case — #227
 - The EF compiled model must be regenerated on every schema change — #242
@@ -486,7 +488,7 @@ Last verified against `develop` on 2026-09-02.
 - On a phone `/download` offers one "Send this page to my computer" action (share sheet, else copy + toast) and the installers as plain links; the home banner keeps its place on mobile (2026-12-14) — #2721, #2725, #1725
 - The beta ships unsigned as `desktop-v*` GitHub pre-releases, resolved by the site (download + update feed), and updates itself on the player's click (2026-09-28, revised 2026-10-01) — #1719
 - App version bumped by hand; each bump merged to develop builds a pre-release preprod serves; production serves only a build promoted by hand (`Desktop promote`) (2026-10-01; revised by #1799) — #1772
-- Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data}` (2026-10-02) — #1799
+- Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data,Observability}` (2026-10-02) — #1799
 - Each app version is built twice — production flavour (`truemain.*`) and preprod flavour (`truemain-<version>.*`, *TrueMain Beta*) — and each site serves, and updates, only the build that reads it (2026-10-01) — #1779
 - The app polls its own site's feed every 15 min, downloads in the background, installs itself at launch outside champion select/game and otherwise offers "Restart now"; "Check for Updates…" in the macOS app menu / a Windows tray menu (2026-10-01) — #1789
 - Picks are ranked from the player's mastery pool or the whole lane, never a "meta" slice; comfort (mastery, recent games) chooses the pool and is a shown reason, never a score term; enemy-team component is #1713 — #1675, #1906

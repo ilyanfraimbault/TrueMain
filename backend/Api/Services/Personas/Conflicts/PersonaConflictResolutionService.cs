@@ -1,7 +1,7 @@
 using Data;
 using Data.Entities;
-using Data.Logging.Mongo;
 using Microsoft.EntityFrameworkCore;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
 using TrueMain.Services.Personas.Merging;

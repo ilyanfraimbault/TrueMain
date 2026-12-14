@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Data.Desktop;
 using Microsoft.Extensions.Time.Testing;
+using Observability.Desktop;
 using TrueMain.Requests.Desktop;
 using TrueMain.Requests.Internal;
 using TrueMain.Services.Desktop;

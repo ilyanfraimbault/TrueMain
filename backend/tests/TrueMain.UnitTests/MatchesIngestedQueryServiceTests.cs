@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
+using Observability.Logging;
+using Observability.Ops;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Ops.Candidates;
 using TrueMain.Services.Ops.Configuration;

@@ -1,7 +1,7 @@
 using Data;
-using Data.Configuration;
-using Data.Logging.Crash;
-using Data.Logging.Mongo;
+using Observability.Configuration;
+using Observability.Logging;
+using Observability.Logging.Crash;
 
 namespace TrueMain.Configuration;
 

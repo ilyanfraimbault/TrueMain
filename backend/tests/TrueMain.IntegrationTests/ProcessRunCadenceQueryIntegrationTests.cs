@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
 using MongoDB.Driver;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 
