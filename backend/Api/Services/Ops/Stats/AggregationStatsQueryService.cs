@@ -1,9 +1,9 @@
 using Core.Options;
 using Data;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Processes;
 
@@ -32,7 +32,7 @@ public sealed class AggregationStatsQueryService(
     [
         PipelineCatalog.PatternAggregation.Name,
         PipelineCatalog.MatchupAggregation.Name,
-        PipelineCatalog.SynergyAggregation.Name,
+        PipelineCatalog.PairAggregation.Name,
         PipelineCatalog.MainAnalysis.Name,
         PipelineCatalog.EloBracketEnrichment.Name
     ];
@@ -75,7 +75,7 @@ public sealed class AggregationStatsQueryService(
                     "champion_aggregate_scopes", "champion_aggregate_patterns"),
                 Family(AggregationFamilyKey.Matchups, PipelineCatalog.MatchupAggregation.Name, coverage.MatchupChampions, estimates, Run,
                     "champion_matchup_stats"),
-                Family(AggregationFamilyKey.Synergies, PipelineCatalog.SynergyAggregation.Name, coverage.SynergyChampions, estimates, Run,
+                Family(AggregationFamilyKey.Synergies, PipelineCatalog.PairAggregation.Name, coverage.SynergyChampions, estimates, Run,
                     "champion_synergy_stats", "champion_synergy_baseline_stats"),
                 Family(AggregationFamilyKey.Mains, PipelineCatalog.MainAnalysis.Name, coverage.MainChampions, estimates, Run,
                     "main_champion_stats")

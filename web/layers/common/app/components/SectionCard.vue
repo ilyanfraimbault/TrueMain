@@ -18,6 +18,9 @@ withDefaults(defineProps<{
   ui?: { root?: string, header?: string, body?: string, footer?: string }
 }>(), {
   level: 3,
+  title: undefined,
+  subtitle: undefined,
+  ui: undefined,
 })
 
 defineSlots<{
@@ -52,8 +55,8 @@ const headingId = useId()
         <div class="flex min-w-0 flex-col gap-0.5">
           <slot name="title">
             <component
-              v-if="title"
               :is="`h${level}`"
+              v-if="title"
               :id="headingId"
               class="text-sm font-medium text-highlighted"
             >

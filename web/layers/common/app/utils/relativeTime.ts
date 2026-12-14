@@ -26,7 +26,6 @@ export function formatRelativeTime(isoTimestamp: string, now: Date = new Date())
 
   const diffMs = then - now.getTime()
   const absDiff = Math.abs(diffMs)
-  const sign = Math.sign(diffMs) as -1 | 0 | 1
 
   if (absDiff < MINUTE) {
     return formatter.format(Math.round(diffMs / SECOND), 'second')

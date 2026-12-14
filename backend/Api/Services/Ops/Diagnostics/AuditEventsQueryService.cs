@@ -1,10 +1,10 @@
-using Data.Logging.Mongo;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
-/// The operator-action trail for <c>GET /ops/audit-events</c>: maps the Data-layer
+/// The operator-action trail for <c>GET /ops/audit-events</c>: maps the Observability
 /// <see cref="IAuditEventQuery"/> page onto the API contract and words each action from
 /// <see cref="AuditActions"/>.
 /// </summary>

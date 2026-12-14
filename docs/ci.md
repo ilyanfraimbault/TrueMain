@@ -117,7 +117,7 @@ admin lint their own directory only, so each shared layer is linted once.
 The severities are a ratchet, like the file sizes below: a rule nothing breaks
 stays an error and fails the job, and each rule that was already broken when
 the linter landed is listed in its app's `ratchet` and demoted to a warning,
-which the job prints without failing. The accessibility rules are all warnings
+which the job prints without failing; an app whose list empties drops it. The accessibility rules are all warnings
 for now, an owner's call on the noisiest plugin of the set. The config demotes a
 rule's severity where `@nuxt/eslint` set it rather than overriding the rule
 globally, so each rule keeps the files and options it was given. Once a rule's
@@ -944,7 +944,7 @@ the site release running in production **aligned** with it:
 - the release contains the bump commit (it was cut from `develop` after the
   merge), or
 - the two do not differ on what the app reads: `web/`, and the API behind it
-  (`backend/Api`, `backend/Core`, `backend/Data`).
+  (`backend/Api`, `backend/Core`, `backend/Data`, `backend/Observability`).
 
 The check runs twice. Right after the bump's build, `desktop-release.yml` runs it
 against the tag of the last successful `Deploy Prod` run — a bump that changed

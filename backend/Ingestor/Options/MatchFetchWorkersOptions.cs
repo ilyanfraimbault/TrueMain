@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using Data.Configuration;
 using Data.Pipeline;
+using Observability.Configuration;
 
 namespace Ingestor.Options;
 

@@ -455,7 +455,7 @@ results", with Retry) beside the content — a notice, never a second alert. Wir
 `/champions/[slug]` (and its player-scoped mirror, which shares `useChampion`), `/truemains` and `/matchup`. A
 payload is never kept across its **scope** — the champion a page or a recommendation is about — so another
 champion's build is never drawn under this one's name; inside it, rows fetched under the previous filters are
-kept on purpose, which is the opposite of the admin's same-key `useLastGoodPayload` (#1426). The leaderboard
+kept on purpose, which is the opposite of the admin's same-key `lastGood` (`useOps`, #1426). The leaderboard
 composable opts in per consumer (`refetchFailureTitle`): the champion page's Truemains card does not, since its
 "refetch" is another champion. The dev mock has a knob for it: `NUXT_DEV_MOCK_FAIL=<regex>` fails every mocked
 request whose `path?query` (plus a POST body) matches.

@@ -1,5 +1,5 @@
 using Core.Options;
-using Data.Configuration;
+using Observability.Configuration;
 using TrueMain.Configuration;
 
 namespace TrueMain.Options;

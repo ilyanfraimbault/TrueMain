@@ -472,9 +472,9 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
             await db.SaveChangesAsync();
         }
 
-        var process = new ChampionSynergyAggregationProcess(
+        var process = new ChampionPairAggregationProcess(
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
-            Microsoft.Extensions.Options.Options.Create(new SynergyAggregationOptions()),
+            Microsoft.Extensions.Options.Options.Create(new PairAggregationOptions()),
             new TestDbContextFactory(Postgres),
             TimeProvider.System);
 

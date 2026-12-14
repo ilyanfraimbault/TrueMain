@@ -178,7 +178,7 @@ export async function resolveDevApiMock(
   if (playerChampionMatch) {
     const id = Number(playerChampionMatch[1])
     const sub = playerChampionMatch[2]
-    let payload: unknown = null
+    let payload: unknown
     if (sub === 'matchups') payload = await mockMatchups(id)
     else if (sub === 'performance') {
       payload = mockPlayerPerformance(

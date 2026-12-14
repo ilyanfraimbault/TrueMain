@@ -1,10 +1,10 @@
 using System.Net;
 using AwesomeAssertions;
-using Data.Metrics.Mongo;
 using Ingestor.Riot;
 using Ingestor.Services;
-using NSubstitute;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Observability.Metrics;
 
 namespace TrueMain.UnitTests;
 

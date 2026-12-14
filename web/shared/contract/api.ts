@@ -10162,7 +10162,7 @@ export interface components {
          *     expands to several (IReadOnlyList&lt;PipelineProcess&gt; PipelineCatalog.StepsOwnedBy(JobMode mode)).
          * @enum {unknown}
          */
-        JobMode: "Full" | "DiscoveryOnly" | "ManualSeedOnly" | "ScoringOnly" | "MatchIngestionOnly" | "MainAnalysisOnly" | "PatternAggregationOnly" | "AccountRefreshOnly" | "MatchDataRetentionOnly" | "HarvestOnly" | "MatchupLeadAggregationOnly" | "EloBracketEnrichmentOnly" | "MainActivityOnly" | "SynergyAggregationOnly" | "BanAggregationOnly" | "StorageSnapshotOnly" | "LadderSyncOnly" | "FetchLane" | "AggregateLane" | "CandidateStockSnapshotOnly" | "ChampionProfileAggregationOnly" | "ChampionItemContextAggregationOnly" | "PaceSamplingOnly" | "OpponentAggregationOnly" | "ChampionGameCountRefreshOnly" | "FetchWorkers" | "ScalingAggregationOnly";
+        JobMode: "Full" | "DiscoveryOnly" | "ManualSeedOnly" | "ScoringOnly" | "MatchIngestionOnly" | "MainAnalysisOnly" | "PatternAggregationOnly" | "AccountRefreshOnly" | "MatchDataRetentionOnly" | "HarvestOnly" | "MatchupLeadAggregationOnly" | "EloBracketEnrichmentOnly" | "MainActivityOnly" | "BanAggregationOnly" | "StorageSnapshotOnly" | "LadderSyncOnly" | "FetchLane" | "AggregateLane" | "CandidateStockSnapshotOnly" | "ChampionProfileAggregationOnly" | "ChampionItemContextAggregationOnly" | "PaceSamplingOnly" | "ChampionGameCountRefreshOnly" | "FetchWorkers" | "ScalingAggregationOnly" | "PairAggregationOnly";
         JsonElement: unknown;
         /**
          * @description The share of wall-clock time a lane (the job mode a host ran as) had at least one
@@ -11213,8 +11213,9 @@ export interface components {
             /** @description The floor stated in words, so the verdict never rests on a bare number. */
             floorNote: string;
             /**
-             * @description The patch the public reads resolve to today: the newest one holding aggregate rows, as
-             *     `ChampionAggregateScopeResolver` picks it. Null when nothing has been aggregated.
+             * @description The patch the patch-less public reads serve today, as the champion directory resolves it: the
+             *     newest one clearing `ChampionsList:MinServablePatchLines`, so possibly older than the newest
+             *     aggregated one. Null when nothing has been aggregated.
              */
             currentPatch: null | string;
             /**
@@ -13780,7 +13781,7 @@ export const draftReasonKindValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const healthAlertChangeKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HealthAlertChangeKind"]> = ["failing", "recovered"];
 export const itemContextClassValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ItemContextClass"]> = ["Core", "Situational", "Preference"];
 export const itemContextSlotValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ItemContextSlot"]> = ["Build", "Boots", "Starter", "BootsTiming"];
-export const jobModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobMode"]> = ["Full", "DiscoveryOnly", "ManualSeedOnly", "ScoringOnly", "MatchIngestionOnly", "MainAnalysisOnly", "PatternAggregationOnly", "AccountRefreshOnly", "MatchDataRetentionOnly", "HarvestOnly", "MatchupLeadAggregationOnly", "EloBracketEnrichmentOnly", "MainActivityOnly", "SynergyAggregationOnly", "BanAggregationOnly", "StorageSnapshotOnly", "LadderSyncOnly", "FetchLane", "AggregateLane", "CandidateStockSnapshotOnly", "ChampionProfileAggregationOnly", "ChampionItemContextAggregationOnly", "PaceSamplingOnly", "OpponentAggregationOnly", "ChampionGameCountRefreshOnly", "FetchWorkers", "ScalingAggregationOnly"];
+export const jobModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobMode"]> = ["Full", "DiscoveryOnly", "ManualSeedOnly", "ScoringOnly", "MatchIngestionOnly", "MainAnalysisOnly", "PatternAggregationOnly", "AccountRefreshOnly", "MatchDataRetentionOnly", "HarvestOnly", "MatchupLeadAggregationOnly", "EloBracketEnrichmentOnly", "MainActivityOnly", "BanAggregationOnly", "StorageSnapshotOnly", "LadderSyncOnly", "FetchLane", "AggregateLane", "CandidateStockSnapshotOnly", "ChampionProfileAggregationOnly", "ChampionItemContextAggregationOnly", "PaceSamplingOnly", "ChampionGameCountRefreshOnly", "FetchWorkers", "ScalingAggregationOnly", "PairAggregationOnly"];
 export const mainCandidateSourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MainCandidateSource"]> = ["Ladder", "ManualSeed", "Harvest"];
 export const mainCandidateStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MainCandidateStatus"]> = ["New", "Scored", "Queued", "Processing", "Validated"];
 export const matchIngestStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MatchIngestStatus"]> = ["Idle", "Processing"];

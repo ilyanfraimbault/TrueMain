@@ -1,18 +1,18 @@
-using Data.Logging.Crash;
+using Observability.Logging.Crash;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
 /// Reads persisted crash reports for the admin Crashes panel. Thin adapter over the
-/// Data-layer <see cref="ICrashQuery"/> (the Mongo filter semantics and paging live in
-/// Data), mapping the <see cref="CrashPage"/> read-model onto the
+/// Observability <see cref="ICrashQuery"/> (the Mongo filter semantics and paging live in
+/// Observability), mapping the <see cref="CrashPage"/> read-model onto the
 /// <see cref="CrashesReadModel"/> API contract and riding the static source/process
 /// catalogs on every response — mirrors <c>LogsQueryService</c>.
 /// </summary>
 public sealed class CrashesQueryService(ICrashQuery query)
 {
-    private static readonly IReadOnlyList<string> ProcessNames = Data.Logging.LogProcesses.CrashReportingProcessNames;
+    private static readonly IReadOnlyList<string> ProcessNames = Observability.Logging.LogProcesses.CrashReportingProcessNames;
     private static readonly IReadOnlyList<string> SourceNames = Enum.GetNames<CrashSource>();
 
     public async Task<CrashesReadModel> GetAsync(

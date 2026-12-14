@@ -17,7 +17,7 @@ namespace Ingestor.Processes;
 /// <c>champion_ban_stats</c>, plus the match totals those counts are divided by
 /// into <c>ban_scope_totals</c>.
 ///
-/// Structurally <see cref="ChampionSynergyAggregationProcess"/> again: one fold per match gated by
+/// Structurally <see cref="ChampionScalingAggregationProcess"/> again: one fold per match gated by
 /// <see cref="Match.BansAggregated"/>, additive rows via <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>,
 /// aged-out patches never revisited. Three things are specific to bans:
 ///

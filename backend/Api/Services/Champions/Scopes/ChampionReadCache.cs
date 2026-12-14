@@ -64,8 +64,8 @@ public interface IChampionReadCache
 /// bounded staleness on the slowest cold reads, never a wrong answer.
 /// </para>
 /// <para>
-/// With the warm-up on, a reader's version is the published one, not the stamp: see
-/// <see cref="ChampionReadVersion"/>.
+/// With the warm-up on, a reader's version is the published one, or the first pass's until one
+/// publishes, not the stamp: see <see cref="ChampionReadVersion"/>.
 /// </para>
 /// </remarks>
 public sealed class ChampionReadCache(

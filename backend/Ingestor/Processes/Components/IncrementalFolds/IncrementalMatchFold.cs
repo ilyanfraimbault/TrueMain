@@ -8,10 +8,10 @@ namespace Ingestor.Processes.Components.IncrementalFolds;
 /// <summary>
 /// The drain loop shared by the incremental per-match folds. Each of them folds every
 /// pending match of the analysed queue exactly once: select the next batch of match ids whose
-/// per-fold flag is still false, fold it on a fresh <see cref="TrueMainDbContext"/>, and stop
-/// when the backlog is drained, a batch comes back short, or <c>maxPerRun</c> matches have been
-/// folded. What a fold reads and accumulates stays in the fold; it ends its batch with
-/// <see cref="CommitBatchAsync"/> — its upserts and its flag, in one transaction.
+/// flag is still false, fold it on a fresh <see cref="TrueMainDbContext"/>, and stop when the
+/// backlog is drained, a batch comes back short, or <c>maxPerRun</c> matches have been folded.
+/// What a fold reads and accumulates stays in the fold; it ends its batch with
+/// <c>CommitBatchAsync</c> — its upserts and its flags, in one transaction.
 /// </summary>
 internal static class IncrementalMatchFold
 {
@@ -122,16 +122,28 @@ internal static class IncrementalMatchFold
     /// every one of <paramref name="matchIds"/>, in one transaction, so a match is never flagged
     /// with only part of its fold written, nor written twice.
     /// </summary>
-    public static async Task CommitBatchAsync(
+    public static Task CommitBatchAsync(
         TrueMainDbContext db,
         List<string> matchIds,
         Expression<Func<Match, bool>> flag,
         Func<CancellationToken, Task> write,
         CancellationToken ct)
+        => CommitBatchAsync(db, matchIds, [flag], write, ct);
+
+    /// <summary>
+    /// The same for a pass that writes several aggregates: every one of <paramref name="flags"/>
+    /// is set in the transaction that writes them.
+    /// </summary>
+    public static async Task CommitBatchAsync(
+        TrueMainDbContext db,
+        List<string> matchIds,
+        IReadOnlyList<Expression<Func<Match, bool>>> flags,
+        Func<CancellationToken, Task> write,
+        CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await write(ct);
-        await FlagAsync(db, matchIds, flag, ct);
+        await FlagAsync(db, matchIds, flags, ct);
         await transaction.CommitAsync(ct);
     }
 
@@ -141,9 +153,24 @@ internal static class IncrementalMatchFold
         List<string> matchIds,
         Expression<Func<Match, bool>> flag,
         CancellationToken ct)
+        => FlagAsync(db, matchIds, [flag], ct);
+
+    private static Task FlagAsync(
+        TrueMainDbContext db,
+        List<string> matchIds,
+        IReadOnlyList<Expression<Func<Match, bool>>> flags,
+        CancellationToken ct)
         => db.Matches
             .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(setters => setters.SetProperty(flag, true), ct);
+            .ExecuteUpdateAsync(
+                setters =>
+                {
+                    foreach (var flag in flags)
+                    {
+                        setters.SetProperty(flag, true);
+                    }
+                },
+                ct);
 }
 
 /// <summary>How many matches one run of an incremental fold folded, over how many batches.</summary>

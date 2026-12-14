@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Data.Configuration;
+using Observability.Configuration;
 
 namespace Ingestor.Options;
 

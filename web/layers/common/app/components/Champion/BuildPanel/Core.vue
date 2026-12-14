@@ -64,6 +64,7 @@ withDefaults(defineProps<{
   keystoneSize: 39,
   noRunesMessage: null,
   pending: false,
+  itemContext: undefined,
 })
 </script>
 

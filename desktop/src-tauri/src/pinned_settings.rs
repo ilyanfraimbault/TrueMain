@@ -129,4 +129,3 @@ fn the_overlay_smoke_test_writes_the_shells_current_files() {
         "overlay-settings.json's version in tools/overlay-smoke-windows.ps1"
     );
 }
-

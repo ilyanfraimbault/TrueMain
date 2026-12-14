@@ -2,9 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
 using Microsoft.EntityFrameworkCore;
 using MongoDB.Driver;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.IntegrationTests;

@@ -1,5 +1,5 @@
-using Data.Logging.Mongo;
 using Microsoft.AspNetCore.Mvc;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Diagnostics;
 

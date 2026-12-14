@@ -177,7 +177,6 @@ export async function mockCompositionBuild(id: number, body?: unknown): Promise<
 export async function mockCompositionBuildGames(id: number, body: unknown, query: Record<string, unknown>): Promise<CompositionBuildGamesResponse> {
   const s = seedsById.get(id) ?? seed(id, 'MIDDLE', 'fighter', 8010, 8000, 8400, 0.508, 0.04)
   const patch = await latestShortPatch()
-  const rng = mulberry32(s.id * 131 + 7)
   const archetype = ARCHETYPES[s.archetype]
 
   const draft = (body ?? {}) as {

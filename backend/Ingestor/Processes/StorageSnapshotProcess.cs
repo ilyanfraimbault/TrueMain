@@ -1,8 +1,8 @@
 using Data;
-using Data.Metrics.Mongo;
 using Data.Pipeline;
 using Ingestor.Processes.Summaries;
 using Microsoft.EntityFrameworkCore;
+using Observability.Metrics;
 
 namespace Ingestor.Processes;
 

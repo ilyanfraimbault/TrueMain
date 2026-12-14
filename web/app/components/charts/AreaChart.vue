@@ -38,6 +38,15 @@ const props = withDefaults(defineProps<Props>(), {
   emptyMessage: 'No data available',
   lineWidth: 2,
   yGridLine: true,
+  xLabel: undefined,
+  yLabel: undefined,
+  xFormatter: undefined,
+  yFormatter: undefined,
+  xExplicitTicks: undefined,
+  curveType: undefined,
+  yDomain: undefined,
+  legendPosition: undefined,
+  gradientStops: undefined,
 })
 
 defineSlots<{

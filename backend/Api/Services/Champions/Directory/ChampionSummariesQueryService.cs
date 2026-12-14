@@ -43,6 +43,12 @@ public interface IChampionSummariesQueryService
     /// too thin to be the active one.
     /// </summary>
     Task<IReadOnlyList<string>> GetPatchesNewestFirstAsync(CancellationToken ct);
+
+    /// <summary>
+    /// The patch a patch-less directory read serves, through the same cached resolution: the newest
+    /// clearing <c>ChampionsList:MinServablePatchLines</c>. Null when nothing has been aggregated.
+    /// </summary>
+    Task<string?> GetServedPatchAsync(CancellationToken ct);
 }
 
 public sealed class ChampionSummariesQueryService(
@@ -142,6 +148,9 @@ public sealed class ChampionSummariesQueryService(
 
     public Task<IReadOnlyList<string>> GetPatchesNewestFirstAsync(CancellationToken ct)
         => patchResolver.GetPatchesNewestFirstAsync(ct);
+
+    public Task<string?> GetServedPatchAsync(CancellationToken ct)
+        => patchResolver.ResolveActivePatchAsync(requestedPatch: null, ct);
 
     private async Task<long> ComputeTotalGamesAsync(CancellationToken ct)
     {

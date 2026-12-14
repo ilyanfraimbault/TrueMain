@@ -1,7 +1,7 @@
 using AwesomeAssertions;
-using Data.Configuration;
-using Data.Ops.Mongo;
 using Microsoft.Extensions.Configuration;
+using Observability.Configuration;
+using Observability.Ops;
 using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.UnitTests;

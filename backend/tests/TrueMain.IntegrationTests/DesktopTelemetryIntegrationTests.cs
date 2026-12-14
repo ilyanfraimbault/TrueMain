@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Data.Desktop;
-using Data.Logging.Mongo;
+using Observability.Desktop;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
 
