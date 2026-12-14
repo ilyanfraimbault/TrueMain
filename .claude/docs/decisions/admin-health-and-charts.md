@@ -401,33 +401,42 @@ signal**: it does not move the verdict.
   distinct-account count takes seconds on a production-sized corpus, while the balance moves on a cadence of
   hours.
 
-## Admin ops reads are stale-while-revalidate across navigations (2026-10-26)
+## Admin ops reads are stale-while-revalidate across navigations, on Nuxt's own data cache (2026-12-14)
 
-**Decision.** Every ops read (`useOps`) goes through one client-side cache (`admin/app/utils/ops-cache.ts`,
-#2306): a panel mounting a key fetched in the last 10 minutes draws the stored payload at once and revalidates
-behind it; a payload under 5 s old (a hover prefetch, a sibling panel) is drawn without a request. The cache
-lives in memory only and is emptied whenever `loggedIn` turns false — logout and the session-expiry sign-out
-alike. `useOps`' `pending` means **nothing to draw yet** (the skeleton's condition) and `refreshing` is any
-request in flight (the refresh button's spinner). A cached payload older than one minute whose revalidation has
-not landed is labelled with its age by one corner notice (`OpsCacheAgeNotice`). Hovering or focusing a sidebar
-entry warms the cheap main reads of the pages listed in `OPS_PREFETCH_TARGETS`.
+**Decision.** Every ops read (`useOps`) is a keyed `useFetch` (`ops:<path>:<query>`) on Nuxt's data layer, with
+no cache of the admin's own (#2835, reversing #2306's hand-rolled `ops-cache.ts`). The admin sets
+`experimental.purgeCachedData: false`, so Nuxt keeps a read's payload (`nuxtApp.payload.data[key]`) after its
+last panel unmounts, and `useOps`' `default` reads that payload: a panel mounting a key fetched earlier in the
+session draws it at once while the request runs behind it. Panels mounting one key share the request in flight
+(`dedupe: 'defer'`); a refresh button or a live tick replaces it (`dedupe: 'cancel'`). `useOps`' `pending`
+means **nothing to draw yet** (the skeleton's condition) and `refreshing` is any request in flight (the refresh
+button's spinner). Nuxt's whole data cache is emptied whenever `loggedIn` turns false — logout and the
+session-expiry sign-out alike (`plugins/session-data.client.ts`). Reads whose answer does not move within a
+session (the DDragon champion list, the champion slugs) are drawn from that payload on mount without a request
+(`utils/session-payload.ts`).
 
 **Why.**
 
 - *Returning to a page must not re-pay its load* (#2300): the operator moves between Overview, Health and
   Processes constantly, and each visit used to refetch everything behind skeletons.
+- *Nuxt's data layer already does the work* (#2835): keyed reads, shared refs, dedupe, a payload store and its
+  clearing. The custom layer added a parallel store, response hooks and an on-screen registry over it, about
+  700 lines for what one config flag and a `default` give.
 - *Redefining `pending` rather than every skeleton condition.* About thirty panels and child components draw
   their skeleton on `pending`; changing its meaning once in `useOps` keeps them all — and any new panel — from
-  blanking cached content, at the cost of re-pointing the navbar refresh spinners to `refreshing`.
+  blanking stored content.
 - *The error rule is unchanged* (#1668): a failed revalidation falls back to the stored payload (Nuxt resets
-  `data` to `default()`, which reads the cache) under the page's own single `FetchErrorAlert`; the age notice
-  is a label, not a second error surface.
-- *Never another session's figures*: no `localStorage`, a response landing after logout is not stored, and
-  `clearNuxtData()` runs with the cache clear.
+  `data` to `default()`, which reads it) under the page's own single `FetchErrorAlert`. `lastGood` is therefore
+  `data ?? null`, and no other key's payload stands in once a request for this one settles.
+- *Never another session's figures*: nothing goes to `localStorage`, and the logout clear covers every key Nuxt
+  holds, so a request still in flight is dropped when it lands.
 - *Live panels keep their cadence* (#1411): a live tick or a manual refresh always goes to the network; only a
-  mount can be served from the cache without a request.
-- *Prefetch stays narrow*: unfiltered, cheap reads only. A heavy scan (`/patch-coverage`) or a paginated table
-  is not worth a request the operator may never follow.
+  mount draws without waiting for one.
+- *What went with the custom layer*: the 10-minute TTL and the 200-entry bound (the session bounds memory now),
+  the 5-second window that skipped a mount's request, the "figures cached N min ago" corner label (it needed
+  per-payload timestamps Nuxt does not keep; the revalidation lands within one request, and a failed one is
+  flagged by the page's alert), and the sidebar hover prefetch (with no freshness window a prefetched payload is
+  refetched on mount anyway).
 
 ## Deploy markers come from a boot log flagged at write time (2026-10-26)
 
