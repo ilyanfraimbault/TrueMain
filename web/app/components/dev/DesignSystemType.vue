@@ -66,7 +66,7 @@ const TEXT_TOKENS = [
               <span class="stat-label">Delta</span>
             </div>
             <div class="flex flex-col items-start gap-1">
-              <span class="stat-value text-base text-data-bad">−1.8</span>
+              <span class="stat-value text-base text-dimmed">−1.8</span>
               <span class="stat-label">Delta</span>
             </div>
           </div>

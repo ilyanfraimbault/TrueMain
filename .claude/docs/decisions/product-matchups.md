@@ -138,7 +138,8 @@ apart from the page's contradicted the build beside it. The tooltip reads only `
 player page) — the icon already names the opponent, and "lanes won" read wrong on a jungler, whose 15-minute lead
 is the same measure but not a lane; the accessible name keeps the opponent's name. The strip's wash takes the match
 rows' result colours (`result-tone.ts`: red on the losing left, blue on the winning right) rather than the
-rose-gold `data-*` axis — product call, 2026-10-22.
+rose-gold `data-*` axis — product call, 2026-10-22. Confirmed on 2026-12-14 (#2721): the wash stays and is written
+into `DESIGN.md` as the "result colours" exception (`decisions/design-system.md`).
 
 **The spread says "Lane WR … (at 15 minutes)", and a touch reader can read it (2026-11-01).** Revises the "WR" half of the entry
 above: everywhere else on the site "WR" is the game win rate, and the SSR build summary ranks best and worst

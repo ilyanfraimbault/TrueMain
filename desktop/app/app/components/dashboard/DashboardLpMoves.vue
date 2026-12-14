@@ -17,7 +17,7 @@ defineProps<{ moves: readonly LpMove[] }>()
         v-for="move in moves"
         :key="move.gameId"
         class="rounded-md bg-elevated py-0.5 text-center text-[11px] font-semibold tabular-nums"
-        :class="move.delta >= 0 ? 'text-data-good' : 'text-data-bad'"
+        :class="move.delta >= 0 ? 'text-data-good' : 'text-dimmed'"
       >
         {{ formatSigned(move.delta) }}
       </li>

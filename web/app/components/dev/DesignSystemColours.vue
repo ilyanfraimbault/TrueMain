@@ -40,7 +40,7 @@ const DATA_AXIS = [
   { name: 'data-good-dim', class: 'bg-data-good-dim', use: 'Large fills on the good side' },
   { name: 'data-mid', class: 'bg-data-mid', use: 'Average, no signal — ink-400' },
   { name: 'data-bad-dim', class: 'bg-data-bad-dim', use: 'Large fills below average' },
-  { name: 'data-bad', class: 'bg-data-bad', use: 'Below average, loss — ink-500' },
+  { name: 'data-bad', class: 'bg-data-bad', use: 'Below-average fills — ink-500; text takes text-dimmed' },
 ]
 
 // The top of the data axis, kept out of `DATA_AXIS` because it is the one step
