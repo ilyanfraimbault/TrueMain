@@ -11213,8 +11213,9 @@ export interface components {
             /** @description The floor stated in words, so the verdict never rests on a bare number. */
             floorNote: string;
             /**
-             * @description The patch the public reads resolve to today: the newest one holding aggregate rows, as
-             *     `ChampionAggregateScopeResolver` picks it. Null when nothing has been aggregated.
+             * @description The patch the patch-less public reads serve today, as the champion directory resolves it: the
+             *     newest one clearing `ChampionsList:MinServablePatchLines`, so possibly older than the newest
+             *     aggregated one. Null when nothing has been aggregated.
              */
             currentPatch: null | string;
             /**

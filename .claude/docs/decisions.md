@@ -424,6 +424,7 @@ Last verified against `develop` on 2026-09-02.
 - Riot API caller attribution uses an `AsyncLocal` ambient context, mirroring `IterationContext` — #1035
 - The budget-headroom estimate (#1035) requires 24h of rollup history before it will extrapolate, and picks the app rate-limit window with the smallest daily ceiling as "binding"; it is computed per routing host and the tightest host binds — #1894
 - The configuration viewer is an allow-list, and each host reports itself (2026-08-08) — #1034, #1033, #924
+- Patch coverage's current patch is asked of the directory's served-patch resolution, never resolved a second time — #2799
 - The pipeline chain is drawn per lane, not as one flat list (2026-09-02) — #1399, #1362
 - An admin number is either actionable or it is not printed: primary-lane below-floor lines, no `Ext. samples` column (2026-09-03) — #1442
 - Request failures reach the ops logs as counted signal, not as request logging: 429s rolled up per visitor, 5xx and aborts with their request, channel drops counted (2026-09-14) — #1555, #444

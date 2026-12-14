@@ -15928,7 +15928,7 @@
               "null",
               "string"
             ],
-            "description": "The patch the public reads resolve to today: the newest one holding aggregate rows, as\n`ChampionAggregateScopeResolver` picks it. Null when nothing has been aggregated."
+            "description": "The patch the patch-less public reads serve today, as the champion directory resolves it: the\nnewest one clearing `ChampionsList:MinServablePatchLines`, so possibly older than the newest\naggregated one. Null when nothing has been aggregated."
           },
           "verdict": {
             "description": "The current patch's verdict, hoisted so the page opens on the answer.\nSee PatchVerdict PatchCoverageRowReadModel.Verdict.",

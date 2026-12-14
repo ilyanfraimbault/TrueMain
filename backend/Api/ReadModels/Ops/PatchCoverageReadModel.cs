@@ -20,8 +20,9 @@ public sealed record PatchCoverageReadModel
     public string FloorNote { get; init; } = string.Empty;
 
     /// <summary>
-    /// The patch the public reads resolve to today: the newest one holding aggregate rows, as
-    /// <c>ChampionAggregateScopeResolver</c> picks it. Null when nothing has been aggregated.
+    /// The patch the patch-less public reads serve today, as the champion directory resolves it: the
+    /// newest one clearing <c>ChampionsList:MinServablePatchLines</c>, so possibly older than the newest
+    /// aggregated one. Null when nothing has been aggregated.
     /// </summary>
     public string? CurrentPatch { get; init; }
 

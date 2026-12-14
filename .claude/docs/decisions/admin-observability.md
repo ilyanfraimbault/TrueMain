@@ -256,6 +256,13 @@ wrote a row on, and the page prints "not measured before *patch*" **in place of*
 beside them. The first-measured patch falls out of the same grouped scan that produces the per-patch numbers,
 so distinguishing the two costs nothing — `PatchCoverageQueryService`, #1033.
 
+**The patch-coverage page's current patch is the directory's own answer, never a second resolution.** The page
+used to take the newest patch holding any aggregate row, while the patch-less public reads serve the newest one
+clearing `ChampionsList:MinServablePatchLines` (#1109): right after a patch landed, it described as served a
+patch the site was not on. It now asks `IChampionSummariesQueryService.GetServedPatchAsync`, the directory's
+cached resolution itself, rather than re-implementing the rule, so the two cannot drift again; the headline
+names every newer patch the site declined and why (unaggregated, or short of the servable bar) — #2799.
+
 ## The pipeline chain is drawn per lane, not as one flat list (2026-09-02)
 
 **The chain view groups an iteration's runs by the lane that ran them, and shows each lane at its own newest

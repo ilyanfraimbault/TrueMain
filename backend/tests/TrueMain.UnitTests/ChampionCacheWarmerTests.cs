@@ -219,6 +219,8 @@ public sealed class ChampionCacheWarmerTests
 
         public Task<IReadOnlyList<string>> GetPatchesNewestFirstAsync(CancellationToken ct)
             => Task.FromResult<IReadOnlyList<string>>(["16.21", "16.20", "16.19"]);
+
+        public Task<string?> GetServedPatchAsync(CancellationToken ct) => Task.FromResult<string?>("16.21");
     }
 
     private sealed class StubServer : IServer
