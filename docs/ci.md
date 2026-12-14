@@ -213,12 +213,18 @@ occurrence is settled (#2758):
 - `gradient-text` (whole rule): its only use is the wordmark's rose→gold sheen
   on "True" (`AppLogo`, `AppWordmark`). A new gradient text would go unseen,
   so one needs its own call.
+- `nested-cards` (whole rule): tiles grouped inside a card are the design —
+  the banners' KPI tiles, the build panel's sections, the Truemains rows,
+  `/download`'s drawn draft board inside its scene frame (#2813,
+  `decisions/design-system.md`). A new nesting is a review call.
 
 Left in the summary on purpose, because a waiver would hide the rule
 everywhere: `buried-raster` (a splash or capture still at its fade-in's
-`opacity-0` when the CDN has not answered the headless browser), and the
-structural findings #2813 decides (`nested-cards`,
-`first-viewport-column-overflow`, `dark-glow`).
+`opacity-0` when the CDN has not answered the headless browser), and
+`first-viewport-column-overflow` on `/champions/ahri`: #2813 made the right
+rail sticky so it follows the long build column, but `detect` measures the
+columns' heights in the first viewport, which a sticky rail does not change.
+#2813's `dark-glow` was fixed (the selected draft card is its ring alone).
 
 `impeccable` is pinned in the job (`npx impeccable@<version>`), so a new
 finding means a code change, not a new rule set; a bump is a deliberate edit,

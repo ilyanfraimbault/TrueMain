@@ -132,7 +132,7 @@ const team = (side: 'ally' | 'enemy') => (side === 'ally'
               v-for="(slot, index) in team(side)"
               :key="index"
               class="relative overflow-hidden rounded-lg bg-elevated transition-[box-shadow] duration-300"
-              :class="index === OUR_LANE && (side === 'ally' ? hovered && 'ring-2 ring-primary shadow-[0_0_20px_-8px_var(--color-rosegold-400)]' : hovered && 'ring-2 ring-primary/35') || 'ring-1 ring-white/5'"
+              :class="index === OUR_LANE && (side === 'ally' ? hovered && 'ring-2 ring-primary' : hovered && 'ring-2 ring-primary/35') || 'ring-1 ring-white/5'"
               :style="{ '--tier': tierColor(slot.tier) }"
             >
               <span class="absolute inset-x-0 top-0 z-10 h-0.5" :class="side === 'ally' ? 'bg-ally/70' : 'bg-enemy/70'" />
@@ -191,7 +191,7 @@ const team = (side: 'ally' | 'enemy') => (side === 'ally'
           <div
             :ref="index === 0 ? setAhriCard : undefined"
             class="relative w-full overflow-hidden rounded-lg bg-elevated transition-shadow duration-300"
-            :class="index === 0 && hovered ? 'ring-2 ring-primary shadow-[0_0_24px_-8px_var(--color-rosegold-400)]' : 'ring-1 ring-white/5'"
+            :class="index === 0 && hovered ? 'ring-2 ring-primary' : 'ring-1 ring-white/5'"
             :style="{ height: `${Math.round(Math.max(0.78, 1 - index * 0.035) * (index === 0 && hovered ? 84 : 100))}%` }"
           >
             <div class="absolute inset-0 bg-cover bg-[50%_12%]" :style="{ backgroundImage: `url(${loading(pick.key)})` }" />

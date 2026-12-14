@@ -23,10 +23,28 @@ never a settled choice; `overused-font` is waived because Inter is settled, #170
   draft chips) and the `/download` scenes that redraw them are #2812.
 - **The design lint's waivers** live in `web/.impeccable/config.json`, their reasons in `docs/ci.md`:
   `overused-font` for Inter (#1709) and `gradient-text`, whose only use is the wordmark's rose→gold sheen
-  ("True" in `AppLogo` / `AppWordmark`). A finding that is not a settled call stays visible.
+  ("True" in `AppLogo` / `AppWordmark`). A finding that is not a settled call stays visible. `nested-cards`
+  joined them in #2813 (next entry).
 - **`/download`'s in-game steps dim by colour, not opacity.** A step the scroll has not reached took
   `opacity-35`, which set its title and copy at 3.1:1 and 1.7:1 on the page; its title steps to `text-muted`
   and its copy to `text-dimmed` instead, both AA.
+
+## Tiles inside a card stay; a selected draft card is its ring alone (2026-12-14)
+
+**Decided by the product owner in #2813** (calls 1 and 3), on the structural findings #2758's design lint left
+open.
+
+- **Nested cards are kept.** The KPI tiles inside the champion and profile banners, the build panel's sections,
+  the Truemains rows and the drawn draft board inside `/download`'s scene frame are tiles grouped by the card
+  that holds them, on purpose. The design lint waives `nested-cards` as a whole rule
+  (`web/.impeccable/config.json`, reason in `docs/ci.md`): `detect` matches a finding by neither selector nor
+  element, so it cannot waive one page's nesting and keep another's. A new nesting is a review call, not a
+  lint one.
+- **The selected `DraftCard` drops its glow.** Its `selected` state was `ring-2 ring-primary` plus a zero-offset
+  `shadow-[0_0_20px_-8px_rosegold-400]`; it is the ring alone, which is the selection mark #1671 decided, and the
+  glow was the kind of decoration #2552 withdrew. The `/download` drawing of the draft board
+  (`LandingDraftDemo`) drops the same glow on its selected card and its top suggestion, so the drawing keeps
+  matching the app. The opponent's faint ring and the drop target's neutral one are unchanged.
 
 ## Rose gold keeps one meaning: result colours named, S tier in bright gold, below-average text dimmed (2026-12-14)
 
