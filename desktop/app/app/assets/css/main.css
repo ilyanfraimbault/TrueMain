@@ -46,17 +46,6 @@
     linear-gradient(to bottom, color-mix(in oklch, var(--ui-bg-muted) 40%, transparent), var(--ui-bg-muted) 100%);
 }
 
-/*
- * A pick card's floor: the bottom of the portrait darkened for its tier mark,
- * then washed with the tier's own colour from `--tier` — the way the reference
- * client tints a card by its grade. Set `--tier` on the card.
- */
-@utility card-floor {
-  background:
-    linear-gradient(to top, color-mix(in oklch, var(--tier, transparent) 42%, transparent) 0%, transparent 55%),
-    linear-gradient(to top, color-mix(in oklch, var(--color-ink-950) 85%, transparent) 0%, transparent 45%);
-}
-
 /* The pulse under "waiting for the client": a heartbeat, not a spinner. */
 @keyframes tm-pulse {
   0%, 100% { opacity: 0.35; transform: scale(0.8); }

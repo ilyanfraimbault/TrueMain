@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import type { Moment } from '~/types/recordings'
-import type { MomentCast } from '~/utils/recording-moments'
-import type { EventCluster, TimelineView } from '~/utils/recording-timeline'
-import { formatClock, momentDuel, momentLabel, momentSide, objectiveIconUrl } from '~/utils/recording-moments'
-import { viewPercent } from '~/utils/recording-timeline'
+import type { Moment, MomentCast } from '#common/utils/recording-moments'
+import type { EventCluster, TimelineView } from '#common/utils/recording-timeline'
+import { formatClock, momentDuel, momentLabel, momentSide, momentIconUrl } from '#common/utils/recording-moments'
+import { viewPercent } from '#common/utils/recording-timeline'
 
 /**
  * The game's events above the timeline: one dot per event, blue when it went
@@ -21,11 +20,11 @@ const props = defineProps<{
   /** The cluster under the pointer, whose events the tooltip lists. */
   hovered: EventCluster | null
   cast: MomentCast
+  /** A champion's name and square portrait, by id: the host's statics. */
+  champion: (championId: number) => { name: string, portrait: string | null }
 }>()
 
 const emit = defineEmits<{ moment: [moment: Moment] }>()
-
-const { nameOf, portraitOf } = useChampionStatics()
 
 const SIDE_DOT: Record<EventCluster['side'], string> = {
   ally: 'bg-ally',
@@ -39,7 +38,7 @@ const OTHER_SIDE = { ally: 'enemy', enemy: 'ally', marked: 'marked' } as const
 
 const rows = computed(() => (props.hovered?.moments ?? []).map((moment) => {
   const side = momentSide(moment)
-  return { moment, side, duel: momentDuel(moment, props.cast), icon: objectiveIconUrl(moment) }
+  return { moment, side, duel: momentDuel(moment, props.cast), icon: momentIconUrl(moment) }
 }))
 
 const describe = (cluster: EventCluster) =>
@@ -78,9 +77,9 @@ const tooltipShift = computed(() => {
       <li v-for="({ moment, side, duel, icon }, index) in rows" :key="index" class="contents whitespace-nowrap">
         <span v-if="duel" class="flex shrink-0 items-center gap-1">
           <img
-            v-if="duel.killer && portraitOf(duel.killer)"
-            :src="portraitOf(duel.killer)!"
-            :alt="nameOf(duel.killer)"
+            v-if="duel.killer && champion(duel.killer).portrait"
+            :src="champion(duel.killer).portrait!"
+            :alt="champion(duel.killer).name"
             class="size-5 rounded ring-1"
             :class="SIDE_RING[side]"
           >
@@ -88,8 +87,8 @@ const tooltipShift = computed(() => {
           <img
             v-for="victim in duel.victims"
             :key="victim"
-            :src="portraitOf(victim) ?? undefined"
-            :alt="nameOf(victim)"
+            :src="champion(victim).portrait ?? undefined"
+            :alt="champion(victim).name"
             class="size-5 rounded ring-1"
             :class="SIDE_RING[OTHER_SIDE[side]]"
           >

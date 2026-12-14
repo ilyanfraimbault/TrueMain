@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { GameState } from '~/types/game'
-import type { PaceComparison, PaceReference, PaceStanding } from '~/utils/pace-benchmark'
 import { formatTierName } from '#shared/utils/ranks'
+
+type PaceStanding = 'below' | 'within' | 'above'
+type PaceComparison = { median: number, standing: PaceStanding }
 
 /**
  * Our pace: CS per minute, with its curve so a glance says whether it is
@@ -16,10 +17,19 @@ import { formatTierName } from '#shared/utils/ranks'
  * Our gold reads a little under gold earned (consumables used and sell-back
  * losses are invisible to the API), so the gold arrow leans low, never high.
  */
-const props = defineProps<{ game: GameState, reference?: PaceReference | null }>()
+const props = defineProps<{
+  /** Cumulative CS and gold at each whole minute so far. */
+  samples: { minute: number, cs: number, gold: number }[]
+  /** The tier, as the client spells it (`DIAMOND`), and its medians at this minute. */
+  reference?: {
+    tier: string
+    cs: PaceComparison | null
+    gold: PaceComparison | null
+    csCurve: { minute: number, value: number }[]
+  } | null
+}>()
 
-const samples = computed(() => props.game.pace.samples)
-const last = computed(() => samples.value.at(-1) ?? null)
+const last = computed(() => props.samples.at(-1) ?? null)
 
 const csPerMinute = computed(() => (last.value ? last.value.cs / last.value.minute : 0))
 const goldPerMinute = computed(() => (last.value ? Math.round(last.value.gold / last.value.minute) : 0))
@@ -46,7 +56,7 @@ const WIDTH = 72
 const HEIGHT = 26
 
 const curve = computed(() => {
-  const points = samples.value
+  const points = props.samples
     .filter(sample => sample.minute >= CURVE_FROM)
     .map(sample => ({ minute: sample.minute, value: sample.cs / sample.minute }))
   if (points.length < 2) return null

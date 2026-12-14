@@ -1,20 +1,31 @@
 <script setup lang="ts">
-import type { DraftClip } from '~/composables/useRecapDrafts'
-import { type Clip, type Moment, youtubeUrl } from '~/types/recordings'
-import type { RecapTurningPoint } from '~/utils/recording-win-probability'
-import { formatClock } from '~/utils/recording-moments'
-import { clipOrigin } from '~/utils/auto-clips'
+import { NuxtLink } from '#components'
+import type { Moment } from '#common/utils/recording-moments'
+import type { RecapTurningPoint } from '#common/utils/recording-curve'
+import { formatClock } from '#common/utils/recording-moments'
 
 /**
  * Beside the recap's video: the clips — those being cut, each named and saved
  * on its own (or all at once), then those already saved from this game — the
  * game's moments to jump to, and, when the game has a win-probability curve,
- * its turning points.
+ * its turning points. The app hands its saved clips over as rows (where each
+ * came from, its page, whether its range can move); `/download` its sample's.
  */
 const props = defineProps<{
-  drafts: DraftClip[]
+  drafts: { key: string, title: string, startMs: number, endMs: number, saving: boolean, replaces?: string }[]
   selected: string | null
-  saved: Clip[]
+  saved: {
+    id: string
+    title: string
+    favorite: boolean
+    durationMs: number
+    /** Where it came from: marked in game, cut automatically, or by hand. */
+    origin: { icon: string, label: string }
+    /** Its own page; null where there is none to open. */
+    to: string | null
+    /** Its file is on this computer: its range can be moved on the timeline. */
+    adjustable: boolean
+  }[]
   moments: Moment[]
   currentMs: number
   turningPoints?: RecapTurningPoint[]
@@ -22,12 +33,12 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [key: string]
   rename: [key: string, title: string]
-  preview: [draft: DraftClip]
+  preview: [key: string]
   remove: [key: string]
   save: [key: string]
   saveAll: []
   /** A saved clip's range back on the timeline, to move its ends. */
-  adjust: [clip: Clip]
+  adjust: [id: string]
   jump: [moment: Pick<Moment, 'videoMs'>]
 }>()
 
@@ -61,7 +72,7 @@ const savingAny = computed(() => props.drafts.some(draft => draft.saving))
         :selected="draft.key === selected"
         @select="emit('select', draft.key)"
         @rename="title => emit('rename', draft.key, title)"
-        @preview="emit('preview', draft)"
+        @preview="emit('preview', draft.key)"
         @remove="emit('remove', draft.key)"
         @save="emit('save', draft.key)"
       />
@@ -79,24 +90,26 @@ const savingAny = computed(() => props.drafts.some(draft => draft.saving))
       <template v-if="saved.length">
         <h3 class="stat-label mt-2 px-1">Saved clips · {{ saved.length }}</h3>
         <div v-for="clip in saved" :key="clip.id" class="group flex items-center gap-0.5">
-          <NuxtLink
-            :to="`/recordings/clips/${encodeURIComponent(clip.id)}`"
-            class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-accented"
+          <component
+            :is="clip.to ? NuxtLink : 'div'"
+            v-bind="clip.to ? { to: clip.to } : {}"
+            class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors"
+            :class="clip.to && 'hover:bg-accented'"
           >
-            <UIcon :name="clipOrigin(clip).icon" class="size-3.5 shrink-0 text-primary" :title="clipOrigin(clip).label" />
+            <UIcon :name="clip.origin.icon" class="size-3.5 shrink-0 text-primary" :title="clip.origin.label" />
             <span class="truncate text-default">{{ clip.title }}</span>
             <UIcon v-if="clip.favorite" name="i-lucide-star" class="size-3 shrink-0 text-gold" />
             <span class="ml-auto shrink-0 tabular-nums text-dimmed">{{ formatClock(clip.durationMs) }}</span>
-          </NuxtLink>
+          </component>
           <UButton
-            v-if="!youtubeUrl(clip.video)"
+            v-if="clip.adjustable"
             icon="i-lucide-move-horizontal"
             color="neutral"
             variant="ghost"
             size="xs"
             :aria-label="`Adjust the range of ${clip.title}`"
             title="Adjust its range on the timeline"
-            @click="emit('adjust', clip)"
+            @click="emit('adjust', clip.id)"
           />
         </div>
       </template>

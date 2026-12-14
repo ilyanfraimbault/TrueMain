@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { RecapTurningPoint } from '~/utils/recording-win-probability'
+import type { RecapTurningPoint } from '#common/utils/recording-curve'
 import { formatGameClock, formatSwingPoints } from '#common/utils/win-probability-swing'
 
 /**

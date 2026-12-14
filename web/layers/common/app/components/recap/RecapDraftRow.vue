@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import type { DraftClip } from '~/composables/useRecapDrafts'
-import { formatClock } from '~/utils/recording-moments'
+import { formatClock } from '#common/utils/recording-moments'
 
 /** One range being cut: its name (proposed, editable), its place in the game, a preview, and Save. */
-const props = defineProps<{ draft: DraftClip, selected: boolean }>()
+const props = defineProps<{
+  draft: { title: string, startMs: number, endMs: number, saving: boolean, replaces?: string }
+  selected: boolean
+}>()
 const emit = defineEmits<{
   select: []
   rename: [title: string]

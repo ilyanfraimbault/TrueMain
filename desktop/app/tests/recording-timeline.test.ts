@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Moment } from '~/types/recordings'
-import { momentSide } from '~/utils/recording-moments'
-import { clampView, clusterMoments, clusterNear, fullView, isZoomed, MIN_VIEW_SPAN_MS, panView, revealInView, stepRate, tickStep, viewTicks, zoomView } from '~/utils/recording-timeline'
+import { momentSide } from '#common/utils/recording-moments'
+import { clampView, clusterMoments, nearestCluster, fullView, isZoomed, MIN_VIEW_SPAN_MS, panView, revealInView, stepRate, tickStep, viewTicks, zoomView } from '#common/utils/recording-timeline'
 
 const LENGTH = 1_800_000
 
@@ -109,8 +109,8 @@ describe('the timeline events', () => {
 
   it('finds the nearest cluster within reach of the pointer only', () => {
     const clusters = clusterMoments([moment('kill', 1_000), moment('death', 2_000)], 100)
-    expect(clusterNear(clusters, 1_400, 500)?.ms).toBe(1_000)
-    expect(clusterNear(clusters, 1_600, 500)?.ms).toBe(2_000)
-    expect(clusterNear(clusters, 5_000, 500)).toBeNull()
+    expect(nearestCluster(clusters, 1_400, 500)?.ms).toBe(1_000)
+    expect(nearestCluster(clusters, 1_600, 500)?.ms).toBe(2_000)
+    expect(nearestCluster(clusters, 5_000, 500)).toBeNull()
   })
 })

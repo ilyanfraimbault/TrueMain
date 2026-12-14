@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { TimelineView } from '~/utils/recording-timeline'
-import { formatClock } from '~/utils/recording-moments'
-import { viewPercent } from '~/utils/recording-timeline'
+import type { TimelineView } from '#common/utils/recording-timeline'
+import { formatClock } from '#common/utils/recording-moments'
+import { viewPercent } from '#common/utils/recording-timeline'
 
 /** The clock under the timeline: the window's tick labels, and the time under the pointer. */
 defineProps<{

@@ -1,5 +1,5 @@
-import type { TimelineView } from '~/utils/recording-timeline'
-import { clampView, fullView, isInView, isZoomed, panView, revealInView, viewPercent, ZOOM_STEP, zoomView } from '~/utils/recording-timeline'
+import type { TimelineView } from '#common/utils/recording-timeline'
+import { clampView, fullView, isInView, isZoomed, panView, revealInView, viewPercent, ZOOM_STEP, zoomView } from '#common/utils/recording-timeline'
 
 /** A pan or zoom by hand holds the view where it was put this long before it pages to the playhead again. */
 const HOLD_MS = 2_000

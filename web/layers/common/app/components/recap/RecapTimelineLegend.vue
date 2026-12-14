@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TIMELINE_CURVE_HEIGHT, TIMELINE_PANEL_TOP } from '~/utils/recording-timeline'
+import { TIMELINE_CURVE_HEIGHT, TIMELINE_PANEL_TOP } from '#common/utils/recording-timeline'
 
 /** The timeline's rows named: the curve's glyph beside its lane when the game has one. Kept as a gutter without, so the clock lines up. */
 defineProps<{

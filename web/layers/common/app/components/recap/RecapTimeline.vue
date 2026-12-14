@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import type { Moment } from '~/types/recordings'
-import type { MomentCast } from '~/utils/recording-moments'
-import type { RecapWinProbability } from '~/utils/recording-win-probability'
-import { isMarked } from '~/utils/recording-moments'
+import type { Moment, MomentCast } from '#common/utils/recording-moments'
+import type { RecapWinProbability } from '#common/utils/recording-curve'
+import { isMarked } from '#common/utils/recording-moments'
 import {
   TIMELINE_BARE_HEIGHT as BARE_HEIGHT,
   TIMELINE_CURVE_HEIGHT as CURVE_HEIGHT,
   clusterMoments,
-  clusterNear,
+  nearestCluster,
   EVENT_CLUSTER_PX,
   TIMELINE_PANEL_TOP as PANEL_TOP,
   viewTicks,
-} from '~/utils/recording-timeline'
+} from '#common/utils/recording-timeline'
 
 /**
  * The recap's timeline: the video's length, the game's events as dots
@@ -46,7 +45,23 @@ const props = withDefaults(defineProps<{
   winProbability?: RecapWinProbability | null
   /** The game's champions, to draw who killed whom in the events' tooltip. */
   cast?: MomentCast
-}>(), { editable: false, drafts: () => [], selected: null, saved: () => [], pendingIn: null, winProbability: null, cast: () => ({ playerChampionId: null, champions: new Map() }) })
+  /** A champion's name and square portrait, by id: the host's statics. */
+  champion: (championId: number) => { name: string, portrait: string | null }
+  /**
+   * Opens the events' tooltip on the dot at this instant with no pointer on the
+   * track — `/download`'s recap, which plays itself. The pointer wins when there is one.
+   */
+  eventsAt?: number | null
+}>(), {
+  editable: false,
+  drafts: () => [],
+  selected: null,
+  saved: () => [],
+  pendingIn: null,
+  winProbability: null,
+  cast: () => ({ playerChampionId: null, champions: new Map() }),
+  eventsAt: null,
+})
 
 const emit = defineEmits<{
   seek: [ms: number]
@@ -99,9 +114,10 @@ type Drag =
 const drag = ref<Drag | null>(null)
 const hoverMs = ref<number | null>(null)
 /** The events under the pointer, wherever it is on the track: its column, a dot's width either side. */
-const hovered = computed(() => (hoverMs.value === null || drag.value
+const pointedMs = computed(() => hoverMs.value ?? props.eventsAt)
+const hovered = computed(() => (pointedMs.value === null || drag.value
   ? null
-  : clusterNear(clusters.value, hoverMs.value, EVENT_CLUSTER_PX * msPerPx.value)))
+  : nearestCluster(clusters.value, pointedMs.value, EVENT_CLUSTER_PX * msPerPx.value)))
 const ghost = computed(() => (drag.value?.mode === 'create'
   ? { startMs: Math.min(drag.value.anchor, drag.value.ms), endMs: Math.max(drag.value.anchor, drag.value.ms) }
   : null))
@@ -175,7 +191,7 @@ function onMoment(moment: Pick<Moment, 'videoMs'>) {
         @pointercancel="drag = null"
         @pointerleave="hoverMs = null"
       >
-        <RecapTimelineEvents :clusters="clusters" :view="view" :hovered="hovered" :cast="cast" @moment="onMoment" />
+        <RecapTimelineEvents :clusters="clusters" :view="view" :hovered="hovered" :cast="cast" :champion="champion" @moment="onMoment" />
 
         <div class="absolute inset-x-0 overflow-hidden rounded-md bg-muted ring-1 ring-default" :style="{ top: `${PANEL_TOP}px`, height: `${panelHeight}px` }">
           <div class="absolute inset-y-0 left-0 bg-white/[0.035]" :style="{ width: pct(currentMs) }" />

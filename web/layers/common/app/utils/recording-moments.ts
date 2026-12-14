@@ -1,4 +1,30 @@
-import type { DragonKind, Moment, MomentKind, RecordingWinProbability } from '~/types/recordings'
+/**
+ * A recording's moment as the app's shell writes it (`Moment` in
+ * `desktop/app/app/generated/shell.ts`, from `crates/game-recording`), spelled
+ * here so the recap the site and the app both draw can read it. The app's own
+ * type must stay assignable to it: a kind or an element added on the Rust side
+ * fails the app's typecheck where it hands its moments over.
+ */
+export type MomentKind = 'kill' | 'death' | 'assist' | 'dragon' | 'elder' | 'baron' | 'herald' | 'grubs' | 'atakhan' | 'tower' | 'inhibitor' | 'marked'
+export type DragonKind = 'infernal' | 'mountain' | 'ocean' | 'cloud' | 'hextech' | 'chemtech'
+export interface Moment {
+  kind: MomentKind
+  videoMs: number
+  /** The last kill of a multi-kill; `videoMs` otherwise. */
+  endVideoMs: number
+  /** Kills in a row for a kill, 0 otherwise. */
+  kills: number
+  /** Objectives only: whether the player's team took it. */
+  ally: boolean | null
+  /** Who landed the kill, for a death or an assist (1 to 10, the game's numbering). */
+  killerId: number | null
+  /** Who died: every victim of a multi-kill, the one of an assist. */
+  victimIds: number[]
+  dragon: DragonKind | null
+  /** A marked moment's clip length, before the press. */
+  windowMs?: number
+}
+
 import { formatDuration } from '#common/utils/relativeTime'
 
 /**
@@ -93,7 +119,7 @@ const OBJECTIVE_ICONS: Record<Exclude<MomentKind, 'kill' | 'death' | 'assist' | 
 }
 
 /** An objective's icon as the game's minimap draws it; `null` for the player's kills, deaths, assists and marks. */
-export function objectiveIconUrl(moment: Moment): string | null {
+export function momentIconUrl(moment: Moment): string | null {
   if (moment.kind === 'kill' || moment.kind === 'death' || moment.kind === 'assist' || moment.kind === 'marked') return null
   const file = moment.kind === 'dragon' && moment.dragon ? `dragon_${moment.dragon}` : OBJECTIVE_ICONS[moment.kind]
   return `${MINIMAP_ICONS}/${file}.png`
@@ -110,7 +136,7 @@ export interface MomentCast {
 }
 
 /** The cast from the recording's champion and, when it was kept, the game's scoreboard. */
-export function momentCast(playerChampionId: number | null, scoreboard: Pick<RecordingWinProbability, 'champions'> | null): MomentCast {
+export function momentCast(playerChampionId: number | null, scoreboard: { champions: { participantId: number, championId: number }[] } | null): MomentCast {
   return {
     playerChampionId,
     champions: new Map((scoreboard?.champions ?? []).map(entry => [entry.participantId, entry.championId])),

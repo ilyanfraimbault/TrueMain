@@ -3,8 +3,8 @@
  * video editor's) and the player's playback speeds. Pure, so the component only
  * holds the state.
  */
-import type { Moment } from '~/types/recordings'
-import { momentSide } from '~/utils/recording-moments'
+import type { Moment } from '#common/utils/recording-moments'
+import { momentSide } from '#common/utils/recording-moments'
 
 /** The window of the video across the timeline's width, ms. */
 export interface TimelineView { startMs: number, spanMs: number }
@@ -62,7 +62,7 @@ export function clusterMoments(moments: Moment[], gapMs: number): EventCluster[]
 }
 
 /** The cluster nearest `ms`, when one lies within `toleranceMs` of it. */
-export function clusterNear(clusters: EventCluster[], ms: number, toleranceMs: number): EventCluster | null {
+export function nearestCluster(clusters: EventCluster[], ms: number, toleranceMs: number): EventCluster | null {
   let best: EventCluster | null = null
   for (const cluster of clusters) {
     const distance = Math.abs(cluster.ms - ms)

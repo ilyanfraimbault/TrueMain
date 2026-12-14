@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
-import DraftSuggestionCard from '../app/components/draft/DraftSuggestionCard.vue'
+import DraftSuggestionCard from '#common/components/draft/DraftSuggestionCard.vue'
 import type { DraftReasonReadModel } from '#shared/contract/api'
 import type { PlayerGame } from '~/types/record'
 import { comfortOf, comfortShort, COMFORT_GAMES } from '~/utils/draft-comfort'
@@ -68,11 +68,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('DraftSuggestionCard', () => {
-  const props = { championId: 103, thin: false, position: 'MIDDLE', entry: null, focused: true, height: 1 }
+  const props = { champion: { name: 'Ahri', art: null }, thin: false, tier: null, focused: true, height: 1 }
+  const lead = (reasons: DraftReasonReadModel[]) => (reasons[0] ? describeReason(reasons[0], () => 'Ahri', 'MIDDLE') : null)
 
   it('leads with its first reason, its comfort a chip, and no tooltip', () => {
     const wrapper = mount(DraftSuggestionCard, {
-      props: { ...props, reasons: [teamFit], comfort: '12 of last 20' },
+      props: { ...props, lead: lead([teamFit]), comfort: '12 of last 20' },
       global,
     })
 
@@ -84,7 +85,7 @@ describe('DraftSuggestionCard', () => {
 
   it('carries no figure with no measured reason, never another kind of number', () => {
     const wrapper = mount(DraftSuggestionCard, {
-      props: { ...props, reasons: [], entry: { tier: 'A', winRate: 0.53, pickRate: 0.03, games: 900 } as never },
+      props: { ...props, lead: lead([]), tier: 'A' },
       global,
     })
 
@@ -94,7 +95,7 @@ describe('DraftSuggestionCard', () => {
 
   it('marks a thin card', () => {
     const wrapper = mount(DraftSuggestionCard, {
-      props: { ...props, reasons: [teamFit], thin: true },
+      props: { ...props, lead: lead([teamFit]), thin: true },
       global,
     })
 
@@ -115,7 +116,7 @@ describe('DraftSuggestions', () => {
   async function mountStrip(mode: 'pick' | 'ban') {
     const { ref } = await import('vue')
     vi.stubGlobal('ref', ref)
-    vi.stubGlobal('useChampionStatics', () => ({ nameOf: (id: number) => (id === 103 ? 'Ahri' : 'Zed'), champions: ref(new Map()) }))
+    vi.stubGlobal('useChampionStatics', () => ({ nameOf: (id: number) => (id === 103 ? 'Ahri' : 'Zed'), loadingOf: () => null, champions: ref(new Map()) }))
     vi.stubGlobal('useChampSelectActions', () => ({ writable: ref(true), kind: ref('pick'), hovered: ref(null) }))
     vi.stubGlobal('useDraftCardClick', () => ({ selects: () => false, status: () => null, click: () => {} }))
     vi.stubGlobal('useTierList', () => ({ entryOf: () => null, status: ref('ready') }))

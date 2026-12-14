@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { StaticItemData } from '#shared/types/static-data'
-import type { BuildPath } from '~/utils/build-path'
+import type { BuildPath } from '#common/utils/build-path-view'
 
 /**
  * The build path: the next item's components in the order the

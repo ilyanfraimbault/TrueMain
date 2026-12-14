@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { TimelineView } from '~/utils/recording-timeline'
-import { clampView, fullView, isZoomed, MIN_VIEW_SPAN_MS } from '~/utils/recording-timeline'
+import type { TimelineView } from '#common/utils/recording-timeline'
+import { clampView, fullView, isZoomed, MIN_VIEW_SPAN_MS } from '#common/utils/recording-timeline'
 
 /**
  * The timeline's zoom bar, after a video editor's: the whole video across, the

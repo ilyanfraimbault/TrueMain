@@ -2,9 +2,9 @@ import type { Moment } from '../app/types/recordings'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import RecapTimeline from '../app/components/recap/RecapTimeline.vue'
-import RecapTimelineEvents from '../app/components/recap/RecapTimelineEvents.vue'
-import { fullView, isInView, viewPercent } from '../app/utils/recording-timeline'
+import RecapTimeline from '#common/components/recap/RecapTimeline.vue'
+import RecapTimelineEvents from '#common/components/recap/RecapTimelineEvents.vue'
+import { fullView, isInView, viewPercent } from '#common/utils/recording-timeline'
 
 // The timeline outside Nuxt: a 1000 px track over a 100 s video, so 1 px is 100 ms
 // and a dot's width (10 px) is a second. The zoom is held at the whole video.
@@ -39,7 +39,6 @@ beforeEach(() => {
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('onMounted', onMounted)
   vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
-  vi.stubGlobal('useChampionStatics', () => ({ nameOf: String, portraitOf: () => null }))
   vi.stubGlobal('useTimelineZoom', () => {
     const view = ref(fullView(LENGTH))
     return {
@@ -63,7 +62,7 @@ afterEach(() => {
 })
 
 const mountTimeline = (props: Record<string, unknown> = {}) =>
-  mount(RecapTimeline, { props: { lengthMs: LENGTH, currentMs: 0, moments: MOMENTS, ...props }, global })
+  mount(RecapTimeline, { props: { lengthMs: LENGTH, currentMs: 0, moments: MOMENTS, champion: (id: number) => ({ name: String(id), portrait: null }), ...props }, global })
 
 describe('RecapTimeline', () => {
   it('merges the events a dot\'s width apart and leaves out those past the video', async () => {

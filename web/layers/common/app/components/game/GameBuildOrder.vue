@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { StaticItemData } from '#shared/types/static-data'
-import type { NextItemOrderStep } from '~/utils/next-item'
+import type { NextItemOrderStepReadModel as NextItemOrderStep } from '#shared/contract/api'
 
 /**
  * The build as one row of small icons: where the game stands in the

@@ -1,6 +1,6 @@
 import type { Moment } from '~/types/recordings'
 import { describe, expect, it } from 'vitest'
-import { momentCast, momentDuel, momentLabel, objectiveIconUrl } from '~/utils/recording-moments'
+import { momentCast, momentDuel, momentLabel, momentIconUrl } from '#common/utils/recording-moments'
 
 const moment = (kind: Moment['kind'], extra: Partial<Moment> = {}): Moment =>
   ({ kind, videoMs: 0, endVideoMs: 0, kills: kind === 'kill' ? 1 : 0, ally: null, killerId: null, victimIds: [], dragon: null, ...extra })
@@ -44,11 +44,11 @@ describe('an objective', () => {
   })
 
   it('is drawn with the game\'s minimap icon of it', () => {
-    expect(objectiveIconUrl(moment('dragon', { dragon: 'chemtech' }))).toMatch(/\/dragon_chemtech\.png$/)
-    expect(objectiveIconUrl(moment('dragon'))).toMatch(/\/dragon\.png$/)
-    expect(objectiveIconUrl(moment('herald'))).toMatch(/\/riftherald\.png$/)
-    expect(objectiveIconUrl(moment('kill'))).toBeNull()
-    expect(objectiveIconUrl(moment('marked'))).toBeNull()
+    expect(momentIconUrl(moment('dragon', { dragon: 'chemtech' }))).toMatch(/\/dragon_chemtech\.png$/)
+    expect(momentIconUrl(moment('dragon'))).toMatch(/\/dragon\.png$/)
+    expect(momentIconUrl(moment('herald'))).toMatch(/\/riftherald\.png$/)
+    expect(momentIconUrl(moment('kill'))).toBeNull()
+    expect(momentIconUrl(moment('marked'))).toBeNull()
     expect(momentDuel(moment('marked'), cast)).toBeNull()
   })
 })

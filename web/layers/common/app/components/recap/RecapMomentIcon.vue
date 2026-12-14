@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MomentKind } from '~/types/recordings'
+import type { MomentKind } from '#common/utils/recording-moments'
 
 /**
  * A moment's glyph. The names live in a component, not in a `.ts` map: the

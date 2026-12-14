@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Moment } from '~/types/recordings'
-import { formatClock, momentLabel, momentTone } from '~/utils/recording-moments'
+import type { Moment } from '#common/utils/recording-moments'
+import { formatClock, momentLabel, momentTone } from '#common/utils/recording-moments'
 
 /** The game's moments as a list to jump through; the one the playhead last passed is marked. */
 const props = defineProps<{ moments: Moment[], currentMs: number }>()

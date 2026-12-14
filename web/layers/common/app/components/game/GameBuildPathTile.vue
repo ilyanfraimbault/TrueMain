@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { StaticItemData } from '#shared/types/static-data'
-import type { PathTile } from '~/utils/build-path'
+import type { PathTile } from '#common/utils/build-path-view'
 
 /**
  * One component of the build path and what it costs from here:

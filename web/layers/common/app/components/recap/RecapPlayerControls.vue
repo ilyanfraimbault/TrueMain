@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import { formatClock } from '~/utils/recording-moments'
-import { formatRate } from '~/utils/recording-timeline'
+import { formatClock } from '#common/utils/recording-moments'
+import { formatRate } from '#common/utils/recording-timeline'
 
 /** The recap player's control row: play, the moments either side, the clock, the clip's in and out, speed, sound and full screen. */
 defineProps<{

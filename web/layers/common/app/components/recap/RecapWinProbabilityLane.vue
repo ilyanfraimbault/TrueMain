@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { TimelineView } from '~/utils/recording-timeline'
-import type { RecapCurvePoint, RecapTurningPoint } from '~/utils/recording-win-probability'
+import type { TimelineView } from '#common/utils/recording-timeline'
+import type { RecapCurvePoint, RecapTurningPoint } from '#common/utils/recording-curve'
 import { formatGameClock, formatSwingPoints } from '#common/utils/win-probability-swing'
-import { curveAt } from '~/utils/recording-win-probability'
+import { curveAt } from '#common/utils/recording-curve'
 
 /**
  * The recap timeline's win-probability lane: the player's side's

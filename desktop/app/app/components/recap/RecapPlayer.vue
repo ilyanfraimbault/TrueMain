@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { fakeShell } from '~/utils/shell'
 import type { Moment } from '~/types/recordings'
-import type { RecapWinProbability } from '~/utils/recording-win-probability'
-import type { MomentCast } from '~/utils/recording-moments'
-import { momentStart } from '~/utils/recording-moments'
-import { stepRate } from '~/utils/recording-timeline'
+import type { RecapWinProbability } from '#common/utils/recording-curve'
+import type { MomentCast } from '#common/utils/recording-moments'
+import { momentStart } from '#common/utils/recording-moments'
+import { stepRate } from '#common/utils/recording-timeline'
 
 /**
  * A recording's video with the app's own controls and the timeline under it —
@@ -161,6 +161,10 @@ defineShortcuts({
 })
 
 defineExpose({ seek, playRange, jumpTo, currentMs })
+
+/** The events' tooltip draws who killed whom from the app's statics. */
+const { nameOf, portraitOf } = useChampionStatics()
+const championFace = (championId: number) => ({ name: nameOf(championId), portrait: portraitOf(championId) })
 </script>
 
 <template>
@@ -231,6 +235,7 @@ defineExpose({ seek, playRange, jumpTo, currentMs })
             :pending-in="pendingIn"
             :win-probability="winProbability"
             :cast="cast"
+            :champion="championFace"
             @seek="seek"
             @moment="jumpTo"
             @create="(start, end) => emit('create', start, end)"
