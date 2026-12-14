@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="TItem extends Record<string, unknown>">
-import type { axisFormatter, BulletLegendItemInterface } from 'vue-chrts/types'
-import type { CurveType, LegendPosition } from 'vue-chrts/enums'
+import type { axisFormatter, BulletLegendItemInterface } from 'nuxt-charts/types'
+import type { CurveType, LegendPosition } from 'nuxt-charts/enums'
 
 // Sibling of <ChartsLineChart>. Same defaults — rose-gold palette, fixed
 // container, decoupled API — but renders the filled area beneath the
@@ -56,8 +56,6 @@ const resolvedCategories = computed(() => {
 const isEmpty = computed(
   () => !props.loading && (props.data?.length ?? 0) === 0,
 )
-
-const crosshairConfig = { color: CHART_GUIDE_COLOR }
 </script>
 
 <template>
@@ -91,7 +89,6 @@ const crosshairConfig = { color: CHART_GUIDE_COLOR }
         :hide-y-axis="hideYAxis"
         :legend-position="legendPosition"
         :gradient-stops="gradientStops"
-        :crosshair-config="crosshairConfig"
       >
         <template v-if="$slots.tooltip" #tooltip="{ values }">
           <slot name="tooltip" :values="(values as TItem | undefined)" />

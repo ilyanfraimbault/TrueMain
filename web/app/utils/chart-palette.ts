@@ -16,11 +16,6 @@ export const CHART_SERIES_PALETTE = [
   THEME_HEX['ink-700'],
 ] as const
 
-// Crosshair / grid / axis stroke. One step lighter than `--ui-border`
-// (ink-800, `#26262c`) so guides stay legible against card backgrounds
-// without slicing them.
-export const CHART_GUIDE_COLOR = '#33333a' // between ink-800 and ink-700
-
 // Pull the Nth default series color, wrapping around if the caller has
 // more series than the palette defines.
 export function defaultSeriesColor(index: number): string {
