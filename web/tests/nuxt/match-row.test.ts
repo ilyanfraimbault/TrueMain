@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, nextTick, type Component } from 'vue'
 import { MatchHistoryList, MatchRow, MatchRowTeams, UApp } from '#components'
 import type { MatchSummaryParticipantReadModel, MatchSummaryReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem, RuneTreeResponse } from '#shared/types/static-data'
@@ -203,12 +203,16 @@ describe('MatchRowPerformance', () => {
     // The row is the control: no second Tab stop inside it.
     expect(perf.attributes('tabindex')).toBeUndefined()
 
-    await perf.trigger('pointerdown', { pointerType: 'touch' })
-    await perf.trigger('click')
+    // A browser's click is a PointerEvent naming the pointer that made it.
+    const click = async (pointerType: string) => {
+      perf.element.dispatchEvent(new PointerEvent('click', { pointerType, bubbles: true }))
+      await nextTick()
+    }
+    await click('touch')
+    await click('pen')
     expect(toggle.attributes('aria-expanded')).toBe('false')
 
-    await perf.trigger('pointerdown', { pointerType: 'mouse' })
-    await perf.trigger('click')
+    await click('mouse')
     expect(toggle.attributes('aria-expanded')).toBe('true')
   })
 

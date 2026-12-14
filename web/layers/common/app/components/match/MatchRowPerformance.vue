@@ -49,32 +49,20 @@ const perfColor = computed(() => {
   if (perfScore.value >= 60) return 'text-data-good'
   return 'text-muted'
 })
-
-// A tap toggles the explanation; it must not also open or close the row's
-// accordion under it. A mouse click still reaches the row.
-let lastPointer = ''
-function onPointerDown(event: PointerEvent) {
-  lastPointer = event.pointerType
-}
-function onClick(event: MouseEvent) {
-  if (lastPointer && lastPointer !== 'mouse') event.stopPropagation()
-}
 </script>
 
 <template>
   <div class="flex w-7 shrink-0 items-center justify-center @[39rem]:w-9">
     <TapTooltip>
-      <!-- The handlers only keep a tap from reaching the row: the hover card
-           opens itself, on pointer, focus or tap. -->
-      <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+      <!-- `data-tap-card`: a tap here opens the card, not the row under it
+           (`MatchRow`'s click handler). -->
       <span
         class="touch-target flex flex-col items-center rounded-sm"
         :class="focusable ? 'focus-ring' : undefined"
         :tabindex="focusable ? 0 : undefined"
         :aria-label="label"
         data-testid="match-perf"
-        @pointerdown="onPointerDown"
-        @click="onClick"
+        data-tap-card
       >
         <UIcon
           v-if="accolade"
