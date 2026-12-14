@@ -73,11 +73,11 @@ Last verified against `develop` on 2026-09-02.
 ## Champion directory, tier list and served patch — [`decisions/product-directory-and-tiers.md`](decisions/product-directory-and-tiers.md)
 
 - Tier score is presence-first (pick rate + ban rate, weighted above a sample-shrunk win rate) — this reverses #920's "bans don't feed the tier score"
-- A presence ranking is never labelled as strength: the homepage and desktop say "Most played and banned" (2026-11-01) — #2356
+- A presence ranking is never labelled as strength: the desktop says "Most played and banned", the home teaser "Top of the tier list" (2026-11-01, retitled 2026-12-14) — #2356, #2724
 - The static champion list drops Data Dragon entries with an id at or above 10 000 — alternate-mode kits, not champions — #966
 - A champion gets at most two lines in the directory — its dominant lanes — and the cap is applied before tiering — #1082
 - A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content
-- The directory's win rate sorts and colours on the sample-shrunk rate the tier uses (raw rate shown; under 20 games no colour and a warning dot); a pick rate under 1% keeps a decimal (2026-12-09) — #2724
+- The directory's win rate sorts and colours on the sample-shrunk rate the tier uses (raw rate shown; under 20 games no colour and a warning dot); a pick rate under 1% keeps a decimal (2026-12-09); `K` = 100 kept (2026-12-14) — #2724
 - The tier list carries the directory's header and filter row, control for control (2026-10-01)
 - A patch is served only once it can fill a directory (2026-08-12) — #1109, #1107
 - The directory listing reads `GET /champions/directory`: one page, filtered and ordered in memory over the cached directory (one read-cache entry per ordering, sliced per page); the bare `GET /champions` array stays (2026-10-01) — #1734
@@ -103,6 +103,7 @@ Last verified against `develop` on 2026-09-02.
 - The matchups panel follows the page's patch filter on the global route, and deliberately does not on the player one — #1087
 - One player's matchups carry no games floor, and the player champion page has an explicit "All positions" slice (2026-10-20) — #2158
 - The champion page shows its matchups as a spread on the lane win rate at 15 min (centred on 50%), replacing the sidebar list — #2094
+- The spread carries no caption, band labels, ring colours, counts or hardest/easiest summary; titled "Matchups" (2026-10-20, confirmed 2026-12-14) — #2159, #2726
 - The spread's rate reads "Lane WR NN% (at 15 minutes)", never "WR"; on touch a first tap selects an icon and shows its rate under the strip (2026-11-01) — #2354
 - The player champion page shows the same spread on the player's own lanes (live from their 15-min snapshots, no lane floor), replacing its sidebar list — 2026-10-22
 - The spread follows the page's lane (no picker of its own), its tooltip says only `% WR`, and its wash is the match rows' red-to-blue — 2026-10-22
@@ -180,7 +181,7 @@ Last verified against `develop` on 2026-09-02.
 - A player is drawn by one `Account` component (UUser + a canonical-URL `UAvatar`, rounded square) on both apps; the search palette is the exception; a Riot ID is written `gameName#tagLine` (2026-10-01, 2026-10-13) — #1734, #2027
 - A match is drawn by one `MatchRow` (the profile's 54 px design, one component per column, `@container` tiers from 320 px) and every list loads with `MatchRowSkeleton`; the open game reuses its columns and its result colours (`result-tone.ts`) (2026-10-13) — #2020, #2030
 - A day-grouped match list is drawn by one `MatchHistoryList` (skeletons, empty state, day headings, pager; hosts keep their headings and filters, row controls through its `actions` slot) (2026-10-13) — #2024
-- Every stat has one formatter: KDA (`kda.ts`, two decimals, `Perfect`), signed deltas (`deltas.ts`, rate moves in `pts`), percentages (whole numbers, #2552), counts, clocks, champion names and positions (2026-10-13) — #2031
+- Every stat has one formatter: KDA (`kda.ts`, two decimals, `Perfect`), signed deltas (`deltas.ts`, rate moves in `pts`; an arrowed move that rounds to zero is hidden, 2026-12-14), percentages (whole numbers, #2552), counts, clocks, champion names and positions (2026-10-13) — #2031
 - A tooltip trigger keeps the same DOM element for the life of the component
 - Game-entity hover cards open above their icon, flipping below only when they must (2026-09-25) — #1698
 - A champion page builds only what is on screen: hidden build tabs and unreached tooltips wait (2026-09-15) — #1585
@@ -214,6 +215,7 @@ Last verified against `develop` on 2026-09-02.
 - On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
 - The lane verdict (primary/neutral) and the death count (no colour) are on the one-sided data axis; win/loss read `--color-result-win` / `--color-result-loss`, the OTP pill `--color-gold`; the scaling verdict is a neutral badge (2026-12-09) — #2730, #1096
+- Eyebrows stay on inner pages (`PageHeader`); the home page and `/download` are the exceptions, and a home panel title is a sentence-case `text-sm font-semibold` heading (2026-12-14) — #2721, #1709, #2552, #2707
 - The home page keeps its eclipse but drops the star field, the eyebrows, the slogan and the CTA band; plain copy (2026-11-10) — #2552
 - A failed icon is hollow; a loading one is solid and moving (2026-09-02) — #1396
 - An icon whose source never arrives is hollow too, never a raw Riot id — #1665, #1396
@@ -225,7 +227,7 @@ Last verified against `develop` on 2026-09-02.
 - Long-form text uses Nuxt UI's prose layer, themed to the site's scale; non-global components, +3.6 KB gzip CSS accepted (2026-09-17) — #1624
 - Page transitions are a fade-in of the content only, run by Vue's `<Transition>` once the destination has resolved; the old page leaves at once, never `out-in`; none on query-only navigations or reduced motion (2026-09-18, 2026-09-23, 2026-09-27) — #1621, #1689, #1714
 - Reduced motion stops skeleton pulses and layout movement (match expand), never progress spinners; skeleton pulses end after eight cycles for everyone (2026-12-09) — #2732, #2129
-- One error vocabulary: `UError` for a dead route, `FetchErrorAlert` for a dead region, a toast only for an action — never two surfaces for one failure; a failed refetch keeps the previous content, one toast + a stale notice; the inline alert carries the retry and the undo (2026-09-22, #1668 2026-10-05, #2723 2026-12-09) — #1661, #1668, #1234, #2723
+- One error vocabulary: `UError` for a dead route, `FetchErrorAlert` for a dead region, a toast only for an action — never two surfaces for one failure; a failed refetch keeps the previous content, one toast + a stale notice; the inline alert carries the retry and the undo, the `/champions` list's included, one refetch per click and never a loop (2026-09-22, #1668 2026-10-05, #2723 2026-12-09, #2721 2026-12-14) — #1661, #1668, #1234, #2723, #2721
 - Empty states go through `UEmpty`, themed like the cards; an empty state is not an error, and "player not found" stays one (2026-09-22) — #1669, #1681, #1661, #862
 - Keycap edge on surfaces and filled buttons; translucency returns for the floating header only; type stays Inter set tight with rose eyebrows, primary buttons stay rose gold (2026-09-27) — #1709, #1060
 - Nuxt UI feeds Tailwind only the themes of the components the site uses (`componentDetection`): entry CSS 38.9 → 29.5 KB gzip, no visual change (2026-10-04) — #1641
@@ -233,7 +235,7 @@ Last verified against `develop` on 2026-09-02.
 - The UI refresh: `surface` becomes the dashboard tile's translucent pane (its blur an opt-in, `surface-blur`, since 2026-10-19 — #2129), stars under the home page only (the star field withdrawn in #2552), Nuxt UI only and no accent bars, splash banners on detail pages, one profile page and one match detail for both apps (2026-10-07) — #1983, #1060, #1498, #1682
 - One champion banner (`ChampionHero`) on the champion page and the app's champion page; one tier mark (`TierBadge`) on every surface (2026-10-13) — #2026
 - The player-scoped champion page is the profile's page (`PagePlayerProfile`) on the champion's splash, no longer the champion banner (2026-10-13, revises #2026) — #2043
-- One rank emblem (`RankEmblem`) on every row, one rank label in title case (`formatRank`: `Diamond II · 42 LP`); the truemains table and the champion page's rows share their columns (2026-10-13) — #2025, #2028
+- One rank emblem (`RankEmblem`) on every row, one rank label in title case (`formatRank`: `Diamond II · 42 LP`); the truemains table and the champion page's rows share their columns (2026-10-13; apex rows keep no LP, confirmed 2026-12-14) — #2025, #2028, #2721
 - A qualifier beside a figure or a title (thin sample, retired count, standard-build fallback) is a small warning-coloured dot (`WarningDot`) whose tooltip states the fact only, never a warning triangle (2026-10-13)
 - Focus is one solid 2px rose-gold outline (`focus-ring` utilities); Nuxt UI's 25 % halo is recoloured solid rose gold by one unlayered `[data-slot]` rule (2026-12-10) — #2752
 

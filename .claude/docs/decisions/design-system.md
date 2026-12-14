@@ -45,7 +45,19 @@ remaining raw Tailwind hues on result and OTP marks become theme tokens — #273
   The match row's result bar, the matchup spread's red-to-blue wash and the S tier letter sharing rose gold with
   `--color-data-good` have decisions behind them and wait on the product owner in #2721.
 
-## The home page keeps its eclipse and drops the template around it (2026-11-10)
+## Eyebrows stay on inner pages; the home page and `/download` are the exceptions (2026-12-14)
+
+**Decided by the product owner in #2721 (call 7, option a), reading #1709 and #2552 together.** The log read two
+ways: #1709 kept rose eyebrows, #2552 dropped them from the home page and #2707 from `/download`, while the home
+panels' titles kept the uppercase tracked capitals of an eyebrow.
+
+- **Inner pages keep the eyebrow.** `PageHeader` still requires its `eyebrow` (e.g. "Meta" on the tier list,
+  "Builds & stats" on `/champions`); a new inner page sets one.
+- **The home page and `/download` carry none.** They are landing pages, read top to bottom, where an accent label
+  over every heading is the template #2552 removed.
+- **A home panel title is a sentence-case heading**, `text-sm font-semibold text-highlighted` ("Top of the tier
+  list", "Top truemains"), never `text-xs uppercase tracking-wide`, the eyebrow's shape in grey.
+
 
 **Decided by the product owner in #2552, withdrawing the home page's star field (#1983) and eyebrows.**
 Visitors read the home page as AI-generated, and it carried most of the patterns that read that way: an
@@ -378,6 +390,8 @@ split out for callers that already hold the number; it is pinned by a test.
 
 **The inline alert carries the retry (#2723).** A failure state that only says "failed" left the reader editing the URL. `FetchErrorAlert` takes `on-retry` (a Retry button) and `actions` (undo the likely cause — remove the pinned opponent), on the alert itself: still one surface per failure, never a toast or a second notice. An outage never falls through to an empty state either (#1669: an empty state is a correct answer, an error is not), and the error page offers the next step for its case — the unknown champion gets the search, close slugs and `/champions`.
 
+**The `/champions` list's alert retries too (2026-12-14, #2721).** "Failed to load the champion list" re-runs the fetches that failed (`refreshFailed`, `utils/async-data.ts`), once per click. It never retries on its own: the API's cache backs off a failed compute for about 30 s and answers the same error meanwhile, so a loop would only repeat it.
+
 **What is deliberately *not* `FetchErrorAlert`:** the portal's domain-state alerts — "PUUID invalidated",
 "Rejected", a seed request's stored error. Those report a *record's* state, not a failed request, and stay
 plain `UAlert`s. `color="error"` is not by itself the mark of a fetch failure.
@@ -567,6 +581,8 @@ read as modern and the other pages of both apps did not. Option A was chosen ove
   champion page's rows share their columns (`LeaderboardLanes`, `LeaderboardChampions`, `LeaderboardScore`,
   `RankEmblem`, `OtpBadge`) and their derived values (`utils/leaderboard-row.ts`) (#2028); the one OTP pill is the
   table's (`py-px`, `leading-none`), the profile's main champions included.
+  **Confirmed 2026-12-14 (#2721 call 8, option a):** apex rows keep the crest alone, the LP stays in the hover card;
+  printing the LP where the division would be was proposed (#2726) and declined.
 - **One profile page for both apps** (`page/PlayerProfile.vue`): the site's `/truemains/{nameTag}` and its
   player-scoped champion pages (#2043), the app's dashboard and the app's own profile route (other players open in
   the app, no longer on the site). Banner on the champion the player truemains (the client's chosen skin on the

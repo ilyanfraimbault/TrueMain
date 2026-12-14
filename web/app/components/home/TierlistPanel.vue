@@ -53,9 +53,9 @@ const rows = computed(() =>
     <header class="flex min-h-6 items-center justify-between">
       <h3
         id="home-tierlist-title"
-        class="text-xs font-semibold uppercase tracking-wide text-muted"
+        class="text-sm font-semibold text-highlighted"
       >
-        Most played and banned
+        Top of the tier list
       </h3>
       <UButton
         to="/champions/tierlist"

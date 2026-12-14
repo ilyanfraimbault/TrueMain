@@ -159,7 +159,7 @@ one is simply not highlighted. Depth comes from four opaque background steps and
 The density is that of a stats tool read between games: 14 px body, 10 px uppercase micro-labels, 48 px table rows, tabular figures
 everywhere. Expression lives in a few precise places — the WebGL eclipse inside the home hero, champion splash art behind detail
 banners, the medal-coloured tier letter, the gold crown of an MVP game — and nowhere else. The product owner has explicitly withdrawn
-glassmorphism, a second "bad" hue, a monospaced stat face, eyebrows and slogans on the home page, the home star field, accent bars on
+glassmorphism, a second "bad" hue, a monospaced stat face, eyebrows and slogans on the home page and `/download` (inner pages keep their eyebrow), the home star field, accent bars on
 cards and any light theme.
 
 **Key Characteristics:**
@@ -234,8 +234,9 @@ face was tried in #1060 and withdrawn in #1111).
 ### Hierarchy
 - **Display** (600, 2.25rem → 3rem from `sm`, line-height 1.1, `tracking-tight`): the home hero headline only.
 - **Headline** (600, 1.5rem → 1.875rem from `sm`, `tracking-tight`): page titles through `PageHeader`, the home section title.
-- **Eyebrow** (Inter 500, 0.875rem, sentence case, rose gold — the `eyebrow` utility): the short label above a page title in `PageHeader` (e.g. "Meta" on the tier list). Not on the home page (#2552) nor on `/download` (#2707).
+- **Eyebrow** (Inter 500, 0.875rem, sentence case, rose gold — the `eyebrow` utility): the short label above a page title in `PageHeader` (e.g. "Meta" on the tier list). Every inner page carries one; the home page (#2552) and `/download` (#2707) are the exceptions (#2721).
 - **Title** (500, 0.875rem, `text-highlighted`): `SectionCard` and card titles — small and bright, not large.
+- **Panel heading** (600, 0.875rem, sentence case, `text-highlighted`): a home panel's title ("Top of the tier list", "Top truemains"), never uppercase tracked capitals, which is an eyebrow's shape (#2721).
 - **Body** (400, 0.875rem, line-height 1.625 in prose, `text-muted`): table cells, prose (`ui.prose`), descriptions.
 - **Caption** (400, 0.75rem, `text-muted`): sub-lines, sample counts, card captions.
 - **Stat value** (600, tabular figures, −0.02em, `text-highlighted`, size chosen by the call site): every measurement.
@@ -247,6 +248,9 @@ face was tried in #1060 and withdrawn in #1111).
 over a 10 px uppercase dimmed label — never `text-sm` over `text-xs` in the same weight.
 
 **The One Family Rule.** Inter carries everything the reader reads. Monospace is a meaning, not a flourish.
+
+**The Eyebrow Rule.** An inner page opens on a rose eyebrow over its title (`PageHeader`). The home page and `/download` carry none,
+and their section and panel titles are plain sentence-case headings. (Decision: `.claude/docs/decisions/design-system.md`, #2721.)
 
 ## Layout
 
@@ -341,6 +345,7 @@ badges 6 px (`rounded-md`), avatars a rounded square, portraits and dots circula
 - **Don't** add an accent bar (a rose-gold stripe on the left of a card or row).
 - **Don't** introduce a second hue for "bad" (red, amber, teal): the cold→warm axis was withdrawn in #1096.
 - **Don't** use glass or blur outside the header; don't restate `surface`'s fill with `bg-elevated/60`-style utilities.
-- **Don't** set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page.
+- **Don't** set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page; no eyebrow on `/download` either.
+- **Don't** set a home panel title as uppercase tracked capitals; it is a sentence-case `text-sm font-semibold` heading.
 - **Don't** use Riot's stat, rune or rank colours as fills, rings or on measurements.
 - **Don't** hand-roll a control Nuxt UI already provides.

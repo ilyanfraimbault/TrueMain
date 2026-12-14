@@ -131,7 +131,8 @@ decided-lane floor, as it has no games floor: one decided lane places an icon, a
 lanes the rate rests on. The spread sits in the main column between the build and the games, cross-patch like the
 list was, and its role picker offers All positions there — product call, 2026-10-22.
 The strip carries no caption, band labels, ring colours, counts or hardest/easiest summary: the icons' positions
-say it, and each icon's tooltip reads only the opponent and its lane win rate. The card is titled "Matchups" — product call after seeing it live, 2026-10-20, #2159.
+say it, and each icon's tooltip reads only the opponent and its lane win rate. The card is titled "Matchups" — product call after seeing it live, 2026-10-20, #2159. **Confirmed 2026-12-14
+(#2726, #2721):** no band captions or "Loses lane / Wins lane" labels were added; #2159 stands.
 **The spread follows the page's lane only, says "WR", and washes red to blue.** The panel's own role picker is
 gone: the opponent is always whoever held the role the reader is looking at, and a lane picked inside the panel
 apart from the page's contradicted the build beside it. The tooltip reads only `54% WR` (plus `(N games)` on the

@@ -11,9 +11,9 @@ const ROW_COUNT = 8
     aria-hidden="true"
   >
     <header class="flex min-h-6 items-center justify-between">
-      <span class="text-xs font-semibold uppercase tracking-wide text-muted">Most played and banned</span>
+      <span class="text-sm font-semibold text-highlighted">Top of the tier list</span>
       <UButton
-        to="/champions"
+        to="/champions/tierlist"
         color="primary"
         variant="link"
         size="xs"

@@ -4,7 +4,7 @@ import { championDisplayName } from '#shared/utils/champion-name'
 // each app's route file wraps this with its own head tags and nothing
 // else.
 import { isChampionPosition, type ChampionPosition } from '#shared/utils/positions'
-import { isLoadingStatus } from '#common/utils/async-data'
+import { isLoadingStatus, refreshFailed } from '#common/utils/async-data'
 import { firstParamValue } from '#common/utils/route-params'
 import { directoryOrderToQuery, parseDirectoryOrder, type DirectoryOrder } from '#common/utils/table-sorting'
 
@@ -57,6 +57,7 @@ const {
   data: staticList,
   error: staticError,
   status: staticStatus,
+  refresh: refreshStaticList,
 } = useChampionStaticList()
 
 const apiPatch = computed(() => patchVersion.value)
@@ -81,9 +82,21 @@ const {
   data: runeTree,
   error: runeTreeError,
   status: runeTreeStatus,
+  refresh: refreshRuneTree,
 } = useStaticRuneTree(selectedPatch, { server: false })
 
 const error = computed(() => directoryError.value ?? staticError.value ?? itemsError.value ?? runeTreeError.value)
+
+// The alert's Retry re-runs whichever of the four fetches failed, once. The API
+// may keep answering a cached failure for about 30 s, so it never loops on its own.
+function retry() {
+  return refreshFailed([
+    { error: directoryError.value, refresh: () => directory.refresh() },
+    { error: staticError.value, refresh: () => refreshStaticList() },
+    { error: itemsError.value, refresh: () => fetchItems() },
+    { error: runeTreeError.value, refresh: () => refreshRuneTree() },
+  ])
+}
 
 // The skeleton covers the first load only — the first page of the directory and the
 // names, so no row ever flashes a fallback `Champion {id}`. Later filter, sort or page
@@ -150,6 +163,7 @@ await directory.ready
       v-if="error"
       :error="error"
       title="Failed to load the champion list"
+      :on-retry="retry"
     />
 
     <template v-else>
