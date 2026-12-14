@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatCount } from '#shared/utils/counts'
-import { formatPointDelta } from '#shared/utils/deltas'
+import { formatPointDelta, pointDeltaRoundsToZero } from '#shared/utils/deltas'
 import { championDisplayName } from '#shared/utils/champion-name'
 import type { ChampionTrendPoint } from '#shared/contract/api'
 import { formatPercentage, formatPercentageAdaptive, formatPercentageOrDash } from '#shared/utils/percentages'
@@ -76,6 +76,8 @@ type Delta = { text: string, direction: 'up' | 'down', good: boolean | null }
 function move(now: number | null | undefined, before: number | null | undefined, higherIsGood: boolean | null): Delta | null {
   if (now == null || before == null) return null
   const delta = now - before
+  // A move that prints as `0.0 pts` is no move: no figure, no arrow.
+  if (pointDeltaRoundsToZero(delta)) return null
   return {
     // Signed as well as arrowed: the figure must read on its own, without the icon.
     text: formatPointDelta(delta),
