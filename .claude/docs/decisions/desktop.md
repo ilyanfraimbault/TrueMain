@@ -327,6 +327,15 @@ the "Opening it the first time" card says it); "What it needs" folds into the Do
 steps: the TAB step (lane-gold plates and item value) is gone. The drawn champion-select scene comes first, the
 capture of the real app under it, inside that section — #2707.
 
+**On a phone, `/download` sends the page to the computer; the home banner stays where it is (2026-12-14).** The
+product owner's calls on #2721. A phone cannot install the app, yet its hero offered the macOS installer as the solid
+button. So on a phone (`useDesktopPlatform().onPhone`, iPadOS included) the hero's one action is "Send this page to my
+computer" — the native share sheet where there is one, else the link copied with a toast (an action's outcome, which
+#1661 allows) — and the two installers are plain text links under the line saying the app runs on a computer. A
+computer keeps the platform-first buttons (call 2, option b). The page keeps no eyebrow (#2707, call 7). The home
+banner keeps its place right under the hero on mobile too, capture included: #1725 applies to every width (call 1,
+option a, keep) — #2721, #2725.
+
 **Game recording asks the player for two things, the resolution and the frame rate, and derives everything else.**
 The product owner wants the app to record games and replay them with the player's kills, deaths and assists marked
 (Outplayed's job), and to choose the best setting for their machine "without a configuration as complex as OBS",

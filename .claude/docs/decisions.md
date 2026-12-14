@@ -76,7 +76,7 @@ Last verified against `develop` on 2026-09-02.
 - A presence ranking is never labelled as strength: the desktop says "Most played and banned", the home teaser "Top of the tier list" (2026-11-01, retitled 2026-12-14) — #2356, #2724
 - The static champion list drops Data Dragon entries with an id at or above 10 000 — alternate-mode kits, not champions — #966
 - A champion gets at most two lines in the directory — its dominant lanes — and the cap is applied before tiering — #1082
-- A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content
+- A tier-list chip is a portrait and its lane badge — the name and the three rates are tooltip content; kept on touch too (2026-12-14) — #2721
 - The directory's win rate sorts and colours on the sample-shrunk rate the tier uses (raw rate shown; under 20 games no colour and a warning dot); a pick rate under 1% keeps a decimal (2026-12-09); `K` = 100 kept (2026-12-14) — #2724
 - The tier list carries the directory's header and filter row, control for control (2026-10-01)
 - A patch is served only once it can fill a directory (2026-08-12) — #1109, #1107
@@ -225,6 +225,7 @@ Last verified against `develop` on 2026-09-02.
 - The rose-gold-only surface rule is reversed: neutral surfaces, a scarce accent, and a data axis of its own (2026-08-10) — #1060, #1059, #927
 - Measurements are rose gold again: the cold→warm data axis is withdrawn (2026-08-11) — #1096, #1060, #927
 - Measurements are set in Inter again: the mono stat face is withdrawn — #1060, #1111
+- The prose pages read as long-form copy: 16 px body on a 28 px line, a ~68-character measure, `text-xl` h2 (2026-12-14) — #2721, revising #1624's scale
 - Long-form text uses Nuxt UI's prose layer, themed to the site's scale; non-global components, +3.6 KB gzip CSS accepted (2026-09-17) — #1624
 - Page transitions are a fade-in of the content only, run by Vue's `<Transition>` once the destination has resolved; the old page leaves at once, never `out-in`; none on query-only navigations or reduced motion (2026-09-18, 2026-09-23, 2026-09-27) — #1621, #1689, #1714
 - Reduced motion stops skeleton pulses and layout movement (match expand), never progress spinners; skeleton pulses end after eight cycles for everyone (2026-12-09) — #2732, #2129
@@ -476,6 +477,7 @@ Last verified against `develop` on 2026-09-02.
 - The home page announces the app right under the hero, above "This patch"; `/download` shows a real capture of the app (live API data, never a fixture podium) over plain typography, no icon-tile cards; the home banner shows the dashboard whole, on fixture data by the product owner's exception (2026-10-01) — #1725
 - `/download` is organised by moment of a game (champion select, in game, recordings), each with the app's UI drawn live in HTML and no caption under it; the overlay and the recap sit on a real frame of one of our own games, no table of contents (2026-10-16) — #2072
 - `/download` in the site's current language (#2552's clean-up, `UCard` surfaces instead of hairline columns), its scenes redrawn after the app 0.7, the capture retaken; reduced motion keeps the scroll-driven in-game steps; as little text as possible, no TAB step, the drawn draft above the capture (2026-12-04) — #2707, #2072, #1725
+- On a phone `/download` offers one "Send this page to my computer" action (share sheet, else copy + toast) and the installers as plain links; the home banner keeps its place on mobile (2026-12-14) — #2721, #2725, #1725
 - The beta ships unsigned as `desktop-v*` GitHub pre-releases, resolved by the site (download + update feed), and updates itself on the player's click (2026-09-28, revised 2026-10-01) — #1719
 - App version bumped by hand; each bump merged to develop builds a pre-release preprod serves; production serves only a build promoted by hand (`Desktop promote`) (2026-10-01; revised by #1799) — #1772
 - Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data}` (2026-10-02) — #1799

@@ -96,7 +96,7 @@ spacing:
   page-gutter: "16px"
   page-gutter-md: "24px"
   section: "24px"
-  prose-block: "12px"
+  prose-block: "16px"
   prose-section: "32px"
 components:
   card:
@@ -244,7 +244,8 @@ face was tried in #1060 and withdrawn in #1111).
 - **Eyebrow** (Inter 500, 0.875rem, sentence case, rose gold — the `eyebrow` utility): the short label above a page title in `PageHeader` (e.g. "Meta" on the tier list). Every inner page carries one; the home page (#2552) and `/download` (#2707) are the exceptions (#2721).
 - **Title** (500, 0.875rem, `text-highlighted`): `SectionCard` and card titles — small and bright, not large.
 - **Panel heading** (600, 0.875rem, sentence case, `text-highlighted`): a home panel's title ("Top of the tier list", "Top truemains"), never uppercase tracked capitals, which is an eyebrow's shape (#2721).
-- **Body** (400, 0.875rem, line-height 1.625 in prose, `text-muted`): table cells, prose (`ui.prose`), descriptions.
+- **Body** (400, 0.875rem, `text-muted`): table cells, descriptions.
+- **Long-form body** (400, 1rem, line-height 1.75, `text-muted`, a measure of about 68 characters, `33em`; h2 1.25rem, h3 1.125rem, 600, `text-highlighted`): the prose pages (`ui.prose`: `/about`, `/privacy`, `/terms`, #2721).
 - **Caption** (400, 0.75rem, `text-muted`): sub-lines, sample counts, card captions.
 - **Stat value** (600, tabular figures, −0.02em, `text-highlighted`, size chosen by the call site): every measurement.
 - **Stat label** (500, 10 px, uppercase, 0.12em, `text-dimmed`): the label of a stat pair and every table header.
@@ -264,7 +265,7 @@ and their section and panel titles are plain sentence-case headings. (Decision: 
 - **Container**: content sits in `mx-auto max-w-6xl` (72 rem) with `p-4` / `md:p-6` gutters; the floating header uses the same width.
   The champion page runs two columns at `xl`; profiles use a main column plus an 18 rem card rail (21 rem on the player-scoped
   champion page).
-- **Rhythm**: `space-y-6` between blocks of a page, `space-y-8` between prose sections, a 12 px prose rhythm, card padding 12 px
+- **Rhythm**: `space-y-6` between blocks of a page, `space-y-8` between prose sections, a 16 px prose rhythm, card padding 12 px
   (16 px from `sm`).
 - **Container queries over breakpoints for reused rows**: tables, `MatchRow` and the directory are `@container`s that drop columns
   as they narrow (a match row reads from 320 px), so one component reads right full-width, in a drawer and on a phone.
