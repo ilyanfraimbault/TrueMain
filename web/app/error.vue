@@ -85,7 +85,9 @@ const suggestions = computed(() => {
     <AppHeader />
 
     <!-- A missing page is a lookup that came back empty, not an alarm: the
-         search icon for a 404, the triangle for everything else. -->
+         search icon for a 404, the triangle for everything else. It keeps
+         the site's gutter (`UContainer`'s padding) and a page heading's
+         size (`PageHeader`'s `<h1>`), not `UError`'s poster-sized one. -->
     <UError
       :id="MAIN_CONTENT_ID"
       tabindex="-1"
@@ -93,6 +95,10 @@ const suggestions = computed(() => {
       :icon="status === 404 ? 'i-lucide-search-x' : 'i-lucide-triangle-alert'"
       :error="displayed"
       :clear="{ label: 'Go back home' }"
+      :ui="{
+        root: 'px-4 sm:px-6 lg:px-8',
+        statusMessage: 'text-2xl font-semibold tracking-tight sm:text-3xl',
+      }"
     >
       <template
         v-if="championSlug"

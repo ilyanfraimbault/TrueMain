@@ -696,3 +696,11 @@ read as modern and the other pages of both apps did not. Option A was chosen ove
   var(--ui-primary) }` in `theme.css` outranks every layered utility and makes it solid rose gold, on the site and
   the desktop app alike. It only colours an outline something already draws, and only on Nuxt UI's parts: the draft
   card keeps its neutral white focus, which must not read as the player's ring. The admin keeps Nuxt UI's stock focus.
+- **A small control's tap area grows on touch, not its drawing** (2026-12-14, #2725). The audit measured the
+  controls a phone page depends on at 24–30 px: the position strip (30 px on `/matchup` at every width), the
+  favourite star (28 px), the header's search and menu buttons (32 px). They take `touch-target` (`theme.css`):
+  on a coarse pointer a transparent `::after` widens the hit area to 44 × 44 px around the control, which keeps
+  the size it draws, and a mouse keeps the drawn box. Abutting controls must not grow over each other, so the
+  position strip draws each lane 44 px wide on touch (`pointer-coarse:min-w-11`) and grows only its height, and
+  the header spaces its two buttons on touch. The matchup spread's icons are not touch targets of this kind:
+  their positions are the data, and a first tap only selects one (#2354).

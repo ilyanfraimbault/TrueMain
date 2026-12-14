@@ -145,6 +145,7 @@ const emptyNotice = computed(() => {
         v-for="index in 3"
         :key="index"
         class="space-y-1.5"
+        :class="{ 'col-span-2 sm:col-span-1': index === 1 }"
       >
         <USkeleton class="h-6 w-16" />
         <USkeleton class="h-2.5 w-12" />
@@ -162,10 +163,15 @@ const emptyNotice = computed(() => {
       v-else
       class="grid grid-cols-2 gap-4 sm:grid-cols-3"
     >
+      <!-- On a phone the games cell takes the first row on its own: its caption
+           is the line's longest, and the two others share the second row
+           rather than one of them dropping alone under a pair. `min-w-0` lets
+           a caption truncate in its cell instead of running under the next. -->
       <div
         v-for="stat in stats"
         :key="stat.key"
-        class="flex flex-col gap-1"
+        class="flex min-w-0 flex-col gap-1"
+        :class="{ 'col-span-2 sm:col-span-1': stat.key === 'games' }"
       >
         <div class="flex items-start gap-1">
           <!-- The definition behind an info button by the label: a native

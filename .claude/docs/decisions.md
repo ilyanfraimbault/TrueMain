@@ -241,6 +241,7 @@ Last verified against `develop` on 2026-09-02.
 - One rank emblem (`RankEmblem`) on every row, one rank label in title case (`formatRank`: `Diamond II · 42 LP`); the truemains table and the champion page's rows share their columns (2026-10-13; apex rows keep no LP, confirmed 2026-12-14) — #2025, #2028, #2721
 - A qualifier beside a figure or a title (thin sample, retired count, standard-build fallback) is a small warning-coloured dot (`WarningDot`) whose tooltip states the fact only, never a warning triangle (2026-10-13)
 - Focus is one solid 2px rose-gold outline (`focus-ring` utilities); Nuxt UI's 25 % halo is recoloured solid rose gold by one unlayered `[data-slot]` rule (2026-12-10) — #2752
+- A small control's tap area grows to 44 px on touch (`touch-target`), never its drawing; abutting lanes are drawn 44 px wide instead (2026-12-14) — #2725
 
 ## Aggregates, retention and the schema — [`decisions/data-aggregation.md`](decisions/data-aggregation.md)
 

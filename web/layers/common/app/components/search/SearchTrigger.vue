@@ -94,6 +94,7 @@ const ariaLabel = computed(() => (props.activeChampion
     icon="i-lucide-search"
     color="neutral"
     variant="ghost"
+    class="touch-target"
     :aria-label="label"
     @click="emit('open')"
   />
