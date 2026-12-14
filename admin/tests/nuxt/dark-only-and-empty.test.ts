@@ -1,6 +1,7 @@
 import type { LogEntryReadModel } from '#site-shared/contract/api'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
+import type { Component } from 'vue'
 import CrashesPanel from '~/components/CrashesPanel.vue'
 import LogsTable from '~/components/LogsTable.vue'
 import UserMenu from '~/components/UserMenu.vue'
@@ -79,11 +80,11 @@ describe('empty states', () => {
     expect(wrapper.findComponent({ name: 'UEmpty' }).text()).toContain('No calls to these hosts in this window.')
   })
 
-  it.each([
+  it.each<[string, Component, string]>([
     ['the seed queue', AccountsSeedQueue, 'No seed requests yet.'],
     ['the pipeline candidates', AccountsPipelineCandidates, 'No candidates match these filters.'],
     ['the crashes', CrashesPanel, 'No crashes recorded for these filters'],
-  ] as const)('says why %s list is empty once its read answers', async (_name, component, text) => {
+  ])('says why %s list is empty once its read answers', async (_name, component, text) => {
     const wrapper = await mountSuspended(component)
     await vi.waitFor(() => expect(wrapper.findComponent({ name: 'UEmpty' }).text()).toContain(text))
   })
