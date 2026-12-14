@@ -10,8 +10,8 @@ using TrueMain.Services.Personas.Merging;
 namespace TrueMain.Services.Personas.Homonyms;
 
 /// <summary>
-/// The operator's side of the homonyms queue (#2271): same-name known players are either one person
-/// — merged with <see cref="PersonaMerger"/>, like a conflict's merge — or different people, which
+/// The operator's side of the homonyms queue: same-name known players are either one person, merged
+/// with <see cref="PersonaMerger"/> like a conflict's merge, or different people, which
 /// <c>persona_distinct_pairs</c> remembers so the queue does not ask again. Both are audited.
 /// </summary>
 public sealed class PersonaHomonymService(TrueMainDbContext db, PersonaMerger merger, PersonaAudit audit)
@@ -24,7 +24,7 @@ public sealed class PersonaHomonymService(TrueMainDbContext db, PersonaMerger me
         PersonaHomonymMergeRequest request, CancellationToken ct) =>
         MergeAsync(request, AuditActors.Operator, ct);
 
-    /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the channel merge (#2286).</summary>
+    /// <summary>The same, audited under <paramref name="actor"/>: <c>auto</c> for the channel merge.</summary>
     public async Task<CommandOutcome<PersonaHomonymMergeResponse>> MergeAsync(
         PersonaHomonymMergeRequest request, string actor, CancellationToken ct)
     {

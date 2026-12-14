@@ -1,7 +1,7 @@
 namespace Data.Ops.Mongo;
 
 /// <summary>
-/// The health alerter's persistence (#2292): its one state document and the log of the alerts
+/// The health alerter's persistence: its one state document and the log of the alerts
 /// it sent. Degrades like the observability stores when Mongo is not configured — reads come
 /// back empty, writes are no-ops — so the alerter still runs on its in-memory state.
 /// </summary>

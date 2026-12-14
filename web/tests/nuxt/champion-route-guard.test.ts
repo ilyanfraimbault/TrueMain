@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RouteLocationNormalized } from 'vue-router'
 import { championRouteGuard } from '~/utils/champion-route'
 
-// A legacy or mis-cased champion URL is 301'd to the canonical one, under its scope (#1124).
+// A legacy or mis-cased champion URL is 301'd to the canonical one, under its scope.
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigate)
 mockNuxtImport('useChampionSlugs', () => () => ({

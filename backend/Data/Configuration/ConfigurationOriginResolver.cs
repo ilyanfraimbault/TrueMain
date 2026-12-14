@@ -7,7 +7,7 @@ namespace Data.Configuration;
 
 /// <summary>
 /// Answers "did anything actually set this key, and what?" by asking the configuration
-/// providers directly (#1034).
+/// providers directly.
 ///
 /// <para>
 /// Binding is lossy: once <c>IOptions&lt;T&gt;</c> holds <c>50</c>, nothing in the value says

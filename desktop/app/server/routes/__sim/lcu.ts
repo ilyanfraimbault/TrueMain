@@ -1,6 +1,6 @@
 /**
  * The relay between the draft simulator page and the app's shell, in `npm run
- * dev` only (#1671). The page (`/dev/draft-sim`) posts what the League client
+ * dev` only. The page (`/dev/draft-sim`) posts what the League client
  * would send — gameflow phase, champion select session, summoner, mastery — as
  * tape readings (`lcu::tape::Reading`); the shell, started with
  * `TRUEMAIN_LCU_SIM` pointing here (`npm run tauri:sim`), polls them and
@@ -13,7 +13,7 @@
  *   not the current generation — every reading of the current one with
  *   `reset: true`, so a shell started mid-draft catches up from the start.
  *
- * The other way, the shell's champion select requests (#1909) — the reads
+ * The other way, the shell's champion select requests — the reads
  * before a write, a hover, a lock — reach the page, which answers them as the
  * client would:
  *

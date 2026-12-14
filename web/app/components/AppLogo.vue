@@ -43,9 +43,8 @@
     <span class="inline-flex items-baseline">
       <!-- "True" carries the rose→gold sheen (bg-clip-text gradient) that gives
            the wordmark its metallic rose-gold read; "Main" stays default ink.
-           The app is dark-only, so the pale end of the ramp is the only variant
-           left — the deeper `rosegold-700` stops existed for a white header that
-           no longer ships. `forced-color-adjust: none` opts the clipped text out
+           The app is dark-only, so the pale end of the ramp is the only
+           variant. `forced-color-adjust: none` opts the clipped text out
            of Windows High Contrast, where the forced system text color would
            leave the transparent fill with no gradient to show through and
            "True" would vanish. -->

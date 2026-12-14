@@ -48,10 +48,10 @@ which downstream jobs are worth a runner:
 | `backend` | `backend/**`, `global.json`, `web/shared/fixtures/performance-score-vectors.json`, `web/shared/contract/openapi.json` | backend build + unit + integration tests — the vectors are linked into the unit tests, which pin the C# score to the desktop app's port (#2075); the contract is compared with the API's OpenAPI document (below) |
 | `data` | `backend/Data/**` | `migrate-fresh` |
 | `web` | `web/**` | the site's frontend job, the design lint (below) |
-| `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**` | the admin's frontend job |
+| `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's frontend job |
 | `backend_image` | `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
 | `web_image` | `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
-| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**` | the admin's image build |
+| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's image build |
 | `compose` | `compose*.yaml`, `.env*.example` | compose config validation |
 | `scripts` | `.github/scripts/**`, `.github/file-size-baseline.txt`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
 | `ci` | `ci.yml`, `.github/actions/**` | everything |
@@ -202,6 +202,24 @@ with findings is green. A page that cannot be loaded or scanned, a dev server
 that does not answer, or an unexpected `detect` exit code makes the job red,
 still without blocking, so a broken lint reads differently from a noisy one.
 
+A finding that is a settled call is waived in `web/.impeccable/config.json`,
+which `detect` reads from its working directory (`web/`, the job's), also on a
+`--cdp` scan. Rules and values only: `detect` matches a rendered page's
+finding by neither selector nor element, so a waiver is for a rule whose every
+occurrence is settled (#2758):
+
+- `overused-font` for `inter`: Inter is the site's type
+  (`decisions/design-system.md`, #1709).
+- `gradient-text` (whole rule): its only use is the wordmark's rose→gold sheen
+  on "True" (`AppLogo`, `AppWordmark`). A new gradient text would go unseen,
+  so one needs its own call.
+
+Left in the summary on purpose, because a waiver would hide the rule
+everywhere: `buried-raster` (a splash or capture still at its fade-in's
+`opacity-0` when the CDN has not answered the headless browser), and the
+structural findings #2813 decides (`nested-cards`,
+`first-viewport-column-overflow`, `dark-glow`).
+
 `impeccable` is pinned in the job (`npx impeccable@<version>`), so a new
 finding means a code change, not a new rule set; a bump is a deliberate edit,
 Dependabot does not see it. The npm package ships the engine binary as a
@@ -269,7 +287,8 @@ The admin image is the one built from two contexts. Its own is `./admin`; the
 server layer it extends (`web/layers/nitro`, #1625) lives in the site's tree,
 so `admin/Dockerfile` copies that layer, the site's `shared/` it imports and
 the `web/layers/common/tsconfig.json` both of them extend, and the site's
-font provider and font files (`web/layers/common/fonts.ts`, `public/fonts/`), from a second,
+font provider and font files (`web/layers/common/fonts.ts`, `public/fonts/`) and its design
+system (`web/layers/common/app/assets/css/theme.css`, #2731), from a second,
 named context, `web=./web`. Every builder passes it — `build_contexts` in the
 `changes` job's `images` matrix here and in `build-images.yml`'s,
 `additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build

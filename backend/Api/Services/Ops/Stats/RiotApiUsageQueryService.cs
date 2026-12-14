@@ -8,15 +8,11 @@ using TrueMain.Services.Ops.Health;
 namespace TrueMain.Services.Ops.Stats;
 
 /// <summary>
-/// Reads Riot API usage metrics for the admin <c>/ops/riot-usage</c> panel (#93).
-/// Thin adapter over the Data-layer <see cref="IRiotApiUsageQuery"/>: the Mongo
-/// aggregation and window semantics live in Data (so the Api stays
-/// persistence-ignorant); this service parses the window string and maps the
-/// <see cref="RiotApiUsage"/> read-model onto the <see cref="RiotApiUsageReadModel"/>
-/// API contract. It also composes the budget-headroom estimate (#1035, per routing host
-/// since #1894): per-host Mongo call volume plus the Postgres tracked-account count (same
-/// read <see cref="OverviewQueryService"/> uses) is arithmetic, not persistence, so it
-/// lives here rather than in either data layer.
+/// Riot API usage for the admin <c>/ops/riot-usage</c> panel: a thin adapter over
+/// <see cref="IRiotApiUsageQuery"/>, which owns the Mongo aggregation and window semantics, mapping
+/// <see cref="RiotApiUsage"/> onto <see cref="RiotApiUsageReadModel"/>. It also composes the
+/// per-host budget headroom from Mongo call volume and the Postgres tracked-account count
+/// (<see cref="OverviewQueryService"/>'s read): arithmetic, not persistence, so it lives here.
 /// </summary>
 public sealed class RiotApiUsageQueryService(
     IRiotApiUsageQuery query,
@@ -24,16 +20,13 @@ public sealed class RiotApiUsageQueryService(
     TrueMainDbContext db,
     TimeProvider clock)
 {
-    // Below this much observed history, a calls/day extrapolation is treated as
-    // unreliable rather than guessed at — the estimate renders an explicit absent
-    // state instead (#1035 acceptance criterion).
+    // Below this much observed history a calls/day extrapolation is unreliable: the estimate renders
+    // an explicit absent state instead.
     private static readonly TimeSpan MinimumHeadroomWindow = TimeSpan.FromHours(24);
 
     /// <summary>
-    /// Builds the Riot API usage read-model for the given relative
-    /// <paramref name="window"/> (<c>1h</c> / <c>24h</c> / <c>7d</c> / <c>30d</c>; unknown or
-    /// null defaults to 24h), optionally restricted to a single
-    /// <paramref name="endpoint"/> key.
+    /// The usage read model for the relative <paramref name="window"/> (<c>1h</c> / <c>24h</c> /
+    /// <c>7d</c> / <c>30d</c>; anything else is 24h), optionally for one <paramref name="endpoint"/> key.
     /// </summary>
     public async Task<RiotApiUsageReadModel> GetAsync(string? window, string? endpoint, CancellationToken ct)
     {
@@ -112,10 +105,8 @@ public sealed class RiotApiUsageQueryService(
     }
 
     /// <summary>
-    /// Maps the query-string window (<c>1h</c> / <c>24h</c> / <c>7d</c> / <c>30d</c>) to
-    /// the Data window enum and the canonical key echoed back. Unknown/blank values
-    /// default to 24h so a malformed param degrades gracefully. Shared with
-    /// <see cref="RiotQuotaQueryService"/>, whose panel sits under the same selector.
+    /// Maps the query-string window to the Data window enum and the canonical key echoed back;
+    /// anything unknown is 24h. Shared with <see cref="RiotQuotaQueryService"/>, under the same selector.
     /// </summary>
     internal static (RiotUsageWindow Window, string Key) ResolveWindow(string? window)
         => (window?.Trim().ToLowerInvariant()) switch
@@ -127,21 +118,16 @@ public sealed class RiotApiUsageQueryService(
         };
 
     /// <summary>
-    /// Arithmetic on measured cost per account (#1035), one routing host at a time (#1894):
-    /// Riot meters each host separately, so a host's calls/day over the covered span are
-    /// divided by tracked accounts and compared against the tightest sustained ceiling of
-    /// <em>that host's</em> advertised app limit — calls from different hosts are never added,
-    /// nor compared to another host's limit. The host with the fewest additional accounts
-    /// binds: it caps the estimate. New accounts are assumed to cost each host what the
-    /// current ones do (the current regional mix).
-    /// <para>
-    /// Three guards keep the estimate from misleading: route-keyed history shorter than
-    /// <see cref="MinimumHeadroomWindow"/> (the retention or the #1458 cutover may cut the
-    /// 7 days short, and the rate is measured over the covered span only), no tracked
-    /// accounts, and no host with a parseable limit header. Calls whose host could not be
-    /// read (<c>"unknown"</c>) belong to no budget and are left out.
-    /// </para>
+    /// Measured cost per account, one routing host at a time: Riot meters each host separately, so a
+    /// host's calls/day are divided by tracked accounts and compared against the tightest sustained
+    /// ceiling of that host's own limit, never added across hosts. The host with the fewest additional
+    /// accounts caps the estimate; new accounts are assumed to cost what current ones do.
     /// </summary>
+    /// <remarks>
+    /// No estimate with route-keyed history shorter than <see cref="MinimumHeadroomWindow"/> (the rate
+    /// is measured over the covered span only), with no tracked accounts, or with no host carrying a
+    /// parseable limit header. Calls whose host is <c>"unknown"</c> belong to no budget.
+    /// </remarks>
     internal static RiotApiHeadroomReadModel BuildHeadroom(
         RiotHeadroomInputs inputs,
         int trackedAccounts,
@@ -218,12 +204,9 @@ public sealed class RiotApiUsageQueryService(
     }
 
     /// <summary>
-    /// Parses Riot's <c>X-App-Rate-Limit</c> pairs (<c>"20:1,100:120"</c> →
-    /// limit:windowSeconds) and picks the one with the smallest sustained-load
-    /// daily ceiling (<c>limit * 86400 / windowSeconds</c>) — the window that
-    /// binds first under sustained traffic, independent of which one currently
-    /// shows the highest instant usage ratio. Null when the header is absent or
-    /// every pair is malformed.
+    /// Parses <c>X-App-Rate-Limit</c> pairs (<c>"20:1,100:120"</c>, limit:windowSeconds) and picks
+    /// the smallest sustained daily ceiling (<c>limit * 86400 / windowSeconds</c>): the window that
+    /// binds first under sustained traffic. Null when the header is absent or every pair is malformed.
     /// </summary>
     internal static RiotApiBindingLimitReadModel? ResolveBindingLimit(string? appRateLimit)
     {

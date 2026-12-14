@@ -68,9 +68,9 @@ internal static class ProcessRunSummaryParsing
     }
 
     /// <summary>
-    /// A counter off a summary object, 0 when the key is absent or not a number. Absent
-    /// and zero are deliberately the same here: callers that must tell them apart (a
-    /// forward-only counter, #1024) probe the key themselves.
+    /// A counter off a summary object, 0 when the key is absent or not a number. Absent and zero are the
+    /// same here on purpose: callers that must tell them apart (a forward-only counter) probe the key
+    /// themselves.
     /// </summary>
     public static long ReadInt64(JsonElement element, string property)
         => element.TryGetProperty(property, out var value)

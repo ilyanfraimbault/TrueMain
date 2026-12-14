@@ -2,15 +2,10 @@ using Core.Lol.Performance;
 namespace TrueMain.ReadModels.Truemains;
 
 /// <summary>
-/// "How well does this player actually play this champion" — the aggregate of
-/// TrueMain's per-match performance score over the player's recent games on it,
-/// backing <c>GET /truemains/{nameTag}/champions/{championId}/performance</c>.
-///
-/// <para>Always a 200 for a known account, even with no usable sample: the
-/// counts are the payload, and a thin sample is reported honestly through
-/// <see cref="Games"/> versus <see cref="MinGames"/> rather than hidden behind a
-/// confident-looking average. Below the floor every score field is
-/// <c>null</c>.</para>
+/// How well a player plays a champion: the aggregate of TrueMain's per-match performance score
+/// over their recent games on it. Always a 200 for a known account: a thin sample is reported
+/// through <see cref="Games"/> versus <see cref="MinGames"/>, and below the floor every score
+/// field is <c>null</c>.
 /// </summary>
 public sealed record PlayerChampionPerformanceResponse
 {
@@ -26,15 +21,14 @@ public sealed record PlayerChampionPerformanceResponse
     public int Games { get; init; }
 
     /// <summary>
-    /// Sample floor: below this many games the averages are suppressed. Exposed
-    /// so the frontend can word the empty state with the real number instead of
-    /// hardcoding one that drifts.
+    /// Sample floor below which the averages are suppressed, exposed so the empty state names the
+    /// real number.
     /// </summary>
     public int MinGames { get; init; }
 
     /// <summary>
-    /// Most recent games the panel ever looks at. The score is a form metric,
-    /// not a career one — and the window bounds the read's cost.
+    /// Most recent games the panel looks at: the score is a form metric, not a career one, and the
+    /// window bounds the read's cost.
     /// </summary>
     public int Window { get; init; }
 
@@ -62,20 +56,18 @@ public sealed record PlayerChampionPerformanceResponse
 }
 
 /// <summary>
-/// One component of the score averaged over the sample. A component is only
-/// averaged over the games it was actually available in — a game with no
-/// timeline coverage is excluded from the laning average rather than counted as
-/// a zero — so <see cref="Games"/> can be lower than the response's total and is
-/// reported alongside the value.
+/// One component of the score averaged over the sample, only over the games it was available in
+/// (a game without timeline coverage is excluded from the laning average, not counted as zero),
+/// so <see cref="Games"/> can be lower than the response's total.
 /// </summary>
 public sealed record PlayerChampionPerformanceComponent
 {
     public PerformanceComponentKind Kind { get; init; }
 
     /// <summary>
-    /// The role profile's nominal weight for this component on the 0..100 scale,
-    /// averaged over the sample (a player who switched lanes mid-sample lands
-    /// between the two profiles). Zero means the role does not grade it at all.
+    /// The role profile's nominal weight for this component on the 0..100 scale, averaged over the
+    /// sample (a lane switch mid-sample lands between two profiles). Zero means the role does not
+    /// grade it.
     /// </summary>
     public double Weight { get; init; }
 

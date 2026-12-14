@@ -3,7 +3,7 @@ import { formatDuration } from '#common/utils/durations'
 import { championIconUrl } from '~/utils/desktop-landing-sample'
 
 /**
- * A recording's recap, redrawn for `/download` (#2072) as the app lays it out
+ * A recording's recap, redrawn for `/download` as the app lays it out
  * (`desktop/app/app/pages/recordings/[id].vue`): its header, the player over its
  * control row, the timeline — every event a dot above the track, blue our side's way,
  * red the enemy's, the win-probability curve under them, the clock and the zoom
@@ -11,8 +11,8 @@ import { championIconUrl } from '~/utils/desktop-landing-sample'
  * paused at 13:23 (`public/desktop/game.webp`); the moments around it are a
  * sample, its champions the frame's lobby (`desktop-landing-sample.ts`).
  * The scene: the playhead goes to the triple kill and its dot opens the
- * tooltip the app shows on hover (#2171) — who killed whom, the drake taken
- * beside it — past a moment marked with the mark key (#2079), then a range is
+ * tooltip the app shows on hover — who killed whom, the drake taken
+ * beside it — past a moment marked with the mark key, then a range is
  * dragged across it, the app names it, it is saved and joins the saved clips.
  */
 defineProps<{ patch: string | null }>()

@@ -10,16 +10,15 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.DataQuality;
 
 /// <summary>
-/// The aggregate-freshness detector: the newest successful run per aggregation fold for
-/// the card, and the per-champion breakdown — the one grouped scan of
-/// <c>champion_aggregate_scopes</c> — kept behind its own on-demand endpoint.
+/// The aggregate-freshness detector: the newest successful run per aggregation fold for the card,
+/// and the per-champion breakdown (the one grouped scan of <c>champion_aggregate_scopes</c>) behind
+/// its own on-demand endpoint.
 /// </summary>
 internal sealed class AggregateFreshnessDetector(TrueMainDbContext db, IProcessRunStore processRunStore)
 {
     /// <summary>
-    /// The folds whose freshness the panel judges. Deliberately only the aggregations:
-    /// the ingestion processes have their own detector (newest match per platform), and
-    /// a process that legitimately runs rarely would sit permanently amber here.
+    /// The folds whose freshness the panel judges. Only the aggregations: ingestion has its own detector
+    /// (newest match per platform), and a process that legitimately runs rarely would sit amber here.
     /// </summary>
     private static readonly string[] AggregationProcessNames =
         PipelineCatalog.Steps.Where(step => step.IsMatchFold).Select(step => step.Name).ToArray();
@@ -29,8 +28,6 @@ internal sealed class AggregateFreshnessDetector(TrueMainDbContext db, IProcessR
         DateTime now,
         CancellationToken ct)
     {
-        // The newest successful run per fold, from the Mongo process-run store
-        // (moved off Postgres with the rest of the admin observability data).
         var lastSuccesses = await processRunStore.GetLatestPerProcessAsync(
             AggregationProcessNames, onlySuccesses: true, ct);
 
@@ -77,9 +74,8 @@ internal sealed class AggregateFreshnessDetector(TrueMainDbContext db, IProcessR
             Status = freshnessStatus,
             Count = stale,
             CountLabel = "aggregations past their staleness line",
-            // Worded from the verdict, not from the count: a card that says "every
-            // aggregation completed" while reading unknown is the dashboard lying, and
-            // that is exactly what an empty process_runs table produces.
+            // Worded from the verdict, not the count: an empty process_runs table must not read as "every
+            // aggregation completed".
             Headline = freshnessStatus switch
             {
                 DetectorStatus.Green => "Every aggregation completed within its expected cadence.",
@@ -108,10 +104,9 @@ internal sealed class AggregateFreshnessDetector(TrueMainDbContext db, IProcessR
         var patchCount = Math.Max(1, settings.FreshnessPatchCount);
         var championLimit = Math.Max(1, settings.FreshnessChampionLimit);
 
-        // Every stored GameVersion, indexed by the patch it normalises onto. Newest
-        // patches first: only these are judged, because older ones are frozen by design
-        // (#466) and can never be refreshed, so reporting them as stale is noise that
-        // never clears.
+        // Every stored GameVersion, indexed by the patch it normalises onto. Only the newest patches are
+        // judged: older ones are frozen by design and can never be refreshed, so calling them stale is
+        // noise that never clears.
         var storedVersions = await db.ChampionAggregateScopes
             .AsNoTracking()
             .Select(scope => scope.GameVersion)
@@ -137,11 +132,8 @@ internal sealed class AggregateFreshnessDetector(TrueMainDbContext db, IProcessR
             };
         }
 
-        // Filter on the values the column actually holds, resolved above, rather than on
-        // a shape we assume it has. The aggregation normalises on write, so production
-        // stores "16.15" — matching `StartsWith("16.15.")` selected nothing at all and
-        // silently emptied the whole breakdown. Going through the stored values keeps the
-        // filter correct whichever form a row was written in.
+        // Filter on the values the column actually holds, resolved above, not on an assumed shape: the
+        // aggregation normalises on write, so a `StartsWith("16.15.")` match would select nothing.
         var scopeVersions = newestPatches.SelectMany(patch => versionsByPatch[patch]).ToList();
 
         var rows = await db.ChampionAggregateScopes
@@ -157,8 +149,7 @@ internal sealed class AggregateFreshnessDetector(TrueMainDbContext db, IProcessR
             })
             .ToListAsync(ct);
 
-        // One reading per champion and patch, collapsing the raw GameVersion values that
-        // normalise onto the same patch.
+        // One reading per champion and patch, collapsing GameVersion values that normalise onto one patch.
         var champions = rows
             .GroupBy(row => new { row.ChampionId, Patch = PatchVersion.Normalize(row.GameVersion) })
             .Select(group =>

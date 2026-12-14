@@ -1,10 +1,9 @@
 namespace Core.Lol.Benchmarks;
 
 /// <summary>
-/// Reading percentiles back from a fixed-width histogram — the shape both benchmarks the
-/// desktop app reads are stored in (the pace benchmark, #1912, and the form benchmark,
-/// #2076). The bins are additive counters, so the ingestor folds a value as an upsert and
-/// the API reads quartiles off the summed bins.
+/// Reading percentiles back from a fixed-width histogram, the shape both benchmarks the desktop app
+/// reads (pace and form) are stored in. The bins are additive counters, so the ingestor folds a value
+/// as an upsert and the API reads quartiles off the summed bins.
 /// </summary>
 public static class BinnedHistogram
 {

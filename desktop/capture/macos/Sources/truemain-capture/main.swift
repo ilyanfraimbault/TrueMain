@@ -1,5 +1,4 @@
-// truemain-capture — the macOS screen-capture helper for game recording
-// (#1744, spike #1745).
+// truemain-capture — the macOS screen-capture helper for game recording.
 //
 // A separate process rather than code in the app: a crash in capture or in the
 // encoder must not take the app down, and the shell talks to it the same way

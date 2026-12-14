@@ -53,21 +53,21 @@ const selectedShards = computed(() => [
 <template>
   <!-- `p-0.5` is the room the `selected-perk` ring needs: it is a 1 px ring
        drawn *outside* the icon's box, so a picked keystone on the top row or a
-       picked shard on the last row painted 1 px past this block's own edge and
-       got sliced off by the runes column's `overflow-hidden`. The padding is
-       what keeps the ring inside the frame; the column width accounts for it.
+       picked shard on the last row would paint 1 px past this block's own edge
+       and get sliced off by the runes column's `overflow-hidden`. The padding
+       is what keeps the ring inside the frame; the column width accounts for it.
 
        `items-stretch` + `justify-between` on the primary section: the right
        column (secondary tree + shards) is the taller of the two, and the
-       primary tree used to pack its rows at the top and leave the difference as
-       dead space under the last row. Stretched and spread, both columns start
-       and end on the same line.
+       primary tree would otherwise pack its rows at the top and leave the
+       difference as dead space under the last row. Stretched and spread, both
+       columns start and end on the same line.
 
        `gap-3` on the right column: `justify-between` only spreads the slack,
        and when the secondary tree and the shards together are exactly as tall
-       as the primary tree there is none — the last secondary row then sat
-       flush on the first shard row and their selection rings touched. The gap
-       is the floor between the two groups. -->
+       as the primary tree there is none — the last secondary row would then
+       sit flush on the first shard row and their selection rings would touch.
+       The gap is the floor between the two groups. -->
   <div class="flex flex-wrap items-stretch gap-x-6 gap-y-4 p-0.5">
     <!-- Primary tree (left) -->
     <section

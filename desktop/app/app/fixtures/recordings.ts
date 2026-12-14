@@ -59,7 +59,7 @@ interface GameSpec {
   runs: number[]
   status: GameRecording['status']
   kept?: boolean
-  /** Presses of the mark key, in minutes of video (#2079). */
+  /** Presses of the mark key, in minutes of video. */
   marks?: number[]
 }
 
@@ -202,7 +202,7 @@ export function devLibrary(now = Date.now()) {
     ...markClips(ahriToday),
     runClip(ahriGone!, null, 4, 'Quadra kill on Ahri', true),
     runClip(ahriGone!, null, 3, 'Triple kill on Ahri'),
-    // Cut by the shell once the game was finalised (#1766).
+    // Cut by the shell once the game was finalised.
     { ...runClip(ahriYesterday, ahriYesterday.id, 3, 'Triple kill on Ahri'), automatic: ['multiKill' as const] },
     runClip(ahriYesterday, ahriYesterday.id, 2, 'Double kill'),
     // Published, then its file deleted: it plays from YouTube.

@@ -7,7 +7,7 @@ import { regionOf } from '#shared/utils/region'
 /**
  * The champion's best true mains — what the reference client lists as pro
  * builds. The row is the site's compact one (the home page's "Top truemains",
- * `home/TruemainsPanel.vue`): the player through `Account` (#2027), then the
+ * `home/TruemainsPanel.vue`): the player through `Account`, then the
  * keystone and first item the main runs on the champion on screen in place of
  * its icon, and the rank crest. The full leaderboard row does not fit the build
  * view's narrow column — it would leave the name 50 px. A row selects that
@@ -15,10 +15,10 @@ import { regionOf } from '#shared/utils/region'
  * above the list — the site's `AppSearch`, narrowed to this champion's mains —
  * reaches any other main of the champion by name.
  *
- * The mains the player follows come first, starred (#1733): their keystone and
+ * The mains the player follows come first, starred: their keystone and
  * first item are read from their own build on the champion, which a click then
  * shows without another request. A main picked in the search joins the top of
- * the list while the view is open (#1985), read the same way.
+ * the list while the view is open, read the same way.
  */
 const props = defineProps<{
   championId: number

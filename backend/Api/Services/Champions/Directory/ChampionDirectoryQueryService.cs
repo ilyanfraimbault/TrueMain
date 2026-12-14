@@ -15,16 +15,12 @@ public sealed record ChampionDirectoryRequest(
     Paging Paging);
 
 /// <summary>
-/// The paged directory behind <c>GET /champions/directory</c> (#1734). Owns no SQL: it
-/// reads the same cached summaries as <c>GET /champions</c>, the tier list and the
-/// homepage, and narrows and orders them in memory.
-///
+/// The paged directory behind <c>GET /champions/directory</c>. Owns no SQL: it narrows and orders
+/// the same cached summaries as <c>GET /champions</c>, the tier list and the homepage.
 /// <para>
-/// The ordered list goes through <see cref="IChampionReadCache"/> like every champion read
-/// (#1368) — keyed on the filters and the order, <em>not</em> the page, so paging through
-/// one ordering is a slice of one entry rather than one entry per page. That keeps the
-/// entry count to what visitors actually ask for (a lane, a sort, a direction) instead of
-/// multiplying it by every page of every combination in the shared size-limited cache.
+/// The ordered list goes through <see cref="IChampionReadCache"/>, keyed on the filters and the
+/// order, not the page: paging is a slice of one entry, so the shared size-limited cache holds what
+/// visitors ask for rather than every page of every combination.
 /// </para>
 /// </summary>
 public sealed class ChampionDirectoryQueryService(

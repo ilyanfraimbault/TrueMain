@@ -1,9 +1,8 @@
 import type { ClipVideo } from '~/generated/shell'
 
 /**
- * The recording contract between the shell and the webview (#1744, #1755,
- * #1777), generated from Rust (`crates/game-recording`,
- * `src-tauri/src/recording`). JSON is camelCase and every path is absolute on
+ * The recording contract between the shell and the webview, generated from
+ * Rust (`crates/game-recording`, `src-tauri/src/recording`). JSON is camelCase and every path is absolute on
  * the player's disk.
  */
 export type {

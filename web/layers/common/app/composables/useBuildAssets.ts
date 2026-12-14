@@ -7,7 +7,7 @@ export interface StaticFetchOptions<T> {
   /** `false` defers the first fetch to the caller's `execute()`. */
   immediate?: boolean
   /**
-   * Run the fetch during SSR so the payload is present at hydration (#818). Defaults to
+   * Run the fetch during SSR so the payload is present at hydration. Defaults to
    * Nuxt's own (on); the patch-keyed lookups in `useBuildAssets` default it off.
    */
   server?: boolean
@@ -23,8 +23,8 @@ export interface StaticFetchOptions<T> {
  *
  * Every static composable goes through this, and the boot prefetch
  * (`plugins/static-prefetch.client.ts`) calls those composables rather than
- * writing the payload itself, so the warmed key is the read one by construction
- * (#1231). A reactive `key` refetches when it changes. It lives here, not in a file
+ * writing the payload itself, so the warmed key is the read one by construction.
+ * A reactive `key` refetches when it changes. It lives here, not in a file
  * of its own, because its `endpoint` is the one variable path the desktop app's
  * route-table test knows this file for (`desktop/app/tests/api-routes.test.ts`).
  */
@@ -89,11 +89,8 @@ export const UNRESOLVED_PATCH_KEY_SEGMENT = 'latest'
  * resolved yet.
  *
  * Built in one place because the boot prefetch warms these entries before any
- * page mounts, and has to warm the exact key the pages read. The two diverged
- * silently once (#1231): the plugin kept writing `rune-tree` after the
- * composable's key gained its `-{patch}` suffix, so the warm-up was dead weight
- * and every page refetched the tree anyway. The plugin now calls the
- * composables themselves.
+ * page mounts, and has to warm the exact key the pages read: a key spelled
+ * twice drifts, and the warm-up then silently fetches an entry nothing reads.
  */
 export function staticFetchKey(
   keyPrefix: string,
@@ -119,13 +116,11 @@ interface PatchStaticFetchOptions {
   unresolvedKeySegment?: string
   /**
    * Run the fetch during SSR so the payload is present at hydration instead of
-   * only after a post-hydration client round trip (issue #818 — the static
-   * maps were the last thing gating the build breakdown behind
-   * SSR → hydration → client fetch). Defaults to `false` to preserve the
-   * historical client-only behaviour; opt in per lookup where the SSR payload
-   * cost is worth the earlier paint. See the size trade-off below the
-   * `useStaticItems` factory. The endpoints are 1h `defineCachedFunction`s, so
-   * an SSR fetch is a Nitro cache hit rather than an extra upstream round trip.
+   * only after a post-hydration client round trip. Defaults to `false`; opt
+   * in per lookup where the SSR payload cost is worth the earlier paint. See
+   * the size trade-off below the `useStaticItems` factory. The endpoints are
+   * 1h `defineCachedFunction`s, so an SSR fetch is a Nitro cache hit rather
+   * than an extra upstream round trip.
    */
   server?: boolean
 }
@@ -140,7 +135,7 @@ interface PatchStaticFetchOptions {
  * `getStaticCachedData` server guard still forces the handler to run on the
  * server rather than short-circuiting on a cache value, so the SSR render and
  * the client's initial hydration always agree on the payload. Subsequent
- * client-side remounts keep deduping through the TTL cache exactly as before.
+ * client-side remounts keep deduping through the TTL cache.
  */
 function usePatchStaticFetch<T>(
   keyPrefix: string,
@@ -164,9 +159,9 @@ function usePatchStaticFetch<T>(
  * Static rune tree for a patch, keyed `rune-tree-{patch}`. SSR-rendered by
  * default: the tree is small and feeds the keystone / secondary-rune icons in
  * the build breakdown, so having it in the payload at hydration removes one of
- * the client round trips gating that content (issue #818). Callers can still
+ * the client round trips gating that content. Callers can still
  * override via `options` — the champion detail page defers it with
- * `{ immediate: false }` to avoid the unresolved-patch double fetch (issue #817).
+ * `{ immediate: false }` to avoid the unresolved-patch double fetch.
  */
 export function useStaticRuneTree(
   patch: MaybeRefOrGetter<string | null | undefined>,
@@ -180,10 +175,9 @@ export function useStaticRuneTree(
  *
  * Client-only by default (`server: false`), deliberately unlike the rune /
  * summoner maps: this payload carries every item's full `description` /
- * `plaintext` (for the hover tooltips), which makes it ~373 KiB (the figure
- * measured in #818) — the rune tree and summoner map are a fraction of that.
- * SSR-ing it would inline that blob into the HTML of every page that renders a
- * build,
+ * `plaintext` (for the hover tooltips), which makes it large — the rune tree
+ * and summoner map are a fraction of it. SSR-ing it would inline that blob
+ * into the HTML of every page that renders a build,
  * including the homepage teaser and the truemains leaderboard (both via
  * `useBuildAssets`), for a below-the-fold benefit there. Callers where the
  * earlier paint is worth the payload can opt in with `{ server: true }`.
@@ -197,10 +191,10 @@ export function useStaticItems(
 
 /**
  * Static summoner-spell map for a patch, keyed `static-summoners-{patch}`.
- * SSR-rendered by default: only ~18 entries, so the payload cost is negligible
- * and the summoner-spell icons render straight from the hydration payload
- * (issue #818). Callers can override via `options` — the champion detail page
- * defers it with `{ immediate: false }` (issue #817).
+ * SSR-rendered by default: a handful of entries, so the payload cost is
+ * negligible and the summoner-spell icons render straight from the hydration
+ * payload. Callers can override via `options` — the champion detail page
+ * defers it with `{ immediate: false }`.
  */
 export function useStaticSummonerSpells(
   patch: MaybeRefOrGetter<string | null | undefined>,

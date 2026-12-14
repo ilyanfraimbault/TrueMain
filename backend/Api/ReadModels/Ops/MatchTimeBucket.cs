@@ -1,17 +1,10 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// One time bucket of the "matches over time" histogram (<c>GET
-/// /ops/stats/matches-over-time</c>). Buckets are ordered chronologically and
-/// counted by <em>game date</em> (<c>Match.GameStartTimeUtc</c>), not ingestion
-/// date — game date spreads the distribution meaningfully, whereas
-/// <c>CreatedAtUtc</c> clusters on the few days the ingestor actually ran.
-///
-/// <para><see cref="Bucket"/> shape depends on the requested granularity:
-/// for week/month/year it is the ISO-8601 timestamp of the truncated period
-/// start (via <c>date_trunc</c>); for patch it is the normalised "MAJOR.MINOR"
-/// form of <c>GameVersion</c> (e.g. <c>16.4</c>). The frontend formats the
-/// per-granularity label.</para>
+/// One time bucket of the matches-over-time histogram, chronological, counted by game date
+/// (<c>Match.GameStartTimeUtc</c>), not ingestion date, which clusters on the days the ingestor ran.
+/// <para><see cref="Bucket"/> is the ISO-8601 truncated period start for week/month/year, and
+/// the normalised "MAJOR.MINOR" patch for the patch granularity.</para>
 /// </summary>
 public sealed record MatchTimeBucket
 {

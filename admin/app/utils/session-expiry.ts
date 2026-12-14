@@ -45,7 +45,7 @@ export function isSessionExpiry(url: string, status: number): boolean {
 /**
  * Where to send an operator whose session just expired — the login page, carrying
  * the page they were on as `?redirect=` so signing back in returns them there
- * (#2289) — or `null` when they are already on the login page, so a 401 fired
+ * — or `null` when they are already on the login page, so a 401 fired
  * from `/login` (or a second one arriving after the redirect) cannot bounce the
  * router against itself.
  */

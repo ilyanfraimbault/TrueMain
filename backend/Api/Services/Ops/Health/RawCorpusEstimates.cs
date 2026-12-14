@@ -4,22 +4,18 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Ops.Health;
 
 /// <summary>
-/// The raw-corpus totals of <c>matches</c> and <c>match_participants</c>, as the planner
-/// estimates them (#2132): <c>pg_class.reltuples</c> scaled to the table's current size,
-/// the figure the Overview's 7/30-day windows are estimated from too (#2301).
-///
+/// The raw-corpus totals of <c>matches</c> and <c>match_participants</c> as the planner estimates
+/// them: <c>pg_class.reltuples</c> scaled to the table's current size, the figure the Overview's
+/// windows are estimated from too.
 /// <para>
-/// Not <c>pg_stat_user_tables.n_live_tup</c>, which this read used at first: the cumulative
-/// statistics are discarded on crash recovery and only rebuilt by the next autovacuum, so
-/// after an unclean restart they reported a fraction of a percent of the table's rows — and
-/// the windows capped at that total read the same. <c>reltuples</c> lives in the catalog and survives.
+/// Not <c>pg_stat_user_tables.n_live_tup</c>: the cumulative statistics are discarded on crash
+/// recovery and only rebuilt by the next autovacuum, so after an unclean restart they undercount
+/// badly. <c>reltuples</c> lives in the catalog and survives.
 /// </para>
-///
 /// <para>
-/// An exact count is a full scan of the participant table: on a cold cache it ran into the
-/// API's 60 s <c>statement_timeout</c>. The estimate is a catalog lookup. It is table-wide
-/// rather than filtered on the queue, which costs nothing in practice: storage keeps the
-/// ranked queue only (#680) and retention drains anything else on every pass.
+/// An exact count is a full scan of the participant table, which can exceed the API's
+/// <c>statement_timeout</c>. The estimate is table-wide rather than per queue, which costs nothing:
+/// storage keeps the ranked queue only and retention drains anything else.
 /// </para>
 /// </summary>
 internal sealed record RawCorpusEstimates(long? Matches, long? Participants, string? UnknownReason)

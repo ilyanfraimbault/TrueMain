@@ -8,9 +8,9 @@ using TrueMain.Requests.Ops;
 namespace TrueMain.Services.Personas.Editing;
 
 /// <summary>
-/// The operator's edits of a known player from the admin (#2019). Each one is written where the
-/// weekly scrapers cannot undo it — an unlinked account becomes an exclusion, a removed link a
-/// link exclusion, a name the operator set is locked — and each is audited. Accounts go through
+/// The operator's edits of a known player from the admin. Each is written where the weekly scrapers
+/// cannot undo it (an unlinked account becomes an exclusion, a removed link a link exclusion, a name
+/// the operator set is locked) and each is audited. Accounts go through
 /// <see cref="IPersonaUpsertService"/>, so a manual account resolves, seeds and raises conflicts
 /// exactly like a scraped one.
 /// </summary>

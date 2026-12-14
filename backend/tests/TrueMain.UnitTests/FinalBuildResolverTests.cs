@@ -68,9 +68,8 @@ public sealed class FinalBuildResolverTests
     public void Resolve_IgnoresCullInFinalBuild()
     {
         // Cull (1083) is flagged via IsStarterClassItem in the fixture rather
-        // than the legacy hardcoded IgnoredFinalBuildItemIds — same outcome,
-        // routed through the dynamic detector that also catches Doran's and
-        // jungle pets.
+        // than a hardcoded id list — routed through the dynamic detector that
+        // also catches Doran's and jungle pets.
         var buildItems = FinalBuildResolver.Resolve(
         [
             new ItemEvent { TimestampMs = 5_000, ItemId = 1083, EventType = "ITEM_PURCHASED" },
@@ -91,7 +90,7 @@ public sealed class FinalBuildResolverTests
         // it until end of game. The starter list passed to Resolve does not
         // contain 1056 (because the analyzer never saw it as a starter), so
         // the only thing that can keep it out of the build path is the
-        // IsStarterClassItem flag. Asserts the fix: 1056 never appears in
+        // IsStarterClassItem flag. Asserts that 1056 never appears in
         // BuildItem0..6 even when the late purchase landed in the final
         // inventory and the starter filter doesn't catch it.
         var buildItems = FinalBuildResolver.Resolve(

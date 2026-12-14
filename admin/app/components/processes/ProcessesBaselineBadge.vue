@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A run's gap from its recent median (#2298), drawn only once the API flagged it
+// A run's gap from its recent median, drawn only once the API flagged it
 // (past the thresholds, with enough history). The tooltip names the median it was
 // read against, formatted like the value itself.
 import type { ProcessRunMetricBaselineReadModel } from '#site-shared/contract/api'

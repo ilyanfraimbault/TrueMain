@@ -11,20 +11,19 @@ namespace TrueMain.Services.Personas.Merging;
 public interface IPersonaAutoMergeService
 {
     /// <summary>
-    /// Settles as merges the open conflicts whose two personas are homonyms, oldest claim first, up
-    /// to <see cref="PersonaAutoMergeService.SweepLimit"/> per call; then merges the homonyms sharing
-    /// a social channel (#2286).
+    /// Settles as merges the open conflicts whose two personas are homonyms, oldest claim first, up to
+    /// <see cref="PersonaAutoMergeService.SweepLimit"/> per call; then merges the homonyms sharing a
+    /// social channel.
     /// </summary>
     Task<PersonaAutoMergeResponse> MergeHomonymConflictsAsync(CancellationToken ct);
 }
 
 /// <summary>
-/// The rule the operator gave the conflict queue (#2271): two known players with the same name
+/// The operator's rule for the conflict queue: two known players with the same name
 /// (<see cref="PersonaHomonyms"/>) that claim the same Riot account are one person, published twice
-/// by two sources under two slugs. Such a conflict needs no decision, so it is merged without one —
-/// into the older persona, whose slug the site has advertised the longest — through the conflict
-/// resolution itself, audited as <c>auto</c>. The same holds for two of them listing one social
-/// channel (#2286): a channel conflict between homonyms is merged the same way, through the homonyms
+/// by two sources. Such a conflict needs no decision, so it is merged into the older persona (whose
+/// slug the site has advertised the longest) through the conflict resolution itself, audited as
+/// <c>auto</c>. Homonyms listing one social channel are merged the same way, through the homonyms
 /// merge. The intake sweeps after every batch, the API once at startup; the admin can sweep on demand.
 /// </summary>
 public sealed class PersonaAutoMergeService(

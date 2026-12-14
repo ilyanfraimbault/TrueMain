@@ -7,7 +7,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// The deploy preflight <c>.github/scripts/check-job-mode.sh</c> cannot read the catalog, so it
-/// keeps the composite modes that run the aggregate lane itself (#1493). This pins that list to
+/// keeps the composite modes that run the aggregate lane itself. This pins that list to
 /// <see cref="PipelineCatalog.ModesRunning"/>: a new composite mode fails here, not on a deploy.
 /// </summary>
 public sealed partial class PipelineCatalogJobModeCheckTests

@@ -17,7 +17,7 @@ namespace Data.Logging.Mongo;
 /// trade-off. The lossless audit path (<see cref="MongoAuditLog"/>) deliberately
 /// does <em>not</em> go through this channel.
 /// <para>
-/// Dropping is deliberate, dropping <em>silently</em> is not (#1555): every evicted
+/// Dropping is deliberate, dropping <em>silently</em> is not: every evicted
 /// record is counted, and the sink turns the count into a
 /// <see cref="OpsEvents.LogRecordsDropped"/> row, so a burst that lost its first
 /// errors says so instead of looking quieter than it was.

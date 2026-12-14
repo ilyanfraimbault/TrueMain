@@ -5,9 +5,9 @@ using TrueMain.Services.Desktop;
 namespace TrueMain.Controllers.Desktop;
 
 /// <summary>
-/// Where the desktop app reports how it is used (#1805), through the site's public
-/// <c>/api</c> proxy like every other request it makes. Public on purpose — an installed app
-/// holds no secret — and write-only: what it collects is read back under <c>/ops</c> alone.
+/// Where the desktop app reports how it is used, through the site's public <c>/api</c> proxy.
+/// Public on purpose (an installed app holds no secret) and write-only: what it collects is read
+/// back under <c>/ops</c> alone.
 /// </summary>
 [ApiController]
 [Route("desktop/telemetry")]

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CURVE_METRICS, type CurveMetric } from '#common/utils/timeline-curves'
 
-// The curves' Gold / XP / CS switch (#2102): the same segmented control as the
+// The curves' Gold / XP / CS switch: the same segmented control as the
 // profile's activity window switch — one choice, one inset strip.
 const metric = defineModel<CurveMetric>({ required: true })
 </script>

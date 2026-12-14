@@ -10,23 +10,14 @@ using Ingestor.Processes.Summaries;
 using Ingestor.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
+public sealed class MatchDataRetentionProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
     private readonly FakeProcessRunStore _processRunStore = new();
-
-    public MatchDataRetentionProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_ShouldDeleteOutOfWindowRankedAndAllNonRankedMatches()
@@ -37,7 +28,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
         await recorded.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var remainingMatchIds = await db.Matches
             .AsNoTracking()
             .OrderBy(match => match.Id)
@@ -80,7 +71,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
     private async Task<int> ParticipantPagesAllVisibleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.Database
             .SqlQuery<int>($"""SELECT relallvisible::int AS "Value" FROM pg_class WHERE relname = 'match_participants'""")
             .SingleAsync();
@@ -93,9 +84,9 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
         await BuildRecordedProcess(retainedPatchCount: 1).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        // #2368: RET_1 and RET_3 left the full-match window and are kept truncated, in the
+        // RET_1 and RET_3 left the full-match window and are kept truncated, in the
         // same transaction that deleted them; RET_5 (ARAM) is drained whole.
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var seats = await db.TruncatedMatchSeats.AsNoTracking().OrderBy(seat => seat.MatchId).ToListAsync();
         seats.Select(seat => seat.MatchId).Should().Equal("RET_1", "RET_3");
         seats.Select(seat => seat.Patch).Should().Equal("16.3", "16.4");
@@ -116,7 +107,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
         var recorded = BuildRecordedProcess(retainedPatchCount: 1);
         await recorded.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using (var reingest = _fixture.CreateDbContext())
+        await using (var reingest = Postgres.CreateDbContext())
         {
             reingest.Matches.Add(BuildMatch("RET_1", "KR", DateTime.UtcNow.AddDays(-10), "16.3.7"));
             reingest.MatchParticipants.Add(
@@ -126,7 +117,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
         await recorded.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.Matches.AsNoTracking().AnyAsync(match => match.Id == "RET_1")).Should().BeFalse();
         (await db.TruncatedMatchSeats.AsNoTracking().CountAsync(seat => seat.MatchId == "RET_1")).Should().Be(1);
     }
@@ -135,7 +126,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
     public async Task RunAsync_ShouldDrainNonRankedMatchesEvenWithNoRankedMatchesPresent()
     {
         var now = DateTime.UtcNow;
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.Matches.AddRange(
                 BuildMatch("NR_1", "KR", now.AddHours(-2), "16.6.1", queueId: 450, gameMode: "ARAM", mapId: 12),
@@ -150,7 +141,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
         await recorded.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.Matches.AsNoTracking().CountAsync()).Should().Be(0);
         (await db.MatchParticipants.AsNoTracking().CountAsync()).Should().Be(0);
     }
@@ -164,7 +155,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
         await recorded.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionAggregateScopes.AsNoTracking().Select(s => s.GameVersion).Distinct().ToListAsync())
             .Should().BeEquivalentTo(["16.5"]);
         (await db.ChampionAggregatePatterns.AsNoTracking().CountAsync()).Should().Be(1);
@@ -175,7 +166,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
         (await db.ChampionDamageProfileStats.AsNoTracking().Select(s => s.Patch).ToListAsync())
             .Should().BeEquivalentTo(["16.5"]);
 
-        // The light per-patch level (#1467, #1956) is what is left of a purged patch: the
+        // The light per-patch level is what is left of a purged patch: the
         // record and the ban pair are never deleted.
         (await db.ChampionPatchStats.AsNoTracking().Select(s => s.Patch).ToListAsync())
             .Should().BeEquivalentTo(["16.4", "16.5"]);
@@ -194,7 +185,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
         await recorded.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionAggregateScopes.AsNoTracking().Select(s => s.GameVersion).Distinct().ToListAsync())
             .Should().BeEquivalentTo(["16.4", "16.5"]);
         (await db.ChampionAggregatePatterns.AsNoTracking().CountAsync()).Should().Be(2);
@@ -212,7 +203,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
         await recorded.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         // The account-level scopes stay for the leaderboard and the persona "last game"...
         (await db.ChampionAggregateScopes.AsNoTracking().Select(s => s.GameVersion).Distinct().ToListAsync())
             .Should().BeEquivalentTo(["16.4", "16.5"]);
@@ -241,7 +232,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
     {
         await SeedAggregateDataAsync();
         await SeedLiveMatchesAsync();
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             await seed.ChampionPatchStats.Where(s => s.Patch == "16.4").ExecuteDeleteAsync();
         }
@@ -250,7 +241,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
             .RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         // Purging before the record exists would lose the patch's history for good.
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.ChampionAggregatePatterns.AsNoTracking().CountAsync()).Should().Be(2);
         (await db.ChampionMatchupStats.AsNoTracking().CountAsync()).Should().Be(3);
         (await db.ChampionBuildPurgedPatches.AsNoTracking().CountAsync()).Should().Be(0);
@@ -260,7 +251,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
     public async Task RunAsync_ShouldPruneTimelineSnapshotsToCanonicalMarksOnce()
     {
         var now = DateTime.UtcNow;
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             // Both ranked and in-window, so only the snapshot pruning acts on them.
             seedDb.Matches.AddRange(
@@ -280,7 +271,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
         await BuildRecordedProcess(retainedPatchCount: 2).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The legacy dense grid of a timeline-ingested match is reduced to the canonical
         // marks and flagged, so a second run skips it.
@@ -310,20 +301,20 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
     [InlineData(false)]
     public async Task SetTimelineIngested_FlagsTheTimelineAsPrunedWithIt(bool ingested)
     {
-        // Ingest writes the canonical marks only (#772): a timeline stored now is already what
-        // the dense prune reduces old ones to, so it is flagged with TimelineIngested (#2481).
-        await using (var seedDb = _fixture.CreateDbContext())
+        // Ingest writes the canonical marks only: a timeline stored now is already what
+        // the dense prune reduces old ones to, so it is flagged with TimelineIngested.
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.Matches.Add(BuildMatch("INGEST_FLAG", "KR", DateTime.UtcNow.AddHours(-1), "16.4.1", timelineIngested: !ingested));
             await seedDb.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await new MatchRepository(db).SetTimelineIngestedAsync(["INGEST_FLAG"], ingested, CancellationToken.None);
         }
 
-        await using var readDb = _fixture.CreateDbContext();
+        await using var readDb = Postgres.CreateDbContext();
         var flags = await readDb.Matches.AsNoTracking()
             .Where(match => match.Id == "INGEST_FLAG")
             .Select(match => new { match.TimelineIngested, match.TimelineSnapshotsPruned })
@@ -335,7 +326,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RunAsync_DoesNotReselectAMatchWhoseTimelineWasIngestedWithTheMarksOnly()
     {
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.Matches.Add(BuildMatch("MARKS_ONLY", "KR", DateTime.UtcNow.AddHours(-1), "16.4.1", timelineIngested: false));
             seedDb.MatchParticipants.Add(BuildParticipant(Guid.Parse("88888888-8888-8888-8888-8888888888c1"), "MARKS_ONLY"));
@@ -347,7 +338,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
             await seedDb.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await new MatchRepository(db).SetTimelineIngestedAsync(["MARKS_ONLY"], true, CancellationToken.None);
         }
@@ -359,7 +350,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
     private async Task SeedAggregateDataAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new TrueMain.TestKit.EntityBuilders.RiotAccountBuilder()
             .WithGameName("RetentionMain")
@@ -457,7 +448,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedLiveMatchesAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.Matches.Add(BuildMatch("LIVE_1", "KR", DateTime.UtcNow.AddHours(-1), "16.5.1"));
         await db.SaveChangesAsync();
     }
@@ -470,8 +461,8 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
     {
         var process = new MatchDataRetentionProcess(
             NullLogger<MatchDataRetentionProcess>.Instance,
-            new TestDbContextFactory(_fixture),
-            _fixture.CreateSessionFactory(),
+            new TestDbContextFactory(Postgres),
+            Postgres.CreateSessionFactory(),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new MatchDataRetentionOptions
             {
@@ -507,7 +498,7 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
     private async Task SeedRetentionDataAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.AddRange(
             BuildMatch("RET_1", "KR", now.AddDays(-10), "16.3.7"),
@@ -567,46 +558,18 @@ public sealed class MatchDataRetentionProcessIntegrationTests : IAsyncLifetime
 
     private static MatchParticipant BuildParticipant(Guid id, string matchId)
     {
-        return new MatchParticipant
-        {
-            Id = id,
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = $"{matchId}-puuid",
-            SummonerName = $"{matchId}-puuid",
-            SummonerLevel = 100,
-            ChampionId = 22,
-            TeamId = 100,
-            TeamPosition = "BOTTOM",
-            IndividualPosition = "BOTTOM",
-            Lane = "BOTTOM",
-            Role = "CARRY",
-            Win = true,
-            Kills = 1,
-            Deaths = 1,
-            Assists = 1,
-            GoldEarned = 10000,
-            TotalMinionsKilled = 100,
-            NeutralMinionsKilled = 0,
-            ChampLevel = 14,
-            Item0 = 6672,
-            Item1 = 3006,
-            Item2 = 0,
-            Item3 = 0,
-            Item4 = 0,
-            Item5 = 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5002,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8200,
-            Summoner1Id = 4,
-            Summoner2Id = 7,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+        return new MatchParticipantBuilder()
+            .WithId(id)
+            .WithMatchId(matchId)
+            .WithPuuid($"{matchId}-puuid")
+            .WithChampionId(22)
+            .WithPosition("BOTTOM")
+            .WithRole("CARRY")
+            .WithWin()
+            .WithKda(1, 1, 1)
+            .WithRoleBoundItem(null)
+            .WithSummonerSpells(4, 7)
+            .Build();
     }
 
 }

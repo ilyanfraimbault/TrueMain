@@ -4,21 +4,14 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.Services.Champions.Composition;
 
 /// <summary>
-/// How loudly one selected game votes in the build aggregation (#1659).
-///
+/// How loudly one selected game votes in the build aggregation.
 /// <para>
-/// Three independent factors, multiplied: how closely the game reproduces the requested
-/// draft, whether it was played on the patch being recommended for, and whether a main of
-/// the champion piloted it. Multiplicative rather than tiered, so no factor can silence
-/// another — a main's game on the previous patch still outvotes a stranger's on the
-/// current one, which is the intended reading of "the current patch counts more" without
-/// turning it into "nothing else counts". The aggregator applies the win weight on top.
+/// Three factors, multiplied: how closely the game reproduces the requested draft, whether it was
+/// played on the recommended patch, and whether a main piloted it. Multiplicative rather than
+/// tiered, so no factor silences another: "the current patch counts more" must not become "nothing
+/// else counts". The aggregator applies the win weight on top.
 /// </para>
-///
-/// <para>
-/// Pure and separate from <see cref="CompositionBuildQueryService"/> so the weights can be
-/// tuned against a table of cases rather than against a database.
-/// </para>
+/// <para>Pure, so the weights can be tuned against a table of cases rather than a database.</para>
 /// </summary>
 public static class CompositionVoteWeight
 {

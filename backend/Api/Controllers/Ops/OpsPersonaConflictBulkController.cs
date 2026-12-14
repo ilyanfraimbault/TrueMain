@@ -7,9 +7,9 @@ using TrueMain.Services.Personas.Conflicts;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The bulk resolution of the most certain conflicts (#2295): the preview at a score floor, then the
-/// merge of exactly the conflicts the operator confirmed, each into the older known player and
-/// audited like a single resolution.
+/// The bulk resolution of the most certain conflicts: the preview at a score floor, then the merge
+/// of exactly the conflicts the operator confirmed, each into the older known player and audited
+/// like a single resolution.
 /// </summary>
 public sealed class OpsPersonaConflictBulkController(
     PersonaConflictQueryService conflictQueryService,

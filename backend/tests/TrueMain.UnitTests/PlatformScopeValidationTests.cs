@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Covers the shared platform scope (#496): every pipeline section inherits <c>Platforms:Active</c>
+/// Covers the shared platform scope: every pipeline section inherits <c>Platforms:Active</c>
 /// unless it declares an explicit narrowing override, and a divergent override fails the boot
 /// through <c>ValidateOnStart</c> instead of silently skipping a region for one stage.
 /// </summary>
@@ -190,7 +190,7 @@ public class PlatformScopeValidationTests
     {
         settings[ApiKeyOverride] = "test-key";
         // Unrelated to what these tests exercise (Platforms:Active), but Discovery:TierScope
-        // (#860) now fails startup validation when unconfigured — same reason ApiKeyOverride
+        // fails startup validation when unconfigured — same reason ApiKeyOverride
         // is stubbed above. TryAdd so a test that sets its own TierScope keeps them.
         settings.TryAdd("Discovery:TierScope:0", "Master");
         return new ConfigurationBuilder().AddInMemoryCollection(settings).Build();

@@ -8,24 +8,13 @@ namespace TrueMain.IntegrationTests;
 /// <summary>
 /// Exercises the day-keyed storage-snapshot upsert against a real Mongo container:
 /// the unique index and the upsert filter are server-side behaviour, so a mocked
-/// context could not cover either. Focused on what #1023 changed — the engine
-/// discriminator, and the fact that two engines genuinely share object names.
+/// context could not cover either. Focused on the engine discriminator, and the fact
+/// that two engines genuinely share object names.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class DbStorageSnapshotStoreIntegrationTests : IAsyncLifetime
+public sealed class DbStorageSnapshotStoreIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
     private static readonly DateTime Day = new(2026, 8, 5, 9, 30, 0, DateTimeKind.Utc);
-
-    private readonly MongoFixture _mongo;
-
-    public DbStorageSnapshotStoreIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task UpsertDayAsync_KeepsBothEnginesForAnObjectNameTheyShare()
@@ -33,10 +22,9 @@ public sealed class DbStorageSnapshotStoreIntegrationTests : IAsyncLifetime
         using var context = BuildContext();
         var store = new DbStorageSnapshotStore(context);
 
-        // process_runs was both a frozen Postgres table and a Mongo collection. Under
-        // the pre-#1023 (day, name) key the second write of the day would have
-        // overwritten the first, and the panel would have shown one engine's size for
-        // the other's object.
+        // process_runs is both a Postgres table and a Mongo collection. Under a
+        // (day, name) key the second write of the day would overwrite the first, and
+        // the panel would show one engine's size for the other's object.
         await store.UpsertDayAsync(
             Day, StorageEngines.Postgres, 10_000, [Sample("process_runs", 4_096)], CancellationToken.None);
         await store.UpsertDayAsync(
@@ -80,7 +68,7 @@ public sealed class DbStorageSnapshotStoreIntegrationTests : IAsyncLifetime
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
             Enabled = true
         }));

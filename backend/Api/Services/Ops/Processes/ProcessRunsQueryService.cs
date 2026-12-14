@@ -17,10 +17,8 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, ProcessRunBa
         PageRequest paging,
         CancellationToken ct)
     {
-        // `pageSize` defaults to 100 and is capped at 500. The legacy `limit` param
-        // predates paging and meant "the N most recent runs"; that is exactly
-        // page 1 with pageSize=N, so it is honoured as the page size when
-        // `pageSize` is absent and superseded by `pageSize` when both are sent.
+        // The legacy `limit` meant "the N most recent runs", which is page 1 with pageSize=N: it is the
+        // page size when `pageSize` is absent, superseded when both are sent.
         var effective = (paging with { PageSize = paging.PageSize ?? limit }).Normalize(DefaultPageSize, MaxPageSize);
         // No default time lower bound: the panel always shows the last N runs, even when
         // nothing ran recently. `since` narrows the list only when the caller sends it.
@@ -30,9 +28,8 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, ProcessRunBa
         var pageResult = await store.QueryRunsAsync(
             normalizedProcessName, statusFilter, since, effective.Page, effective.PageSize, ct);
 
-        // Age stale-heartbeat Running rows out to Abandoned in memory (the store
-        // returns raw statuses), so a run whose host died surfaces as Abandoned
-        // rather than perpetually Running.
+        // Stale-heartbeat Running rows read as Abandoned (the store returns raw statuses), so a run whose
+        // host died does not stay Running forever.
         var now = clock.GetUtcNow().UtcDateTime;
 
         var runs = await baselines.AttachAsync(pageResult.Runs, now, ct);
@@ -59,8 +56,7 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, ProcessRunBa
     public async Task<IReadOnlyList<ProcessRunRollupReadModel>> GetRollupAsync(
         string? processName, DateTime? since, CancellationToken ct)
     {
-        // No hidden default window: without `since` the counts are true all-time totals,
-        // never a secret 7-day count smaller than a wider explicit window.
+        // No hidden default window: without `since` the counts are all-time totals.
         var normalizedProcessName = string.IsNullOrWhiteSpace(processName) ? null : processName.Trim();
         var now = clock.GetUtcNow().UtcDateTime;
         var rollupRows = await store.GetRollupsAsync(normalizedProcessName, since, now, ct);

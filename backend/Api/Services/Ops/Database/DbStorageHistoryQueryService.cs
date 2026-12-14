@@ -6,22 +6,17 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Database;
 
 /// <summary>
-/// Shapes the daily storage snapshots (#925) into the admin panel's charts and
-/// forecast. A thin adapter over <see cref="IDbStorageSnapshotStore"/>, on the same
-/// lines as the other Mongo-backed ops services: the store owns the query, this owns
-/// the arithmetic, and the arithmetic that matters (the projection) lives in the pure
-/// <see cref="StorageForecastCalculator"/> so it can be tested without a database.
+/// Shapes the daily storage snapshots into the admin panel's charts and forecast. The store owns
+/// the query, this the arithmetic, and the projection lives in the pure
+/// <see cref="StorageForecastCalculator"/>.
 /// </summary>
 public sealed class DbStorageHistoryQueryService(
     IDbStorageSnapshotStore store,
     IOptions<StorageHistoryOptions> options,
     TimeProvider timeProvider)
 {
-    // Hard ceiling on the requested window, mirroring RankHistoryQueryService. Two
-    // reasons: the retention TTL means there is nothing older than a year to read
-    // anyway, and — the sharp edge — an unbounded `windowDays` (?windowDays=999999999)
-    // overflows DateTime.AddDays and 500s the whole endpoint rather than the caller's
-    // own request being merely silly.
+    // Retention leaves nothing older to read, and an unbounded `windowDays` would overflow
+    // DateTime.AddDays and fail the whole endpoint.
     private const int MaxWindowDays = 730;
 
     public async Task<DbStorageHistoryReadModel> GetAsync(int? windowDays, CancellationToken ct)
@@ -33,8 +28,7 @@ public sealed class DbStorageHistoryQueryService(
         var points = await store.GetHistoryAsync(since, ct);
         if (points.Count == 0)
         {
-            // No snapshots yet — the step has not run, or Mongo is unconfigured. An
-            // empty model is the right answer; the panel says "no history yet".
+            // No snapshots yet (the step has not run, or Mongo is unconfigured): the panel says "no history yet".
             return new DbStorageHistoryReadModel
             {
                 ForecastAbsence = DbStorageForecastAbsence.NoSnapshots,
@@ -48,12 +42,9 @@ public sealed class DbStorageHistoryQueryService(
             .Select(group => new DbStorageDailyPoint
             {
                 DateUtc = group.Key,
-                // Sum across engines, never Max: DatabaseBytes is denormalised onto
-                // every row of a day *for its own engine*, so the day carries one
-                // figure per engine and both sit on the same volume (#1023). Max would
-                // silently report whichever engine is larger as the disk total. Within
-                // an engine it is still Max rather than First, which guards a
-                // partially-written day.
+                // Summed across engines, never Max: each day carries one figure per engine and both share the
+                // volume, so Max would report the larger engine as the disk total. Within an engine Max rather
+                // than First guards a partially written day.
                 DatabaseBytes = SumPerEngine(group),
                 PostgresBytes = EngineBytes(group, StorageEngines.Postgres),
                 MongoBytes = EngineBytes(group, StorageEngines.Mongo),
@@ -123,17 +114,14 @@ public sealed class DbStorageHistoryQueryService(
     }
 
     /// <summary>
-    /// The trailing days that measure the same set of engines as the most recent one.
-    ///
-    /// <para>
-    /// The day Mongo first gets measured (#1023) adds its whole footprint at once, and
-    /// that step is not growth — fitting a trend across it would read the one-off jump
-    /// as a daily rate and forecast a saturation that is not coming. Rather than
-    /// splice the series or backfill a number nobody measured, the forecast simply
-    /// starts again from the first comparable day and stays absent until three of them
-    /// exist, which is the rule the panel already explains.
-    /// </para>
+    /// The trailing days measuring the same set of engines as the latest one.
     /// </summary>
+    /// <remarks>
+    /// An engine measured for the first time adds its whole footprint at once, which is not growth; a
+    /// trend across that step would forecast a saturation that is not coming. Rather than splice the
+    /// series or backfill a number nobody measured, the forecast restarts from the first comparable
+    /// day and stays absent until it has enough of them.
+    /// </remarks>
     private static List<DbStorageDailyPoint> ComparableDays(
         IReadOnlyList<DbTableSizeSnapshotPoint> points,
         List<DbStorageDailyPoint> daily)
@@ -176,8 +164,8 @@ public sealed class DbStorageHistoryQueryService(
         var last = ordered[^1];
         var spanDays = (last.SnapshotDateUtc - first.SnapshotDateUtc).TotalDays;
 
-        // A single day in the window gives no rate at all — reporting the absolute
-        // size as "per day" would overstate growth by the whole history.
+        // A single day gives no rate: reporting the absolute size per day would overstate growth by the
+        // whole history.
         var bytesPerDay = spanDays > 0 ? (long)Math.Round((last.TotalBytes - first.TotalBytes) / spanDays) : 0;
         var rowsPerDay = spanDays > 0 ? (long)Math.Round((last.RowEstimate - first.RowEstimate) / spanDays) : 0;
 
@@ -205,8 +193,8 @@ public sealed class DbStorageHistoryQueryService(
     {
         if (comparableDays < StorageForecastCalculator.MinimumPoints)
         {
-            // Fewer comparable days than charted ones: the set of measured engines changed
-            // recently, and a newcomer's footprint lands in one step, which is not a growth rate.
+            // The set of measured engines changed recently: a newcomer's footprint lands in one step, which is
+            // not a growth rate.
             return comparableDays < days ? DbStorageForecastAbsence.EnginesChanged : DbStorageForecastAbsence.TooFewDays;
         }
 
@@ -219,8 +207,8 @@ public sealed class DbStorageHistoryQueryService(
         IReadOnlyList<DbStorageDailyPoint> daily,
         StorageHistoryOptions settings)
     {
-        // Without a configured volume size there is nothing to be a percentage of, and
-        // a forecast against a guessed capacity is worse than no forecast.
+        // Without a configured volume size there is nothing to be a percentage of, and a guessed capacity
+        // is worse than no forecast.
         if (settings.DiskCapacityBytes <= 0)
         {
             return null;

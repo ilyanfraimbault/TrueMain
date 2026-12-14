@@ -7,7 +7,7 @@ import { laneVerdict } from '#common/utils/lane-verdict'
 // the badge says what they mean, and the duel stays a single figure.
 const props = defineProps<{
   lane: CompositionLaneReadModel | null
-  /** The jungle reads the same figures as a matchup tempo rather than a lane (#939). */
+  /** The jungle reads the same figures as a matchup tempo rather than a lane. */
   laneNoun: 'lane' | 'matchup'
 }>()
 

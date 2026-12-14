@@ -3,9 +3,8 @@ using System.Globalization;
 namespace Core.Lol.Patches;
 
 /// <summary>
-/// Value object representing a League of Legends patch in canonical
-/// "MAJOR.MINOR" form, optionally carrying Riot's hotfix build segment
-/// (the "521" in "16.4.521") when one is present.
+/// A League of Legends patch in canonical "MAJOR.MINOR" form, with Riot's hotfix build segment (the
+/// "521" in "16.4.521") when present.
 /// </summary>
 public readonly record struct PatchVersion(int Major, int Minor, int? Build = null) : IComparable<PatchVersion>
 {
@@ -35,9 +34,7 @@ public readonly record struct PatchVersion(int Major, int Minor, int? Build = nu
             return false;
         }
 
-        // Riot appends a hotfix build ("16.4.521.x"); capture the third segment
-        // when it is numeric. A non-numeric third segment is ignored rather than
-        // failing the parse, preserving the legacy "major.minor wins" behaviour.
+        // A non-numeric third segment is ignored rather than failing the parse: major.minor is what matters.
         int? build = null;
         if (segments.Length >= 3
             && int.TryParse(segments[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedBuild))
@@ -50,17 +47,15 @@ public readonly record struct PatchVersion(int Major, int Minor, int? Build = nu
     }
 
     /// <summary>
-    /// String-to-string normalization mirroring the legacy behaviour, kept for
-    /// callers that persist or compare patch strings without parsing them:
+    /// String-to-string normalization, for callers that persist or compare patch strings without
+    /// parsing them:
     /// <list type="bullet">
-    ///   <item>null / empty / whitespace input → empty string;</item>
-    ///   <item>input with 2+ dot-separated segments → first two segments joined
-    ///   ("16.4.521.123" → "16.4"); segments are not validated as numeric;</item>
-    ///   <item>input with a single segment after splitting (e.g. "16", "abc")
-    ///   → original input returned unchanged.</item>
+    ///   <item>null / empty / whitespace → empty string;</item>
+    ///   <item>2+ dot-separated segments → the first two joined ("16.4.521.123" → "16.4"), not
+    ///   validated as numeric;</item>
+    ///   <item>a single segment ("16", "abc") → the input unchanged.</item>
     /// </list>
-    /// Use <see cref="Parse"/> / <see cref="TryParse"/> when a strictly typed
-    /// <see cref="PatchVersion"/> is needed.
+    /// Use <see cref="Parse"/> / <see cref="TryParse"/> for a typed <see cref="PatchVersion"/>.
     /// </summary>
     public static string Normalize(string? gameVersion)
     {
@@ -79,9 +74,8 @@ public readonly record struct PatchVersion(int Major, int Minor, int? Build = nu
             : string.Create(CultureInfo.InvariantCulture, $"{Major}.{Minor}");
 
     /// <summary>
-    /// Returns only the canonical "MAJOR.MINOR" form, ignoring any build
-    /// segment. Used by callers that key on the patch (scopes, CDN URLs,
-    /// LIKE prefixes) where the hotfix build must not appear.
+    /// The "MAJOR.MINOR" form without the build segment, for patch keys (scopes, CDN URLs, LIKE
+    /// prefixes) where a hotfix build must not appear.
     /// </summary>
     public string ToMajorMinor()
         => string.Create(CultureInfo.InvariantCulture, $"{Major}.{Minor}");
@@ -95,8 +89,7 @@ public readonly record struct PatchVersion(int Major, int Minor, int? Build = nu
         }
 
         var minorComparison = Minor.CompareTo(other.Minor);
-        // A patch without a build sorts before its hotfixes; Nullable.Compare
-        // treats null as the smallest value, matching that "base before hotfix".
+        // Null sorts first: a patch without a build comes before its hotfixes.
         return minorComparison != 0 ? minorComparison : Nullable.Compare(Build, other.Build);
     }
 

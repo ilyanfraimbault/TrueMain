@@ -4,11 +4,11 @@ import type { RankedQueue } from '~/types/record'
 import { kdaRatio } from '#shared/utils/kda'
 
 /**
- * What the Game page says about each player (#1828), read off what the
+ * What the Game page says about each player, read off what the
  * loading screen already fetched through the client (`src-tauri/src/loading/`):
  * their standing, whether they are on their role, how they do on the champion
  * they are on, and the streak they are on. Counts and ratios only — no score
- * made of them (#1671).
+ * made of them.
  */
 
 /**
@@ -126,7 +126,7 @@ export function seasonWinRate(rank: RankedQueue): number | null {
 
 // ─── True main ──────────────────────────────────────────────────────────────
 
-/** One player TrueMain tracks as a true main of the champion they are on (#1910): `GET /truemains/lookup`. */
+/** One player TrueMain tracks as a true main of the champion they are on: `GET /truemains/lookup`. */
 export interface TruemainMark {
   /** `Name#TAG` as TrueMain stores it: matched without regard to case. */
   riotId: string

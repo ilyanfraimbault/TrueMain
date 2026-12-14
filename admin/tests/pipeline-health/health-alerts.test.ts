@@ -4,7 +4,7 @@ import type { HealthAlertReadModel, HealthAlertsReadModel } from '#site-shared/c
 import HealthAlertsPanel from '~~/app/components/health/HealthAlertsPanel.vue'
 import { healthAlertBadge, healthAlertingRules, healthAlertKeyLabel } from '~~/shared/utils/health-alerts'
 
-// The /health alerts panel (#2292): an alerter with no webhook says it is off instead of
+// The /health alerts panel: an alerter with no webhook says it is off instead of
 // showing an empty list, and each alert names what changed and whether it was delivered.
 const global = {
   stubs: {

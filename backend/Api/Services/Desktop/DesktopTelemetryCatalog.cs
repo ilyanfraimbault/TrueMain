@@ -3,12 +3,12 @@ using System.Text.RegularExpressions;
 namespace TrueMain.Services.Desktop;
 
 /// <summary>
-/// What the desktop app may report (#1805): the pages and features it counts, each with the name
-/// the admin page shows, listed here once so the write path stores nothing else and the admin page
-/// has a fixed set of rows. The app emits the keys — the route map in
-/// <c>desktop/app/app/utils/telemetry.ts</c>, the shell's <c>Feature</c> in
-/// <c>desktop/src-tauri/src/telemetry.rs</c> — and their tests fail on a key missing here. A key
-/// the app sends and this list lacks is dropped, which is what lets an older API run under a newer app.
+/// What the desktop app may report: the pages and features it counts, each with the name the admin
+/// page shows, listed once so the write path stores nothing else and the admin page has a fixed set
+/// of rows. The app emits the keys (the route map in <c>desktop/app/app/utils/telemetry.ts</c>, the
+/// shell's <c>Feature</c> in <c>desktop/src-tauri/src/telemetry.rs</c>) and their tests fail on a
+/// key missing here. A key the app sends and this list lacks is dropped, which lets an older API run
+/// under a newer app.
 /// </summary>
 public static partial class DesktopTelemetryCatalog
 {

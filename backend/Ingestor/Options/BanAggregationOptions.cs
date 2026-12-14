@@ -1,7 +1,7 @@
 namespace Ingestor.Options;
 
 /// <summary>
-/// Batch sizing for <c>ChampionBanAggregationProcess</c> (#920), the incremental
+/// Batch sizing for <c>ChampionBanAggregationProcess</c>, the incremental
 /// fold behind <c>champion_ban_stats</c>. The working set per match is smaller than the
 /// synergy fold's (ten ban rows and the participants' elo bands, no per-participant
 /// fan-out), so the same batch size is comfortable. Unlike the synergy fold there is no

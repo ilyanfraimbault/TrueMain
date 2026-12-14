@@ -4,7 +4,7 @@ import { championSplashUrlFromIcon } from '#shared/utils/ddragon'
 import { DEFAULT_ELO_BRACKET } from '#shared/utils/elo-brackets'
 
 /**
- * What a web worker asks itself for before the site opens (#2425): the URLs a visitor's first
+ * What a web worker asks itself for before the site opens: the URLs a visitor's first
  * page view sends, so they are the entries a visitor reads.
  */
 

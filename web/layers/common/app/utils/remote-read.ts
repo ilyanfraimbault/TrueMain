@@ -1,8 +1,8 @@
 import { fetchErrorStatus } from './errors'
 
 /**
- * Where one remote read stands (#2476): one value, so the impossible
- * combinations the flag bundle it replaces could hold — "not found" while the
+ * Where one remote read stands: one value, so the impossible
+ * combinations a bundle of flags could hold — "not found" while the
  * next request loads, an error kept after a successful retry, "loading" stuck
  * on after the name tag emptied — cannot be written down at all.
  *

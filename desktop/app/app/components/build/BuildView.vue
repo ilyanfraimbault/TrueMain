@@ -14,11 +14,11 @@ import type { Kit } from '~/types/kit'
  * first row and the default; the champion's lane builds follow, so the player
  * can compare the draft's answer with what the lane usually runs. A true main
  * clicked in the list shows that player's own build on the champion instead —
- * in a draft, their build against it, read from their games alone (#1987), or
+ * in a draft, their build against it, read from their games alone, or
  * their usual one when they have no game of it.
  *
- * In champion select, the player's kits on the champion and lane (#2185,
- * #2205) are listed too, between the builds and the mains: one picked takes
+ * In champion select, the player's kits on the champion and lane are
+ * listed too, between the builds and the mains: one picked takes
  * the pane (`kitId`), a build row or a main picked goes back to the builds.
  * The default stays the first build — the draft's own.
  */
@@ -148,7 +148,7 @@ const emptyMessage = computed(() => {
       <!-- Whose build this is, when it is a true main's. -->
       <BuildMainBanner v-if="onMain && main" :identity="main.identity" :name-tag="mainNameTag!" :games="shown.games" :scope="mainScope" />
 
-      <!-- What the page around the view adds above the build: the draft's item advice (#1907). -->
+      <!-- What the page around the view adds above the build: the draft's item advice. -->
       <slot name="advice" />
 
       <BuildCore

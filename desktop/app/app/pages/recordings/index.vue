@@ -4,7 +4,7 @@ import { EMPTY_FILTERS, countLabel, filterItems, formatBytes, groupItems, librar
 import { selectionKey } from '~/utils/recording-selection'
 
 /**
- * Recordings (#1755): the full games and clips on this machine, laid out as
+ * Recordings: the full games and clips on this machine, laid out as
  * the reference (DPM's recordings page) in the site's materials — a header with
  * the space used against the budget, the toolbar, and the cards in groups,
  * four across. Filters and grouping survive a trip to a recap and back.
@@ -69,7 +69,7 @@ const notice = computed(() => {
   return availability
 })
 
-// Selection mode (#2698), over the cards in the page's order.
+// Selection mode, over the cards in the page's order.
 const order = computed(() => groups.value.flatMap(group => group.items))
 const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePicked, pinPicked } = useRecordingSelection(order, deleteItems, pinItems)
 </script>

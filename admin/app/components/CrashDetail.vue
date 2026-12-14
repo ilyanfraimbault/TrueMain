@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Body of the Crashes tab's detail slide-over (`CrashesPanel.vue`): the whole
-// report, copyable as text — the server's plain-language reading (#722), the
+// report, copyable as text — the server's plain-language reading, the
 // environment and memory/GC snapshot, the exception chain and the log lines
 // captured just before the crash.
 import type { CrashReportReadModel } from '#site-shared/contract/api'
@@ -19,7 +19,7 @@ defineProps<{ entry: CrashReportReadModel }>()
       />
     </div>
 
-    <!-- Server-derived plain-language reading of the crash (#722). -->
+    <!-- Server-derived plain-language reading of the crash. -->
     <UAlert
       v-if="entry.explanation"
       color="warning"

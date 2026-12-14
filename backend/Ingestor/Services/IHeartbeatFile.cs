@@ -1,18 +1,15 @@
 namespace Ingestor.Services;
 
 /// <summary>
-/// Where the worker's liveness file lives (#1229), resolved once instead of read from the
-/// environment on every beat (#1348).
+/// Where the worker's liveness file lives, resolved once instead of read from the
+/// environment on every beat.
 /// </summary>
 /// <remarks>
 /// This exists as a dependency rather than as a call to
-/// <see cref="Environment.GetEnvironmentVariable(string)"/> inside the beat because the
-/// environment is process-global while a worker is not. Reading it per beat meant that
-/// <em>every</em> <see cref="Worker"/> alive in a process wrote to whatever path the
-/// variable happened to hold at that instant — which in the test suite is another test
-/// class's heartbeat file, since xUnit runs classes concurrently. That is the shared-state
-/// bug behind #1348's "a stopped worker still beats": the extra beat was real, and it came
-/// from a different worker.
+/// <see cref="Environment.GetEnvironmentVariable(string)"/> inside the beat because the environment is
+/// process-global while a worker is not. Read per beat, <em>every</em> <see cref="Worker"/> alive in a
+/// process would write to whatever path the variable held at that instant, which in the test suite is
+/// another test class's heartbeat file, since xUnit runs classes concurrently.
 /// </remarks>
 public interface IHeartbeatFile
 {

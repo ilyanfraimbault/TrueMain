@@ -9,22 +9,16 @@ using MongoDB.Driver;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Background service that drains the <see cref="RiotApiMetricsChannel"/> and folds
-/// each batch into per-minute <see cref="RiotApiCallRollupDocument"/> rollups in the
-/// <c>riot_api_call_rollups</c> collection, one <c>$inc</c>-upsert per
-/// <c>(minute, endpoint, statusCode, callerProcess, route)</c> key. Batches by count
-/// (<see cref="MongoLoggingOptions.BatchSize"/>) or time
-/// (<see cref="MongoLoggingOptions.FlushInterval"/>), whichever comes first.
-/// A trimmed-down sibling of <c>MongoLogSink</c> sharing its bounded-channel,
-/// graceful-degradation and re-entry-safe shape — but rolling up instead of
-/// inserting one document per call, so the collection (and the panel's
-/// whole-window aggregations) no longer scale with raw call volume.
+/// Drains the <see cref="RiotApiMetricsChannel"/> and folds each batch into per-minute
+/// <see cref="RiotApiCallRollupDocument"/>s in <c>riot_api_call_rollups</c>, one <c>$inc</c>-upsert
+/// per <c>(minute, endpoint, statusCode, callerProcess, route)</c> key, so the collection does not
+/// scale with raw call volume. Batches by count (<see cref="MongoLoggingOptions.BatchSize"/>) or
+/// time (<see cref="MongoLoggingOptions.FlushInterval"/>), whichever comes first.
 /// </summary>
 /// <remarks>
-/// Like the log sink, this never logs through <c>ILogger</c> on its failure path
-/// (it could re-enter the logging Mongo client); failures are reported to
-/// <see cref="Console.Error"/> and dropped, so a Mongo outage degrades to "no
-/// metrics persisted" rather than crashing the host.
+/// Never logs through <c>ILogger</c> on its failure path (it could re-enter the logging Mongo
+/// client); failures go to <see cref="Console.Error"/> and are dropped, so a Mongo outage degrades
+/// to "no metrics persisted" rather than crashing the host.
 /// </remarks>
 internal sealed class RiotApiMetricsSink(
     RiotApiMetricsChannel channel,
@@ -136,12 +130,10 @@ internal sealed class RiotApiMetricsSink(
     }
 
     /// <summary>
-    /// Folds the drained <paramref name="records"/> into per-minute rollups and
-    /// applies them as one unordered <c>$inc</c>-upsert per
-    /// <c>(bucketStartUtc, endpoint, statusCode, callerProcess, route)</c> key. The unique
-    /// index on that key (see <see cref="EnsureIndexesAsync"/>)
-    /// makes each upsert target exactly one document; the filter supplies the key
-    /// fields on insert, so they are not re-set in the update.
+    /// Folds the drained <paramref name="records"/> into per-minute rollups and applies them as one
+    /// unordered <c>$inc</c>-upsert per key. The unique index on the key (see
+    /// <see cref="EnsureIndexesAsync"/>) makes each upsert target exactly one document; the filter
+    /// supplies the key fields on insert, so they are not re-set in the update.
     /// </summary>
     private async Task PersistAsync(IReadOnlyList<RiotApiCallRecord> records, CancellationToken ct)
     {
@@ -164,9 +156,7 @@ internal sealed class RiotApiMetricsSink(
         }
         catch (MongoBulkWriteException<RiotApiCallRollupDocument> ex)
         {
-            // Unordered bulk: the successful upserts are already persisted, so report
-            // only the count that actually failed (e.g. a duplicate-key collision)
-            // rather than the whole batch size.
+            // Unordered bulk: the successful upserts are persisted, so report only the count that failed.
             ReportError($"[RiotApiMetricsSink] failed to persist {ex.WriteErrors.Count}/{rollups.Count} rollup(s): {ex.Message}");
         }
         catch (Exception ex)
@@ -176,24 +166,18 @@ internal sealed class RiotApiMetricsSink(
     }
 
     /// <summary>
-    /// Groups a batch by <c>(minute, endpoint, statusCode, callerProcess, route)</c> and
-    /// builds one upsert per group: <c>$inc</c> the count and latency sum, <c>$max</c>
-    /// the last-called timestamp, and <c>$set</c> the last-seen descriptive/rate-limit
-    /// fields.
+    /// Groups a batch by key and builds one upsert per group: <c>$inc</c> the count and latency sum,
+    /// <c>$max</c> the last-called timestamp, and <c>$set</c> the last-seen descriptive/rate-limit fields.
     /// </summary>
     /// <remarks>
-    /// Only <em>non-null</em> field values are <c>$set</c>: a later call in the same
-    /// minute whose Riot response omitted a header (e.g. a 429 with no
-    /// <c>Retry-After</c>) must not erase a value an earlier call stored — a
-    /// <c>$set: null</c> would overwrite it unconditionally. The accumulator keeps
-    /// the last-seen non-null value per field; because the channel drains in FIFO
-    /// (roughly timestamp) order, that is the freshest value in the bucket.
+    /// Only non-null values are <c>$set</c>: a later call whose Riot response omitted a header (e.g. a
+    /// 429 with no <c>Retry-After</c>) must not erase a value an earlier call stored. The channel drains
+    /// in FIFO (roughly timestamp) order, so the last-seen non-null value is the freshest.
     /// </remarks>
     private List<WriteModel<RiotApiCallRollupDocument>> Fold(IReadOnlyList<RiotApiCallRecord> records)
     {
-        // Route is part of the key (#1458): Riot enforces the app limit per routing host, and
-        // match-v5 runs on three of them at once, so a route kept as "last seen in the bucket"
-        // would hand one host's calls to another and make per-host utilisation unreadable.
+        // Route is part of the key: Riot enforces the app limit per routing host, and match-v5 runs on
+        // several at once, so a route kept as "last seen" would hand one host's calls to another.
         var accumulators = new Dictionary<(DateTime Bucket, string Endpoint, int StatusCode, string? CallerProcess, string? Route), Accumulator>();
 
         foreach (var record in records)
@@ -225,16 +209,15 @@ internal sealed class RiotApiMetricsSink(
                 Builders<RiotApiCallRollupDocument>.Filter.Eq(doc => doc.CallerProcess, callerProcess),
                 Builders<RiotApiCallRollupDocument>.Filter.Eq(doc => doc.Route, route));
 
-            // Key fields (bucket/endpoint/statusCode/callerProcess/route) come from the
-            // filter on insert, so they are intentionally not in the update —
-            // setting them too would conflict with the filter-implied values.
+            // Key fields come from the filter on insert; setting them in the update too would conflict with the
+            // filter-implied values.
             var updates = new List<UpdateDefinition<RiotApiCallRollupDocument>>
             {
                 Update.Inc(doc => doc.Count, acc.Count),
                 Update.Inc(doc => doc.SumLatencyMs, acc.SumLatencyMs),
                 Update.Max(doc => doc.LastCalledAtUtc, acc.LastCalledAtUtc),
-                // On insert only: a pre-#1458 document matched in the deploy minute keeps
-                // its legacy status rather than being certified per-route.
+                // On insert only: an older document matched in the deploy minute keeps its legacy status rather
+                // than being certified per-route.
                 Update.SetOnInsert(doc => doc.RouteKeyed, true)
             };
 
@@ -326,14 +309,9 @@ internal sealed class RiotApiMetricsSink(
     }
 
     /// <summary>
-    /// Creates the supporting indexes for the <c>riot_api_call_rollups</c> metrics
-    /// collection idempotently (#93): a unique <c>(bucketStartUtc, endpoint,
-    /// statusCode, callerProcess, route)</c> compound so each <c>$inc</c>-upsert targets
-    /// exactly one rollup, a descending <c>bucketStartUtc</c> index for window
-    /// scans, an <c>(endpoint, bucketStartUtc)</c> compound for the per-endpoint
-    /// filter, and the reconciled TTL index on <c>bucketStartUtc</c> enforcing
-    /// <see cref="MongoLoggingOptions.RiotApiCallsRetention"/>. Called once on
-    /// <c>RiotApiMetricsSink</c> startup; safe to re-run.
+    /// Creates the <c>riot_api_call_rollups</c> indexes idempotently: the unique upsert key, a descending
+    /// <c>bucketStartUtc</c> for window scans, <c>(endpoint, bucketStartUtc)</c> for the endpoint filter,
+    /// and the reconciled TTL enforcing <see cref="MongoLoggingOptions.RiotApiCallsRetention"/>.
     /// </summary>
     private async Task EnsureIndexesAsync(CancellationToken ct)
     {

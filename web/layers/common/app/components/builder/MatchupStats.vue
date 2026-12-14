@@ -10,29 +10,26 @@ import { refinesBeyondMatchup } from '#common/utils/draft-context'
 import { LOW_SAMPLE_GAMES } from '#common/utils/sample-floor'
 
 /**
- * The page's single line of numbers (#1111): what the recommendation below was
+ * The page's single line of numbers: what the recommendation below was
  * computed from. How the lane itself goes at 15 minutes is read over the same
  * games, and drawn in the board's lane duel (`LaneDuel`), between the two teams,
  * the way the desktop app's champion select draws it.
  *
- * <b>Why one strip and not two.</b> This used to be two — a "This matchup" card
- * here and a sample strip inside `RecommendationPanel` — which put two `games`
- * figures and two `win rate` figures a few centimetres apart with nothing saying
- * they measured different things. Every game in the recommendation's sample is a
- * game of this matchup, so one line can carry both; the win rate shown is the
- * sample's, and the lane figures are the matchup's, which is why each cell states
- * its own denominator.
+ * <b>Why one strip and not two.</b> Every game in the recommendation's sample
+ * is a game of this matchup, so one line carries both: two `games` figures
+ * and two `win rate` figures a few centimetres apart would measure different
+ * things with nothing saying so. The win rate shown is the sample's, and the
+ * lane figures are the matchup's, which is why each cell states its own
+ * denominator.
  *
- * <b>Why it stays on the page rather than moving into the panel.</b> #1098's
- * reason still holds: `RecommendationPanel` does not render on the standard-build
- * fallback path, and mounting these figures inside it made them vanish precisely
- * when the reader most needs to know how thin the ground is.
+ * <b>Why it stays on the page rather than moving into the panel.</b>
+ * `RecommendationPanel` does not render on the standard-build fallback path,
+ * and mounting these figures inside it would make them vanish precisely when
+ * the reader most needs to know how thin the ground is.
  *
- * <b>Every cell now counts the same games (#1117).</b> The lane half used to read
- * the matchup aggregate, whose champion side is mains-only (#1087) while a
- * composition sample takes any pilot — so "8 games used · 0 by mains" sat beside a
- * lane win rate of "—", which is exactly the contradiction merging the strips was
- * meant to end. The backend now judges the lane over the selection itself, so this
+ * <b>Every cell counts the same games.</b> The backend judges the lane over
+ * the selection itself rather than over the matchup aggregate, whose champion
+ * side is mains-only while a composition sample takes any pilot, so this
  * component has a single source and makes a single request.
  */
 const props = defineProps<{
@@ -43,15 +40,14 @@ const props = defineProps<{
   recommendation: CompositionBuildResponse | null
   /**
    * A refetch is in flight. The strip shows its skeleton cells rather than the
-   * previous numbers — the same treatment the recommendation card gets. It used
-   * to keep them, dimmed, to hold the layout steady; over the seconds a cold
-   * recommendation takes, figures that describe the *previous* draft are read as
-   * describing the current one, which is the failure #1117 exists to prevent.
+   * previous numbers — the same treatment the recommendation card gets. Over
+   * the seconds a cold recommendation takes, figures that describe the
+   * *previous* draft would be read as describing the current one.
    */
   loading?: boolean
   /**
    * The draft the recommendation on screen was computed for. "Draft match" is
-   * only a measure once a pick beyond the matchup is placed (#2726).
+   * only a measure once a pick beyond the matchup is placed.
    */
   draftRequest?: CompositionBuildRequest | null
 }>()
@@ -60,7 +56,7 @@ const emit = defineEmits<{ 'show-games': [] }>()
 
 const build = computed(() => props.recommendation?.build ?? null)
 const confidence = computed(() => props.recommendation?.confidence ?? null)
-// The jungle has no lane (#939): the same figures are read as a matchup tempo.
+// The jungle has no lane: the same figures are read as a matchup tempo.
 const laneNoun = computed<'lane' | 'matchup'>(() => (props.position === 'JUNGLE' ? 'matchup' : 'lane'))
 
 const sampleWinRate = computed(() => {
@@ -77,8 +73,8 @@ interface StatCell {
   tone: RateBand
 }
 
-// The thin-sample caveat in words, in the cell that counts the games (#2726): the
-// panel's warning dot alone was outweighed by its "Refined with the draft" badge.
+// The thin-sample caveat in words, in the cell that counts the games: the
+// panel's warning dot alone is outweighed by its "Refined with the draft" badge.
 const lowSample = computed(() => confidence.value !== null && confidence.value.sampleSize < LOW_SAMPLE_GAMES)
 
 const stats = computed<StatCell[]>(() => {
@@ -104,8 +100,8 @@ const stats = computed<StatCell[]>(() => {
       label: 'Draft match',
       // A dash while nothing but the matchup is pinned: there is no draft to be
       // similar to. Read off the draft itself, not off `maxPossibleScore > 0`,
-      // which the API also returns for a bare matchup — the cell printed 100%
-      // for Ahri vs Zed alone (#2726).
+      // which the API also returns for a bare matchup — the cell would print
+      // 100% for Ahri vs Zed alone.
       value: conf !== null && refinesBeyondMatchup(props.draftRequest) ? formatPercentage(conf.meanSimilarity, 0) : '—',
       caption: 'avg similarity',
       hint: 'Average similarity between those games and the rest of your draft.',
@@ -137,10 +133,10 @@ const emptyNotice = computed(() => {
     title="Behind this build"
     :level="2"
   >
-    <!-- Skeleton on every fetch, not only the first (#1659 follow-up). A cold
-         recommendation can take tens of seconds, and a 40%-dimmed strip of real
-         numbers over that long reads as a styling quirk rather than as work in
-         progress — worse, the stale figures stay legible enough to be believed. -->
+    <!-- Skeleton on every fetch, not only the first. A cold recommendation
+         can take many seconds, and a dimmed strip of real numbers over that
+         long reads as a styling quirk rather than as work in progress —
+         worse, the stale figures stay legible enough to be believed. -->
     <div
       v-if="recommendation === null || loading"
       class="grid grid-cols-2 gap-4 sm:grid-cols-3"
@@ -149,6 +145,7 @@ const emptyNotice = computed(() => {
         v-for="index in 3"
         :key="index"
         class="space-y-1.5"
+        :class="{ 'col-span-2 sm:col-span-1': index === 1 }"
       >
         <USkeleton class="h-6 w-16" />
         <USkeleton class="h-2.5 w-12" />
@@ -166,14 +163,19 @@ const emptyNotice = computed(() => {
       v-else
       class="grid grid-cols-2 gap-4 sm:grid-cols-3"
     >
+      <!-- On a phone the games cell takes the first row on its own: its caption
+           is the line's longest, and the two others share the second row
+           rather than one of them dropping alone under a pair. `min-w-0` lets
+           a caption truncate in its cell instead of running under the next. -->
       <div
         v-for="stat in stats"
         :key="stat.key"
-        class="flex flex-col gap-1"
+        class="flex min-w-0 flex-col gap-1"
+        :class="{ 'col-span-2 sm:col-span-1': stat.key === 'games' }"
       >
         <div class="flex items-start gap-1">
-          <!-- The definition behind an info button by the label (#2726); it
-               was a native title on the cell, which only a mouse opened. -->
+          <!-- The definition behind an info button by the label: a native
+               title on the cell only ever opens for a mouse. -->
           <StatBlock
             :value="stat.value"
             :label="stat.label"

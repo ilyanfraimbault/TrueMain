@@ -8,7 +8,7 @@ import type {
 } from '#shared/types/static-data'
 
 /**
- * Provenance drawer for the composition recommendation (#940): the games the
+ * Provenance drawer for the composition recommendation: the games the
  * "Games used" stat counts, one row per game (reusing the plain match-history
  * `MatchRow`), each annotated with the similarity score the aggregation
  * weighed it by and the Riot account that piloted it. Ordered the way the
@@ -19,7 +19,7 @@ import type {
  * Fetches lazily on open rather than alongside the recommendation itself: the
  * matchup page refires the recommendation on every draft edit (400ms
  * debounce), and hydrating up to a hundred match rows on each keystroke for a
- * panel most visits never open would be paid by everyone (#940).
+ * panel most visits never open would be paid by everyone.
  */
 const props = defineProps<{
   open: boolean
@@ -38,7 +38,7 @@ const emit = defineEmits<{
 }>()
 
 // A full drawer's worth of rows. The API caps a page at 25; this is sized to
-// fill the viewport height the drawer now takes rather than to a round number,
+// fill the viewport height the drawer takes rather than to a round number,
 // so a typical desktop sees the whole page without scrolling.
 const PAGE_SIZE = 13
 
@@ -68,7 +68,7 @@ function loadPage(targetPage: number) {
 }
 
 // Fetch on open — but only when what we hold no longer answers the current
-// draft. Reopening the drawer on an unchanged draft used to re-pay the whole
+// draft: reopening the drawer on an unchanged draft must not re-pay the whole
 // fetch for a page already sitting in memory.
 watch(() => props.open, (isOpen) => {
   if (!isOpen) return
@@ -91,13 +91,13 @@ const title = computed(() =>
 // Profile icons are keyed by the *current* Data Dragon version, not by the
 // patch the games were played on: `data.patch` is a game version ("15.14"),
 // and Data Dragon has no `15.14.1` bundle for every one of those — the icon
-// 404s, which read as an endless spinner next to every pilot.
+// 404s, which would read as an endless spinner next to every pilot.
 const { data: ddragonVersions } = useDDragonVersions()
 const iconPatch = computed(() => ddragonVersions.value?.[0] ?? data.value?.patch ?? null)
 
 // vaul cancels the dialog's own focus on open (it prevents `openAutoFocus`), so
-// focus stayed on the eye button behind the overlay and Tab walked the page
-// underneath (#2729). Focus the drawer itself instead: a screen reader
+// focus would stay on the eye button behind the overlay and Tab would walk the
+// page underneath. Focus the drawer itself instead: a screen reader
 // announces its title and description, and the dialog's focus trap, which
 // only holds focus once it is inside, keeps Tab and Shift+Tab in the drawer.
 // Closing still hands focus back to the eye. `aria-modal` says the same to a
@@ -155,8 +155,8 @@ const DRAWER_CONTENT = {
 
         <!-- Skeletons on *every* fetch, not just the first: a page change goes
              to the server (each page hydrates its own match rows), and holding
-             the previous page on screen meanwhile made clicking "2" look like
-             a dead button. -->
+             the previous page on screen meanwhile would make clicking "2" look
+             like a dead button. -->
         <template v-if="isLoading">
           <MatchRowSkeleton v-for="i in PAGE_SIZE" :key="`games-drawer-skel-${i}`" />
         </template>

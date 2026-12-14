@@ -19,7 +19,7 @@ export type RecordingCommand = Extract<ShellCommand,
   | 'setRecordingSettings' | 'requestCapturePermission' | 'revealRecordingFile' | 'openYoutubeUpload'>
 
 /**
- * Ask the shell to run one recording command (#1744).
+ * Ask the shell to run one recording command.
  */
 export async function recordingCall<K extends RecordingCommand>(command: K, ...args: Parameters<ShellCommands[K]>): Promise<ShellAnswer<K>> {
   return await (shell[command] as (...args: unknown[]) => Promise<ShellAnswer<K>>)(...args)
@@ -120,7 +120,7 @@ export function useRecordings() {
 
   /**
    * A file of the library as a URL: the shell's `recording` scheme — not Tauri's
-   * asset protocol, whose short range answers lose a long game's picture (#1830) —
+   * asset protocol, whose short range answers lose a long game's picture —
    * or the dev server's stand-in.
    */
   function fileSrc(path: string | null): string | null {
@@ -164,7 +164,7 @@ export function useRecordings() {
     (await mutate(() => recordingCall('clipDelete', id), 'The clip could not be deleted')) !== undefined
 
   /**
-   * Run `run` on several full games and clips (#2698), then read the library
+   * Run `run` on several full games and clips, then read the library
    * once. Failures — a game still being recorded — are told in
    * one toast and come back, so the page can keep them selected.
    */

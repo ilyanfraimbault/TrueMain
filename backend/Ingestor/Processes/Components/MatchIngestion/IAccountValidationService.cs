@@ -7,7 +7,7 @@ public interface IAccountValidationService
     /// <summary>
     /// Promotes the account's Processing candidates to Validated. Returns whether any
     /// row actually moved, so the run summary can count validated <em>accounts</em>
-    /// (#1024) — the row count would over-count an account carrying one candidate per
+    /// — the row count would over-count an account carrying one candidate per
     /// champion, and the funnel compares accounts against the accounts it queued.
     /// </summary>
     Task<bool> ValidateAsync(AccountKey account, CancellationToken ct);
@@ -19,7 +19,7 @@ public interface IAccountValidationService
     /// <see cref="RevertAsync"/> does, but <em>also</em> stamping
     /// <c>LastMatchIngestAtUtc</c>.
     /// <para>
-    /// That stamp is the whole point (#1223). Claims are ordered never-ingested-first
+    /// That stamp is the whole point. Claims are ordered never-ingested-first
     /// then oldest-ingested-first, so a revert — which deliberately leaves the stamp
     /// untouched so a transient failure is retried immediately — hands an unusable row
     /// the head of every subsequent batch, forever. The condition here is permanent, so

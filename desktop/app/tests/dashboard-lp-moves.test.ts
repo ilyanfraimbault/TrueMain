@@ -7,7 +7,7 @@ describe('DashboardLpMoves', () => {
     const wrapper = mount(DashboardLpMoves, { props: { moves: [{ gameId: 1, delta: -15 }, { gameId: 2, delta: 23 }] } })
     const chips = wrapper.findAll('li')
     expect(chips.map(chip => chip.text())).toEqual(['−15', '+23'])
-    expect(chips[0]!.classes()).toContain('text-data-bad')
+    expect(chips[0]!.classes()).toContain('text-dimmed')
     expect(chips[1]!.classes()).toContain('text-data-good')
     expect(wrapper.text()).toContain('Last 2 games')
   })

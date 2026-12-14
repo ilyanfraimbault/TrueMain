@@ -4,8 +4,7 @@ using TrueMain.Configuration;
 namespace TrueMain.Options;
 
 /// <summary>
-/// Tuning knobs for the composition-based match search (#563). The similarity
-/// weights are a starting point — tune on real examples before freezing them.
+/// Tuning knobs for the composition-based match search.
 /// </summary>
 public sealed class CompositionSearchOptions : IApiOptions, IValidatableObject
 {
@@ -14,9 +13,8 @@ public sealed class CompositionSearchOptions : IApiOptions, IValidatableObject
     static string IApiOptions.Section => SectionName;
 
     /// <summary>
-    /// Weight granted when the candidate game has the requested role opponent —
-    /// the enemy at the player's own position. The single strongest signal: the
-    /// direct matchup dominates itemization more than any other slot.
+    /// Weight granted when the candidate game has the requested role opponent, the enemy at the
+    /// player's own position: the strongest signal, since the direct matchup dominates itemization.
     /// </summary>
     public int RoleOpponentWeight { get; set; } = 10;
 
@@ -31,27 +29,18 @@ public sealed class CompositionSearchOptions : IApiOptions, IValidatableObject
     public int AllyWeight { get; set; } = 2;
 
     /// <summary>
-    /// Number of most-similar games kept for the build aggregation — applied
-    /// <b>only when the draft pins no role opponent</b> (#1659). The pool is then the
-    /// champion's recent games at the position rather than one matchup's, so hydrating
-    /// thousands of unrelated games would be both slow and pointless: similarity alone
-    /// decides, and past the first hundred it decides nothing. With the opponent pinned
-    /// the selection keeps every game of the matchup instead, bounded by
-    /// <see cref="CandidatePoolCap"/>.
+    /// Number of most-similar games kept for the build aggregation, applied only when the draft pins
+    /// no role opponent: the pool is then the champion's recent games at the position, and past the
+    /// first hundred similarity decides nothing. With the opponent pinned every game of the matchup is
+    /// kept, bounded by <see cref="CandidatePoolCap"/>.
     /// </summary>
     public int TopK { get; set; } = 100;
 
     /// <summary>
-    /// Upper bound on the candidate games scanned per request, most recent first. Bounds
-    /// both the SQL join and the in-memory scoring pass — Postgres runs the scan
-    /// single-threaded.
-    ///
-    /// <para>
-    /// Since #1659 this is a guardrail rather than the selection rule. A pinned matchup
-    /// holds 4 games at the median and 1 562 at the measured maximum, so the cap does not
-    /// bite in practice; it is here so an unexpectedly huge pair — or an unpinned request
-    /// on a very popular champion — cannot turn a page view into an unbounded fold.
-    /// </para>
+    /// Upper bound on the candidate games scanned per request, most recent first. Bounds both the SQL
+    /// join and the in-memory scoring pass (Postgres runs the scan single-threaded). A guardrail, not
+    /// the selection rule: it keeps a huge matchup or an unpinned request on a popular champion from
+    /// becoming an unbounded fold.
     /// </summary>
     public int CandidatePoolCap { get; set; } = 5_000;
 
@@ -64,17 +53,14 @@ public sealed class CompositionSearchOptions : IApiOptions, IValidatableObject
 
     /// <summary>
     /// Vote multiplier of a game played on the patch being recommended for. Crossed with
-    /// <see cref="MainGameWeight"/>, so a main's game on the current patch outweighs a
-    /// non-main's game on the previous one twelvefold — builds do not survive a patch, and
-    /// a dedicated pilot's game says more about the build than an incidental one.
+    /// <see cref="MainGameWeight"/>: builds do not survive a patch, and a dedicated pilot's game says
+    /// more about the build than an incidental one.
     /// </summary>
     public double CurrentPatchWeight { get; set; } = 3d;
 
     /// <summary>
-    /// Vote multiplier of a game played on any older retained patch. Retention keeps two
-    /// patches (<c>MatchDataRetention:RetainedPatchCount</c>), so in practice this is the
-    /// one before the current; a straggler from further back weighs the same rather than
-    /// being dropped, because dropping it would silently thin an already-sparse matchup.
+    /// Vote multiplier of a game played on any older retained patch. A straggler from further back
+    /// weighs the same rather than being dropped, which would thin an already sparse matchup.
     /// </summary>
     public double PreviousPatchWeight { get; set; } = 2d;
 

@@ -30,40 +30,24 @@ public class ChampionAggregateScope
     public string EloBracket { get; set; } = string.Empty;
 
     /// <summary>
-    /// Whether the contributing account was a <em>main</em> of this champion
-    /// (<c>main_champion_stats.IsMain</c>) when the slice was aggregated — the
-    /// site's "truemain" population.
+    /// Whether the contributing account was a main of this champion (<c>main_champion_stats.IsMain</c>) when
+    /// the slice was aggregated: the site's "truemain" population.
     ///
     /// <para>
-    /// It is a property of the whole row, never of individual games: a scope is
-    /// keyed on one account, one champion and one platform, which is exactly the
-    /// key of <c>main_champion_stats</c>, so main-ness cannot vary inside it.
-    /// That is what lets the truemains filter be a single boolean here instead of
-    /// a duplicated population — reads narrow with <c>WHERE "IsMain"</c> and the
-    /// unfiltered read is the superset.
+    /// A property of the whole row, never of individual games: a scope is keyed on one account, one champion
+    /// and one platform, the key of <c>main_champion_stats</c>. So the truemains filter is a single boolean
+    /// (<c>WHERE "IsMain"</c>) and the unfiltered read is the superset.
     /// </para>
     ///
     /// <para>
-    /// Frozen with the rest of the slice: it records what the account was when
-    /// the aggregate was built, not what it is now. Main analysis re-runs and can
-    /// demote an account, but an old patch's scopes are never re-aggregated (see
-    /// the live-patch cleanup rule in the source-row reader), so their flag stays
-    /// as it was — consistent with every other number on the row.
+    /// Frozen with the rest of the slice: an old patch's scopes are never re-aggregated, so their flag stays
+    /// what the account was when the aggregate was built, consistent with every other number on the row.
     /// </para>
     ///
     /// <para>
-    /// Scopes aggregated before this column existed default to <see langword="true"/>:
-    /// every row the pipeline produced back then came through an <c>IsMain</c>
-    /// filter, so "true" is the historically accurate value, not a guess.
-    /// </para>
-    ///
-    /// <para>
-    /// The CLR initialiser matches that column default deliberately. EF always
-    /// writes a non-nullable bool, so the database default never applies to a
-    /// new row — leaving this unset would make every object-initialiser that
-    /// omits it seed a <em>non-main</em>, which is the opposite of what the
-    /// omission reads like. The aggregation always assigns it explicitly, so
-    /// this default only ever governs hand-built rows (fixtures, backfills).
+    /// Defaults to <see langword="true"/>, matching the column default. EF always writes a non-nullable
+    /// bool, so the database default never applies to a new row; an object initialiser that omits it should
+    /// not seed a non-main. The aggregation always assigns it explicitly.
     /// </para>
     /// </summary>
     public bool IsMain { get; set; } = true;
@@ -72,12 +56,9 @@ public class ChampionAggregateScope
     public int Wins { get; set; }
 
     /// <summary>
-    /// Kill / death / assist totals summed across the scope's contributing
-    /// games. Lets the truemains leaderboard derive a player's KDA from the
-    /// frozen aggregates instead of live <c>match_participants</c> (which
-    /// retention hard-deletes beyond the last few patches). Scopes aggregated
-    /// before these columns existed carry 0 until re-aggregated — frozen
-    /// old-patch scopes never are, so their KDA stays understated by design.
+    /// Kill / death / assist totals summed across the scope's games, so the truemains leaderboard derives a
+    /// player's KDA from the frozen aggregates instead of <c>match_participants</c>, which retention deletes.
+    /// Scopes aggregated before these columns existed carry 0 and are never re-aggregated.
     /// </summary>
     public int Kills { get; set; }
     public int Deaths { get; set; }

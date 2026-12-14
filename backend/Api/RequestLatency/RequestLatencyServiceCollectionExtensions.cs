@@ -5,9 +5,9 @@ namespace TrueMain.RequestLatency;
 public static class RequestLatencyServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the ops request-latency measurement (#2307): the in-memory accumulator the
-    /// middleware records into, the flusher that writes it to Mongo, and the query behind
-    /// <c>GET /ops/request-latency</c>. The store itself is registered by <c>AddMongoLogging</c>.
+    /// Registers the ops request-latency measurement: the in-memory accumulator, the flusher that
+    /// writes it to Mongo, and the query behind <c>GET /ops/request-latency</c>. The store itself is
+    /// registered by <c>AddMongoLogging</c>.
     /// </summary>
     public static IServiceCollection AddTrueMainRequestLatency(this IServiceCollection services)
     {

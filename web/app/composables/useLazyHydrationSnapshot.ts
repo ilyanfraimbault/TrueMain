@@ -8,8 +8,8 @@
  * its loading/empty state. `hydrate-on-visible` defers a child's hydration
  * until it scrolls into view — by then the client-only fetch has long since
  * resolved, so hydrating with the *live* value reconciles Vue's render
- * against a DOM that no longer matches, producing a hydration mismatch
- * (#834/#837). Passing this frozen bundle keeps the child's first
+ * against a DOM that no longer matches, producing a hydration mismatch.
+ * Passing this frozen bundle keeps the child's first
  * (hydration) render identical to what SSR produced; `@vue:mounted="reveal"`
  * on the child then swaps in the live, reactive value as a normal
  * post-hydration update, not part of hydration reconciliation.

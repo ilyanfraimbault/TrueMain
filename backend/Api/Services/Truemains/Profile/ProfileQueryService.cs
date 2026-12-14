@@ -20,12 +20,10 @@ public sealed class ProfileQueryService(
     ILogger<ProfileQueryService> logger,
     TimeProvider clock)
 {
-    // Shared with the leaderboard so both views derive a player's mains from the
-    // same top-N slice (see MainChampionsPolicy / #521).
+    // Shared with the leaderboard, so both derive a player's mains from the same top-N slice.
     private const int MainChampionsCap = MainChampionsPolicy.Cap;
     private const string Surface = "truemain-profile";
 
-    // Private DTOs used to carry query results out of factory-owned contexts.
     private sealed record SnapshotDto(
         RankTier Tier,
         RankDivision Division,
@@ -45,10 +43,8 @@ public sealed class ProfileQueryService(
         List<PositionStat> PositionBreakdown);
 
     /// <summary>
-    /// Returns the truemain profile payload for <paramref name="nameTag"/>
-    /// (<c>gameName-tagLine</c>). Returns <c>null</c> when the name tag is
-    /// malformed or no Riot account matches — the controller maps that to
-    /// 404.
+    /// The profile of <paramref name="nameTag"/> (<c>gameName-tagLine</c>), or <c>null</c> when the
+    /// name tag is malformed or no account matches (404).
     /// </summary>
     public async Task<ProfileReadModel?> GetAsync(string nameTag, CancellationToken ct)
     {
@@ -58,11 +54,8 @@ public sealed class ProfileQueryService(
             return null;
         }
 
-        // snapshot, mains and dedication are all keyed on the resolved account
-        // but are otherwise independent of each other, so they can run
-        // concurrently. A single DbContext is not thread-safe, so each
-        // concurrent branch gets its own short-lived context created from the
-        // factory.
+        // Snapshot, mains and dedication are independent, so they run concurrently, each on its own
+        // short-lived context (a DbContext is not thread-safe).
         var snapshotTask = FetchSnapshotAsync(account.Id, ct);
         var mainsTask = FetchMainsAsync(account.PlatformId, account.Puuid, ct);
         var dedicationTask = FetchDedicationAsync(account.Id, ct);
@@ -74,17 +67,9 @@ public sealed class ProfileQueryService(
         var mains = await mainsTask;
         var dedication = await dedicationTask;
 
-        // Aggregate position breakdown across the top mains. The per-champion
-        // entries already sum to that champion's games, so summing the
-        // Games across mains gives a fair "where did this player play"
-        // distribution scoped to the cards we're showing — not the
-        // account's full lifetime, which would over-weight off-role pool
-        // champions the analysis chose to drop.
-        // Deterministic ordinal tiebreak on Position after Games so the primary
-        // lane (this list's first entry, shown by ProfilePositionBreakdown.vue)
-        // is stable across requests on an exact games tie — and, crucially,
-        // resolves the same way as the leaderboard's MainPositions.Compute so a
-        // player's primary/secondary never disagrees between the two views (#521).
+        // Position shares across the top mains shown, not the account's lifetime, which would over-weight
+        // off-role pool champions the analysis dropped. The Position tiebreak keeps the primary lane stable
+        // on a games tie and resolves like the leaderboard's MainPositions.Compute, so the two views agree.
         var positionSums = mains
             .SelectMany(m => m.PositionBreakdown)
             .Where(p => !string.IsNullOrWhiteSpace(p.Position))
@@ -168,10 +153,8 @@ public sealed class ProfileQueryService(
     }
 
     /// <summary>
-    /// Dedication score for the player's signature champion (their top main).
-    /// Null when no champion is classified as a main — the card is hidden then,
-    /// because a 0 would read as "measured and found wanting" rather than "not
-    /// measured yet".
+    /// Dedication score of the player's top main. Null when no champion is a main: the card is hidden,
+    /// because a 0 would read as "measured and found wanting".
     /// </summary>
     private async Task<PersonaTagReadModel?> FetchPersonaAsync(Guid accountId, CancellationToken ct)
     {
@@ -183,9 +166,8 @@ public sealed class ProfileQueryService(
     private async Task<DedicationReadModel?> FetchDedicationAsync(Guid accountId, CancellationToken ct)
     {
         await using var ctx = await dbFactory.CreateDbContextAsync(ct);
-        // No champion filter: the profile always scores the player's own top
-        // main. The clock's now is the recency reference — the score is a
-        // read-time projection, so it ages between two requests by design.
+        // No champion filter: the profile scores the player's own top main. The score is a read-time
+        // projection, so it ages between two requests by design.
         var byAccount = await MainDedication.FetchAsync(
             ctx,
             [accountId],
@@ -199,9 +181,8 @@ public sealed class ProfileQueryService(
     private async Task<List<MainDto>> FetchMainsAsync(string platformId, string puuid, CancellationToken ct)
     {
         await using var ctx = await dbFactory.CreateDbContextAsync(ct);
-        // The repository's helper is keyed on (platformId, puuid) — we
-        // intentionally use the same identity here instead of RiotAccountId
-        // because that's the natural key the ingestor writes against.
+        // Keyed on (platformId, puuid), the natural key the ingestor writes against, like the repository
+        // helper.
         return await ctx.MainChampionStats
             .AsNoTracking()
             .Where(m => m.PlatformId == platformId && m.Puuid == puuid && m.IsMain)

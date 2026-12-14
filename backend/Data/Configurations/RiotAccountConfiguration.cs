@@ -42,7 +42,7 @@ public sealed class RiotAccountConfiguration : IEntityTypeConfiguration<RiotAcco
         entity.Property(e => e.Status)
             .HasDefaultValue(RiotAccountStatus.Active);
 
-        // No concurrency token, on purpose (#2448). The fetch lane writes these rows in raw
+        // No concurrency token, on purpose. The fetch lane writes these rows in raw
         // SQL at any time, so a whole-row xmin failed every tracked save that held a row
         // across a Riot call, over columns it never writes. EF writes only the columns a save
         // changed; those have one writer (Status, the Riot ID) or several writers of a fresh

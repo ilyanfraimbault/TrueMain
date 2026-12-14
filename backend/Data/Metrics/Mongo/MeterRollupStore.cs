@@ -6,7 +6,7 @@ using MongoDB.Driver;
 namespace Data.Metrics.Mongo;
 
 /// <summary>
-/// Mongo adapter for the meter rollups (#1636). Direct-call, no channel: the exporter that
+/// Mongo adapter for the meter rollups. Direct-call, no channel: the exporter that
 /// writes already folds a minute of measurements in memory and flushes once a minute, so
 /// there is nothing left to smooth.
 /// </summary>

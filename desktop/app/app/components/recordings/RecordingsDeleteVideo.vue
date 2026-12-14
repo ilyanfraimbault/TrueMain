@@ -3,7 +3,7 @@ import type { Clip } from '~/types/recordings'
 import { formatBytes } from '~/utils/recording-library'
 
 /**
- * "Remove from this PC" for a clip published on YouTube (#2005): its video
+ * "Remove from this PC" for a clip published on YouTube: its video
  * file goes, the clip stays in the library — thumbnail, title, K/D/A — and
  * plays from YouTube. Asked once, since the file does not come back.
  */

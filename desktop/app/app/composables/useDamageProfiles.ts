@@ -4,7 +4,7 @@ import { apiGet } from '~/composables/useApi'
 import { useSessionRead } from '~/composables/useSessionRead'
 
 /**
- * Every champion's damage profile (#1905), fetched once per session: one
+ * Every champion's damage profile, fetched once per session: one
  * payload for the whole patch, so a team bar is computed here rather than
  * asked for per pick. It moves with the aggregation, not with a draft.
  */

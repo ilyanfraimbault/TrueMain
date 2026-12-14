@@ -7,7 +7,7 @@ namespace TrueMain.UnitTests;
 /// Pins the shared ratio arithmetic the read-model projections use. The KDA
 /// cases matter most: the champion mains-comparison panel and the truemains
 /// leaderboard both call <see cref="RateMath.Kda"/>, so a change here moves both
-/// surfaces at once — which is the point (#871).
+/// surfaces at once — which is the point.
 /// </summary>
 public sealed class RateMathTests
 {
@@ -20,8 +20,8 @@ public sealed class RateMathTests
     [Fact]
     public void Kda_FallsBackToAPerGameFigureWhenTheSampleNeverDied()
     {
-        // The bug this pins (#871): the fallback used to return kills + assists
-        // as a raw career sum, printing e.g. 150 next to per-game averages.
+        // The fallback must not return kills + assists as a raw career sum,
+        // which would print e.g. 150 next to per-game averages.
         // Ten deathless games with 100 kills and 50 assists is 15 per game.
         RateMath.Kda(kills: 100, deaths: 0, assists: 50, games: 10).Should().Be(15d);
     }
@@ -56,10 +56,9 @@ public sealed class RateMathTests
     [Fact]
     public void RateOrNull_KeepsAnUnmeasuredSampleApartFromAMeasuredZero()
     {
-        // The two conventions used to share one name (#1224): a private copy in the
-        // live build aggregator returned 0 for an empty denominator while the
-        // activity buckets returned null for the same case. Same arithmetic,
-        // opposite meaning — so they are two named intents now.
+        // Two conventions, two names: the build aggregator wants 0 for an empty
+        // denominator while the activity buckets want null for the same case.
+        // Same arithmetic, opposite meaning.
         RateMath.RateOrNull(0, 0).Should().BeNull("no games is not a rate of zero");
         RateMath.RateOrNull(0, 12).Should().Be(0d, "twelve games and no win is a measured zero");
         RateMath.RateOrNull(3, 12).Should().Be(0.25d);

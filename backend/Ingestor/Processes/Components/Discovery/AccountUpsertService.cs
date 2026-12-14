@@ -50,7 +50,7 @@ public sealed class AccountUpsertService : IAccountUpsertService
         existing.UpdatedAtUtc = nowUtc;
 
         // Nothing read this run, so nothing to write: the caller skipped summoner-v4 because
-        // this row is already fresh (#1358). Writing the blanks of a synthesised DTO would
+        // this row is already fresh. Writing the blanks of a synthesised DTO would
         // erase the cosmetics, and re-stamping LastProfileSyncAtUtc would make the row look
         // freshly read for ever — the freshness gate would then never reopen.
         if (!profileResolved)

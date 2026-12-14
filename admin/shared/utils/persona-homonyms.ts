@@ -1,5 +1,5 @@
-// Known players sharing a name (#2271): the toasts of the automatic merge (which
-// also merges the ones sharing a social channel, #2286) and of the homonyms queue's
+// Known players sharing a name: the toasts of the automatic merge (which
+// also merges the ones sharing a social channel) and of the homonyms queue's
 // two actions, and what a group's selection sends.
 import type { PersonaAutoMergeResponse, PersonaHomonymDistinctResponse, PersonaHomonymGroupReadModel, PersonaHomonymMergeResponse } from '#site-shared/contract/api'
 import { formatCountOf, pluralize } from './format'

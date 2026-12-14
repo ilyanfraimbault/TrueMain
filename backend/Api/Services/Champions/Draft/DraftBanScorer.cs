@@ -4,8 +4,8 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.Services.Champions.Draft;
 
 /// <summary>
-/// Ranks the enemy champions by how much they threaten the champions we protect
-/// (#1906). Pure, like <see cref="DraftCandidateScorer"/>.
+/// Ranks the enemy champions by how much they threaten the champions we protect. Pure, like
+/// <see cref="DraftCandidateScorer"/>.
 /// </summary>
 public static class DraftBanScorer
 {

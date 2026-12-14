@@ -11,7 +11,7 @@ internal static class RiotMatchMapper
     internal const string GameCompleteResult = "GameComplete";
 
     /// <summary>
-    /// Whether the payload is a game rather than a shell (#1364). Riot records a lobby that
+    /// Whether the payload is a game rather than a shell. Riot records a lobby that
     /// never became a game — <c>Abort_Unexpected</c>, <c>Abort_TooFewPlayers</c>,
     /// <c>Abort_AntiCheat</c> — as a match like any other, with participants and a duration;
     /// only <c>endOfGameResult</c> tells it apart. A payload without the field predates it and
@@ -65,7 +65,7 @@ internal static class RiotMatchMapper
     }
 
     /// <summary>
-    /// Flattens <c>teams[].bans[]</c> into <see cref="MatchBan"/> rows (#920).
+    /// Flattens <c>teams[].bans[]</c> into <see cref="MatchBan"/> rows.
     /// Two shapes are dropped rather than stored: an unused ban slot, which Riot
     /// reports as <c>championId = -1</c>, and a duplicated <c>(teamId, pickTurn)</c>,
     /// which cannot exist in a well-formed draft but would violate the table's

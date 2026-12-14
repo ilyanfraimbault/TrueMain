@@ -13,7 +13,7 @@ defineProps<{
   /** Riot team position; empty when the champion has no dominant lane. */
   position: string | null
   isOtp?: boolean
-  /** Why the figures are dated, when the games behind them have aged out (#1216). */
+  /** Why the figures are dated, when the games behind them have aged out. */
   retiredNote?: string | null
 }>()
 
@@ -44,7 +44,7 @@ defineSlots<{
              explanation lives in the tooltip so it never crowds the row. -->
         <WarningDot v-if="retiredNote" :text="retiredNote" />
       </div>
-      <div class="flex items-center gap-1 text-[11px] text-muted tabular-nums">
+      <div class="flex items-center gap-1 text-2xs text-muted tabular-nums">
         <SkeletonImage
           v-if="position"
           :src="getPositionIconUrl(position)"

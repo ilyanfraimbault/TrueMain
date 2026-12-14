@@ -5,9 +5,8 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Accounts;
 
 /// <summary>
-/// The account explorer's verdicts (#1032), computed from rows already read: which
-/// pipeline state the account is in, the sentence that explains it, and whether
-/// retention has demonstrably deleted its games. Pure — no database, no clock —
+/// The account explorer's verdicts, computed from rows already read: the account's pipeline state,
+/// the sentence that explains it, and whether retention has demonstrably deleted its games. Pure,
 /// so every rung of the ladder is testable from hand-built rows.
 /// </summary>
 internal static class AccountExplorerVerdict
@@ -53,13 +52,13 @@ internal static class AccountExplorerVerdict
     internal static bool HasActiveMain(IReadOnlyList<AccountExplorerMainRowReadModel> mainRows)
         => mainRows.Any(m => m is { IsMain: true, IsActive: true });
 
-    /// <summary>Whether any candidate sits at <c>Queued</c> — on its own, not a claim arm (#1535).</summary>
+    /// <summary>Whether any candidate sits at <c>Queued</c>; on its own, not a claim arm.</summary>
     internal static bool HasQueuedCandidate(IReadOnlyList<AccountExplorerCandidateReadModel> candidates)
         => candidates.Any(c => c.Status == MainCandidateStatus.Queued);
 
     /// <summary>
-    /// The other membership arm of the real ingest claim: a <c>Queued</c> candidate on an
-    /// account never ingested. An ingested account is the established-main arm's (#1535).
+    /// The other membership arm of the real ingest claim: a <c>Queued</c> candidate on an account never
+    /// ingested. An ingested account belongs to the established-main arm.
     /// </summary>
     internal static bool IsInNewCandidateArm(
         RiotAccount account,

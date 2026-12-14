@@ -6,15 +6,13 @@ using TrueMain.Services.Champions.Scopes;
 namespace TrueMain.Services.Champions.Draft;
 
 /// <summary>
-/// The patches a draft answer reads: the current one, and the one before it as
-/// the fallback for a reading the current patch is too thin to carry (#1906).
+/// The patches a draft answer reads: the current one, and the one before it as the fallback for a
+/// reading the current patch is too thin to carry.
 /// </summary>
 /// <remarks>
-/// Until #1906 the desktop sent no patch and every draft read summed every
-/// stored patch, so a champion's matchup was the average of several balance
-/// states. Reading the current patch alone would be blind on patch day, when the
-/// fold is still draining, which is the reason the build reads fall back a patch
-/// too (#1467). Both null means the tables hold no patch at all: no clause.
+/// Summing every stored patch would average several balance states; the current patch alone would
+/// be blind on patch day while the fold drains, which is why the build reads fall back a patch too.
+/// Both null means the tables hold no patch at all: no clause.
 /// </remarks>
 public sealed record DraftPatchScope(string? Current, string? Previous)
 {
@@ -35,14 +33,11 @@ public interface IDraftPatchScopeResolver
 }
 
 /// <summary>
-/// Resolves <see cref="DraftPatchScope"/> from the patches the draft tables
-/// actually hold.
+/// Resolves <see cref="DraftPatchScope"/> from the patches the draft tables actually hold.
 /// </summary>
 /// <remarks>
-/// The list comes from <c>champion_synergy_baseline_stats</c>, the smallest table
-/// every draft read shares (lane priors, opponent shares, synergy baselines), and
-/// is cached on the aggregation version like every champion read: it only grows
-/// when a patch's first fold lands.
+/// The list comes from <c>champion_synergy_baseline_stats</c>, the smallest table every draft read
+/// shares, cached on the aggregation version: it only grows when a patch's first fold lands.
 /// </remarks>
 public sealed class DraftPatchScopeResolver(TrueMainDbContext db, IChampionReadCache cache)
     : IDraftPatchScopeResolver

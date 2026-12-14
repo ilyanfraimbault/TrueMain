@@ -7,7 +7,7 @@ import { useDraftTeamRows } from '~/composables/useDraftTeamRows'
 import { freeLane, holdsEveryLane, withLane } from '~/utils/draft-lane'
 
 /**
- * The lane the draft ranks for when the client assigns none (#2461): blind
+ * The lane the draft ranks for when the client assigns none: blind
  * pick, or a custom game whose bots carry the lane the lobby gave them.
  */
 
@@ -149,7 +149,7 @@ describe('DraftSuggestions without a lane from the client', () => {
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri', champions: ref(new Map()) }))
     vi.stubGlobal('useChampSelectActions', () => ({ writable: ref(true), kind: ref('pick'), hovered: ref(null) }))
-    vi.stubGlobal('useDraftCardClick', () => ({ hovers: () => false, status: () => null, click: () => {} }))
+    vi.stubGlobal('useDraftCardClick', () => ({ selects: () => false, status: () => null, click: () => {} }))
     vi.stubGlobal('useTierList', () => ({ entryOf: () => null, status: ref('ready') }))
     vi.stubGlobal('useDamageProfiles', () => ({ profileOf: () => null }))
     vi.stubGlobal('usePlayerRecord', () => ({ games: ref([]) }))

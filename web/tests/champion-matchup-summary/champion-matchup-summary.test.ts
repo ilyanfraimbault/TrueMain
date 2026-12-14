@@ -11,7 +11,7 @@ import {
 import { rankMatchups } from '#shared/utils/matchup-ranking'
 
 /**
- * The matchup sentences of the champion page's server HTML (#1954). They replace
+ * The matchup sentences of the champion page's server HTML. They replace
  * the panel's client-only empty state for a crawler, so the claims they make are
  * the ones pinned here: the opponents are the panel's own first rows, each figure
  * is the measured one, and an opponent nobody can name is dropped, not labelled.

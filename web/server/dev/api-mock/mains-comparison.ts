@@ -8,7 +8,7 @@ import { mulberry32, round3, seedsById } from './seeds'
 
 /**
  * Reserved Riot IDs that stage the mains-comparison `INSUFFICIENT_SAMPLE`
- * states (#868), keyed by lowercased tag line: type `Thin#PLAYER`,
+ * states, keyed by lowercased tag line: type `Thin#PLAYER`,
  * `Thin#MAINS` or `Thin#BOTH` in the panel to put the account side, the mains
  * side, or both below `minGames`. No seeded player is named `Thin`, so these
  * never shadow a real mock account.
@@ -31,7 +31,7 @@ function thinSampleFixture(riotId: string): { identity: ProfileIdentityReadModel
 }
 
 /**
- * Account-vs-mains head-to-head (#528). Mirrors the backend's database-only
+ * Account-vs-mains head-to-head. Mirrors the backend's database-only
  * contract, including the parts that only differ in edge cases — a mock that
  * contradicts the contract is worse than none, because it makes a wrong
  * frontend look right locally:
@@ -43,9 +43,9 @@ function thinSampleFixture(riotId: string): { identity: ProfileIdentityReadModel
  *   is missing. Every other field is derived rather than asserted, so the
  *   invariants the read model documents (`winRate = wins / games`,
  *   `sampleMet = games >= minGames`, `status` following from both sides)
- *   cannot drift out of the mock the way a hardcoded `status: 'OK'` did.
+ *   cannot drift out of the mock.
  * - The seeded players always clear the floor, so the `INSUFFICIENT_SAMPLE`
- *   notice is staged through the reserved {@link THIN_SAMPLE_ACCOUNTS} (#868).
+ *   notice is staged through the reserved {@link THIN_SAMPLE_ACCOUNTS}.
  */
 export async function mockMainsComparison(
   id: number,

@@ -16,14 +16,14 @@ export function resolveEventItemId(ev: MatchDetailItemEventReadModel): number {
  * dropping them.
  *
  * Every consumer renders one icon slot per id, and the item map is the
- * deferred, patch-pinned, ~370 KiB static fetch — it lands well after the build
- * payload carrying these ids. Filtering the unresolved ids out collapsed the
- * slot count to zero for that whole window, so a build that *did* have boots
- * and a starter set rendered its own "No data" state until the map arrived.
- * Keeping the nulls means the row holds its shape, each slot shows the loading
- * skeleton `GameTooltipItemIcon` already renders for a null item, and the
- * no-data question is settled by the ids alone — which is the only thing that
- * actually answers it.
+ * deferred, patch-pinned static fetch — it lands well after the build payload
+ * carrying these ids. Dropping the unresolved ids would collapse the slot count
+ * to zero for that whole window, so a build that *did* have boots and a starter
+ * set would render its own "No data" state until the map arrived. Keeping the
+ * nulls means the row holds its shape, each slot shows the loading skeleton
+ * `GameTooltipItemIcon` already renders for a null item, and the no-data
+ * question is settled by the ids alone — which is the only thing that actually
+ * answers it.
  */
 export function itemSlots(
   ids: number[] | null | undefined,
@@ -111,13 +111,11 @@ export function filterByPickRate<T extends { pickRate: number }>(options: T[]): 
 }
 
 /**
- * The options a variation panel should render for one category, or none at all
- * (#1466).
+ * The options a variation panel should render for one category, or none at all.
  *
  * A category with a single surviving option is not a choice: the core block
  * above already shows that option, so the card would restate it under a heading
- * promising alternatives — which is exactly what a 100%-pickrate "Summoner
- * spells" card did. Returning an empty list lets the caller drop the whole card
+ * promising alternatives. Returning an empty list lets the caller drop the whole card
  * and, when every category is settled, the whole section: a champion whose build
  * is not up for debate should say so by being short, not by listing one row four
  * times.

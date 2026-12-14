@@ -5,8 +5,8 @@ using TrueMain.Services.Ops.Navigation;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The admin sidebar's badges (#2294): what waits for the operator and the cockpit's verdict, in
-/// one light read every open admin tab repeats once a minute.
+/// The admin sidebar's badges: what waits for the operator and the cockpit's verdict, in one light
+/// read every open admin tab repeats once a minute.
 /// </summary>
 public sealed class OpsNavigationController(NavSummaryQueryService navSummaryQueryService) : OpsControllerBase
 {

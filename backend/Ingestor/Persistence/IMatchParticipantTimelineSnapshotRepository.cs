@@ -8,7 +8,7 @@ public interface IMatchParticipantTimelineSnapshotRepository
 
     /// <summary>
     /// Clears the snapshots of every match in <paramref name="matchIds"/> in one
-    /// statement. Set-based on purpose (#1229): the timeline pass assembles its batch
+    /// statement. Set-based on purpose: the timeline pass assembles its batch
     /// up front, so a per-match delete spent one round-trip per match where the whole
     /// batch needs one.
     /// </summary>

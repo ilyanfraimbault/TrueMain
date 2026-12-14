@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DedicationReadModel } from '#shared/contract/api'
 
-// A truemain's score on their signature champion (#1701), with the verdict,
+// A truemain's score on their signature champion, with the verdict,
 // the facts and the points each one added on hover. Every figure comes from
 // the API payload — the parts are never recomputed here, so the tooltip can't
 // drift from the number the backend ranked on.
@@ -44,7 +44,7 @@ const TOOLTIP_UI = { content: 'p-0 h-auto max-w-none bg-transparent ring-0 shado
           <DedicationVerdict :dedication="dedication" />
         </div>
         <DedicationBreakdown :parts="dedicationParts(dedication)" />
-        <p v-if="lastPlayed" class="mt-2 text-[10px] text-muted">
+        <p v-if="lastPlayed" class="mt-2 text-xs text-muted">
           {{ lastPlayed }}
         </p>
       </GameTooltipSurface>

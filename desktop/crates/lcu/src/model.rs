@@ -59,8 +59,8 @@ impl GameflowPhase {
         }
     }
 
-    /// The groupings below are the only place a set of phases is named
-    /// (#2472); the webview reads them from the shell (`PHASE_GROUPS`).
+    /// The groupings below are the only place a set of phases is named;
+    /// the webview reads them from the shell (`PHASE_GROUPS`).
     ///
     /// The champion select.
     pub fn is_champ_select(self) -> bool {
@@ -109,7 +109,7 @@ pub struct GameflowGameData {
     pub queue: GameflowQueue,
     /// Blue side's players, once the game is in progress (the loading screen
     /// on): the champion select hides them in ranked, the loading screen
-    /// shows them — the line the loading-screen panel keeps (#1753).
+    /// shows them — the line the loading-screen panel keeps.
     pub team_one: Vec<GameflowPlayer>,
     /// Red side's.
     pub team_two: Vec<GameflowPlayer>,
@@ -209,8 +209,8 @@ pub struct GameflowPlayer {
 
 impl GameflowPlayer {
     /// The client keeps this player's identity from us: it leaves out the
-    /// puuid they would be looked up by. Their history is then never read
-    /// (#1753). Neither the session's `nameVisibilityType` nor a missing name
+    /// puuid they would be looked up by. Their history is then never read.
+    /// Neither the session's `nameVisibilityType` nor a missing name
     /// is a signal: ranked keeps the champion select's `HIDDEN` on every
     /// player, and the session may list a player without `gameName`/`tagLine`
     /// — the name is then read by puuid (`LcuClient::summoner_by_puuid`).

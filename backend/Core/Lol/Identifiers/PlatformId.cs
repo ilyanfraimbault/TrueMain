@@ -13,8 +13,7 @@ namespace Core.Lol.Identifiers;
 /// </summary>
 public readonly record struct PlatformId
 {
-    // Per-route display strings, precomputed once so Value / ToString never
-    // allocate a fresh string via Enum.ToString() on the hot path (~16 routes).
+    // Precomputed so Value / ToString never allocate via Enum.ToString() on the hot path.
     private static readonly FrozenDictionary<PlatformRoute, string> RouteNames =
         Enum.GetValues<PlatformRoute>().ToFrozenDictionary(route => route, route => route.ToString());
 

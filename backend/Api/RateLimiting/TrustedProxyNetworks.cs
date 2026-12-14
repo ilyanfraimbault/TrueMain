@@ -5,14 +5,9 @@ using TrueMain.Options;
 namespace TrueMain.RateLimiting;
 
 /// <summary>
-/// The parsed <c>RateLimit:TrustedProxies</c> ranges, resolved once.
+/// The parsed <c>RateLimit:TrustedProxies</c> ranges, resolved once rather than in the partition
+/// factory, which runs on every request.
 /// </summary>
-/// <remarks>
-/// Registered as a singleton because the alternative is parsing the same
-/// handful of CIDR strings inside the partition factory, which runs on every
-/// request the API serves. The values come from the environment and do not
-/// change without a restart.
-/// </remarks>
 public sealed class TrustedProxyNetworks
 {
     public TrustedProxyNetworks(IOptions<RateLimitOptions> options)

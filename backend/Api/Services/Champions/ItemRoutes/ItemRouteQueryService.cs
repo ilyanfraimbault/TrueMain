@@ -22,10 +22,9 @@ public sealed class ItemRouteQueryService(
     public const int MaxPatchWindow = 3;
 
     /// <summary>
-    /// The build paths of a champion at a position on <paramref name="patch"/> (#2183), for the
-    /// next-item answer and the champion page's item context. Never throws over the item
-    /// metadata: without recipes there is no path to lay out, and the answer it rides on is
-    /// still worth serving, so the book comes back empty.
+    /// The build paths of a champion at a position on <paramref name="patch"/>, for the next-item answer
+    /// and the champion page's item context. Never throws over the item metadata: without recipes the
+    /// book comes back empty, and the answer it rides on is still served.
     /// </summary>
     public async Task<ItemRouteBook> GetAsync(int championId, string position, string patch, CancellationToken ct)
     {

@@ -1,11 +1,9 @@
 <script setup lang="ts">
-// Accounts hub (#1410) — one page for the three panels that all answer the same
+// Accounts hub — one page for the three panels that all answer the same
 // subject, "what is happening to the accounts entering the pipeline":
-//   - Pipeline: the `main_candidates` funnel and its throughput (was `/candidates`);
-//   - Trace:    one Riot ID walked through every stage (was `/accounts`);
-//   - Add mains: the single/bulk seed forms and the seed-request queue (was `/seed`).
-// The three used to be three sidebar entries, which made the operator pick a page
-// before knowing which one held the answer.
+//   - Pipeline: the `main_candidates` funnel and its throughput;
+//   - Trace:    one Riot ID walked through every stage;
+//   - Add mains: the single/bulk seed forms and the seed-request queue.
 //
 // Tabs are deep-linkable via `?view=pipeline|trace|seed`, the pattern `/logs`
 // already uses, so the retired routes redirect onto a tab instead of breaking a

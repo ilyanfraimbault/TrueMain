@@ -9,7 +9,7 @@ import { regionOf } from '#shared/utils/region'
 // player's profile via a stretched overlay link, while the top-champion icons
 // are their own links to that champion's player-scoped build page — siblings
 // of the overlay, never nested <a> inside <a>. Its columns are the `/truemains`
-// table's (#2028): the same lanes, champions, score and rank emblem.
+// table's: the same lanes, champions, score and rank emblem.
 const props = defineProps<{
   row: LeaderboardRowReadModel
   championsById: Map<number, ChampionStaticListItem>
@@ -71,7 +71,7 @@ const main = computed(() => mainBuild(props.row))
          that actually truncates there. -->
     <LeaderboardRowPlace :rank="row.rank" :max-rank="maxRank" />
 
-    <!-- The player, through the shared identity (#1734) with no link of its
+    <!-- The player, through the shared identity with no link of its
          own — the stretched overlay above is the row's link. Given a heavier
          flex-grow than the centring spacers so the Riot ID claims roughly half
          the free space (fitting untruncated) while the spacers still keep the

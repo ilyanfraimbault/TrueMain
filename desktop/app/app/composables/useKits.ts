@@ -4,7 +4,7 @@ import { follow, shell, shellEvents } from '~/utils/shell'
 import { oncePerWindow } from '~/composables/useShellValue'
 
 /**
- * The player's kits (#2185), kept by the shell in its own file
+ * The player's kits, kept by the shell in its own file
  * (`shell_state::kits`), and in the dev server's `localStorage` so the editor
  * can be worked on in a browser. One store for every component of a window,
  * read once and followed through the shell's event, so a kit saved in the app

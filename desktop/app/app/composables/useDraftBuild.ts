@@ -2,6 +2,7 @@ import type { BuildCoreView, CompositionBuildRequest } from '~/types/build'
 import type { BuildTreeNodeReadModel, ChampionResponse, CompositionBuildResponse, CompositionLaneReadModel } from '#shared/contract/api'
 import { apiGet, apiPost } from '~/composables/useApi'
 import { isSuperseded } from '~/utils/shell-error'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 /** Whose build to show: a champion on its lane, and the draft around it from its side. */
 export interface BuildSubject {
@@ -65,7 +66,7 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
    */
   const key = computed(() => JSON.stringify(subject.value))
 
-  let latest = 0
+  const latest = useLatestRequest()
   let timer: ReturnType<typeof setTimeout> | undefined
 
   async function post(champion: number, body: CompositionBuildRequest) {
@@ -89,30 +90,20 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
   }
 
   async function load({ championId, request }: BuildSubject) {
-    const id = ++latest
-
     pending.value = true
     error.value = null
-    try {
+    const outcome = await latest.run(async () => {
       const answer = await post(championId, request)
-      let next: DraftBuild | null
-      if (answer.matchupRequested && !answer.matchupFound) {
-        // The lane opponent was never recorded against this champion: the lane
-        // build is the only answer there is, and the panel says it is that one.
-        next = await standard(championId, request.position)
-      }
-      else {
-        next = draftBuildOf(championId, answer)
-      }
-      if (id === latest) build.value = next
-    }
-    catch (cause) {
-      if (id !== latest || isSuperseded(cause)) return
-      error.value = String(cause)
-    }
-    finally {
-      if (id === latest) pending.value = false
-    }
+      // The lane opponent was never recorded against this champion: the lane
+      // build is the only answer there is, and the panel says it is that one.
+      return answer.matchupRequested && !answer.matchupFound
+        ? await standard(championId, request.position)
+        : draftBuildOf(championId, answer)
+    })
+    if (!outcome.latest) return
+    if (outcome.ok) build.value = outcome.value
+    else if (!isSuperseded(outcome.error)) error.value = String(outcome.error)
+    pending.value = false
   }
 
   watch(
@@ -121,7 +112,7 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
       // The request out is for a draft that just stopped existing: drop it now,
       // not when the next one starts, or its answer could land in between.
       clearTimeout(timer)
-      latest++
+      latest.cancel()
       const next = subject.value
       if (next === null) {
         build.value = null
@@ -136,10 +127,7 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
     { immediate: true },
   )
 
-  onScopeDispose(() => {
-    clearTimeout(timer)
-    latest++
-  })
+  onScopeDispose(() => clearTimeout(timer))
 
   return { build, pending, error }
 }

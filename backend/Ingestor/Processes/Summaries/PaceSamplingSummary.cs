@@ -4,7 +4,7 @@ using Data.Pipeline;
 namespace Ingestor.Processes.Summaries;
 
 /// <summary>
-/// One run of the low-tier pace sampler (#1912). <see cref="RiotCalls"/> is every call made,
+/// One run of the low-tier pace sampler. <see cref="RiotCalls"/> is every call made,
 /// failed ones included — the figure the daily ceiling is charged against — and
 /// <see cref="Tiers"/> says how many games each tier gained, which is what decides whether the
 /// caps are worth raising.

@@ -9,7 +9,7 @@ public class ScoringOptions : IIngestorOptions
 
     static string IIngestorOptions.Section => SectionName;
 
-    /// <summary>Its entry on the admin configuration page (#1034).</summary>
+    /// <summary>Its entry on the admin configuration page.</summary>
     public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
     {
         SectionName = SectionName,
@@ -61,7 +61,7 @@ public class ScoringOptions : IIngestorOptions
     public double ScarcityWeight { get; set; } = 0.25;
 
     /// <summary>
-    /// Log10 normalizer for the observed-games merit of harvested candidates (#485),
+    /// Log10 normalizer for the observed-games merit of harvested candidates,
     /// which have no mastery rank/points. With the default 1.5, ~30 observed games
     /// reaches a full merit score and the harvest threshold of 5 games scores ~0.5.
     /// Harvested candidates reuse the combined rank+points weight as their merit weight,

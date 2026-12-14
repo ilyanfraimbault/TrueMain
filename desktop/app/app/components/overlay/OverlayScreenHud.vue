@@ -6,7 +6,7 @@ import { SCOREBOARD_ROWS, scoreboardRows } from '~/utils/scoreboard-geometry'
 /**
  * The game's own HUD on a copy of the screen, so the panels can keep clear of
  * it: the minimap, the ability bar and, given a `scoreboard`, the TAB
- * scoreboard's rows where the lane-gold plates sit (#2186) — at the player's
+ * scoreboard's rows where the lane-gold plates sit — at the player's
  * HUD scale, the nudge left out: the outline is where the game draws them.
  */
 const props = defineProps<{ screen?: Size, scoreboard?: Pick<HudSettings, 'globalScale'> | null }>()

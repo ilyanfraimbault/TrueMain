@@ -150,10 +150,10 @@ describe('formatElapsed', () => {
   })
 
   it('never prints a value the next tier owns', () => {
-    // The regression: the branch was chosen on `Math.floor(ms / 1000) < 60` while the
-    // number printed was `(ms / 1000).toFixed(1)`, so the last millisecond of the
-    // sub-minute range rendered "60.0s" — a duration this ladder calls "1m", and a
-    // reading no other tier can ever produce.
+    // Choosing the branch on `Math.floor(ms / 1000) < 60` while printing
+    // `(ms / 1000).toFixed(1)` would render the last millisecond of the sub-minute
+    // range as "60.0s" — a duration this ladder calls "1m", and a reading no other
+    // tier can ever produce.
     expect(formatElapsed(59_999)).toBe('1m')
     expect(formatElapsed(59_950)).toBe('1m')
     // Just below the rounding boundary the seconds tier still owns the value.
@@ -172,8 +172,8 @@ describe('formatElapsed', () => {
     [90_000_000, '1d 1h'],
     [259_200_000, '3d'],
   ])('climbs past hours: %i ms is %s', (ms, expected) => {
-    // Without the days tier a three-day span read "72h" on /processes while /health
-    // called the same magnitude "3d" — two pages that link to each other.
+    // Without the days tier a three-day span would read "72h", leaving the division
+    // to the operator.
     expect(formatElapsed(ms)).toBe(expected)
   })
 })

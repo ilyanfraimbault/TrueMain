@@ -1,4 +1,4 @@
-//! Hovering, locking and banning from the app (#1909) — on the player's click,
+//! Hovering, locking and banning from the app — on the player's click,
 //! and only then.
 //!
 //! The client exposes a champion select as a list of turns, each a list of
@@ -111,7 +111,7 @@ pub enum Refusal {
     ClientRefused,
 }
 
-/// A kit's two summoner spells as `my-selection` takes them (#2185). Built
+/// A kit's two summoner spells as `my-selection` takes them. Built
 /// only from two distinct spells: the client would take a pair of the same
 /// spell and leave the player to find out at load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]

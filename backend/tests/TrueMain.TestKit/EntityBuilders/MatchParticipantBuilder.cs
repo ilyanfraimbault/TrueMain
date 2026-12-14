@@ -8,7 +8,7 @@ namespace TrueMain.TestKit.EntityBuilders;
 /// states the fields its assertion depends on.
 /// <para>
 /// It exists so that adding a mandatory column to <c>match_participants</c> breaks
-/// one file instead of the twenty that used to hand-roll the same ~25 assignments.
+/// one file instead of every test that would hand-roll the same ~25 assignments.
 /// Do not re-declare a local <c>BuildParticipant</c>: extend this builder instead.
 /// </para>
 /// </summary>

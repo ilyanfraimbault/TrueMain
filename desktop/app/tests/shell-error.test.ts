@@ -4,7 +4,7 @@ import { isNotFoundError } from '#common/utils/remote-read'
 import { asFetchError, isSuperseded } from '../app/utils/shell-error'
 
 // Inside Tauri a failed read rejects with the shell's `ApiError`; the shared
-// pages read a status off an ofetch-shaped error (#2476).
+// pages read a status off an ofetch-shaped error.
 describe('asFetchError', () => {
   it('reads a 404 from the shell as "not found"', () => {
     const error = asFetchError({ kind: 'answered', status: 404, message: 'TrueMain answered 404 Not Found for /players/nobody' })

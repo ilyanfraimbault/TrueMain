@@ -10,8 +10,7 @@ public sealed class DeploymentsQueryService(IProcessBootStore store, TimeProvide
     public static readonly TimeSpan DefaultWindow = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// The widest window accepted: the longest chart on the portal (the database growth) spans a
-    /// year.
+    /// The widest window accepted: the portal's longest chart (database growth) spans a year.
     /// </summary>
     public static readonly TimeSpan MaxWindow = TimeSpan.FromDays(400);
 

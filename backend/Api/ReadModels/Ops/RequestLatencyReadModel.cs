@@ -1,9 +1,8 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// How long the Api took to answer each ops route over a window (#2307), for the admin
-/// Processes → Performance tab. Measured server-side, from the request reaching the Api to its
-/// answer; the admin proxy's own hop is not in it.
+/// How long the Api took to answer each ops route over a window, measured server-side from the
+/// request reaching the Api to its answer; the admin proxy's own hop is not in it.
 /// </summary>
 public sealed record RequestLatencyReadModel
 {
@@ -24,8 +23,8 @@ public sealed record RequestLatencyReadModel
     public double? RetentionDays { get; init; }
 
     /// <summary>
-    /// The oldest rollup still stored; null when none is, meaning nothing was ever recorded —
-    /// not a quiet window. A window reaching further back was only partly measured.
+    /// The oldest rollup still stored; null when none is, meaning nothing was ever recorded rather
+    /// than a quiet window.
     /// </summary>
     public DateTime? OldestRetainedUtc { get; init; }
 

@@ -8,14 +8,13 @@ namespace TrueMain.Requests.Truemains;
 public sealed record TruemainLookupPair(string GameNameLower, string TagLineLower, int ChampionId);
 
 /// <summary>
-/// The parsed query of <c>GET /truemains/lookup</c> (#1910): the platform the
-/// game is played on and up to <see cref="MaxPlayers"/> players, each sent as
-/// <c>player=Name#TAG:championId</c>.
+/// The parsed query of <c>GET /truemains/lookup</c>: the platform the game is played on and up to
+/// <see cref="MaxPlayers"/> players, each sent as <c>player=Name#TAG:championId</c>.
 /// </summary>
 /// <remarks>
-/// The pairs come out lowered, de-duplicated and sorted, so two requests that
-/// ask about the same game in another order or casing share one <see cref="Key"/>
-/// — the cache key, and what the ten app instances of one game coalesce on.
+/// The pairs come out lowered, de-duplicated and sorted, so requests about the same game in another
+/// order or casing share one <see cref="Key"/>: the cache key the app instances of one game
+/// coalesce on.
 /// </remarks>
 public sealed record TruemainLookupRequest(string PlatformId, IReadOnlyList<TruemainLookupPair> Pairs)
 {
@@ -29,9 +28,8 @@ public sealed record TruemainLookupRequest(string PlatformId, IReadOnlyList<True
     public string Key => $"{PlatformId}|{string.Join(';', Pairs.Select(p => $"{p.GameNameLower}#{p.TagLineLower}:{p.ChampionId}"))}";
 
     /// <summary>
-    /// Parses the query, or returns the reason it is not one — the controller's
-    /// 400. Every player must be a well-formed Riot ID (<see cref="NameTagParser.TryParseRiotId"/>)
-    /// and a positive champion id, separated by the last <c>:</c>.
+    /// Parses the query, or returns the reason it is not one (the controller's 400). Every player must
+    /// be a well-formed Riot ID and a positive champion id, separated by the last <c>:</c>.
     /// </summary>
     public static bool TryParse(
         string? platformId,
@@ -101,8 +99,8 @@ public sealed record TruemainLookupRequest(string PlatformId, IReadOnlyList<True
             return false;
         }
 
-        // Lowered here, matched against lower("GameName") / lower("TagLine") in
-        // SQL — the same rule as TruemainAccountResolver.
+        // Matched against lower("GameName") / lower("TagLine") in SQL, the rule
+        // TruemainAccountResolver uses.
         pair = new TruemainLookupPair(riotId.GameName.ToLowerInvariant(), riotId.TagLine.ToLowerInvariant(), championId);
         return true;
     }

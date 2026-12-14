@@ -9,7 +9,7 @@ using TrueMain.Services.Champions.Profiles;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The rules of the damage-profile endpoint (#1905): shares that sum to 1, the build split
+/// The rules of the damage-profile endpoint: shares that sum to 1, the build split
 /// and its floor, the flex flag, and a static fallback that names a class and never a share.
 /// </summary>
 public sealed class DamageProfileClassifierTests

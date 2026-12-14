@@ -18,7 +18,7 @@ public sealed record AuditEventFilter(
 
 /// <summary>
 /// Read query over the operator-action trail (<c>audit_events</c>) for the admin Audit page and
-/// the known-player History (#2288).
+/// the known-player History.
 /// </summary>
 public interface IAuditEventQuery
 {

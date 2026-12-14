@@ -7,12 +7,10 @@ namespace TrueMain.Services.Champions.Composition;
 
 /// <summary>
 /// Pure aggregation of per-participant build facts into a
-/// <see cref="CompositionBuildRecommendation"/>. Each game votes for its
-/// choice on every dimension it has data for; a vote weighs
-/// <c>SimilarityWeight × (winWeight when won, 1 otherwise)</c>, so the games
-/// closest to the requested draft dominate. The weights only pick the
-/// winner — the reported Games / PickRate / WinRate stay raw counts so the
-/// numbers remain honest.
+/// <see cref="CompositionBuildRecommendation"/>. Each game votes on every dimension it has data
+/// for, weighing <c>SimilarityWeight × (winWeight when won, 1 otherwise)</c>, so the games closest
+/// to the draft dominate. The weights only pick the winner: the reported games and rates stay raw
+/// counts.
 /// </summary>
 public static class CompositionBuildAggregator
 {
@@ -95,10 +93,8 @@ public static class CompositionBuildAggregator
     }
 
     /// <summary>
-    /// Item-progression tree of the sampled games opening with
-    /// <paramref name="firstItemId"/> (the build-tree root the frontend
-    /// renders), pruned by the same thresholds as the champion page. Raw
-    /// per-game counts — the tree is a support map, not a weighted vote.
+    /// Item-progression tree of the sampled games opening with <paramref name="firstItemId"/>, pruned
+    /// by the champion page's thresholds. Raw counts: the tree is a support map, not a weighted vote.
     /// </summary>
     private static IReadOnlyList<BuildTreeNodeReadModel> BuildTree(
         IReadOnlyList<CompositionParticipantFacts> facts,
@@ -129,19 +125,17 @@ public static class CompositionBuildAggregator
     }
 
     /// <summary>
-    /// The core path, voted one slot at a time: the first item among every game
-    /// with one, each next item among the games that followed the path so far and
-    /// went on to complete another. Voting on the whole prefix instead made every
-    /// prefix its own candidate — on a thin sample each one is unique, and a lone
-    /// game that ended on a single item won the tie and became the path. A step
-    /// past the first needs <see cref="ChampionBuildPathAnalyzer.BuildTreeMinGames"/>
-    /// games and <see cref="ChampionBuildPathAnalyzer.ItemPathProbThreshold"/> of the
-    /// games that reached it, the champion page's gates, so the path does not follow
-    /// one game where several diverge. A path already down to a single game keeps
-    /// following it: that game is all the evidence there is (a one-game sample, a
-    /// player's own games). Games / wins are the raw count of games that followed
-    /// the whole path.
+    /// The core path, voted one slot at a time: the first item among every game with one, each next
+    /// item among the games that followed the path so far and completed another. Voting on whole
+    /// prefixes makes each prefix unique on a thin sample, and a lone short game wins the tie.
     /// </summary>
+    /// <remarks>
+    /// A step past the first needs <see cref="ChampionBuildPathAnalyzer.BuildTreeMinGames"/> games and
+    /// <see cref="ChampionBuildPathAnalyzer.ItemPathProbThreshold"/> of those that reached it, the
+    /// champion page's gates, so the path does not follow one game where several diverge. A path
+    /// already down to one game keeps following it: that game is all the evidence there is. Games and
+    /// wins count the games that followed the whole path.
+    /// </remarks>
     private static TopGroup<IReadOnlyList<int>>? WalkCorePath(
         IReadOnlyList<CompositionParticipantFacts> facts,
         double winWeight)

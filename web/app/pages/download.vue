@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { DesktopRelease } from '#shared/types/desktop'
 
-// The desktop companion's landing page (#1719, #1725, #2072, #2707): one section
+// The desktop companion's landing page: one section
 // per moment of a game — champion select (its drawn scene, then the capture of the
 // real app), in game, recordings — each with the app's UI drawn live
 // (`components/desktop/landing/*`), then the download and the questions. Plain
-// titles and the site's own cards, like the home page (#2552), and as little
+// titles and the site's own cards, like the home page, and as little
 // copy as possible: one short line per section, titles alone on the cards.
 useSeoMeta({
   title: 'TrueMain desktop app (beta)',
@@ -31,7 +31,7 @@ const stopReading = watch(staticPatch, (value) => {
   queueMicrotask(() => stopReading())
 }, { immediate: true })
 
-// The installers card's subtitle: which build they are, and on preprod which data it reads (#1779).
+// The installers card's subtitle: which build they are, and on preprod which data it reads.
 const versionLine = computed(() => (release.value
   ? `Version ${release.value.version}${release.value.channel === 'beta' ? ' · test build reading this preprod\'s data' : ''}`
   : undefined))
@@ -99,7 +99,7 @@ const MORE = [
           </li>
         </ul>
 
-        <!-- The real app, its build on screen once the pick is in: a capture over live API answers (#1725). -->
+        <!-- The real app, its build on screen once the pick is in: a capture over live API answers. -->
         <figure class="landing-shot mt-10 sm:mt-14">
           <SkeletonPicture
             src="/desktop/champion-select.webp"

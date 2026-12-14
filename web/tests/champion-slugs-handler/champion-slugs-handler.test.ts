@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 /**
- * `/api/static/champion-slugs` (#1124), shared by the site and the admin since
- * #2291: the slug is DDragon's key lower-cased, keyed by the numeric id, and
+ * `/api/static/champion-slugs`, shared by the site and the admin: the slug is
+ * DDragon's key lower-cased, keyed by the numeric id, and
  * alternate-mode entries never become linkable pages. Nitro's globals are seeded
  * before the module is evaluated.
  */

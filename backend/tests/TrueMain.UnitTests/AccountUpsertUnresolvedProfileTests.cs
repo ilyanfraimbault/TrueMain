@@ -9,7 +9,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// When discovery skips summoner-v4 (#1358) the "summoner" it hands the upsert is a PUUID lifted
+/// When discovery skips summoner-v4 the "summoner" it hands the upsert is a PUUID lifted
 /// from the ladder entry, not a response. Writing it as one would erase the cosmetics and, worse,
 /// re-stamp LastProfileSyncAtUtc — the freshness gate would then keep the row fresh for ever off
 /// a call that never happened.

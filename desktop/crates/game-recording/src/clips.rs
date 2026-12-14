@@ -1,4 +1,4 @@
-//! The clips the player cut from a recording in its recap (#1777): each one
+//! The clips the player cut from a recording in its recap: each one
 //! its own video file with its metadata and a thumbnail, in `clips/` under the
 //! recordings folder.
 //!
@@ -55,10 +55,10 @@ pub struct ClipMeta {
     /// The recording's moments inside the range, relative to the clip.
     pub moments: Vec<Moment>,
     /// The YouTube video the player published it as, once they gave its link
-    /// back to the app (#1815). Absent from a clip saved before then.
+    /// back to the app. Absent from a clip saved before then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub youtube_url: Option<String>,
-    /// The plays an automatic clip holds (#1766); empty for one the player
+    /// The plays an automatic clip holds; empty for one the player
     /// cut or marked.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub automatic: Vec<AutoClipKind>,
@@ -166,7 +166,7 @@ pub fn youtube_video_id(link: &str) -> Option<&str> {
 
 /// Whether a YouTube video's title is the clip's own, as the publish dialog
 /// hands it over: case, runs of spaces and the `<` `>` YouTube refuses aside.
-/// It is how a pasted link is checked to be the clip's video (#2005).
+/// It is how a pasted link is checked to be the clip's video.
 pub fn same_youtube_title(youtube: &str, clip: &str) -> bool {
     let normal = |title: &str| {
         title
@@ -242,7 +242,7 @@ impl ClipDir {
     }
 
     /// Delete the clip's video only, keeping its metadata and thumbnail: a
-    /// clip published on YouTube stays listed and plays from there (#2005).
+    /// clip published on YouTube stays listed and plays from there.
     /// Deleting a video already gone is not an error.
     pub fn delete_video(&self) -> io::Result<()> {
         match fs::remove_file(self.video_path()) {

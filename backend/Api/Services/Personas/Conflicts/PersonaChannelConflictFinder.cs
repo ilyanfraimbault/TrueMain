@@ -6,13 +6,11 @@ using TrueMain.Services.Personas.Homonyms;
 namespace TrueMain.Services.Personas.Conflicts;
 
 /// <summary>
-/// Channel conflicts (#2286): two live known players listing the same social channel — the strongest
-/// evidence of one person (#2277), nobody else streams on it or posts from it — that no operator
-/// marked as different people. Derived from the links rather than recorded, so merging the two,
-/// marking them different or removing the link settles one without a write of its own. Keyed in
-/// memory with <see cref="PersonaConflictConfidence.ChannelKey"/>, which decodes the URL (one source
-/// escapes a handle, another does not) where SQL cannot; the live social links are a few tens of
-/// thousands of short rows.
+/// Channel conflicts: two live known players listing the same social channel (the strongest
+/// evidence of one person) that no operator marked as different people. Derived from the links
+/// rather than recorded, so merging, marking them different or removing the link settles one
+/// without a write of its own. Keyed in memory with <see cref="PersonaConflictConfidence.ChannelKey"/>,
+/// which decodes the URL (one source escapes a handle, another does not) where SQL cannot.
 /// </summary>
 public sealed class PersonaChannelConflictFinder(TrueMainDbContext db)
 {

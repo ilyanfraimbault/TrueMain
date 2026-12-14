@@ -1,4 +1,4 @@
-// Wording of a run's baseline (#2298): how far a value sits from the median of the
+// Wording of a run's baseline: how far a value sits from the median of the
 // recent successful runs of its process and mode. The thresholds live in the API
 // (`ProcessRunBaselinePolicy`); the admin only reads `flagged`.
 import type { ProcessRunBaselineReadModel, ProcessRunMetricBaselineReadModel } from '#site-shared/contract/api'

@@ -3,7 +3,7 @@ import type { Kit } from '~/types/kit'
 import { kitCoreView } from '~/utils/kit'
 
 /**
- * A kit as the build view draws a build (#2185): the site's core blocks —
+ * A kit as the build view draws a build: the site's core blocks —
  * summoners, starter, boots, the rune page — over the kit's own tree, each
  * with its import button in its corner while the client is there: the rune
  * page and the item set as a build's are written, the spells into the

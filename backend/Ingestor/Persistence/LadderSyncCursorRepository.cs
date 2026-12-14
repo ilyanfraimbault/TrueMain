@@ -15,7 +15,7 @@ public sealed class LadderSyncCursorRepository(TrueMainDbContext db) : ILadderSy
     /// <summary>Stores the platform's ladder-sync position, creating its cursor row if needed.</summary>
     /// <remarks>
     /// A single parameterised INSERT … ON CONFLICT, for the same reason as
-    /// <see cref="DiscoveryCursorRepository.UpsertOffsetAsync"/> (#500): the read above is
+    /// <see cref="DiscoveryCursorRepository.UpsertOffsetAsync"/>: the read above is
     /// <c>AsNoTracking</c>, which EF cannot reuse for a tracked write, so going through the
     /// change tracker would cost a second read. "PlatformId" is the table's primary key and
     /// therefore the conflict target. Nothing tracks this entity, so bypassing the tracker

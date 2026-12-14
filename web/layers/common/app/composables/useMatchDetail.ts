@@ -8,7 +8,7 @@ import { isLoadingStatus } from '#common/utils/async-data'
  * inline detail panel of an expanded `MatchRow` accordion. A 404 from the
  * controller (malformed name tag, unknown account, or a match the account
  * never played) is surfaced as `notFound = true` so the panel renders an
- * empty state; any other failure is an `error` (#2476).
+ * empty state; any other failure is an `error`.
  */
 export function useMatchDetail(
   nameTag: MaybeRefOrGetter<string>,

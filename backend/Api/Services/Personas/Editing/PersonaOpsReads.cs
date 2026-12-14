@@ -5,9 +5,9 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Personas.Editing;
 
 /// <summary>
-/// Known players in full for the admin's queues — the account and channel conflicts and the homonyms
-/// (#2253, #2271, #2286): every account and link with its source, accounts by platform then name,
-/// links by kind then URL. Three queries for any number of personas.
+/// Known players in full for the admin's queues (account and channel conflicts, homonyms): every
+/// account and link with its source, accounts by platform then name, links by kind then URL. Three
+/// queries for any number of personas.
 /// </summary>
 public static class PersonaOpsReads
 {

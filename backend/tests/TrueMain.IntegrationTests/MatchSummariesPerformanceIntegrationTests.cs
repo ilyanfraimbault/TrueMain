@@ -13,34 +13,23 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the scoring half of the match-history feed (#918): the timeline-mark
+/// Covers the scoring half of the match-history feed: the timeline-mark
 /// and kill-position bulk loads, and the performance score / placement /
 /// MVP / ACE the collapsed row is badged from.
 ///
 /// <para>The headline case is <see cref="GetAsync_AgreesWithTheMatchDetailServiceOnTheSameGame"/>
-/// plus <see cref="GetAsync_DeniesTheAccoladeToTheBestRawKdaOnTheWinningSide"/>: the feed used to
-/// derive MVP/ACE from a raw KDA proxy while the detail payload behind the very
-/// same row used the real scorer, so a row could badge a player MVP and the
-/// expanded panel disagree. Those two tests pin that both services now read the
+/// plus <see cref="GetAsync_DeniesTheAccoladeToTheBestRawKdaOnTheWinningSide"/>: if the feed
+/// derived MVP/ACE from a raw KDA proxy while the detail payload behind the very
+/// same row used the real scorer, a row could badge a player MVP and the
+/// expanded panel disagree. Those two tests pin that both services read the
 /// same ranking, after a real Postgres round trip.</para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
+public sealed class MatchSummariesPerformanceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string NameTag = "PerfFeed-KR1";
     private const string Puuid = "puuid-match-summaries-performance";
     private const string MatchId = "PERF_FEED_MATCH_1";
-
-    private readonly PostgresFixture _fixture;
-
-    public MatchSummariesPerformanceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetAsync_ScoresAndPlacesTheRowFromAFullMatch()
@@ -48,7 +37,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var self = await SelfRowAsync(db);
 
         // The queries the scoring path added (timeline marks, kill positions and
@@ -65,7 +54,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var self = await SelfRowAsync(db);
 
         var detail = await new MatchDetailQueryService(db, new TruemainAccountResolver(db))
@@ -87,7 +76,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var self = await SelfRowAsync(db);
 
         // The seeded player has the winning side's best raw KDA — 2/0/8 reads as
@@ -113,7 +102,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync(withTimeline: false);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var self = await SelfRowAsync(db);
 
         // No marks at all: the lead components drop and their weight is
@@ -144,7 +133,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
 
     private async Task SeedAccountAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccountBuilder()
             .WithGameName("PerfFeed")
             .WithTagLine("KR1")
@@ -168,7 +157,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
     {
         var positions = new[] { "MIDDLE", "JUNGLE", "TOP", "BOTTOM", "UTILITY" };
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new MatchBuilder()
             .WithId(MatchId)

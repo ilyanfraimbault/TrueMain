@@ -4,13 +4,11 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.Services.Ops.Processes;
 
 /// <summary>
-/// Allowed x-axis granularities for a series read from the process-run summaries.
-/// Narrower than <see cref="MatchTimeGranularity"/> on purpose:
-/// <c>Patch</c> is a property of the games, not of when the pipeline ran, and
-/// <c>Year</c> cannot fill more than one bucket under the 180-day run retention.
-/// <c>Hour</c> exists for the candidate-stock series (#1403), whose two transient
-/// statuses are invisible at daily resolution; the flow series accept it too, since
-/// bucketing runs by hour is well defined, but their panels do not offer it.
+/// Allowed x-axis granularities for a series read from the process-run summaries. Narrower than
+/// <see cref="MatchTimeGranularity"/>: <c>Patch</c> is a property of the games, not of when the
+/// pipeline ran, and <c>Year</c> cannot fill more than one bucket under the run retention.
+/// <c>Hour</c> exists for the candidate-stock series, whose two transient statuses are invisible at
+/// daily resolution; the flow series accept it too, but their panels do not offer it.
 /// </summary>
 public enum IngestionTimeGranularity
 {
@@ -21,11 +19,9 @@ public enum IngestionTimeGranularity
 }
 
 /// <summary>
-/// Period arithmetic shared by every series built from <c>process_runs</c>
-/// (matches ingested #1025, candidate funnel #1024). One implementation because two
-/// throughput charts read side by side must not disagree about where a week begins —
-/// a series whose Monday is another series' Sunday reads as a one-day pipeline lag
-/// that never happened.
+/// Period arithmetic shared by every series built from <c>process_runs</c>. Two throughput charts
+/// read side by side must not disagree about where a week begins: a series whose Monday is another's
+/// Sunday reads as a one-day pipeline lag that never happened.
 /// </summary>
 internal static class RunTimeBuckets
 {

@@ -15,7 +15,7 @@ export function useChampionFilters(scope: ChampionScope['kind'] = 'global') {
 
   const filters = computed(() => {
     // Always resolves to a concrete bracket — never `undefined`. The page
-    // default is no longer the server's (`ALL`), so "no param" can't mean "send
+    // default is not the server's (`ALL`), so "no param" can't mean "send
     // no param": every consumer forwards this value explicitly, otherwise the
     // page would render Master+ in its header while fetching every tier. A
     // hand-typed / shared `?elo=gold` is upper-cased and honoured like the
@@ -23,12 +23,12 @@ export function useChampionFilters(scope: ChampionScope['kind'] = 'global') {
     // every tier under a header that says Master+.
     const eloBracket = resolveEloBracket(firstParamValue(route.query.elo), defaultEloBracket)
 
-    // `vs` holds the lane opponent (#923). Parsed to a positive int so a junk
+    // `vs` holds the lane opponent. Parsed to a positive int so a junk
     // value is dropped rather than forwarded to the API as garbage.
     const rawOpponent = Number.parseInt(firstParamValue(route.query.vs) ?? '', 10)
     const opponentChampionId = Number.isFinite(rawOpponent) && rawOpponent > 0 ? rawOpponent : undefined
 
-    // Population filter (#1346). Only the opt-out is ever in the URL
+    // Population filter. Only the opt-out is ever in the URL
     // (`?everyone=1`), so the resting URL stays clean like the bracket's. The
     // rule itself — on by default, and forced on by a pinned matchup — lives in
     // `resolveTruemainsOnly` so it can be tested without a Nuxt context.

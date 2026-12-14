@@ -8,7 +8,7 @@ import { RANKED_FLEX_QUEUE_ID, RANKED_SOLO_QUEUE_ID } from '#shared/utils/queues
  * The dashboard's reading of the player's recent games: form against their
  * own average, per champion and per lane. Every figure is a sum or a ratio
  * over games the client listed — nothing here scores the player as a whole
- * (#1683: no composite player rating).
+ * (no composite player rating).
  */
 
 export type QueueFilter = 'all' | 'solo' | 'flex' | 'normal' | 'aram'

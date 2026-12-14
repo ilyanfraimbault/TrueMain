@@ -65,6 +65,7 @@ jobs:
               - "web/shared/**"
               - "web/layers/common/fonts.ts"
               - "web/layers/common/public/fonts/**"
+              - "web/layers/common/app/assets/css/theme.css"
             compose:
               - "compose*.yaml"
               - ".env*.example"
@@ -96,6 +97,7 @@ jobs:
               - "web/layers/common/tsconfig.json"
               - "web/layers/common/fonts.ts"
               - "web/layers/common/public/fonts/**"
+              - "web/layers/common/app/assets/css/theme.css"
 
       - name: Plan the jobs
         id: plan

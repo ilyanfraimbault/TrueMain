@@ -7,11 +7,11 @@ using TrueMain.Requests.Ops;
 namespace TrueMain.Services.Ops.Processes;
 
 /// <summary>
-/// The write side of the ops scripts' runs (#2119). They land in <c>process_runs</c> next to the
-/// Ingestor's, so the admin Processes page lists, filters, details and ages them out to
-/// Abandoned (heartbeat older than <see cref="ProcessRunStaleness.Threshold"/>) the same way.
-/// Only the names in <see cref="ExternalProcessNames"/> are accepted, and only a run of one of
-/// them can be heartbeaten or finished: the ops key must never forge or close an Ingestor run.
+/// The write side of the ops scripts' runs. They land in <c>process_runs</c> next to the Ingestor's,
+/// so the admin Processes page lists, filters, details and ages them out to Abandoned (heartbeat
+/// older than <see cref="ProcessRunStaleness.Threshold"/>) the same way. Only the names in
+/// <see cref="ExternalProcessNames"/> are accepted, and only their runs can be heartbeaten or
+/// finished: the ops key must never forge or close an Ingestor run.
 /// </summary>
 public sealed class ExternalProcessRunService(
     IProcessRunStore runStore,

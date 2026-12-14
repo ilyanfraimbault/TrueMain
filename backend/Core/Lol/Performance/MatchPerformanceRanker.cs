@@ -22,7 +22,7 @@ public sealed record MatchPerformancePlacement
 {
     public int ParticipantId { get; init; }
 
-    /// <summary>The 0–100 score this placement was derived from, carried through so a caller that only keeps the ranking still has the number behind it.</summary>
+    /// <summary>The 0–100 score this placement was derived from.</summary>
     public int Score { get; init; }
 
     /// <summary>1-based rank of this participant's score within the match (1 = best of all 10).</summary>
@@ -36,24 +36,15 @@ public sealed record MatchPerformancePlacement
 }
 
 /// <summary>
-/// Turns the per-participant <see cref="PerformanceScore"/> values of one match into a
-/// strict 1..N placement plus the MVP / ACE accolades. Pure and deterministic: the
-/// ordering never depends on the order the entries arrive in.
-///
-/// <para>Participants are ordered by score descending, then by takedowns
-/// (<c>kills + assists</c>) descending, then by deaths ascending, then by participant id
-/// ascending. The last key guarantees a total order, so equal scores still produce
-/// distinct, stable placements instead of an arbitrary shuffle between requests.</para>
-///
-/// <para><b>MVP</b> is the best-placed participant among the winners, <b>ACE</b> the
-/// best-placed among the losers — so exactly one of each exists in a normal 5v5, and
-/// neither exists for a side with no participants.</para>
+/// Turns one match's <see cref="PerformanceScore"/> values into a strict 1..N placement plus the
+/// MVP / ACE accolades, independent of the entries' order.
+/// <para>Order: score desc, takedowns (<c>kills + assists</c>) desc, deaths asc, then participant
+/// id asc, so equal scores still get distinct, stable placements.</para>
+/// <para><b>MVP</b> is the best-placed winner, <b>ACE</b> the best-placed loser; neither exists for
+/// a side with no participants.</para>
 /// </summary>
 public static class MatchPerformanceRanker
 {
-    /// <summary>
-    /// Ranks every entry of a match, keyed by participant id.
-    /// </summary>
     public static IReadOnlyDictionary<int, MatchPerformancePlacement> Rank(
         IEnumerable<MatchPerformanceEntry> entries)
     {
@@ -66,8 +57,6 @@ public static class MatchPerformanceRanker
             .ThenBy(e => e.ParticipantId)
             .ToList();
 
-        // The ordering is already the ranking, so the first winner / first loser
-        // encountered while walking it are the MVP and the ACE.
         var mvpParticipantId = ordered.FirstOrDefault(e => e.Win)?.ParticipantId;
         var aceParticipantId = ordered.FirstOrDefault(e => !e.Win)?.ParticipantId;
 

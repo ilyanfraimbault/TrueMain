@@ -7,27 +7,22 @@ using TrueMain.Services.Truemains.PlayerChampions;
 namespace TrueMain.Services.Truemains.Matches;
 
 /// <summary>
-/// One (match, participant) the caller wants a collapsed match row for. The
-/// participant is the row's "self": the slice the row renders KDA, items,
-/// spells and the performance score from.
+/// One (match, participant) to render as a collapsed row; the participant is the row's "self",
+/// whose KDA, items, spells and score the row shows.
 /// </summary>
 public readonly record struct MatchSummaryKey(string MatchId, int ParticipantId);
 
 /// <summary>
-/// Turns a set of (match, participant) keys into collapsed
-/// <see cref="MatchSummaryReadModel"/> rows — the hydration half of the
-/// truemain match feed, extracted so a second surface can render the same row
-/// without duplicating it. Every participant of every requested match is
-/// graded with <see cref="PerformanceScore"/>, the same scorer on the same
-/// inputs as the single-match detail page, so a row's score, placement and
-/// MVP/ACE badge can never disagree with what expanding it shows.
-///
-/// Two callers today: <see cref="MatchSummariesQueryService"/>
-/// (<c>GET /truemains/{nameTag}/matches</c>, keys resolved from the player's
-/// puuid) and the composition provenance drawer (#940), whose keys come
-/// straight out of the similarity selection and belong to ten different
-/// pilots. Cost is bounded by the key count — callers page before hydrating.
+/// Turns (match, participant) keys into collapsed <see cref="MatchSummaryReadModel"/> rows, shared
+/// so several surfaces render the same row. Every participant of each match is graded with
+/// <see cref="PerformanceScore"/> on the detail page's inputs, so a row's score, placement and
+/// MVP/ACE badge never disagree with what expanding it shows.
 /// </summary>
+/// <remarks>
+/// Callers: <see cref="MatchSummariesQueryService"/> (one player's keys) and the composition
+/// provenance drawer (keys from the similarity selection, ten different pilots). Cost is bounded
+/// by the key count: callers page before hydrating.
+/// </remarks>
 public sealed class MatchSummaryHydrator(
     TrueMainDbContext db,
     ILogger<MatchSummaryHydrator> logger)
@@ -108,9 +103,8 @@ public sealed class MatchSummaryHydrator(
 
     private async Task<List<ParticipantRow>> LoadParticipantsAsync(List<string> matchIds, CancellationToken ct)
     {
-        // All participants across the requested matches — needed for self
-        // stats, versus thumbnails, team kills (KP%) and MVP/ACE derivation.
-        // One round trip.
+        // Every participant of the requested matches, in one round trip: self stats, versus thumbnails,
+        // team kills and MVP/ACE all need them.
         return await db.MatchParticipants
             .AsNoTracking()
             .Where(p => matchIds.Contains(p.MatchId))
@@ -148,8 +142,7 @@ public sealed class MatchSummaryHydrator(
     private async Task<Dictionary<Guid, (string GameName, string? TagLine)>> LoadAccountNamesAsync(
         List<ParticipantRow> participants, CancellationToken ct)
     {
-        // Riot account name+tag for the participants we can attribute. Only
-        // the subset with a non-null RiotAccountId — others stay anonymous.
+        // Name and tag for the participants with a RiotAccountId; the others stay anonymous.
         var participantAccountIds = participants
             .Where(p => p.RiotAccountId.HasValue)
             .Select(p => p.RiotAccountId!.Value)
@@ -168,23 +161,11 @@ public sealed class MatchSummaryHydrator(
     private async Task<Dictionary<(string MatchId, int ParticipantId, int StyleId), int>> LoadSelfKeystonesAsync(
         List<string> matchIds, List<int> selfParticipantIds, CancellationToken ct)
     {
-        // Keystone for the SELF participants only: slot 0 of the primary tree.
-        // The (matchId, participantId) filter is a rectangle, not the exact
-        // set of pairs: any match in matchIds crossed with any id in
-        // selfParticipantIds passes, so a caller whose keys span many distinct
-        // participant ids (the composition drawer's ten different pilots, one
-        // per match) can pull rows for participants nobody asked about — up to
-        // the full ~10× fan-out per match the single-account match-feed caller
-        // never had. Still correct: the dictionary below is keyed on the exact
-        // (match, participant, style) triple, so an over-fetched row is simply
-        // never looked up. A caller whose keys are dense across many distinct
-        // participant ids that cares about the extra round-trip cost should
-        // narrow this to the true pair set (e.g. a per-match dictionary
-        // resolved client-side, unioned via multiple round trips) rather than
-        // rely on the rectangle staying small. Restricting to
-        // cat.StyleId == mp.PrimaryStyleId keeps just the primary tree's
-        // keystone — the slot-0 row of the sub tree is skipped since
-        // downstream only looks up (…, self.PrimaryStyleId).
+        // Keystone of the self participants: slot 0 of the primary tree. The (match, participant) filter
+        // is a rectangle, not the exact pair set, so keys spanning many participant ids (the composition
+        // drawer's) over-fetch rows nobody asked about. Still correct: the dictionary is keyed on the
+        // exact triple, so those rows are never looked up. A caller for whom that fan-out costs too much
+        // should narrow to the true pair set.
         var keystoneRows = await (
             from mp in db.MatchParticipants.AsNoTracking()
             join pps in db.ParticipantPerkSelections.AsNoTracking()
@@ -203,16 +184,9 @@ public sealed class MatchSummaryHydrator(
                 cat.PerkId,
             }).ToListAsync(ct);
 
-        // GroupBy keeps the dictionary build duplicate-tolerant.
-        // (MatchId, ParticipantId, StyleId) is not unique at the schema level:
-        // PerkSelectionCatalog only enforces uniqueness on
-        // (StyleId, SelectionIndex, PerkId, StyleDescription), so two slot-0 rows
-        // for the same style with distinct PerkId are permitted. A direct
-        // ToDictionary would throw ArgumentException (HTTP 500) on such anomalous
-        // data. The query has no ORDER BY, so the duplicates come back in
-        // Postgres' arbitrary row order; ordering each group by PerkId before
-        // First() makes the tiebreak deterministic instead of letting the shown
-        // keystone vary between identical requests.
+        // (MatchId, ParticipantId, StyleId) is not unique in the schema: the catalog allows two slot-0
+        // rows of one style with distinct PerkId. GroupBy tolerates them where ToDictionary would throw,
+        // and ordering by PerkId makes the shown keystone deterministic despite the unordered query.
         var keystoneByKey = keystoneRows
             .GroupBy(r => (r.MatchId, r.ParticipantId, r.StyleId))
             .ToDictionary(g => g.Key, g => g.OrderBy(r => r.PerkId).First().PerkId);
@@ -223,11 +197,8 @@ public sealed class MatchSummaryHydrator(
     private async Task<Dictionary<string, IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>>> LoadMarksByMatchAsync(
         List<string> matchIds, CancellationToken ct)
     {
-        // Timeline marks and early kill positions for the whole set, one round
-        // trip each. They are the timeline half of the performance score's
-        // inputs; both tables are indexed on (MatchId, ParticipantId), and the
-        // volume is bounded by the key count (at most ~10 participants × 5 marks
-        // per match, and a few dozen kill rows).
+        // Timeline marks and early kill positions, one round trip each: the timeline half of the score's
+        // inputs, indexed on (MatchId, ParticipantId) and bounded by the key count.
         var marks = await db.MatchParticipantTimelineSnapshots
             .AsNoTracking()
             .Where(s => matchIds.Contains(s.MatchId))
@@ -275,9 +246,8 @@ public sealed class MatchSummaryHydrator(
             ? 0d
             : (double)(self.Kills + self.Assists) / teamKills;
 
-        // Grade all ten participants with the real scorer, then rank the
-        // match. MVP / ACE and the placement are read off that ranking — the
-        // row and the detail panel therefore always tell the same story.
+        // Grade all ten with the real scorer and rank the match; MVP/ACE and placement come from that
+        // ranking, so the row and the detail panel tell the same story.
         var placements = MatchScoring.Rank(BuildMatchInputs(
             partList, match.GameDurationSeconds, matchMarks));
 
@@ -302,9 +272,7 @@ public sealed class MatchSummaryHydrator(
                 {
                     ChampionId = p.ChampionId,
                     TeamId = p.TeamId,
-                    // Riot leaves TeamPosition empty on modes without
-                    // assigned roles; normalize to null so the JSON stays
-                    // a clean tri-state for the frontend.
+                    // Riot leaves TeamPosition empty on modes without roles; null keeps the JSON a clean tri-state.
                     Position = string.IsNullOrEmpty(p.TeamPosition) ? null : p.TeamPosition,
                     GameName = gameName,
                     TagLine = tagLine,
@@ -354,8 +322,8 @@ public sealed class MatchSummaryHydrator(
     }
 
     /// <summary>
-    /// The scoring inputs of every participant of one match, through the shared input
-    /// builder, so this feed and the detail page score the same game identically.
+    /// The scoring inputs of every participant of one match, through the shared input builder, so
+    /// this feed and the detail page score the same game identically.
     /// </summary>
     /// <param name="partList">All participants of the match.</param>
     /// <param name="durationSeconds">Game length in seconds; 0 disables the per-minute components.</param>

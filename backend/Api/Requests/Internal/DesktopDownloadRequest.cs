@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace TrueMain.Requests.Internal;
 
 /// <summary>
-/// Request body for <c>POST /internal/desktop/downloads</c> (#1805): one installer the site's
-/// download route just redirected a visitor to.
+/// Request body for <c>POST /internal/desktop/downloads</c>: one installer the site's download
+/// route just redirected a visitor to.
 /// </summary>
 public sealed record DesktopDownloadRequest
 {

@@ -6,8 +6,8 @@ namespace Data.Logging.Mongo;
 /// <summary>
 /// The index chores every observability collection shares: retiring a superseded index and
 /// keeping a TTL index in step with its configured retention. Out of
-/// <see cref="MongoLogContext"/> so a store that owns its collection (the desktop telemetry,
-/// #1805) reconciles its retention the same way the context's collections do.
+/// <see cref="MongoLogContext"/> so a store that owns its collection (the desktop telemetry)
+/// reconciles its retention the same way the context's collections do.
 /// </summary>
 internal static class MongoIndexes
 {

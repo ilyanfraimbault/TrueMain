@@ -44,7 +44,7 @@ public class ClientAddressResolverTests
     [Fact]
     public void UsesForwardedAddressRatherThanTheProxyConnection()
     {
-        // The regression this whole change exists for: without the header the
+        // The case the resolver exists for: without the header the
         // key would be the web container's address for every visitor on the site.
         var resolved = ClientAddressResolver.Resolve(Context("172.16.1.12", "203.0.113.7"), Header, TrustedProxies);
 

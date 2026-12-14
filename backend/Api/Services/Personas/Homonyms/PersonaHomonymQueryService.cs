@@ -8,9 +8,9 @@ using TrueMain.Services.Sql;
 namespace TrueMain.Services.Personas.Homonyms;
 
 /// <summary>
-/// Read side of the admin's homonyms queue (#2271): the duplicates a conflict cannot reveal, two
-/// sources publishing one person under two slugs with no account in common — and the true
-/// homonyms Leaguepedia lists, which only the operator can tell apart. Grouped by
+/// Read side of the admin's homonyms queue: the duplicates a conflict cannot reveal (two sources
+/// publishing one person under two slugs with no account in common) and the true homonyms
+/// Leaguepedia lists, which only the operator can tell apart. Grouped by
 /// <see cref="PersonaHomonyms"/>'s name key over the live personas.
 /// </summary>
 public sealed class PersonaHomonymQueryService(TrueMainDbContext db)
@@ -24,8 +24,8 @@ public sealed class PersonaHomonymQueryService(TrueMainDbContext db)
         WHERE {{PersonaConfiguration.LiveFilterSql}}
         """;
 
-    // A group stays while one pair in it is not marked: n personas make n(n-1)/2 pairs. `live` is
-    // the caller's, so the count reads only the ids and keys the name-key index holds (#2294).
+    // A group stays while one pair in it is not marked: n personas make n(n-1)/2 pairs. `live` is the
+    // caller's, so the count reads only the ids and keys the name-key index holds.
     private const string PendingGroupsSql = """
         groups AS (
             SELECT key, count(*) AS n FROM live WHERE key <> '' GROUP BY key HAVING count(*) > 1
@@ -109,7 +109,7 @@ public sealed class PersonaHomonymQueryService(TrueMainDbContext db)
         };
     }
 
-    /// <summary>How many homonym groups wait for the operator: the queue's total, unfiltered (#2294).</summary>
+    /// <summary>How many homonym groups wait for the operator: the queue's total, unfiltered.</summary>
     public Task<long> CountPendingAsync(CancellationToken ct) =>
         db.Database.SqlQueryRaw<long>(PendingCountSql).SingleAsync(ct);
 

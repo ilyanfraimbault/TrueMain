@@ -12,7 +12,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// What the snapshot pass asks Riot for (#1358): the tracked queue rather than a literal, and a
+/// What the snapshot pass asks Riot for: the tracked queue rather than a literal, and a
 /// window bounded by the account's last ingest so a claim that comes round again does not re-list
 /// — and re-fetch — history it already stored.
 /// </summary>

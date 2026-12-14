@@ -15,8 +15,7 @@ const props = defineProps<{
 }>()
 
 /**
- * The four side-by-side metrics (#528 scope). Build / skill order and
- * early-game leads are a separate issue and deliberately absent.
+ * The four side-by-side metrics.
  *
  * `unit: 'points'` marks a rate whose delta reads in percentage points rather
  * than as a percentage of a percentage.
@@ -60,7 +59,7 @@ const METRICS: MetricRow[] = [
 // epsilon keeps a rounding-level difference from being coloured as a real gap.
 function deltaTone(delta: number, epsilon: number) {
   if (Math.abs(delta) < epsilon) return 'text-muted'
-  return delta > 0 ? 'text-data-good' : 'text-data-bad'
+  return delta > 0 ? 'text-data-good' : 'text-dimmed'
 }
 
 const metricRows = computed(() => METRICS.map((metric) => {

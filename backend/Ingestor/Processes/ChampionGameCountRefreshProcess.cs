@@ -6,39 +6,28 @@ using Microsoft.EntityFrameworkCore;
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Recomputes <c>champion_game_counts</c> (#2132) — stored participants per
-/// <c>(platform, patch, queue, position, champion)</c> — from the raw rows, so the
-/// operator champion stats read a few thousand rollup rows instead of grouping the whole
-/// <c>match_participants</c> table on request, which hit the API's 60 s
-/// <c>statement_timeout</c> whenever its cache was cold.
+/// Recomputes <c>champion_game_counts</c> (stored participants per
+/// <c>(platform, patch, queue, position, champion)</c>) from the raw rows, so the operator champion stats
+/// read a small rollup instead of grouping the whole <c>match_participants</c> table on request.
 ///
 /// <para>
-/// <b>A recompute, not an incremental fold</b> — the one deliberate exception to "never a
-/// full recompute" (#811). The figure is a count of what the raw table holds <em>now</em>:
-/// retention deleting a patch must take its games away, and the lane fix moving a
-/// participant to another position must move its game. A fold-once counter flagged on
-/// <c>matches</c> would keep both, and would need a decrement path in retention and in
-/// every participant rewriter to stay right. What made the self-join recomputes of #811
-/// unaffordable does not apply either: this is one grouped pass over the retained window
-/// with no join beyond the match's own row.
+/// <b>A recompute, not an incremental fold</b>, the one deliberate exception to "never a full recompute".
+/// The figure is a count of what the raw table holds <em>now</em>: retention deleting a patch must take
+/// its games away, and the lane fix moving a participant must move its game. A fold-once counter would
+/// keep both, and would need a decrement path in retention and in every participant rewriter. It stays
+/// affordable because it is one grouped pass over the retained window with no join beyond the match's row.
 /// </para>
 ///
 /// <para>
-/// <b>One statement for the whole rollup</b> (#2217). Slicing it by
-/// <c>(queue, patch, platform)</c> bounded nothing: those columns live on <c>matches</c>
-/// only, so every large slice hash-joined against a full scan of the participant index,
-/// and a run read <c>match_participants</c> once per large slice — each pass long enough
-/// on its own to hit the 300 s command timeout under load. The whole table is now
-/// replaced in one transaction, which a reader sees either before or after, under
-/// <see cref="CommandTimeout"/> instead of the connection's default; slices no stored
-/// match belongs to any more vanish with the delete.
+/// <b>One statement for the whole rollup.</b> Slicing by <c>(queue, patch, platform)</c> bounds nothing:
+/// those columns live on <c>matches</c> only, so every slice would scan the participant index again. The
+/// table is replaced in one transaction, which a reader sees either before or after, under
+/// <see cref="CommandTimeout"/>; slices no stored match belongs to any more vanish with the delete.
 /// </para>
 ///
 /// <para>
-/// Throttled to <see cref="RunInterval"/>, measured from the last run that did its
-/// work: the aggregate lane iterates back to back, and the operator page this feeds caches
-/// its answer for ten minutes anyway. It runs after <see cref="MatchDataRetentionProcess"/>
-/// so the count it stores is the one retention leaves, not a peak about to be deleted.
+/// Throttled to <see cref="RunInterval"/>, measured from the last run that did its work. It runs after
+/// <see cref="MatchDataRetentionProcess"/> so the count it stores is the one retention leaves.
 /// </para>
 /// </summary>
 [PipelineStep(JobMode.ChampionGameCountRefreshOnly)]
@@ -47,9 +36,7 @@ public sealed class ChampionGameCountRefreshProcess(
     TimeProvider timeProvider) : ICadencedProcess
 {
     /// <summary>
-    /// How stale the rollup may get. Half an hour keeps the cost at two passes over the
-    /// retained participants per hour at most, against an operator figure nobody reads at
-    /// a finer grain than the aggregate lane's own cadence.
+    /// How stale the rollup may get; the operator page reads it no finer than the aggregate lane's cadence.
     /// </summary>
     internal static readonly TimeSpan RunInterval = TimeSpan.FromMinutes(30);
 
@@ -57,11 +44,9 @@ public sealed class ChampionGameCountRefreshProcess(
     public TimeSpan MinRunInterval => RunInterval;
 
     /// <summary>
-    /// The bound on the single pass. Its duration swings with concurrent load — ingestion
-    /// writes and autovacuum compete for the same participant pages — so it gets more room
-    /// than the connection's 300 s; a pass that still overruns fails the run, and the
-    /// previous rollup stays in place until the next one. The worst case, a run right after a
-    /// patch left the window, is what retention's <c>PostPurgeVacuum</c> takes away (#2444).
+    /// The bound on the single pass. Its duration swings with concurrent load (ingestion writes and autovacuum
+    /// compete for the same pages), so it gets more room than the connection's default; a pass that still
+    /// overruns fails the run, and the previous rollup stays in place until the next one.
     /// </summary>
     internal static readonly TimeSpan CommandTimeout = TimeSpan.FromMinutes(15);
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)

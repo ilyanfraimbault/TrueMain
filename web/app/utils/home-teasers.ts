@@ -9,8 +9,8 @@ export const TRUEMAINS_TEASER_ROWS = 7
 
 // The homepage teasers' rows are links whose column heads are drawn once,
 // above them, and hidden from assistive tech, so each row link carries its
-// whole line as one sentence with the column names (#2729), the way
-// `ChampionTierChip` names its link. Without it a screen reader read
+// whole line as one sentence with the column names, the way
+// `ChampionTierChip` names its link. Without it a screen reader would read
 // "1Lee SinS52%6%", and the rank behind a hover-only tooltip not at all.
 
 export interface TierlistTeaserRow {

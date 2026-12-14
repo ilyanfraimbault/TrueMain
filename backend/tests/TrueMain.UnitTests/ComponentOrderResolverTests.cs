@@ -6,7 +6,7 @@ using TrueMain.Services.Champions.ItemRoutes;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The build path of #2183: the order a game bought an item's components in
+/// The build path: the order a game bought an item's components in
 /// (<see cref="ComponentOrderResolver"/>), and the path the read lays out from those counts
 /// (<see cref="ItemRouteBook"/>).
 /// </summary>

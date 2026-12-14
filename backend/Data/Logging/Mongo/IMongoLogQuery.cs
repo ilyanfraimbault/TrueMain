@@ -34,9 +34,8 @@ public sealed record MongoLogPage(
 /// <summary>
 /// A single diagnostic log row as read from Mongo. <see cref="Id"/> is the
 /// 24-char hex string form of the document's ObjectId. <see cref="EventType"/> is
-/// the registered ops-event name when the row is a named domain event (#444). The
-/// trailing request fields are set when the row was written during an HTTP request
-/// (#1555).
+/// the registered ops-event name when the row is a named domain event. The
+/// trailing request fields are set when the row was written during an HTTP request.
 /// </summary>
 public sealed record MongoLogRow(
     string Id,

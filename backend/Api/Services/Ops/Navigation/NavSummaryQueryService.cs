@@ -8,21 +8,19 @@ using TrueMain.Services.Personas.Homonyms;
 namespace TrueMain.Services.Ops.Navigation;
 
 /// <summary>
-/// The admin sidebar's badges (#2294). Every open admin tab asks once a minute, so both halves
-/// of the read are kept light.
-///
+/// The admin sidebar's badges. Every open admin tab asks once a minute, so both halves of the read
+/// are kept light.
 /// <para>
-/// <b>Counts</b> come from two index-served queries — the conflicts' <c>(Status, LastSeenAtUtc)</c>
-/// index, the personas' partial name-key index — cached <see cref="CountsTtl"/> and
-/// single-flighted, so any number of tabs is one pair of queries per period.
+/// <b>Counts</b> come from two index-served queries (the conflicts' <c>(Status, LastSeenAtUtc)</c>
+/// index, the personas' partial name-key index), cached <see cref="CountsTtl"/> and single-flighted,
+/// so any number of tabs is one pair of queries per period.
 /// </para>
-///
 /// <para>
-/// <b>The verdict</b> is the warm pipeline-health payload's (#2305), peeked without counting as a
-/// read: the sidebar is on every page, and were it a reader the background refresher would keep
-/// evaluating the cockpit for as long as any admin tab is open. It is never computed here either:
-/// with no evaluation held, or only one older than <see cref="HealthMaxAge"/>, the verdict is
-/// <c>unknown</c>. The Overview and Health pages are the readers that keep it current.
+/// <b>The verdict</b> is the warm pipeline-health payload's, peeked without counting as a read: the
+/// sidebar is on every page, and as a reader it would keep the background refresher evaluating the
+/// cockpit while any admin tab is open. Never computed here either: with no evaluation held, or one
+/// older than <see cref="HealthMaxAge"/>, it is <c>unknown</c>. The Overview and Health pages keep it
+/// current.
 /// </para>
 /// </summary>
 public sealed class NavSummaryQueryService(
@@ -41,7 +39,7 @@ public sealed class NavSummaryQueryService(
     /// </summary>
     internal static readonly TimeSpan HealthMaxAge = CockpitCacheRefresher.IdleWindow;
 
-    /// <summary>The sidebar's counts and health verdict (#2294).</summary>
+    /// <summary>The sidebar's counts and health verdict.</summary>
     public async Task<NavSummaryReadModel> GetAsync(CancellationToken ct)
     {
         var counts = await GetCountsAsync(ct);

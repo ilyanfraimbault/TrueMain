@@ -8,19 +8,19 @@ namespace Ingestor.Processes.Components.Retention;
 /// <summary>
 /// The aggregate half of <c>MatchDataRetentionProcess</c>: dropping the champion
 /// aggregates of patches that have fallen out of the retained window. Extracted from the
-/// process (#1450). Which tables a patch's aggregates are is not known here but in
+/// process. Which tables a patch's aggregates are is not known here but in
 /// <see cref="PatchPanelTables"/>.
 /// </summary>
 public static class AggregateRetention
 {
     /// <summary>
     /// Deletes champion aggregates for patches older than the
-    /// <c>MatchDataRetention:AggregateRetainedPatchCount</c> most recent ones. Disabled by default (0): aggregates are the site's frozen
-    /// patch history (#466) and can never be recomputed once their raw matches
-    /// are retired, so only small environments (preprod) opt in.
+    /// <c>MatchDataRetention:AggregateRetainedPatchCount</c> most recent ones. Disabled by default (0):
+    /// aggregates are the site's frozen patch history and can never be recomputed once their raw matches are
+    /// retired, so only small environments opt in.
     ///
     /// <para>
-    /// The light per-patch level is never touched (#1467, #1956): <c>champion_patch_stats</c>
+    /// The light per-patch level is never touched: <c>champion_patch_stats</c>
     /// and the ban pair (<c>champion_ban_stats</c> / <c>ban_scope_totals</c>) are what is
     /// left of a patch once its full aggregates go, so neither is deleted nor counted among
     /// the patches observed here.
@@ -116,7 +116,7 @@ public static class AggregateRetention
     /// <summary>
     /// Every <see cref="PatchPanelTables"/> table of one patch: everything per-patch except the
     /// scopes and their patterns. Shared by the full purge (which also drops the scopes) and the
-    /// build purge (#1958, which keeps them), so the two can never disagree on what "a patch's
+    /// build purge (which keeps them), so the two can never disagree on what "a patch's
     /// panels" are. Runs inside the caller's transaction, so a family's tables — pairs and the
     /// baselines they are divided by, counters and the verdicts derived from them — go together.
     /// </summary>

@@ -1,4 +1,4 @@
-//! Teamfights (#1766): a burst of champion kills, each close behind the last,
+//! Teamfights: a burst of champion kills, each close behind the last,
 //! that the player took part in — killing, dying or assisting. Read from the
 //! same champion kills as the highlights, from the game's timeline or its
 //! live feed, so a teamfight means the same thing whichever source it came

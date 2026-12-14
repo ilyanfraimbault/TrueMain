@@ -17,7 +17,7 @@ defineProps<{
   <div class="grid grid-cols-4 gap-2 text-center">
     <div v-for="stat in stats" :key="stat.label">
       <p class="text-sm font-bold tabular-nums" :class="stat.tone">{{ stat.value }}</p>
-      <p class="text-[10px] text-muted">{{ stat.label }}</p>
+      <p class="text-2xs text-muted">{{ stat.label }}</p>
     </div>
   </div>
 </template>

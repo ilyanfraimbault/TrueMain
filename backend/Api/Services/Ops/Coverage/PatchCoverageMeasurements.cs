@@ -8,11 +8,10 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Coverage;
 
 /// <summary>
-/// The two per-patch reads the patch-coverage verdict rests on (#1033): ingestion
-/// (grouped over <c>matches</c>) and aggregate coverage (grouped over
-/// <c>champion_aggregate_scopes</c> on the champion directory's grain and floor).
-/// Measurement only — the judgement is <see cref="PatchCoverageEvaluator"/>'s and the
-/// wording is <see cref="PatchCoverageRows"/>'.
+/// The two per-patch reads the patch-coverage verdict rests on: ingestion (over <c>matches</c>)
+/// and aggregate coverage (over <c>champion_aggregate_scopes</c>, on the directory's grain and
+/// floor). Measurement only; the judgement is <see cref="PatchCoverageEvaluator"/>'s and the
+/// wording <see cref="PatchCoverageRows"/>'.
 /// </summary>
 internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
 {
@@ -20,11 +19,9 @@ internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
     /// Every distinct <c>GameVersion</c> on the aggregate side for <paramref name="queueId"/>.
     /// </summary>
     /// <remarks>
-    /// A loose index scan (#2302), not a <c>SELECT DISTINCT</c>: the distinct values are a
-    /// few dozen and the table holds hundreds of thousands of rows or more, so the plain form
-    /// read the whole table to return them. The recursion walks the reader-path index
-    /// (<c>ChampionId, GameVersion, …</c>) one <c>(champion, version)</c> pair per probe — a
-    /// few thousand index seeks — and the queue is checked per pair afterwards, on the same
+    /// A loose index scan, not <c>SELECT DISTINCT</c>, which reads the whole table for a few dozen
+    /// values. The recursion walks the reader-path index (<c>ChampionId, GameVersion, …</c>) one
+    /// <c>(champion, version)</c> pair per probe, and the queue is checked per pair on the same
     /// index's prefix.
     /// </remarks>
     public async Task<List<string>> LoadScopeVersionsAsync(int queueId, CancellationToken ct)
@@ -59,13 +56,13 @@ internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
     }
 
     /// <summary>
-    /// Every distinct patch on the match side for <paramref name="queueId"/>, read from the
-    /// database-normalised <c>matches."Patch"</c> column (#1368) — <c>null</c> there is
-    /// exactly "does not parse as a patch".
+    /// Every distinct patch on the match side for <paramref name="queueId"/>, from the
+    /// database-normalised <c>matches."Patch"</c> column, where <c>null</c> is exactly "does not parse
+    /// as a patch".
     /// </summary>
     /// <remarks>
-    /// A loose index scan over <c>(QueueId, Patch, PlatformId)</c>: one seek per distinct
-    /// patch instead of a full read of <c>matches</c> for a dozen values (#2302).
+    /// A loose index scan over <c>(QueueId, Patch, PlatformId)</c>: one seek per distinct patch
+    /// instead of a full read of <c>matches</c>.
     /// </remarks>
     public async Task<List<string>> LoadMatchPatchesAsync(int queueId, CancellationToken ct)
     {
@@ -99,9 +96,8 @@ internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
     /// <param name="queueId">The ranked queue every count is scoped to.</param>
     /// <param name="patches">The covered patches, normalised.</param>
     /// <param name="expectedParticipants">
-    /// Participant rows a complete match on the queue carries (its data-quality profile).
-    /// Participants are derived as this times the match count, never counted — see
-    /// <see cref="PatchCoverageRows.ParticipantsNote"/>.
+    /// Participant rows a complete match on the queue carries. Participants are derived as this times
+    /// the match count, never counted (see <see cref="PatchCoverageRows.ParticipantsNote"/>).
     /// </param>
     /// <param name="ct">The request's token.</param>
     public async Task<IReadOnlyDictionary<string, PatchIngestion>> LoadIngestionAsync(
@@ -110,8 +106,7 @@ internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
         int expectedParticipants,
         CancellationToken ct)
     {
-        // Keyed on the stored, database-normalised Patch column — the one the public
-        // champion reads filter on (#1368) — rather than re-deriving it from GameVersion.
+        // The stored Patch column the public champion reads filter on, not re-derived from GameVersion.
         FormattableString dailySql = $"""
             SELECT
                 m."Patch" AS "Patch",
@@ -131,11 +126,9 @@ internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
 
         var daily = await db.Database.SqlQuery<PatchDaySqlRow>(dailySql).ToListAsync(ct);
 
-        // No join to match_participants (#2302): it is by far the largest table in the
-        // store, and grouping its rows per (patch, day) ran into the statement timeout on
-        // every call. Ingestion writes a match together with its whole roster, and a stored
-        // match that does not carry it is the wrongParticipantCount data-quality check's to
-        // name — this page reports volume, not integrity.
+        // No join to match_participants: grouping the largest table per (patch, day) hit the statement
+        // timeout. Ingestion writes a match with its whole roster, and a match missing it is the
+        // wrongParticipantCount check's to name: this page reports volume, not integrity.
         var perMatch = (long)Math.Max(0, expectedParticipants);
 
         return daily
@@ -179,10 +172,8 @@ internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
             return new Dictionary<string, PatchCoverage>(StringComparer.Ordinal);
         }
 
-        // Exactly the grouping ChampionSummariesQueryService runs for the public
-        // directory: same queue filter, same (champion, lane) key, same summed games
-        // — and, since #1346, the same mains-only population. The two must agree:
-        // this panel exists to tell an operator what the directory will show.
+        // The directory's grouping exactly (queue, (champion, lane), summed games, mains only): this panel
+        // tells an operator what the directory will show.
         var groups = await db.ChampionAggregateScopes
             .AsNoTracking()
             .Where(scope => scope.QueueId == queueId && versions.Contains(scope.GameVersion))
@@ -202,8 +193,7 @@ internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
         var limit = Math.Max(1, settings.ThinLineLimit);
 
         return groups
-            // Collapse the raw GameVersion forms that normalise onto the same patch before
-            // anything is counted: two forms of one patch are one patch, not two.
+            // Two raw forms of one patch are one patch, collapsed before anything is counted.
             .GroupBy(row => PatchVersion.Normalize(row.GameVersion), StringComparer.Ordinal)
             .ToDictionary(
                 patchGroup => patchGroup.Key,
@@ -213,19 +203,15 @@ internal sealed class PatchCoverageMeasurements(TrueMainDbContext db)
                     var buildChampions = patchGroup.Select(row => row.ChampionId).Distinct().Count();
                     var buildLast = patchGroup.Max(row => row.LastAggregatedAtUtc);
 
-                    // Folded through the shared definition, not a local copy of it: the
-                    // count this page reports and the count the servable bar gates
-                    // serving on (#1109) have to be the same number, or the page
-                    // certifies a patch the site refused — or worse, blesses one it
-                    // switched onto. Lane-less rows are dropped inside Fold.
+                    // Through the shared definition: this count and the one the servable bar gates on must be the
+                    // same number, or the page certifies a patch the site refused. Lane-less rows drop inside Fold.
                     var lines = ChampionDirectoryLines.Fold(patchGroup.Select(row =>
                         new ChampionDirectoryLine(patchGroup.Key, row.ChampionId, row.Position, row.Games)));
 
                     var pastFloor = lines.Where(line => ChampionDirectoryLines.ClearsFloor(line, floor)).ToList();
 
-                    // Primary lanes only, closest to the floor first — the shared definition
-                    // says why the off-role tail is not named (#1442). The tail is still in
-                    // the coverage figures: it is Lines minus LinesPastFloor minus this.
+                    // Primary lanes only, closest to the floor first (the shared definition says why the off-role
+                    // tail is not named). The tail is still in the figures: Lines minus LinesPastFloor minus this.
                     var below = ChampionDirectoryLines.BelowFloorOnPrimaryLane(lines, floor);
 
                     return new PatchCoverage(

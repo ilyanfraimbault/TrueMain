@@ -5,7 +5,7 @@ namespace TrueMain.TestKit;
 
 /// <summary>
 /// Spawns a throwaway MongoDB container for the integration tests that exercise
-/// the log store / audit writer (logs moved off Postgres in #416). Shared across
+/// the Mongo-backed stores (logs, audit, process runs, ops snapshots). Shared across
 /// the integration test assembly via an xUnit collection fixture so a single
 /// container is started once and reused; tests clear collections between runs
 /// with <see cref="ResetAsync"/>.
@@ -37,8 +37,8 @@ public sealed class MongoFixture : IAsyncLifetime
         // single-container-per-assembly share + DisposeAsync for cleanup.
         .WithCleanUp(false)
         // MongoDB 8 refuses to boot on Linux 6.19+ (SERVER-121912: the kernel's rseq
-        // changes break its vendored TCMalloc), which the CI runners now run. Letting
-        // glibc own rseq keeps TCMalloc off it, so the server starts (#2156).
+        // changes break its vendored TCMalloc), which the CI runners run. Letting
+        // glibc own rseq keeps TCMalloc off it, so the server starts.
         .WithEnvironment("GLIBC_TUNABLES", "glibc.pthread.rseq=1")
         .Build();
 
@@ -82,7 +82,7 @@ public sealed class MongoFixture : IAsyncLifetime
         await db.DropCollectionAsync(AuditCollection);
         await db.DropCollectionAsync(RiotApiCallsCollection);
         await db.DropCollectionAsync(ProcessRunsCollection);
-        // The iteration headers (#2124) mirror the runs: a header left by one test would
+        // The iteration headers mirror the runs: a header left by one test would
         // list an iteration whose runs the next test never wrote.
         await db.DropCollectionAsync(ProcessIterationsCollection);
         await db.DropCollectionAsync(SeedRequestsCollection);
@@ -90,7 +90,7 @@ public sealed class MongoFixture : IAsyncLifetime
         // unique index the storage-snapshot tests reconcile, so a leaked index would
         // make them pass or fail depending on run order.
         await db.DropCollectionAsync(DbTableSizeSnapshotsCollection);
-        // Same reason: the hourly candidate-stock snapshots (#1403) carry a unique
+        // Same reason: the hourly candidate-stock snapshots carry a unique
         // (hour, platform, status) index the store creates on first write.
         await db.DropCollectionAsync(CandidateStockSnapshotsCollection);
         // The crash reports the Crashes panel reads, and the per-process configuration
@@ -99,18 +99,18 @@ public sealed class MongoFixture : IAsyncLifetime
         // left behind by one test's factory would show up in the next test's payload.
         await db.DropCollectionAsync(CrashesCollection);
         await db.DropCollectionAsync(EffectiveConfigurationCollection);
-        // The desktop telemetry (#1805): both carry the unique upsert key its store creates on first write.
+        // The desktop telemetry: both carry the unique upsert key its store creates on first write.
         await db.DropCollectionAsync(DesktopUsageCollection);
         await db.DropCollectionAsync(DesktopDownloadsCollection);
-        // The meter rollups (#1636): unique (minute, meter, instrument, series) key.
+        // The meter rollups: unique (minute, meter, instrument, series) key.
         await db.DropCollectionAsync(MeterRollupsCollection);
-        // The ops request-latency rollups (#2307): unique (minute, route, method) key.
+        // The ops request-latency rollups: unique (minute, route, method) key.
         await db.DropCollectionAsync(RequestLatencyCollection);
-        // The health alerter (#2292): a state left by one test would make the next one's
+        // The health alerter: a state left by one test would make the next one's
         // first evaluation continue an incident it never opened.
         await db.DropCollectionAsync(HealthAlertsCollection);
         await db.DropCollectionAsync(HealthAlertStateCollection);
-        // The boot log (#2297): every factory boot appends to it, so a test would otherwise see
+        // The boot log: every factory boot appends to it, so a test would otherwise see
         // the previous test's boots as its process's predecessors.
         await db.DropCollectionAsync(ProcessBootsCollection);
     }

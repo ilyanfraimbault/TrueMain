@@ -3,7 +3,7 @@ import { objectiveMarkers, type ObjectiveMarker } from './timeline-objectives'
 
 /**
  * The game's events under the gold / XP / CS curves, drawn after the desktop
- * recap's timeline (#2171): one dot an event, above the axis for the viewer's
+ * recap's timeline: one dot an event, above the axis for the viewer's
  * side, below it for the enemy's; dots closer than a dot's width at the
  * rendered size share one, and the dot's tooltip lists what it holds — a kill
  * as its killer's champion and its victims', an objective as the game's

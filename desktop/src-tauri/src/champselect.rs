@@ -1,4 +1,4 @@
-//! Hover, lock and ban from the draft screen (#1909) — the commands the
+//! Hover, lock and ban from the draft screen — the commands the
 //! buttons call, and only the buttons.
 //!
 //! The frontend names a kind (`pick` or `ban`) and a champion, never an action
@@ -177,7 +177,7 @@ pub async fn champ_select_lock(
     Ok(())
 }
 
-/// Set a kit's two summoner spells in the player's champion select (#2185),
+/// Set a kit's two summoner spells in the player's champion select,
 /// from its import button only. The session is read first: outside champion
 /// select there is nothing to write to. The simulator does not model spells,
 /// and a replay is read-only.

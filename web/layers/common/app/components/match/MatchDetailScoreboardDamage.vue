@@ -24,7 +24,7 @@ const percent = computed(() => props.maxDamage > 0 ? Math.round((props.damage / 
         :style="{ width: `${percent}%` }"
       />
     </div>
-    <span class="whitespace-nowrap text-[11px] leading-none tabular-nums">
+    <span class="whitespace-nowrap text-2xs leading-none tabular-nums">
       <span class="font-semibold text-default">{{ formatKilo(damage) }}</span>
       <span class="text-muted"> ({{ Math.round(damagePerMin) }}/m)</span>
     </span>

@@ -8,10 +8,9 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Stats;
 
 /// <summary>
-/// The arithmetic behind the admin quota view (#1458): measured per-host volume from the
-/// rollups divided by the limit each host advertised, and the union of recorded process
-/// runs per lane divided by the window. The Data queries only count; every ratio is made
-/// here, from those counts and nothing else.
+/// The arithmetic behind the admin quota view: measured per-host volume divided by the limit each
+/// host advertised, and the union of recorded process runs per lane divided by the window. The Data
+/// queries only count; every ratio is made here.
 /// </summary>
 public sealed class RiotQuotaQueryService(
     IRiotQuotaQuery quotaQuery,
@@ -40,9 +39,8 @@ public sealed class RiotQuotaQueryService(
         var now = clock.GetUtcNow().UtcDateTime;
         var runs = await runQuery.GetAsync(usage.SinceUtc, now, ct);
 
-        // The retention or the route-keyed cutover, not the traffic, may have cut the window
-        // short: measure from whichever is later so a rate is never diluted by days that
-        // were not counted. No route-keyed rollup at all means nothing was measured yet.
+        // Retention or the route-keyed cutover may have cut the window short: measure from whichever is
+        // later, so a rate is never diluted by days that were not counted.
         var counted = usage.OldestRouteKeyedBucketUtc ?? now;
         var coverageStart = counted > usage.SinceUtc ? counted : usage.SinceUtc;
         var covered = now - coverageStart;

@@ -36,7 +36,7 @@ const props = defineProps<{
   nameTag?: string | null
   notFound?: boolean
   /**
-   * The page could not be read (anything but a 404, #2476). With no rows to
+   * The page could not be read (anything but a 404). With no rows to
    * keep it takes the list's place; over kept rows it sits above them, so a
    * failed page turn never reads as an empty history.
    */
@@ -68,7 +68,7 @@ const statics = computed(() => {
   return ready ? { champions, items, summonerSpells, runeTree } : null
 })
 
-// One lookup for the whole page rather than one per row (#2129).
+// One lookup for the whole page rather than one per row.
 const championById = computed(() => new Map((props.champions ?? []).map(c => [c.championId, c])))
 
 const days = computed(() => groupMatchesByDay(props.matches))

@@ -8,8 +8,8 @@ using Microsoft.Extensions.Options;
 namespace Data.Configuration;
 
 /// <summary>
-/// Appends this process's boot — version and start time — to the boot log once, at startup
-/// (#2297), which is what the admin charts' deploy markers are read from.
+/// Appends this process's boot — version and start time — to the boot log once, at startup,
+/// which is what the admin charts' deploy markers are read from.
 ///
 /// <para>
 /// An <see cref="IHostedService"/> for the reason <see cref="EffectiveConfigurationPublisher"/>

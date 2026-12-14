@@ -3,13 +3,13 @@ import { isLiveChampionId, toChampionSlug } from '../../../../../shared/utils/dd
 import { resolveDDragonVersion } from '../../utils/ddragon-patch'
 
 /**
- * `championId → url slug` for every live champion (#1124).
+ * `championId → url slug` for every live champion.
  *
  * Deliberately its own endpoint rather than a field on `/api/static/champions`:
  * this map is loaded into app-wide state on **every** page (see
  * `plugins/champion-slugs.ts`), because every page builds champion links, so it
  * has to be the smallest thing that answers the question. The full list carries
- * names and CDN icon URLs and is ~20× larger; this is ~2.5 kB.
+ * names and CDN icon URLs and is far larger.
  *
  * Not patch-scoped, unlike its siblings. A champion's DDragon key never changes
  * — `Ahri` has been `Ahri` since 2011 — so a patch dimension would fragment the
@@ -17,7 +17,7 @@ import { resolveDDragonVersion } from '../../utils/ddragon-patch'
  * latest patch is resolved only so a *newly released* champion appears without
  * a deploy.
  *
- * In `web/layers/nitro` since #2291: the admin builds its "Open on the site"
+ * In `web/layers/nitro` because the admin builds its "Open on the site"
  * champion links from the same map, so it cannot mint a slug the site's router
  * does not resolve. Behind the operator session there, like every `/api/static/*`.
  */

@@ -5,7 +5,7 @@ import { h } from 'vue'
 import BarChart from '~/components/charts/BarChart.vue'
 import ChartTooltip from '~/components/charts/ChartTooltip.vue'
 
-// <ChartsBarChart> exists to repair two vue-chrts tooltip defects, both of which
+// <ChartsBarChart> exists to repair vue-chrts tooltip defects, all of which
 // typecheck, render, and are silently empty or silently WRONG in a browser. They
 // are pinned here because nothing else would catch a regression: CI renders no
 // charts, and a passing build says nothing about what the tooltip contains.
@@ -74,7 +74,7 @@ describe('ChartsChartTooltip', () => {
   })
 
   it('drops categories the hovered datum carries no number for', () => {
-    // `validated` is null for periods before the counter existed (#924); an
+    // `validated` is null for periods before the counter existed; an
     // absent series must not render as a row reading "null".
     const wrapper = mountTooltip({ label: 'x', ladder: 5, harvest: null })
     expect(wrapper.text()).toContain('Ladder')

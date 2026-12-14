@@ -17,19 +17,17 @@ import { isDurableImagePath } from '../utils/warmup-catalog'
  * URL generation, modifiers — stays exactly as before.
  *
  * Why it matters: IPX caches nothing. `ipxHttpStorage` holds no store at all,
- * so every hit re-fetched the source from DDragon/CommunityDragon *twice* —
- * a HEAD from `getSourceMeta()` then a GET from `process()` — before sharp ran.
- * Measured per icon: ~76 ms of upstream round-trips against ~2 ms of actual
- * image processing. A champion page pulls ~150 icons, so every visitor whose
- * browser cache was cold made the server replay the whole set against Riot's
- * CDN. Caching the result collapses that to one fetch per asset per process.
+ * so every hit re-fetches the source from DDragon/CommunityDragon *twice* — a
+ * HEAD from `getSourceMeta()` then a GET from `process()` — before sharp runs,
+ * and those round-trips cost far more than the image processing. Caching the
+ * result collapses that to one fetch per asset per process.
  *
  * Cached entries never need invalidating: every source URL is pinned to a
  * patch (see `communityDragonPrefix` and the DDragon URL builders), so a given
  * URL's bytes are immutable — a new patch means new URLs.
  *
  * Each worker's memory sits on a disk they share and that outlives a deploy
- * (`ipx-disk-store.ts`, #2425), so a deploy no longer replays the catalogue upstream.
+ * (`ipx-disk-store.ts`), so a deploy does not replay the catalogue upstream.
  */
 
 // `/_ipx/**` is a public, unauthenticated route: anyone can request any
@@ -41,9 +39,8 @@ import { isDurableImagePath } from '../utils/warmup-catalog'
 // requesting distinct multi-MB assets. So the cache (see
 // server/utils/bounded-byte-cache.ts) is bounded by total bytes, not entry
 // count — capping by count alone would assume every cacheable response is
-// icon-sized, which the route itself doesn't guarantee. This box has been
-// OOM-killed before (see the postgres /dev/shm and pattern-agg incidents), so
-// the ceiling is deliberate.
+// icon-sized, which the route itself doesn't guarantee. The host's memory is
+// shared with the rest of the stack, so the ceiling is deliberate.
 const cache = createBoundedByteCache<CachedImage>({
   maxBytes: 64 * 1024 * 1024,
   // A single response above this is unusual (icons are a few KB; even a large
@@ -94,13 +91,9 @@ const ipxFetchHandler = createIPXFetchHandler(ipx)
  *
  * Wrapping the handler in h3's `useBase` looks like it does this and does not.
  * `useBase` rewrites `event.path`, but `toWebRequest` returns `event.web.request`
- * when Nitro has one — the original, unrewritten request — so IPX received
- * `/_ipx/f_webp,s_64x64/https://…`, consumed `_ipx` as the modifiers segment, and
- * was left with an id that no longer looks like a URL. It then routed it to the
- * filesystem storage, which answered `403 IPX_FORBIDDEN_PATH`, and every image on
- * the site failed at once.
- *
- * So the prefix is removed here, from `event.path`, which is the value this
+ * when Nitro has one — the original, unrewritten request — so IPX would read
+ * `_ipx` as the modifiers segment and answer `403 IPX_FORBIDDEN_PATH` for every
+ * image. The prefix is removed here, from `event.path`, which is the value this
  * handler is actually mounted against.
  */
 function toIpxRequest(event: H3Event): Request {

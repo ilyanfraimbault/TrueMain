@@ -4,10 +4,10 @@ namespace Data.Queries;
 
 /// <summary>
 /// Active mains per (platform, champion) — the input of the coverage deficit, spelled as SQL
-/// once (#1153).
+/// once.
 ///
 /// <para>
-/// The ingestor's coverage snapshot (#1150) and the admin cockpit's region-balance panel
+/// The ingestor's coverage snapshot and the admin cockpit's region-balance panel
 /// both read it. Were the panel to count mains its own way — every main row, say, rather than
 /// only the active ones — it would show a deficit the claim allocator never used, which is
 /// the one thing the panel exists to rule out.

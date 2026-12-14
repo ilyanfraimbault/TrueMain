@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// "Open on the site" (#2291): one small icon button opening a page of the public
+// "Open on the site": one small icon button opening a page of the public
 // site in a new tab, so checking what a visitor sees takes one click instead of a
 // retyped slug. Hidden when the admin has no site URL (`NUXT_PUBLIC_SITE_URL`) or
 // there is no page to open. `@click.stop` so it can sit inside a clickable row.

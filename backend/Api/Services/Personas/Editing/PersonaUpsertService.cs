@@ -22,22 +22,23 @@ public interface IPersonaUpsertService
 }
 
 /// <summary>
-/// Write side of <c>POST /ops/personas/batch</c> (#2016): one known player at a time, keyed on its
-/// slug. It only ever adds — links and accounts a source stops listing are kept, because a
-/// scraper missing a page must not unlink anyone — and it never moves an account that already
-/// belongs to another persona: that is reported as a conflict and recorded for an operator to
-/// settle from the admin (#2253). What the operator settled holds against the next runs: a claim
-/// the persona lost is answered <c>excluded</c>, and a merged persona's slug folds into the kept one.
-/// The operator's own edits hold the same way (#2019): an unlinked account is an exclusion, a
-/// removed link is skipped, a name the operator set is kept, and a removed persona's slug is
-/// answered <c>removed</c> with nothing written.
+/// Write side of <c>POST /ops/personas/batch</c>: one known player at a time, keyed on its slug.
 /// </summary>
 /// <remarks>
-/// Each listed Riot ID is resolved against the tracked accounts on its platform, with the same
-/// case-insensitive, most-recently-active rule as <c>TruemainAccountResolver</c>. An untracked one
-/// is stored as published and, when the caller asks, queued through the seed intake; every upsert
-/// retries the persona's unresolved accounts, so the scraper's next run links what the seed
-/// brought in.
+/// <para>
+/// It only adds: links and accounts a source stops listing are kept, since a scraper missing a
+/// page must not unlink anyone. It never moves an account another persona holds: that is recorded
+/// as a conflict for an operator. Operator decisions hold against later runs: a lost claim answers
+/// <c>excluded</c>, a merged persona's slug folds into the kept one, an unlinked account is an
+/// exclusion, a removed link is skipped, an operator-set name is kept, and a removed persona
+/// answers <c>removed</c> with nothing written.
+/// </para>
+/// <para>
+/// Each Riot ID resolves against the tracked accounts on its platform with
+/// <c>TruemainAccountResolver</c>'s rule. An untracked one is stored as published and optionally
+/// queued through the seed intake; every upsert retries the persona's unresolved accounts, so the
+/// next run links what the seed brought in.
+/// </para>
 /// </remarks>
 public sealed partial class PersonaUpsertService(
     TrueMainDbContext db,
@@ -47,8 +48,8 @@ public sealed partial class PersonaUpsertService(
     ILogger<PersonaUpsertService> logger,
     TimeProvider clock) : IPersonaUpsertService
 {
-    // What a source serialises when it has no value: a JavaScript `undefined` or `null` printed as
-    // text (#2134). Never a Riot ID worth storing, let alone seeding.
+    // What a source serialises when it has no value (`undefined` or `null` as text): never a Riot ID
+    // worth storing, let alone seeding.
     private static readonly HashSet<string> PlaceholderNames =
         new(StringComparer.OrdinalIgnoreCase) { "undefined", "null", "none", "nan" };
 
@@ -61,8 +62,8 @@ public sealed partial class PersonaUpsertService(
             results.Add(await UpsertAsync(entry, ct));
         }
 
-        // One line per batch, not one per account (#2134): a scraper batch lists dozens of
-        // accounts on platforms the pipeline does not ingest, all stored and none seeded.
+        // One line per batch, not per account: a batch can list many accounts on platforms the pipeline
+        // does not ingest.
         var untracked = results
             .SelectMany(r => r.Accounts)
             .Where(a => a.Status == AccountStatus.Untracked)
@@ -80,16 +81,17 @@ public sealed partial class PersonaUpsertService(
                 string.Join(", ", untracked));
         }
 
-        // Every batch, not only one that raised a conflict: a link it brought may be another
-        // persona's channel (#2286), which no account status shows.
+        // Every batch, not only one that raised a conflict: a link it brought may be another persona's
+        // channel, which no account status shows.
         await MergeHomonymConflictsAsync(ct);
 
         return results;
     }
 
     /// <summary>
-    /// A conflict between two same-name personas is one person published twice (#2271), and so are
-    /// two of them listing one social channel (#2286): settled at once rather than queued. Best effort — the batch is written; what fails stays in the queue.
+    /// Two same-name personas in conflict, or two listing one social channel, are one person published
+    /// twice: settled at once rather than queued. Best effort: the batch is written, and what fails
+    /// stays in the queue.
     /// </summary>
     private async Task MergeHomonymConflictsAsync(CancellationToken ct)
     {
@@ -117,16 +119,15 @@ public sealed partial class PersonaUpsertService(
         var mergedInto = default(string);
         if (persona?.MergedIntoPersonaId is { } keptId)
         {
-            // An operator merged this persona into another: its source keeps sending it under the
-            // old slug, which now feeds the kept persona — under the kept persona's own name.
+            // Merged by an operator: the source keeps sending the old slug, which now feeds the kept persona,
+            // under its own name.
             persona = await LoadAsync(p => p.Id == keptId, ct);
             mergedInto = persona?.Slug;
         }
 
         if (persona?.RemovedAtUtc is not null)
         {
-            // An operator removed this persona (#2019): its sources keep sending it, and the
-            // decision holds — nothing is written, not even under the merged slug's kept persona.
+            // Removed by an operator: the decision holds, nothing is written.
             return new PersonaUpsertResult { Slug = slug, Removed = true };
         }
 
@@ -154,9 +155,8 @@ public sealed partial class PersonaUpsertService(
 
         await ResolvePendingAsync(persona, pendingBefore, exclusions, ct);
 
-        // The sitemap advertises this stamp as the page's `lastmod` (#1538): the scrapers resend
-        // every persona each week, so it moves only when the page does, or all of them claim a
-        // change on every run and a crawler learns to ignore the field.
+        // The sitemap advertises this stamp as `lastmod`: scrapers resend every persona periodically, so
+        // it moves only when the page does, or a crawler learns to ignore the field.
         if (!created && PageChanged(persona))
         {
             persona.UpdatedAtUtc = clock.GetUtcNow().UtcDateTime;
@@ -168,9 +168,8 @@ public sealed partial class PersonaUpsertService(
         }
         catch (DbUpdateException ex)
         {
-            // A unique index caught what the checks above could not see: a concurrent writer
-            // claimed the same slug, Riot ID or account. Drop this persona's pending changes so
-            // the rest of the batch writes cleanly; the caller's next run retries it.
+            // A unique index caught a concurrent writer claiming the same slug, Riot ID or account. Drop this
+            // persona's pending changes so the rest of the batch writes; the next run retries it.
             db.ChangeTracker.Clear();
             logger.LogWarning(ex, "Persona {Slug} was not written: a concurrent write conflicted.", LogValue.SingleLine(slug));
             return new PersonaUpsertResult { Slug = slug, Error = "conflicting concurrent write; retry." };
@@ -240,7 +239,7 @@ public sealed partial class PersonaUpsertService(
                 continue;
             }
 
-            // A link an operator removed stays removed (#2019).
+            // A link an operator removed stays removed.
             if (removedLinks.Contains(url.ToLowerInvariant())
                 || persona.Links.Any(existing => string.Equals(existing.Url, url, StringComparison.OrdinalIgnoreCase)))
             {
@@ -370,9 +369,8 @@ public sealed partial class PersonaUpsertService(
             return result with { Status = AccountStatus.Linked };
         }
 
-        // Only on a platform the pipeline ingests (#2134): match ingestion never claims a candidate
-        // elsewhere, so a seed there spends Riot budget on an account that is never ingested — and
-        // a guessed platform mostly ends on a summoner-v4 404 (#2133).
+        // Only on an ingested platform: match ingestion never claims a candidate elsewhere, so a seed
+        // there spends Riot budget for nothing, and a guessed platform mostly ends on a summoner-v4 404.
         if (!SeedRequestService.IsTrackedPlatform(platform))
         {
             return result with { Status = AccountStatus.Untracked };
@@ -388,8 +386,8 @@ public sealed partial class PersonaUpsertService(
     }
 
     /// <summary>
-    /// Retries the accounts of the persona no tracked account answered to before this call — the
-    /// ones the payload did not list again, since <see cref="MergeAccountAsync"/> resolved those.
+    /// Retries the persona's accounts no tracked account answered to before this call, the ones the
+    /// payload did not list again (<see cref="MergeAccountAsync"/> resolved those).
     /// </summary>
     private async Task ResolvePendingAsync(
         Persona persona, List<PersonaAccount> pendingBefore, PersonaExclusions exclusions, CancellationToken ct)
@@ -405,8 +403,8 @@ public sealed partial class PersonaUpsertService(
 
             if (await HolderAsync(persona, resolved, ct) is { } holder)
             {
-                // The account this Riot ID now answers to was renamed into it while another persona
-                // held it under its former name: the same decision as a fresh claim.
+                // The account this Riot ID now answers to was renamed into it while another persona held it under
+                // its former name: the same decision as a fresh claim.
                 await conflicts.RecordAsync(
                     persona, holder, pending.GameName, pending.TagLine, pending.PlatformId, resolved, pending.Source, ct);
                 continue;
@@ -418,8 +416,8 @@ public sealed partial class PersonaUpsertService(
     }
 
     /// <summary>
-    /// The tracked account answering to a Riot ID on one platform — not yet held by another row of
-    /// this persona — with the resolver's tiebreak: most recently active first.
+    /// The tracked account answering to a Riot ID on one platform, not yet held by another row of this
+    /// persona, most recently active first.
     /// </summary>
     private async Task<Guid?> ResolveAsync(
         Persona persona, string platform, string nameLower, string tagLower, CancellationToken ct)

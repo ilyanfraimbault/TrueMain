@@ -18,7 +18,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// The window parameter reaches <see cref="DateTime.AddDays"/> from the query string,
-/// so it is the endpoint's one unvalidated arithmetic input (#925).
+/// so it is the endpoint's one unvalidated arithmetic input.
 /// </summary>
 public sealed class DbStorageHistoryQueryServiceTests
 {
@@ -108,8 +108,7 @@ public sealed class DbStorageHistoryQueryServiceTests
     public async Task GetAsync_SumsTheEnginesIntoTheDayInsteadOfTakingTheLarger()
     {
         // Both engines share one volume, so the disk figure is the sum. Taking the max
-        // — what the read did before #1023 — would have reported 10 GB here and hidden
-        // Mongo's 3 GB entirely.
+        // would report 10 GB here and hide Mongo's 3 GB entirely.
         var day0 = DateTime.UtcNow.Date.AddDays(-2);
         var points = new List<DbTableSizeSnapshotPoint>();
         foreach (var day in Enumerable.Range(0, 3))
@@ -137,9 +136,8 @@ public sealed class DbStorageHistoryQueryServiceTests
     [Fact]
     public async Task GetAsync_KeepsSameNamedObjectsOfDifferentEnginesApart()
     {
-        // process_runs was both a (frozen) Postgres table and a Mongo collection until #1244,
-        // and the retained history still holds both readings.
-        // Collapsing them on name alone would add one's size to the other's.
+        // The retained history can hold a Postgres and a Mongo reading under the same
+        // name. Collapsing them on name alone would add one's size to the other's.
         var day = DateTime.UtcNow.Date.AddDays(-1);
         var points = new List<DbTableSizeSnapshotPoint>
         {

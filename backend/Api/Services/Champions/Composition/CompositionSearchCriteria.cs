@@ -1,12 +1,9 @@
 namespace TrueMain.Services.Champions.Composition;
 
 /// <summary>
-/// Input of the composition match search: the champion the player is on, their
-/// position, and the (possibly partial) draft around them. Slots are keyed by
-/// Riot team position (<c>TOP</c>, <c>JUNGLE</c>, <c>MIDDLE</c>, <c>BOTTOM</c>,
-/// <c>UTILITY</c>) — the caller normalises raw input before building this.
-/// The composition is a ranking signal, never a hard filter: any subset of
-/// slots (including none) is valid and only narrows the ordering.
+/// Input of the composition match search: the player's champion, position and the (possibly
+/// partial) draft around them. Slots are keyed by normalised Riot team position. The composition is
+/// a ranking signal, never a hard filter: any subset of slots, including none, is valid.
 /// </summary>
 public sealed record CompositionSearchCriteria
 {
@@ -16,9 +13,8 @@ public sealed record CompositionSearchCriteria
     public required string Position { get; init; }
 
     /// <summary>
-    /// Ally champions by position, excluding the player's own slot (an entry at
-    /// the player's position is ignored — that slot is the hard-filtered
-    /// champion itself).
+    /// Ally champions by position. An entry at the player's own position is ignored: that slot is the
+    /// hard-filtered champion itself.
     /// </summary>
     public IReadOnlyDictionary<string, int> Allies { get; init; } =
         new Dictionary<string, int>();
@@ -40,8 +36,8 @@ public sealed record CompositionSearchCriteria
     public string? EloBracket { get; init; }
 
     /// <summary>
-    /// Optional player the games are restricted to, by PUUID (#1987); null means
-    /// every player. A hard filter like the champion and position, not a ranking signal.
+    /// Optional player the games are restricted to, by PUUID; null means every player. A hard filter
+    /// like the champion and position, not a ranking signal.
     /// </summary>
     public string? Puuid { get; init; }
 }

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The Ingestor's own meter (#1636), from `GET /api/ops/ingestor-metrics`: run failures,
+// The Ingestor's own meter, from `GET /api/ops/ingestor-metrics`: run failures,
 // Riot rate-limit waits and 429s, each instrument split by tag set. Drawn generically —
 // one block per instrument the payload carries — so a new instrument on the meter shows
 // up here without a frontend change. An instrument absent from the payload recorded
 // nothing in the window; with no rollup retained at all, nothing was ever measured and
-// the card says so instead of reading as a quiet window (#924).
+// the card says so instead of reading as a quiet window.
 import type { IngestorInstrumentReadModel, IngestorMeterSeriesReadModel, IngestorMetricsReadModel } from '#site-shared/contract/api'
 
 const props = defineProps<{ metrics: IngestorMetricsReadModel }>()

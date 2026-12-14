@@ -1,8 +1,8 @@
 namespace Ingestor.Processes;
 
 /// <summary>
-/// The per-account log lines of the account refresh and main activity loops, source-generated
-/// (#1636): each pass walks a batch of accounts with one or two Riot calls apiece, and these
+/// The per-account log lines of the account refresh and main activity loops, source-generated:
+/// each pass walks a batch of accounts with one or two Riot calls apiece, and these
 /// fire once per account that fails or is skipped.
 /// </summary>
 internal static partial class AccountLoopLog

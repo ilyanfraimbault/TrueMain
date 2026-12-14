@@ -10,10 +10,9 @@ using TrueMain.Services.Personas.Editing;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The known-players intake (#2016): a scraper sends the people public sources list, with their
-/// links and Riot accounts, and the API links each account to the account TrueMain tracks. The
-/// second ops controller that writes, after the accounts one. Also the operator's queue of the
-/// accounts two personas claim (#2253), and the actions that settle them.
+/// The known-players intake: a scraper sends the people public sources list, with their links and
+/// Riot accounts, and the API links each account to the one TrueMain tracks. Also the operator's
+/// queue of accounts two personas claim, and the actions that settle them.
 /// </summary>
 public sealed class OpsPersonasController(
     IPersonaUpsertService personaUpsertService,

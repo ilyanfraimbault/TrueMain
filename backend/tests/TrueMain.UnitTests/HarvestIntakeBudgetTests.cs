@@ -11,7 +11,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The harvest budget the run actually spends (#1361): its refresh half is bounded by what
+/// The harvest budget the run actually spends: its refresh half is bounded by what
 /// the claim can absorb, its discovery half is not. Asserted on the <see cref="HarvestOptions"/>
 /// handed to the service, because that re-sized instance — a smaller budget plus a larger
 /// <c>NewCandidateShare</c> — is the whole mechanism.

@@ -1,6 +1,6 @@
 
 /**
- * Bands the average gold gap at 15 minutes into a one-phrase verdict (#976).
+ * Bands the average gold gap at 15 minutes into a one-phrase verdict.
  *
  * The backend returns the gap and its sample and stops there — where "even" ends
  * and "good" begins is a product judgement, not a measurement, and keeping it here
@@ -26,7 +26,7 @@ export interface LaneVerdict {
   label: string
   /**
    * Nuxt UI color token for the badge. The verdict is a measurement, so it rides the
-   * one-sided data axis (#1096, #2730): rose gold (`primary`) marks an advantage,
+   * one-sided data axis: rose gold (`primary`) marks an advantage,
    * everything else is `neutral` — a losing lane is not flagged, merely not highlighted.
    */
   color: 'primary' | 'neutral'
@@ -42,7 +42,7 @@ export interface LaneVerdict {
  * The verdict for an average gold gap, or `null` when there is nothing to call —
  * no measured gap, or too few lanes behind it.
  *
- * `noun` exists for the jungle, which has no lane (#939): the caller passes
+ * `noun` exists for the jungle, which has no lane: the caller passes
  * "matchup" there and "lane" everywhere else.
  */
 export function laneVerdict(

@@ -7,18 +7,15 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.Accounts;
 
 /// <summary>
-/// The per-panel Postgres reads of the account explorer (#1032), one per stage
-/// the account can stall in once it has a <c>riot_accounts</c> row: the candidate
-/// funnel, the main-champion rows, the game counts and the rank history. Each one
-/// is keyed on the already-resolved account, so none of them re-derives which
-/// account a Riot ID names — that stays with <see cref="AccountExplorerQueryService"/>.
+/// The account explorer's per-panel Postgres reads, one per stage an account with a
+/// <c>riot_accounts</c> row can stall in. Each is keyed on the already-resolved account; which
+/// account a Riot ID names stays with <see cref="AccountExplorerQueryService"/>.
 /// </summary>
 internal sealed class AccountExplorerPanelReads(TrueMainDbContext db)
 {
     /// <summary>
-    /// How many rank snapshots to return. One row per UTC day at most, so this is
-    /// roughly a season's worth of movement — enough to see the shape without
-    /// making the payload a time series.
+    /// How many rank snapshots to return. At most one row per UTC day, so roughly a season of movement
+    /// without making the payload a time series.
     /// </summary>
     internal const int RankSnapshotCap = 50;
 
@@ -118,10 +115,8 @@ internal sealed class AccountExplorerPanelReads(TrueMainDbContext db)
         IReadOnlyList<AccountExplorerMainRowReadModel> mainRows,
         CancellationToken ct)
     {
-        // Puuid alone, deliberately: it is globally unique (unlike the
-        // (GameName, TagLine, PlatformId) triple the account was resolved by), and
-        // a game played before a region transfer still belongs to this account
-        // even though its PlatformId no longer matches the account's current one.
+        // Puuid alone: globally unique, and a game played before a region transfer still belongs to this
+        // account though its PlatformId no longer matches.
         var gameStarts =
             from participant in db.MatchParticipants.AsNoTracking()
             join match in db.Matches.AsNoTracking() on participant.MatchId equals match.Id
@@ -140,9 +135,8 @@ internal sealed class AccountExplorerPanelReads(TrueMainDbContext db)
         var scopes = db.ChampionAggregateScopes
             .AsNoTracking()
             .Where(s => s.RiotAccountId == account.Id)
-            // Mains only (#1346). The explorer's career figures describe the
-            // account as the product does — its main champions — so they must
-            // not start counting the non-main scopes the aggregate now holds.
+            // Mains only: the career figures describe the account's main champions, not the non-main scopes
+            // the aggregate also holds.
             .Where(s => s.IsMain);
 
         var careerGames = await scopes.SumAsync(s => (long)s.Games, ct);

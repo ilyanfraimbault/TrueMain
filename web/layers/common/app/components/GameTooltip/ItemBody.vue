@@ -12,22 +12,22 @@ const props = defineProps<{
   /** Optional pickrate (0..1) — only passed from the build-tree call site to surface slot popularity. */
   pickRate?: number
   /**
-   * The situational verdict for this item (#1451): why it is built, measured. Absent on
-   * every call site that has no population slice behind it, and the card then renders
-   * exactly as it did before.
+   * The situational verdict for this item: why it is built, measured. Absent on
+   * every call site that has no population slice behind it, and the card then
+   * renders without the block.
    */
   context?: ItemContextCard
 }>()
 
 /**
- * The "why this item" block (#1451).
+ * The "why this item" block.
  *
  * Every line is a finding the ingestor decided; nothing here computes a rate or a
  * threshold. A finding this build has no wording for is dropped rather than printed as a
  * raw identifier, so a front end older than the backend loses a line instead of leaking a
  * `EnemyArmorPenetration` at a player.
  *
- * The situation alone, without the item's pick rate in it: "41% against a frontline" read as
+ * The situation alone, without the item's pick rate in it: "41% against a frontline" would read as
  * a probability the reader could not place — 41% of what, compared to what — while the
  * situation is the whole answer the card is opened for.
  */
@@ -105,9 +105,9 @@ const pickRateLabel = computed(() =>
       </p>
     </div>
 
-    <!-- Why this item (#1451): the situations that measurably move this pick. One line
+    <!-- Why this item: the situations that measurably move this pick. One line
          each, the situation and nothing else — the rates, the sample and the scope footnote
-         were all cut, because the class above already says the pick is situational and the
+         are left out, because the class above already says the pick is situational and the
          card is read in a hover, not studied. The key term carries
          the item tooltip's own colour vocabulary (see `ITEM_CONTEXT_TONE_CLASS`), so magic
          damage is the same cyan here as in the description right above it. -->

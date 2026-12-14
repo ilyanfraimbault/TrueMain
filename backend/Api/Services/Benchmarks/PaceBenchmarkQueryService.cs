@@ -9,9 +9,9 @@ using TrueMain.ReadModels.Benchmarks;
 namespace TrueMain.Services.Benchmarks;
 
 /// <summary>
-/// Reads <c>pace_benchmark_stats</c> (#1912) for one position: the bins of the newest
-/// <see cref="PatchWindow"/> patches are summed, then each (tier, minute, metric) histogram
-/// is read back as quartiles.
+/// Reads <c>pace_benchmark_stats</c> for one position: the bins of the newest
+/// <see cref="PatchWindow"/> patches are summed, then each (tier, minute, metric) histogram is read
+/// back as quartiles.
 /// </summary>
 public sealed class PaceBenchmarkQueryService(TrueMainDbContext db, IMemoryCache cache)
 {

@@ -5,9 +5,8 @@ using TrueMain.ReadModels.Truemains;
 namespace TrueMain.Services.Truemains.Leaderboard;
 
 /// <summary>
-/// The dominant build (first item, keystone, secondary tree) per account and
-/// champion shown on a leaderboard page. Runs on the caller's context — the
-/// leaderboard hydrates concurrently, so it passes a short-lived one.
+/// The dominant build (first item, keystone, secondary tree) per account and champion on a
+/// leaderboard page. Runs on the caller's context: the leaderboard hydrates concurrently.
 /// </summary>
 internal static class LeaderboardTopBuilds
 {
@@ -18,11 +17,8 @@ internal static class LeaderboardTopBuilds
         Dictionary<string, Guid> accountIdByPuuid,
         CancellationToken ct)
     {
-        // Resolve the page's (account, champion) pairs straight from the top-3
-        // result — only the champions actually shown get a build, keeping the
-        // dim fetches to the page slice (≤ ~75 pairs) rather than every champion
-        // each account has aggregated. The reverse map recovers the puuid from
-        // the scope's RiotAccountId (aggregates are keyed by account, not puuid).
+        // The pairs come from the top-3 result, so only champions actually shown get a build. The reverse
+        // map recovers the puuid from the scope's RiotAccountId.
         var puuidByAccountId = new Dictionary<Guid, string>(accountIdByPuuid.Count);
         var pairs = new HashSet<(Guid AccountId, int ChampionId)>();
         foreach (var (puuid, champions) in topChampionsByPuuid)
@@ -47,15 +43,10 @@ internal static class LeaderboardTopBuilds
         var accountIds = pairs.Select(pair => pair.AccountId).Distinct().ToList();
         var championIds = pairs.Select(pair => pair.ChampionId).Distinct().ToList();
 
-        // Three sequential round trips (one shared context, so not parallel):
-        // this aggregate join, then the build-dim lookup, then the rune-dim
-        // lookup. This first query joins patterns to the player's ranked-solo
-        // scopes for the shown champions, summing each (account, champion, build,
-        // runes) combo across every patch / position. Aggregating over all the
-        // player's patches mirrors the per-player build pages — the dominant
-        // build is the one the player commits to over time, not just on the live
-        // patch. The account×champion id filters over-select the cross product,
-        // so the exact pairs are re-checked in memory below.
+        // Three sequential round trips on one context: this join, then the build and rune dimensions.
+        // Summed across every patch and position, like the per-player build pages: the dominant build is
+        // the one the player commits to over time. The id filters over-select the cross product, so exact
+        // pairs are re-checked in memory.
         var grouped = await ctx.ChampionAggregatePatterns
             .AsNoTracking()
             .Join(
@@ -63,10 +54,7 @@ internal static class LeaderboardTopBuilds
                     .Where(scope => scope.QueueId == queueId
                         && accountIds.Contains(scope.RiotAccountId)
                         && championIds.Contains(scope.ChampionId))
-                    // Mains only: this is the truemains leaderboard, and since
-                    // #1346 the aggregate also holds non-main scopes. Without
-                    // this a player's off-main games would count towards the
-                    // champion they are ranked on.
+                    // Mains only: off-main games must not count towards the champion a player is ranked on.
                     .Where(scope => scope.IsMain),
                 pattern => pattern.ScopeId,
                 scope => scope.Id,
@@ -89,10 +77,7 @@ internal static class LeaderboardTopBuilds
             })
             .ToListAsync(ct);
 
-        // Keep only the (account, champion) pairs the page actually asked for —
-        // the SQL filtered each id set independently, so an account that plays
-        // champion A and another that plays champion B both pulled rows for A
-        // and B; this drops the cross-product leakage.
+        // Each id set was filtered independently in SQL: drop the cross-product leakage.
         var relevant = grouped
             .Where(row => pairs.Contains((row.RiotAccountId, row.ChampionId)))
             .ToList();
@@ -121,9 +106,8 @@ internal static class LeaderboardTopBuilds
                 continue;
             }
 
-            // Hydrate each combo with its dim values, dropping rows whose dim
-            // lookup is missing (transient ingest state) or whose first item /
-            // keystone is malformed — same guard as ChampionDirectoryTopBuilds.
+            // Rows whose dimension is missing (transient ingest state) or malformed are dropped, as in
+            // ChampionDirectoryTopBuilds.
             var enriched = accountChampion
                 .Select(row => new
                 {
@@ -139,9 +123,8 @@ internal static class LeaderboardTopBuilds
                 continue;
             }
 
-            // Dominant (firstItem, keystone) bucket — same tie-break order as
-            // ChampionDirectoryTopBuilds (games desc, firstItem asc, keystone asc) so a
-            // player's leaderboard cell and their champion page agree.
+            // ChampionDirectoryTopBuilds' tie order (games desc, firstItem, keystone), so the leaderboard cell
+            // and the champion page agree.
             var topBucket = enriched
                 .GroupBy(row => (FirstItemId: row.FirstItem, KeystoneId: row.Rune.PrimaryKeystoneId))
                 .Select(bucket => new
@@ -156,7 +139,6 @@ internal static class LeaderboardTopBuilds
                 .ThenBy(bucket => bucket.Keystone)
                 .First();
 
-            // Most-common secondary tree within the winning bucket.
             var secondaryStyleId = topBucket.Rows
                 .GroupBy(row => row.Rune.SecondaryStyleId)
                 .OrderByDescending(group => group.Sum(row => row.Games))
@@ -172,9 +154,8 @@ internal static class LeaderboardTopBuilds
         return result;
     }
 
-    // Value type so a missing (puuid, champion) lookup yields all-null build ids
-    // via GetValueOrDefault instead of needing a null-reference guard at the
-    // call site — null is the contract for "no aggregated build".
+    // A value type, so a missing lookup yields all-null ids via GetValueOrDefault: null is the contract
+    // for "no aggregated build".
     public readonly record struct ChampionBuild(int? PrimaryKeystoneId, int? SecondaryStyleId, int? FirstItemId);
 
     private readonly record struct RunePageDim(int PrimaryKeystoneId, int SecondaryStyleId);

@@ -3,7 +3,7 @@ import type { GamePlayer, GameState, GameTeam } from '~/types/game'
 import { itemGold, sideInLaneOrder } from '~/utils/item-value'
 
 /**
- * The lane-gold plates (#2186): one per row of the game's TAB scoreboard, the
+ * The lane-gold plates: one per row of the game's TAB scoreboard, the
  * item-gold gap between the two players on it.
  *
  * The scoreboard lists blue side (ORDER) on the left and red side (CHAOS) on

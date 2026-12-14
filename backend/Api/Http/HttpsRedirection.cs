@@ -1,10 +1,9 @@
 namespace TrueMain.Http;
 
 /// <summary>
-/// The HTTP → HTTPS redirect, registered only where the host serves HTTPS. Every deployed stack binds
-/// the API to plain HTTP (TLS ends at the edge, which never proxies to the API), so there the
-/// middleware has no port to redirect to and only warns "Failed to determine the https port for
-/// redirect" on each start. A local run on the <c>https</c> launch profile keeps it.
+/// The HTTP → HTTPS redirect, registered only where the host serves HTTPS. Deployed stacks bind the
+/// API to plain HTTP (TLS ends at the edge), where the middleware has no port to redirect to and
+/// only warns on each start. A local run on the <c>https</c> launch profile keeps it.
 /// </summary>
 internal static class HttpsRedirection
 {

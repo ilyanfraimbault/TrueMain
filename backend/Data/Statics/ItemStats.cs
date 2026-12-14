@@ -1,7 +1,7 @@
 namespace Data.Statics;
 
 /// <summary>
-/// The stats an item grants, read from Data Dragon's <c>item.json</c> (#1750): the numbers the
+/// The stats an item grants, read from Data Dragon's <c>item.json</c>: the numbers the
 /// in-game item-context axes sum over what the enemies have completed. CommunityDragon's
 /// catalogue carries categories but no figures, so this is the one place they come from.
 /// </summary>

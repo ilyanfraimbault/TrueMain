@@ -16,13 +16,13 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Service-level coverage of the composition match search (#563): hard filter
+/// Service-level coverage of the composition match search: hard filter
 /// on champion+position over the full pool (harvested rows included),
 /// similarity-ranked selection, and the graceful degradation to plain recency
 /// when the requested draft matches nothing.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetime
+public sealed class CompositionMatchQueryServiceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 157; // Yone
     private const int RoleOpponent = 238; // Zed
@@ -30,17 +30,6 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
     private const int EnemyTop = 266; // Aatrox
     private const int AllyJungle = 64; // Lee Sin
     private const string Position = "MIDDLE";
-
-    private readonly PostgresFixture _fixture;
-
-    public CompositionMatchQueryServiceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task FindTopMatchesAsync_RanksByCompositionSimilarity()
@@ -52,13 +41,13 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
         //   unrelated  — Talon mid: no matchup, hard-filtered out
         // The unrelated game is the most recent: with the role opponent
         // pinned, the matchup requirement must drop it entirely instead of
-        // merely out-scoring it. Since #1659 that happens in SQL, so it never
+        // merely out-scoring it. That happens in SQL, so it never
         // reaches the pool rather than being scored and discarded.
         await SeedGameAsync("COMP_FULLHIT", daysAgo: 3, win: true, enemyMid: RoleOpponent, enemyTop: EnemyTop, allyJungle: AllyJungle);
         await SeedGameAsync("COMP_LANEONLY", daysAgo: 2, win: false, enemyMid: RoleOpponent);
         await SeedGameAsync("COMP_UNRELATED", daysAgo: 1, win: true, enemyMid: OtherOpponent);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -91,7 +80,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
         await SeedGameAsync("COMP_NONMAIN_FULL", daysAgo: 1, win: false, enemyMid: RoleOpponent, enemyTop: EnemyTop, allyJungle: AllyJungle);
         await SeedMainAsync("puuid-COMP_MAIN_LANEONLY-1");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -112,7 +101,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
     {
         await SeedGameAsync("COMP_OTHERMID", daysAgo: 1, win: true, enemyMid: OtherOpponent);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -122,8 +111,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
             },
             CancellationToken.None);
 
-        // Nothing has the matchup, so the SQL filter leaves an empty pool (#1659 — it
-        // used to scan the champion's game and discard it in memory): the caller falls
+        // Nothing has the matchup, so the SQL filter leaves an empty pool: the caller falls
         // back to the champion's baseline build and says so.
         result.CandidatePoolSize.Should().Be(0);
         result.MatchupRequested.Should().BeTrue();
@@ -138,7 +126,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
         // tracked-only partial index population would be empty here.
         await SeedGameAsync("COMP_HARVESTED", daysAgo: 1, win: true, enemyMid: RoleOpponent);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -158,7 +146,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
         await SeedGameAsync("COMP_OLDER", daysAgo: 5, win: true, enemyMid: RoleOpponent);
         await SeedGameAsync("COMP_NEWER", daysAgo: 1, win: false, enemyMid: OtherOpponent);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria { ChampionId = Champion, Position = Position },
             CancellationToken.None);
@@ -183,7 +171,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
             await SeedGameAsync($"COMP_KEPT_{i}", daysAgo: 2 + i, win: true, enemyMid: RoleOpponent);
         }
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db, topK: 2).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -196,7 +184,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
         result.CandidatePoolSize.Should().Be(3, "the wrong-lane and wrong-queue games never enter the pool");
         // TopK is 2, and every one of the three games is still selected: with the matchup
         // filtered in SQL the pool is the matchup itself, so truncating it would drop
-        // games of the very thing that was asked about (#1659).
+        // games of the very thing that was asked about.
         result.Matches.Should().HaveCount(3);
         result.Matches.Select(m => m.MatchId).Should().Equal(
             "COMP_KEPT_0", "COMP_KEPT_1", "COMP_KEPT_2"); // equal scores → most recent first
@@ -210,7 +198,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
             await SeedGameAsync($"COMP_ANY_{i}", daysAgo: 2 + i, win: true, enemyMid: OtherOpponent);
         }
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db, topK: 2).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -232,12 +220,12 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
     public async Task FindTopMatchesAsync_WithAPlayer_KeepsOnlyTheirGames()
     {
         // Two games of the matchup by the player, one by someone else — the most similar
-        // and the most recent, so only the player filter can keep it out (#1987).
+        // and the most recent, so only the player filter can keep it out.
         await SeedGameAsync("COMP_PLAYER_1", daysAgo: 3, win: true, enemyMid: RoleOpponent, candidatePuuid: "puuid-player");
         await SeedGameAsync("COMP_PLAYER_2", daysAgo: 2, win: false, enemyMid: RoleOpponent, candidatePuuid: "puuid-player");
         await SeedGameAsync("COMP_SOMEONE_ELSE", daysAgo: 1, win: true, enemyMid: RoleOpponent, enemyTop: EnemyTop);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -261,7 +249,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
         await SeedGameAsync("COMP_PLAYER_OTHERMID", daysAgo: 2, win: true, enemyMid: OtherOpponent, candidatePuuid: "puuid-player");
         await SeedGameAsync("COMP_SOMEONE_ELSE", daysAgo: 1, win: true, enemyMid: RoleOpponent);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -281,9 +269,9 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
     [Fact]
     public async Task FindTopMatchesAsync_ReadsTheTruncatedSeatsPastRetention_ScoredOnTheirMatch()
     {
-        // #2368: games past match retention still count, scored on the seats they kept. The
+        // Games past match retention still count, scored on the seats they kept. The
         // ally jungle pick is in TR_1 only; TR_2 has the matchup without it.
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.TruncatedMatchSeats.AddRange(
                 Seat("TR_1", 1, 100, Champion, Position),
@@ -296,7 +284,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
             await seed.SaveChangesAsync();
         }
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria
             {
@@ -316,13 +304,13 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
     [Fact]
     public async Task FindTopMatchesAsync_LeavesTruncatedSeatsOutOfAPlayersOwnGames()
     {
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.TruncatedMatchSeats.Add(Seat("TR_1", 1, 100, Champion, Position));
             await seed.SaveChangesAsync();
         }
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var result = await CreateService(db).FindTopMatchesAsync(
             new CompositionSearchCriteria { ChampionId = Champion, Position = Position, Puuid = "someone" },
             CancellationToken.None);
@@ -385,7 +373,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
         int queueId = 420,
         string? candidatePuuid = null)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new MatchBuilder()
             .WithId(matchId)
@@ -427,7 +415,7 @@ public sealed class CompositionMatchQueryServiceIntegrationTests : IAsyncLifetim
     /// </summary>
     private async Task SeedMainAsync(string puuid)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.MainChampionStats.Add(new MainChampionStat
         {
             PlatformId = "EUW1",

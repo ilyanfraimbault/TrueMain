@@ -8,7 +8,7 @@ import { useKeyedRead } from '~/composables/useKeyedRead'
 type Answer = DraftBuild | null
 
 /**
- * One true main's own build against the draft as it stands (#1987): the draft's
+ * One true main's own build against the draft as it stands: the draft's
  * composition build, read from their games alone (`player` on the request). A
  * main who never faced the lane opponent, or never played the champion on the
  * lane, answers `null` — the view then shows their usual build.

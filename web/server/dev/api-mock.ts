@@ -34,7 +34,7 @@ export function devApiMockEnabled(): boolean {
 }
 
 /**
- * The failure knob (#1668): with `NUXT_DEV_MOCK_FAIL` set to a regular
+ * The failure knob: with `NUXT_DEV_MOCK_FAIL` set to a regular
  * expression, every mocked request whose `path?query` (plus the JSON body of a
  * POST) matches it answers a 500 instead of its fixture. Lets a page's failure
  * states be eyeballed without a backend — e.g. `NUXT_DEV_MOCK_FAIL='page=2'`
@@ -191,7 +191,7 @@ export async function resolveDevApiMock(
     // page — it renders no toggle, because its scope is already one account.
     else payload = await mockChampionDetail(id, undefined, undefined, true)
     if (payload === null) throw createError({ statusCode: 404, statusMessage: 'No data (dev mock)' })
-    // "All positions" (#2158): the same sample, labelled as the backend labels it.
+    // "All positions": the same sample, labelled as the backend labels it.
     if (query.position === 'ALL' && sub !== 'performance') return { ...(payload as object), position: 'ALL' }
     return payload
   }
