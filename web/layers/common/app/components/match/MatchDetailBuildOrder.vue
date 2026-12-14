@@ -69,7 +69,7 @@ function isCorrection(type: string) {
               />
             </div>
           </div>
-          <span class="text-[9px] tabular-nums text-muted">{{ group.label }}</span>
+          <span class="text-2xs tabular-nums text-muted">{{ group.label }}</span>
         </div>
         <UIcon
           v-if="gi < groups.length - 1"
@@ -78,6 +78,6 @@ function isCorrection(type: string) {
         />
       </template>
     </div>
-    <p v-else class="text-[11px] text-muted">No build data for this game.</p>
+    <p v-else class="text-2xs text-muted">No build data for this game.</p>
   </MatchDetailCard>
 </template>

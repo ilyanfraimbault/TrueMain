@@ -11,6 +11,14 @@ export default defineAppConfig({
       primary: 'rosegold',
       neutral: 'ink',
     },
+    // `text-2xs` is the theme's own font-size step (theme.css). Declared to
+    // tailwind-merge so it conflicts with the stock `text-sm`/`text-xs` of a
+    // slot (and wins when it comes last) instead of being kept beside it.
+    tv: {
+      twMergeConfig: {
+        extend: { theme: { text: ['2xs'] } },
+      },
+    },
     // Give every UCard the app-wide `surface` material (the dashboard tile's
     // translucent pane — see theme.css) and trim the default padding a notch.
     //
@@ -103,9 +111,18 @@ export default defineAppConfig({
     // `ring ring-inset ring-{color}/25`, which is the right shape for a badge:
     // it tints without becoming a surface of its own, and keeps the per-color
     // (pick vs. win) distinction those variants carry.
+    //
+    // The two small sizes ship 8px and 10px labels, under the 11px floor of
+    // functional text (#2758): both take `text-2xs`.
     badge: {
       defaultVariants: {
         variant: 'subtle',
+      },
+      variants: {
+        size: {
+          xs: { base: 'text-2xs/3' },
+          sm: { base: 'text-2xs/3' },
+        },
       },
     },
     // The list tables (`/truemains`, `/champions`). The table is a
@@ -123,7 +140,7 @@ export default defineAppConfig({
       slots: {
         root: 'surface rounded-xl',
         tbody: 'divide-default/60',
-        th: 'px-1.5 py-2.5 first:ps-3 last:pe-3 @xl:px-2 text-[10px] leading-[1.2] font-medium uppercase tracking-[0.12em] text-dimmed',
+        th: 'px-1.5 py-2.5 first:ps-3 last:pe-3 @xl:px-2 text-2xs leading-[1.2] font-medium uppercase tracking-[0.12em] text-dimmed',
         td: 'h-12 px-1.5 py-0 first:ps-3 last:pe-3 @xl:px-2 text-sm text-default',
         separator: 'bg-(--ui-border)',
       },

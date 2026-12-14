@@ -42,6 +42,6 @@ const stats = computed<MatchDetailStat[] | null>(() => {
 <template>
   <MatchDetailCard title="Laning phase (at 15)" icon="i-lucide-swords">
     <MatchDetailStatGrid v-if="stats" :stats="stats" />
-    <p v-else class="text-[11px] text-muted">No laning data for this game.</p>
+    <p v-else class="text-2xs text-muted">No laning data for this game.</p>
   </MatchDetailCard>
 </template>

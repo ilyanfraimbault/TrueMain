@@ -14,7 +14,7 @@ const verdict = computed(() => dedicationVerdict(props.dedication))
 
 <template>
   <span
-    class="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none tracking-wide ring-1"
+    class="shrink-0 rounded-full px-1.5 py-0.5 text-2xs font-bold uppercase leading-none tracking-wide ring-1"
     :class="verdict === 'OTP'
       ? 'bg-gold/20 text-gold ring-gold/50'
       : 'bg-elevated/60 text-muted ring-default'"

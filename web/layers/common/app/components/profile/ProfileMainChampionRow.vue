@@ -44,7 +44,7 @@ defineSlots<{
              explanation lives in the tooltip so it never crowds the row. -->
         <WarningDot v-if="retiredNote" :text="retiredNote" />
       </div>
-      <div class="flex items-center gap-1 text-[11px] text-muted tabular-nums">
+      <div class="flex items-center gap-1 text-2xs text-muted tabular-nums">
         <SkeletonImage
           v-if="position"
           :src="getPositionIconUrl(position)"

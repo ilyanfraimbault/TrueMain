@@ -75,7 +75,7 @@ typography:
     fontFeature: "tnum"
   stat-label:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "10px"
+    fontSize: "11px"
     fontWeight: 500
     lineHeight: 1.2
     letterSpacing: "0.12em"
@@ -149,7 +149,7 @@ Rules:
 - The Result Colours Exception. Which side won a game, and only that, reads in two hues (`result-win` sky, `result-loss` red): the match row's wash and Victory/Defeat label, its 3 px edge only on a row too narrow for the label, the match-detail team headers, the matchup spread's red-to-blue wash. A good or bad stat stays on the data axis.
 - The Scarce Accent Rule. Rose gold is never a generic surface tint and never a decorative stripe: no accent bars on cards or rows.
 - The Vocabulary Quarantine Rule. Riot's stat, rune and rank colours are words in a sentence, not a scale; a reader must never wonder whether cyan means "magic resist" or "good".
-- The Stat Pair Rule. A measurement is a value and its label, and the gap between them is the point: a 600-weight tabular value over a 10 px uppercase dimmed label, never `text-sm` over `text-xs` in the same weight.
+- The Stat Pair Rule. A measurement is a value and its label, and the gap between them is the point: a 600-weight tabular value over an 11 px uppercase dimmed label, never `text-sm` over `text-xs` in the same weight.
 - The One Family Rule. Inter carries everything the reader reads. Monospace is a meaning, not a flourish.
 - The Flat Ladder Rule. Depth is a step on the background ladder: a hover raises a row to the next step (`surface-hover`) rather than washing it with a tint.
 Elevation:

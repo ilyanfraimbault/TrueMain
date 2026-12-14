@@ -82,7 +82,7 @@ const rate = (form: PlayerForm) => form.championWins / form.championGames
               </p>
               <template v-if="player.form.state === 'ok'">
                 <p v-if="player.form.value.championGames > 0" class="text-[11px] tabular-nums text-muted">
-                  {{ player.form.value.championGames }} · <span :class="rate(player.form.value) >= 0.5 ? 'text-data-good' : 'text-dimmed'">{{ formatPercentage(rate(player.form.value), 0) }}</span>
+                  {{ player.form.value.championGames }} · <span :class="winRateTone(rate(player.form.value))">{{ formatPercentage(rate(player.form.value), 0) }}</span>
                 </p>
                 <p v-else class="text-[11px] text-dimmed">1st</p>
               </template>

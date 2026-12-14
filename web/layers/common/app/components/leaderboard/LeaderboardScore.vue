@@ -44,7 +44,7 @@ const TOOLTIP_UI = { content: 'p-0 h-auto max-w-none bg-transparent ring-0 shado
           <DedicationVerdict :dedication="dedication" />
         </div>
         <DedicationBreakdown :parts="dedicationParts(dedication)" />
-        <p v-if="lastPlayed" class="mt-2 text-[10px] text-muted">
+        <p v-if="lastPlayed" class="mt-2 text-xs text-muted">
           {{ lastPlayed }}
         </p>
       </GameTooltipSurface>

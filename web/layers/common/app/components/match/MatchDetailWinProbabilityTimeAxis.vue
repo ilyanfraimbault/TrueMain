@@ -32,7 +32,7 @@ defineProps<{
         :title="`${formatGameClock(objective.ms)} · ${objective.label}`"
       />
     </div>
-    <div class="relative h-4 text-[10px] tabular-nums text-dimmed">
+    <div class="relative h-4 text-2xs tabular-nums text-dimmed">
       <span
         v-for="tick in minutes"
         :key="tick.minute"

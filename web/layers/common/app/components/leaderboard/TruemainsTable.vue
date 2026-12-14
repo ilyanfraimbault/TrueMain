@@ -158,7 +158,7 @@ const viewOf = (row: Row) => views.value.get(row) ?? rowView(row)
               class="relative truncate text-sm font-bold text-highlighted"
               @click.stop
             >{{ row.original.persona.displayName }}</NuxtLink>
-            <span class="hidden truncate text-[11px] text-muted @xl:inline">{{ riotIdLabel(row.original.identity.gameName, row.original.identity.tagLine) }}</span>
+            <span class="hidden truncate text-2xs text-muted @xl:inline">{{ riotIdLabel(row.original.identity.gameName, row.original.identity.tagLine) }}</span>
           </div>
         </template>
         <template v-if="viewOf(row.original).otp" #subline>

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-14T02:21:15.184Z",
+        "reason": "Inter is the site's settled type: decisions/design-system.md (#1709, #1060); waived in #2758"
+      }
+    ]
+  }
+}

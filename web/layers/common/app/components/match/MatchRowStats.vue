@@ -23,6 +23,6 @@ const csPerMin = computed(() => (props.self.cs / Math.max(props.durationSeconds 
       {{ formatSigned(lp) }} LP
     </p>
     <p v-else class="text-xs text-muted">{{ formatDuration(durationSeconds) }}</p>
-    <p v-if="!truncated" class="text-[11px] text-dimmed">{{ csPerMin }} CS/m</p>
+    <p v-if="!truncated" class="text-2xs text-dimmed">{{ csPerMin }} CS/m</p>
   </div>
 </template>

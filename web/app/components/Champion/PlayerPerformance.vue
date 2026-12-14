@@ -165,7 +165,7 @@ const stats = computed(() => {
         >
           <dt class="text-xs text-muted">{{ stat.label }}</dt>
           <dd class="text-lg font-semibold leading-none tabular-nums">{{ stat.value }}</dd>
-          <dd class="text-[11px] leading-snug text-dimmed">{{ stat.hint }}</dd>
+          <dd class="text-2xs leading-snug text-dimmed">{{ stat.hint }}</dd>
         </div>
       </dl>
     </div>

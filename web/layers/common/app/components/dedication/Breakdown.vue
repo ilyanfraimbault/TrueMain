@@ -18,7 +18,7 @@ defineProps<{
       :key="part.key"
       class="flex flex-col gap-1"
     >
-      <div class="flex items-baseline gap-2 text-[11px]">
+      <div class="flex items-baseline gap-2 text-xs">
         <span class="font-medium text-default">{{ part.label }}</span>
         <span class="min-w-0 flex-1 truncate text-muted">{{ part.detail }}</span>
         <span class="shrink-0 tabular-nums text-default">
