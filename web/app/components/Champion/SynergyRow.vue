@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
   /** Renders as a button that reports clicks, for the partner list. */
   selectable?: boolean
   selected?: boolean
-}>(), { selectable: false, selected: false })
+}>(), { selectable: false, selected: false, playRate: undefined })
 
 const emit = defineEmits<{ select: [] }>()
 

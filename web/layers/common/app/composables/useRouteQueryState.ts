@@ -77,13 +77,10 @@ export function usePatchRouteQuery() {
   const router = useRouter()
 
   return async function patchRouteQuery(updates: RouteQueryPatch, options: { resetPage?: boolean } = {}) {
-    const nextQuery = { ...route.query }
-    if (options.resetPage) delete nextQuery.page
-    for (const [name, value] of Object.entries(updates)) {
-      if (value === undefined) continue
-      if (value) nextQuery[name] = value
-      else delete nextQuery[name]
-    }
-    await router.replace({ query: nextQuery })
+    const patched = Object.entries(updates).filter(([, value]) => value !== undefined)
+    const cleared = new Set(patched.filter(([, value]) => !value).map(([name]) => name))
+    if (options.resetPage) cleared.add('page')
+    const kept = Object.entries(route.query).filter(([name]) => !cleared.has(name))
+    await router.replace({ query: Object.fromEntries([...kept, ...patched.filter(([, value]) => value)]) })
   }
 }
