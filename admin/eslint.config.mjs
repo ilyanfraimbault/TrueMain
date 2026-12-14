@@ -1,12 +1,7 @@
 import vueA11y from 'eslint-plugin-vuejs-accessibility'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
-const ratchet = [
-  '@typescript-eslint/consistent-type-imports',
-  '@typescript-eslint/no-explicit-any',
-  'no-irregular-whitespace',
-  'vue/valid-v-for',
-]
+const ratchet = []
 
 const demoted = rule => rule.startsWith('vuejs-accessibility/') || ratchet.includes(rule)
 
