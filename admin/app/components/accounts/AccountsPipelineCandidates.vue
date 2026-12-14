@@ -177,9 +177,7 @@ defineExpose({ refresh, pending })
       </template>
 
       <template #empty>
-        <div class="py-10 text-center text-sm text-muted">
-          No candidates match these filters.
-        </div>
+        <UEmpty icon="i-lucide-filter-x" description="No candidates match these filters." />
       </template>
     </UTable>
 

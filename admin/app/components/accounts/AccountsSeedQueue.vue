@@ -170,9 +170,10 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
         </template>
 
         <template #empty>
-          <div class="py-10 text-center text-sm text-muted">
-            {{ hasActiveFilters ? 'No seed requests match these filters.' : 'No seed requests yet.' }}
-          </div>
+          <UEmpty
+            :icon="hasActiveFilters ? 'i-lucide-filter-x' : undefined"
+            :description="hasActiveFilters ? 'No seed requests match these filters.' : 'No seed requests yet.'"
+          />
         </template>
       </UTable>
 

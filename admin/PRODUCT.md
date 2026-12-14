@@ -50,7 +50,7 @@ it without opening a database shell.
 - Never a stale or invented count (sidebar badges disappear after a failed fetch).
 - Uses the public site's vocabulary (`.claude/docs/glossary.md`); internal names (persona, dedication) may
   appear where the operator needs the code's word (assumption — to confirm with the product owner).
-- The portal keeps a light/dark toggle (`UserMenu.vue`), dark by default — unlike the dark-only site.
+- The portal is dark-only, like the site (#2721): no colour-mode toggle.
 
 ## Brand Commitments
 

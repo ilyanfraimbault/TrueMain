@@ -2,61 +2,23 @@
 @import "@nuxt/ui";
 
 /*
- * ─── Brand palette ────────────────────────────────────────────────────────
- * Copied by hand from `web/layers/common/app/assets/css/theme.css`; see it for
- * the reasoning behind the values, and keep the two in sync. Unlike the site's
- * server code, Data Dragon helpers and fonts, which the portal reads through
- * `web/layers` (`nuxt.config.ts`), the ramps stay a copy until #2721 settles
- * the portal's light mode, which the site's dark-only theme lacks.
+ * The site's design system — palette, data axis, elevation ladder, fonts,
+ * utilities — imported from `web/layers/common`, not copied: one token set
+ * for both apps (#2731). The portal is dark-only like the site (#2721), so the
+ * ladder sits on `:root` there and nothing here re-scopes it. The Dockerfile
+ * copies this one file into the image beside the nitro layer.
  */
-@theme static {
-  --color-rosegold-50: #fdf4f2;
-  --color-rosegold-100: #fbe7e2;
-  --color-rosegold-200: #f6cfc7;
-  --color-rosegold-300: #eeaea3;
-  --color-rosegold-400: #e58f83;
-  --color-rosegold-500: #d9736c;
-  --color-rosegold-600: #c25a58;
-  --color-rosegold-700: #a1454a;
-  --color-rosegold-800: #853c41;
-  --color-rosegold-900: #6f353b;
-  --color-rosegold-950: #3c191d;
-
-  --color-ink-50: #f7f7f8;
-  --color-ink-100: #eeeef0;
-  --color-ink-200: #d9d9dd;
-  --color-ink-300: #b7b7be;
-  --color-ink-400: #8b8b95;
-  --color-ink-500: #6a6a74;
-  --color-ink-600: #4e4e57;
-  --color-ink-700: #3a3a42;
-  --color-ink-800: #26262c;
-  --color-ink-900: #17171b;
-  --color-ink-950: #0b0b0d;
-
-  /*
-   * The site's two families (`theme.css`), resolved from its committed files by
-   * the vendored @nuxt/fonts provider (`nuxt.config.ts`).
-   */
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
+@import "../../../../web/layers/common/app/assets/css/theme.css";
 
 /*
- * Dark surface tokens, on the same four-step opaque elevation ladder `web/`
- * uses: page / recessed / raised / interactive, plus a low-contrast
- * border and the dimmed text grey `web/` lifts so it clears WCAG AA on that
- * ladder (ratios in `web/`'s theme). Unlike `web/`, the portal keeps a
- * light/dark toggle (`UserMenu.vue`), so these stay scoped to `.dark` rather
- * than promoted to `:root`.
+ * `theme.css` `@source`s the shared layer for the site and the desktop app,
+ * which render its components. The portal renders none of them, so it keeps
+ * Tailwind to its own sources rather than emitting the site's utilities.
  */
-.dark {
-  --ui-bg: var(--ui-color-neutral-950);
-  --ui-bg-muted: #131317;
-  --ui-bg-elevated: #1b1b20;
-  --ui-bg-accented: #24242a;
-  --ui-border: var(--ui-color-neutral-800);
-  --ui-text-dimmed: #82828c;
+@source not "../../../../web/layers/common/app";
+
+:root {
+  color-scheme: dark;
 }
 
 /*
@@ -79,32 +41,4 @@
    * stray margin on a child would stack on top of it.
    */
   margin-block: 0;
-}
-
-/*
- * Neutralise the Unovis tooltip container so the chart wrappers' `#tooltip`
- * slot content owns the look. The library defaults paint a near-opaque
- * white card with its own border and padding, which sits beneath our styled
- * slot and produces a "white blob behind a dark card" on the portal's dark
- * surfaces.
- *
- * The override targets the tooltip element directly (Emotion suffixes the class
- * with "-tooltip" — see `label: tooltip` in @unovis/ts
- * `components/tooltip/style.js`) rather than `:root`, because Unovis re-injects
- * its own `:root { --vis-tooltip-* }` block at chart-mount time, AFTER this
- * stylesheet loads. Re-scoping the variables onto the tooltip element wins on
- * CSS-variable proximity regardless of source order.
- *
- * Every chart in the portal goes through `<ChartsAreaChart>` or
- * `<ChartsBarChart>`, and both render `<ChartsChartTooltip>` when the call site
- * gives no slot of its own — so no chart is left drawing unstyled text on the
- * transparent container this rule creates.
- */
-[class*="-tooltip"] {
-  --vis-tooltip-background-color: transparent;
-  --vis-tooltip-border-color: transparent;
-  --vis-tooltip-text-color: inherit;
-  --vis-tooltip-padding: 0;
-  --vis-tooltip-border-radius: 0;
-  --vis-tooltip-box-shadow: none;
 }
