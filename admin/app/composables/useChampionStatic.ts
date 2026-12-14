@@ -24,15 +24,8 @@ export function useChampionStatic() {
       // No `server` option: the whole admin app is `ssr: false`
       // (`nuxt.config.ts`), so every fetch already runs client-side.
       key: STATIC_CHAMPIONS_KEY,
-      // Names and icons do not move between two navigations, so a stored list is
-      // drawn without revalidating until the shared cache's TTL drops it.
-      getCachedData: (key, _nuxtApp, ctx) =>
-        ctx.cause === 'initial' ? opsCache.get(key)?.value as ChampionStaticListItem[] | undefined : undefined,
-      onResponse: ({ response }) => {
-        if (response.ok) {
-          opsCache.set(STATIC_CHAMPIONS_KEY, response._data)
-        }
-      },
+      // Names and icons do not move between two navigations.
+      getCachedData: sessionPayload<ChampionStaticListItem[]>,
     },
   )
 
