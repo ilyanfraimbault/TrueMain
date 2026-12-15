@@ -1,5 +1,5 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import KnownPlayersConflictActions from '~/components/known-players/KnownPlayersConflictActions.vue'
@@ -7,6 +7,7 @@ import KnownPlayersConflictList from '~/components/known-players/KnownPlayersCon
 import KnownPlayersConflicts from '~/components/known-players/KnownPlayersConflicts.vue'
 import KnownPlayersConflictCompare from '~/components/known-players/KnownPlayersConflictCompare.vue'
 import { conflict, persona } from '../known-players/fixtures'
+import { flushOps, opsEndpoint } from './ops-endpoint'
 
 // The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
 // import no test stands in for keeps its real implementation.
@@ -14,9 +15,7 @@ const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>(
 function stubImport(name: string, value: unknown) {
   stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
 }
-mockNuxtImport('getPersonaConflict', original => (...args: never[]) => (stubbed.get('getPersonaConflict') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('resolvePersonaConflict', original => (...args: never[]) => (stubbed.get('resolvePersonaConflict') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useRouter', original => (...args: never[]) => (stubbed.get('useRouter') ?? original as (...args: never[]) => unknown)(...args))
@@ -27,6 +26,8 @@ mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_
 afterEach(() => {
   stubbed.clear()
 })
+const conflictDetail = opsEndpoint('/personas/conflicts/c1')
+const conflictResolve = opsEndpoint('/personas/conflicts/c1/resolve')
 
 // Nuxt UI and the ops composables are auto-imported in the app; here they are stand-ins and globals.
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
@@ -58,16 +59,14 @@ describe('KnownPlayersConflicts', () => {
     })
     const refresh = vi.fn()
     const toast = { success: vi.fn(), warning: vi.fn(), failure: vi.fn() }
-    const getPersonaConflict = vi.fn().mockResolvedValue({ conflict: conflict(), claimant: persona({ id: 'p2' }), owner: persona() })
-    const resolvePersonaConflict = vi.fn().mockResolvedValue({ id: 'c1', resolution: 'Kept', holderSlug: 'peng', mergedSlug: null, alsoResolved: 0 })
+    conflictDetail.mockResolvedValue({ conflict: conflict(), claimant: persona({ id: 'p2' }), owner: persona() })
+    conflictResolve.mockResolvedValue({ id: 'c1', resolution: 'Kept', holderSlug: 'peng', mergedSlug: null, alsoResolved: 0 })
     stubImport('usePersonaConflicts', () => ({
       data: ref({ conflicts: [conflict()], total: 1, page: 1, pageSize: 25, open: 1, resolved: 0 }),
       pending: ref(false),
       error: ref(null),
       refresh,
     }))
-    stubImport('getPersonaConflict', getPersonaConflict)
-    stubImport('resolvePersonaConflict', resolvePersonaConflict)
     stubImport('useActionToast', () => toast)
     stubImport('useRoute', () => ({ get query() { return query.value } }))
     stubImport('useRouter', () => ({ replace }))
@@ -77,14 +76,14 @@ describe('KnownPlayersConflicts', () => {
       props: { status: 'Open' },
       global: { stubs: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare } },
     })
-    await flushPromises()
-    expect(getPersonaConflict).toHaveBeenCalledWith('c1')
+    await flushOps()
+    expect(conflictDetail).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET' }))
     expect(wrapper.findAllComponents(KnownPlayersConflictCompare)).toHaveLength(1)
     expect(wrapper.findAll('[data-row]')).toHaveLength(1)
 
     wrapper.findComponent(KnownPlayersConflictActions).vm.$emit('resolve', { action: 'keep' })
-    await flushPromises()
-    expect(resolvePersonaConflict).toHaveBeenCalledWith('c1', { action: 'keep' })
+    await flushOps()
+    expect(conflictResolve).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', body: { action: 'keep' } }))
     expect(toast.success).toHaveBeenCalledWith('Account kept by peng', undefined)
     expect(refresh).toHaveBeenCalled()
     expect(replace).toHaveBeenCalledWith({ query: { status: 'open', conflict: undefined } })
@@ -93,8 +92,8 @@ describe('KnownPlayersConflicts', () => {
   it('reports a failed resolution', async () => {
     const toast = { success: vi.fn(), warning: vi.fn(), failure: vi.fn() }
     stubImport('usePersonaConflicts', () => ({ data: ref(null), pending: ref(false), error: ref(null), refresh: vi.fn() }))
-    stubImport('getPersonaConflict', vi.fn().mockResolvedValue({ conflict: conflict(), claimant: persona({ id: 'p2' }), owner: persona() }))
-    stubImport('resolvePersonaConflict', vi.fn().mockRejectedValue({ data: { detail: 'This conflict is already resolved.' } }))
+    conflictDetail.mockResolvedValue({ conflict: conflict(), claimant: persona({ id: 'p2' }), owner: persona() })
+    conflictResolve.mockRejectedValue({ data: { detail: 'This conflict is already resolved.' } })
     stubImport('useActionToast', () => toast)
     stubImport('useRoute', () => ({ query: { conflict: 'c1' } }))
     stubImport('useRouter', () => ({ replace: vi.fn() }))
@@ -104,9 +103,9 @@ describe('KnownPlayersConflicts', () => {
       props: { status: 'Open' },
       global: { stubs: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare } },
     })
-    await flushPromises()
+    await flushOps()
     wrapper.findComponent(KnownPlayersConflictActions).vm.$emit('resolve', { action: 'keep' })
-    await flushPromises()
+    await flushOps()
     expect(toast.failure).toHaveBeenCalledWith('Conflict not resolved', 'This conflict is already resolved.')
     expect(wrapper.text()).toContain('No open conflict')
   })

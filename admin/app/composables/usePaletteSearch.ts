@@ -60,7 +60,9 @@ export function usePaletteSearch(debounceMs = 250) {
     void loadChampions()
     loading.value = true
     try {
-      const page = await searchPersonas(search, PERSONA_RESULT_LIMIT)
+      // A one-shot rather than `useOps`: it fires per settled term and its answer only
+      // lives while the palette is open, so it stays out of the data cache.
+      const page = await opsCall('get', '/personas', { query: { search, pageSize: PERSONA_RESULT_LIMIT } })
       if (request === latest) {
         personas.value = page.personas
         personasTerm.value = search
