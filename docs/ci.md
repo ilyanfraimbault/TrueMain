@@ -54,6 +54,7 @@ which downstream jobs are worth a runner:
 | `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's image build |
 | `compose` | `compose*.yaml`, `.env*.example` | compose config validation |
 | `scripts` | `.github/scripts/**`, `.github/file-size-baseline.txt`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
+| `desktop` | `desktop/**` | file sizes (the desktop app's own jobs live in `desktop.yml`) |
 | `ci` | `ci.yml`, `.github/actions/**` | everything |
 
 Pushes to `develop`/`master` and manual runs are always exhaustive: the push to
@@ -239,10 +240,12 @@ The frontends had no linter before #1440, and neither ESLint nor the backend
 analyzers have a file-length rule, so nothing stopped a controller from
 reaching 869 lines or an admin page from carrying a 700-line template (#1429). `check-file-size.sh` is a **ratchet**
 rather than a style rule: it lists every file over its limit — 500 lines for
-backend `.cs`, 400 for `.vue`, 300 for frontend `.ts` — and diffs that list
-against `.github/file-size-baseline.txt`. A new file over the limit or an
-already-oversized one that grew fails the job; a file that shrank or dropped off
-the list only prints a reminder to refresh the baseline with `--update`.
+backend `.cs` and for the desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`,
+300 for frontend `.ts`, the Nitro layer's server code (`web/layers/nitro/server`)
+included — and diffs that list against `.github/file-size-baseline.txt`. A new
+file over the limit or an already-oversized one that grew fails the job; a file
+that shrank or dropped off the list only prints a reminder to refresh the
+baseline with `--update`.
 
 A plain threshold was not an option: 41 files were already over it when the
 guardrail landed, so the check would have been red from the first run and
@@ -253,10 +256,21 @@ The baseline is in the `scripts` path filter alongside the scripts themselves, s
 the baseline still runs the check — otherwise loosening an entry would be the one edit the guardrail never sees.
 It also runs `deploy-scripts` for eight seconds, which is cheaper than a second filter output.
 
-Generated code (migrations, the compiled model, build output), every test tree
-and `web/server/dev/` (the dev mock) are excluded — a long test file costs far
-less to read than a long production file. The job runs its own test suite
-(`check-file-size.test.sh`) first, because the check is shell walking a
+Generated code (migrations, the compiled model, build output — `desktop/**/target`
+included), every test tree and `web/server/dev/` (the dev mock) are excluded — a
+long test file costs far less to read than a long production file. Rust keeps its
+unit tests in the file they test, so a `.rs` file is counted without its inline
+test module: a column-0 `#[cfg(test)]` on a `mod … {` block, down to the block's
+column-0 closing brace, the layout `cargo fmt --check` enforces. A `#[cfg(test)]`
+on anything else (a helper function, a `mod tests;` declaration) is counted, and
+a test-only file declared that way is counted whole — telling it apart would mean
+reading its parent's declarations, and erring that way only ever over-counts.
+
+The job runs on a `desktop` change too: the desktop app's Rust and its Nuxt app
+(`desktop/app/app`) are both in scope, and neither touches a path the other
+filters list.
+
+The job runs its own test suite (`check-file-size.test.sh`) first, because the check is shell walking a
 directory tree and its failure mode is silently passing.
 
 ### Migrations on a fresh database

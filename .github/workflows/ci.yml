@@ -36,6 +36,7 @@ jobs:
       web: ${{ steps.plan.outputs.web }}
       compose: ${{ steps.plan.outputs.compose }}
       scripts: ${{ steps.plan.outputs.scripts }}
+      desktop: ${{ steps.plan.outputs.desktop }}
       frontend_apps: ${{ steps.plan.outputs.frontend_apps }}
       images: ${{ steps.plan.outputs.images }}
 
@@ -69,6 +70,8 @@ jobs:
             compose:
               - "compose*.yaml"
               - ".env*.example"
+            desktop:
+              - "desktop/**"
             scripts:
               - ".github/scripts/**"
               - ".github/file-size-baseline.txt"
@@ -109,6 +112,7 @@ jobs:
           ADMIN: ${{ steps.filter.outputs.admin }}
           COMPOSE: ${{ steps.filter.outputs.compose }}
           SCRIPTS: ${{ steps.filter.outputs.scripts }}
+          DESKTOP: ${{ steps.filter.outputs.desktop }}
           BACKEND_IMAGE: ${{ steps.filter.outputs.backend_image }}
           WEB_IMAGE: ${{ steps.filter.outputs.web_image }}
           ADMIN_IMAGE: ${{ steps.filter.outputs.admin_image }}
@@ -121,6 +125,7 @@ jobs:
           admin="$(flag "$ADMIN")"
           compose="$(flag "$COMPOSE")"
           scripts="$(flag "$SCRIPTS")"
+          desktop="$(flag "$DESKTOP")"
 
           apps='[]'
           [ "$web" = true ] && apps="$(jq -c '. + ["web"]' <<< "$apps")"
@@ -142,6 +147,7 @@ jobs:
             echo "web=$web"
             echo "compose=$compose"
             echo "scripts=$scripts"
+            echo "desktop=$desktop"
             echo "frontend_apps=$apps"
             echo "images=$images"
           } | tee -a "$GITHUB_OUTPUT"
@@ -391,7 +397,8 @@ jobs:
     if: >-
       needs.changes.outputs.backend == 'true' ||
       needs.changes.outputs.frontend_apps != '[]' ||
-      needs.changes.outputs.scripts == 'true'
+      needs.changes.outputs.scripts == 'true' ||
+      needs.changes.outputs.desktop == 'true'
 
     steps:
       - name: Checkout

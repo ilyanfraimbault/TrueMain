@@ -5,7 +5,7 @@
 //! rediscovers, reconnects, and pushes a fresh state each time, rather than
 //! requiring the app to be restarted after the client is.
 //!
-//! A session can also come from a **tape** instead of a client — see
+//! A session can also come from a **tape** (`tape.rs`) instead of a client — see
 //! `lcu::tape` for why, and `desktop/README.md` for how — or, in development,
 //! from the draft simulator page (`sim.rs`). Each is a `Source`; one driver
 //! (`drive`) applies what any of them says, reads the player's pool when the
@@ -17,14 +17,14 @@
 //! the game readings it recorded. Either way the readings go through the same
 //! `live_client::GameFeed`.
 
-use std::path::{Path, PathBuf};
+mod tape;
+
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use lcu::tape::{Played, Reading, Recorder, Tape};
-use lcu::{
-    ChampSelectSession, ChampionMastery, CurrentSummoner, GameflowPhase, LcuClient, LcuEvent,
-};
+use lcu::tape::{Reading, Recorder};
+use lcu::{ChampionMastery, GameflowPhase, LcuClient, LcuEvent};
 use tauri::AppHandle;
 use tokio::sync::mpsc;
 
@@ -47,8 +47,6 @@ const RECONNECT_DELAY: Duration = Duration::from_secs(2);
 const RECORD_VAR: &str = "TRUEMAIN_LCU_RECORD";
 /// Play this tape instead of looking for a client.
 const REPLAY_VAR: &str = "TRUEMAIN_LCU_REPLAY";
-/// How fast to play it. `1` is real time, `0` skips every wait.
-const SPEED_VAR: &str = "TRUEMAIN_LCU_REPLAY_SPEED";
 
 pub type SharedState = Arc<Mutex<AppState>>;
 
@@ -125,7 +123,7 @@ pub async fn run(app: AppHandle, shared: SharedState, client: SharedClient) {
         }
         // A tape stands in for the client, so there is nothing to reconnect to:
         // this plays once and leaves the last state on screen to be looked at.
-        Origin::Tape(path) => match TapeSource::load(&path) {
+        Origin::Tape(path) => match tape::TapeSource::load(&path) {
             Ok(mut tape) => {
                 drive(&app, &shared, &mut tape).await;
                 tracing::info!("tape finished; its last state stays on screen");
@@ -393,83 +391,6 @@ impl Drop for Lent<'_> {
     }
 }
 
-/// A session read from a tape: its first reading, then its events and game
-/// readings with the pacing they were recorded at. The tape only stands in
-/// for the client's answers: the live rule decides when a pool is read, and
-/// the tape hands out the readings in the order they were recorded — a tape
-/// recorded before the app read mastery replays with an empty pool.
-struct TapeSource {
-    tape: Tape,
-    timeline: std::vec::IntoIter<(Duration, Played)>,
-    masteries: std::vec::IntoIter<serde_json::Value>,
-    speed: f64,
-}
-
-impl TapeSource {
-    fn load(path: &Path) -> lcu::Result<Self> {
-        let tape = Tape::load(path)?;
-        let initial = tape.initial();
-        let masteries: Vec<_> = initial
-            .mastery
-            .into_iter()
-            .chain(tape.later_masteries())
-            .collect();
-        let timeline = tape.timeline();
-        let speed = replay_speed();
-        tracing::info!(readings = timeline.len(), speed, "playing a tape");
-        Ok(Self {
-            tape,
-            timeline: timeline.into_iter(),
-            masteries: masteries.into_iter(),
-            speed,
-        })
-    }
-}
-
-impl Source for TapeSource {
-    async fn open(&mut self) -> AppState {
-        let initial = self.tape.initial();
-        let mut state = AppState {
-            // A tape only exists because a client was there when it was recorded.
-            connected: true,
-            phase: initial
-                .phase
-                .and_then(|data| serde_json::from_value(data).ok())
-                .unwrap_or(GameflowPhase::None),
-            draft: initial
-                .session
-                .and_then(|data| serde_json::from_value::<ChampSelectSession>(data).ok())
-                .map(|session| session.draft_state()),
-            ..AppState::default()
-        };
-        let summoner = initial
-            .summoner
-            .and_then(|data| serde_json::from_value::<CurrentSummoner>(data).ok());
-        state.set_summoner(summoner.as_ref());
-        state
-    }
-
-    async fn next(&mut self) -> Option<Feed> {
-        let (gap, played) = self.timeline.next()?;
-        if self.speed > 0.0 {
-            tokio::time::sleep(gap.div_f64(self.speed)).await;
-        }
-        Some(match played {
-            Played::Event(event) => Feed::Event(event),
-            Played::Game(payload) => Feed::Game(payload),
-        })
-    }
-
-    async fn mastery(&mut self) -> Vec<ChampionMastery> {
-        tape_mastery(self.masteries.next())
-    }
-}
-
-fn tape_mastery(data: Option<serde_json::Value>) -> Vec<ChampionMastery> {
-    data.and_then(|data| serde_json::from_value(data).ok())
-        .unwrap_or_default()
-}
-
 fn open_recorder() -> Option<Recorder> {
     let path = std::env::var_os(RECORD_VAR)?;
     match Recorder::create(&path) {
@@ -495,14 +416,4 @@ fn record_reading<T: serde::Serialize>(
         Ok(data) => recorder.write(wrap(data)),
         Err(error) => tracing::warn!(%error, "could not record a reading"),
     }
-}
-
-/// `1` is the pace the tape was recorded at; `0` plays it with no waits at all,
-/// which is how a scenario is opened on its end state.
-fn replay_speed() -> f64 {
-    std::env::var(SPEED_VAR)
-        .ok()
-        .and_then(|raw| raw.parse::<f64>().ok())
-        .filter(|speed| *speed >= 0.0)
-        .unwrap_or(1.0)
 }
