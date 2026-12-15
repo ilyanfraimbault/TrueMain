@@ -1,4 +1,4 @@
-using Data.Metrics.Mongo;
+using Observability.Metrics;
 
 namespace TrueMain.RequestLatency;
 

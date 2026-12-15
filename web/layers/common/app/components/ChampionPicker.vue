@@ -38,7 +38,7 @@ const props = withDefaults(
      */
     label?: string
   }>(),
-  { clearable: true },
+  { clearable: true, placeholder: undefined, triggerClass: undefined, size: undefined, label: undefined },
 )
 
 const emit = defineEmits<{

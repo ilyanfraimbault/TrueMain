@@ -1,7 +1,6 @@
 using System.Reflection;
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
@@ -9,6 +8,7 @@ using Ingestor.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 

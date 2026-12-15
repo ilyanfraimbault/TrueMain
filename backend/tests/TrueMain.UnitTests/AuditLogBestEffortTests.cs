@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Data.Logging.Mongo;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Observability.Logging;
 
 namespace TrueMain.UnitTests;
 

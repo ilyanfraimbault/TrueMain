@@ -64,13 +64,8 @@ const props = withDefaults(defineProps<{
   orientation?: Orientation
   xFormatter?: (value: number | Date) => string
   yFormatter?: (value: number | Date) => string
-  /**
-   * Builds the tooltip title from the hovered row. `any` is deliberate, not
-   * laziness: function parameters are contravariant under `strictFunctionTypes`,
-   * so widening this to `Record<string, unknown>` makes the shared
-   * `labelTooltipTitle(d: { label: string })` unassignable at every call site.
-   */
-  tooltipTitleFormatter?: (row: any) => string | number
+  /** Builds the tooltip title from the hovered row; see `ChartTooltip`. */
+  tooltipTitleFormatter?: (row: TItem) => string | number
   /** Deploy markers, by row index, on a vertical time chart; see `DeployMarkers`. */
   markers?: readonly ChartMarker[]
   /** Draws a skeleton of the chart's height instead, like `<ChartsAreaChart>`. */
@@ -80,6 +75,11 @@ const props = withDefaults(defineProps<{
 }>(), {
   loading: false,
   emptyMessage: 'No data available',
+  orientation: undefined,
+  xFormatter: undefined,
+  yFormatter: undefined,
+  tooltipTitleFormatter: undefined,
+  markers: undefined,
 })
 
 // A horizontal chart reads first-at-top. Call sites hand their top-N in reading

@@ -1,4 +1,4 @@
-using Data.Logging.Mongo;
+using Observability.Logging;
 
 namespace TrueMain.TestKit;
 

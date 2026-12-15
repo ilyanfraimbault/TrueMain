@@ -1,34 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, ref, toValue } from 'vue'
+import { computed, reactive, ref, toValue } from 'vue'
 import { fillPath } from '#site-shared/contract/routes'
 import * as accounts from '~/composables/useOpsAccounts'
 import * as audit from '~/composables/useOpsAudit'
 import * as dataQuality from '~/composables/useOpsDataQuality'
 import * as personas from '~/composables/useOpsPersonas'
 import * as stats from '~/composables/useOps'
-import { useLastGoodPayload } from '~/composables/useLastGoodPayload'
-import { cleanQuery, opsCacheKey } from '~/utils/ops-cache'
-import { opsCacheFetchOptions, trackOpsCacheShown } from '~/utils/ops-cache-hooks'
 
 // The admin's one ops client: every read and write reaches the backend route the
 // contract names, with its `{name}` segments filled and encoded, its query and its body.
 
 const fetcher = vi.fn()
 const useFetch = vi.fn()
+const payload = { data: {} as Record<string, unknown> }
 
 beforeEach(() => {
   fetcher.mockReset().mockResolvedValue({})
   useFetch.mockReset().mockImplementation(() => ({ status: ref('success'), data: ref(null) }))
   vi.stubGlobal('$fetch', fetcher)
   vi.stubGlobal('useFetch', useFetch)
-  vi.stubGlobal('useUserSession', () => ({ loggedIn: ref(true) }))
+  payload.data = reactive({})
+  vi.stubGlobal('useNuxtApp', () => ({ payload }))
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('toValue', toValue)
-  vi.stubGlobal('cleanQuery', cleanQuery)
-  vi.stubGlobal('opsCacheKey', opsCacheKey)
-  vi.stubGlobal('opsCacheFetchOptions', opsCacheFetchOptions)
-  vi.stubGlobal('trackOpsCacheShown', trackOpsCacheShown)
-  vi.stubGlobal('useLastGoodPayload', useLastGoodPayload)
   vi.stubGlobal('useOps', stats.useOps)
   vi.stubGlobal('opsCall', stats.opsCall)
 })
@@ -100,26 +94,48 @@ describe('watched reads', () => {
   })
 
   it('reads as pending only while nothing is on screen', () => {
-    const status = ref('pending')
-    const data = ref<unknown>(null)
-    useFetch.mockImplementation(() => ({ status, data }))
+    useFetch.mockImplementation(() => ({ status: ref('pending'), data: ref(null) }))
     const fetched = stats.useOps('/stats/overview')
     expect(fetched.pending.value).toBe(true)
-    data.value = { total: 1 }
+    payload.data['ops:/stats/overview'] = { total: 1 }
     expect(fetched.pending.value).toBe(false)
     expect(fetched.refreshing.value).toBe(true)
   })
 
-  it('keeps the last good payload of its key when a re-fetch resets data (#1426)', async () => {
-    const data = ref<unknown>({ total: 1 })
-    useFetch.mockImplementation(() => ({ status: ref('success'), data }))
+  it('draws the payload Nuxt holds for its current key, never useFetch\'s carried-over data', () => {
+    payload.data['ops:/riot-usage:{"window":"24h"}'] = { total: 1 }
     const window = ref('24h')
+    useFetch.mockImplementation(() => ({ status: ref('pending'), data: ref({ total: 1 }) }))
     const fetched = stats.useOps('/riot-usage', () => ({ window: window.value }))
-    expect(fetched.lastGood.value).toEqual({ total: 1 })
-    data.value = undefined
-    await nextTick()
-    expect(fetched.lastGood.value).toEqual({ total: 1 })
+    expect(fetched.data.value).toEqual({ total: 1 })
+    expect(useFetch.mock.calls[0]![1].dedupe).toBe('defer')
     window.value = '7d'
+    expect(fetched.data.value).toBeUndefined()
+    expect(fetched.pending.value).toBe(true)
+  })
+
+  it('sends an explicit refresh even while a request is in flight', async () => {
+    const refresh = vi.fn()
+    useFetch.mockImplementation(() => ({ status: ref('pending'), data: ref(null), refresh }))
+    await stats.useOps('/stats/overview').refresh()
+    expect(refresh).toHaveBeenCalledWith({ dedupe: 'cancel' })
+  })
+
+  it('draws nothing measured as null, never as an empty payload', () => {
+    useFetch.mockImplementation(() => ({ status: ref('error'), data: ref(undefined) }))
+    const fetched = stats.useOps('/riot-usage', { window: '24h' })
     expect(fetched.lastGood.value).toBeNull()
+    payload.data['ops:/riot-usage:{"window":"24h"}'] = { total: 1 }
+    expect(fetched.lastGood.value).toEqual({ total: 1 })
+  })
+})
+
+describe('cleanQuery', () => {
+  it('drops the unset filters and keeps zero and false', () => {
+    expect(stats.cleanQuery({ a: undefined, b: null, c: '', d: 0, e: false, f: 'x' })).toEqual({ d: 0, e: false, f: 'x' })
+  })
+
+  it('keys a read without a query by its path alone', () => {
+    expect(stats.opsDataKey('/stats/overview')).toBe('ops:/stats/overview')
   })
 })

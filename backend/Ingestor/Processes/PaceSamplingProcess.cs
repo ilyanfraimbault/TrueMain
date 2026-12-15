@@ -5,7 +5,6 @@ using Core.Lol.Patches;
 using Core.Lol.Ranking;
 using Data.Aggregation;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Persistence;
@@ -14,6 +13,7 @@ using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Processes.Summaries;
 using Ingestor.Riot;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 
 namespace Ingestor.Processes;
 

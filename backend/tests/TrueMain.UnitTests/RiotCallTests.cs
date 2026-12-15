@@ -1,13 +1,13 @@
 using System.Net;
 using AwesomeAssertions;
 using Core.Lol.Identifiers;
-using Data.Metrics.Mongo;
 using Ingestor.Options;
 using Ingestor.Riot;
 using Ingestor.Riot.RateLimiting;
 using Ingestor.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Observability.Metrics;
 
 namespace TrueMain.UnitTests;
 

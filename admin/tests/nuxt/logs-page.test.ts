@@ -146,6 +146,8 @@ describe('the Logs page, Crashes tab', () => {
     await emitModel(wrapper, 'UPagination', 2, 0, 'page')
     await vi.waitFor(() => expect(calls.crashes.at(-1)).toMatchObject({ page: '2' }))
 
+    // Page 2 was never fetched: the panel loads, its refresh with it, until it lands.
+    await vi.waitFor(() => expect(wrapper.find('button[aria-label="Refresh"]').attributes('disabled')).toBeUndefined())
     const before = calls.crashes.length
     await wrapper.find('button[aria-label="Refresh"]').trigger('click')
     await flushPromises()

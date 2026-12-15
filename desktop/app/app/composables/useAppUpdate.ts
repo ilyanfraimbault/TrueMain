@@ -234,14 +234,15 @@ export function useAppUpdate() {
       offer(downloaded)
     })
     const timer = setInterval(() => void check('timer'), POLL_INTERVAL_MS)
+    const listening = shellEvents.appCheckForUpdates.listen(() => void check('manual'))
     // Registered before the first await, which would leave the component's scope behind.
-    let stopListening: (() => void) | undefined
+    // Through the promise, so a scope gone before the listener is up still removes it.
     onScopeDispose(() => {
       clearInterval(timer)
-      stopListening?.()
+      void listening.then(stop => stop(), () => {})
     })
     void check('launch')
-    stopListening = await shellEvents.appCheckForUpdates.listen(() => void check('manual'))
+    await listening
   }
 
   return { start, restart, readyVersion, installing, stalled }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Clip } from '~/types/recordings'
 import { formatBytes, revealLabel } from '~/utils/recording-library'
-import { formatClock } from '~/utils/recording-moments'
+import { formatClock } from '#common/utils/recording-moments'
 
 /** The publish dialog's clip, dragged onto YouTube's upload page — or found in its folder. */
 defineProps<{

@@ -51,6 +51,83 @@ public sealed class ChampionWarmupTests
     }
 
     [Fact]
+    public async Task BeforeTheFirstPublishAVisitorJoinsThePassInsteadOfRunningTheSameReadBesideIt()
+    {
+        using var cache = SizedCache();
+        var version = NewVersion();
+        var subject = new ChampionReadCache(new FixedStamp(), cache, version);
+        var runs = 0;
+        var warmRead = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var warmReadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var pass = RunInBegunPassAsync(version, "v1", () => subject.GetOrComputeAsync(
+            Key,
+            _ =>
+            {
+                Interlocked.Increment(ref runs);
+                warmReadStarted.SetResult();
+                return warmRead.Task;
+            },
+            default));
+        await warmReadStarted.Task;
+
+        var visitor = subject.GetOrComputeAsync(
+            Key,
+            _ =>
+            {
+                Interlocked.Increment(ref runs);
+                return Task.FromResult("visitor");
+            },
+            default);
+        warmRead.SetResult("warm");
+        await pass;
+
+        (await visitor).Should().Be("warm");
+        runs.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task BeforeTheFirstPublishAVisitorIsServedWhatThePassAlreadyComputed()
+    {
+        using var cache = SizedCache();
+        var version = NewVersion();
+        var subject = new ChampionReadCache(new FixedStamp(), cache, version);
+        await RunInBegunPassAsync(version, "v1", () => subject.GetOrComputeAsync(Key, _ => Task.FromResult("warm"), default));
+
+        (await subject.GetOrComputeAsync<string>(Key, _ => throw new InvalidOperationException("recomputed"), default))
+            .Should().Be("warm");
+    }
+
+    [Fact]
+    public async Task OnceAPassIsPublishedTheNextOneIsInvisibleToVisitors()
+    {
+        using var cache = SizedCache();
+        var version = NewVersion();
+        var subject = new ChampionReadCache(new FailingStamp(), cache, version);
+        await RunInBegunPassAsync(version, "v1", () => subject.GetOrComputeAsync(Key, _ => Task.FromResult("old"), default));
+        version.Publish("v1");
+
+        await RunInBegunPassAsync(version, "v2", () => subject.GetOrComputeAsync(Key, _ => Task.FromResult("new"), default));
+
+        (await subject.GetOrComputeAsync<string>(Key, _ => throw new InvalidOperationException("recomputed"), default))
+            .Should().Be("old");
+    }
+
+    [Fact]
+    public async Task AnEntryAVisitorFillsBeforeTheFirstPublishLastsLikeThePassesOwn()
+    {
+        var version = NewVersion();
+        var backstop = TimeSpan.FromMinutes(30);
+        await RunInBegunPassAsync(version, "v1", () => Task.CompletedTask);
+
+        version.EntryLifetime(backstop).Should().BeGreaterThan(TimeSpan.FromMinutes(Defaults.MaxPassAgeMinutes));
+
+        version.Publish("v1");
+
+        version.EntryLifetime(backstop).Should().Be(backstop);
+    }
+
+    [Fact]
     public async Task AReadWithABackoffIsNotRunAgainAfterAFailureWhateverTheVersion()
     {
         using var cache = SizedCache();
@@ -142,6 +219,21 @@ public sealed class ChampionWarmupTests
         DateTimeOffset? lastPassEndedAt = secondsAgo is { } seconds ? Noon.AddSeconds(-seconds) : null;
 
         ChampionCacheWarmer.IsPassDue(stamp, lastStamp, lastPassEndedAt, Noon, options).Should().Be(due);
+    }
+
+    [Theory]
+    [InlineData("s1", "s1", 60, true)] // retried on the same stamp
+    [InlineData("s1", "s1", 5399, true)]
+    [InlineData("s1", "s1", 5400, false)] // as old as a published version gets before its refresh
+    [InlineData("s2", "s1", 60, false)] // new aggregates
+    public void AFailedPassIsResumedOnItsVersionWhileTheStampHoldsAndTheVersionIsFresh(
+        string stamp, string unpublishedStamp, int secondsAgo, bool resumed)
+    {
+        var options = new ChampionWarmupOptions { MaxPassAgeMinutes = 90 };
+        var unpublished = new ChampionCacheWarmer.UnpublishedPass(unpublishedStamp, unpublishedStamp + ".1", Noon.AddSeconds(-secondsAgo));
+
+        ChampionCacheWarmer.CanResume(unpublished, stamp, Noon, options).Should().Be(resumed);
+        ChampionCacheWarmer.CanResume(null, stamp, Noon, options).Should().BeFalse();
     }
 
     [Theory]
@@ -243,6 +335,20 @@ public sealed class ChampionWarmupTests
             version.EnterPass(pass);
             await body();
         });
+
+    // The warmer's own flow: the pass is begun there, and the visitor reads from another.
+    private static async Task RunInBegunPassAsync(ChampionReadVersion version, string pass, Func<Task> body)
+        => await Task.Run(async () =>
+        {
+            version.BeginPass(pass);
+            await body();
+        });
+
+    private sealed class FixedStamp : IChampionAggregationStamp
+    {
+        public Task<DateTime?> GetLatestAsync(CancellationToken ct)
+            => Task.FromResult<DateTime?>(new DateTime(2026, 11, 3, 12, 0, 0, DateTimeKind.Utc));
+    }
 
     private sealed class FailingStamp : IChampionAggregationStamp
     {

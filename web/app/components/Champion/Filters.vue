@@ -12,7 +12,8 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 // `truemainsOnly?: boolean` alone would make `truemainsOnly !== undefined`
 // always true and render the population toggle on the player-scoped champion
 // page — which passes no such prop, and where the question has no meaning. The
-// elo select beside it needs no such default because String props are not cast.
+// other optional props default to `undefined` as well, which changes nothing for
+// them: only Boolean props are cast.
 //
 // On a phone the global page's row would stack four lines of controls before
 // the champion's name: there the lanes and the rank stay in view and
@@ -41,7 +42,7 @@ const props = withDefaults(defineProps<{
    * aggregates answer for one position, so it keeps the button hidden.
    */
   allPositions?: boolean
-}>(), { truemainsOnly: undefined, allPositions: false })
+}>(), { truemainsOnly: undefined, allPositions: false, selectedEloBracket: undefined, opponentOptions: undefined, selectedOpponentId: undefined })
 
 const emit = defineEmits<{
   'update:patch': [value: string]

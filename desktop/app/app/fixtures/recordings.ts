@@ -11,7 +11,7 @@ import type {
 } from '~/types/recordings'
 import type { Chord, ChordView } from '~/types/overlay'
 import { chordLabel } from '~/utils/overlay-keys'
-import { MARK_WINDOW_MS } from '~/utils/recording-moments'
+import { MARK_WINDOW_MS } from '#common/utils/recording-moments'
 
 /**
  * A recordings library for `npm run dev` in a browser (dev only, imported from

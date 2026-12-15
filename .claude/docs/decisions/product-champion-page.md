@@ -337,3 +337,16 @@ directory lines measured that day, 16.21's median was 79 games against 3 119 on 
   live from match participants and keep resolving to the newest patch that matchup was played on.
 - **The page may sit a patch behind the directory** for the first day or two of a patch. Accepted: both report
   the patch they serve, and a full directory beside a full build tree beats a matching label on a stub — #2249.
+
+**The right rail sticks under the header while it fits in the viewport (2026-12-14).**
+Decided by the product owner in #2813 (call 2), on the design lint's `first-viewport-column-overflow`: side by
+side (xl), the build column runs three to four viewports while Truemains and Compare with the mains ended inside
+the first, leaving the fold deep in one column with empty space beside it.
+- **Sticky, not reshuffled.** The rail (`Champion/SideRail.vue`) takes `position: sticky` under the floating
+  header, at the same offset as the site's `scroll-padding-top` (`--ui-header-height` + 1.5rem), so Truemains and
+  Compare follow the build column down.
+- **Only while it fits.** A sticky column taller than the viewport pins its top and hides its end until the page's
+  end pushes it up; neither a capped height with its own scrollbar nor that was wanted. `useStickyWhenFits`
+  measures the rail against the window (again on its resizes: the build summary opening, a panel loading, a
+  window resize) and drops `sticky` when it does not fit, so a tall rail scrolls with the page as before.
+- **Below xl nothing changes:** the rail stacks under the build column and never sticks — #2813.

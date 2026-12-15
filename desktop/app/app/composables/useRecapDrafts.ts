@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import type { Clip, GameRecording } from '~/types/recordings'
-import { proposeClipTitle } from '~/utils/recording-moments'
+import { proposeClipTitle } from '#common/utils/recording-moments'
 
 /** A range of a full game the player is cutting, not saved yet. */
 export interface DraftClip {

@@ -28,7 +28,7 @@ const missing = computed(() => Math.max(0, goldToComplete(itemId, held, items.va
     <GameBuildOrder :steps="SAMPLE_BUILD_ORDER" :statics="items" :size="22" class="border-t border-default pt-2" />
   </div>
   <OverlayWinProbability v-else-if="panel === 'win-probability'" :game="game" :synced-at="syncedAt" />
-  <OverlayStats v-else-if="panel === 'stats'" :game="game" :reference="SAMPLE_PACE_REFERENCE" />
+  <OverlayStats v-else-if="panel === 'stats'" :samples="game.pace.samples" :reference="SAMPLE_PACE_REFERENCE" />
   <OverlayObjectives v-else-if="panel === 'objectives'" :game="game" :synced-at="syncedAt" />
   <OverlayLaneGold v-else-if="panel === 'lane-gold'" :game="game" />
   <OverlayItemValue v-else :game="game" :lanes="lanes" />
