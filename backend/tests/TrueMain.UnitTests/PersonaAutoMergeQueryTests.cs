@@ -1,11 +1,11 @@
 using System.Data.Common;
 using AwesomeAssertions;
 using Data;
-using Data.Logging.Mongo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Observability.Logging;
 using TrueMain.Services.Personas.Conflicts;
 using TrueMain.Services.Personas.Editing;
 using TrueMain.Services.Personas.Homonyms;
