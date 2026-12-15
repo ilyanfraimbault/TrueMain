@@ -16,8 +16,6 @@ export type {
 
 /** A player whose name and history are read. */
 export type KnownPlayer = Extract<LoadingView['players'][number], { kind: 'known' }>
-/** A player who hides their name (Streamer Mode): only their champion and lane show. */
-export type HiddenPlayer = Extract<LoadingView['players'][number], { kind: 'hidden' }>
 
 /** `LoadingView::default()`: no game loading. */
 export const IDLE_LOADING: LoadingView = writable(SHELL_IDLE_LOADING)

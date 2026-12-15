@@ -9,7 +9,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { ProfileMainChampionReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
 import type { ChampionLine } from '~/utils/player-form'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatKdaRatio, kdaRatio } from '#shared/utils/kda'
 import { winRateTone } from '#common/utils/rate-tone'
 
