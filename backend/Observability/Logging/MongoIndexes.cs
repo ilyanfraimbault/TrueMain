@@ -4,10 +4,10 @@ using MongoDB.Driver;
 namespace Observability.Logging;
 
 /// <summary>
-/// The index chores every observability collection shares: retiring a superseded index and
-/// keeping a TTL index in step with its configured retention. Out of
-/// <see cref="MongoLogContext"/> so a store that owns its collection (the desktop telemetry)
-/// reconciles its retention the same way the context's collections do.
+/// The index chore every observability collection shares: keeping a TTL index in step with
+/// its configured retention. Out of <see cref="MongoLogContext"/> so a store that owns its
+/// collection (the desktop telemetry) reconciles its retention the same way the context's
+/// collections do.
 /// </summary>
 internal static class MongoIndexes
 {
@@ -15,43 +15,6 @@ internal static class MongoIndexes
     public const int DuplicateKeyCode = 11000;
 
     private const string TtlIndexName = "ttl_timestamp";
-
-    /// <summary>
-    /// Drops <paramref name="indexName"/> when it exists, so a superseded index can be
-    /// retired without the caller having to know whether this deployment has already
-    /// run. Listing first keeps the steady-state no-op free of an exception
-    /// round-trip; the drop still tolerates the index having vanished in between,
-    /// because check-then-act races two hosts ensuring indexes at the same time (an
-    /// overlapping redeploy is exactly when both would run this).
-    /// </summary>
-    public static async Task DropIfExistsAsync<TDoc>(
-        IMongoCollection<TDoc> collection,
-        string indexName,
-        CancellationToken ct)
-    {
-        using var cursor = await collection.Indexes.ListAsync(ct);
-        var indexes = await cursor.ToListAsync(ct);
-
-        var exists = indexes.Any(
-            index => index.TryGetValue("name", out var name)
-                     && name.IsString
-                     && name.AsString == indexName);
-
-        if (!exists)
-        {
-            return;
-        }
-
-        try
-        {
-            await collection.Indexes.DropOneAsync(indexName, ct);
-        }
-        catch (MongoCommandException ex) when (ex.CodeName == "IndexNotFound")
-        {
-            // Another host dropped it between the list and the drop. The desired end
-            // state is "gone", and it is gone.
-        }
-    }
 
     /// <summary>
     /// Reconciles the native TTL index on <paramref name="collection"/>'s
