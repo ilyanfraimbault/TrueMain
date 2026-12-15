@@ -14,6 +14,8 @@
 //! (macOS) or the tray menu (Windows) turns it off; a debug build never sends
 //! unless `TRUEMAIN_TELEMETRY_DEV` asks it to.
 
+mod feature;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,6 +26,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 use crate::api::ApiClient;
+
+pub use feature::Feature;
 
 const SETTINGS_FILE: &str = "telemetry.json";
 const PATH: &str = "/desktop/telemetry";
@@ -45,60 +49,6 @@ const MAX_OPEN_MINUTES: u32 = 1_440;
 /// no more distinct keys than the catalog could ever list.
 const MAX_PAGE_KEY_LENGTH: usize = 32;
 const MAX_PAGE_KEYS: usize = 64;
-
-/// What the app did for the player, beyond showing a page.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Feature {
-    /// A champion select the app followed.
-    ChampSelect,
-    /// A game the app followed live.
-    LiveGame,
-    /// A game in which the overlay was drawn over League — once per game.
-    OverlayShown,
-    /// A game the app recorded.
-    GameRecorded,
-    /// A clip cut from a recording and saved, from the recap.
-    ClipSaved,
-    /// A full game the player chose to keep, exempt from the storage budget.
-    GameKept,
-    /// A full game the player deleted by hand.
-    RecordingDeleted,
-    /// A page of the site opened in the browser.
-    SiteOpened,
-    /// A pick hovered from the draft screen, on the player's click.
-    ChampSelectHover,
-    /// A pick locked in from the draft screen.
-    ChampSelectLock,
-    /// A ban made from the draft screen.
-    ChampSelectBan,
-    /// YouTube's upload page opened from a clip's publish dialog.
-    YoutubeUploadOpened,
-    /// A clip given the link of the YouTube video it was published as.
-    ClipPublished,
-    /// A published clip's video deleted from disk, the clip kept.
-    ClipVideoDeleted,
-}
-
-impl Feature {
-    fn key(self) -> &'static str {
-        match self {
-            Feature::ChampSelect => "champSelect",
-            Feature::LiveGame => "liveGame",
-            Feature::OverlayShown => "overlayShown",
-            Feature::GameRecorded => "gameRecorded",
-            Feature::ClipSaved => "clipSaved",
-            Feature::GameKept => "gameKept",
-            Feature::RecordingDeleted => "recordingDeleted",
-            Feature::SiteOpened => "siteOpened",
-            Feature::ChampSelectHover => "champSelectHover",
-            Feature::ChampSelectLock => "champSelectLock",
-            Feature::ChampSelectBan => "champSelectBan",
-            Feature::YoutubeUploadOpened => "youtubeUploadOpened",
-            Feature::ClipPublished => "clipPublished",
-            Feature::ClipVideoDeleted => "clipVideoDeleted",
-        }
-    }
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -411,13 +361,13 @@ mod tests {
         assert_eq!(counters.pages.get("page0"), Some(&2));
     }
 
-    /// The keys `Feature::key` sends, read from this file, against the API's
+    /// The keys `Feature::key` sends, read from `feature.rs`, against the API's
     /// catalog: a feature the catalog lacks would be dropped by the API.
     #[test]
     fn every_feature_key_is_in_the_api_catalog() {
         let catalog =
             include_str!("../../../backend/Api/Services/Desktop/DesktopTelemetryCatalog.cs");
-        let source = include_str!("telemetry.rs");
+        let source = include_str!("telemetry/feature.rs");
         // Line by line, so a CRLF checkout (Windows) reads the same.
         let keys: Vec<&str> = source
             .lines()
