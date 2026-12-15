@@ -4,10 +4,7 @@ namespace Ingestor.Processes.Components.Retention;
 // its summary.
 
 /// <summary>Matches whose dense timeline snapshots were pruned, and the snapshot rows deleted.</summary>
-internal sealed record SnapshotPruneResult(int PrunedMatches, int DeletedSnapshots)
-{
-    public static SnapshotPruneResult Empty { get; } = new(0, 0);
-}
+internal sealed record SnapshotPruneResult(int PrunedMatches, int DeletedSnapshots);
 
 /// <summary>Raw match rows deleted, and the seats kept as truncated item facts.</summary>
 internal sealed record DeletionResult(int DeletedMatches, int DeletedParticipants, int TruncatedSeats = 0)

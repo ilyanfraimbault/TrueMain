@@ -17,17 +17,6 @@ public sealed class ProcessRunBaselineTests
     private static readonly DateTime Now = new(2026, 10, 26, 12, 0, 0, DateTimeKind.Utc);
 
     [Theory]
-    [InlineData(new double[] { 5 }, 5)]
-    [InlineData(new double[] { 3, 1, 2 }, 2)]
-    [InlineData(new double[] { 4, 1, 3, 2 }, 2.5)]
-    public void Median_TakesTheMiddleOrTheMeanOfTheTwoMiddles(double[] values, double expected)
-        => ProcessRunBaselineMath.Median(values).Should().Be(expected);
-
-    [Fact]
-    public void Median_OfNothingIsNull()
-        => ProcessRunBaselineMath.Median([]).Should().BeNull();
-
-    [Theory]
     [InlineData(280, 100, 1.8)]
     [InlineData(50, 100, -0.5)]
     [InlineData(0, 0, 0)]

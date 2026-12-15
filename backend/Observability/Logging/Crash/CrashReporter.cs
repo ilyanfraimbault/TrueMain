@@ -67,7 +67,7 @@ internal sealed class CrashReporter(
         catch (Exception ex)
         {
             // Building the report must never be what kills the dying process.
-            ReportError($"[CrashReporter] failed to build crash report: {ex}");
+            SinkErrors.Report($"[CrashReporter] failed to build crash report: {ex}");
             return;
         }
 
@@ -104,8 +104,7 @@ internal sealed class CrashReporter(
             $"Previous {ProcessName} run did not shut down cleanly (likely OOM kill / SIGKILL / hard crash). "
             + $"Started {previous.StartedAtUtc:O}, last seen {previous.LastSeenUtc:O} (ran ~{ranForSeconds:N0}s). "
             + $"Last-known working set {FormatMb(previous.WorkingSetBytes)}, managed heap {FormatMb(previous.TotalManagedMemoryBytes)}, "
-            + $"GC gen0/1/2 {previous.Gen0Collections}/{previous.Gen1Collections}/{previous.Gen2Collections}."
-            + (string.IsNullOrWhiteSpace(previous.LastContext) ? string.Empty : $" Last context: {previous.LastContext}.");
+            + $"GC gen0/1/2 {previous.Gen0Collections}/{previous.Gen1Collections}/{previous.Gen2Collections}.";
 
         var report = new CrashReport
         {
@@ -184,7 +183,7 @@ internal sealed class CrashReporter(
         catch (Exception ex)
         {
             // The file write failing must not stop the Mongo write that follows.
-            ReportError($"[CrashReporter] failed to write crash file: {ex}");
+            SinkErrors.Report($"[CrashReporter] failed to write crash file: {ex}");
         }
     }
 
@@ -215,7 +214,7 @@ internal sealed class CrashReporter(
         }
         catch (Exception ex)
         {
-            ReportError($"[CrashReporter] failed to rotate crash file: {ex}");
+            SinkErrors.Report($"[CrashReporter] failed to rotate crash file: {ex}");
         }
     }
 
@@ -239,7 +238,7 @@ internal sealed class CrashReporter(
         }
         catch (Exception ex)
         {
-            ReportError($"[CrashReporter] failed to persist crash to Mongo: {ex}");
+            SinkErrors.Report($"[CrashReporter] failed to persist crash to Mongo: {ex}");
         }
     }
 
@@ -354,16 +353,4 @@ internal sealed class CrashReporter(
 
     private static string FormatMb(long bytes)
         => bytes <= 0 ? "n/a" : $"{bytes / (1024d * 1024d):N0} MB";
-
-    private static void ReportError(string message)
-    {
-        try
-        {
-            Console.Error.WriteLine(message);
-        }
-        catch
-        {
-            // Nothing safe left to do.
-        }
-    }
 }

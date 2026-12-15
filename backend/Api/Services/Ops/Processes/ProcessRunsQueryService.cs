@@ -12,13 +12,10 @@ public sealed class ProcessRunsQueryService(IProcessRunStore store, ProcessRunBa
         string? processName,
         string? status,
         DateTime? since,
-        int? limit,
         PageRequest paging,
         CancellationToken ct)
     {
-        // The legacy `limit` meant "the N most recent runs", which is page 1 with pageSize=N: it is the
-        // page size when `pageSize` is absent, superseded when both are sent.
-        var effective = (paging with { PageSize = paging.PageSize ?? limit }).Normalize(DefaultPageSize, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
         // No default time lower bound: the panel always shows the last N runs, even when
         // nothing ran recently. `since` narrows the list only when the caller sends it.
         var normalizedProcessName = string.IsNullOrWhiteSpace(processName) ? null : processName.Trim();

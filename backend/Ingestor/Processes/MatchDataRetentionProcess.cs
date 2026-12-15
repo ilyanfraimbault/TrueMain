@@ -115,11 +115,6 @@ public sealed class MatchDataRetentionProcess(
     /// </summary>
     private async Task<SnapshotPruneResult> PruneTimelineSnapshotsAsync(int queueId, CancellationToken ct)
     {
-        if (!retentionOptions.Value.PruneTimelineSnapshots)
-        {
-            return SnapshotPruneResult.Empty;
-        }
-
         var batchSize = Math.Max(1, retentionOptions.Value.TimelineSnapshotPruneBatchSize);
         var prunedMatches = 0;
         var deletedSnapshots = 0;
