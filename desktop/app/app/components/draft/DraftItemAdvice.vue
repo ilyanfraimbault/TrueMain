@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import type { ChampionItemContextAxisReadModel } from '#shared/contract/api'
 import type { BuildSubject } from '~/composables/useDraftBuild'
 import { ITEM_CONTEXT_TONE_CLASS, itemContextAxisPhrase } from '#shared/utils/item-context'

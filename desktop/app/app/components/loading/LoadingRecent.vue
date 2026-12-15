@@ -2,7 +2,7 @@
 import { getPositionIconUrl } from '#shared/utils/ddragon'
 import { isChampionPosition, positionLabel } from '#shared/utils/positions'
 import type { RecentGame } from '~/types/loading'
-import { formatRelativeTime } from '#common/utils/relativeTime'
+import { formatRelativeTime } from '#common/utils/relative-time'
 
 /**
  * A player's latest games as bars, oldest to newest left to right: blue a

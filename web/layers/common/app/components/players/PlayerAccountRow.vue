@@ -4,7 +4,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { formatPercentage } from '#shared/utils/percentages'
 import { truemainNameTag } from '#shared/utils/truemain-path'
 import { formatRank } from '#shared/utils/ranks'
-import { formatRelativeTime } from '#common/utils/relativeTime'
+import { formatRelativeTime } from '#common/utils/relative-time'
 
 // One account of a known player: when it last played, then the account
 // the way the leaderboard draws a truemain — identity linking to its profile,

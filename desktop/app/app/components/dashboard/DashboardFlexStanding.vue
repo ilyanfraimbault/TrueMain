@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RankedQueue } from '~/types/record'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatLeaguePoints, formatRank } from '#shared/utils/ranks'
 import { tierColor } from '#common/utils/tiers'
 
