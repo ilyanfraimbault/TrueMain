@@ -54,7 +54,7 @@ describe('resolveFavoriteIdentity', () => {
     })
   })
 
-  it('rejects an empty game name, exactly like the read path (#872)', () => {
+  it('rejects an empty game name, exactly like the read path', () => {
     // The trap: with a tag line, an empty game name still produces a non-empty
     // `-1234` slug, so a nameTag-only guard would let it through — and
     // `normalizeFavorite` would then drop the stored row on the next read.
@@ -188,7 +188,7 @@ describe('favorites store', () => {
     expect(store.favorites.value).toHaveLength(1)
   })
 
-  it('refuses an entry the read path would discard (#872)', () => {
+  it('refuses an entry the read path would discard', () => {
     const { store } = makeStore()
     // Write and read share one notion of a valid entry: an empty game name
     // is refused here rather than stored as a `-1234` slug that

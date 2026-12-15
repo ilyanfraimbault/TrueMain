@@ -113,7 +113,7 @@ describe('champion summary handler', () => {
     expect(championCalls()).toHaveLength(2)
   })
 
-  describe('matchups (#1954)', () => {
+  describe('matchups', () => {
     // The lane and patch the aggregate resolved — not the ones the URL asked for,
     // which an unfiltered page leaves empty.
     const resolvedChampion = { position: 'TOP', patch: '16.19', builds: [], totalGames: 900, totalWins: 470 }

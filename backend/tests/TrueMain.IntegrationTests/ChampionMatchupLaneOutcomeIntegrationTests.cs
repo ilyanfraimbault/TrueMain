@@ -46,7 +46,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
         stat.LaneGames.Should().Be(4);
         stat.LaneWins.Should().Be(4, "1000 gold clears the 300 threshold");
         stat.LaneLosses.Should().Be(0);
-        stat.LaneGoldDiffSum.Should().Be(4000, "the gap itself is summed, not just its verdict (#976)");
+        stat.LaneGoldDiffSum.Should().Be(4000, "the gap itself is summed, not just its verdict");
         stat.LaneGoldDiffGames.Should().Be(4);
     }
 

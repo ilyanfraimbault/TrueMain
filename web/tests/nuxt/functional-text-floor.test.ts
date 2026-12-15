@@ -5,7 +5,7 @@ import { ChampionHero, LeaderboardRowPlace, LeaderboardScore, ProfileDedicationC
 import type { DedicationReadModel } from '#shared/contract/api'
 
 /**
- * Functional text has an 11 px floor, the theme's `text-2xs` (#2758): labels
+ * Functional text has an 11 px floor, the theme's `text-2xs`: labels
  * take it, a line read as text takes `text-xs`, and only a place too long for
  * its fixed slot steps under it, on a narrow row.
  */

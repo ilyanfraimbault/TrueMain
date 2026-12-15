@@ -66,7 +66,7 @@ describe('parseRiotId', () => {
 })
 
 describe('parseRiotIdSlug', () => {
-  it('splits on the last hyphen, so a game name keeps its own (#948)', () => {
+  it('splits on the last hyphen, so a game name keeps its own', () => {
     expect(parseRiotIdSlug('Faker-KR1')).toEqual({ gameName: 'Faker', tagLine: 'KR1' })
     expect(parseRiotIdSlug('Jean-Luc-EUW')).toEqual({ gameName: 'Jean-Luc', tagLine: 'EUW' })
   })

@@ -121,7 +121,7 @@ describe('SearchPlayerItem', () => {
     expect(wrapper.find('img').attributes('src')).toContain('profileicon/6.png')
   })
 
-  it('draws the person\'s own picture over their account\'s face when they have one (#2446)', async () => {
+  it('draws the person\'s own picture over their account\'s face when they have one', async () => {
     const wrapper = await inApp(SearchPlayerItem, {
       player: { ...player, pictureUrl: 'https://yt3.ggpht.com/irelking' },
       patch: '16.19.1',
@@ -151,7 +151,7 @@ describe('PlayerProfile', () => {
     persona: { slug: 'irelking', displayName: 'Irelking', pictureUrl },
   })
 
-  it('shows the known player\'s picture beside their name, and nothing else under the Riot ID (#2463)', async () => {
+  it('shows the known player\'s picture beside their name, and nothing else under the Riot ID', async () => {
     const wrapper = await profile('https://yt3.ggpht.com/irelking')
     const link = wrapper.find('a[href="/players/irelking"]')
 
@@ -263,7 +263,7 @@ describe('known player page', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('heads the page with the person\'s picture, fetched sharper than an icon (#2446)', async () => {
+  it('heads the page with the person\'s picture, fetched sharper than an icon', async () => {
     apiFetch.mockImplementation(async (url: string) => url === '/players/picture-faker'
       ? {
           slug: 'picture-faker',

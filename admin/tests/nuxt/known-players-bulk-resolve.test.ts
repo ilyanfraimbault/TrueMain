@@ -133,7 +133,7 @@ describe('KnownPlayersBulkResolve', () => {
     expect(failing.wrapper.emitted('resolved')).toBeUndefined()
   })
 
-  it('sends the floor the preview on screen was asked for, never a superseded one (#2471)', async () => {
+  it('sends the floor the preview on screen was asked for, never a superseded one', async () => {
     const toast = { success: vi.fn(), warning: vi.fn(), failure: vi.fn() }
     let failFloor20!: (error: unknown) => void
     const previewBulkResolve = vi.fn((floor: number) => floor === 20

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { HomeTierlistPanel, HomeTierlistPanelSkeleton } from '#components'
 
 /**
- * The home page carries no eyebrow (#2552, #2721): a panel title is a
+ * The home page carries no eyebrow: a panel title is a
  * sentence-case heading, and the tier-list teaser says what it lists.
  */
 

@@ -93,7 +93,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFi
         var summary = await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         await using var db = Postgres.CreateDbContext();
-        (await db.ChampionProfileStats.CountAsync()).Should().Be(0, "a pre-#1448 row and a remake both fold to nothing");
+        (await db.ChampionProfileStats.CountAsync()).Should().Be(0, "a row without the context fields and a remake both fold to nothing");
         (await db.ChampionDamageProfileStats.CountAsync()).Should().Be(0, "nor do they reach the per-archetype damage sums");
         (await db.Matches.CountAsync(m => m.ProfileAggregated)).Should().Be(2, "both are still flagged as done");
         summary.Should().BeEquivalentTo(new { Matches = 2, Participants = 0, Rows = 0 }, o => o.ExcludingMissingMembers());
@@ -126,7 +126,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFi
             (ItemArchetype.Crit, 1),
             (ItemArchetype.AbilityPower, 1),
             (ItemArchetype.None, 1),
-        }, "the pre-#1448 game contributes nothing");
+        }, "the game without the context fields contributes nothing");
         rows.Should().OnlyContain(row => row.Patch == Patch
             && row.PhysicalDamageToChampionsSum == 18_000
             && row.MagicDamageToChampionsSum == 2_000

@@ -3,7 +3,7 @@ name = "truemain-capture"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "The Windows capture helper (#1797): records the game window with Windows.Graphics.Capture and Media Foundation, cuts clips, takes thumbnails — the macOS helper's protocol."
+description = "The Windows capture helper: records the game window with Windows.Graphics.Capture and Media Foundation, cuts clips, takes thumbnails — the macOS helper's protocol."
 
 [[bin]]
 name = "truemain-capture"
