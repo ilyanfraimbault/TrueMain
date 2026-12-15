@@ -36,11 +36,11 @@ interface UseTruemainsLeaderboardOptions {
  * plus the total count so the caller can drive a <c>UPagination</c> control.
  * Refetches whenever the page or any filter ref changes.
  *
- * The initial render is server-side by default: this uses `useAsyncData` with
+ * The initial render is server-side by default: the read runs with
  * `server: true`, so the first page of rows is baked into the SSR'd HTML and
  * reused verbatim on hydration (Nuxt serializes the resolved payload, so the
  * server markup and the client's first render are identical — no `<!-- -->`
- * vs `<div>` mismatch). Subsequent filter / page changes only fire the watcher
+ * vs `<div>` mismatch). Subsequent filter / page changes only change the key
  * after hydration, so those refetches run client-side as required.
  * `options.server: false` opts a secondary panel out of that round-trip; the
  * skeleton then becomes the server-rendered state, which the `hasEverLoaded`
@@ -94,30 +94,23 @@ export function useTruemainsLeaderboard(
   const fallbackPageSize = options.pageSize ?? 25
   const serverFetch = options.server ?? true
 
-  // The initial render fetches on the server, where the visitor has to be forwarded
-  // or the API puts every visitor's SSR call in one rate-limit bucket —
-  // `useApiFetch` does that.
-  const apiFetch = useApiFetch()
-
-  // `useAsyncData` (not `useFetch`) so the cache key is the page + filter
-  // signature rather than the request URL — keeps the key stable and explicit,
-  // and the watcher list below drives the refetch. The key is shared across
-  // the SSR payload and the client so hydration reuses the server's rows.
-  const leaderboardFetch = useAsyncData<LeaderboardResponse>(
-    () => {
-      const region = regionRef.value ?? 'all'
-      const position = positionRef.value ?? 'all'
-      const championId = championIdRef.value ?? 'all'
-      const otpOnly = otpOnlyRef.value ? 'otp' : 'all'
-      // pageSize is part of the key: the homepage teaser (pageSize 5) and the
-      // /truemains page (pageSize 25) both request page 1, and a shared key
-      // would hydrate the full leaderboard from the teaser's 5 cached rows.
-      return `truemains-leaderboard-${pageRef.value}-${fallbackPageSize}-${region}-${position}-${championId}-${otpOnly}-${sortRef.value}`
-    },
-    (_nuxtApp, { signal }) => apiFetch<LeaderboardResponse>('/truemains', { query: buildQuery(), signal }),
+  // The key is the page + filter signature rather than the request URL, shared
+  // across the SSR payload and the client so hydration reuses the server's rows.
+  const leaderboardFetch = useApiRead(
+    (apiFetch, signal) => apiFetch<LeaderboardResponse>('/truemains', { query: buildQuery(), signal }),
     {
+      key: () => {
+        const region = regionRef.value ?? 'all'
+        const position = positionRef.value ?? 'all'
+        const championId = championIdRef.value ?? 'all'
+        const otpOnly = otpOnlyRef.value ? 'otp' : 'all'
+        // pageSize is part of the key: the homepage teaser (pageSize 5) and the
+        // /truemains page (pageSize 25) both request page 1, and a shared key
+        // would hydrate the full leaderboard from the teaser's 5 cached rows.
+        return `truemains-leaderboard-${pageRef.value}-${fallbackPageSize}-${region}-${position}-${championId}-${otpOnly}-${sortRef.value}`
+      },
       server: serverFetch,
-      watch: [pageRef, regionRef, positionRef, championIdRef, otpOnlyRef, sortRef],
+      lazy: false,
       // Deterministic placeholder so `rows` is always an array (never
       // `undefined`) on both the server and the client's first render.
       default: (): LeaderboardResponse => ({

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { formatPercentage, getPositionIconUrl } from '#shared/utils/ddragon'
+import { getPositionIconUrl } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatKdaRatio } from '#shared/utils/kda'
 import { isChampionPosition, positionLabel } from '#shared/utils/positions'
 import type { LoadingPlayer, PlayerForm, Read } from '~/types/loading'

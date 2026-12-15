@@ -144,19 +144,12 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
 
         await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "summaries-puuid-floor",
-                GameName = "summaries-floor",
-                SummonerId = "summaries-floor-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("summaries-puuid-floor")
+                .WithGameName("summaries-floor")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -203,19 +196,12 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
 
         await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "summaries-puuid-dominant",
-                GameName = "summaries-dominant",
-                SummonerId = "summaries-dominant-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("summaries-puuid-dominant")
+                .WithGameName("summaries-dominant")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -285,19 +271,12 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
 
         await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "summaries-puuid-lane-balance",
-                GameName = "summaries-lane-balance",
-                SummonerId = "summaries-lane-balance-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("summaries-puuid-lane-balance")
+                .WithGameName("summaries-lane-balance")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -353,19 +332,12 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
 
         await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "servable-puuid",
-                GameName = "servable",
-                SummonerId = "servable-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("servable-puuid")
+                .WithGameName("servable")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -424,19 +396,12 @@ public sealed class ChampionSummariesApiIntegrationTests(PostgresFixture fixture
         var accountId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
         await using var db = Postgres.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = "summaries-puuid-1",
-            GameName = "summaries-one",
-            SummonerId = "summaries-one-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid("summaries-puuid-1")
+            .WithGameName("summaries-one")
+            .Build());
         await db.SaveChangesAsync();
 
         // 60 (champion, position) pairs so the response covers a realistic

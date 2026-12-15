@@ -43,7 +43,7 @@ const {
   openDetail,
 } = useDeepLinkedDetail<CandidateDetailReadModel>({
   queryKey: 'candidate',
-  fetch: getCandidateDetail,
+  fetch: id => opsCall('get', '/candidates/{id}', { path: { id } }),
   notFoundMessage: id => `No candidate found with id "${id}".`,
   loadErrorMessage: 'Failed to load candidate detail.',
 })

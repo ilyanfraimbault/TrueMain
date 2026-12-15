@@ -18,7 +18,7 @@ public static class PersonaServiceCollectionExtensions
     {
         services.AddScoped<PersonaQueryService>();
         services.AddScoped<PersonaConflictRecorder>();
-        services.AddScoped<IPersonaUpsertService, PersonaUpsertService>();
+        services.AddScoped<PersonaUpsertService>();
         services.AddScoped<PersonaConflictQueryService>();
         services.AddScoped<PersonaMerger>();
         services.AddScoped<PersonaConflictResolutionService>();
@@ -32,7 +32,7 @@ public static class PersonaServiceCollectionExtensions
         services.AddScoped<PersonaAudit>();
         services.AddScoped<PersonaAdminQueryService>();
         services.AddScoped<PersonaEditService>();
-        services.AddScoped<IPersonaRemovalService, PersonaRemovalService>();
+        services.AddScoped<PersonaRemovalService>();
         services.AddPersonaPictures();
         return services;
     }

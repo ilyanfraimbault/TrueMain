@@ -7,6 +7,7 @@ using Ingestor.Options;
 using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -151,32 +152,32 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
         await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.RiotAccounts.AddRange(
-                new RiotAccount
-                {
-                    Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-                    PlatformId = "KR",
-                    Puuid = "puuid-1",
-                    GameName = "player-one",
-                    SummonerId = "player-one-summoner",
-                    ProfileIconId = 1,
-                    SummonerLevel = 100,
-                    LastProfileSyncAtUtc = now,
-                    CreatedAtUtc = now.AddDays(-10),
-                    UpdatedAtUtc = now.AddDays(-1)
-                },
-                new RiotAccount
-                {
-                    Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
-                    PlatformId = "KR",
-                    Puuid = "puuid-2",
-                    GameName = "player-two",
-                    SummonerId = "player-two-summoner",
-                    ProfileIconId = 1,
-                    SummonerLevel = 100,
-                    LastProfileSyncAtUtc = now,
-                    CreatedAtUtc = now.AddDays(-10),
-                    UpdatedAtUtc = now.AddDays(-1)
-                });
+                new RiotAccountBuilder()
+                    .WithId(Guid.Parse("11111111-1111-1111-1111-111111111111"))
+                    .WithPlatformId("KR")
+                    .WithPuuid("puuid-1")
+                    .WithGameName("player-one")
+                    .WithTagLine(null)
+                    .WithSummonerId("player-one-summoner")
+                    .WithProfileIconId(1)
+                    .WithSummonerLevel(100)
+                    .WithLastProfileSyncAtUtc(now)
+                    .WithCreatedAtUtc(now.AddDays(-10))
+                    .WithUpdatedAtUtc(now.AddDays(-1))
+                    .Build(),
+                new RiotAccountBuilder()
+                    .WithId(Guid.Parse("22222222-2222-2222-2222-222222222222"))
+                    .WithPlatformId("KR")
+                    .WithPuuid("puuid-2")
+                    .WithGameName("player-two")
+                    .WithTagLine(null)
+                    .WithSummonerId("player-two-summoner")
+                    .WithProfileIconId(1)
+                    .WithSummonerLevel(100)
+                    .WithLastProfileSyncAtUtc(now)
+                    .WithCreatedAtUtc(now.AddDays(-10))
+                    .WithUpdatedAtUtc(now.AddDays(-1))
+                    .Build());
             await seedDb.SaveChangesAsync();
         }
 
@@ -236,32 +237,32 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
         await using (var seedDb = Postgres.CreateDbContext())
         {
             seedDb.RiotAccounts.AddRange(
-                new RiotAccount
-                {
-                    Id = Guid.Parse("33333333-3333-3333-3333-333333333333"),
-                    PlatformId = "KR",
-                    Puuid = "puuid-1",
-                    GameName = "player-one",
-                    SummonerId = "player-one-summoner",
-                    ProfileIconId = 1,
-                    SummonerLevel = 100,
-                    LastProfileSyncAtUtc = now,
-                    CreatedAtUtc = now.AddDays(-10),
-                    UpdatedAtUtc = now.AddDays(-1)
-                },
-                new RiotAccount
-                {
-                    Id = Guid.Parse("44444444-4444-4444-4444-444444444444"),
-                    PlatformId = "KR",
-                    Puuid = "puuid-2",
-                    GameName = "player-two",
-                    SummonerId = "player-two-summoner",
-                    ProfileIconId = 1,
-                    SummonerLevel = 100,
-                    LastProfileSyncAtUtc = now,
-                    CreatedAtUtc = now.AddDays(-10),
-                    UpdatedAtUtc = now.AddDays(-1)
-                });
+                new RiotAccountBuilder()
+                    .WithId(Guid.Parse("33333333-3333-3333-3333-333333333333"))
+                    .WithPlatformId("KR")
+                    .WithPuuid("puuid-1")
+                    .WithGameName("player-one")
+                    .WithTagLine(null)
+                    .WithSummonerId("player-one-summoner")
+                    .WithProfileIconId(1)
+                    .WithSummonerLevel(100)
+                    .WithLastProfileSyncAtUtc(now)
+                    .WithCreatedAtUtc(now.AddDays(-10))
+                    .WithUpdatedAtUtc(now.AddDays(-1))
+                    .Build(),
+                new RiotAccountBuilder()
+                    .WithId(Guid.Parse("44444444-4444-4444-4444-444444444444"))
+                    .WithPlatformId("KR")
+                    .WithPuuid("puuid-2")
+                    .WithGameName("player-two")
+                    .WithTagLine(null)
+                    .WithSummonerId("player-two-summoner")
+                    .WithProfileIconId(1)
+                    .WithSummonerLevel(100)
+                    .WithLastProfileSyncAtUtc(now)
+                    .WithCreatedAtUtc(now.AddDays(-10))
+                    .WithUpdatedAtUtc(now.AddDays(-1))
+                    .Build());
             await seedDb.SaveChangesAsync();
         }
 
@@ -530,19 +531,16 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
         DateTime? lastMatchIngestAtUtc = null)
     {
         await using var db = Postgres.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            LastMatchIngestAtUtc = lastMatchIngestAtUtc,
-            Puuid = puuid,
-            GameName = puuid,
-            TagLine = "KR1",
-            PlatformId = "KR",
-            ProfileIconId = profileIconId,
-            SummonerLevel = summonerLevel,
-            SummonerObservedAtUtc = summonerObservedAtUtc,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithLastMatchIngestAtUtc(lastMatchIngestAtUtc)
+            .WithPuuid(puuid)
+            .WithGameName(puuid)
+            .WithTagLine("KR1")
+            .WithPlatformId("KR")
+            .WithProfileIconId(profileIconId)
+            .WithSummonerLevel(summonerLevel)
+            .WithSummonerObservedAtUtc(summonerObservedAtUtc)
+            .Build());
         await db.SaveChangesAsync();
     }
 

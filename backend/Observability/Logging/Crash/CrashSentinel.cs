@@ -30,9 +30,6 @@ public sealed record CrashSentinelState
     public int Gen1Collections { get; init; }
 
     public int Gen2Collections { get; init; }
-
-    /// <summary>Optional free-form note (e.g. the Ingestor iteration in flight).</summary>
-    public string? LastContext { get; init; }
 }
 
 /// <summary>
@@ -52,7 +49,6 @@ internal static class CrashSentinel
 
     private static bool _finalized;
     private static DateTime _startedAtUtc;
-    private static string? _lastContext;
 
     public static string ResolveProcessName(MongoLoggingOptions options)
     {
@@ -82,18 +78,17 @@ internal static class CrashSentinel
         }
         catch (Exception ex)
         {
-            ReportError($"[CrashSentinel] failed to read previous sentinel: {ex}");
+            SinkErrors.Report($"[CrashSentinel] failed to read previous sentinel: {ex}");
             return null;
         }
     }
 
-    public static void MarkRunning(MongoLoggingOptions options, string processName, string? context = null)
+    public static void MarkRunning(MongoLoggingOptions options, string processName)
     {
         lock (Gate)
         {
             _finalized = false;
             _startedAtUtc = DateTime.UtcNow;
-            _lastContext = context;
             Write(options, processName, StatusRunning);
         }
     }
@@ -109,14 +104,6 @@ internal static class CrashSentinel
             }
 
             Write(options, processName, StatusRunning);
-        }
-    }
-
-    public static void SetContext(string? context)
-    {
-        lock (Gate)
-        {
-            _lastContext = context;
         }
     }
 
@@ -173,8 +160,7 @@ internal static class CrashSentinel
                 TotalManagedMemoryBytes = managed,
                 Gen0Collections = gen0,
                 Gen1Collections = gen1,
-                Gen2Collections = gen2,
-                LastContext = _lastContext
+                Gen2Collections = gen2
             };
 
             // Write to a temp file then move, so a crash mid-write never leaves a
@@ -185,7 +171,7 @@ internal static class CrashSentinel
         }
         catch (Exception ex)
         {
-            ReportError($"[CrashSentinel] failed to write sentinel: {ex}");
+            SinkErrors.Report($"[CrashSentinel] failed to write sentinel: {ex}");
         }
     }
 
@@ -195,17 +181,5 @@ internal static class CrashSentinel
         return string.IsNullOrWhiteSpace(dir)
             ? null
             : Path.Combine(dir, $"{processName}.sentinel.json");
-    }
-
-    private static void ReportError(string message)
-    {
-        try
-        {
-            Console.Error.WriteLine(message);
-        }
-        catch
-        {
-            // Nothing safe left to do.
-        }
     }
 }

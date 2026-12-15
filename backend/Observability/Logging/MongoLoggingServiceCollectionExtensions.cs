@@ -13,7 +13,7 @@ namespace Observability.Logging;
 /// them identically: bind <see cref="MongoLoggingOptions"/>, share one <see cref="MongoLogContext"/> +
 /// <see cref="MongoLogChannel"/>, plug the <see cref="MongoLoggerProvider"/> into the logging pipeline,
 /// run the draining <see cref="MongoLogSink"/>, expose <see cref="IAuditLog"/>, and wire the Riot API
-/// usage metrics (channel, recorder, <see cref="RiotApiMetricsSink"/>, <see cref="IRiotApiUsageQuery"/>).
+/// usage metrics (channel, recorder, <see cref="RiotApiMetricsSink"/>, <see cref="RiotApiUsageQuery"/>).
 /// </summary>
 public static class MongoLoggingServiceCollectionExtensions
 {
@@ -47,7 +47,7 @@ public static class MongoLoggingServiceCollectionExtensions
         // The audit writer (synchronous insert, never the channel) and the read queries for /ops/logs and
         // /ops/audit-events.
         services.TryAddSingleton<IAuditLog, MongoAuditLog>();
-        services.TryAddSingleton<IMongoLogQuery, MongoLogQuery>();
+        services.TryAddSingleton<MongoLogQuery>();
         services.TryAddSingleton<IAuditEventQuery, MongoAuditEventQuery>();
 
         // Records reported by other processes (the frontends, through the API's POST /internal/logs), written to
@@ -66,8 +66,8 @@ public static class MongoLoggingServiceCollectionExtensions
         // Registered in both hosts like the log sink: a host with no producers just idles.
         services.TryAddSingleton<RiotApiMetricsChannel>();
         services.TryAddSingleton<IRiotApiCallRecorder, RiotApiCallRecorder>();
-        services.TryAddSingleton<IRiotApiUsageQuery, RiotApiUsageQuery>();
-        services.TryAddSingleton<IRiotQuotaQuery, RiotQuotaQuery>();
+        services.TryAddSingleton<RiotApiUsageQuery>();
+        services.TryAddSingleton<RiotQuotaQuery>();
         services.AddHostedService<RiotApiMetricsSink>();
 
         // Daily storage snapshots. No sink and no channel: the Ingestor's snapshot step calls the store directly
@@ -95,7 +95,7 @@ public static class MongoLoggingServiceCollectionExtensions
         // seed-request queue (written by the API, claimed by ManualSeedProcess). Direct-call stores.
         services.TryAddSingleton<IProcessRunStore, ProcessRunStore>();
         services.TryAddSingleton<IExternalProcessRunStore, ExternalProcessRunStore>();
-        services.TryAddSingleton<IProcessRunIntervalQuery, ProcessRunIntervalQuery>();
+        services.TryAddSingleton<ProcessRunIntervalQuery>();
         services.TryAddSingleton<ISeedRequestStore, SeedRequestStore>();
 
         // Effective-configuration snapshots: written by the Ingestor's boot-time publisher, read by the Api for

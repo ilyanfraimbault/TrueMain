@@ -13,22 +13,19 @@ import type { TruemainIdentity } from '#shared/types/truemain-identity'
  *   never lowercased, never a guess at another account.
  *
  * Public and keyed on the slug alone, so it may ride the SSR payload.
- * Returns the `useAsyncData`
- * promise for the page to await with its other fetches.
+ * Returns the read's promise for the page to await with its other fetches.
  */
 export function useTruemainPageIndexing(
   nameTag: ComputedRef<string>,
   pathFor: (canonicalNameTag: string) => string,
 ) {
-  const apiFetch = useApiFetch()
   const event = useRequestEvent()
 
-  const lookup = useAsyncData<TruemainIdentity | null>(
-    () => `truemain-identity-${nameTag.value}`,
-    (_nuxtApp, { signal }) => nameTag.value
+  const lookup = useApiRead(
+    (apiFetch, signal) => nameTag.value
       ? apiFetch<TruemainIdentity>(`/truemain-identity/${encodeURIComponent(nameTag.value)}`, { signal })
-      : Promise.resolve(null),
-    { watch: [nameTag], default: () => null },
+      : null,
+    { key: () => `truemain-identity-${nameTag.value}`, default: () => null, server: true, lazy: false },
   )
 
   // Only a definite 404 is "unknown": a 502 (API down) or a 429 is no verdict.

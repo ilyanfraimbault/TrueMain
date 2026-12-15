@@ -1,31 +1,7 @@
 namespace Observability.Logging.Crash;
 
-/// <summary>
-/// Read query over the <c>crashes</c> collection for the admin Crashes panel. Lives
-/// in Observability so the Api stays persistence-ignorant and depends only on the
-/// <see cref="CrashPage"/> read-model. Mirrors <c>IMongoLogQuery</c>.
-/// </summary>
-public interface ICrashQuery
-{
-    Task<CrashPage> GetAsync(
-        DateTime? since,
-        string? processName,
-        string? source,
-        string? search,
-        int? page,
-        int? pageSize,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// A page of crash rows plus the unpaged total and the effective paging the query
-/// actually applied (after clamping).
-/// </summary>
-public sealed record CrashPage(
-    IReadOnlyList<CrashRow> Entries,
-    long Total,
-    int Page,
-    int PageSize);
+/// <summary>A page of crash rows plus the unpaged total.</summary>
+public sealed record CrashPage(IReadOnlyList<CrashRow> Entries, long Total);
 
 /// <summary>
 /// A single crash as read from Mongo. <see cref="Id"/> is the 24-char hex string of

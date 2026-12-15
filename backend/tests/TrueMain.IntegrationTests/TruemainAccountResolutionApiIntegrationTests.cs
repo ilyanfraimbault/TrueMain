@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Champions;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -109,32 +110,30 @@ public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture
 
         await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = Guid.Parse("aaaaaaaa-1230-4000-8000-000000000002"),
-                Puuid = "stale-cased-puuid",
-                GameName = "Rivals",
-                TagLine = "KR1",
-                PlatformId = "KR",
-                ProfileIconId = 1,
-                SummonerLevel = 700,
-                CreatedAtUtc = now.AddYears(-2),
-                UpdatedAtUtc = now.AddDays(-40),
-                LastMatchIngestAtUtc = now.AddDays(-40),
-            });
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = Guid.Parse("aaaaaaaa-1230-4000-8000-000000000003"),
-                Puuid = "live-cased-puuid",
-                GameName = "rivals",
-                TagLine = "kr1",
-                PlatformId = "EUW1",
-                ProfileIconId = 2,
-                SummonerLevel = 50,
-                CreatedAtUtc = now.AddDays(-60),
-                UpdatedAtUtc = now.AddMinutes(-10),
-                LastMatchIngestAtUtc = now.AddMinutes(-10),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(Guid.Parse("aaaaaaaa-1230-4000-8000-000000000002"))
+                .WithPuuid("stale-cased-puuid")
+                .WithGameName("Rivals")
+                .WithTagLine("KR1")
+                .WithPlatformId("KR")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(700)
+                .WithCreatedAtUtc(now.AddYears(-2))
+                .WithUpdatedAtUtc(now.AddDays(-40))
+                .WithLastMatchIngestAtUtc(now.AddDays(-40))
+                .Build());
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(Guid.Parse("aaaaaaaa-1230-4000-8000-000000000003"))
+                .WithPuuid("live-cased-puuid")
+                .WithGameName("rivals")
+                .WithTagLine("kr1")
+                .WithPlatformId("EUW1")
+                .WithProfileIconId(2)
+                .WithSummonerLevel(50)
+                .WithCreatedAtUtc(now.AddDays(-60))
+                .WithUpdatedAtUtc(now.AddMinutes(-10))
+                .WithLastMatchIngestAtUtc(now.AddMinutes(-10))
+                .Build());
             await db.SaveChangesAsync();
         }
 
@@ -187,19 +186,18 @@ public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture
         var now = DateTime.UtcNow;
 
         await using var db = Postgres.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = AccountId,
-            Puuid = "resolution-puuid",
-            GameName = StoredGameName,
-            TagLine = StoredTagLine,
-            PlatformId = "EUW1",
-            ProfileIconId = 4567,
-            SummonerLevel = 312,
-            CreatedAtUtc = now.AddDays(-30),
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = now,
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(AccountId)
+            .WithPuuid("resolution-puuid")
+            .WithGameName(StoredGameName)
+            .WithTagLine(StoredTagLine)
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(4567)
+            .WithSummonerLevel(312)
+            .WithCreatedAtUtc(now.AddDays(-30))
+            .WithUpdatedAtUtc(now)
+            .WithLastMatchIngestAtUtc(now)
+            .Build());
 
         db.RankSnapshots.Add(new RankSnapshot
         {

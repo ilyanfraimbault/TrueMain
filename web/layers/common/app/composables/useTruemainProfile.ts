@@ -70,31 +70,25 @@ function isProfile(response: unknown): response is ProfileReadModel {
 }
 
 /**
- * The `ssr` flavour: one `useAsyncData` read, with the client-only flavour's
+ * The `ssr` flavour: one `useApiRead` read, with the client-only flavour's
  * return shape. Only a definite 404 is "not found"; any other failure is an
  * error, so an API outage never renders as an unknown player.
  */
 function useServerRenderedProfile(nameTag: MaybeRefOrGetter<string>) {
   const nameTagRef = computed(() => toValue(nameTag))
-  const apiFetch = useApiFetch()
 
-  const result = useAsyncData<ProfileReadModel | null>(
-    () => `truemain-profile-${nameTagRef.value}`,
-    async (_nuxtApp, { signal }) => {
-      if (!nameTagRef.value) return null
-      try {
-        const response = await apiFetch<ProfileReadModel | null>(
-          `/truemains/${encodeURIComponent(nameTagRef.value)}/profile`,
-          { signal },
-        )
-        return isProfile(response) ? response : null
-      }
-      catch (err) {
-        if (fetchErrorStatus(err) === 404) return null
-        throw err
-      }
+  const result = useApiRead(
+    (apiFetch, signal) => nameTagRef.value
+      ? apiFetch<ProfileReadModel | null>(`/truemains/${encodeURIComponent(nameTagRef.value)}/profile`, { signal })
+      : null,
+    {
+      key: () => `truemain-profile-${nameTagRef.value}`,
+      nullOn: [404],
+      accept: isProfile,
+      default: () => null,
+      server: true,
+      lazy: false,
     },
-    { watch: [nameTagRef], default: () => null },
   )
 
   const { data, status, error } = result

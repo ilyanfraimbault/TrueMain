@@ -224,27 +224,17 @@ public sealed class ChampionBanAggregationProcessIntegrationTests(PostgresFixtur
             var participantBands = bands.Count > 0 ? bands : [string.Empty];
             for (var p = 0; p < participantBands.Count; p++)
             {
-                db.MatchParticipants.Add(new MatchParticipant
-                {
-                    MatchId = matchId,
-                    ParticipantId = p + 1,
-                    Puuid = $"puuid-{matchId}-{p}",
-                    SummonerName = "seed",
-                    SummonerLevel = 100,
-                    ChampionId = NeverBanned,
-                    TeamId = 100,
-                    TeamPosition = "UTILITY",
-                    IndividualPosition = "UTILITY",
-                    Lane = "UTILITY",
-                    Role = "SUPPORT",
-                    Win = true,
-                    ChampLevel = 16,
-                    EloBracket = participantBands[p],
-                    Item6 = 3363,
-                    TrinketItemId = 3363,
-                    ItemEvents = [],
-                    SkillEvents = []
-                });
+                db.MatchParticipants.Add(new MatchParticipantBuilder()
+                    .WithMatchId(matchId)
+                    .WithParticipantId(p + 1)
+                    .WithPuuid($"puuid-{matchId}-{p}")
+                    .WithSummonerName("seed")
+                    .WithChampionId(NeverBanned)
+                    .WithPosition("UTILITY")
+                    .WithRole("SUPPORT")
+                    .WithChampLevel(16)
+                    .WithEloBracket(participantBands[p])
+                    .Build());
             }
 
             var pickTurn = 1;

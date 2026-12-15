@@ -2459,15 +2459,6 @@
             }
           },
           {
-            "name": "limit",
-            "in": "query",
-            "description": "Legacy page size: honoured as pageSize when that is absent. Prefer\npageSize.",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
             "name": "page",
             "in": "query",
             "description": "1-based page index (backend clamps to ≥ 1).",

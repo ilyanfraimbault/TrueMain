@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Core.Lol.Ranking;
 using Data.Entities;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -285,19 +286,16 @@ public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : Po
     }
 
     private static RiotAccount Account(string puuid, string gameName, string tagLine = "EUW1")
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = "EUW1",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow.AddDays(-365),
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithCreatedAtUtc(DateTime.UtcNow.AddDays(-365))
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     private static RankSnapshot Snapshot(
         RiotAccount account,

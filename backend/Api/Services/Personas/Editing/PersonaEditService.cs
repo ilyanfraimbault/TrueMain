@@ -11,12 +11,12 @@ namespace TrueMain.Services.Personas.Editing;
 /// The operator's edits of a known player from the admin. Each is written where the weekly scrapers
 /// cannot undo it (an unlinked account becomes an exclusion, a removed link a link exclusion, a name
 /// the operator set is locked) and each is audited. Accounts go through
-/// <see cref="IPersonaUpsertService"/>, so a manual account resolves, seeds and raises conflicts
+/// <see cref="PersonaUpsertService"/>, so a manual account resolves, seeds and raises conflicts
 /// exactly like a scraped one.
 /// </summary>
 public sealed class PersonaEditService(
     TrueMainDbContext db,
-    IPersonaUpsertService upsertService,
+    PersonaUpsertService upsertService,
     PersonaAudit audit,
     TimeProvider clock)
 {

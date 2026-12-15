@@ -2370,11 +2370,6 @@ export interface paths {
                      *     floor: the rollup's in-window counts are then all-time totals.
                      */
                     since?: string;
-                    /**
-                     * @description Legacy page size: honoured as pageSize when that is absent. Prefer
-                     *     pageSize.
-                     */
-                    limit?: number;
                     /** @description 1-based page index (backend clamps to ≥ 1). */
                     page?: number;
                     /** @description Rows per page (backend clamps to [1, 500], default 100). */

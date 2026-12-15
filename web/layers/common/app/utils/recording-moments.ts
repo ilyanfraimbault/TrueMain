@@ -1,4 +1,4 @@
-import { formatDuration } from '#common/utils/relativeTime'
+import { formatDuration } from '#common/utils/durations'
 
 /**
  * A recording's moment as the app's shell writes it (`Moment` in

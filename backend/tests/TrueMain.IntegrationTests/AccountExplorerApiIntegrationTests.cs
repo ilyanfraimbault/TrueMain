@@ -412,22 +412,12 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
                 .WithCreatedAtUtc(now.AddDays(-2))
                 .WithTimelineIngested()
                 .Build());
-            db.MatchParticipants.Add(new MatchParticipant
-            {
-                Id = Guid.NewGuid(),
-                MatchId = "EUW1_PRUNED_1",
-                ParticipantId = 1,
-                Puuid = PrunedPuuid,
-                SummonerName = "Pruned",
-                SummonerLevel = 100,
-                ChampionId = 7,
-                TeamId = 100,
-                TeamPosition = "MIDDLE",
-                IndividualPosition = "MIDDLE",
-                Lane = "MIDDLE",
-                Role = "SOLO",
-                Win = true
-            });
+            db.MatchParticipants.Add(new MatchParticipantBuilder()
+                .WithMatchId("EUW1_PRUNED_1")
+                .WithPuuid(PrunedPuuid)
+                .WithSummonerName("Pruned")
+                .WithChampionId(7)
+                .Build());
 
             await db.SaveChangesAsync();
         }
@@ -503,17 +493,15 @@ public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, 
 
     private static RiotAccount BuildAccount(
         string puuid, string gameName, string tagLine, string platformId, DateTime now)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = now.AddDays(-30),
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = now.AddHours(-1)
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithCreatedAtUtc(now.AddDays(-30))
+            .WithUpdatedAtUtc(now)
+            .WithLastMatchIngestAtUtc(now.AddHours(-1))
+            .Build();
 }
