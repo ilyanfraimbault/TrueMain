@@ -109,7 +109,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fi
         headerGames.Should().Be(MainGames, "the corpus holds exactly this many games by a main of the champion");
         matchupGames.Should().Be(MainGames);
         laneGames.Should().Be(MainGames);
-        synergyGames.Should().Be(MainGames, "before #1365 this counted the tracked non-main's games too");
+        synergyGames.Should().Be(MainGames, "the tracked non-main's games are not the cohort's");
         scalingGames.Should().Be(MainGames);
     }
 

@@ -41,7 +41,7 @@ describe('winRateTone', () => {
     expect(winRateTone(undefined)).toBe('text-muted')
   })
 
-  it('tones the printed percent, not the raw ratio (#2724)', () => {
+  it('tones the printed percent, not the raw ratio', () => {
     // Both print "50%": neither is coloured.
     expect(winRateTone(0.5049)).toBe('text-data-mid')
     expect(winRateTone(0.4951)).toBe('text-data-mid')
@@ -134,7 +134,7 @@ describe('banRateTone', () => {
     expect(banRateTone(BAN_RATE_NOTABLE - 0.006)).toBe('text-muted')
   })
 
-  it('stays muted for a patch that never observed bans (#920)', () => {
+  it('stays muted for a patch that never observed bans', () => {
     expect(banRateTone(null)).toBe('text-muted')
   })
 })

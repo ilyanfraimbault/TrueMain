@@ -1,7 +1,7 @@
 namespace Ingestor.Processes.Components.PatternAggregation;
 
 /// <summary>
-/// Value-equality wrappers for the content of each Phase 6 dimension. Used
+/// Value-equality wrappers for the content of each pattern dimension. Used
 /// as dictionary keys and as the natural-key tuples that
 /// <see cref="ChampionDimensionResolver"/> resolves to dim row IDs.
 /// </summary>

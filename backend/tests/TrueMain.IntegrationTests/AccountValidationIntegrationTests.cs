@@ -34,8 +34,8 @@ public sealed class AccountValidationIntegrationTests(PostgresFixture fixture) :
             account.LastMatchIngestAtUtc.Should().NotBeNull();
             candidate.Status.Should().Be(MainCandidateStatus.Validated);
             candidate.ValidatedAtUtc.Should().NotBeNull(
-                "the promotion stamps the column the queue-latency snapshot reads (#1024); "
-                + "it used to set the status alone, leaving every row 'never validated'");
+                "the promotion stamps the column the queue-latency snapshot reads; "
+                + "the status alone would leave every row 'never validated'");
         }
 
         await SetProcessingStateAsync(accountKey);

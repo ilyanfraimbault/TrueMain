@@ -55,7 +55,7 @@ const scrolly = computed(() => wide.value)
 const current = computed(() => (scrolly.value ? active.value : STEPS.length - 1))
 const shown = computed(() => STEPS.slice(0, current.value + 1).map(step => step.panel))
 // A step the scroll has not reached, or has left, steps its text down a grey
-// rather than fading: faded, the copy fell to 1.7–3.1:1 on the page (#2758);
+// rather than fading: faded, the copy fell to 1.7–3.1:1 on the page;
 // `muted` and `dimmed` both clear AA. Only on `lg`, where the steps scroll.
 const isDimmed = (index: number) => scrolly.value && index !== current.value
 </script>

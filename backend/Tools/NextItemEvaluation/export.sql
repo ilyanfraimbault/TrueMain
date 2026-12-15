@@ -1,4 +1,4 @@
--- Inputs of the next-item evaluation (#1749), as one psql session writing to stdout.
+-- Inputs of the next-item evaluation, as one psql session writing to stdout.
 -- Split the output on the ===NAME=== lines into NAME.csv. Every statement is bounded:
 -- the test games are the cohort games of the last day of the test patch, reached
 -- through the match index, never a scan of a champion's whole history.

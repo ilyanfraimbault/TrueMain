@@ -329,7 +329,7 @@ describe('KnownPlayersEditor', () => {
     expect(merged.find('button[data-rename]').exists()).toBe(false)
   })
 
-  it('sends every edit for the player whose accounts are on screen after a quick switch (#2471)', async () => {
+  it('sends every edit for the player whose accounts are on screen after a quick switch', async () => {
     let releaseA!: (value: unknown) => void
     api.persona.mockImplementation(({ path }: { path: string }) => path === '/personas/p1'
       ? new Promise((resolve) => {

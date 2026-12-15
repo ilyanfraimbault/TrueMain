@@ -102,7 +102,7 @@ describe('ChartsAreaChart empty and loading states', () => {
 })
 
 describe('ChartsAreaChart formatters and tooltip', () => {
-  it('hands tick text to the axes as written (#2688)', () => {
+  it('hands tick text to the axes as written', () => {
     // @unovis/ts writes tick text with `textContent`, so an escaped label would
     // show its entity (`Nunu &amp; Willump`) on the axis.
     mountChart({ xFormatter: () => 'Nunu & Willump' })

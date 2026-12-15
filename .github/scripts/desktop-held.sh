@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Promote the newest held production build of the desktop app that the site
-# release running in production is aligned with (#1799).
+# release running in production is aligned with.
 #
 # Usage: desktop-held.sh <site release tag>
 #

@@ -16,13 +16,13 @@
  * A build variation's share of its category is a fourth scale, for the same
  * reason the third exists — see `variationShareTone` at the foot of the file.
  *
- * Every rate is toned from the percent the reader sees, not the raw ratio
- * (#2724): two cells both printed "53%" never get two tints, and a value
+ * Every rate is toned from the percent the reader sees, not the raw ratio:
+ * two cells both printed "53%" never get two tints, and a value
  * printed "50%" is never coloured. `digits` is the precision the caller
  * prints with — `formatPercentage`'s default, a whole percent, unless given.
  *
  * Below average, text steps to `text-dimmed` rather than the `--color-data-bad`
- * greys (#2721): those two steps sit under AA as text and stay for fills
+ * greys: those two steps sit under AA as text and stay for fills
  * (`MetricBar`), where 3:1 is the bar. Decisiveness lives on the good side only.
  */
 

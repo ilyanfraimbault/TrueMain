@@ -1,4 +1,4 @@
-# Smoke test of the in-game overlay on Windows (#1806), without League: the
+# Smoke test of the in-game overlay on Windows, without League: the
 # app replays a recorded game (`fixtures/ranked-game.jsonl`) and a stand-in
 # window takes the game's place in front, with its window class and its
 # process name. Each step reads the panels' windows (shown, styles, what the
@@ -241,7 +241,7 @@ function StartStandIn([string] $Exe, [string] $Class, [string] $Title, [string] 
 
 # Press a button of the app's main window by its accessible name — or a link:
 # a button that navigates (`to=`) is an anchor, e.g. the game page's
-# "Overlay settings" since the overlay got its own page (#1822, #1834).
+# "Overlay settings", which opens the overlay's own page.
 function Press([string] $Name) {
     $isMain = [System.Windows.Automation.AndCondition]::new(
         [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $script:shell.Id),

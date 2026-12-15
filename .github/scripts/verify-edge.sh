@@ -4,10 +4,10 @@
 # it should: compressed HTML and JSON when the client offers zstd or gzip, and
 # the security headers on the public site.
 #
-# The edge configuration used to be a file on the host that no deploy wrote, so
-# changes to it shipped as green releases and never reached prod (#1598). This
-# asks the live site rather than the compose file, so any future drift between
-# the two fails the run instead of going unnoticed. Rationale in docs/ci.md
+# A green release does not prove the edge runs the tracked configuration: an
+# edge that no deploy rewrites keeps serving the old one. This asks the live
+# site rather than the compose file, so any drift between the two fails the
+# run instead of going unnoticed. Rationale in docs/ci.md
 # ("Verifying the edge").
 #
 # Environment:

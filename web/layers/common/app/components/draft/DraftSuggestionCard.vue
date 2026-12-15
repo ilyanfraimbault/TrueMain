@@ -13,7 +13,7 @@
  * above that cover. A `status` says, over the art, why it cannot be selected
  * or the question an armed click asks. Focus only rings the card: nothing on it grows or appears, so the
  * podium holds still under the cursor. Selected, it is that ring and a lift, no glow, like the selected
- * `DraftCard` (#2813).
+ * `DraftCard`.
  * A pick that answers a one-sided team's damage mix carries a note, and
  * the player's own recent games on it a chip — both said, never scored.
  */
