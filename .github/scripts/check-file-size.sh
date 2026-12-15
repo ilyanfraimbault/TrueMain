@@ -22,6 +22,7 @@ BASELINE="${FILE_SIZE_BASELINE:-.github/file-size-baseline.txt}"
 LIMIT_CS=500
 LIMIT_VUE=400
 LIMIT_TS=300
+LIMIT_RS=500
 
 # Not covered, on purpose:
 #   backend/**/Migrations, backend/**/CompiledModels  generated
@@ -29,6 +30,8 @@ LIMIT_TS=300
 #   web/server/dev/                                   dev-only mount and fixtures, never built
 #   web/shared/contract/api.ts                        generated from the API's OpenAPI document
 #   **/generated/*                                    generated
+#   desktop/**/target, desktop/**/node_modules        build output and dependencies
+#   desktop/**/tests, Rust #[cfg(test)] mod blocks    tests; Rust keeps its unit tests inline (count_lines)
 list_sources() {
   # Only search roots that exist: the test suite runs the same logic against scratch trees that
   # carry a subset of them.
@@ -45,15 +48,39 @@ list_sources() {
     find "$root" -name '*.vue' -print | sed "s/$/\t$LIMIT_VUE/"
   done
 
-  existing web/app web/layers/common/app web/shared web/server admin/app admin/shared admin/server desktop/app/app | while read -r root; do
+  existing web/app web/layers/common/app web/layers/nitro/server web/shared web/server admin/app admin/shared admin/server desktop/app/app | while read -r root; do
     find "$root" -name '*.ts' -not -path '*/generated/*' -print
   done | { grep -v -e '^web/server/dev/' -e '^web/shared/contract/api\.ts$' || true; } | sed "s/$/\t$LIMIT_TS/"
+
+  existing desktop | while read -r root; do
+    find "$root" \( -name target -o -name node_modules \) -prune -o \
+      -name '*.rs' -not -path '*/tests/*' -not -path '*/generated/*' -print | sed "s/$/\t$LIMIT_RS/"
+  done
+}
+
+# A file's line count. A Rust file's leaves out its inline unit tests — a column-0 `#[cfg(test)]` on a
+# `mod … {` block, down to the block's column-0 closing brace, the layout rustfmt always gives — so the
+# limit weighs the code the file ships, as it does everywhere else where tests live in their own files.
+count_lines() {
+  case "$1" in
+    *.rs)
+      awk '
+        pending && /^mod [A-Za-z0-9_]+ \{$/ { pending = 0; skipping = 1; next }
+        pending { n++; pending = 0 }
+        skipping { if ($0 == "}") skipping = 0; next }
+        $0 == "#[cfg(test)]" { pending = 1; next }
+        { n++ }
+        END { print n + pending }
+      ' "$1"
+      ;;
+    *) wc -l < "$1" | tr -d ' ' ;;
+  esac
 }
 
 # "path<TAB>lines<TAB>limit" for every file over its limit, sorted by path.
 current_offenders() {
   list_sources | while IFS='	' read -r file limit; do
-    lines=$(wc -l < "$file" | tr -d ' ')
+    lines=$(count_lines "$file")
     if [ "$lines" -gt "$limit" ]; then
       printf '%s\t%s\t%s\n' "$file" "$lines" "$limit"
     fi

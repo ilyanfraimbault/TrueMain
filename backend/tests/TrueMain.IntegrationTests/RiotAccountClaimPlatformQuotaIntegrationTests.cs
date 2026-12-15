@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Data.Entities;
 using Ingestor.Persistence;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -141,23 +142,21 @@ public sealed class RiotAccountClaimPlatformQuotaIntegrationTests(PostgresFixtur
         for (var i = 1; i <= count; i++)
         {
             var puuid = $"{puuidPrefix}-{platformId}-{i}";
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Puuid = puuid,
-                PlatformId = platformId,
-                GameName = $"player-{platformId}-{i}",
-                TagLine = "TAG",
-                SummonerId = $"sum-{platformId}-{i}",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now,
-                LastMatchIngestAtUtc = lastIngestAtUtc,
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPuuid(puuid)
+                .WithPlatformId(platformId)
+                .WithGameName($"player-{platformId}-{i}")
+                .WithTagLine("TAG")
+                .WithSummonerId($"sum-{platformId}-{i}")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(100)
+                .WithTimestamps(now)
+                .WithLastMatchIngestAtUtc(lastIngestAtUtc)
                 // A live lease makes the row unclaimable, which is how this simulates losing
                 // the race without needing two concurrent workers.
-                MatchIngestStatus = claimedAtUtc is null ? MatchIngestStatus.Idle : MatchIngestStatus.Processing,
-                MatchIngestClaimedAtUtc = claimedAtUtc
-            });
+                .WithMatchIngestStatus(claimedAtUtc is null ? MatchIngestStatus.Idle : MatchIngestStatus.Processing)
+                .WithMatchIngestClaimedAtUtc(claimedAtUtc)
+                .Build());
 
             db.MainCandidates.Add(new MainCandidate
             {

@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Data;
 using Data.Entities;
 using Ingestor.Persistence;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -268,17 +269,16 @@ public sealed class HarvestCandidatesQueryIntegrationTests(PostgresFixture fixtu
 
         // A tracked account so P3's participant rows can carry a non-null RiotAccountId FK.
         var trackedAccountId = Guid.NewGuid();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = trackedAccountId,
-            Puuid = "P3",
-            PlatformId = "KR",
-            GameName = "Tracked",
-            TagLine = "KR1",
-            ProfileIconId = 1,
-            SummonerLevel = 200,
-            UpdatedAtUtc = now
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(trackedAccountId)
+            .WithPuuid("P3")
+            .WithPlatformId("KR")
+            .WithGameName("Tracked")
+            .WithTagLine("KR1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(200)
+            .WithUpdatedAtUtc(now)
+            .Build());
 
         // P1: 6 orphan ranked-solo games on champ 22, 4 wins, most recent at `now`.
         for (var i = 0; i < 6; i++)

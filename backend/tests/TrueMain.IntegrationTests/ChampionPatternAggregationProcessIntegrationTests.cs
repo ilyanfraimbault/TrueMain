@@ -667,19 +667,12 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
 
         await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = _riotAccountId,
-            PlatformId = "KR",
-            Puuid = "puuid-1",
-            GameName = "main-one",
-            SummonerId = "summoner-1",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1)
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(_riotAccountId)
+            .WithPlatformId("KR")
+            .WithPuuid("puuid-1")
+            .WithGameName("main-one")
+            .Build());
 
         db.MainChampionStats.Add(new MainChampionStat
         {
@@ -805,61 +798,36 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
     }
 
     private MatchParticipant BuildParticipant(Guid id, string matchId, bool win, IReadOnlyList<int> finalItems)
-    {
-        return new MatchParticipant
-        {
-            Id = id,
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = "puuid-1",
-            RiotAccountId = _riotAccountId,
-            SummonerName = "main-one",
-            SummonerLevel = 100,
-            ChampionId = 22,
-            TeamId = 100,
-            TeamPosition = "BOTTOM",
-            IndividualPosition = "BOTTOM",
-            Lane = "BOTTOM",
-            Role = "DUO_CARRY",
-            Win = win,
-            Kills = 1,
-            Deaths = 1,
-            Assists = 1,
-            GoldEarned = 8000,
-            TotalMinionsKilled = 100,
-            NeutralMinionsKilled = 0,
-            ChampLevel = 12,
-            Item0 = finalItems.ElementAtOrDefault(0),
-            Item1 = finalItems.ElementAtOrDefault(1),
-            Item2 = finalItems.ElementAtOrDefault(2),
-            Item3 = finalItems.ElementAtOrDefault(3),
-            Item4 = finalItems.ElementAtOrDefault(4),
-            Item5 = finalItems.ElementAtOrDefault(5),
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 7,
-            ItemEvents =
-            [
+        => new MatchParticipantBuilder()
+            .WithId(id)
+            .WithMatchId(matchId)
+            .WithPuuid("puuid-1")
+            .WithRiotAccountId(_riotAccountId)
+            .WithSummonerName("main-one")
+            .WithChampionId(22)
+            .WithPosition("BOTTOM")
+            .WithRole("DUO_CARRY")
+            .WithWin(win)
+            .WithGoldEarned(8000)
+            .WithChampLevel(12)
+            .WithItems(
+                finalItems.ElementAtOrDefault(0), finalItems.ElementAtOrDefault(1), finalItems.ElementAtOrDefault(2),
+                finalItems.ElementAtOrDefault(3), finalItems.ElementAtOrDefault(4), finalItems.ElementAtOrDefault(5))
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            .WithItemEvents([
                 new ItemEvent { TimestampMs = 1000, ItemId = 1055, EventType = "ITEM_PURCHASED" },
                 new ItemEvent { TimestampMs = 1500, ItemId = 2003, EventType = "ITEM_PURCHASED" },
                 new ItemEvent { TimestampMs = 120000, ItemId = 3006, EventType = "ITEM_PURCHASED" },
                 new ItemEvent { TimestampMs = 240000, ItemId = finalItems[0], EventType = "ITEM_PURCHASED" },
                 new ItemEvent { TimestampMs = 360000, ItemId = finalItems[1], EventType = "ITEM_PURCHASED" }
-            ],
-            SkillEvents =
-            [
+            ])
+            .WithSkillEvents([
                 new SkillEvent { TimestampMs = 1000, SkillSlot = 1, LevelUpType = "NORMAL" },
                 new SkillEvent { TimestampMs = 2000, SkillSlot = 2, LevelUpType = "NORMAL" },
                 new SkillEvent { TimestampMs = 3000, SkillSlot = 3, LevelUpType = "NORMAL" }
-            ]
-        };
-    }
+            ])
+            .Build();
 
     private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {

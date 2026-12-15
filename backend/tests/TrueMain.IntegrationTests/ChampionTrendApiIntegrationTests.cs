@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Data.Entities;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -186,19 +185,12 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         var accountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
         await using var db = Postgres.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = "trend-puuid-1",
-            GameName = "trend-one",
-            SummonerId = "trend-one-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid("trend-puuid-1")
+            .WithGameName("trend-one")
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();
@@ -253,19 +245,12 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         if (includeNonMainRows)
         {
             var nonMainAccountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = nonMainAccountId,
-                PlatformId = "KR",
-                Puuid = "trend-puuid-2",
-                GameName = "trend-two",
-                SummonerId = "trend-two-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(nonMainAccountId)
+                .WithPlatformId("KR")
+                .WithPuuid("trend-puuid-2")
+                .WithGameName("trend-two")
+                .Build());
             await db.SaveChangesAsync();
 
             seeder.WithPopulation(isMain: false).AddPatternWithRune(
@@ -291,19 +276,12 @@ public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : 
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
         await using var db = Postgres.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = "trend-puuid-2",
-            GameName = "trend-two",
-            SummonerId = "trend-two-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid("trend-puuid-2")
+            .WithGameName("trend-two")
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();

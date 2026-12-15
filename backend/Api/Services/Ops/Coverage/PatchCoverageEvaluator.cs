@@ -28,7 +28,7 @@ internal static class PatchCoverageEvaluator
     {
         ArgumentNullException.ThrowIfNull(settledLinesPastFloor);
 
-        var median = Median(settledLinesPastFloor);
+        var median = SampleStatistics.Median([.. settledLinesPastFloor.Select(lines => (double)lines)]);
         if (median is not { } reference)
         {
             return new PatchCoverageBar(
@@ -79,27 +79,6 @@ internal static class PatchCoverageEvaluator
             _ when linesPastFloor >= bar => new PatchCoverageVerdict(PatchVerdict.Servable, DetectorStatus.Green, Judged: true),
             _ => new PatchCoverageVerdict(PatchVerdict.Thin, isServed ? DetectorStatus.Red : DetectorStatus.Amber, Judged: true)
         };
-
-    /// <summary>
-    /// Middle value, averaging the two middles on an even count. Null on an empty set: 0 would be a
-    /// bar every patch clears, an empty one included.
-    /// </summary>
-    public static double? Median(IReadOnlyList<long> values)
-    {
-        ArgumentNullException.ThrowIfNull(values);
-
-        if (values.Count == 0)
-        {
-            return null;
-        }
-
-        var sorted = values.Order().ToList();
-        var middle = sorted.Count / 2;
-
-        return sorted.Count % 2 == 1
-            ? sorted[middle]
-            : (sorted[middle - 1] + sorted[middle]) / 2d;
-    }
 }
 
 /// <summary>The servable bar and the sentence that says where it came from.</summary>

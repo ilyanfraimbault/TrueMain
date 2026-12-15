@@ -1,4 +1,4 @@
-import type { AsyncData, NuxtError } from '#app'
+import type { AsyncData, AsyncDataOptions, NuxtError } from '#app'
 import { fetchErrorStatus } from '#common/utils/errors'
 import { isLoadingStatus } from '#common/utils/async-data'
 
@@ -33,6 +33,8 @@ export interface ApiReadOptions<T> {
   server?: boolean
   /** Lazy (the default), or `false` for a read a page awaits. */
   lazy?: boolean
+  /** Nuxt's own cache lookup, for a read that stashes an answer under another key than the one it asked for. */
+  getCachedData?: AsyncDataOptions<T | null>['getCachedData']
 }
 
 /** What `useApiRead` returns: the `useAsyncData` result, awaitable. */
@@ -76,6 +78,7 @@ export function useApiRead<T>(
       lazy: options.lazy ?? true,
       server: options.server ?? false,
       default: options.default,
+      getCachedData: options.getCachedData,
       watch: options.gate === undefined ? undefined : [gate],
     },
   ) as ApiRead<T>

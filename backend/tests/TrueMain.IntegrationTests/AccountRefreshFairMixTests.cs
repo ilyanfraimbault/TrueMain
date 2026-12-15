@@ -1,6 +1,7 @@
 using Data.Entities;
 using Ingestor.Persistence;
 using AwesomeAssertions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -382,18 +383,16 @@ public sealed class AccountRefreshFairMixTests(PostgresFixture fixture) : Postgr
     }
 
     private static RiotAccount NewAccount(string puuid, string gameName, string? tagLine, DateTime updatedAtUtc)
-        => new()
-        {
-            Puuid = puuid,
-            PlatformId = Platform,
-            GameName = gameName,
-            TagLine = tagLine,
-            SummonerId = $"sum-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = updatedAtUtc,
-            UpdatedAtUtc = updatedAtUtc
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId(Platform)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithSummonerId($"sum-{puuid}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithTimestamps(updatedAtUtc)
+            .Build();
 
     private static MainChampionStat NewMainStat(string puuid)
         => new()

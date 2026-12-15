@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import type { ProfilePositionStatReadModel } from '#shared/contract/api'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import type { LaneLine } from '~/utils/player-form'
 import { winRateTone } from '#common/utils/rate-tone'
 

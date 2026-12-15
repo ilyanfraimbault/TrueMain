@@ -82,12 +82,6 @@ public class MatchDataRetentionOptions : IIngestorOptions
     public int BuildAggregateRetainedPatchCount { get; set; }
 
     /// <summary>
-    /// Whether retention prunes a timeline-ingested match's snapshots down to the canonical marks
-    /// (5/10/15/20/30). The marks survive, so every snapshot reader is unaffected.
-    /// </summary>
-    public bool PruneTimelineSnapshots { get; set; } = true;
-
-    /// <summary>
     /// Matches whose intermediate-minute snapshots are pruned per transaction. Small so the prune makes
     /// committed progress without growing one transaction's lock footprint or WAL.
     /// </summary>

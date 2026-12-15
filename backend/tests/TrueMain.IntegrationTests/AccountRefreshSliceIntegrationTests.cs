@@ -10,6 +10,7 @@ using Ingestor.Riot.Dto;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.TestKit;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -45,20 +46,17 @@ public sealed class AccountRefreshSliceIntegrationTests(PostgresFixture fixture)
         {
             foreach (var puuid in Puuids)
             {
-                var account = new RiotAccount
-                {
-                    Id = Guid.NewGuid(),
-                    Puuid = puuid,
-                    PlatformId = Platform,
-                    GameName = "slice-player",
-                    TagLine = "KR1",
-                    SummonerId = $"summoner-{puuid}",
-                    ProfileIconId = 1,
-                    SummonerLevel = 100,
-                    LastRankSyncAtUtc = nowUtc.AddDays(-2),
-                    CreatedAtUtc = nowUtc.AddDays(-30),
-                    UpdatedAtUtc = nowUtc.AddDays(-30)
-                };
+                var account = new RiotAccountBuilder()
+                    .WithPuuid(puuid)
+                    .WithPlatformId(Platform)
+                    .WithGameName("slice-player")
+                    .WithTagLine("KR1")
+                    .WithSummonerId($"summoner-{puuid}")
+                    .WithProfileIconId(1)
+                    .WithSummonerLevel(100)
+                    .WithLastRankSyncAtUtc(nowUtc.AddDays(-2))
+                    .WithTimestamps(nowUtc.AddDays(-30))
+                    .Build();
                 seed.RiotAccounts.Add(account);
                 seed.RankSnapshots.Add(new RankSnapshot
                 {

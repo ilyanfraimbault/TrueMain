@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import type { DraftState } from '~/types/lcu'
 import { draftEloBracket } from '~/utils/draft-elo'
 
@@ -59,6 +59,7 @@ beforeEach(() => {
   lcu.value = { riotId: 'Faker#KR1' }
   rankHistory.value = []
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('shallowRef', shallowRef)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('watch', watch)
   vi.stubGlobal('onScopeDispose', () => {})

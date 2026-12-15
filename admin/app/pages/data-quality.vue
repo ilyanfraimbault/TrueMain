@@ -73,7 +73,7 @@ const detectors = computed(() => detectorsData.value?.detectors ?? [])
 const freshnessOpen = ref(false)
 const measurement = ref(0)
 const { state: freshnessState, load: loadFreshness, reset: resetFreshness } = useKeyedFetch<number, AggregateFreshnessReadModel>(
-  () => getAggregateFreshness(),
+  () => opsCall('get', '/data-quality/aggregate-freshness'),
 )
 const freshness = computed(() => freshnessState.value.s === 'ready' ? freshnessState.value.value : null)
 const freshnessPending = computed(() => freshnessState.value.s === 'loading')
@@ -118,7 +118,7 @@ const {
   openDetail,
 } = useDeepLinkedDetail<MatchDataQualityDetailReadModel>({
   queryKey: 'match',
-  fetch: getMatchDataQuality,
+  fetch: id => opsCall('get', '/data-quality/match/{id}', { path: { id } }),
   notFoundMessage: id => `No match found with id "${id}".`,
   loadErrorMessage: 'Failed to load match detail.',
   onDeepLink: (id) => {

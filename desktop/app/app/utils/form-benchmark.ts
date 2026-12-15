@@ -1,4 +1,4 @@
-import type { FormBenchmarkResponse, FormBenchmarkTierReadModel } from '#shared/contract/api'
+import type { FormBenchmarkResponse } from '#shared/contract/api'
 import type { FormReference } from '#common/utils/match-form'
 
 /**
@@ -10,8 +10,6 @@ import type { FormReference } from '#common/utils/match-form'
  */
 
 export type { FormBenchmarkResponse }
-/** Every figure null under the sample floor. */
-export type FormBenchmarkTier = FormBenchmarkTierReadModel
 
 /**
  * What the tiles are set against for a player of `tier`: the tier's medians

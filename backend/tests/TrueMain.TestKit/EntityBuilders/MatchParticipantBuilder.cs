@@ -33,6 +33,16 @@ public sealed class MatchParticipantBuilder
     private int _deaths = 1;
     private int _assists = 1;
     private int _totalDamageDealtToChampions;
+    private int? _physicalDamageDealtToChampions;
+    private int? _magicDamageDealtToChampions;
+    private int? _trueDamageDealtToChampions;
+    private int? _totalHeal;
+    private int? _totalHealsOnTeammates;
+    private int? _totalDamageShieldedOnTeammates;
+    private int? _timeCcingOthers;
+    private int? _totalTimeCcDealt;
+    private int? _totalDamageTaken;
+    private int? _damageSelfMitigated;
     private int _visionScore;
     private int _goldEarned = 10_000;
     private int _totalMinionsKilled = 100;
@@ -97,6 +107,37 @@ public sealed class MatchParticipantBuilder
     }
 
     public MatchParticipantBuilder WithTotalDamageDealtToChampions(int damage) { _totalDamageDealtToChampions = damage; return this; }
+
+    public MatchParticipantBuilder WithDamageSplit(int? physical, int? magic, int? trueDamage)
+    {
+        _physicalDamageDealtToChampions = physical;
+        _magicDamageDealtToChampions = magic;
+        _trueDamageDealtToChampions = trueDamage;
+        return this;
+    }
+
+    public MatchParticipantBuilder WithHealing(int? totalHeal, int? healsOnTeammates, int? shieldsOnTeammates)
+    {
+        _totalHeal = totalHeal;
+        _totalHealsOnTeammates = healsOnTeammates;
+        _totalDamageShieldedOnTeammates = shieldsOnTeammates;
+        return this;
+    }
+
+    public MatchParticipantBuilder WithCrowdControl(int? timeCcingOthers, int? totalTimeCcDealt)
+    {
+        _timeCcingOthers = timeCcingOthers;
+        _totalTimeCcDealt = totalTimeCcDealt;
+        return this;
+    }
+
+    public MatchParticipantBuilder WithDamageTaken(int? totalDamageTaken, int? damageSelfMitigated)
+    {
+        _totalDamageTaken = totalDamageTaken;
+        _damageSelfMitigated = damageSelfMitigated;
+        return this;
+    }
+
     public MatchParticipantBuilder WithVisionScore(int visionScore) { _visionScore = visionScore; return this; }
     public MatchParticipantBuilder WithGoldEarned(int gold) { _goldEarned = gold; return this; }
     public MatchParticipantBuilder WithTotalMinionsKilled(int minions) { _totalMinionsKilled = minions; return this; }
@@ -177,6 +218,16 @@ public sealed class MatchParticipantBuilder
         Deaths = _deaths,
         Assists = _assists,
         TotalDamageDealtToChampions = _totalDamageDealtToChampions,
+        PhysicalDamageDealtToChampions = _physicalDamageDealtToChampions,
+        MagicDamageDealtToChampions = _magicDamageDealtToChampions,
+        TrueDamageDealtToChampions = _trueDamageDealtToChampions,
+        TotalHeal = _totalHeal,
+        TotalHealsOnTeammates = _totalHealsOnTeammates,
+        TotalDamageShieldedOnTeammates = _totalDamageShieldedOnTeammates,
+        TimeCCingOthers = _timeCcingOthers,
+        TotalTimeCCDealt = _totalTimeCcDealt,
+        TotalDamageTaken = _totalDamageTaken,
+        DamageSelfMitigated = _damageSelfMitigated,
         VisionScore = _visionScore,
         GoldEarned = _goldEarned,
         TotalMinionsKilled = _totalMinionsKilled,

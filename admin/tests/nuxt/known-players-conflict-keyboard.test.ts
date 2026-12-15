@@ -1,5 +1,5 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import KnownPlayersConflictActions from '~/components/known-players/KnownPlayersConflictActions.vue'
@@ -8,6 +8,7 @@ import KnownPlayersConflictList from '~/components/known-players/KnownPlayersCon
 import KnownPlayersConflicts from '~/components/known-players/KnownPlayersConflicts.vue'
 import KnownPlayersShortcutsHelp from '~/components/known-players/KnownPlayersShortcutsHelp.vue'
 import { conflict, persona } from '../known-players/fixtures'
+import { flushOps, opsEndpoint, sentTo } from './ops-endpoint'
 
 // The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
 // import no test stands in for keeps its real implementation.
@@ -15,9 +16,7 @@ const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>(
 function stubImport(name: string, value: unknown) {
   stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
 }
-mockNuxtImport('getPersonaConflict', original => (...args: never[]) => (stubbed.get('getPersonaConflict') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('resolvePersonaConflict', original => (...args: never[]) => (stubbed.get('resolvePersonaConflict') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useRouter', original => (...args: never[]) => (stubbed.get('useRouter') ?? original as (...args: never[]) => unknown)(...args))
@@ -28,6 +27,10 @@ mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_
 afterEach(() => {
   stubbed.clear()
 })
+const conflictDetail = opsEndpoint('/personas/conflicts/c1', '/personas/conflicts/c2')
+const conflictResolve = opsEndpoint('/personas/conflicts/c1/resolve', '/personas/conflicts/c2/resolve')
+// `/personas/conflicts/{id}` and `/personas/conflicts/{id}/resolve`.
+const conflictId = (path: string) => path.split('/')[3]!
 
 // The real `defineShortcuts` listens on window; the Nuxt UI components are stand-ins.
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
@@ -66,14 +69,13 @@ function press(key: string) {
 
 function setup() {
   const data = ref({ conflicts: [conflict(), conflict({ id: 'c2' })], total: 2, page: 1, pageSize: 25, open: 2, resolved: 0 })
-  const getPersonaConflict = vi.fn((id: string) => Promise.resolve({ conflict: conflict({ id }), claimant: persona({ id: 'p2' }), owner: persona() }))
-  const resolvePersonaConflict = vi.fn((id: string) => {
+  conflictDetail.mockImplementation(({ path }) => ({ conflict: conflict({ id: conflictId(path) }), claimant: persona({ id: 'p2' }), owner: persona() }))
+  conflictResolve.mockImplementation(({ path }) => {
+    const id = conflictId(path)
     data.value = { ...data.value, conflicts: data.value.conflicts.filter(c => c.id !== id) }
-    return Promise.resolve({ id, resolution: 'Kept', holderSlug: 'peng', mergedSlug: null, alsoResolved: 0 })
+    return { id, resolution: 'Kept', holderSlug: 'peng', mergedSlug: null, alsoResolved: 0 }
   })
   stubImport('usePersonaConflicts', () => ({ data, pending: ref(false), error: ref(null), refresh: vi.fn() }))
-  stubImport('getPersonaConflict', getPersonaConflict)
-  stubImport('resolvePersonaConflict', resolvePersonaConflict)
   stubImport('useActionToast', () => ({ success: vi.fn(), warning: vi.fn(), failure: vi.fn() }))
   stubImport('useRoute', () => ({ query: { status: 'open' } }))
   stubImport('useRouter', () => ({ replace: vi.fn() }))
@@ -84,7 +86,7 @@ function setup() {
     props: { status: 'Open' },
     global: { stubs: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare, KnownPlayersShortcutsHelp } },
   })
-  return { wrapper, getPersonaConflict, resolvePersonaConflict }
+  return { wrapper }
 }
 
 afterEach(() => {
@@ -94,96 +96,96 @@ afterEach(() => {
 
 describe('KnownPlayersConflicts keyboard triage', () => {
   it('walks the queue, settles a conflict, opens the next and confirms an armed action with Enter', async () => {
-    const { wrapper, getPersonaConflict, resolvePersonaConflict } = setup()
-    await flushPromises()
+    const { wrapper } = setup()
+    await flushOps()
     const selected = () => wrapper.findAll('[data-row]').findIndex(r => r.attributes('data-selected') !== undefined)
 
     press('j')
     press('j')
-    await flushPromises()
+    await flushOps()
     expect(selected()).toBe(1)
     press('k')
-    await flushPromises()
+    await flushOps()
     expect(selected()).toBe(0)
 
     press('Enter')
-    await flushPromises()
-    expect(getPersonaConflict).toHaveBeenCalledWith('c1')
+    await flushOps()
+    expect(conflictDetail).toHaveBeenCalledWith(sentTo('/personas/conflicts/c1'))
     // The queue keys sleep while the compare is open.
     press('j')
-    await flushPromises()
+    await flushOps()
     expect(selected()).toBe(0)
 
     // Keep asks once: `h` sends it, and the next conflict opens on its own.
     press('h')
-    await flushPromises()
-    expect(resolvePersonaConflict).toHaveBeenCalledWith('c1', { action: 'keep' })
-    expect(getPersonaConflict).toHaveBeenLastCalledWith('c2')
+    await flushOps()
+    expect(conflictResolve).toHaveBeenCalledWith(sentTo('/personas/conflicts/c1/resolve', { body: { action: 'keep' } }))
+    expect(conflictDetail).toHaveBeenLastCalledWith(sentTo('/personas/conflicts/c2'))
 
     // Merge asks twice: `1` arms the merge into the left column, Enter sends it.
     press('1')
-    await flushPromises()
-    expect(resolvePersonaConflict).toHaveBeenCalledTimes(1)
+    await flushOps()
+    expect(conflictResolve).toHaveBeenCalledTimes(1)
     expect(wrapper.find('[data-action="merge-claimant"]').text()).toContain('Confirm')
     press('Enter')
-    await flushPromises()
-    expect(resolvePersonaConflict).toHaveBeenLastCalledWith('c2', { action: 'merge', keep: 'claimant' })
+    await flushOps()
+    expect(conflictResolve).toHaveBeenLastCalledWith(sentTo('/personas/conflicts/c2/resolve', { body: { action: 'merge', keep: 'claimant' } }))
     wrapper.unmount()
   })
 
   it('maps each compare key to its action and closes on Escape', async () => {
-    const { wrapper, resolvePersonaConflict } = setup()
-    await flushPromises()
+    const { wrapper } = setup()
+    await flushOps()
     press('Enter')
-    await flushPromises()
+    await flushOps()
     for (const [key, action] of [['m', 'move'], ['d', 'detach'], ['2', 'merge-owner']] as const) {
       press(key)
-      await flushPromises()
+      await flushOps()
       expect(wrapper.find(`[data-action="${action}"]`).text()).toContain('Confirm')
     }
-    expect(resolvePersonaConflict).not.toHaveBeenCalled()
+    expect(conflictResolve).not.toHaveBeenCalled()
 
     press('Escape')
-    await flushPromises()
+    await flushOps()
     press('m')
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('[data-action="move"]').text()).not.toContain('Confirm')
-    expect(resolvePersonaConflict).not.toHaveBeenCalled()
+    expect(conflictResolve).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
   it('shows the map on ? and ignores keys typed in a field', async () => {
-    const { wrapper, getPersonaConflict } = setup()
-    await flushPromises()
+    const { wrapper } = setup()
+    await flushOps()
     press('?')
-    await flushPromises()
+    await flushOps()
     expect(wrapper.findAll('[data-help] [data-shortcut]').length).toBeGreaterThan(8)
     press('j')
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('[data-selected]').exists()).toBe(false)
     press('?')
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('[data-help]').exists()).toBe(false)
 
     wrapper.find<HTMLInputElement>('[data-search]').element.focus()
     press('j')
     press('Enter')
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('[data-selected]').exists()).toBe(false)
-    expect(getPersonaConflict).not.toHaveBeenCalled()
+    expect(conflictDetail).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
   it('keeps the queue keys quiet while the bulk resolution is open', async () => {
-    const { wrapper, getPersonaConflict } = setup()
-    await flushPromises()
+    const { wrapper } = setup()
+    await flushOps()
     await wrapper.find('[data-action="bulk-resolve"]').trigger('click')
     expect(wrapper.find('[data-bulk]').exists()).toBe(true)
     press('j')
     press('Enter')
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('[data-selected]').exists()).toBe(false)
-    expect(getPersonaConflict).not.toHaveBeenCalled()
+    expect(conflictDetail).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

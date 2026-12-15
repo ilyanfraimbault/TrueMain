@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, effectScope, onScopeDispose, ref, watch, type Ref } from 'vue'
+import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import type { GameState } from '~/types/game'
 import type { DraftState } from '~/types/lcu'
 import { sampleGame } from '~/utils/overlay-sample'
@@ -49,6 +49,7 @@ beforeEach(() => {
     return states.get(key)
   })
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('shallowRef', shallowRef)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('watch', watch)
   vi.stubGlobal('onScopeDispose', onScopeDispose)
@@ -225,6 +226,20 @@ describe('useDraftBans', () => {
     expect(bans.value).toEqual({ suggestions: ['newer'] })
     expect(error.value).toBeNull()
     expect(pending.value).toBe(false)
+  })
+
+  it('aborts the request a newer draft superseded', async () => {
+    heldCalls(api.post)
+    const { useDraftBans } = await import('~/composables/useDraftBans')
+    const state = ref(draft())
+    effectScope().run(() => useDraftBans(state, ref([103]), ref(true)))
+
+    await vi.advanceTimersByTimeAsync(120)
+    state.value = draft({ enemyChampions: [7] })
+    await vi.advanceTimersByTimeAsync(120)
+
+    const signals = api.post.mock.calls.map(([, , , options]) => (options as { signal: AbortSignal }).signal)
+    expect(signals.map(signal => signal.aborted)).toEqual([true, false])
   })
 
   it('drops the answer still out once the ban turn is over', async () => {

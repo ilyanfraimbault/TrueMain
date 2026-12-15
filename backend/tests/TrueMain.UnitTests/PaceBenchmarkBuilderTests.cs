@@ -5,6 +5,7 @@ using Data.Entities;
 using Ingestor.Persistence;
 using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Riot.Dto;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -77,13 +78,13 @@ public sealed class PaceBenchmarkBuilderTests
 
     private static PaceBenchmarkFoldClaim Claim(int durationSeconds) => new("EUW1_1", "16.19", GameStart, durationSeconds, EndedInEarlySurrender: false);
 
-    private static MatchParticipant Participant(int participantId, string position, Guid? accountId = null) => new()
-    {
-        MatchId = "EUW1_1",
-        ParticipantId = participantId,
-        TeamPosition = position,
-        RiotAccountId = accountId,
-    };
+    private static MatchParticipant Participant(int participantId, string position, Guid? accountId = null)
+        => new MatchParticipantBuilder()
+            .WithMatchId("EUW1_1")
+            .WithParticipantId(participantId)
+            .WithTeamPosition(position)
+            .WithRiotAccountId(accountId)
+            .Build();
 
     /// <summary>Frames at <paramref name="timestamps"/>, each participant at 8 minions, 1 monster and 400 gold a minute.</summary>
     private static MatchTimelineDto Timeline(IEnumerable<int> timestamps) => new()

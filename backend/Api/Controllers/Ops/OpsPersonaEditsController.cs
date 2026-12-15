@@ -17,7 +17,7 @@ namespace TrueMain.Controllers.Ops;
 public sealed class OpsPersonaEditsController(
     PersonaAdminQueryService queryService,
     PersonaEditService editService,
-    IPersonaRemovalService removalService) : OpsControllerBase
+    PersonaRemovalService removalService) : OpsControllerBase
 {
     /// <summary>Known players, most recently updated first, paged.</summary>
     /// <param name="view"><c>All</c> (default: live ones), <c>Conflicts</c>, <c>Unresolved</c> or <c>Removed</c>.</param>

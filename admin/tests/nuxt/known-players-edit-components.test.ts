@@ -1,5 +1,5 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import KnownPlayersAccountsPanel from '~/components/known-players/KnownPlayersAccountsPanel.vue'
@@ -11,6 +11,7 @@ import KnownPlayersLinksPanel from '~/components/known-players/KnownPlayersLinks
 import KnownPlayersList from '~/components/known-players/KnownPlayersList.vue'
 import KnownPlayersRemoval from '~/components/known-players/KnownPlayersRemoval.vue'
 import { detail, row } from '../known-players/known-players-edit-fixtures'
+import { flushOps, opsEndpoint, sentTo } from './ops-endpoint'
 
 // The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
 // import no test stands in for keeps its real implementation.
@@ -18,15 +19,7 @@ const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>(
 function stubImport(name: string, value: unknown) {
   stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
 }
-mockNuxtImport('addPersonaAccount', original => (...args: never[]) => (stubbed.get('addPersonaAccount') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('addPersonaLink', original => (...args: never[]) => (stubbed.get('addPersonaLink') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('createPersona', original => (...args: never[]) => (stubbed.get('createPersona') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('getPersona', original => (...args: never[]) => (stubbed.get('getPersona') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('removePersona', original => (...args: never[]) => (stubbed.get('removePersona') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('removePersonaLink', original => (...args: never[]) => (stubbed.get('removePersonaLink') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('renamePersona', original => (...args: never[]) => (stubbed.get('renamePersona') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('unlinkPersonaAccount', original => (...args: never[]) => (stubbed.get('unlinkPersonaAccount') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useRouter', original => (...args: never[]) => (stubbed.get('useRouter') ?? original as (...args: never[]) => unknown)(...args))
@@ -246,24 +239,27 @@ describe('KnownPlayersRemoval', () => {
   })
 })
 
-// The containers call the ops composables, auto-imported in the app; here they are globals.
+// The ops routes the containers reach through the real ops client, by what each answers.
 const toast = { success: vi.fn(), warning: vi.fn(), failure: vi.fn() }
 const api = {
-  getPersona: vi.fn(),
-  renamePersona: vi.fn(),
-  addPersonaAccount: vi.fn(),
-  unlinkPersonaAccount: vi.fn(),
-  addPersonaLink: vi.fn(),
-  removePersonaLink: vi.fn(),
-  removePersona: vi.fn(),
-  createPersona: vi.fn(),
+  persona: vi.fn(),
+  rename: vi.fn(),
+  remove: vi.fn(),
+  addAccount: opsEndpoint('/personas/p1/accounts'),
+  unlinkAccount: opsEndpoint('/personas/p1/accounts/a2', '/personas/p2/accounts/b1'),
+  addLink: opsEndpoint('/personas/p1/links'),
+  removeLink: opsEndpoint('/personas/p1/links/l1'),
+  create: opsEndpoint('/personas'),
 }
+// `/personas/{id}` reads, renames and removes, one mock per method.
+const personaRoute = opsEndpoint('/personas/p1', '/personas/p2', '/personas/p7', '/personas/p9')
 
 beforeEach(() => {
-  for (const [name, fn] of Object.entries(api)) {
+  for (const fn of [api.persona, api.rename, api.remove]) {
     fn.mockReset()
-    stubImport(name, fn)
   }
+  const byMethod: Record<string, typeof api.persona> = { GET: api.persona, PATCH: api.rename, DELETE: api.remove }
+  personaRoute.mockImplementation(request => byMethod[request.method]!(request))
   Object.values(toast).forEach(fn => fn.mockReset())
   stubImport('useActionToast', () => toast)
 })
@@ -275,127 +271,127 @@ const editorGlobal = {
 
 describe('KnownPlayersEditor', () => {
   it('loads the player and runs each edit, reloading after it', async () => {
-    api.getPersona.mockResolvedValue(detail())
-    api.addPersonaAccount.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [{ gameName: 'X', tagLine: 'Y', platformId: 'EUW1', status: 'conflict' }] })
-    api.unlinkPersonaAccount.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
-    api.removePersonaLink.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
-    api.addPersonaLink.mockRejectedValue({ data: { detail: 'This link is already listed.' } })
-    api.renamePersona.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
+    api.persona.mockResolvedValue(detail())
+    api.addAccount.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [{ gameName: 'X', tagLine: 'Y', platformId: 'EUW1', status: 'conflict' }] })
+    api.unlinkAccount.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
+    api.removeLink.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
+    api.addLink.mockRejectedValue({ data: { detail: 'This link is already listed.' } })
+    api.rename.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
     const wrapper = mount(KnownPlayersEditor, { global: editorGlobal, props: { personaId: 'p1' } })
-    await flushPromises()
+    await flushOps()
     expect(wrapper.text()).toContain('from Leaguepedia')
 
     const accounts = wrapper.findComponent(KnownPlayersAccountsPanel)
     accounts.vm.$emit('add', { gameName: 'X', tagLine: 'Y', platformId: 'EUW1' })
-    await flushPromises()
-    expect(api.addPersonaAccount).toHaveBeenCalledWith('p1', { gameName: 'X', tagLine: 'Y', platformId: 'EUW1' })
+    await flushOps()
+    expect(api.addAccount).toHaveBeenCalledWith(sentTo('/personas/p1/accounts', { method: 'POST', body: { gameName: 'X', tagLine: 'Y', platformId: 'EUW1' } }))
     expect(toast.warning).toHaveBeenCalledWith('Not added: another known player holds it', expect.any(String))
 
     accounts.vm.$emit('unlink', detail().accounts[1])
-    await flushPromises()
-    expect(api.unlinkPersonaAccount).toHaveBeenCalledWith('p1', 'a2')
+    await flushOps()
+    expect(api.unlinkAccount).toHaveBeenCalledWith(sentTo('/personas/p1/accounts/a2', { method: 'DELETE' }))
     expect(toast.success).toHaveBeenCalledWith('Caps Alt#EUW unlinked', expect.any(String))
 
     const links = wrapper.findComponent(KnownPlayersLinksPanel)
     links.vm.$emit('remove', detail().links[0])
-    await flushPromises()
+    await flushOps()
     links.vm.$emit('add', { kind: 'twitch', url: 'https://www.twitch.tv/caps' })
-    await flushPromises()
-    expect(api.removePersonaLink).toHaveBeenCalledWith('p1', 'l1')
+    await flushOps()
+    expect(api.removeLink).toHaveBeenCalledWith(sentTo('/personas/p1/links/l1', { method: 'DELETE' }))
     expect(toast.failure).toHaveBeenCalledWith('Link not added', 'This link is already listed.')
 
     await wrapper.find('button[data-rename]').trigger('click')
     await wrapper.find('input[aria-label="Name"]').setValue('Caps (G2)')
     await wrapper.find('button[data-rename-save]').trigger('click')
-    await flushPromises()
-    expect(api.renamePersona).toHaveBeenCalledWith('p1', 'Caps (G2)')
+    await flushOps()
+    expect(api.rename).toHaveBeenCalledWith(sentTo('/personas/p1', { body: { displayName: 'Caps (G2)' } }))
     expect(wrapper.emitted('changed')).toHaveLength(4)
-    expect(api.getPersona.mock.calls.length).toBeGreaterThanOrEqual(6)
+    expect(api.persona.mock.calls.length).toBeGreaterThanOrEqual(6)
   })
 
   it('removes the player, and shows a removed or merged one without edits', async () => {
-    api.getPersona.mockResolvedValueOnce(detail()).mockResolvedValue(detail({ removedAtUtc: '2026-10-24T00:00:00Z', accounts: [], links: [] }))
-    api.removePersona.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
+    api.persona.mockResolvedValueOnce(detail()).mockResolvedValue(detail({ removedAtUtc: '2026-10-24T00:00:00Z', accounts: [], links: [] }))
+    api.remove.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
     const wrapper = mount(KnownPlayersEditor, { global: editorGlobal, props: { personaId: 'p1' } })
-    await flushPromises()
+    await flushOps()
     wrapper.findComponent(KnownPlayersRemoval).vm.$emit('remove', true)
-    await flushPromises()
-    expect(api.removePersona).toHaveBeenCalledWith('p1', true)
+    await flushOps()
+    expect(api.remove).toHaveBeenCalledWith(sentTo('/personas/p1', { query: { takedown: 'true' } }))
     expect(toast.success).toHaveBeenCalledWith('Caps taken down', expect.any(String))
     expect(wrapper.emitted('removed')).toHaveLength(1)
     expect(wrapper.find('[data-removed]').exists()).toBe(true)
     expect(wrapper.findComponent(KnownPlayersAccountsPanel).exists()).toBe(false)
 
-    api.getPersona.mockResolvedValue(detail({ mergedIntoSlug: 'peng' }))
+    api.persona.mockResolvedValue(detail({ mergedIntoSlug: 'peng' }))
     const merged = mount(KnownPlayersEditor, { global: editorGlobal, props: { personaId: 'p2' } })
-    await flushPromises()
+    await flushOps()
     expect(merged.text()).toContain('Merged into peng')
     expect(merged.find('button[data-rename]').exists()).toBe(false)
   })
 
   it('sends every edit for the player whose accounts are on screen after a quick switch', async () => {
     let releaseA!: (value: unknown) => void
-    api.getPersona.mockImplementation((id: string) => id === 'p1'
+    api.persona.mockImplementation(({ path }: { path: string }) => path === '/personas/p1'
       ? new Promise((resolve) => {
           releaseA = resolve
         })
       : Promise.resolve(detail({ id: 'p2', slug: 'peng', displayName: 'Peng', accounts: [{ ...detail().accounts[0]!, id: 'b1', gameName: 'Peng' }] })))
-    api.unlinkPersonaAccount.mockResolvedValue({ id: 'p2', slug: 'peng', accounts: [] })
+    api.unlinkAccount.mockResolvedValue({ id: 'p2', slug: 'peng', accounts: [] })
     const wrapper = mount(KnownPlayersEditor, { global: editorGlobal, props: { personaId: 'p1' } })
     await wrapper.setProps({ personaId: 'p2' })
-    await flushPromises()
+    await flushOps()
     releaseA(detail())
-    await flushPromises()
+    await flushOps()
 
     expect(wrapper.text()).toContain('Peng')
     const accounts = wrapper.findComponent(KnownPlayersAccountsPanel)
     expect(accounts.props('accounts').map((a: { id: string }) => a.id)).toEqual(['b1'])
     accounts.vm.$emit('unlink', accounts.props('accounts')[0])
-    await flushPromises()
-    expect(api.unlinkPersonaAccount).toHaveBeenCalledWith('p2', 'b1')
+    await flushOps()
+    expect(api.unlinkAccount).toHaveBeenCalledWith(sentTo('/personas/p2/accounts/b1'))
   })
 
   it('drops an open rename when the operator jumps to another player', async () => {
-    api.getPersona.mockImplementation(async (id: string) => detail(id === 'p1' ? {} : { id: 'p2', slug: 'peng', displayName: 'Peng' }))
+    api.persona.mockImplementation(async ({ path }: { path: string }) => detail(path === '/personas/p1' ? {} : { id: 'p2', slug: 'peng', displayName: 'Peng' }))
     const wrapper = mount(KnownPlayersEditor, { global: editorGlobal, props: { personaId: 'p1' } })
-    await flushPromises()
+    await flushOps()
     await wrapper.find('button[data-rename]').trigger('click')
     await wrapper.find('input[aria-label="Name"]').setValue('Caps (G2)')
 
     await wrapper.setProps({ personaId: 'p2' })
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('input[aria-label="Name"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Peng')
-    expect(api.renamePersona).not.toHaveBeenCalled()
+    expect(api.rename).not.toHaveBeenCalled()
 
     await wrapper.setProps({ personaId: 'p1' })
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('input[aria-label="Name"]').exists()).toBe(false)
   })
 
   it('keeps the player drawn, with a note, when the reload after an edit fails', async () => {
-    api.getPersona.mockResolvedValueOnce(detail()).mockRejectedValue(new Error('down'))
-    api.addPersonaLink.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
+    api.persona.mockResolvedValueOnce(detail()).mockRejectedValue(new Error('down'))
+    api.addLink.mockResolvedValue({ id: 'p1', slug: 'caps', accounts: [] })
     const wrapper = mount(KnownPlayersEditor, { global: editorGlobal, props: { personaId: 'p1' } })
-    await flushPromises()
+    await flushOps()
     wrapper.findComponent(KnownPlayersLinksPanel).vm.$emit('add', { kind: 'twitch', url: 'https://www.twitch.tv/caps' })
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('[data-stale]').exists()).toBe(true)
     expect(wrapper.text()).toContain('from Leaguepedia')
     expect(wrapper.text()).not.toContain('Failed to load this known player')
   })
 
   it('says when the player cannot be loaded', async () => {
-    api.getPersona.mockRejectedValue(new Error('boom'))
+    api.persona.mockRejectedValue(new Error('boom'))
     const wrapper = mount(KnownPlayersEditor, { global: editorGlobal, props: { personaId: 'p1' } })
-    await flushPromises()
+    await flushOps()
     expect(wrapper.text()).toContain('Failed to load this known player')
   })
 })
 
 describe('KnownPlayersCreate', () => {
   it('suggests the slug from the name and creates the player with its first account and link', async () => {
-    api.createPersona.mockResolvedValue({ id: 'p9', slug: 'g2-caps', accounts: [] })
+    api.create.mockResolvedValue({ id: 'p9', slug: 'g2-caps', accounts: [] })
     const wrapper = mount(KnownPlayersCreate, { global })
     const inputs = () => wrapper.findAll('input')
     await inputs()[0]!.setValue('G2 Caps')
@@ -403,18 +399,21 @@ describe('KnownPlayersCreate', () => {
     await inputs()[2]!.setValue('G2 Caps#1323')
     await inputs()[3]!.setValue('https://www.twitch.tv/caps')
     await wrapper.find('form').trigger('submit')
-    await flushPromises()
-    expect(api.createPersona).toHaveBeenCalledWith({
-      slug: 'g2-caps',
-      displayName: 'G2 Caps',
-      accounts: [{ gameName: 'G2 Caps', tagLine: '1323', platformId: 'EUW1' }],
-      links: [{ kind: 'twitch', url: 'https://www.twitch.tv/caps' }],
-    })
+    await flushOps()
+    expect(api.create).toHaveBeenCalledWith(sentTo('/personas', {
+      method: 'POST',
+      body: {
+        slug: 'g2-caps',
+        displayName: 'G2 Caps',
+        accounts: [{ gameName: 'G2 Caps', tagLine: '1323', platformId: 'EUW1' }],
+        links: [{ kind: 'twitch', url: 'https://www.twitch.tv/caps' }],
+      },
+    }))
     expect(wrapper.emitted('created')![0]![0]).toMatchObject({ id: 'p9' })
   })
 
   it('keeps an edited slug, refuses a bad one, and shows the API\'s refusal', async () => {
-    api.createPersona.mockRejectedValue({ data: { detail: 'The slug \'caps\' is already used by a known player, live, merged or removed.' } })
+    api.create.mockRejectedValue({ data: { detail: 'The slug \'caps\' is already used by a known player, live, merged or removed.' } })
     const wrapper = mount(KnownPlayersCreate, { global })
     const inputs = () => wrapper.findAll('input')
     await inputs()[1]!.setValue('Bad Slug')
@@ -422,11 +421,11 @@ describe('KnownPlayersCreate', () => {
     expect((inputs()[1]!.element as HTMLInputElement).value).toBe('Bad Slug')
     expect(wrapper.find('[data-field="Slug"] [data-error]').exists()).toBe(true)
     await wrapper.find('form').trigger('submit')
-    expect(api.createPersona).not.toHaveBeenCalled()
+    expect(api.create).not.toHaveBeenCalled()
 
     await inputs()[1]!.setValue('caps')
     await wrapper.find('form').trigger('submit')
-    await flushPromises()
+    await flushOps()
     expect(wrapper.find('[data-failure]').text()).toContain('already used')
     await wrapper.findAll('button').find(b => b.text() === 'Cancel')!.trigger('click')
     expect(wrapper.emitted('cancel')).toHaveLength(1)
@@ -450,12 +449,12 @@ describe('KnownPlayersDirectory', () => {
     stubImport('useRoute', () => ({ get query() { return query.value } }))
     stubImport('useRouter', () => ({ replace }))
     stubImport('refDebounced', (source: unknown) => source)
-    api.getPersona.mockResolvedValue(detail())
+    api.persona.mockResolvedValue(detail())
 
     const wrapper = mount(KnownPlayersDirectory, {
       global: { stubs: { ...editorGlobal.components, KnownPlayersList, KnownPlayersEditor, KnownPlayersCreate } },
     })
-    await flushPromises()
+    await flushOps()
     expect(wrapper.text()).toContain('30 players')
     expect(wrapper.findAll('[data-row]')).toHaveLength(2)
     expect(wrapper.find('nav').exists()).toBe(true)
@@ -466,7 +465,7 @@ describe('KnownPlayersDirectory', () => {
     expect(filters.value).toMatchObject({ view: 'Conflicts' })
 
     await wrapper.findAll('[data-row]')[1]!.trigger('click')
-    await flushPromises()
+    await flushOps()
     expect(replace).toHaveBeenCalledWith({ query: { player: 'p2' } })
     expect(wrapper.findComponent(KnownPlayersEditor).props('personaId')).toBe('p2')
     wrapper.findComponent(KnownPlayersEditor).vm.$emit('changed')
@@ -475,13 +474,13 @@ describe('KnownPlayersDirectory', () => {
     wrapper.findComponent(KnownPlayersCreate).vm.$emit('created', {
       id: 'p9', slug: 'caps-new', accounts: [{ gameName: 'A', tagLine: 'B', platformId: 'EUW1', status: 'seeded' }],
     })
-    await flushPromises()
+    await flushOps()
     expect(toast.success).toHaveBeenCalledWith('caps-new added', expect.stringContaining('Account added'))
     expect(wrapper.findComponent(KnownPlayersEditor).props('personaId')).toBe('p9')
 
     // A ⌘K jump to another player while the tab is open only moves the query.
     query.value = { player: 'p7' }
-    await flushPromises()
+    await flushOps()
     expect(wrapper.findComponent(KnownPlayersEditor).props('personaId')).toBe('p7')
   })
 })
