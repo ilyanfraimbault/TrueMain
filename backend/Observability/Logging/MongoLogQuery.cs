@@ -6,8 +6,9 @@ using MongoDB.Driver;
 namespace Observability.Logging;
 
 /// <summary>
-/// Read query over the diagnostic <c>logs</c> collection backing the admin <c>/ops/logs</c> panel.
-/// Filter semantics:
+/// Read query over the diagnostic <c>logs</c> collection backing the admin <c>/ops/logs</c> panel. Lives
+/// in Observability so the Api stays persistence-ignorant and depends only on the <see cref="MongoLogPage"/>
+/// read-model; the Api normalises the paging before it calls. Filter semantics:
 /// <list type="bullet">
 ///   <item><c>level</c> is a <b>minimum</b> threshold (Warning ⇒ Warning+Error+Critical).</item>
 ///   <item><c>category</c> is a case-insensitive <b>prefix</b> match.</item>
@@ -21,12 +22,8 @@ namespace Observability.Logging;
 ///   no exception filter.</item>
 /// </list>
 /// </summary>
-public sealed class MongoLogQuery(MongoLogContext context) : IMongoLogQuery
+public sealed class MongoLogQuery(MongoLogContext context)
 {
-    private const int DefaultPageSize = 50;
-    private const int MinPageSize = 1;
-    private const int MaxPageSize = 200;
-
     private static readonly FilterDefinitionBuilder<MongoLogDocument> Filter =
         Builders<MongoLogDocument>.Filter;
 
@@ -38,16 +35,13 @@ public sealed class MongoLogQuery(MongoLogContext context) : IMongoLogQuery
         string? eventType,
         string? process,
         bool? hasException,
-        int? page,
-        int? pageSize,
+        int page,
+        int pageSize,
         CancellationToken ct)
     {
-        var effectivePage = Math.Max(1, page ?? 1);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, MinPageSize, MaxPageSize);
-
         if (!context.IsActive)
         {
-            return new MongoLogPage([], 0, effectivePage, effectivePageSize);
+            return new MongoLogPage([], 0);
         }
 
         var filter = BuildFilter(level, category, since, search, eventType, process, hasException);
@@ -61,8 +55,8 @@ public sealed class MongoLogQuery(MongoLogContext context) : IMongoLogQuery
             .Sort(Builders<MongoLogDocument>.Sort
                 .Descending(doc => doc.TimestampUtc)
                 .Descending(doc => doc.Id))
-            .Skip((effectivePage - 1) * effectivePageSize)
-            .Limit(effectivePageSize)
+            .Skip((page - 1) * pageSize)
+            .Limit(pageSize)
             .ToListAsync(ct);
 
         var rows = documents.Select(doc => new MongoLogRow(
@@ -81,7 +75,7 @@ public sealed class MongoLogQuery(MongoLogContext context) : IMongoLogQuery
             doc.StatusCode,
             doc.DurationMs)).ToList();
 
-        return new MongoLogPage(rows, total, effectivePage, effectivePageSize);
+        return new MongoLogPage(rows, total);
     }
 
     private static FilterDefinition<MongoLogDocument> BuildFilter(

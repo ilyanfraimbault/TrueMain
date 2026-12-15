@@ -35,7 +35,7 @@ const emptyText = computed(() => hasActiveFilters.value
 // conflict: keyboard triage opens one after the other, and a slow answer for
 // the previous one never lands under the next.
 const detailOpen = ref(false)
-const { state: detailState, load: loadDetail } = useKeyedFetch<string, PersonaConflictDetailReadModel>(id => getPersonaConflict(id))
+const { state: detailState, load: loadDetail } = useKeyedFetch<string, PersonaConflictDetailReadModel>(id => opsCall('get', '/personas/conflicts/{id}', { path: { id } }))
 const detail = computed(() => detailState.value.s === 'ready' ? detailState.value.value : null)
 const detailError = computed(() => detailState.value.s === 'error' ? detailState.value.error : null)
 const busy = ref(false)
@@ -89,7 +89,7 @@ async function resolve(body: PersonaConflictResolveRequest) {
   busy.value = true
   let settled = false
   try {
-    const message = resolvedMessage(await resolvePersonaConflict(id, body))
+    const message = resolvedMessage(await opsCall('post', '/personas/conflicts/{id}/resolve', { path: { id }, body }))
     toast.success(message.title, message.description)
     settled = true
   }
@@ -124,7 +124,7 @@ const autoMerging = ref(false)
 async function autoMerge() {
   autoMerging.value = true
   try {
-    const message = autoMergedMessage(await autoMergePersonaConflicts())
+    const message = autoMergedMessage(await opsCall('post', '/personas/conflicts/auto-merge'))
     toast.success(message.title, message.description)
   }
   catch (e) {

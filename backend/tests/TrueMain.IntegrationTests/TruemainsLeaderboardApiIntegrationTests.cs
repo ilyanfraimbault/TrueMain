@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -860,19 +861,15 @@ public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixt
     }
 
     private static RiotAccount Account(string puuid, string gameName, string platformId, string? tagLine = null)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine ?? platformId,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine ?? platformId)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     private static RankSnapshot Snapshot(
         RiotAccount account,

@@ -204,14 +204,12 @@ public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : Pos
         await using var db = Postgres.CreateDbContext();
         var gameStart = new DateTime(2026, 10, 1, 20, 0, 0, DateTimeKind.Utc);
 
-        var account = new RiotAccount
-        {
-            Id = Guid.NewGuid(),
-            Puuid = $"puuid-{matchId}",
-            PlatformId = "EUW1",
-            CreatedAtUtc = gameStart,
-            UpdatedAtUtc = gameStart,
-        };
+        var account = new RiotAccountBuilder()
+            .WithPuuid($"puuid-{matchId}")
+            .WithPlatformId("EUW1")
+            .WithoutRiotId()
+            .WithTimestamps(gameStart)
+            .Build();
         db.RiotAccounts.Add(account);
         if (trackedTier is not null)
         {
@@ -241,25 +239,20 @@ public sealed class PaceBenchmarkIntegrationTests(PostgresFixture fixture) : Pos
         await db.SaveChangesAsync();
     }
 
-    private static MatchParticipant Participant(string matchId, int participantId, string position, Guid? riotAccountId) => new()
-    {
-        MatchId = matchId,
-        ParticipantId = participantId,
-        RiotAccountId = riotAccountId,
-        Puuid = $"puuid-{matchId}-{participantId}",
-        ChampionId = 100 + participantId,
-        TeamId = 100,
-        TeamPosition = position,
-        // TOP 3/2/4, MIDDLE 5/0/1 with 200 minions and 10 monsters: the form benchmark's inputs.
-        Kills = participantId == 1 ? 3 : 5,
-        Deaths = participantId == 1 ? 2 : 0,
-        Assists = participantId == 1 ? 4 : 1,
-        TotalMinionsKilled = 200,
-        NeutralMinionsKilled = 10,
-        IndividualPosition = position,
-        ItemEvents = [],
-        SkillEvents = [],
-    };
+    private static MatchParticipant Participant(string matchId, int participantId, string position, Guid? riotAccountId)
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithRiotAccountId(riotAccountId)
+            .WithPuuid($"puuid-{matchId}-{participantId}")
+            .WithChampionId(100 + participantId)
+            .WithTeamPosition(position)
+            // TOP 3/2/4, MIDDLE 5/0/1 with 200 minions and 10 monsters: the form benchmark's inputs.
+            .WithKda(participantId == 1 ? 3 : 5, participantId == 1 ? 2 : 0, participantId == 1 ? 4 : 1)
+            .WithTotalMinionsKilled(200)
+            .WithNeutralMinionsKilled(10)
+            .WithIndividualPosition(position)
+            .Build();
 
     private static PaceBenchmarkStat Stat(
         string patch,

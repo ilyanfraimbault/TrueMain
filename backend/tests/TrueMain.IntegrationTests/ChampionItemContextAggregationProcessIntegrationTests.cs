@@ -441,31 +441,23 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
     private static MatchParticipant Participant(
         string matchId, int participantId, int championId, int teamId, string position, bool win,
         Guid? riotAccountId = null, string? puuid = null, int[]? items = null, int[]? components = null)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            ChampLevel = 16,
-            Item0 = items is { Length: > 0 } ? items[0] : 0,
-            Item1 = items is { Length: > 1 } ? items[1] : 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithChampLevel(16)
+            .WithItems(items is { Length: > 0 } ? items[0] : 0, items is { Length: > 1 } ? items[1] : 0)
             // The purchases are what make the build an ordered chain, and the chain is what
             // the branch grain is read off. Without them `FinalBuildResolver` falls
             // back to sorting by item id, and the fixture's "first item" would be whichever
             // of the three has the smallest number.
-            ItemEvents = [.. (components ?? []).Select((itemId, order) => new ItemEvent
+            .WithItemEvents([.. (components ?? []).Select((itemId, order) => new ItemEvent
             {
                 TimestampMs = 100_000 * (order + 1),
                 EventType = ItemEventTypes.Purchased,
@@ -475,9 +467,8 @@ public sealed class ChampionItemContextAggregationProcessIntegrationTests(Postgr
                 TimestampMs = 600_000 * (order + 1),
                 EventType = ItemEventTypes.Purchased,
                 ItemId = itemId,
-            })],
-            SkillEvents = [],
-        };
+            })])
+            .Build();
 
     private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {

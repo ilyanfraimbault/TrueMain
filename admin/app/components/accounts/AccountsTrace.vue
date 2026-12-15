@@ -37,7 +37,7 @@ const regionInput = ref<string>(ALL)
 // a slow answer for the previous Riot ID can neither replace it nor end its loading.
 interface TraceKey { riotId: string, region: string | undefined }
 const { state: trace, load: loadTrace } = useKeyedFetch<TraceKey, AccountExplorerReadModel>(
-  key => getAccountExplorer(key.riotId, key.region),
+  ({ riotId, region }) => opsCall('get', '/accounts/{nameTag}', { path: { nameTag: riotId }, query: region ? { region } : undefined }),
   { same: (a, b) => a.riotId === b.riotId && a.region === b.region },
 )
 // The endpoint never 404s — an unknown Riot ID is a populated answer — so an

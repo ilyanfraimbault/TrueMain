@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Observability.Logging;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Diagnostics;
 
 namespace TrueMain.Controllers.Ops;
@@ -38,7 +39,7 @@ public sealed class OpsDiagnosticsController(
         CancellationToken ct = default)
     {
         var readModel = await logsQueryService.GetAsync(
-            level, category, since, search, eventType, process, hasException, page, pageSize, ct);
+            level, category, since, search, eventType, process, hasException, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 
@@ -59,7 +60,8 @@ public sealed class OpsDiagnosticsController(
         [FromQuery] int? pageSize,
         CancellationToken ct = default)
     {
-        var readModel = await crashesQueryService.GetAsync(since, process, source, search, page, pageSize, ct);
+        var readModel = await crashesQueryService.GetAsync(
+            since, process, source, search, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 

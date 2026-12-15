@@ -1,7 +1,7 @@
 import type { DraftBanResponse } from '#shared/contract/api'
 import type { DraftState } from '~/types/lcu'
 import { apiPost } from '~/composables/useApi'
-import { useLatestRequest } from '#common/composables/useLatestRead'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 /** Bans and hovers landing together collapse into one request. */
 const DEBOUNCE_MS = 120
@@ -26,17 +26,6 @@ export function useDraftBans(
   /** The player's bracket (`useDraftEloBracket`); null reads every bracket. */
   eloBracket: Ref<string | null> = ref(null),
 ) {
-  const bans = ref<DraftBanResponse | null>(null)
-  const pending = ref(false)
-  const error = ref<string | null>(null)
-
-  const latest = useLatestRequest()
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  async function ask(request: object): Promise<DraftBanResponse> {
-    return await apiPost<DraftBanResponse>('/champions/draft/bans', request, {}, { background: true })
-  }
-
   /** Our hover, not yet locked: the pick the bans protect. */
   const plannedPick = computed(() => {
     const state = draft.value
@@ -61,32 +50,16 @@ export function useDraftBans(
     }
   })
 
-  async function fetchBans() {
+  const { data: bans, pending, error, run } = useLatestRead(async (signal) => {
     const body = request.value
-    if (!active.value || !body) {
-      // Supersede any request still in flight: its answer belongs to a ban turn that is over.
-      latest.cancel()
-      bans.value = null
-      pending.value = false
-      return
-    }
-
-    pending.value = true
-    error.value = null
-    const outcome = await latest.run(() => ask(body))
-    if (!outcome.latest) return
-    if (outcome.ok) bans.value = outcome.value
-    else error.value = String(outcome.error)
-    pending.value = false
-  }
+    // Asking for nothing supersedes the request still in flight: its answer
+    // belongs to a ban turn that is over.
+    if (!active.value || !body) return null
+    return await apiPost<DraftBanResponse>('/champions/draft/bans', body, {}, { background: true, signal })
+  }, { debounce: DEBOUNCE_MS, keepOnError: true })
 
   const key = computed(() => JSON.stringify([active.value, request.value]))
-  watch(key, () => {
-    clearTimeout(timer)
-    timer = setTimeout(fetchBans, DEBOUNCE_MS)
-  }, { immediate: true })
+  watch(key, () => void run(), { immediate: true })
 
-  onScopeDispose(() => clearTimeout(timer))
-
-  return { bans, pending, error }
+  return { bans, pending, error: computed(() => (error.value === null ? null : String(error.value))) }
 }

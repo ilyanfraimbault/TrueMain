@@ -5,6 +5,7 @@ using Core.Lol.Map;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Observability.Ops;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -140,15 +141,14 @@ public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, Mon
         var now = DateTime.UtcNow;
         await using var db = Postgres.CreateDbContext();
 
-        var account = new RiotAccount
-        {
-            Puuid = "aggregations-puuid-1",
-            GameName = "AggOne",
-            TagLine = "EUW1",
-            PlatformId = "EUW1",
-            ProfileIconId = 1,
-            SummonerLevel = 100
-        };
+        var account = new RiotAccountBuilder()
+            .WithPuuid("aggregations-puuid-1")
+            .WithGameName("AggOne")
+            .WithTagLine("EUW1")
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .Build();
         db.RiotAccounts.Add(account);
         await db.SaveChangesAsync();
 
@@ -293,42 +293,12 @@ public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, Mon
         Guid? riotAccountId,
         string eloBracket,
         Guid id)
-        => new()
-        {
-            Id = id,
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = puuid,
-            RiotAccountId = riotAccountId,
-            EloBracket = eloBracket,
-            SummonerName = puuid,
-            SummonerLevel = 100,
-            ChampionId = 22,
-            TeamId = 100,
-            TeamPosition = "MIDDLE",
-            IndividualPosition = "MIDDLE",
-            Lane = "MIDDLE",
-            Role = "SOLO",
-            Win = true,
-            Kills = 1,
-            Deaths = 1,
-            Assists = 1,
-            GoldEarned = 10000,
-            TotalMinionsKilled = 100,
-            NeutralMinionsKilled = 0,
-            ChampLevel = 14,
-            Item0 = 6672,
-            Item1 = 3006,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5002,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8200,
-            Summoner1Id = 4,
-            Summoner2Id = 7,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+        => new MatchParticipantBuilder()
+            .WithId(id)
+            .WithMatchId(matchId)
+            .WithPuuid(puuid)
+            .WithRiotAccountId(riotAccountId)
+            .WithEloBracket(eloBracket)
+            .WithChampionId(22)
+            .Build();
 }

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Data.Entities;
 using Ingestor.Persistence;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -207,22 +208,20 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
         var now = DateTime.UtcNow;
         var puuid = $"puuid-{name}";
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = puuid,
-            PlatformId = "KR",
-            GameName = name,
-            TagLine = "KR1",
-            SummonerId = $"sum-{name}",
-            ProfileIconId = 1,
-            SummonerLevel = 300,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = lastMatchIngestAtUtc,
-            LadderGames = ladderGames,
-            LadderGamesAtLastIngest = ladderGamesAtLastIngest,
-            MatchIngestStatus = MatchIngestStatus.Idle
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId("KR")
+            .WithGameName(name)
+            .WithTagLine("KR1")
+            .WithSummonerId($"sum-{name}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(300)
+            .WithTimestamps(now)
+            .WithLastMatchIngestAtUtc(lastMatchIngestAtUtc)
+            .WithLadderGames(ladderGames)
+            .WithLadderGamesAtLastIngest(ladderGamesAtLastIngest)
+            .WithMatchIngestStatus(MatchIngestStatus.Idle)
+            .Build());
 
         db.MainChampionStats.Add(new MainChampionStat
         {

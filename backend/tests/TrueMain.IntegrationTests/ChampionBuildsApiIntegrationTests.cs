@@ -278,7 +278,11 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
 
         await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(BuildAccount(accountId, "KR", "thin-patch-puuid", "thin-patch", now));
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPuuid("thin-patch-puuid")
+            .WithGameName("thin-patch")
+            .Build());
         await db.SaveChangesAsync();
 
         // A settled patch and the one released after it, still filling.
@@ -304,8 +308,16 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
 
         await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(BuildAccount(mainId, "KR", "population-puuid-main", "population-main", now));
-        db.RiotAccounts.Add(BuildAccount(nonMainId, "KR", "population-puuid-other", "population-other", now));
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(mainId)
+            .WithPuuid("population-puuid-main")
+            .WithGameName("population-main")
+            .Build());
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(nonMainId)
+            .WithPuuid("population-puuid-other")
+            .WithGameName("population-other")
+            .Build());
         await db.SaveChangesAsync();
 
         // One champion, one patch, one lane, one bracket — the two scopes differ
@@ -334,7 +346,11 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
 
         await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(BuildAccount(accountId, "KR", "bracket-puuid-1", "bracket-one", now));
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPuuid("bracket-puuid-1")
+            .WithGameName("bracket-one")
+            .Build());
         await db.SaveChangesAsync();
 
         // Champion 777, patch 16.5, MIDDLE, queue 420. Three per-tier scopes for
@@ -374,8 +390,8 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
         await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.AddRange(
-            BuildAccount(account1Id, "KR", "builds-puuid-1", "builds-one", now),
-            BuildAccount(account2Id, "KR", "builds-puuid-2", "builds-two", now));
+            new RiotAccountBuilder().WithId(account1Id).WithPuuid("builds-puuid-1").WithGameName("builds-one").Build(),
+            new RiotAccountBuilder().WithId(account2Id).WithPuuid("builds-puuid-2").WithGameName("builds-two").Build());
         await db.SaveChangesAsync();
 
         // Champion 157 (Yone), patch 16.5, MIDDLE, queue 420 (matches MainAnalysisOptions test override)
@@ -415,21 +431,6 @@ public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) :
                 games: 10, wins: 4, aggregatedAtUtc: now.AddDays(-2))
             .SaveAsync(db);
     }
-
-    private static RiotAccount BuildAccount(Guid id, string platformId, string puuid, string gameName, DateTime now)
-        => new()
-        {
-            Id = id,
-            PlatformId = platformId,
-            Puuid = puuid,
-            GameName = gameName,
-            SummonerId = $"{gameName}-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1)
-        };
 
     private static void AssertObjectArrayElementsHaveProperties(JsonElement arrayElement, params string[] expectedPropertyNames)
     {

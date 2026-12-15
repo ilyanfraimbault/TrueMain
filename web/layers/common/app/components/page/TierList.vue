@@ -22,11 +22,8 @@ const selectedPosition = computed<ChampionPosition | null>(() => {
 // Tier list is computed server-side, so the fetch keys on patch + position +
 // elo bracket and the backend does the per-role tiering. Rendered on the server,
 // like the /champions directory: the first HTML holds the tiers.
-const apiFetch = useApiFetch()
-const tierListFetch = useAsyncData<ChampionTierListReadModel>(
-  () => `champion-tierlist-${filters.value.patch ?? 'latest'}-${selectedPosition.value ?? 'all'}`
-    + `-${filters.value.eloBracket ?? 'all'}-${filters.value.truemainsOnly ? 'truemains' : 'everyone'}`,
-  (_nuxtApp, { signal }) => {
+const tierListFetch = useApiRead(
+  (apiFetch, signal) => {
     const query = championSliceQuery({
       patch: filters.value.patch,
       position: selectedPosition.value,
@@ -36,13 +33,11 @@ const tierListFetch = useAsyncData<ChampionTierListReadModel>(
     return apiFetch<ChampionTierListReadModel>('/champions/tierlist', { query, signal })
   },
   {
-    watch: [
-      () => filters.value.patch,
-      selectedPosition,
-      () => filters.value.eloBracket,
-      () => filters.value.truemainsOnly,
-    ],
+    key: () => `champion-tierlist-${filters.value.patch ?? 'latest'}-${selectedPosition.value ?? 'all'}`
+      + `-${filters.value.eloBracket ?? 'all'}-${filters.value.truemainsOnly ? 'truemains' : 'everyone'}`,
     default: () => ({ patchVersion: '', position: null, tiers: [] }),
+    server: true,
+    lazy: false,
   },
 )
 const { status: tierListStatus, refresh: refreshTierList } = tierListFetch

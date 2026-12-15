@@ -2,6 +2,7 @@ using Data.Entities;
 using AwesomeAssertions;
 using Ingestor.Processes.Components.MatchIngestion;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -120,20 +121,18 @@ public sealed class AccountValidationIntegrationTests(PostgresFixture fixture) :
         await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = accountKey.Puuid,
-            PlatformId = accountKey.PlatformId,
-            GameName = "player",
-            TagLine = "KR1",
-            SummonerId = "sum",
-            ProfileIconId = 1,
-            SummonerLevel = 10,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            MatchIngestStatus = MatchIngestStatus.Processing,
-            MatchIngestClaimedAtUtc = now
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(accountKey.Puuid)
+            .WithPlatformId(accountKey.PlatformId)
+            .WithGameName("player")
+            .WithTagLine("KR1")
+            .WithSummonerId("sum")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(10)
+            .WithTimestamps(now)
+            .WithMatchIngestStatus(MatchIngestStatus.Processing)
+            .WithMatchIngestClaimedAtUtc(now)
+            .Build());
 
         db.MainCandidates.Add(new MainCandidate
         {

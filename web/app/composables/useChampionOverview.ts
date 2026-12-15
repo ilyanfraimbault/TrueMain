@@ -13,8 +13,8 @@ import type { ChampionOverviewReadModel } from '#shared/contract/api'
  * hydration — and keeps its skeleton.
  */
 export function useChampionOverview() {
-  return useApi<ChampionOverviewReadModel>('/champions/overview', {
-    key: 'home-champion-overview',
-    server: false,
-  })
+  return useApiRead(
+    (apiFetch, signal) => apiFetch<ChampionOverviewReadModel>('/champions/overview', { signal }),
+    { key: () => 'home-champion-overview', lazy: false },
+  )
 }

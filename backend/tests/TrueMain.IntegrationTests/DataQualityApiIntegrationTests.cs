@@ -4,6 +4,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Data.Entities;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -551,24 +552,18 @@ public sealed class DataQualityApiIntegrationTests(PostgresFixture fixture) : Po
         int participantId,
         int teamId,
         string position,
-        int championId) => new()
-        {
-            Id = Guid.NewGuid(),
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = $"{matchId}-p{participantId}",
-            SummonerName = $"{matchId}-p{participantId}",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "NONE",
-            Win = teamId == 100,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+        int championId)
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid($"{matchId}-p{participantId}")
+            .WithSummonerName($"{matchId}-p{participantId}")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithRole("NONE")
+            .WithWin(teamId == 100)
+            .Build();
 
     private sealed class IncompleteMatchesContract
     {

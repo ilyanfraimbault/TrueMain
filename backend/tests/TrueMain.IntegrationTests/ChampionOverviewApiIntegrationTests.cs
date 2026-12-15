@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Data.Entities;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Champions;
@@ -28,19 +27,12 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
 
         await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "overview-puuid-1",
-                GameName = "overview-one",
-                SummonerId = "overview-one-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("overview-puuid-1")
+                .WithGameName("overview-one")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -97,19 +89,12 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
 
         await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "overview-puuid-2",
-                GameName = "overview-two",
-                SummonerId = "overview-two-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("overview-puuid-2")
+                .WithGameName("overview-two")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -184,19 +169,12 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
 
         await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "overview-puuid-5",
-                GameName = "overview-five",
-                SummonerId = "overview-five-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("overview-puuid-5")
+                .WithGameName("overview-five")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -257,19 +235,12 @@ public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
         var now = DateTime.UtcNow;
 
         await using var db = Postgres.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = puuid,
-            GameName = puuid,
-            SummonerId = puuid + "-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid(puuid)
+            .WithGameName(puuid)
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();

@@ -1,31 +1,6 @@
 namespace Observability.Metrics;
 
 /// <summary>
-/// Read query over the <c>riot_api_call_rollups</c> collection for the per-routing-host
-/// quota view of the admin Riot API panel. Riot enforces the app rate limit per
-/// routing host, so the budget is one pool per host rather than one overall: this query
-/// returns each host's measured volume, its rate-limit pressure, who spent it, and the
-/// freshest rate-limit headers that host returned. The utilisation arithmetic on top of
-/// these counts lives in the Api, like the budget-headroom estimate.
-/// </summary>
-public interface IRiotQuotaQuery
-{
-    /// <summary>
-    /// Aggregates the rollups of <paramref name="window"/> per routing host. Never
-    /// endpoint-filtered: a host's budget is shared by every endpoint it serves.
-    /// </summary>
-    Task<RiotQuotaUsage> GetAsync(RiotUsageWindow window, CancellationToken ct);
-
-    /// <summary>
-    /// Raw inputs for the budget-headroom estimate: each host's calls and
-    /// freshest advertised limit over the last 7 days, whatever window the operator selected,
-    /// and never endpoint-filtered — "how many more accounts fit" must not depend on what the
-    /// page is looking at. Route-keyed rollups only, like <see cref="GetAsync"/>.
-    /// </summary>
-    Task<RiotHeadroomInputs> GetHeadroomInputsAsync(CancellationToken ct);
-}
-
-/// <summary>
 /// Per-host Riot API consumption over a window, counted from route-keyed rollups only
 /// (<see cref="RiotApiCallRollupDocument.RouteKeyed"/>). <see cref="OldestRetainedBucketUtc"/>
 /// is the oldest rollup left in the collection, <see cref="OldestRouteKeyedBucketUtc"/>

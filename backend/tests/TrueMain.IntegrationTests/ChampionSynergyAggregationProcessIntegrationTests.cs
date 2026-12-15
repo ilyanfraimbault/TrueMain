@@ -277,27 +277,18 @@ public sealed class ChampionSynergyAggregationProcessIntegrationTests(PostgresFi
     private static MatchParticipant Participant(
         string matchId, int participantId, int championId, string position, int teamId, bool win,
         Guid? riotAccountId = null, string? puuid = null)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
             // The tracked seat carries the account's own puuid, because the cohort join
             // is on (platform, puuid, champion) — a per-row puuid would match no main.
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithChampLevel(16)
+            .Build();
 }

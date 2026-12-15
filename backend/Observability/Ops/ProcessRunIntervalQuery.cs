@@ -4,34 +4,29 @@ using Observability.Logging;
 namespace Observability.Ops;
 
 /// <summary>
-/// The wall-clock interval of every recorded process run overlapping a window, for the
-/// lane duty-cycle view of the admin Riot API panel. Returns raw intervals only:
-/// clipping them to the window and taking their union is arithmetic, done by the Api.
-/// </summary>
-public interface IProcessRunIntervalQuery
-{
-    /// <summary>
-    /// Runs started between <see cref="ProcessRunIntervalQuery.LookBehind"/> before <paramref name="sinceUtc"/>
-    /// and <paramref name="untilUtc"/>, so a run that began just before the window and
-    /// was still working inside it is counted. A run longer than the look-behind loses
-    /// its part before the window start, which only matters for a window shorter than
-    /// the run, and no pipeline process runs anywhere near a day.
-    /// </summary>
-    Task<IReadOnlyList<ProcessRunInterval>> GetAsync(DateTime sinceUtc, DateTime untilUtc, CancellationToken ct);
-}
-
-/// <summary>
 /// One run's lane (the <c>jobMode</c> the host ran as, e.g. <c>FetchLane</c>), process and
 /// interval. <see cref="EndUtc"/> is the recorded finish, or for a run still marked
 /// Running its last heartbeat — the latest moment the run is known to have been alive.
 /// </summary>
 public sealed record ProcessRunInterval(string? Lane, string ProcessName, DateTime StartUtc, DateTime EndUtc);
 
-public sealed class ProcessRunIntervalQuery(MongoLogContext context) : IProcessRunIntervalQuery
+/// <summary>
+/// The wall-clock interval of every recorded process run overlapping a window, for the
+/// lane duty-cycle view of the admin Riot API panel. Returns raw intervals only:
+/// clipping them to the window and taking their union is arithmetic, done by the Api.
+/// </summary>
+public sealed class ProcessRunIntervalQuery(MongoLogContext context)
 {
     /// <summary>How far before the window start a run may have begun and still be counted.</summary>
     public static readonly TimeSpan LookBehind = TimeSpan.FromDays(1);
 
+    /// <summary>
+    /// Runs started between <see cref="LookBehind"/> before <paramref name="sinceUtc"/>
+    /// and <paramref name="untilUtc"/>, so a run that began just before the window and
+    /// was still working inside it is counted. A run longer than the look-behind loses
+    /// its part before the window start, which only matters for a window shorter than
+    /// the run, and no pipeline process runs anywhere near a day.
+    /// </summary>
     public async Task<IReadOnlyList<ProcessRunInterval>> GetAsync(
         DateTime sinceUtc,
         DateTime untilUtc,
