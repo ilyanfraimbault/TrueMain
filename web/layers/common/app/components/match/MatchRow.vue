@@ -46,6 +46,14 @@ function toggle() {
   expanded.value = !expanded.value
   if (expanded.value) hasOpened.value = true
 }
+// A tap on a tap card's trigger (the performance score) toggles that card,
+// not the row under it; a mouse click there still opens the row. A click is a
+// `PointerEvent` that names the pointer which made it.
+function onRowClick(event: MouseEvent) {
+  const tapped = event instanceof PointerEvent && (event.pointerType === 'touch' || event.pointerType === 'pen')
+  if (tapped && event.target instanceof Element && event.target.closest('[data-tap-card]')) return
+  toggle()
+}
 
 const self = computed(() => props.match.self)
 const championById = computed(() => props.championById ?? new Map(props.champions.map(c => [c.championId, c])))
@@ -87,7 +95,7 @@ const panelId = useId()
       :aria-label="canExpand ? `Game details: ${summary}` : undefined"
       class="relative isolate flex h-[54px] items-center gap-1.5 pl-3 pr-2 transition-colors @sm:gap-2.5 @sm:pl-4 @sm:pr-3"
       :class="canExpand ? 'focus-ring focus-ring-inset cursor-pointer hover:bg-white/[0.025]' : ''"
-      @click="toggle"
+      @click="onRowClick"
       @keydown.enter.prevent="toggle"
       @keydown.space.prevent="toggle"
     >
@@ -128,8 +136,9 @@ const panelId = useId()
           />
         </div>
         <!-- A game nobody graded (a remake, or a client game whose scoreboard
-             could not be read) carries no score. -->
-        <MatchRowPerformance v-if="self.performanceScore" :self="self" />
+             could not be read) carries no score. Its explanation is a Tab
+             stop only where the row is not itself the toggle. -->
+        <MatchRowPerformance v-if="self.performanceScore" :self="self" :focusable="!canExpand" />
         <slot name="actions" />
         <UIcon
           v-if="canExpand"

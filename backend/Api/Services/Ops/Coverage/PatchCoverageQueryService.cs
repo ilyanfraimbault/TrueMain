@@ -5,6 +5,7 @@ using Data;
 using Microsoft.Extensions.Options;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Champions.Directory;
 
 namespace TrueMain.Services.Ops.Coverage;
 
@@ -18,6 +19,11 @@ namespace TrueMain.Services.Ops.Coverage;
 /// <c>ChampionsList:MinSampleGames</c>, as
 /// <see cref="Champions.Directory.ChampionSummariesQueryService"/> does. Anything else would
 /// report on a bar the site does not enforce.
+/// </para>
+/// <para>
+/// The current patch is the directory's own answer, asked of
+/// <see cref="IChampionSummariesQueryService.GetServedPatchAsync"/>: a second resolution here would
+/// drift from <c>ChampionsList:MinServablePatchLines</c> and name a patch the site does not serve.
 /// </para>
 /// <para>
 /// No fold table is indexed on its patch column, so each per-patch rollup is a grouped scan:
@@ -39,6 +45,7 @@ public sealed class PatchCoverageQueryService(
     IOptions<ChampionsListOptions> championsListOptions,
     IOptions<DataQualityDetectorOptions> detectorOptions,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
+    IChampionSummariesQueryService summaries,
     TimeProvider timeProvider,
     Measurements<PatchCoverageQueryService> measurements)
 {
@@ -80,12 +87,6 @@ public sealed class PatchCoverageQueryService(
             .Take(patchCount)
             .ToList();
 
-        // The newest patch holding an aggregate row, not the newest ingested: the two diverge between a
-        // patch's first match and its first fold, the window this page is about.
-        var currentPatch = scopeVersionsByPatch.Keys
-            .OrderByDescending(PatchVersion.Parse)
-            .FirstOrDefault();
-
         if (coveredPatches.Count == 0)
         {
             return new PatchCoverageReadModel
@@ -110,10 +111,19 @@ public sealed class PatchCoverageQueryService(
         var coverage = await measurements.TryAsync(
             "Patch-coverage measurement coverage",
             () => _measurements.LoadCoverageAsync(queueId, coveredPatches, scopeVersionsByPatch, floor, settings, ct), ct);
+        var served = await measurements.TryAsync(
+            "Patch-coverage served patch",
+            () => summaries.GetServedPatchAsync(ct), ct);
 
-        // These two are the page's question: without ingestion an unaggregated patch looks empty, without
-        // coverage a thin patch looks unaggregated, so a failure must read "not measured".
-        if (!ingestion.IsMeasured || !coverage.IsMeasured)
+        // Normalised like every row key: the directory resolves on the stored GameVersion.
+        var currentPatch = PatchVersion.TryParse(served.Value, out _)
+            ? PatchVersion.Normalize(served.Value)
+            : served.Value;
+
+        // These are the page's question: without ingestion an unaggregated patch looks empty, without
+        // coverage a thin patch looks unaggregated, without the served patch no verdict has a subject, so
+        // a failure must read "not measured".
+        if (!ingestion.IsMeasured || !coverage.IsMeasured || !served.IsMeasured)
         {
             return new PatchCoverageReadModel
             {
@@ -124,7 +134,7 @@ public sealed class PatchCoverageQueryService(
                 Verdict = PatchVerdict.Unknown,
                 Status = DetectorStatus.Unknown,
                 Headline = "Patch coverage could not be measured, so no patch has a verdict.",
-                UnknownReason = ingestion.UnknownReason ?? coverage.UnknownReason,
+                UnknownReason = ingestion.UnknownReason ?? coverage.UnknownReason ?? served.UnknownReason,
                 SourceNote = PatchCoverageRows.SourceNote,
                 EvaluatedAtUtc = now
             };
@@ -165,7 +175,6 @@ public sealed class PatchCoverageQueryService(
             .ToList();
 
         var current = rows.FirstOrDefault(row => row.IsCurrent);
-        var newestIngested = rows[0];
 
         return new PatchCoverageReadModel
         {
@@ -175,7 +184,7 @@ public sealed class PatchCoverageQueryService(
             CurrentPatch = currentPatch,
             Verdict = current?.Verdict ?? PatchVerdict.Unknown,
             Status = current?.Status ?? DetectorStatus.Unknown,
-            Headline = PatchCoverageRows.BuildHeadline(current, newestIngested),
+            Headline = PatchCoverageRows.BuildHeadline(rows, championsListOptions.Value.MinServablePatchLines),
             Patches = rows,
             ParticipantsNote = PatchCoverageRows.ParticipantsNote(expectedParticipants),
             SourceNote = PatchCoverageRows.SourceNote,

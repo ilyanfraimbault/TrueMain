@@ -71,6 +71,7 @@ const emit = defineEmits<{
 
 const open = ref(false)
 const term = ref('')
+usePaletteTypeAhead(open, term)
 const router = useRouter()
 const { pathFor } = useChampionSlugs()
 const playersOnly = computed(() => props.scope === 'players')

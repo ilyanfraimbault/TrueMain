@@ -142,7 +142,7 @@ const columns: TableColumn<RiotApiEndpointUsageReadModel>[] = [
       <template #methodLimit-cell="{ row }">
         <!-- `[methodRateBucket(...)]` computes it exactly once per row; the single
              iteration then branches on `bucket` instead of recomputing it. -->
-        <template v-for="bucket in [methodRateBucket(row.original)]" :key="row.original.endpoint">
+        <template v-for="(bucket, index) in [methodRateBucket(row.original)]" :key="index">
           <div v-if="bucket" class="w-32">
             <div class="flex items-center justify-between text-xs text-muted tabular-nums">
               <span>per {{ formatWindowSeconds(bucket.windowSeconds) }}</span>

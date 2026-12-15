@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Ingestor.Options;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.Coverage;
@@ -8,6 +7,7 @@ using Ingestor.Processes.Components.Discovery;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 

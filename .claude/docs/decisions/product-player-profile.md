@@ -307,3 +307,14 @@ each main's name, so the count would name its denominator next to the champion p
 card it read as clutter: the play rate on the right already says the share of the recent window, and the
 sample line repeated it in another form. The line is gone; the app's dashboard still fills the row's `meta`
 slot with its own figures (`DashboardChampionsCard`). A retired main keeps its warning dot.
+
+**A match row's performance score says what it is: a "Perf" label from the wide tier, and an explanation a tap opens
+(2026-12-14, #2726).** The product owner's call. The row's bare 0–100 number sat a column away from the sidebar's
+other 0–100 figure, the Truemain score, with its meaning in a hover-only `UTooltip`. From the row's `@[39rem]`
+container tier, the one where the Victory/Defeat label comes back, a `stat-label` "Perf" sits above the number; a
+narrower row (a phone, the games drawer) keeps the bare number, where a label would crowd the build out. An MVP or ACE
+game keeps the crown or rosette alone. The explanation is a `TapTooltip` (hover, focus, tap; see "An explanation opens
+for touch and the keyboard" in `web-frontend-rules.md`): the score out of 100 and the placement, what it grades, and
+that it is not the Truemain score. A tap on it does not also toggle the row's accordion; a mouse click still does. The
+score is a Tab stop only on a row that is not itself the toggle, per that entry's "no second stop inside a control".
+Same component in the desktop app's dashboard.

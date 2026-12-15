@@ -1,4 +1,4 @@
-import { formatRate, PLAYBACK_RATES } from '~/utils/recording-timeline'
+import { formatRate, PLAYBACK_RATES } from '#common/utils/recording-timeline'
 
 /**
  * The recap player's playback speed (0.25× to 4×). It holds for the rest of the

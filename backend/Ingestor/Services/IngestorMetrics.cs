@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
-using Data.Metrics;
 using Data.Pipeline;
+using Observability.Metrics;
 
 namespace Ingestor.Services;
 

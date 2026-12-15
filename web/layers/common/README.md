@@ -76,3 +76,13 @@ Two components are host-provided the same way, because neither can draw the site
 (IPX). The site's live in `web/app/components`, the app's in `desktop/app/app/components`; the shared components use
 them by name. Everything else draws from this layer, so it draws the same — the ranked card's LP curve included,
 in plain SVG (`profile/ProfileRankChart.vue`), since it clips the curve per tier band, which vue-chrts can't host.
+
+## The app's screens `/download` renders
+
+The site's `/download` shows the app's champion select, overlay and recap by rendering the app's own components on
+a sample (#2836): `draft/` (`DraftTopStrip`, `DraftLaneDuel`, `DraftSuggestionCard`), `overlay/`, `game/GameBuild*`
+and `recap/`, with the types and pure helpers they read (`utils/build-path-view.ts`, `utils/recording-*.ts`). They
+take plain props — names, portraits, figures, rows — and read nothing from the shell, the client or a store: the
+app's own components (`DraftScreen`, `OverlayObjectives`, `RecapPlayer`, the recording page) do that and hand them
+the result. A type they take mirrors the app's generated one structurally, so a field added on the Rust side fails
+the app's typecheck where it hands its data over. Changing one changes `/download` too.

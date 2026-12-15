@@ -1,5 +1,5 @@
 import type { AutoClipKind, Clip } from '~/types/recordings'
-import { isMarked } from '~/utils/recording-moments'
+import { isMarked } from '#common/utils/recording-moments'
 
 /**
  * The automatic clips: the plays the shell cuts as clips of their own

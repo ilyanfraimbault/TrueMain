@@ -41,7 +41,9 @@ describe('DraftCard', () => {
     const ring = async (ring: 'selected' | 'opponent' | 'target' | null) =>
       (await mountSuspended(DraftCard, { props: { champion: ahri, ring } })).get('button').classes()
 
-    expect(await ring('selected')).toEqual(expect.arrayContaining(['ring-2', 'ring-primary', 'shadow-[0_0_20px_-8px_var(--color-rosegold-400)]']))
+    const selected = await ring('selected')
+    expect(selected).toEqual(expect.arrayContaining(['ring-2', 'ring-primary']))
+    expect(selected.some(c => c.startsWith('shadow-'))).toBe(false)
     expect(await ring('opponent')).toContain('ring-primary/35')
     expect(await ring('target')).toContain('ring-accented')
     expect(await ring(null)).toContain('ring-white/5')

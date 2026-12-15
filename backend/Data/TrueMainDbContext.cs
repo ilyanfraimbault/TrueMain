@@ -41,7 +41,7 @@ public class TrueMainDbContext : DbContext
     public DbSet<ChampionSynergyStat> ChampionSynergyStats => Set<ChampionSynergyStat>();
     public DbSet<ChampionSynergyBaselineStat> ChampionSynergyBaselineStats => Set<ChampionSynergyBaselineStat>();
 
-    // The opposing-pair twin of the two above, populated by ChampionOpponentAggregationProcess.
+    // The opposing-pair twin of the two above, populated in the same pass by ChampionPairAggregationProcess.
     public DbSet<ChampionOpponentStat> ChampionOpponentStats => Set<ChampionOpponentStat>();
     public DbSet<ChampionOpponentBaselineStat> ChampionOpponentBaselineStats => Set<ChampionOpponentBaselineStat>();
 
