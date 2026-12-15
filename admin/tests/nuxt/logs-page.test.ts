@@ -100,7 +100,8 @@ describe('the Logs page, logs tab', () => {
     }))
     expect(wrapper.text()).toContain('Showing Error and above.')
 
-    await emitModel(wrapper, 'UPagination', 3, 0, 'page')
+    // The pager is gone while a new filter's page loads; it comes back with the answer.
+    await vi.waitFor(() => emitModel(wrapper, 'UPagination', 3, 0, 'page'))
     await vi.waitFor(() => expect(calls.logs.at(-1)).toMatchObject({ page: '3' }))
 
     const clear = wrapper.findAll('button').find(button => button.text() === 'Clear')
@@ -143,7 +144,8 @@ describe('the Logs page, Crashes tab', () => {
     await vi.waitFor(() => expect(calls.crashes.at(-1)).toMatchObject({ process: 'Ingestor', source: 'SomethingNew', search: 'memory', page: '1' }))
     expect(calls.crashes.at(-1)?.since).toBeTypeOf('string')
 
-    await emitModel(wrapper, 'UPagination', 2, 0, 'page')
+    // The pager is gone while a new filter's page loads; it comes back with the answer.
+    await vi.waitFor(() => emitModel(wrapper, 'UPagination', 2, 0, 'page'))
     await vi.waitFor(() => expect(calls.crashes.at(-1)).toMatchObject({ page: '2' }))
 
     // Page 2 was never fetched: the panel loads, its refresh with it, until it lands.
