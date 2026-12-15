@@ -35,6 +35,22 @@ export interface ReadOptions {
    * (`isSuperseded`) — champion select moves faster than the API answers.
    */
   replaces?: string
+  /**
+   * Gives the read up: it rejects with the signal's reason, and an aborted
+   * signal keeps it from reaching the shell at all. The shell cannot stop a
+   * read already sent (only `replaces` does), so its answer is dropped instead.
+   */
+  signal?: AbortSignal
+}
+
+/** `work`, or the signal's reason as soon as it aborts. */
+function abortable<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (!signal) return work
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+  })
 }
 
 /**
@@ -42,10 +58,11 @@ export interface ReadOptions {
  * untouched, so its shape is the API's contract — or its refusal as the app's
  * callers read one; counted by the loading bar unless it runs in the background.
  */
-function answer<T>(read: Promise<unknown>, options: ReadOptions): Promise<T> {
-  const work = read.then(body => body as T, (error: unknown) => {
+function answer<T>(send: () => Promise<unknown>, options: ReadOptions): Promise<T> {
+  if (options.signal?.aborted) return Promise.reject(options.signal.reason)
+  const work = abortable(send().then(body => body as T, (error: unknown) => {
     throw asFetchError(error)
-  })
+  }), options.signal)
   return options.background ? work : trackLoad(work)
 }
 
@@ -54,7 +71,7 @@ function answer<T>(read: Promise<unknown>, options: ReadOptions): Promise<T> {
  * (`src-tauri/api-routes.json`) — it is not a general proxy onto the API.
  */
 export function apiGet<T>(path: string, query: Query = {}, options: ReadOptions = {}): Promise<T> {
-  return answer<T>(shell.apiGet(path, pairs(query)), options)
+  return answer<T>(() => shell.apiGet(path, pairs(query)), options)
 }
 
 /**
@@ -62,7 +79,7 @@ export function apiGet<T>(path: string, query: Query = {}, options: ReadOptions 
  * only the routes the shell lists are reachable.
  */
 export function apiPost<T>(path: string, body: unknown, query: Query = {}, options: ReadOptions = {}): Promise<T> {
-  return answer<T>(shell.apiPost(path, pairs(query), body, options.replaces ?? null), options)
+  return answer<T>(() => shell.apiPost(path, pairs(query), body, options.replaces ?? null), options)
 }
 
 /**

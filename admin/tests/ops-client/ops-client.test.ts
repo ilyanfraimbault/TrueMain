@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, reactive, ref, toValue } from 'vue'
 import { fillPath } from '#site-shared/contract/routes'
 import * as accounts from '~/composables/useOpsAccounts'
-import * as audit from '~/composables/useOpsAudit'
-import * as dataQuality from '~/composables/useOpsDataQuality'
 import * as personas from '~/composables/useOpsPersonas'
 import * as stats from '~/composables/useOps'
 
@@ -43,31 +41,15 @@ describe('fillPath', () => {
 
 describe('one-off calls', () => {
   const cases: [string, () => Promise<unknown>, string, Record<string, unknown>][] = [
-    ['candidate detail', () => accounts.getCandidateDetail('c 1'), '/api/ops/candidates/c%201', { method: 'GET' }],
-    ['account explorer', () => accounts.getAccountExplorer('Faker#KR1', 'KR'), '/api/ops/accounts/Faker%23KR1', { method: 'GET', query: { region: 'KR' } }],
-    ['account explorer, any region', () => accounts.getAccountExplorer('Faker#KR1'), '/api/ops/accounts/Faker%23KR1', { method: 'GET', query: undefined }],
-    ['seed request', () => accounts.getSeedRequest('s1'), '/api/ops/accounts/seed/s1', { method: 'GET' }],
+    ['a read with an encoded segment', () => stats.opsCall('get', '/candidates/{id}', { path: { id: 'c 1' } }), '/api/ops/candidates/c%201', { method: 'GET' }],
+    ['a read with a path and a query', () => stats.opsCall('get', '/accounts/{nameTag}', { path: { nameTag: 'Faker#KR1' }, query: { region: 'KR' } }), '/api/ops/accounts/Faker%23KR1', { method: 'GET', query: { region: 'KR' } }],
+    ['a read with a query alone', () => stats.opsCall('get', '/personas', { query: { search: 'caps', pageSize: 5 } }), '/api/ops/personas', { method: 'GET', query: { search: 'caps', pageSize: 5 } }],
+    ['a write with no body', () => stats.opsCall('post', '/personas/conflicts/auto-merge'), '/api/ops/personas/conflicts/auto-merge', { method: 'POST', query: undefined, body: undefined }],
+    ['a patch', () => stats.opsCall('patch', '/personas/{id}', { path: { id: 'p1' }, body: { displayName: 'New' } }), '/api/ops/personas/p1', { method: 'PATCH', body: { displayName: 'New' } }],
+    ['a delete with two segments', () => stats.opsCall('delete', '/personas/{id}/links/{linkId}', { path: { id: 'p1', linkId: 'l/1' } }), '/api/ops/personas/p1/links/l%2F1', { method: 'DELETE' }],
     ['seed', () => accounts.seedAccount({ gameName: 'A', tagLine: 'B', platformId: 'EUW1' }), '/api/ops/accounts/seed', { method: 'POST', body: { gameName: 'A', tagLine: 'B', platformId: 'EUW1' } }],
-    ['audit trail', () => audit.getAuditEvents({ targetId: 'p1' }), '/api/ops/audit-events', { method: 'GET', query: { targetId: 'p1' } }],
-    ['aggregate freshness', () => dataQuality.getAggregateFreshness(), '/api/ops/data-quality/aggregate-freshness', { method: 'GET' }],
-    ['match data quality', () => dataQuality.getMatchDataQuality('EUW1_1'), '/api/ops/data-quality/match/EUW1_1', { method: 'GET' }],
-    ['conflict', () => personas.getPersonaConflict('k1'), '/api/ops/personas/conflicts/k1', { method: 'GET' }],
-    ['resolve', () => personas.resolvePersonaConflict('k1', { action: 'merge', keep: 'owner' }), '/api/ops/personas/conflicts/k1/resolve', { method: 'POST', body: { action: 'merge', keep: 'owner' } }],
-    ['bulk preview', () => personas.previewBulkResolve(20), '/api/ops/personas/conflicts/bulk-resolve/preview', { method: 'GET', query: { minScore: 20 } }],
-    ['bulk resolve', () => personas.bulkResolvePersonaConflicts({ ids: ['k1'], minScore: 20 }), '/api/ops/personas/conflicts/bulk-resolve', { method: 'POST', body: { ids: ['k1'], minScore: 20 } }],
-    ['auto-merge', () => personas.autoMergePersonaConflicts(), '/api/ops/personas/conflicts/auto-merge', { method: 'POST' }],
     ['homonym merge', () => personas.mergePersonaHomonyms({ keepId: 'a', mergeIds: ['b'] }), '/api/ops/personas/homonyms/merge', { method: 'POST', body: { keepId: 'a', mergeIds: ['b'] } }],
     ['homonym distinct', () => personas.markPersonaHomonymsDistinct({ personaIds: ['a', 'b'] }), '/api/ops/personas/homonyms/distinct', { method: 'POST', body: { personaIds: ['a', 'b'] } }],
-    ['palette search', () => personas.searchPersonas('caps', 5), '/api/ops/personas', { method: 'GET', query: { search: 'caps', pageSize: 5 } }],
-    ['persona', () => personas.getPersona('p1'), '/api/ops/personas/p1', { method: 'GET' }],
-    ['create', () => personas.createPersona({ slug: 's', displayName: 'S' }), '/api/ops/personas', { method: 'POST', body: { slug: 's', displayName: 'S' } }],
-    ['rename', () => personas.renamePersona('p1', 'New'), '/api/ops/personas/p1', { method: 'PATCH', body: { displayName: 'New' } }],
-    ['remove', () => personas.removePersona('p1', false), '/api/ops/personas/p1', { method: 'DELETE', query: undefined }],
-    ['take down', () => personas.removePersona('p1', true), '/api/ops/personas/p1', { method: 'DELETE', query: { takedown: true } }],
-    ['add link', () => personas.addPersonaLink('p1', { kind: 'twitch', url: 'https://twitch.tv/x' }), '/api/ops/personas/p1/links', { method: 'POST', body: { kind: 'twitch', url: 'https://twitch.tv/x' } }],
-    ['remove link', () => personas.removePersonaLink('p1', 'l/1'), '/api/ops/personas/p1/links/l%2F1', { method: 'DELETE' }],
-    ['add account', () => personas.addPersonaAccount('p1', { gameName: 'A', tagLine: 'B', platformId: 'KR' }), '/api/ops/personas/p1/accounts', { method: 'POST', body: { gameName: 'A', tagLine: 'B', platformId: 'KR' } }],
-    ['unlink account', () => personas.unlinkPersonaAccount('p1', 'a1'), '/api/ops/personas/p1/accounts/a1', { method: 'DELETE' }],
   ]
 
   it.each(cases)('%s', async (_, call, url, options) => {

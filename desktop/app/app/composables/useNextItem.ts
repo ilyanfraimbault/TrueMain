@@ -2,7 +2,7 @@ import type { Ref } from 'vue'
 import type { GameState } from '~/types/game'
 import type { NextItemResponse } from '~/utils/next-item'
 import { nextItemRequest, nextItemSignature, noteNewItems } from '~/utils/next-item'
-import { useLatestRequest } from '#common/composables/useLatestRead'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 /** A purchase often lands as several readings (component, then the combine); wait for the inventory to settle. */
 const SETTLE_MS = 600
@@ -18,10 +18,6 @@ const SETTLE_MS = 600
  */
 export function useNextItem(game: Ref<GameState | null>) {
   const { champions, idOfAlias } = useChampionStatics()
-
-  const answer = ref<NextItemResponse | null>(null)
-  const pending = ref(false)
-  const failed = ref(false)
 
   /** The order our items appeared in, kept for this game only. */
   const order = useState<number[]>('next-item-order', () => [])
@@ -44,40 +40,22 @@ export function useNextItem(game: Ref<GameState | null>) {
     order.value = noteNewItems(order.value, me.items.map(item => item.itemId))
   }, { immediate: true, deep: true })
 
-  const latest = useLatestRequest()
-  let settle: ReturnType<typeof setTimeout> | undefined
-
-  async function ask() {
+  // `wait` is the settle window, for the debounce alone.
+  const { data: answer, pending, error, run } = useLatestRead(async (signal, _wait: number) => {
     const current = game.value
     const request = current ? nextItemRequest(current, order.value, idOfAlias) : null
-    if (!request) {
-      answer.value = null
-      return
-    }
-    pending.value = true
-    const outcome = await latest.run(() => apiPost<NextItemResponse>(`/champions/${request.championId}/next-item`, request.body, {}, { background: true }))
-    if (!outcome.latest) return
-    if (outcome.ok) {
-      answer.value = outcome.value
-      failed.value = false
-    }
-    else {
-      failed.value = true
-    }
-    pending.value = false
-  }
+    if (!request) return null
+    return await apiPost<NextItemResponse>(`/champions/${request.championId}/next-item`, request.body, {}, { background: true, signal })
+  }, { debounce: wait => wait, keepOnError: true })
 
   watch(
     () => (game.value ? `${nextItemSignature(game.value)}#${champions.value.size}` : ''),
     (signature, previous) => {
       if (!signature || signature === previous) return
-      clearTimeout(settle)
-      settle = setTimeout(ask, previous ? SETTLE_MS : 0)
+      void run(previous ? SETTLE_MS : 0)
     },
     { immediate: true },
   )
 
-  onScopeDispose(() => clearTimeout(settle))
-
-  return { answer, pending, failed, order }
+  return { answer, pending, failed: computed(() => error.value !== null), order }
 }
