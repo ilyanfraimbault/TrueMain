@@ -1,7 +1,7 @@
 using System.Globalization;
-using Data.Logging;
 using Ingestor.Options;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
 
 namespace Ingestor.FetchWorkers;
 

@@ -1840,9 +1840,11 @@ Pas de paramètre.
 }
 ```
 
-- `rowEstimate` est `n_live_tup` de `pg_stat_user_tables` (le chiffre de `/database`),
-  `reltuples` à défaut : une estimation, jamais un `count(*)`, qui parcourt toute la
-  table (#2303).
+- `rowEstimate` est `pg_class.reltuples` ramené à la taille actuelle de la table (le
+  calcul du planificateur, comme les totaux du corpus de `/health`), `n_live_tup` avant
+  le premier VACUUM ou ANALYZE : une estimation, jamais un `count(*)`, qui parcourt
+  toute la table (#2303). Pas `n_live_tup` d'abord : une reprise après crash remet ces
+  compteurs à zéro (#2800).
 - `distinctChampions` est exact (parcours d'index par saut sur `ChampionId`) ; pour
   `mains`, ce sont les champions qui ont au moins un main actif.
 - Plus de `distinctPatches` ni de `lastAggregatedAtUtc` (#2303) : aucune table de
@@ -2648,7 +2650,7 @@ Ce que chaque hôte fait réellement tourner (#1034) : les options de l'Api lues
 **en direct** dans son conteneur, plus celles de l'Ingestor — publiées en Mongo à
 son propre démarrage, puisque l'Api ne peut pas introspecter un process dans lequel
 elle ne tourne pas. Lecture seule. Aucune section porteuse de secret n'est jamais
-incluse (allow-list `Data.Configuration.EffectiveConfigurationCatalog`).
+incluse (allow-list `Observability.Configuration.EffectiveConfigurationCatalog`).
 
 Pas de paramètre.
 

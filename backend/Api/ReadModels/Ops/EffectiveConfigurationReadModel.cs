@@ -2,7 +2,7 @@ namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
 /// What every host is running with: one entry per process, grouped into the allow-listed
-/// sections <see cref="Data.Configuration.EffectiveConfigurationCatalog"/> declares for it.
+/// sections <see cref="Observability.Configuration.EffectiveConfigurationCatalog"/> declares for it.
 /// </summary>
 public sealed record EffectiveConfigurationOverviewReadModel
 {
@@ -63,13 +63,13 @@ public sealed record EffectiveConfigurationValueReadModel
     /// <summary>The humanised form ("90 days", "1.0 TB"), or null when it would repeat <see cref="Value"/>.</summary>
     public string? ValueLabel { get; init; }
 
-    /// <summary><c>default</c>, <c>override</c> or <c>derived</c> — see <see cref="Data.Configuration.EffectiveConfigurationOrigins"/>.</summary>
+    /// <summary><c>default</c>, <c>override</c> or <c>derived</c> — see <see cref="Observability.Configuration.EffectiveConfigurationOrigins"/>.</summary>
     public string Origin { get; init; } = string.Empty;
 
     /// <summary>Which provider supplied an override, e.g. <c>environment</c>. Null for <c>default</c>/<c>derived</c>.</summary>
     public string? Source { get; init; }
 
-    /// <summary>How to read the number — see <see cref="Data.Configuration.EffectiveConfigurationUnits"/>.</summary>
+    /// <summary>How to read the number — see <see cref="Observability.Configuration.EffectiveConfigurationUnits"/>.</summary>
     public string Unit { get; init; } = string.Empty;
 
     /// <summary>Set when the value is unset and that has a visible consequence elsewhere in the portal.</summary>

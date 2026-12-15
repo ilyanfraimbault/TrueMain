@@ -1,4 +1,3 @@
-using Data.Logging;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Persistence;
@@ -7,6 +6,7 @@ using Ingestor.Processes.Components.Discovery;
 using Ingestor.Processes.Components.Intake;
 using Ingestor.Processes.Summaries;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
 
 namespace Ingestor.Processes;
 

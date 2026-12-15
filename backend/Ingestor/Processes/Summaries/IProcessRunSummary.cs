@@ -1,4 +1,4 @@
-using Data.Entities;
+using Observability.Ops;
 
 namespace Ingestor.Processes.Summaries;
 

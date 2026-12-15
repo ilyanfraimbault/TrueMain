@@ -4,6 +4,7 @@ import type { ChampionPosition } from '#shared/utils/positions'
 import { comfortOf, comfortShort } from '~/utils/draft-comfort'
 import { nextTick, useTemplateRef, watch } from 'vue'
 import { damageNote } from '~/utils/draft-damage'
+import { describeReason } from '~/utils/draft-reasons'
 
 /**
  * "Your pick" or "Your ban": what the draft endpoints ranked for our lane,
@@ -45,7 +46,7 @@ const props = defineProps<{
 const myPool = defineModel<boolean>('myPool', { default: true })
 const emit = defineEmits<{ 'preview': [championId: number], 'choose-lane': [lane: string | null] }>()
 
-const { nameOf, champions } = useChampionStatics()
+const { nameOf, loadingOf, champions } = useChampionStatics()
 const { writable, kind, hovered: clientHovered } = useChampSelectActions()
 const { selects, status, click } = useDraftCardClick(() => props.mode, championId => emit('preview', championId))
 const { entryOf, status: tierListStatus } = useTierList()
@@ -137,6 +138,9 @@ watch(selected, (championId) => {
   void nextTick(() => scroller.value?.querySelector(`[data-champion="${championId}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }))
 }, { immediate: true })
 
+/** A card's strongest reason, in words. */
+const leadOf = (item: DraftSuggestionItem) => (item.reasons[0] ? describeReason(item.reasons[0], nameOf, props.position) : null)
+
 /** The podium: the best card full height, each next one a step lower, down to a floor. */
 const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
 </script>
@@ -182,11 +186,10 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
         :data-champion="item.championId"
       >
         <DraftSuggestionCard
-          :champion-id="item.championId"
-          :reasons="item.reasons"
+          :champion="{ name: nameOf(item.championId), art: loadingOf(item.championId) }"
+          :lead="leadOf(item)"
           :thin="item.thin"
-          :position="position"
-          :entry="entryOf(item.championId, position)"
+          :tier="entryOf(item.championId, position)?.tier ?? null"
           :focused="selected === item.championId"
           :height="heightOf(index)"
           :note="notes.get(item.championId) ?? null"

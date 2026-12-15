@@ -1,6 +1,5 @@
 using System.Text.Json;
-using Data.Entities;
-using Data.Ops.Mongo;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
 

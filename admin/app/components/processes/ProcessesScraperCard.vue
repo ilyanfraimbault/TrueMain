@@ -10,7 +10,7 @@ import { humanizeKey } from '~~/shared/utils/process-summary'
 import { useTimestamp } from '@vueuse/core'
 import { computed } from 'vue'
 import { statusBadgeUi } from '~/utils/process-chain'
-import { panelPhase } from '~/composables/useLastGoodPayload'
+import { panelPhase } from '~/utils/panel-phase'
 
 const props = defineProps<{
   scraper: ScraperProcess

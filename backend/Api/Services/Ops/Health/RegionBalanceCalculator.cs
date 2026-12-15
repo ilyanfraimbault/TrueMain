@@ -1,6 +1,6 @@
 using System.Globalization;
 using Core.Coverage;
-using Data.Configuration;
+using Observability.Configuration;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Health;

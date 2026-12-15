@@ -1,5 +1,5 @@
-using Data.Entities;
 using Ingestor.Processes.Summaries;
+using Observability.Ops;
 
 namespace Ingestor.Services;
 

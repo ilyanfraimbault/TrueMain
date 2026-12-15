@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Data.Metrics.Mongo;
+using Observability.Metrics;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Ops.Candidates;

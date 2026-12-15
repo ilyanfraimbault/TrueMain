@@ -136,24 +136,13 @@ public static class PipelineCatalog
         RunsAfter = [JobMode.EloBracketEnrichmentOnly]
     };
 
-    public static PipelineProcess SynergyAggregation { get; } = new()
+    public static PipelineProcess PairAggregation { get; } = new()
     {
-        Mode = JobMode.SynergyAggregationOnly,
-        Name = "ChampionSynergyAggregation",
+        Mode = JobMode.PairAggregationOnly,
+        Name = "ChampionPairAggregation",
         Lane = PipelineLane.Aggregate,
-        Label = "Synergies",
-        Description = "Folds each match into the same-team champion pair stats behind the synergy panel.",
-        IsMatchFold = true,
-        RunsAfter = [JobMode.EloBracketEnrichmentOnly]
-    };
-
-    public static PipelineProcess OpponentAggregation { get; } = new()
-    {
-        Mode = JobMode.OpponentAggregationOnly,
-        Name = "ChampionOpponentAggregation",
-        Lane = PipelineLane.Aggregate,
-        Label = "Opponents",
-        Description = "Folds each match into the champion-versus-enemy pair stats behind the draft's enemy-team component.",
+        Label = "Synergies & Opponents",
+        Description = "Folds each match into the champion pair stats: same-team pairs behind the synergy panel, and champion-versus-enemy pairs behind the draft's enemy-team component.",
         IsMatchFold = true,
         RunsAfter = [JobMode.EloBracketEnrichmentOnly]
     };
@@ -256,8 +245,7 @@ public static class PipelineCatalog
         ProfileAggregation,
         ItemContextAggregation,
         MatchupAggregation,
-        SynergyAggregation,
-        OpponentAggregation,
+        PairAggregation,
         ScalingAggregation,
         BanAggregation,
         AccountRefresh,

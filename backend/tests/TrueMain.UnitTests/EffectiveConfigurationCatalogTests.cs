@@ -1,7 +1,7 @@
 using System.Reflection;
 using AwesomeAssertions;
-using Data.Configuration;
 using Ingestor.Options;
+using Observability.Configuration;
 using TrueMain.Configuration;
 
 namespace TrueMain.UnitTests;
@@ -89,7 +89,7 @@ public sealed class EffectiveConfigurationCatalogTests
 
     /// <summary>
     /// Every section the Api can show: the ones its options classes declare, and the shared ones
-    /// it lists for the Data layer's sections.
+    /// it lists from <see cref="SharedEffectiveConfigurationSections"/>.
     /// </summary>
     private static EffectiveConfigurationCatalog ApiCatalog()
     {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import type { Clip, GameRecording, Moment } from '../app/types/recordings'
 import { useRecapDrafts } from '../app/composables/useRecapDrafts'
-import { MARK_WINDOW_MS, momentLabel, momentStart, momentTone, proposeClipTitle } from '../app/utils/recording-moments'
+import { MARK_WINDOW_MS, momentLabel, momentStart, momentTone, proposeClipTitle } from '#common/utils/recording-moments'
 
 const marked = (videoMs: number): Moment => ({ kind: 'marked', videoMs, endVideoMs: videoMs, kills: 0, ally: null })
 

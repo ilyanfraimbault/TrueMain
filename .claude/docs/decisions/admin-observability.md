@@ -256,6 +256,13 @@ wrote a row on, and the page prints "not measured before *patch*" **in place of*
 beside them. The first-measured patch falls out of the same grouped scan that produces the per-patch numbers,
 so distinguishing the two costs nothing — `PatchCoverageQueryService`, #1033.
 
+**The patch-coverage page's current patch is the directory's own answer, never a second resolution.** The page
+used to take the newest patch holding any aggregate row, while the patch-less public reads serve the newest one
+clearing `ChampionsList:MinServablePatchLines` (#1109): right after a patch landed, it described as served a
+patch the site was not on. It now asks `IChampionSummariesQueryService.GetServedPatchAsync`, the directory's
+cached resolution itself, rather than re-implementing the rule, so the two cannot drift again; the headline
+names every newer patch the site declined and why (unaggregated, or short of the servable bar) — #2799.
+
 ## The pipeline chain is drawn per lane, not as one flat list (2026-09-02)
 
 **The chain view groups an iteration's runs by the lane that ran them, and shows each lane at its own newest
@@ -497,7 +504,7 @@ once every 30 s for the live chain. The header makes the page an index read and 
 ## The Aggregation panel prints estimates and index probes, never a pass over a fold table (2026-10-26)
 
 **Decision:** `GET /ops/stats/aggregations` reads every Postgres figure from the catalog or an index: table rows are
-the planner's estimate (`n_live_tup`, `reltuples` as fallback, shown `≈`), distinct champions an index skip scan
+the planner's estimate (`reltuples` scaled to the table's current size, the cockpit's raw-corpus read, since #2800; shown `≈`), distinct champions an index skip scan
 on `ChampionId` (mains: the active-main partial index), and the two backlogs counts over partial indexes holding
 only the pending rows (`IX_matches_synergy_pending`, and `IX_match_participants_elo_bracket_pending`, added for it).
 Distinct patches and the per-family newest-row timestamp were **dropped**, and the payload is cached two minutes. #2303
@@ -558,14 +565,14 @@ which used to run on every call, is cached one minute. #2305
 
 ## The audit trail's wording is one backend catalog, and a History is the events that target the entity (2026-10-26)
 
-**Decision:** every action name an `IAuditLog` writer records is a constant of `Data/Logging/Mongo/AuditCatalog.cs`
+**Decision:** every action name an `IAuditLog` writer records is a constant of `Observability/Logging/AuditCatalog.cs`
 (`AuditActions`, with `AuditActors` and `AuditTargets`), and the same table holds the plain words the admin shows.
 `GET /ops/audit-events` words each row (`label`) and carries the catalogs on every page, like `/ops/logs` carries
 its event types; an action with no words is shown by its name. A known player's **History** is the events whose
 target is that player (`targetType=Persona&targetId=<id>`, served by `ix_target_timestamp`), nothing inferred from
 metadata. #2288
 
-- **Why one catalog in Data.** The Api and the Ingestor both write the trail; words kept in the admin would drift
+- **Why one backend catalog.** The Api and the Ingestor both write the trail; words kept in the admin would drift
   from the names the writers emit, silently, while a constant without words fails `AuditCatalogTests`.
 - **Why target-only History.** A conflict resolution targets the conflict and a merge the kept player; the
   players they touch appear only as slugs in metadata. Matching metadata text would mix in a homonym's events, so

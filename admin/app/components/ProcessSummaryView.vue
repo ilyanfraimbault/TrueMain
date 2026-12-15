@@ -207,7 +207,7 @@ const rawJson = computed(() => {
           >
             <!-- Bind the cell once via a single-item v-for so scalar cells
                  don't call cellValue() twice. -->
-            <template v-for="cell in [cellValue(row, col.key)]" :key="col.key">
+            <template v-for="(cell, cellIndex) in [cellValue(row, col.key)]" :key="cellIndex">
               <span v-if="isScalar(cell)" class="break-all">{{ formatScalar(cell) }}</span>
               <ProcessSummaryView v-else :value="cell" :depth="props.depth + 1" />
             </template>

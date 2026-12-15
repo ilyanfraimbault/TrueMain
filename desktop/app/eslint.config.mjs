@@ -1,12 +1,7 @@
 import vueA11y from 'eslint-plugin-vuejs-accessibility'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
-const ratchet = [
-  '@typescript-eslint/no-unused-vars',
-  'prefer-const',
-]
-
-const demoted = rule => rule.startsWith('vuejs-accessibility/') || ratchet.includes(rule)
+const demoted = rule => rule.startsWith('vuejs-accessibility/')
 
 export default withNuxt(
   // Generated from Rust by `src-tauri/src/contract.rs`.

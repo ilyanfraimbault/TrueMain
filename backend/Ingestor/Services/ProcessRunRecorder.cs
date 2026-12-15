@@ -1,7 +1,6 @@
-using Data.Entities;
-using Data.Logging;
-using Data.Ops.Mongo;
 using Ingestor.Processes.Summaries;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace Ingestor.Services;
 
