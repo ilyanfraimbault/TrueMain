@@ -17,24 +17,20 @@ export function useApexCutoffs(
   platformId: MaybeRefOrGetter<string | null | undefined>,
   days = 90,
 ) {
-  const apiFetch = useApiFetch()
   const platform = computed(() => toValue(platformId) || null)
 
-  const { data, status } = useLazyAsyncData<ApexCutoffReadModel[]>(
-    () => `apex-cutoffs-${platform.value ?? 'none'}-${days}`,
-    async () => {
-      if (!platform.value) return []
-      const response = await apiFetch<ApexCutoffsReadModel | null>(
-        `/ladder/${encodeURIComponent(platform.value)}/apex-cutoffs`,
-        { query: { days }, ignoreResponseError: true },
-      ).catch(() => null)
-      return Array.isArray(response?.entries) ? response.entries : []
-    },
-    { server: false, default: () => [] },
+  const { data, status } = useApiRead<ApexCutoffReadModel[]>(
+    (apiFetch, signal) => platform.value
+      ? apiFetch<ApexCutoffsReadModel | null>(
+          `/ladder/${encodeURIComponent(platform.value)}/apex-cutoffs`,
+          { query: { days }, ignoreResponseError: true, signal },
+        ).then(response => Array.isArray(response?.entries) ? response.entries : [], () => [])
+      : null,
+    { key: () => `apex-cutoffs-${platform.value ?? 'none'}-${days}`, default: () => [] },
   )
 
   const loading = computed(() => platform.value !== null && status.value !== 'success' && status.value !== 'error')
 
   // One reactive object, so a template reads `apexCutoffs.cutoffs` unwrapped.
-  return reactive({ cutoffs: data, loading })
+  return reactive({ cutoffs: computed(() => data.value ?? []), loading })
 }
