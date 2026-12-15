@@ -238,6 +238,30 @@ describe('the shell\'s reads of TrueMain', () => {
   })
 })
 
+describe('a read given up', () => {
+  it('rejects once its signal aborts, and never reaches the shell when aborted before', async () => {
+    let answer: (value: unknown) => void = () => {}
+    ipc.invoke.mockImplementation(() => new Promise(resolve => (answer = resolve)))
+    const { apiPost, apiGet } = await import('~/composables/useApi')
+    const controller = new AbortController()
+
+    const read = apiPost('/champions/draft', {}, {}, { background: true, signal: controller.signal })
+    controller.abort(new Error('superseded'))
+    answer({ late: true })
+    await expect(read).rejects.toThrow('superseded')
+
+    await expect(apiGet('/truemains', {}, { background: true, signal: controller.signal })).rejects.toThrow('superseded')
+    expect(called().map(([name]) => name)).toEqual(['api_post'])
+  })
+
+  it('answers as usual while its signal holds', async () => {
+    ipc.invoke.mockResolvedValue({ ok: true })
+    const { apiPost } = await import('~/composables/useApi')
+
+    expect(await apiPost('/champions/draft', {}, {}, { background: true, signal: new AbortController().signal })).toEqual({ ok: true })
+  })
+})
+
 describe('the rune import', () => {
   it('writes the page through the shell, and says a full book', async () => {
     vi.stubGlobal('useLcuState', () => ({ state: ref({ connected: true }) }))
