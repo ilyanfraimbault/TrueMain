@@ -1,6 +1,5 @@
 using Core.Lol.Identifiers;
 using Data.Entities;
-using Data.Logging;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Persistence;
@@ -8,6 +7,7 @@ using Ingestor.Processes.Components.Discovery;
 using Ingestor.Processes.Summaries;
 using Ingestor.Riot;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
 
 namespace Ingestor.Processes;
 

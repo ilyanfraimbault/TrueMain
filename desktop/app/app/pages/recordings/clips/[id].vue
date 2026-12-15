@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { clipDeleteDescription, dayLabel, formatBytes, recordingKda, revealLabel } from '~/utils/recording-library'
 import { type RecordingWinProbability, videoOnDisk } from '~/types/recordings'
-import { formatClock, momentCast } from '~/utils/recording-moments'
+import { formatClock, momentCast } from '#common/utils/recording-moments'
 import { getQueueLabel } from '#shared/utils/queues'
 
 /**

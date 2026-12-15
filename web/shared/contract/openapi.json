@@ -7806,7 +7806,7 @@
           },
           "rowEstimate": {
             "type": "integer",
-            "description": "The planner's live-row estimate (`pg_stat_user_tables.n_live_tup`, the figure\n`/database` prints), falling back to `pg_class.reltuples` when the statistics\nview has no count yet.",
+            "description": "The planner's row estimate: `pg_class.reltuples` scaled to the table's current\nsize, falling back to `pg_stat_user_tables.n_live_tup` before the table's first\nVACUUM or ANALYZE.",
             "format": "int64"
           }
         }
@@ -13755,7 +13755,6 @@
           "MatchupLeadAggregationOnly",
           "EloBracketEnrichmentOnly",
           "MainActivityOnly",
-          "SynergyAggregationOnly",
           "BanAggregationOnly",
           "StorageSnapshotOnly",
           "LadderSyncOnly",
@@ -13765,10 +13764,10 @@
           "ChampionProfileAggregationOnly",
           "ChampionItemContextAggregationOnly",
           "PaceSamplingOnly",
-          "OpponentAggregationOnly",
           "ChampionGameCountRefreshOnly",
           "FetchWorkers",
-          "ScalingAggregationOnly"
+          "ScalingAggregationOnly",
+          "PairAggregationOnly"
         ],
         "description": "What an ingestor container runs (`Job:Mode`): one process, or a composite that\nexpands to several (IReadOnlyList&lt;PipelineProcess&gt; PipelineCatalog.StepsOwnedBy(JobMode mode))."
       },
@@ -15928,7 +15927,7 @@
               "null",
               "string"
             ],
-            "description": "The patch the public reads resolve to today: the newest one holding aggregate rows, as\n`ChampionAggregateScopeResolver` picks it. Null when nothing has been aggregated."
+            "description": "The patch the patch-less public reads serve today, as the champion directory resolves it: the\nnewest one clearing `ChampionsList:MinServablePatchLines`, so possibly older than the newest\naggregated one. Null when nothing has been aggregated."
           },
           "verdict": {
             "description": "The current patch's verdict, hoisted so the page opens on the answer.\nSee PatchVerdict PatchCoverageRowReadModel.Verdict.",

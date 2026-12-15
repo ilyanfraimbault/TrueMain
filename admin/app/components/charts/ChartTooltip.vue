@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="TRow extends Record<string, unknown>">
 import { Orientation } from '@unovis/ts'
 import { computed } from 'vue'
 import type { BulletLegendItemInterface } from 'vue-chrts/types'
@@ -29,12 +29,10 @@ const props = defineProps<{
   xFormatter?: (value: number | Date) => string
   yFormatter?: (value: number | Date) => string
   /**
-   * Builds the tooltip title from the hovered row. `any` is deliberate, not
-   * laziness: function parameters are contravariant under `strictFunctionTypes`,
-   * so widening this to `Record<string, unknown>` makes the shared
-   * `labelTooltipTitle(d: { label: string })` unassignable at every call site.
+   * Builds the tooltip title from the hovered row. Typed on the chart's own row
+   * so a formatter written for that row, like `labelTooltipTitle`, is accepted.
    */
-  titleFormatter?: (row: any) => string | number
+  titleFormatter?: (row: TRow) => string | number
 }>()
 
 /**
@@ -71,7 +69,7 @@ const title = computed(() => {
     return ''
   }
   if (props.titleFormatter) {
-    return String(props.titleFormatter(current))
+    return String(props.titleFormatter(current as TRow))
   }
   const first = Object.values(current)[0]
   return first === undefined ? '' : String(first)

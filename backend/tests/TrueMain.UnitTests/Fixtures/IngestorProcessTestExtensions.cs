@@ -4,8 +4,8 @@ using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
 using Ingestor.Services;
 using Microsoft.Extensions.Logging.Abstractions;
-using Data.Ops.Mongo;
 using NSubstitute;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests.Fixtures;
 

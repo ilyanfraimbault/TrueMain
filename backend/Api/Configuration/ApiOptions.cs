@@ -1,5 +1,5 @@
-using Data.Configuration;
 using Microsoft.Extensions.Options;
+using Observability.Configuration;
 
 namespace TrueMain.Configuration;
 

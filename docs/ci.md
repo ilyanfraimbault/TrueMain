@@ -18,7 +18,7 @@ two environments and the migration path in detail.
 | `build-images.yml` | called by both deploys | Builds and pushes the four images with the requested tags |
 | `rollout.yml` | called by both deploys | Applies migrations over SSH, pre-pulls the images over SSH where enabled, then redeploys the Docker Manager project |
 | `loadtest-preprod.yml` | manual | k6 load test against preprod from a GitHub runner; summary on the job page (`docs/load-testing.md`) |
-| `desktop.yml` | PRs and `develop`/`master` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | fmt, clippy and tests of the desktop app's Rust crates; the macOS capture spike built and published as an artifact; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
+| `desktop.yml` | PRs and `develop`/`master` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | rustfmt over the whole Rust workspace, the Tauri shell included; clippy and tests of the desktop app's Rust crates; the macOS capture spike built and published as an artifact; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
 | `desktop-release.yml` | `develop` pushes touching `desktop/`, `web/layers/common/` or `web/shared/` (Markdown aside), or manual | Builds the desktop app for macOS and Windows: a preprod build every time, a production build on a version bump, served by production once it runs what the build reads (below) |
 | `desktop-promote.yml` | manual, with a version | Serves a desktop production build on truemain.lol by hand — a rollback, or a held build (below) |
 
@@ -117,7 +117,7 @@ admin lint their own directory only, so each shared layer is linted once.
 The severities are a ratchet, like the file sizes below: a rule nothing breaks
 stays an error and fails the job, and each rule that was already broken when
 the linter landed is listed in its app's `ratchet` and demoted to a warning,
-which the job prints without failing. The accessibility rules are all warnings
+which the job prints without failing; an app whose list empties drops it. The accessibility rules are all warnings
 for now, an owner's call on the noisiest plugin of the set. The config demotes a
 rule's severity where `@nuxt/eslint` set it rather than overriding the rule
 globally, so each rule keeps the files and options it was given. Once a rule's
@@ -213,12 +213,18 @@ occurrence is settled (#2758):
 - `gradient-text` (whole rule): its only use is the wordmark's rose→gold sheen
   on "True" (`AppLogo`, `AppWordmark`). A new gradient text would go unseen,
   so one needs its own call.
+- `nested-cards` (whole rule): tiles grouped inside a card are the design —
+  the banners' KPI tiles, the build panel's sections, the Truemains rows,
+  `/download`'s drawn draft board inside its scene frame (#2813,
+  `decisions/design-system.md`). A new nesting is a review call.
 
 Left in the summary on purpose, because a waiver would hide the rule
 everywhere: `buried-raster` (a splash or capture still at its fade-in's
-`opacity-0` when the CDN has not answered the headless browser), and the
-structural findings #2813 decides (`nested-cards`,
-`first-viewport-column-overflow`, `dark-glow`).
+`opacity-0` when the CDN has not answered the headless browser), and
+`first-viewport-column-overflow` on `/champions/ahri`: #2813 made the right
+rail sticky so it follows the long build column, but `detect` measures the
+columns' heights in the first viewport, which a sticky rail does not change.
+#2813's `dark-glow` was fixed (the selected draft card is its ring alone).
 
 `impeccable` is pinned in the job (`npx impeccable@<version>`), so a new
 finding means a code change, not a new rule set; a bump is a deliberate edit,
@@ -762,6 +768,12 @@ environment with no Nuxt runtime. `npm ci` runs `nuxt prepare` (the app's
 `postinstall`, as on `web/` and `admin/`) because the tests' TypeScript
 transform reads the generated `.nuxt` tsconfig.
 
+The `Rust format` job runs `cargo fmt --check` on every workspace member, the
+Tauri shell (`truemain-desktop`) included. It is a job of its own because it
+must run on a shell-only change, which the `Rust crates` job skips, and
+rustfmt builds nothing, so the shell's GTK libraries, missing on Linux, do not
+stand in its way.
+
 The `macOS capture helper and shell` job builds the Swift capture helper
 (`desktop/capture/macos`, ScreenCaptureKit, so only a Mac can compile it — the
 Linux job never sees it) universal (arm64 + x86_64) and smoke-runs it for its
@@ -771,7 +783,7 @@ one driver of a recording session.
 
 The `Windows capture helper and shell` job (#1797) runs clippy and the tests
 of the Windows helper (`desktop/capture/windows`, a workspace crate whose code
-is all `cfg(windows)` — the Linux job only formats it and tests its
+is all `cfg(windows)` — the Linux jobs only format it and test its
 platform-free parts) and of `capture-helper` on a Windows runner, builds and
 runs the Tauri shell's tests on Windows (its `cfg(windows)` paths are compiled
 nowhere else before a release, and no other job can build the shell to test it:
@@ -818,7 +830,7 @@ are uploaded as an artifact.
 A `changes` job gates each of these jobs on what it compiles (#2218), as in
 `ci.yml`: the `Rust crates` job on the workspace manifests, `desktop/crates/`,
 `desktop/capture/windows/` and the fixtures their tests read (`desktop/fixtures/`,
-the app's dev scenarios); the Windows shell job on those, `desktop/src-tauri/`
+the app's dev scenarios); the `Rust format` job and the Windows shell job on those, `desktop/src-tauri/`
 and the API's OpenAPI document its route table is checked against, and the files
 whose copies the shell's tests pin (`src-tauri/src/pinned_settings.rs`: the
 site's image hosts and channel kinds, the app's Nuxt config, the overlay smoke
@@ -938,7 +950,7 @@ the site release running in production **aligned** with it:
 - the release contains the bump commit (it was cut from `develop` after the
   merge), or
 - the two do not differ on what the app reads: `web/`, and the API behind it
-  (`backend/Api`, `backend/Core`, `backend/Data`).
+  (`backend/Api`, `backend/Core`, `backend/Data`, `backend/Observability`).
 
 The check runs twice. Right after the bump's build, `desktop-release.yml` runs it
 against the tag of the last successful `Deploy Prod` run — a bump that changed

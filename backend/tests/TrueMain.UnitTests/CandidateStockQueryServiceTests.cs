@@ -1,7 +1,7 @@
 using AwesomeAssertions;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
 using NSubstitute;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Ops.Candidates;
 using TrueMain.Services.Ops.Configuration;

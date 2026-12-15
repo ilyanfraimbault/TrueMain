@@ -1,7 +1,7 @@
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Database;
 using TrueMain.Services.Ops.Processes;

@@ -18,8 +18,9 @@ namespace TrueMain.Services.Champions.Warmup;
 /// <remarks>
 /// It replays the site's own requests over loopback (<see cref="ChampionWarmCatalog"/>), so what it
 /// warms is what is read. Each pass reads under a version of its own, so its entries never mix with
-/// older ones. A failed request only leaves that slice to be computed on demand, as without the
-/// warm-up.
+/// older ones; a pass that did not publish is retried on the version it started while the stamp
+/// holds, so the retry only computes what the failed attempt left cold. A failed request only
+/// leaves that slice to be computed on demand, as without the warm-up.
 /// </remarks>
 public sealed class ChampionCacheWarmer(
     IServiceScopeFactory scopeFactory,
@@ -41,6 +42,7 @@ public sealed class ChampionCacheWarmer(
     private const int MaxFailureShareDivisor = 10;
 
     private long _passNumber;
+    private UnpublishedPass? _unpublished;
     private string? _lastStamp;
     private DateTimeOffset? _lastPassEndedAt;
 
@@ -129,11 +131,17 @@ public sealed class ChampionCacheWarmer(
 
     private async Task RunPassAsync(string stamp, CancellationToken ct)
     {
-        var pass = $"{stamp}.{++_passNumber}";
+        var now = clock.GetUtcNow();
+        if (!CanResume(_unpublished, stamp, now, options.Value))
+        {
+            _unpublished = new UnpublishedPass(stamp, $"{stamp}.{++_passNumber}", now);
+        }
+
+        var pass = _unpublished!.Pass;
         var sw = Stopwatch.StartNew();
 
         // The in-process reads below and every request of this pass share one version.
-        version.EnterPass(pass);
+        version.BeginPass(pass);
 
         using var client = httpClientFactory.CreateClient(ClientName);
         client.BaseAddress = LoopbackAddress();
@@ -177,6 +185,7 @@ public sealed class ChampionCacheWarmer(
         }
 
         version.Publish(pass);
+        _unpublished = null;
         _lastStamp = stamp;
         _lastPassEndedAt = clock.GetUtcNow();
 
@@ -187,6 +196,16 @@ public sealed class ChampionCacheWarmer(
             pass, directory.Count, (long)directoryElapsed.TotalSeconds, pages.Count, lines.Count,
             failures.Count, failures.FirstOrDefault(), (long)sw.Elapsed.TotalSeconds);
     }
+
+    /// <summary>
+    /// Whether a pass on <paramref name="stamp"/> fills the version a pass that did not publish
+    /// started: same stamp, and younger than the age at which a published version is refreshed.
+    /// </summary>
+    internal static bool CanResume(
+        UnpublishedPass? unpublished, string stamp, DateTimeOffset now, ChampionWarmupOptions options)
+        => unpublished is { } pending
+            && string.Equals(pending.Stamp, stamp, StringComparison.Ordinal)
+            && now - pending.StartedAt < TimeSpan.FromMinutes(options.MaxPassAgeMinutes);
 
     /// <summary>
     /// Whether a pass filled enough to move readers onto it. A failed request only leaves that
@@ -240,6 +259,9 @@ public sealed class ChampionCacheWarmer(
         var port = address[(address.LastIndexOf(':') + 1)..].TrimEnd('/');
         return new Uri($"http://127.0.0.1:{port}");
     }
+
+    /// <summary>A pass that started filling <see cref="Pass"/> and has not published it.</summary>
+    internal sealed record UnpublishedPass(string Stamp, string Pass, DateTimeOffset StartedAt);
 
     private sealed record ChampionLineDto(int ChampionId, string Position);
 }

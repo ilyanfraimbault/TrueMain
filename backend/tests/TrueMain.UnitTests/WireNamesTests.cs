@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Data.Entities;
+using Observability.Ops;
 using TrueMain.ReadModels;
 using TrueMain.ReadModels.Ops;
 

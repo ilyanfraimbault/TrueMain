@@ -1,11 +1,11 @@
 using AwesomeAssertions;
-using Data.Metrics.Mongo;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Observability.Metrics;
 using TrueMain.RequestLatency;
 using TrueMain.Services.Ops.Diagnostics;
 

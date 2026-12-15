@@ -1,8 +1,6 @@
 using AwesomeAssertions;
 using Core.Lol.Identifiers;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
 using Ingestor.Options;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.Discovery;
@@ -11,6 +9,8 @@ using Ingestor.Riot.Dto;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Driver;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 

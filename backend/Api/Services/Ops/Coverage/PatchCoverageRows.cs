@@ -162,22 +162,42 @@ internal static class PatchCoverageRows
         };
     }
 
-    public static string BuildHeadline(PatchCoverageRowReadModel? current, PatchCoverageRowReadModel newestIngested)
+    /// <summary>
+    /// The current patch's headline, followed by why the site is not on any newer patch yet.
+    /// </summary>
+    /// <param name="rows">Every covered patch's row, newest first.</param>
+    /// <param name="minServableLines">The bar the directory switches patch on, <c>ChampionsList:MinServablePatchLines</c>.</param>
+    public static string BuildHeadline(IReadOnlyList<PatchCoverageRowReadModel> rows, int minServableLines)
     {
+        var current = rows.FirstOrDefault(row => row.IsCurrent);
         if (current is null)
         {
             return "Nothing has been aggregated on any covered patch, so no patch is servable.";
         }
 
-        // The newest ingested patch and the patch the site serves are different things,
-        // and the gap between them is invisible on every public page.
-        var waiting = !newestIngested.IsCurrent && newestIngested.Verdict == PatchVerdict.NotAggregated
+        // The newest ingested patch, the newest aggregated one and the patch the site serves are three
+        // different things, and the gaps between them are invisible on every public page.
+        var newer = rows.TakeWhile(row => !row.IsCurrent).ToList();
+        var newestIngested = newer.FirstOrDefault();
+        var waiting = newestIngested is { Verdict: PatchVerdict.NotAggregated }
             ? string.Create(
                 CultureInfo.InvariantCulture,
                 $" Patch {newestIngested.Patch} has {newestIngested.Matches} ingested match(es) and no aggregate row, so the site is still serving {current.Patch}.")
             : string.Empty;
 
-        return current.Headline + waiting;
+        var declined = newer.FirstOrDefault(row => row.Verdict is not (PatchVerdict.NotAggregated or PatchVerdict.Unknown));
+        var notServed = declined switch
+        {
+            null => string.Empty,
+            _ when declined.LinesPastFloor < minServableLines => string.Create(
+                CultureInfo.InvariantCulture,
+                $" Patch {declined.Patch} is aggregated, but only {declined.LinesPastFloor} of its lines clear the floor, short of the {minServableLines} the directory needs to switch (ChampionsList:MinServablePatchLines), so the site is still serving {current.Patch}."),
+            _ => string.Create(
+                CultureInfo.InvariantCulture,
+                $" Patch {declined.Patch} is aggregated, and the directory still resolves to {current.Patch}.")
+        };
+
+        return current.Headline + waiting + notServed;
     }
 
     public static string FloorNote(int floor)

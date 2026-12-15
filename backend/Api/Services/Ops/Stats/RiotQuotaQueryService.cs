@@ -1,15 +1,15 @@
 using System.Globalization;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
-using Data.Ops.Mongo;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
+using Observability.Metrics;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Stats;
 
 /// <summary>
 /// The arithmetic behind the admin quota view: measured per-host volume divided by the limit each
-/// host advertised, and the union of recorded process runs per lane divided by the window. The Data
+/// host advertised, and the union of recorded process runs per lane divided by the window. The Observability
 /// queries only count; every ratio is made here.
 /// </summary>
 public sealed class RiotQuotaQueryService(
@@ -23,7 +23,7 @@ public sealed class RiotQuotaQueryService(
     private static readonly HashSet<string> RegionalRoutes =
         new(["americas", "europe", "asia", "sea"], StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The route the Data query reports for calls whose host could not be read.</summary>
+    /// <summary>The route the Observability query reports for calls whose host could not be read.</summary>
     internal const string UnknownRoute = "unknown";
 
     /// <summary>

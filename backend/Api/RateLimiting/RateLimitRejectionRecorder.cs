@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Data.Logging;
+using Observability.Logging;
 using TrueMain.RequestLogging;
 
 namespace TrueMain.RateLimiting;

@@ -1,12 +1,11 @@
-using Data.Logging;
-using Data.Logging.Mongo;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
 /// Reads persisted diagnostic logs for the admin <c>/ops/logs</c> panel. A thin adapter: the Mongo
-/// filter semantics and paging live in Data's <see cref="IMongoLogQuery"/>; this maps
+/// filter semantics and paging live in Observability's <see cref="IMongoLogQuery"/>; this maps
 /// <see cref="MongoLogPage"/> onto the <see cref="LogsReadModel"/> contract. <c>level</c> is a
 /// <b>minimum</b>, <c>category</c> a prefix match, <c>search</c> matches message or exception
 /// case-insensitively, <c>eventType</c> and <c>process</c> ("Api"/"Ingestor") are case-insensitive

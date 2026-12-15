@@ -1,5 +1,5 @@
-using Data.Logging.Mongo;
 using Microsoft.Extensions.Logging;
+using Observability.Logging;
 
 namespace TrueMain.UnitTests;
 

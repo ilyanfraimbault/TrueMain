@@ -99,6 +99,16 @@ Third case, `matches.BansAggregated` (#920): backfilled to `true` like #811 but 
 source rows don't exist. Riot payloads aren't kept, so a match ingested before #920 has no `match_bans` rows at
 all; folding it would add to the ban *denominator* while contributing no bans and deflate every rate.
 
+**Folds that read the same input share one pass, not one step each (2026-12-14).**
+Each fold used to be its own step: its own flag, pending index, options, registration and drain loop. Two folds
+over the same input then load and walk it twice per batch. Where the input is the same, one process loads it once,
+folds every aggregate from it, and writes them with their flags in one transaction, so a match is never counted
+into one table and not the other. Folds whose input or gate differs stay apart: the matchup fold waits for the
+timeline, the scaling fold keys on the stored `Patch`, the ban, profile and item-context folds read other rows.
+Merging two existing flags is expand/contract: the merged pass first reads both and folds a match only on the
+sides still pending, and the spare flag is dropped once no match differs on them. The synergy and opposing-pair
+folds were the first, `ChampionPairAggregationProcess` — #2834, #2840.
+
 **The operator champion game counts are a whole-table recompute of the raw rows, not a fold (2026-10-19, one statement since 2026-10-21).**
 `champion_game_counts` (#2132) is the count of what `match_participants` holds now, so it must lose a patch
 retention deletes and move a game the lane fix re-positions; a fold-once counter would keep both, and would need a

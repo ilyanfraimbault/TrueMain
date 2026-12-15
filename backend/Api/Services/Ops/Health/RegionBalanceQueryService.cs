@@ -1,10 +1,10 @@
 using Core.Options;
 using Data;
-using Data.Ops.Mongo;
 using Data.Queries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
 

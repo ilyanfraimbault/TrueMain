@@ -5,7 +5,7 @@ namespace Ingestor.Options;
 /// <summary>
 /// The batch sizing every incremental match fold shares: how many pending matches one
 /// transaction folds, and how many one run folds at most. Each fold keeps its own section and
-/// keys (<c>SynergyAggregation:MatchBatchSize</c>, ...); one whose working set differs sets other
+/// keys (<c>PairAggregation:MatchBatchSize</c>, ...); one whose working set differs sets other
 /// defaults in its constructor.
 /// </summary>
 public abstract class MatchFoldOptions

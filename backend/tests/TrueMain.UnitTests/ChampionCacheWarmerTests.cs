@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Text;
 using AwesomeAssertions;
@@ -81,6 +82,48 @@ public sealed class ChampionCacheWarmerTests
         api.FailEverythingButTheLines = false;
 
         await subject.WaitUntilAsync(() => subject.Version.HasPublished);
+    }
+
+    [Fact]
+    public async Task APassRetriedAfterAFailureFillsTheVersionTheFailedPassStarted()
+    {
+        using var api = new StubApi { FailEverythingButTheLines = true };
+        await using var subject = await Running.StartAsync(api);
+        await subject.WaitUntilAsync(() => api.Urls.Count > 1000);
+
+        api.FailEverythingButTheLines = false;
+        await subject.WaitUntilAsync(() => subject.Version.HasPublished);
+
+        // A fresh version per attempt would recompute every slice the failed attempt had filled.
+        api.PassHeaders.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task APassThatThrewIsRetriedOnTheVersionItStarted()
+    {
+        using var api = new StubApi { FailTheLines = true };
+        await using var subject = await Running.StartAsync(api);
+        await subject.WaitUntilAsync(() => api.LineRequests > 2);
+
+        api.FailTheLines = false;
+        await subject.WaitUntilAsync(() => subject.Version.HasPublished);
+
+        api.PassHeaders.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task ANewStampAfterAFailedPassStartsAVersionOfItsOwn()
+    {
+        using var api = new StubApi { FailEverythingButTheLines = true };
+        var stamp = new StubStamp();
+        await using var subject = await Running.StartAsync(api, stamp: stamp);
+        await subject.WaitUntilAsync(() => api.Urls.Count > 1000);
+
+        stamp.Latest = Stamp.AddHours(1);
+        api.FailEverythingButTheLines = false;
+        await subject.WaitUntilAsync(() => subject.Version.HasPublished);
+
+        subject.Version.Current.Should().StartWith(Stamp.AddHours(1).Ticks.ToString(CultureInfo.InvariantCulture) + ".");
     }
 
     [Fact]
@@ -179,7 +222,13 @@ public sealed class ChampionCacheWarmerTests
 
         public IEnumerable<string> Hosts => SeenHosts.Keys;
 
+        private int _lineRequests;
+
         public volatile bool FailEverythingButTheLines;
+
+        public volatile bool FailTheLines;
+
+        public int LineRequests => Volatile.Read(ref _lineRequests);
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -189,7 +238,13 @@ public sealed class ChampionCacheWarmerTests
             SeenHeaders.TryAdd(request.Headers.GetValues(ChampionReadVersion.HeaderName).Single(), 0);
 
             var isLines = url.StartsWith("/champions?", StringComparison.Ordinal) || url == "/champions";
-            var status = FailEverythingButTheLines && !isLines ? HttpStatusCode.InternalServerError : HttpStatusCode.OK;
+            if (isLines)
+            {
+                Interlocked.Increment(ref _lineRequests);
+            }
+
+            var failing = isLines ? FailTheLines : FailEverythingButTheLines;
+            var status = failing ? HttpStatusCode.InternalServerError : HttpStatusCode.OK;
             return Task.FromResult(new HttpResponseMessage(status)
             {
                 Content = new StringContent(isLines ? Lines : "{}", Encoding.UTF8, "application/json"),
@@ -206,8 +261,10 @@ public sealed class ChampionCacheWarmerTests
     {
         public volatile bool Failing;
 
+        public DateTime Latest { get; set; } = Stamp;
+
         public Task<DateTime?> GetLatestAsync(CancellationToken ct)
-            => Failing ? throw new InvalidOperationException("Postgres is restarting.") : Task.FromResult<DateTime?>(Stamp);
+            => Failing ? throw new InvalidOperationException("Postgres is restarting.") : Task.FromResult<DateTime?>(Latest);
     }
 
     private sealed class StubSummaries : IChampionSummariesQueryService
@@ -219,6 +276,8 @@ public sealed class ChampionCacheWarmerTests
 
         public Task<IReadOnlyList<string>> GetPatchesNewestFirstAsync(CancellationToken ct)
             => Task.FromResult<IReadOnlyList<string>>(["16.21", "16.20", "16.19"]);
+
+        public Task<string?> GetServedPatchAsync(CancellationToken ct) => Task.FromResult<string?>("16.21");
     }
 
     private sealed class StubServer : IServer

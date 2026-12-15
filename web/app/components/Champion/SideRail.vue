@@ -12,6 +12,11 @@ import type { ChampionPanelSnapshots } from '~/composables/useChampionPanelSnaps
 // The champion page's right sidebar: the champion's truemains, the
 // account-vs-mains comparison and the build in words. Below xl it stacks
 // under the main column. The matchups are the main column's spread.
+//
+// Side by side (xl), the build column runs several viewports long, so the
+// rail follows the scroll under the floating header (the same offset as the
+// page's scroll-padding-top), but only while it fits in the viewport: a
+// taller rail scrolls with the page, so its end is never out of reach (#2813).
 defineProps<{
   championId: number
   position: ChampionPosition | null
@@ -22,10 +27,24 @@ defineProps<{
   runeTree: RuneTreeResponse | null | undefined
   snapshots: ChampionPanelSnapshots
 }>()
+
+// A function ref, set as the element hydrates: a string ref is set post-flush,
+// which the page's <Suspense> holds until every lazy panel below the fold has
+// hydrated, so the rail would not stick before a long scroll.
+const railElement = shallowRef<HTMLElement | null>(null)
+const sticky = useStickyWhenFits(railElement)
+
+function setRail(element: unknown) {
+  railElement.value = element instanceof HTMLElement ? element : null
+}
 </script>
 
 <template>
-  <aside class="min-w-0 space-y-6">
+  <aside
+    :ref="setRail"
+    class="min-w-0 space-y-6 xl:top-[calc(var(--ui-header-height)+1.5rem)]"
+    :class="sticky && 'xl:sticky'"
+  >
     <LazyChampionTruemains
       hydrate-on-visible
       :champion-id="championId"
