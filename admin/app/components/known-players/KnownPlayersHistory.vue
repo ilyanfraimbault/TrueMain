@@ -11,7 +11,7 @@ const PAGE_SIZE = 20
 // Keyed by the player: a ⌘K jump drops the previous player's trail at once,
 // and its late answer never lands here; a reload after an edit keeps the trail drawn.
 const { state, value: page, load } = useKeyedFetch<string, AuditEventsReadModel>(
-  personaId => getAuditEvents({ targetType: 'Persona', targetId: personaId, pageSize: PAGE_SIZE }),
+  personaId => opsCall('get', '/audit-events', { query: { targetType: 'Persona', targetId: personaId, pageSize: PAGE_SIZE } }),
 )
 watch(() => [props.personaId, props.version] as const, ([personaId]) => load(personaId), { immediate: true })
 
