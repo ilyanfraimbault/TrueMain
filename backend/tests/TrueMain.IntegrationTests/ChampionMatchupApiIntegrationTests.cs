@@ -1192,51 +1192,31 @@ public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) 
         Guid? riotAccountId = null,
         string eloBracket = "",
         string? puuid = null)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
             // The champion-side row must carry its account's real puuid: the fold's
             // cohort joins main_champion_stats on (platform, puuid, champion), the
             // way RiotMatchMapper writes them. A synthetic puuid here would make
             // every seeded game fold to nothing.
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = teamPosition,
-            IndividualPosition = teamPosition,
-            Lane = teamPosition,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 4,
-            Assists = 6,
-            GoldEarned = 12000,
-            TotalMinionsKilled = 180,
-            NeutralMinionsKilled = 4,
-            ChampLevel = 16,
-            Item0 = 3153,
-            Item1 = 3006,
-            Item2 = 3031,
-            Item3 = 0,
-            Item4 = 0,
-            Item5 = 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 12,
-            EloBracket = eloBracket,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(teamPosition)
+            .WithWin(win)
+            .WithKda(5, 4, 6)
+            .WithGoldEarned(12000)
+            .WithTotalMinionsKilled(180)
+            .WithNeutralMinionsKilled(4)
+            .WithChampLevel(16)
+            .WithItems(3153, 3006, 3031)
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(4, 12)
+            .WithEloBracket(eloBracket)
+            .Build();
 
     /// <summary>
     /// Runs the ingestor aggregation against the seeded raw rows so every global

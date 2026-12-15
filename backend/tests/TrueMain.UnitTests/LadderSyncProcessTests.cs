@@ -11,6 +11,7 @@ using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Observability.Ops;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -122,7 +123,14 @@ public sealed class LadderSyncProcessTests
         // The sweep must never seed accounts: at three regions of Emerald that would be
         // millions of rows, and discovery is a different process's job.
         var client = new RecordingPlatformClient { PageSize = 3, PagesPerDivision = 1 };
-        var known = NewAccount("KR", "puuid-1");
+        var known = new RiotAccountBuilder()
+            .WithPlatformId("KR")
+            .WithPuuid("puuid-1")
+            .WithGameName("Known")
+            .WithTagLine("EUW")
+            .WithCreatedAtUtc(NowUtc.AddDays(-30))
+            .WithUpdatedAtUtc(NowUtc.AddDays(-1))
+            .Build();
         var harness = new Harness(client, known);
 
         var summary = await harness.RunAsync(
@@ -190,18 +198,6 @@ public sealed class LadderSyncProcessTests
 
         harness.Cutoffs.Should().BeEmpty("an empty league has no lowest LP");
     }
-
-    private static RiotAccount NewAccount(string platformId, string puuid)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            PlatformId = platformId,
-            GameName = "Known",
-            TagLine = "EUW",
-            CreatedAtUtc = NowUtc.AddDays(-30),
-            UpdatedAtUtc = NowUtc.AddDays(-1)
-        };
 
     internal sealed class Harness
     {

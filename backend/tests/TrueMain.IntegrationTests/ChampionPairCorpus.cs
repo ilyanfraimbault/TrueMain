@@ -123,28 +123,19 @@ internal sealed class ChampionPairCorpus
                 }
             }
 
-            _participants.Add(new MatchParticipant
-            {
-                MatchId = matchId,
-                ParticipantId = seat + 1,
-                Puuid = account?.Puuid ?? $"puuid-{matchId}-{seat + 1}",
-                RiotAccountId = account?.Id,
-                SummonerName = "seed",
-                SummonerLevel = 100,
-                ChampionId = championId,
-                TeamId = teamId,
-                TeamPosition = position,
-                IndividualPosition = position,
-                Lane = position,
-                Role = "SOLO",
-                Win = (teamId == 100) == blueWins,
-                EloBracket = Bands[random.Next(Bands.Length)],
-                ChampLevel = 16,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                ItemEvents = [],
-                SkillEvents = []
-            });
+            _participants.Add(new MatchParticipantBuilder()
+                .WithMatchId(matchId)
+                .WithParticipantId(seat + 1)
+                .WithPuuid(account?.Puuid ?? $"puuid-{matchId}-{seat + 1}")
+                .WithRiotAccountId(account?.Id)
+                .WithSummonerName("seed")
+                .WithChampionId(championId)
+                .WithTeamId(teamId)
+                .WithPosition(position)
+                .WithWin((teamId == 100) == blueWins)
+                .WithEloBracket(Bands[random.Next(Bands.Length)])
+                .WithChampLevel(16)
+                .Build());
         }
     }
 

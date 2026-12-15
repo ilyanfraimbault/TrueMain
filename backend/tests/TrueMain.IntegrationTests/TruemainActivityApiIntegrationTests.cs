@@ -5,6 +5,7 @@ using Data;
 using Data.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -415,19 +416,15 @@ public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture)
             gameVersion: gameVersion);
 
     private static RiotAccount Account(string puuid, string gameName)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = "EUW1",
-            PlatformId = "EUW1",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine("EUW1")
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 

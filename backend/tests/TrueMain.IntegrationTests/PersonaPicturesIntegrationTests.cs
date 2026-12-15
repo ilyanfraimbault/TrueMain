@@ -12,6 +12,7 @@ using TrueMain.Services.Personas;
 using TrueMain.Services.Personas.Pictures;
 using TrueMain.Services.Personas.Merging;
 using TrueMain.Services.Personas.Editing;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -210,19 +211,15 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
             persona.Links.Add(new PersonaLink { Kind = kind, Url = url, Source = PersonaSource.Leaguepedia });
         }
 
-        var account = new RiotAccount
-        {
-            Id = Guid.NewGuid(),
-            Puuid = $"puuid-{slug}",
-            GameName = slug,
-            TagLine = "EUW",
-            PlatformId = "EUW1",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        var account = new RiotAccountBuilder()
+            .WithPuuid($"puuid-{slug}")
+            .WithGameName(slug)
+            .WithTagLine("EUW")
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
         db.RiotAccounts.Add(account);
         persona.Accounts.Add(new PersonaAccount
         {

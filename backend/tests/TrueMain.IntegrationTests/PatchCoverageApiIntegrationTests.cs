@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Data.Entities;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -270,7 +271,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         var now = DateTime.UtcNow;
         await using var db = Postgres.CreateDbContext();
 
-        var account = BuildAccount("EUW1");
+        var account = new RiotAccountBuilder().WithPlatformId("EUW1").WithGameName("EUW1Main").WithTagLine("EUW1").Build();
         db.RiotAccounts.Add(account);
 
         // 16.14 — settled and fully covered. Twelve lines, every one past the floor, so it
@@ -328,7 +329,13 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
             var roster = matchId == "PC_16_14_D" ? 9 : 10;
             for (var participantId = 1; participantId <= roster; participantId++)
             {
-                db.MatchParticipants.Add(BuildParticipant(matchId, participantId));
+                db.MatchParticipants.Add(new MatchParticipantBuilder()
+                    .WithMatchId(matchId)
+                    .WithParticipantId(participantId)
+                    .WithChampionId(100 + participantId)
+                    .WithTeamId(participantId <= 5 ? 100 : 200)
+                    .WithWin(participantId <= 5)
+                    .Build());
             }
         }
 
@@ -357,17 +364,6 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     }
 
     // ---- builders ------------------------------------------------------------
-
-    private static RiotAccount BuildAccount(string platformId) => new()
-    {
-        Id = Guid.NewGuid(),
-        Puuid = $"{platformId}-{Guid.NewGuid():N}",
-        GameName = $"{platformId}Main",
-        TagLine = platformId,
-        PlatformId = platformId,
-        CreatedAtUtc = DateTime.UtcNow,
-        UpdatedAtUtc = DateTime.UtcNow
-    };
 
     private static ChampionAggregateScope BuildScope(
         Guid accountId,
@@ -417,25 +413,6 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         SynergyAggregated = folded,
         MatchupLeadAggregated = folded,
         BansAggregated = folded
-    };
-
-    private static MatchParticipant BuildParticipant(string matchId, int participantId) => new()
-    {
-        Id = Guid.NewGuid(),
-        MatchId = matchId,
-        ParticipantId = participantId,
-        Puuid = $"{matchId}-p{participantId}",
-        SummonerName = $"{matchId}-p{participantId}",
-        SummonerLevel = 100,
-        ChampionId = 100 + participantId,
-        TeamId = participantId <= 5 ? 100 : 200,
-        TeamPosition = "MIDDLE",
-        IndividualPosition = "MIDDLE",
-        Lane = "MIDDLE",
-        Role = "NONE",
-        Win = participantId <= 5,
-        ItemEvents = [],
-        SkillEvents = []
     };
 
     // ---- wire contracts ------------------------------------------------------

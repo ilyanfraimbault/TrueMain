@@ -528,37 +528,22 @@ public sealed class ChampionMainsComparisonApiIntegrationTests(PostgresFixture f
             .Build();
         db.Matches.Add(match);
 
-        db.MatchParticipants.Add(new MatchParticipant
-        {
-            MatchId = match.Id,
-            ParticipantId = 1,
-            Puuid = account?.Puuid ?? $"puuid-{matchId}",
-            RiotAccountId = account?.Id,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = Champion,
-            TeamId = 100,
-            TeamPosition = teamPosition,
-            IndividualPosition = teamPosition,
-            Lane = teamPosition,
-            Role = "SOLO",
-            Win = win,
-            Kills = kills,
-            Deaths = deaths,
-            Assists = assists,
-            GoldEarned = gold,
-            TotalMinionsKilled = minions,
-            NeutralMinionsKilled = monsters,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 12,
-            ItemEvents = [],
-            SkillEvents = []
-        });
+        db.MatchParticipants.Add(new MatchParticipantBuilder()
+            .WithMatchId(match.Id)
+            .WithPuuid(account?.Puuid ?? $"puuid-{matchId}")
+            .WithRiotAccountId(account?.Id)
+            .WithSummonerName("seed")
+            .WithChampionId(Champion)
+            .WithPosition(teamPosition)
+            .WithWin(win)
+            .WithKda(kills, deaths, assists)
+            .WithGoldEarned(gold)
+            .WithTotalMinionsKilled(minions)
+            .WithNeutralMinionsKilled(monsters)
+            .WithChampLevel(16)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(4, 12)
+            .Build());
     }
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)

@@ -256,21 +256,20 @@ public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixt
 
     private static RiotAccount BuildAccount(
         Guid id, string platformId, string puuid, string gameName, string tagLine, DateTime now)
-        => new()
-        {
-            Id = id,
-            PlatformId = platformId,
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            SummonerId = $"{gameName}-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            LastMatchIngestAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1)
-        };
+        => new RiotAccountBuilder()
+            .WithId(id)
+            .WithPlatformId(platformId)
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithSummonerId($"{gameName}-summoner")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastProfileSyncAtUtc(now)
+            .WithLastMatchIngestAtUtc(now)
+            .WithCreatedAtUtc(now.AddDays(-10))
+            .WithUpdatedAtUtc(now.AddDays(-1))
+            .Build();
 
     private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 

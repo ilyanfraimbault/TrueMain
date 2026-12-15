@@ -1,6 +1,7 @@
 using Data.Entities;
 using Ingestor.Persistence;
 using AwesomeAssertions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -206,20 +207,18 @@ public sealed class ExpiredClaimReleaseIntegrationTests(PostgresFixture fixture)
         await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = puuid,
-            PlatformId = platformId,
-            GameName = puuid,
-            TagLine = "KR1",
-            SummonerId = $"sum-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            MatchIngestStatus = status,
-            MatchIngestClaimedAtUtc = claimedAtUtc
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId(platformId)
+            .WithGameName(puuid)
+            .WithTagLine("KR1")
+            .WithSummonerId($"sum-{puuid}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithTimestamps(now)
+            .WithMatchIngestStatus(status)
+            .WithMatchIngestClaimedAtUtc(claimedAtUtc)
+            .Build());
 
         await db.SaveChangesAsync();
     }

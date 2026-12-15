@@ -7,6 +7,7 @@ using Ingestor.Options;
 using Ingestor.Processes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -143,20 +144,18 @@ public sealed class IngestedAccountCandidatesIntegrationTests(PostgresFixture fi
         new TrueMain.TestKit.NoItemMetadataProvider());
 
     private static RiotAccount Account(string puuid, string platformId, DateTime now, DateTime? lastMatchIngestAtUtc)
-        => new()
-        {
-            Puuid = puuid,
-            PlatformId = platformId,
-            GameName = puuid,
-            TagLine = platformId,
-            SummonerId = $"sum-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = lastMatchIngestAtUtc,
-            MatchIngestStatus = MatchIngestStatus.Idle
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId(platformId)
+            .WithGameName(puuid)
+            .WithTagLine(platformId)
+            .WithSummonerId($"sum-{puuid}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithTimestamps(now)
+            .WithLastMatchIngestAtUtc(lastMatchIngestAtUtc)
+            .WithMatchIngestStatus(MatchIngestStatus.Idle)
+            .Build();
 
     private static MainCandidate Candidate(
         string puuid,

@@ -367,28 +367,18 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
         Guid? riotAccountId,
         string eloBracket,
         string? puuid = null)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = Position,
-            IndividualPosition = Position,
-            Lane = Position,
-            Role = "SOLO",
-            Win = true,
-            ChampLevel = 16,
-            EloBracket = eloBracket,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            ItemEvents = [],
-            SkillEvents = [],
-        };
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(Position)
+            .WithChampLevel(16)
+            .WithEloBracket(eloBracket)
+            .Build();
 
     private static MatchParticipantTimelineSnapshot Snapshot(
         string matchId, int participantId, int totalGold, int xp = DefaultXp)

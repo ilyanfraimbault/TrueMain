@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Data.Entities;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -394,16 +395,13 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
         StatDefense = 5001
     };
 
-    private static RiotAccount BuildAccount(string platformId) => new()
-    {
-        Id = Guid.NewGuid(),
-        Puuid = $"{platformId}-{Guid.NewGuid():N}",
-        GameName = $"{platformId}Main",
-        TagLine = platformId,
-        PlatformId = platformId,
-        CreatedAtUtc = DateTime.UtcNow,
-        UpdatedAtUtc = DateTime.UtcNow
-    };
+    private static RiotAccount BuildAccount(string platformId)
+        => new RiotAccountBuilder()
+            .WithPuuid($"{platformId}-{Guid.NewGuid():N}")
+            .WithGameName($"{platformId}Main")
+            .WithTagLine(platformId)
+            .WithPlatformId(platformId)
+            .Build();
 
     private static Match BuildMatch(string id, string platformId, DateTime gameStart) => new()
     {
@@ -420,25 +418,18 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
         TimelineIngested = true
     };
 
-    private static MatchParticipant BuildParticipant(string matchId, int participantId, Guid? riotAccountId) => new()
-    {
-        Id = Guid.NewGuid(),
-        MatchId = matchId,
-        ParticipantId = participantId,
-        Puuid = $"{matchId}-p{participantId}",
-        RiotAccountId = riotAccountId,
-        SummonerName = $"{matchId}-p{participantId}",
-        SummonerLevel = 100,
-        ChampionId = 100 + participantId,
-        TeamId = participantId <= 5 ? 100 : 200,
-        TeamPosition = "MIDDLE",
-        IndividualPosition = "MIDDLE",
-        Lane = "MIDDLE",
-        Role = "NONE",
-        Win = participantId <= 5,
-        ItemEvents = [],
-        SkillEvents = []
-    };
+    private static MatchParticipant BuildParticipant(string matchId, int participantId, Guid? riotAccountId)
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid($"{matchId}-p{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName($"{matchId}-p{participantId}")
+            .WithChampionId(100 + participantId)
+            .WithTeamId(participantId <= 5 ? 100 : 200)
+            .WithRole("NONE")
+            .WithWin(participantId <= 5)
+            .Build();
 
     // gameVersion defaults to the form the aggregation actually writes (normalised on
     // write). The raw four-segment form is passed explicitly by the freshness test, which
