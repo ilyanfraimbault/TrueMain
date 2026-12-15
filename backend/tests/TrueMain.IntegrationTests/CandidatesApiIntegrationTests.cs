@@ -374,18 +374,16 @@ public sealed class CandidatesApiIntegrationTests(PostgresFixture fixture, Mongo
             .Build();
 
     private static RiotAccount BuildAccount(string puuid, string gameName, string tagLine, string platformId, DateTime now)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = now.AddDays(-3),
-            UpdatedAtUtc = now
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithCreatedAtUtc(now.AddDays(-3))
+            .WithUpdatedAtUtc(now)
+            .Build();
 
     private static MatchParticipant BuildParticipant(string puuid, string matchId, int participantId)
         => new MatchParticipantBuilder()

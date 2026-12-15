@@ -270,35 +270,19 @@ public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) 
                 .WithGameDurationSeconds(durationSeconds)
                 .Build());
 
-            db.MatchParticipants.Add(
-                Participant(matchId, Champion, win: i < wins, account, eloBracket));
+            db.MatchParticipants.Add(new MatchParticipantBuilder()
+                .WithMatchId(matchId)
+                .WithPuuid(account?.Puuid ?? $"puuid-{matchId}")
+                .WithRiotAccountId(account?.Id)
+                .WithSummonerName("seed")
+                .WithChampionId(Champion)
+                .WithPosition(Position)
+                .WithWin(i < wins)
+                .WithChampLevel(16)
+                .WithEloBracket(eloBracket)
+                .Build());
         }
     }
-
-    private static MatchParticipant Participant(
-        string matchId, int championId, bool win, RiotAccount? account, string eloBracket = "")
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = account?.Puuid ?? $"puuid-{matchId}",
-            RiotAccountId = account?.Id,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = 100,
-            TeamPosition = Position,
-            IndividualPosition = Position,
-            Lane = Position,
-            Role = "SOLO",
-            Win = win,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            EloBracket = eloBracket,
-            ItemEvents = [],
-            SkillEvents = []
-        };
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

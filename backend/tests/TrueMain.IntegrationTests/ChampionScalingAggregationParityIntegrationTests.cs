@@ -4,7 +4,6 @@ using Core.Lol.Ranking;
 using Core.Options;
 using Data;
 using Data.Aggregation;
-using Data.Entities;
 using Ingestor.Options;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.IncrementalFolds;
@@ -258,28 +257,19 @@ public sealed class ChampionScalingAggregationParityIntegrationTests(PostgresFix
                 var lane = random.Next(30) == 0 ? "" : Lanes[seat % 5];
                 var tracked = random.Next(2) == 0 && seat < onPlatform.Count;
 
-                db.MatchParticipants.Add(new MatchParticipant
-                {
-                    MatchId = matchId,
-                    ParticipantId = seat + 1,
-                    Puuid = tracked ? onPlatform[seat].Puuid : $"stranger-{matchId}-{seat}",
-                    RiotAccountId = tracked ? onPlatform[seat].AccountId : null,
-                    SummonerName = "seed",
-                    SummonerLevel = 100,
-                    ChampionId = champions[seat],
-                    TeamId = team,
-                    TeamPosition = lane,
-                    IndividualPosition = lane,
-                    Lane = lane,
-                    Role = "SOLO",
-                    Win = team == 100 ? blueWins : !blueWins,
-                    EloBracket = StoredBands[random.Next(StoredBands.Length)],
-                    ChampLevel = 16,
-                    Item6 = 3363,
-                    TrinketItemId = 3363,
-                    ItemEvents = [],
-                    SkillEvents = []
-                });
+                db.MatchParticipants.Add(new MatchParticipantBuilder()
+                    .WithMatchId(matchId)
+                    .WithParticipantId(seat + 1)
+                    .WithPuuid(tracked ? onPlatform[seat].Puuid : $"stranger-{matchId}-{seat}")
+                    .WithRiotAccountId(tracked ? onPlatform[seat].AccountId : null)
+                    .WithSummonerName("seed")
+                    .WithChampionId(champions[seat])
+                    .WithTeamId(team)
+                    .WithPosition(lane)
+                    .WithWin(team == 100 ? blueWins : !blueWins)
+                    .WithEloBracket(StoredBands[random.Next(StoredBands.Length)])
+                    .WithChampLevel(16)
+                    .Build());
             }
         }
 

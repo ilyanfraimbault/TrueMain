@@ -1,6 +1,7 @@
 using Data.Entities;
 using Ingestor.Persistence;
 using AwesomeAssertions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -166,20 +167,18 @@ public sealed class RiotAccountClaimIntegrationTests(PostgresFixture fixture) : 
         for (var i = 1; i <= count; i++)
         {
             var puuid = platformId == "KR" ? $"puuid-main-{i}" : $"puuid-main-{platformId}-{i}";
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Puuid = puuid,
-                PlatformId = platformId,
-                GameName = $"main-{i}",
-                TagLine = platformId,
-                SummonerId = $"sum-main-{i}",
-                ProfileIconId = 1,
-                SummonerLevel = 300,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now,
-                LastMatchIngestAtUtc = lastMatchIngestAtUtc,
-                MatchIngestStatus = MatchIngestStatus.Idle
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPuuid(puuid)
+                .WithPlatformId(platformId)
+                .WithGameName($"main-{i}")
+                .WithTagLine(platformId)
+                .WithSummonerId($"sum-main-{i}")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(300)
+                .WithTimestamps(now)
+                .WithLastMatchIngestAtUtc(lastMatchIngestAtUtc)
+                .WithMatchIngestStatus(MatchIngestStatus.Idle)
+                .Build());
 
             db.MainChampionStats.Add(new MainChampionStat
             {
@@ -213,20 +212,18 @@ public sealed class RiotAccountClaimIntegrationTests(PostgresFixture fixture) : 
         for (var i = 1; i <= count; i++)
         {
             var puuid = platformId == "KR" ? $"puuid-{i}" : $"puuid-{platformId}-{i}";
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Puuid = puuid,
-                PlatformId = platformId,
-                GameName = $"player-{i}",
-                TagLine = platformId,
-                SummonerId = $"sum-{i}",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now,
-                MatchIngestStatus = status,
-                MatchIngestClaimedAtUtc = claimedAtUtc
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPuuid(puuid)
+                .WithPlatformId(platformId)
+                .WithGameName($"player-{i}")
+                .WithTagLine(platformId)
+                .WithSummonerId($"sum-{i}")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(100)
+                .WithTimestamps(now)
+                .WithMatchIngestStatus(status)
+                .WithMatchIngestClaimedAtUtc(claimedAtUtc)
+                .Build());
 
             db.MainCandidates.Add(new MainCandidate
             {

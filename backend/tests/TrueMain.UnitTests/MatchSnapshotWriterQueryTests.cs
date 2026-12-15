@@ -8,6 +8,7 @@ using Ingestor.Options;
 using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Riot;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -139,15 +140,13 @@ public sealed class MatchSnapshotWriterQueryTests
     {
         var accounts = Substitute.For<IRiotAccountRepository>();
         accounts.GetByKeyAsync("KR", "puuid-a", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<RiotAccount?>(new RiotAccount
-            {
-                Id = Guid.NewGuid(),
-                Puuid = "puuid-a",
-                PlatformId = "KR",
-                LastMatchIngestAtUtc = lastIngestUtc,
-                LadderGames = ladderGames,
-                LadderGamesAtLastIngest = ladderGamesAtLastIngest
-            }));
+            .Returns(Task.FromResult<RiotAccount?>(new RiotAccountBuilder()
+                .WithPuuid("puuid-a")
+                .WithPlatformId("KR")
+                .WithLastMatchIngestAtUtc(lastIngestUtc)
+                .WithLadderGames(ladderGames)
+                .WithLadderGamesAtLastIngest(ladderGamesAtLastIngest)
+                .Build()));
         accounts.GetByKeysAsync(Arg.Any<IReadOnlyCollection<AccountKey>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Dictionary<AccountKey, RiotAccount>()));
 

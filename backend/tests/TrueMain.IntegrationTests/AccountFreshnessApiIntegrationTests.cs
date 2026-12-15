@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -180,19 +181,17 @@ public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture,
     private static RiotAccount Account(
         string puuid, string gameName, string tagLine, string platformId,
         DateTime now, DateTime? lastIngest)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = now.AddDays(-30),
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = lastIngest
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithCreatedAtUtc(now.AddDays(-30))
+            .WithUpdatedAtUtc(now)
+            .WithLastMatchIngestAtUtc(lastIngest)
+            .Build();
 
     private sealed record FreshnessResponse(IReadOnlyList<FreshnessRow> Accounts);
 

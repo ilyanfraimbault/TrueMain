@@ -131,15 +131,14 @@ public sealed class OverviewApiIntegrationTests(PostgresFixture fixture) : Postg
         };
 
     private static RiotAccount BuildAccount(string puuid, string gameName, string platformId)
-        => new()
-        {
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = platformId,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(platformId)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .Build();
 
     private static MainCandidate BuildCandidate(string puuid, string platformId, int championId, MainCandidateStatus status)
         => new()
