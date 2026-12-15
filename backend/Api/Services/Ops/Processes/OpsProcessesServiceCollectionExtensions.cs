@@ -1,4 +1,4 @@
-using Data.Configuration;
+using Observability.Configuration;
 namespace TrueMain.Services.Ops.Processes;
 
 public static class OpsProcessesServiceCollectionExtensions

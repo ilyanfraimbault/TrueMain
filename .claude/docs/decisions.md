@@ -54,6 +54,7 @@ Last verified against `develop` on 2026-09-02.
 - Champion URLs are bare slugs, and the slug map is app state rather than per-page async data — #1124
 - The champion page server-renders its build as prose — the one SSR round-trip the page pays — #926, #1123, #1273
 - The champion page defaults to the newest patch its lane can fill, not the newest with any games (2026-10-22) — #2249, #1109
+- Side by side (xl), the champion page's right rail (Truemains, Compare with the mains) sticks under the header while it fits in the viewport; a taller one scrolls with the page (2026-12-14) — #2813
 - The build paragraph's cache window is 5 minutes, because it sits next to live numbers — #1123, #926, #1273
 - `hydrate-on-visible` does not make a panel free — it defers hydration, not server rendering — #1123, #1231
 - The build paragraph is typeset, and rune trees get Riot's colours to do it — #1123, #1143
@@ -104,7 +105,7 @@ Last verified against `develop` on 2026-09-02.
 - One player's matchups carry no games floor, and the player champion page has an explicit "All positions" slice (2026-10-20) — #2158
 - The champion page shows its matchups as a spread on the lane win rate at 15 min (centred on 50%), replacing the sidebar list — #2094
 - The spread carries no caption, band labels, ring colours, counts or hardest/easiest summary; titled "Matchups" (2026-10-20, confirmed 2026-12-14) — #2159, #2726
-- The spread's rate reads "Lane WR NN% (at 15 minutes)", never "WR"; on touch a first tap selects an icon and shows its rate under the strip (2026-11-01) — #2354
+- The spread's rate reads "Lane WR NN% (at 15 minutes)", never "WR"; on touch a first tap selects an icon and shows its rate under the strip, without the opponent's name (2026-11-01, confirmed 2026-12-14) — #2354, #2725
 - The player champion page shows the same spread on the player's own lanes (live from their 15-min snapshots, no lane floor), replacing its sidebar list — 2026-10-22
 - The spread follows the page's lane (no picker of its own), its tooltip says only `% WR`, and its wash is the match rows' red-to-blue — 2026-10-22, kept as the named result-colours exception 2026-12-14 (#2721)
 - Lane win rate stores three counters and divides by the *decided* lanes, not by games played; the gold threshold is one constant, not a per-host option (2026-11-10) — #466, #919, #606, #2481
@@ -115,7 +116,7 @@ Last verified against `develop` on 2026-09-02.
 - The draft's team composition is read from the item-context fold's ally-axis totals, no aggregate of its own; weight 0 until a back-test sets it, stated as a reason after the score terms meanwhile (2026-10-21) — #1906
 - Draft ban suggestions protect the declared pick (else the mastery pool) from the lane opponents it is behind into, weighted by how often they are played; never an ally's champion — #1906
 - Draft reads use the current patch with the previous one as a per-champion fallback, not every stored patch — #1906
-- The draft's enemy team is its own opposing-pair aggregate behind its own match flag, weight 0 until a back-test sets it — #1713, #1906
+- The draft's enemy team is its own opposing-pair aggregate, folded in one pass with the synergies (reverses "its own process and flag"), weight 0 until a back-test sets it (2026-12-14) — #1713, #1906, #2834
 - A matchup-scoped build page is folded live, not aggregated — #923, #1075, #1098
 - A matchup slice states its games above the build tabs; under 20 the warning dot sits beside the opponent's name (2026-11-02) — #2355
 - The matchup tool shows the cached `?vs=` slice first, labelled as refining, then the composition build (2026-11-01) — #2361
@@ -153,6 +154,7 @@ Last verified against `develop` on 2026-09-02.
 - The open conflict queue is ordered most certain first: shared social channels (Twitch, YouTube, X…) weigh most, shared reference pages less, differing channels count against (2026-10-25) — #2277
 - The most certain conflicts are merged in bulk into the older known player, from the explicit list previewed at a score floor, never one with a differing channel, each re-checked and audited (2026-10-26) — #2295
 - A main champion row reads its lane and play rate only: the `80 of last 200` sample line is gone (2026-10-13, reverses #1498's line)
+- A match row's performance score carries a "Perf" label from the row's `@[39rem]` tier (bare number below it), and its explanation opens on hover, focus or tap (`TapTooltip`), saying it is not the Truemain score (2026-12-14) — #2726
 
 ## SEO, share cards and OG images — [`decisions/product-seo-and-sharing.md`](decisions/product-seo-and-sharing.md)
 
@@ -212,7 +214,8 @@ Last verified against `develop` on 2026-09-02.
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
-- Functional text has an 11 px floor, the named `text-2xs` (stat labels, table headers, ticks, chips, small badges); only digits fitted to a fixed slot stay smaller; the design lint waives Inter and the wordmark's gradient, nothing else (2026-12-14) — #2758, #2721, #1709
+- Functional text has an 11 px floor, the named `text-2xs` (stat labels, table headers, ticks, chips, small badges); only digits fitted to a fixed slot stay smaller; the design lint waives Inter, the wordmark's gradient and nested cards (#2813), nothing else (2026-12-14) — #2758, #2721, #1709
+- Tiles inside a card stay (`nested-cards` waived); a selected `DraftCard` is `ring-2 ring-primary` alone, its glow dropped, the `/download` drawing too (2026-12-14) — #2813, #1671, #2552
 - Rose gold keeps one meaning: win/loss are the named "result colours" exception (match rows, match detail, the matchup spread wash, kept), the S tier is a bright gold and A the gold, the match row's 3 px result bar only under the `@[39rem]` label tier, below-average text `text-dimmed` (the `data-bad` greys are fills), rates toned from the printed percent (2026-12-14) — #2721, #2724, #2730
 - On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
 - Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
@@ -254,6 +257,7 @@ Last verified against `develop` on 2026-09-02.
 - Build retention (prod) purges a patch's patterns and panel tables outside the live window but keeps its scopes, light record and bans; build readers skip purged patches (2026-10-22) — #1958
 - Timeline snapshots keep the canonical marks {5, 10, 15, 20, 30} only; retention prunes the legacy per-minute grid — #772, #694, #1599
 - Aggregation is incremental per match, flagged on `matches`, never a full recompute — #811, #922, #920
+- Folds that read the same input share one pass — one batch load, one transaction, every flag it covers set together — rather than one step per fold (2026-12-14) — #2834
 - The pattern aggregation is incremental by slice, not fold-once: a rewritten participant sends its match back, and the bracket is the participant's stamp (2026-10-19) — #1367, #1365
 - The operator champion game counts are a whole-table recompute of the raw rows in one statement, not a fold (2026-10-19, 2026-10-21) — #2132, #2217, #811
 - A retention run that deleted a mass of participants ends with a throttled `VACUUM (ANALYZE)` of the raw match tables, before the game count refresh reads them (2026-11-04) — #2444, #2217
@@ -289,6 +293,7 @@ Last verified against `develop` on 2026-09-02.
 ## Backend code conventions — [`decisions/backend-conventions.md`](decisions/backend-conventions.md)
 
 - Where API reads live — #865, #924
+- Mongo observability code is its own project, `Observability`; `Data` keeps the relational schema and shared SQL (2026-12-14, reverses "`Data` owns the Mongo-side query objects") — #2837
 - Tables are snake_case, columns are PascalCase — and enums split by who reads them (2026-08-28) — #1251
 - Postgres columns stay quoted PascalCase; only tables are snake_case — #227
 - The EF compiled model must be regenerated on every schema change — #242
@@ -358,7 +363,7 @@ Last verified against `develop` on 2026-09-02.
 - Postgres ships tuned settings in compose, and parallelism stays off (2026-09-02) — #1366, #589
 - Champion reads are cached until the data changes, not for 60 seconds (2026-09-02) — #1374, #1368
 - Every cached Api read goes through `ApiCache.GetOrComputeAsync`; an unavailable ops measurement is a `Measured<T>` value (2026-11-10) — #2575
-- A warm pass fills the next version before anyone reads it, and the site stays on the maintenance page for the first one (2026-11-03) — #2425, #1945
+- A warm pass fills the next version before anyone reads it, and the site stays on the maintenance page for the first one; a failed pass is resumed on its version (2026-11-03) — #2425, #1945, #2807
 - The leaderboard reads its population once per aggregation version, so any filter and sort is a walk in memory (2026-11-03) — #2431
 - A leaderboard miss is computed once, and the champion page never asks for it during SSR (2026-09-15) — #1570
 - A Riot ID resolves through a functional index on the lowered name and tag (2026-09-15) — #1570
@@ -421,6 +426,7 @@ Last verified against `develop` on 2026-09-02.
 - Riot API caller attribution uses an `AsyncLocal` ambient context, mirroring `IterationContext` — #1035
 - The budget-headroom estimate (#1035) requires 24h of rollup history before it will extrapolate, and picks the app rate-limit window with the smallest daily ceiling as "binding"; it is computed per routing host and the tightest host binds — #1894
 - The configuration viewer is an allow-list, and each host reports itself (2026-08-08) — #1034, #1033, #924
+- Patch coverage's current patch is asked of the directory's served-patch resolution, never resolved a second time — #2799
 - The pipeline chain is drawn per lane, not as one flat list (2026-09-02) — #1399, #1362
 - An admin number is either actionable or it is not printed: primary-lane below-floor lines, no `Ext. samples` column (2026-09-03) — #1442
 - Request failures reach the ops logs as counted signal, not as request logging: 429s rolled up per visitor, 5xx and aborts with their request, channel drops counted (2026-09-14) — #1555, #444
@@ -458,7 +464,7 @@ Last verified against `develop` on 2026-09-02.
 - The admin portal has one status vocabulary and one duration ladder (2026-08-28); headlines say "failing" for red and "need attention" for amber, and a status is never colour alone — #924, #1024, #2727
 - The admin's tracked-region list stays a checked-in constant, not a read of `/ops/configuration` (2026-08-28) — #1249
 - The cockpit's region balance is informational, and its coverage deficit is the claim allocator's own arithmetic over the same counts (2026-10-04) — #1153, #1150
-- Admin ops reads are stale-while-revalidate across navigations: in-memory only, 10 min TTL, emptied when the session ends; `useOps`' `pending` means "nothing to draw yet", `refreshing` is a request in flight (2026-10-26) — #2306, #2300
+- Admin ops reads are stale-while-revalidate across navigations on Nuxt's own data cache (kept after unmount, emptied when the session ends), no cache of the admin's own; `useOps`' `pending` means "nothing to draw yet", `refreshing` is a request in flight; a filter switch never draws the previous key's figures (2026-12-14) — #2845, #2835, #2306, #2300
 - Deploy markers come from a boot log every backend process appends to, flagged as a deploy at write time; restarts expire after 30 days, deploys are kept; the charts read the rendered axis back to place them (2026-10-26); labels are short, measured, up to three rows, oldest hidden first (2026-12-09) — #2297, #2728
 - The dashboard panel body's gap is a page's only vertical rhythm: its direct children carry no vertical margin (2026-12-09) — #2728
 - The health verdict keeps refreshing in a background tab, once a minute, so the tab title and favicon can carry a non-green verdict; every other live panel still stops when hidden (2026-10-26) — #2296, #1411
@@ -480,9 +486,10 @@ Last verified against `develop` on 2026-09-02.
 - `/download` is organised by moment of a game (champion select, in game, recordings), each with the app's UI drawn live in HTML and no caption under it; the overlay and the recap sit on a real frame of one of our own games, no table of contents (2026-10-16) — #2072
 - `/download` in the site's current language (#2552's clean-up, `UCard` surfaces instead of hairline columns), its scenes redrawn after the app 0.7, the capture retaken; reduced motion keeps the scroll-driven in-game steps; as little text as possible, no TAB step, the drawn draft above the capture (2026-12-04) — #2707, #2072, #1725
 - On a phone `/download` offers one "Send this page to my computer" action (share sheet, else copy + toast) and the installers as plain links; the home banner keeps its place on mobile (2026-12-14) — #2721, #2725, #1725
+- `/download`'s scenes render the app's own components (moved to `web/layers/common`, plain props) on the page's sample, no hand-drawn copy; Tauri-bound logic stays in the app (2026-12-14) — #2836, #2707, #2072
 - The beta ships unsigned as `desktop-v*` GitHub pre-releases, resolved by the site (download + update feed), and updates itself on the player's click (2026-09-28, revised 2026-10-01) — #1719
 - App version bumped by hand; each bump merged to develop builds a pre-release preprod serves; production serves only a build promoted by hand (`Desktop promote`) (2026-10-01; revised by #1799) — #1772
-- Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data}` (2026-10-02) — #1799
+- Every app change merged to develop builds a `X.Y.Z-beta.N` preprod build; a bump's production build goes out by itself once the site release in production contains it or matches it on `web/` + `backend/{Api,Core,Data,Observability}` (2026-10-02) — #1799
 - Each app version is built twice — production flavour (`truemain.*`) and preprod flavour (`truemain-<version>.*`, *TrueMain Beta*) — and each site serves, and updates, only the build that reads it (2026-10-01) — #1779
 - The app polls its own site's feed every 15 min, downloads in the background, installs itself at launch outside champion select/game and otherwise offers "Restart now"; "Check for Updates…" in the macOS app menu / a Windows tray menu (2026-10-01) — #1789
 - Picks are ranked from the player's mastery pool or the whole lane, never a "meta" slice; comfort (mastery, recent games) chooses the pool and is a shown reason, never a score term; enemy-team component is #1713 — #1675, #1906

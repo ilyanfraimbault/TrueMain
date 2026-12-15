@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<{
   truemainsOnly?: boolean
   /** The drawer's layout: one labelled field per line, every control full width. */
   stacked?: boolean
-}>(), { truemainsOnly: undefined, stacked: false })
+}>(), { truemainsOnly: undefined, stacked: false, opponentOptions: undefined, selectedOpponentId: undefined })
 
 const emit = defineEmits<{
   'update:patch': [value: string]

@@ -1,9 +1,10 @@
-using Core.Lol.Map;
 using System.Net;
 using System.Text.Json;
-using Data.Entities;
-using Data.Ops.Mongo;
 using AwesomeAssertions;
+using Core.Lol.Map;
+using Data.Entities;
+using Microsoft.EntityFrameworkCore;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 
@@ -85,6 +86,43 @@ public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, Mon
         var backlog = root.GetProperty("backlog");
         backlog.GetProperty("pendingSynergyMatches").GetInt64().Should().Be(2);
         backlog.GetProperty("pendingEloBracketParticipants").GetInt64().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GetAggregationsAsync_ShouldEstimateRowsFromTheCatalog_WhenTheStatisticsWereReset()
+    {
+        await SeedAggregationsAsync();
+
+        // Crash recovery discards the cumulative statistics; pg_stat_reset is the same loss on
+        // demand. The row written afterwards is all n_live_tup would count, while the catalog
+        // still holds the density the ANALYZE measured over the three seeded rows.
+        await using (var db = Postgres.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlRawAsync("ANALYZE champion_matchup_stats");
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_stat_reset()");
+            db.ChampionMatchupStats.Add(BuildMatchup(championId: 64, opponent: 99, patch: "16.5", DateTime.UtcNow));
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_stat_force_next_flush()");
+        }
+
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
+
+        var response = await client.GetAsync("/ops/stats/aggregations");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var estimates = document.RootElement.GetProperty("families").EnumerateArray()
+            .SelectMany(family => family.GetProperty("tables").EnumerateArray())
+            .ToDictionary(
+                table => table.GetProperty("table").GetString()!,
+                table => table.GetProperty("rowEstimate").GetInt64());
+
+        // Three rows per page, times the one page the table still holds.
+        estimates["champion_matchup_stats"].Should().Be(3);
+        // Emptied by the fixture's TRUNCATE and never refilled: an empty file reads as zero rows.
+        estimates["champion_synergy_stats"].Should().Be(0);
+        estimates["champion_synergy_baseline_stats"].Should().Be(0);
     }
 
     [Fact]

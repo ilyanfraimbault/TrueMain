@@ -1,5 +1,5 @@
-using Data.Configuration;
-using Data.Ops.Mongo;
+using Observability.Configuration;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Configuration;

@@ -66,6 +66,8 @@ describe('DataQualityGroupTable', () => {
     await wrapper.setProps({ baseFilters: { queue: 440 } })
     await vi.waitFor(() => expect(queries.at(-1)).toMatchObject({ queue: '440', page: '1' }))
 
+    // A filter never read before: the rows are its own, once they land.
+    await vi.waitFor(() => expect(wrapper.find('tbody').text()).toContain('EUW1_2'))
     const row = wrapper.findAll('tbody tr').find(tr => tr.text().includes('EUW1_2'))
     await row!.trigger('click')
     expect(wrapper.emitted('select')).toEqual([['EUW1_2']])

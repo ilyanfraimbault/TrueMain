@@ -156,19 +156,19 @@ public sealed class SourceGeneratedOptionsValidationTests
     public void MatchFoldOptions_KeepEachFoldsDefaultsAndBindItsOwnSection()
     {
         var services = new ServiceCollection();
-        services.AddValidatedOptions(BuildConfiguration([("SynergyAggregation:MatchBatchSize", "42")]));
+        services.AddValidatedOptions(BuildConfiguration([("PairAggregation:MatchBatchSize", "42")]));
 
         using var provider = services.BuildServiceProvider();
 
         var scaling = provider.GetRequiredService<IOptions<ScalingAggregationOptions>>().Value;
         var itemContext = provider.GetRequiredService<IOptions<ItemContextAggregationOptions>>().Value;
-        var synergy = provider.GetRequiredService<IOptions<SynergyAggregationOptions>>().Value;
-        var opponent = provider.GetRequiredService<IOptions<OpponentAggregationOptions>>().Value;
+        var pairs = provider.GetRequiredService<IOptions<PairAggregationOptions>>().Value;
+        var matchups = provider.GetRequiredService<IOptions<MatchupLeadAggregationOptions>>().Value;
 
         (scaling.MatchBatchSize, scaling.MaxMatchesPerRun).Should().Be((1000, 100000));
         (itemContext.MatchBatchSize, itemContext.MaxMatchesPerRun).Should().Be((300, 20000));
-        (synergy.MatchBatchSize, synergy.MaxMatchesPerRun).Should().Be((42, 20000));
-        (opponent.MatchBatchSize, opponent.MaxMatchesPerRun).Should().Be((500, 20000));
+        (pairs.MatchBatchSize, pairs.MaxMatchesPerRun).Should().Be((42, 20000));
+        (matchups.MatchBatchSize, matchups.MaxMatchesPerRun).Should().Be((500, 20000));
     }
 
     private static void RunStartupValidation(params (string Key, string Value)[] overrides)

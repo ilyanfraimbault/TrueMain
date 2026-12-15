@@ -49,7 +49,7 @@ interface Props {
   xFormatter?: (value: number | Date) => string
   yFormatter?: (value: number | Date) => string
   /** Builds the tooltip title from the hovered row; see `ChartTooltip`. */
-  tooltipTitleFormatter?: (row: any) => string | number
+  tooltipTitleFormatter?: (row: TItem) => string | number
   /** Deploy markers, by row index; see `DeployMarkers`. */
   markers?: readonly ChartMarker[]
 }
@@ -58,6 +58,10 @@ const props = withDefaults(defineProps<Props>(), {
   height: 240,
   loading: false,
   emptyMessage: 'No data available',
+  xFormatter: undefined,
+  yFormatter: undefined,
+  tooltipTitleFormatter: undefined,
+  markers: undefined,
 })
 
 defineSlots<{

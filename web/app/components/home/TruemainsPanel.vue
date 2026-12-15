@@ -49,7 +49,7 @@ function profileHref(row: LeaderboardRowReadModel): string {
   return truemainProfilePath(truemainNameTag(row.identity.gameName, row.identity.tagLine))
 }
 
-function winRateLabel(row: LeaderboardRowReadModel): string | null {
+function rowWinRateLabel(row: LeaderboardRowReadModel): string | null {
   const wr = row.stats.winRate
   return wr === null ? null : formatPercentage(wr, 0)
 }
@@ -61,7 +61,7 @@ const championName = (id: number) => leaderboardChampionName(props.championsById
 const displayRows = computed(() => props.rows.map((row, index) => ({
   row,
   href: profileHref(row),
-  winRateLabel: winRateLabel(row),
+  winRateLabel: rowWinRateLabel(row),
   label: truemainsTeaserRowLabel({
     place: index + 1,
     riotId: riotIdLabel(row.identity.gameName, row.identity.tagLine),

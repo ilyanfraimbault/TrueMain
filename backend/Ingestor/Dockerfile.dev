@@ -6,11 +6,13 @@ COPY ["Directory.Build.props", "./"]
 COPY ["Ingestor/Ingestor.csproj", "Ingestor/"]
 COPY ["Core/Core.csproj", "Core/"]
 COPY ["Data/Data.csproj", "Data/"]
+COPY ["Observability/Observability.csproj", "Observability/"]
 RUN dotnet restore "Ingestor/Ingestor.csproj"
 
 COPY ["Ingestor/", "Ingestor/"]
 COPY ["Core/", "Core/"]
 COPY ["Data/", "Data/"]
+COPY ["Observability/", "Observability/"]
 
 ENV INGESTOR_HEARTBEAT_PATH=/tmp/ingestor-heartbeat
 HEALTHCHECK --interval=60s --timeout=5s --start-period=120s --retries=5 \

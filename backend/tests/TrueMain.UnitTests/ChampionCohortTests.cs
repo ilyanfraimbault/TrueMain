@@ -20,8 +20,7 @@ public sealed class ChampionCohortTests
     private static readonly string[] FoldSourceFiles =
     [
         "ChampionMatchupLeadAggregationProcess.cs",
-        "ChampionSynergyAggregationProcess.cs",
-        "ChampionOpponentAggregationProcess.cs",
+        "ChampionPairAggregationProcess.cs",
         "ChampionScalingAggregationProcess.cs"
     ];
 

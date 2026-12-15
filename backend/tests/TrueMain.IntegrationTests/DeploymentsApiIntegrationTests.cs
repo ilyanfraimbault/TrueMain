@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Data.Ops.Mongo;
 using MongoDB.Driver;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 

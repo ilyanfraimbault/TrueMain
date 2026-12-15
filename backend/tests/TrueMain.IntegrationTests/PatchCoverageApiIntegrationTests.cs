@@ -62,13 +62,28 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     {
         var payload = await LoadAsync();
 
-        // The public reads resolve to the newest patch holding an aggregate row, so an
-        // ingested-but-unfolded patch does not become "current" merely by being newer.
+        // No seeded patch clears the servable bar, so the directory falls back to the newest
+        // patch holding an aggregate row: an ingested-but-unfolded patch does not become
+        // "current" merely by being newer.
         // That gap is invisible on every public page, which is why the headline states it.
         payload.CurrentPatch.Should().Be("16.15");
         payload.Patches.Single(patch => patch.IsCurrent).Patch.Should().Be("16.15");
         payload.Headline.Should().Contain("16.16");
         payload.Headline.Should().Contain("still serving 16.15");
+    }
+
+    [Fact]
+    public async Task GetPatchCoverage_NamesThePatchTheDirectoryServes_NotTheNewestAggregatedOne()
+    {
+        // Five lines past the floor: 16.14 (twelve) clears it, 16.15 (three) does not, so the directory
+        // stays on 16.14 and this page must say so rather than describe 16.15 as served.
+        var payload = await LoadAsync(minServablePatchLines: 5);
+
+        payload.CurrentPatch.Should().Be("16.14");
+        payload.Patches.Single(patch => patch.IsCurrent).Patch.Should().Be("16.14");
+        payload.Headline.Should().Contain("Patch 16.15 is aggregated, but only 3 of its lines clear the floor");
+        payload.Headline.Should().Contain("short of the 5");
+        payload.Headline.Should().Contain("still serving 16.14");
     }
 
     [Fact]
@@ -230,11 +245,18 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
 
     // ---- seed ----------------------------------------------------------------
 
-    private async Task<PatchCoverageContract> LoadAsync()
+    /// <param name="minServablePatchLines">
+    /// <c>ChampionsList:MinServablePatchLines</c>. The default 50 is cleared by no seeded patch, so the
+    /// directory falls back to the newest aggregated one, 16.15.
+    /// </param>
+    private async Task<PatchCoverageContract> LoadAsync(int? minServablePatchLines = null)
     {
         await SeedAsync();
 
-        await using var factory = new ApiFactory(Postgres);
+        KeyValuePair<string, string?>[] configuration = minServablePatchLines is { } lines
+            ? [new("ChampionsList:MinServablePatchLines", lines.ToString(System.Globalization.CultureInfo.InvariantCulture))]
+            : [];
+        await using var factory = new ApiFactory(Postgres, configuration);
         using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<PatchCoverageContract>("/ops/patch-coverage", ApiJson.Options);

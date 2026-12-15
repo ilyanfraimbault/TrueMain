@@ -1,10 +1,10 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
 using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
 using Microsoft.Extensions.Logging.Abstractions;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.TestKit;
 
 namespace TrueMain.IntegrationTests;

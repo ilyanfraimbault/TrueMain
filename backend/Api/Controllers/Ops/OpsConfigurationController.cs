@@ -14,7 +14,7 @@ public sealed class OpsConfigurationController(
     /// <summary>
     /// What every host is running with: the Api's own options, read live, plus the Ingestor's,
     /// published to Mongo at its boot since the Api cannot introspect another process. No
-    /// secret-bearing section is ever included (see <see cref="Data.Configuration.EffectiveConfigurationCatalog"/>).
+    /// secret-bearing section is ever included (see <see cref="Observability.Configuration.EffectiveConfigurationCatalog"/>).
     /// </summary>
     [HttpGet("configuration")]
     [ProducesResponseType(typeof(EffectiveConfigurationOverviewReadModel), StatusCodes.Status200OK)]

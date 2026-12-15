@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LibraryItem } from '~/utils/recording-library'
 import { formatRelativeTime } from '#common/utils/relativeTime'
-import { formatClock } from '~/utils/recording-moments'
+import { formatClock } from '#common/utils/recording-moments'
 
 /**
  * A card's 16:9 picture: the recording's thumbnail, else the champion's splash

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { DraftClip } from '~/composables/useRecapDrafts'
-import type { Clip, GameRecording, Moment, RecordingWinProbability } from '~/types/recordings'
-import { momentCast } from '~/utils/recording-moments'
+import { type Clip, type GameRecording, type Moment, type RecordingWinProbability, youtubeUrl } from '~/types/recordings'
+import { momentCast } from '#common/utils/recording-moments'
 import { recapWinProbability } from '~/utils/recording-win-probability'
+import { clipOrigin } from '~/utils/auto-clips'
 
 /**
  * The recap of a recorded game: the video, the game's timeline under
@@ -61,13 +61,27 @@ const savedRanges = computed(() => saved.value
   .filter(clip => !drafts.value.some(draft => draft.replaces === clip.id))
   .map(clip => ({ id: clip.id, startMs: clip.startMs, endMs: clip.endMs, title: clip.title })))
 const currentMs = computed(() => player.value?.currentMs ?? 0)
+/** The saved clips as the side panel lists them: where each came from, its page, whether its range can move. */
+const savedRows = computed(() => saved.value.map(clip => ({
+  id: clip.id,
+  title: clip.title,
+  favorite: clip.favorite,
+  durationMs: clip.durationMs,
+  origin: clipOrigin(clip),
+  to: `/recordings/clips/${encodeURIComponent(clip.id)}`,
+  adjustable: !youtubeUrl(clip.video),
+})))
 
-function preview(draft: DraftClip) {
-  selected.value = draft.key
+function preview(key: string) {
+  const draft = drafts.value.find(entry => entry.key === key)
+  if (!draft) return
+  selected.value = key
   player.value?.playRange(draft.startMs, draft.endMs)
 }
 
-function adjustClip(clip: Clip) {
+function adjustClip(clipId: string) {
+  const clip: Clip | undefined = saved.value.find(entry => entry.id === clipId)
+  if (!clip) return
   adjust(clip)
   player.value?.seek(clip.startMs)
 }
@@ -128,7 +142,7 @@ const note = computed(() => {
       <RecapSidePanel
         :drafts="drafts"
         :selected="selected"
-        :saved="saved"
+        :saved="savedRows"
         :moments="recording.moments"
         :current-ms="currentMs"
         :turning-points="winProbability?.turningPoints"

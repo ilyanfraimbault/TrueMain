@@ -1,9 +1,9 @@
 using Core.Options;
 using Data;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Sql;
 

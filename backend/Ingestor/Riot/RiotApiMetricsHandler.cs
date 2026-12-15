@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
-using Data.Metrics.Mongo;
 using Ingestor.Services;
+using Observability.Metrics;
 
 namespace Ingestor.Riot;
 

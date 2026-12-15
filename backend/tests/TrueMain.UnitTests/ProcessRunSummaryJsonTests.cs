@@ -278,16 +278,19 @@ public sealed class ProcessRunSummaryJsonTests
             new EloBracketEnrichmentSummary(5000, 40, 2),
             new { stamped = 5000, deferred = 40, batches = 2 });
 
-        // ChampionSynergyAggregationProcess — same match/batch pair plus the
-        // two upsert counts, since it writes two tables per fold.
+        // ChampionPairAggregationProcess — same match/batch pair plus the
+        // upsert counts of the four tables it writes per batch.
         yield return (
-            new SynergyAggregationSummary(4000, 4, 15000, 900),
-            new { matches = 4000, batches = 4, pairRows = 15000, baselineRows = 900 });
-
-        // ChampionOpponentAggregationProcess — the synergy shape.
-        yield return (
-            new OpponentAggregationSummary(4000, 4, 18000, 1100),
-            new { matches = 4000, batches = 4, pairRows = 18000, baselineRows = 1100 });
+            new PairAggregationSummary(4000, 4, 15000, 900, 18000, 1100),
+            new
+            {
+                matches = 4000,
+                batches = 4,
+                synergyPairRows = 15000,
+                synergyBaselineRows = 900,
+                opponentPairRows = 18000,
+                opponentBaselineRows = 1100
+            });
 
         // ChampionScalingAggregationProcess — matches and batches, the cohort
         // members folded and the bucket rows they touched.

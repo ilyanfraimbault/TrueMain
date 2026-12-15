@@ -1,12 +1,12 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Processes.Summaries;
 using Ingestor.Services;
 using MongoDB.Driver;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 

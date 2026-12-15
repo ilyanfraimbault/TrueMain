@@ -24,6 +24,7 @@ const emit = defineEmits<{ select: [championId: number | null] }>()
 
 const open = defineModel<boolean>('open', { required: true })
 const term = ref('')
+usePaletteTypeAhead(open, term)
 
 type SlotItem = CommandPaletteItem & { iconUrl?: string | null }
 
