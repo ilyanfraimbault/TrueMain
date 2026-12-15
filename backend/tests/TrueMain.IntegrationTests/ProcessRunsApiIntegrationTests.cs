@@ -178,7 +178,7 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
     }
 
     [Fact]
-    public async Task GetProcessRunsAsync_WithoutSince_ShouldReturnOldRunsCappedByLimitNewestFirst()
+    public async Task GetProcessRunsAsync_WithoutSince_ShouldReturnOldRunsCappedByPageSizeNewestFirst()
     {
         // Seed ONLY runs older than a week. A default now-7d lower bound on the runs
         // list would return an empty list here. The runs list is unbounded by default,
@@ -194,9 +194,9 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
         await using var factory = new ApiFactory(Postgres, Mongo);
         using var client = factory.CreateOpsClient();
 
-        // No `since`, limit=2: the two NEWEST runs come back even though all rows
+        // No `since`, pageSize=2: the two NEWEST runs come back even though all rows
         // are older than 7 days.
-        var response = await client.GetAsync("/ops/process-runs?limit=2");
+        var response = await client.GetAsync("/ops/process-runs?pageSize=2");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var payload = await response.Content.ReadFromJsonAsync<ProcessRunsTestContract>(ApiJson.Options);
@@ -204,12 +204,11 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
 
         payload!.Runs.Should().HaveCount(2);
         payload.Runs.Should().BeInDescendingOrder(run => run.StartedAtUtc);
-        // The -8d and -9d runs are the two newest; the -30d run is dropped by the limit.
+        // The -8d and -9d runs are the two newest; the -30d run falls off the page.
         payload.Runs[0].StartedAtUtc.Should().BeCloseTo(now.AddDays(-8), TimeSpan.FromSeconds(5));
         payload.Runs[1].StartedAtUtc.Should().BeCloseTo(now.AddDays(-9), TimeSpan.FromSeconds(5));
 
-        // Legacy `limit` (no `pageSize`) acts as the page size on page 1, and the
-        // total still counts every matching run beyond the page.
+        // Page 1 by default, and the total still counts every matching run beyond the page.
         payload.Total.Should().Be(3);
         payload.Page.Should().Be(1);
         payload.PageSize.Should().Be(2);
@@ -271,11 +270,6 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
         pageFour.Runs.Should().BeEmpty();
         pageFour.Total.Should().Be(5);
 
-        // When both are sent, `pageSize` supersedes the legacy `limit`.
-        var supersede = await GetPayloadAsync(client, "/ops/process-runs?limit=1&pageSize=3");
-        supersede.Runs.Should().HaveCount(3);
-        supersede.PageSize.Should().Be(3);
-
         // Filters combine with paging: the failures-only list has its own total
         // and page 2 (size 1) holds the second-newest failure.
         var filtered = await GetPayloadAsync(client, "/ops/process-runs?status=Failed&page=2&pageSize=1");
@@ -295,7 +289,7 @@ public sealed class ProcessRunsApiIntegrationTests(PostgresFixture fixture, Mong
 
         // Filter to MatchIngestion failures only. Two failures exist (a recent one
         // and a 30-day-old one); with no `since` both come back, newest first.
-        var response = await client.GetAsync("/ops/process-runs?processName=MatchIngestion&status=Failed&limit=10");
+        var response = await client.GetAsync("/ops/process-runs?processName=MatchIngestion&status=Failed&pageSize=10");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var json = await response.Content.ReadAsStringAsync();

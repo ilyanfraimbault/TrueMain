@@ -5,29 +5,10 @@ using TrueMain.Services.Champions.Scopes;
 namespace TrueMain.Services.Champions.Composition;
 
 /// <summary>
-/// Facade of the composition-based build recommender: top-K similarity selection and
-/// win-weighted aggregation behind one cache.
-/// </summary>
-public interface ICompositionRecommendationQueryService
-{
-    Task<CompositionBuildResponse> GetAsync(
-        CompositionSearchCriteria criteria,
-        CancellationToken ct);
-
-    /// <summary>
-    /// One page of the games that selection picked, in selection order: the provenance behind the
-    /// recommendation. Reuses the cached selection.
-    /// </summary>
-    Task<CompositionBuildGamesResponse> GetGamesAsync(
-        CompositionSearchCriteria criteria,
-        PageRequest paging,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Orchestrates the two composition stages, selection (<see cref="ICompositionMatchQueryService"/>)
-/// then aggregation (<see cref="ICompositionBuildQueryService"/>), behind the champion read cache
-/// keyed on the normalised request.
+/// Facade of the composition-based build recommender: the two composition stages, top-K
+/// similarity selection (<see cref="ICompositionMatchQueryService"/>) then win-weighted aggregation
+/// (<see cref="ICompositionBuildQueryService"/>), behind the champion read cache keyed on the
+/// normalised request.
 /// </summary>
 /// <remarks>
 /// The cache is load-bearing: the selection scan is live over match_participants, and a lobby
@@ -41,7 +22,6 @@ public sealed class CompositionRecommendationQueryService(
     ICompositionGamesQueryService gamesQueryService,
     ICompositionLaneOutcomeQueryService laneQueryService,
     IChampionReadCache cache)
-    : ICompositionRecommendationQueryService
 {
     /// <summary>Page size of the provenance listing when the caller passes none.</summary>
     private const int DefaultGamesPageSize = 10;
@@ -100,6 +80,10 @@ public sealed class CompositionRecommendationQueryService(
         return response;
     }
 
+    /// <summary>
+    /// One page of the games that selection picked, in selection order: the provenance behind the
+    /// recommendation. Reuses the cached selection.
+    /// </summary>
     public async Task<CompositionBuildGamesResponse> GetGamesAsync(
         CompositionSearchCriteria criteria,
         PageRequest paging,

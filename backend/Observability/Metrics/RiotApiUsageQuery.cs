@@ -9,7 +9,7 @@ namespace Observability.Metrics;
 /// shared <see cref="MongoLogContext"/> client. Each document already aggregates a minute of calls, so
 /// the group stages sum <c>count</c>/<c>sumLatencyMs</c> instead of counting documents.
 /// </summary>
-public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQuery
+public sealed class RiotApiUsageQuery(MongoLogContext context)
 {
     private static readonly FilterDefinitionBuilder<RiotApiCallRollupDocument> Filter =
         Builders<RiotApiCallRollupDocument>.Filter;
@@ -36,6 +36,25 @@ public sealed class RiotApiUsageQuery(MongoLogContext context) : IRiotApiUsageQu
         0
     });
 
+    /// <summary>
+    /// Aggregates Riot API call metrics over the given <paramref name="window"/>:
+    /// totals, a per-endpoint breakdown, a status-code breakdown, a bucketed
+    /// time-series, and the most recent rate-limit header snapshot.
+    /// </summary>
+    /// <remarks>
+    /// The per-endpoint breakdown is unbounded by design but bounded in practice:
+    /// keys come from <c>RiotEndpointClassifier</c>, a fixed finite set, and every
+    /// unrecognised path collapses to the single <c>"unknown"</c> key — so the
+    /// group never grows with traffic and needs no <c>$limit</c>.
+    /// <para>
+    /// The rate-limit snapshot is <em>window-scoped only</em>: <paramref name="endpoint"/>
+    /// restricts the breakdowns but not the snapshot, because
+    /// <c>X-App-Rate-Limit[-Count]</c> is app-wide rather than per endpoint.
+    /// </para>
+    /// </remarks>
+    /// <param name="window">Relative window (also fixes the bucket size).</param>
+    /// <param name="endpoint">Optional exact endpoint key to restrict the breakdowns to.</param>
+    /// <param name="ct">Cancellation token.</param>
     public async Task<RiotApiUsage> GetAsync(
         RiotUsageWindow window,
         string? endpoint,
