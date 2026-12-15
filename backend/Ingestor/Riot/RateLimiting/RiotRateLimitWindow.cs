@@ -65,14 +65,6 @@ internal sealed class RiotRateLimitWindow(int permitLimit, TimeSpan duration)
         return wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
     }
 
-    /// <summary>How many issues fall inside the window at <paramref name="now"/>.</summary>
-    /// <param name="now">The instant the count is taken at.</param>
-    public int CountAt(DateTimeOffset now)
-    {
-        Trim(now);
-        return _issued.Count;
-    }
-
     /// <summary>Records that a request was issued at <paramref name="now"/>.</summary>
     /// <param name="now">The instant the request was issued at.</param>
     public void RecordIssued(DateTimeOffset now)

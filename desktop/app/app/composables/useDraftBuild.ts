@@ -2,7 +2,7 @@ import type { BuildCoreView, CompositionBuildRequest } from '~/types/build'
 import type { BuildTreeNodeReadModel, ChampionResponse, CompositionBuildResponse, CompositionLaneReadModel } from '#shared/contract/api'
 import { apiGet, apiPost } from '~/composables/useApi'
 import { isSuperseded } from '~/utils/shell-error'
-import { useLatestRequest } from '#common/composables/useLatestRead'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 /** Whose build to show: a champion on its lane, and the draft around it from its side. */
 export interface BuildSubject {
@@ -56,25 +56,18 @@ const DEBOUNCE_MS = 150
  * exists.
  */
 export function useDraftBuild(subject: Ref<BuildSubject | null>) {
-  const build = ref<DraftBuild | null>(null)
-  const pending = ref(false)
-  const error = ref<string | null>(null)
-
   /**
    * Watched as a string: the draft is replaced on every client push, the timer
    * ticking included, and only a change in the picks is a reason to ask again.
    */
   const key = computed(() => JSON.stringify(subject.value))
 
-  const latest = useLatestRequest()
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  async function post(champion: number, body: CompositionBuildRequest) {
-    return await apiPost<CompositionBuildResponse>(`/champions/${champion}/composition-build`, body, {}, { background: true, replaces: 'draft-build' })
+  async function post(champion: number, body: CompositionBuildRequest, signal: AbortSignal) {
+    return await apiPost<CompositionBuildResponse>(`/champions/${champion}/composition-build`, body, {}, { background: true, replaces: 'draft-build', signal })
   }
 
-  async function standard(champion: number, position: string): Promise<DraftBuild | null> {
-    const answer = await apiGet<ChampionResponse>(`/champions/${champion}`, { position }, { background: true })
+  async function standard(champion: number, position: string, signal: AbortSignal): Promise<DraftBuild | null> {
+    const answer = await apiGet<ChampionResponse>(`/champions/${champion}`, { position }, { background: true, signal })
     const first = answer.builds[0]
     if (!first) return null
     return {
@@ -89,45 +82,39 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
     }
   }
 
-  async function load({ championId, request }: BuildSubject) {
-    pending.value = true
-    error.value = null
-    const outcome = await latest.run(async () => {
-      const answer = await post(championId, request)
-      // The lane opponent was never recorded against this champion: the lane
-      // build is the only answer there is, and the panel says it is that one.
-      return answer.matchupRequested && !answer.matchupFound
-        ? await standard(championId, request.position)
-        : draftBuildOf(championId, answer)
-    })
-    if (!outcome.latest) return
-    if (outcome.ok) build.value = outcome.value
-    else if (!isSuperseded(outcome.error)) error.value = String(outcome.error)
-    pending.value = false
+  async function load(signal: AbortSignal, { championId, request }: BuildSubject) {
+    const answer = await post(championId, request, signal)
+    // The lane opponent was never recorded against this champion: the lane
+    // build is the only answer there is, and the panel says it is that one.
+    return answer.matchupRequested && !answer.matchupFound
+      ? await standard(championId, request.position, signal)
+      : draftBuildOf(championId, answer)
   }
+
+  const { data: build, pending, error, run, cancel } = useLatestRead(load, { debounce: DEBOUNCE_MS, keepOnError: true })
 
   watch(
     key,
     () => {
       // The request out is for a draft that just stopped existing: drop it now,
       // not when the next one starts, or its answer could land in between.
-      clearTimeout(timer)
-      latest.cancel()
+      cancel()
       const next = subject.value
       if (next === null) {
         build.value = null
-        pending.value = false
         return
       }
       pending.value = true
       // Another champion makes the build on screen wrong, not just stale.
       if (next.championId !== build.value?.championId) build.value = null
-      timer = setTimeout(() => load(next), DEBOUNCE_MS)
+      void run(next)
     },
     { immediate: true },
   )
 
-  onScopeDispose(() => clearTimeout(timer))
-
-  return { build, pending, error }
+  return {
+    build,
+    pending,
+    error: computed(() => (error.value === null || isSuperseded(error.value) ? null : String(error.value))),
+  }
 }

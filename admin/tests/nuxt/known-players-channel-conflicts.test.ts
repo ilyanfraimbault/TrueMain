@@ -1,7 +1,7 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { Ref } from 'vue'
 import type { PersonaChannelConflictReadModel } from '#site-shared/contract/api'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import KnownPlayersChannelConflicts from '~/components/known-players/KnownPlayersChannelConflicts.vue'
@@ -10,6 +10,7 @@ import KnownPlayersConflictCompare from '~/components/known-players/KnownPlayers
 import KnownPlayersConflictList from '~/components/known-players/KnownPlayersConflictList.vue'
 import KnownPlayersConflicts from '~/components/known-players/KnownPlayersConflicts.vue'
 import { conflict, persona } from '../known-players/fixtures'
+import { flushOps, opsEndpoint, sentTo } from './ops-endpoint'
 
 // The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
 // import no test stands in for keeps its real implementation.
@@ -17,8 +18,6 @@ const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>(
 function stubImport(name: string, value: unknown) {
   stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
 }
-mockNuxtImport('markPersonaHomonymsDistinct', original => (...args: never[]) => (stubbed.get('markPersonaHomonymsDistinct') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('mergePersonaHomonyms', original => (...args: never[]) => (stubbed.get('mergePersonaHomonyms') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
@@ -30,6 +29,8 @@ mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_
 afterEach(() => {
   stubbed.clear()
 })
+const mergeRoute = opsEndpoint('/personas/homonyms/merge')
+const distinctRoute = opsEndpoint('/personas/homonyms/distinct')
 
 // Nuxt UI and the ops composables are auto-imported in the app; here they are stand-ins and globals.
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
@@ -84,8 +85,7 @@ function mountPanel(search?: string) {
 describe('KnownPlayersChannelConflicts', () => {
   it('lists the pairs with their shared channels and merges after a confirmation', async () => {
     const { refresh, toast } = stubPanel([irelking])
-    const mergePersonaHomonyms = vi.fn().mockResolvedValue({ keptSlug: 'irelking', mergedSlugs: ['kasumi'], alsoResolved: 0 })
-    stubImport('mergePersonaHomonyms', mergePersonaHomonyms)
+    mergeRoute.mockResolvedValue({ keptSlug: 'irelking', mergedSlugs: ['kasumi'], alsoResolved: 0 })
 
     const wrapper = mountPanel()
     expect(wrapper.findAll('[data-channel-row]')).toHaveLength(1)
@@ -97,34 +97,32 @@ describe('KnownPlayersChannelConflicts', () => {
     expect(mergeOlder().text()).toBe('Merge into irelking')
 
     await mergeOlder().trigger('click')
-    expect(mergePersonaHomonyms).not.toHaveBeenCalled()
+    expect(mergeRoute).not.toHaveBeenCalled()
     expect(mergeOlder().text()).toBe('Confirm: merge into irelking')
 
     await mergeOlder().trigger('click')
-    await flushPromises()
-    expect(mergePersonaHomonyms).toHaveBeenCalledWith({ keepId: 'p1', mergeIds: ['p2'] })
+    await flushOps()
+    expect(mergeRoute).toHaveBeenCalledWith(sentTo('/personas/homonyms/merge', { method: 'POST', body: { keepId: 'p1', mergeIds: ['p2'] } }))
     expect(toast.success).toHaveBeenCalledWith('kasumi merged into irelking', '/players/kasumi now redirects.')
     expect(refresh).toHaveBeenCalled()
   })
 
   it('merges into the newer one and marks different people', async () => {
     const { toast } = stubPanel([irelking])
-    const mergePersonaHomonyms = vi.fn().mockRejectedValue({ data: { detail: 'A known player is unknown, or was merged or removed meanwhile; reload the group.' } })
-    const markPersonaHomonymsDistinct = vi.fn().mockResolvedValue({ marked: 1 })
-    stubImport('mergePersonaHomonyms', mergePersonaHomonyms)
-    stubImport('markPersonaHomonymsDistinct', markPersonaHomonymsDistinct)
+    mergeRoute.mockRejectedValue({ data: { detail: 'A known player is unknown, or was merged or removed meanwhile; reload the group.' } })
+    distinctRoute.mockResolvedValue({ marked: 1 })
 
     const wrapper = mountPanel()
     await wrapper.find('[data-channel-row]').trigger('keydown', { key: 'Enter' })
     await wrapper.find('[data-action="merge-newer"]').trigger('click')
     await wrapper.find('[data-action="merge-newer"]').trigger('click')
-    await flushPromises()
-    expect(mergePersonaHomonyms).toHaveBeenCalledWith({ keepId: 'p2', mergeIds: ['p1'] })
+    await flushOps()
+    expect(mergeRoute).toHaveBeenCalledWith(sentTo('/personas/homonyms/merge', { body: { keepId: 'p2', mergeIds: ['p1'] } }))
     expect(toast.failure).toHaveBeenCalledWith('Not merged', 'A known player is unknown, or was merged or removed meanwhile; reload the group.')
 
     await wrapper.find('[data-action="distinct"]').trigger('click')
-    await flushPromises()
-    expect(markPersonaHomonymsDistinct).toHaveBeenCalledWith({ personaIds: ['p1', 'p2'] })
+    await flushOps()
+    expect(distinctRoute).toHaveBeenCalledWith(sentTo('/personas/homonyms/distinct', { method: 'POST', body: { personaIds: ['p1', 'p2'] } }))
     expect(toast.success).toHaveBeenCalledWith('Marked as different people', undefined)
   })
 
@@ -154,13 +152,13 @@ describe('KnownPlayersChannelConflicts', () => {
       props: { status: 'Open' },
       global: { stubs: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare, KnownPlayersChannelConflicts } },
     })
-    await flushPromises()
+    await flushOps()
 
     expect((wrapper.vm as unknown as { counts: { open: number, resolved: number } }).counts).toEqual({ open: 2, resolved: 4 })
     expect(wrapper.findAll('[data-channel-row]')).toHaveLength(1)
 
     ;(wrapper.vm as unknown as { refresh: () => void }).refresh()
-    await flushPromises()
+    await flushOps()
     expect(refresh).toHaveBeenCalled()
   })
 })

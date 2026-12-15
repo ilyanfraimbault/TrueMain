@@ -23,10 +23,6 @@ public sealed class OpsProcessesController(
     /// Lower bound on <c>StartedAtUtc</c>; also the rollup's in-window cutoff. Omit for no time
     /// floor: the rollup's in-window counts are then all-time totals.
     /// </param>
-    /// <param name="limit">
-    /// Legacy page size: honoured as <paramref name="pageSize"/> when that is absent. Prefer
-    /// <paramref name="pageSize"/>.
-    /// </param>
     /// <param name="page">1-based page index (backend clamps to ≥ 1).</param>
     /// <param name="pageSize">Rows per page (backend clamps to [1, 500], default 100).</param>
     /// <param name="ct">Request cancellation token.</param>
@@ -36,13 +32,12 @@ public sealed class OpsProcessesController(
         [FromQuery] string? processName,
         [FromQuery] string? status,
         [FromQuery] DateTime? since,
-        [FromQuery] int? limit,
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
         CancellationToken ct = default)
     {
         var readModel = await processRunsQueryService.GetAsync(
-            processName, status, since, limit, new PageRequest(page, pageSize), ct);
+            processName, status, since, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 

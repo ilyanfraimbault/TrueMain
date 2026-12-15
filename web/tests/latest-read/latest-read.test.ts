@@ -134,4 +134,62 @@ describe('useLatestRead', () => {
     expect(read).toHaveBeenCalledTimes(1)
     expect(data.value).toBe('AB')
   })
+
+  it('keeps the previous answer beside a failure with keepOnError', async () => {
+    const { useLatestRead } = await import('#common/composables/useLatestRead')
+    const read = vi.fn<(signal: AbortSignal) => Promise<string>>()
+      .mockResolvedValueOnce('first')
+      .mockRejectedValueOnce(new Error('offline'))
+    const { data, error, run } = effectScope().run(() => useLatestRead(read, { keepOnError: true }))!
+
+    await run()
+    await run()
+
+    expect(data.value).toBe('first')
+    expect(error.value).toEqual(new Error('offline'))
+  })
+
+  it('asks each run its wait when the debounce is a function, 0 reading at once', async () => {
+    vi.useFakeTimers()
+    const { useLatestRead } = await import('#common/composables/useLatestRead')
+    const read = vi.fn(async (_signal: AbortSignal, wait: number) => wait)
+    const { data, run } = effectScope().run(() => useLatestRead(read, { debounce: wait => wait }))!
+
+    await run(0)
+    expect(data.value).toBe(0)
+
+    void run(300)
+    await vi.advanceTimersByTimeAsync(299)
+    expect(read).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(data.value).toBe(300)
+  })
+
+  it('cancels what is waiting or in flight and keeps the answer', async () => {
+    vi.useFakeTimers()
+    const { useLatestRead } = await import('#common/composables/useLatestRead')
+    const signals: AbortSignal[] = []
+    const answer = held<string>()
+    const read = vi.fn((signal: AbortSignal, query: string) => {
+      signals.push(signal)
+      return query === 'slow' ? answer.promise : Promise.resolve(query)
+    })
+    const { data, pending, run, cancel } = effectScope().run(() => useLatestRead(read, { debounce: 100 }))!
+
+    void run('kept')
+    await vi.advanceTimersByTimeAsync(100)
+    void run('slow')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(pending.value).toBe(true)
+
+    void run('never')
+    cancel()
+    answer.resolve('late')
+    await vi.advanceTimersByTimeAsync(100)
+
+    expect(signals[1]?.aborted).toBe(true)
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(data.value).toBe('kept')
+    expect(pending.value).toBe(false)
+  })
 })
