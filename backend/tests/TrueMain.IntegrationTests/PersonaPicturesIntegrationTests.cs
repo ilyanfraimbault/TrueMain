@@ -116,7 +116,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IPersonaUpsertService>().UpsertAsync(
+            await scope.ServiceProvider.GetRequiredService<PersonaUpsertService>().UpsertAsync(
                 new()
                 {
                     Slug = "caps",
@@ -151,7 +151,7 @@ public sealed class PersonaPicturesIntegrationTests(PostgresFixture fixture, Mon
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IPersonaRemovalService>().RemoveAsync(id, takedown: false, CancellationToken.None);
+            await scope.ServiceProvider.GetRequiredService<PersonaRemovalService>().RemoveAsync(id, takedown: false, CancellationToken.None);
         }
 
         await using var read = Postgres.CreateDbContext();
