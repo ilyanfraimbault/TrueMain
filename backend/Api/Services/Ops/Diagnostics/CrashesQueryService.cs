@@ -5,13 +5,16 @@ namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
 /// Reads persisted crash reports for the admin Crashes panel. Thin adapter over the
-/// Observability <see cref="ICrashQuery"/> (the Mongo filter semantics and paging live in
-/// Observability), mapping the <see cref="CrashPage"/> read-model onto the
-/// <see cref="CrashesReadModel"/> API contract and riding the static source/process
+/// Observability <see cref="CrashQuery"/> (the Mongo filter semantics live in Observability):
+/// normalises the paging, maps the <see cref="CrashPage"/> read-model onto the
+/// <see cref="CrashesReadModel"/> API contract and rides the static source/process
 /// catalogs on every response — mirrors <c>LogsQueryService</c>.
 /// </summary>
-public sealed class CrashesQueryService(ICrashQuery query)
+public sealed class CrashesQueryService(CrashQuery query)
 {
+    private const int DefaultPageSize = 25;
+    private const int MaxPageSize = 100;
+
     private static readonly IReadOnlyList<string> ProcessNames = Observability.Logging.LogProcesses.CrashReportingProcessNames;
     private static readonly IReadOnlyList<string> SourceNames = Enum.GetNames<CrashSource>();
 
@@ -20,18 +23,18 @@ public sealed class CrashesQueryService(ICrashQuery query)
         string? process,
         string? source,
         string? search,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
-        var result = await query.GetAsync(since, process, source, search, page, pageSize, ct);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
+        var result = await query.GetAsync(since, process, source, search, effective.Page, effective.PageSize, ct);
 
         return new CrashesReadModel
         {
             Entries = result.Entries.Select(MapRow).ToList(),
             Total = result.Total,
-            Page = result.Page,
-            PageSize = result.PageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
             Sources = SourceNames,
             Processes = ProcessNames
         };

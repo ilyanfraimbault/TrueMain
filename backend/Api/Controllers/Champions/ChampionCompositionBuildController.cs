@@ -13,7 +13,7 @@ namespace TrueMain.Controllers.Champions;
 /// query parameters.
 /// </summary>
 public sealed class ChampionCompositionBuildController(
-    ICompositionRecommendationQueryService compositionRecommendationQueryService,
+    CompositionRecommendationQueryService compositionRecommendationQueryService,
     TruemainAccountResolver accountResolver) : ChampionsControllerBase
 {
     /// <summary>

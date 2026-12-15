@@ -4,6 +4,7 @@ using Data.Entities;
 using Ingestor.Persistence;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.TestKit;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -104,15 +105,13 @@ public sealed class RankSnapshotDayRaceIntegrationTests(PostgresFixture fixture)
 
     private async Task<RiotAccount> SeedAccountAsync()
     {
-        var account = new RiotAccount
-        {
-            Id = Guid.NewGuid(),
-            Puuid = "puuid-raced",
-            PlatformId = "KR",
-            GameName = "player",
-            CreatedAtUtc = Morning.AddDays(-2),
-            UpdatedAtUtc = Morning.AddDays(-2)
-        };
+        var account = new RiotAccountBuilder()
+            .WithPuuid("puuid-raced")
+            .WithPlatformId("KR")
+            .WithGameName("player")
+            .WithTagLine(null)
+            .WithTimestamps(Morning.AddDays(-2))
+            .Build();
         await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(account);
         await db.SaveChangesAsync();

@@ -11,6 +11,7 @@ using Ingestor.Riot.Dto;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -379,18 +380,15 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
         Guid accountId;
         await using (var db = Postgres.CreateDbContext())
         {
-            var account = new RiotAccount
-            {
-                Puuid = "puuid-anon",
-                PlatformId = Platform,
-                GameName = string.Empty,
-                TagLine = null,
-                SummonerId = "sum-anon",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                CreatedAtUtc = DateTime.UtcNow,
-                UpdatedAtUtc = DateTime.UtcNow.AddDays(-1)
-            };
+            var account = new RiotAccountBuilder()
+                .WithPuuid("puuid-anon")
+                .WithPlatformId(Platform)
+                .WithoutRiotId()
+                .WithSummonerId("sum-anon")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(100)
+                .WithUpdatedAtUtc(DateTime.UtcNow.AddDays(-1))
+                .Build();
             db.RiotAccounts.Add(account);
             await db.SaveChangesAsync();
             accountId = account.Id;
@@ -459,18 +457,16 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
     private async Task<RiotAccount> SeedAccountAsync(string puuid)
     {
         await using var db = Postgres.CreateDbContext();
-        var account = new RiotAccount
-        {
-            Puuid = puuid,
-            PlatformId = Platform,
-            GameName = "player",
-            TagLine = "KR1",
-            SummonerId = $"sum-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow.AddDays(-1)
-        };
+        var account = new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId(Platform)
+            .WithGameName("player")
+            .WithTagLine("KR1")
+            .WithSummonerId($"sum-{puuid}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithUpdatedAtUtc(DateTime.UtcNow.AddDays(-1))
+            .Build();
         db.RiotAccounts.Add(account);
         await db.SaveChangesAsync();
         return account;

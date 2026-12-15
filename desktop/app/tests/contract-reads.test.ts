@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, ref, watch, type Ref } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch, type Ref } from 'vue'
 import type { DraftState } from '~/types/lcu'
 
 /**
@@ -30,6 +30,7 @@ beforeEach(() => {
     return states.get(key)
   })
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('shallowRef', shallowRef)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('watch', watch)
   vi.stubGlobal('onScopeDispose', () => {})

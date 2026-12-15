@@ -48,7 +48,7 @@ export function useSeedTracking({ onSubmitted, onSettled }: SeedTrackingHooks) {
   async function pollOnce(id: string, mine: number, deadline: number) {
     pollTimer = null
     try {
-      const next = await getSeedRequest(id)
+      const next = await opsCall('get', '/accounts/seed/{id}', { path: { id } })
       if (mine !== generation) {
         return
       }

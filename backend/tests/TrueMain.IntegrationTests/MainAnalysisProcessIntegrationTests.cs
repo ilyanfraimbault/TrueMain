@@ -489,19 +489,19 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
         await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = puuid,
-            GameName = "stale-main-player",
-            PlatformId = "KR",
-            SummonerId = $"summoner-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 200,
-            CreatedAtUtc = now.AddDays(-60),
-            UpdatedAtUtc = now.AddDays(-1),
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName("stale-main-player")
+            .WithTagLine(null)
+            .WithPlatformId("KR")
+            .WithSummonerId($"summoner-{puuid}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(200)
+            .WithCreatedAtUtc(now.AddDays(-60))
+            .WithUpdatedAtUtc(now.AddDays(-1))
             // Old enough that the RecomputeAfterHours cutoff always re-selects it.
-            LastMainCalcAtUtc = now.AddDays(-40)
-        });
+            .WithLastMainCalcAtUtc(now.AddDays(-40))
+            .Build());
 
         db.MainCandidates.Add(new MainCandidate
         {
@@ -597,17 +597,17 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
         await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = "puuid-main-1",
-            GameName = "main-player",
-            PlatformId = "KR",
-            SummonerId = "summoner-main-1",
-            ProfileIconId = 1,
-            SummonerLevel = 200,
-            CreatedAtUtc = now.AddDays(-30),
-            UpdatedAtUtc = now.AddDays(-1)
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid("puuid-main-1")
+            .WithGameName("main-player")
+            .WithTagLine(null)
+            .WithPlatformId("KR")
+            .WithSummonerId("summoner-main-1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(200)
+            .WithCreatedAtUtc(now.AddDays(-30))
+            .WithUpdatedAtUtc(now.AddDays(-1))
+            .Build());
 
         db.MainCandidates.Add(new MainCandidate
         {
@@ -685,17 +685,17 @@ public sealed class MainAnalysisProcessIntegrationTests(PostgresFixture fixture)
             CalculatedAtUtc = now.AddDays(-1)
         });
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = "puuid-extended-1",
-            GameName = "extended-player",
-            PlatformId = "KR",
-            SummonerId = "summoner-extended-1",
-            ProfileIconId = 1,
-            SummonerLevel = 150,
-            CreatedAtUtc = now.AddDays(-30),
-            UpdatedAtUtc = now.AddDays(-1)
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid("puuid-extended-1")
+            .WithGameName("extended-player")
+            .WithTagLine(null)
+            .WithPlatformId("KR")
+            .WithSummonerId("summoner-extended-1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(150)
+            .WithCreatedAtUtc(now.AddDays(-30))
+            .WithUpdatedAtUtc(now.AddDays(-1))
+            .Build());
 
         db.MainCandidates.Add(new MainCandidate
         {

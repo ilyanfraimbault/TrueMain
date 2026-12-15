@@ -276,49 +276,32 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
         bool win,
         string eloBracket,
         int[] finalItems,
-        List<ItemEvent> itemEvents) => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = $"puuid-{matchId}-{participantId}",
-            SummonerName = $"seed-{participantId}",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 4,
-            Assists = 6,
-            GoldEarned = 12_000,
-            TotalMinionsKilled = 180,
-            ChampLevel = 16,
-            Item0 = finalItems[0],
-            Item1 = finalItems[1],
-            Item2 = finalItems[2],
-            Item3 = finalItems[3],
-            Item4 = finalItems[4],
-            Item5 = finalItems[5],
-            Item6 = finalItems[6],
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 12,
-            Summoner2Id = 4,
-            EloBracket = eloBracket,
-            ItemEvents = itemEvents,
-            SkillEvents =
-            [
+        List<ItemEvent> itemEvents)
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid($"puuid-{matchId}-{participantId}")
+            .WithSummonerName($"seed-{participantId}")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithKda(5, 4, 6)
+            .WithGoldEarned(12_000)
+            .WithTotalMinionsKilled(180)
+            .WithChampLevel(16)
+            .WithItems(finalItems[0], finalItems[1], finalItems[2], finalItems[3], finalItems[4], finalItems[5])
+            .WithItem6(finalItems[6])
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(12, 4)
+            .WithEloBracket(eloBracket)
+            .WithItemEvents(itemEvents)
+            .WithSkillEvents([
                 Skill(60_000, 1), Skill(120_000, 2), Skill(180_000, 1),
                 Skill(240_000, 2), Skill(300_000, 3), Skill(360_000, 3),
-            ],
-        };
+            ])
+            .Build();
 
     private static ItemEvent Purchase(int timestampMs, int itemId)
         => new() { TimestampMs = timestampMs, EventType = "ITEM_PURCHASED", ItemId = itemId };

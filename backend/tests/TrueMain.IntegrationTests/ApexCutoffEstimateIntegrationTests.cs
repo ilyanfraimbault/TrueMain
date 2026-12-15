@@ -3,6 +3,7 @@ using Core.Lol.Ranking;
 using Data.Entities;
 using Ingestor.Persistence;
 using Microsoft.EntityFrameworkCore;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -100,18 +101,16 @@ public sealed class ApexCutoffEstimateIntegrationTests(PostgresFixture fixture) 
     {
         foreach (var lp in leaguePoints)
         {
-            var account = new RiotAccount
-            {
-                Id = Guid.NewGuid(),
-                Puuid = Guid.NewGuid().ToString("N"),
-                GameName = "Apex",
-                TagLine = platformId,
-                PlatformId = platformId,
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                CreatedAtUtc = NowUtc.AddDays(-365),
-                UpdatedAtUtc = NowUtc,
-            };
+            var account = new RiotAccountBuilder()
+                .WithPuuid(Guid.NewGuid().ToString("N"))
+                .WithGameName("Apex")
+                .WithTagLine(platformId)
+                .WithPlatformId(platformId)
+                .WithProfileIconId(1)
+                .WithSummonerLevel(100)
+                .WithCreatedAtUtc(NowUtc.AddDays(-365))
+                .WithUpdatedAtUtc(NowUtc)
+                .Build();
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(new RankSnapshot
             {

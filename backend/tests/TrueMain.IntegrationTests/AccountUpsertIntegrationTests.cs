@@ -1,8 +1,8 @@
 using Core.Lol.Identifiers;
-using Data.Entities;
 using AwesomeAssertions;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Riot.Dto;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -101,18 +101,16 @@ public sealed class AccountUpsertIntegrationTests(PostgresFixture fixture) : Pos
     {
         await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = "puuid-1",
-            GameName = "seeded-player",
-            TagLine = "EUW",
-            PlatformId = "KR",
-            SummonerId = "summoner-old",
-            ProfileIconId = 1,
-            SummonerLevel = 10,
-            CreatedAtUtc = createdAtUtc,
-            UpdatedAtUtc = createdAtUtc
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid("puuid-1")
+            .WithGameName("seeded-player")
+            .WithTagLine("EUW")
+            .WithPlatformId("KR")
+            .WithSummonerId("summoner-old")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(10)
+            .WithTimestamps(createdAtUtc)
+            .Build());
 
         await db.SaveChangesAsync();
     }

@@ -514,47 +514,29 @@ public sealed class CompositionBuildApiIntegrationTests(PostgresFixture fixture)
         int item1 = 0,
         int item2 = 0,
         int item3 = 0)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = $"puuid-{matchId}-{participantId}",
-            RiotAccountId = null,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = teamPosition,
-            IndividualPosition = teamPosition,
-            Lane = teamPosition,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 4,
-            Assists = 6,
-            GoldEarned = 12000,
-            TotalMinionsKilled = 180,
-            NeutralMinionsKilled = 4,
-            ChampLevel = 16,
-            Item0 = item0,
-            Item1 = item1,
-            Item2 = item2,
-            Item3 = item3,
-            Item4 = 0,
-            Item5 = 0,
-            Item6 = 0,
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 12, // canonicalised to (4, 12) by the pipeline
-            Summoner2Id = 4,
-            EloBracket = "",
-            ItemEvents = itemEvents,
-            SkillEvents = skillEvents,
-        };
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid($"puuid-{matchId}-{participantId}")
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(teamPosition)
+            .WithWin(win)
+            .WithKda(5, 4, 6)
+            .WithGoldEarned(12000)
+            .WithTotalMinionsKilled(180)
+            .WithNeutralMinionsKilled(4)
+            .WithChampLevel(16)
+            .WithItems(item0, item1, item2, item3)
+            .WithItem6(0)
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            // canonicalised to (4, 12) by the pipeline
+            .WithSummonerSpells(12, 4)
+            .WithItemEvents(itemEvents)
+            .WithSkillEvents(skillEvents)
+            .Build();
 
     /// <summary>
     /// API factory with a deterministic item-metadata source so the endpoint
