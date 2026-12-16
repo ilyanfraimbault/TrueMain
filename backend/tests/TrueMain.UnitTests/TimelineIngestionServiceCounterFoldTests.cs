@@ -7,6 +7,7 @@ using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -77,16 +78,13 @@ public sealed class TimelineIngestionServiceCounterFoldTests
             .GetByMatchIdAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => new List<MatchParticipant>
             {
-                new()
-                {
-                    MatchId = call.Arg<string>(),
-                    ParticipantId = 1,
-                    Puuid = "puuid",
-                    TeamPosition = "TOP",
-                    IndividualPosition = "TOP",
-                    ItemEvents = [],
-                    SkillEvents = []
-                }
+                new MatchParticipantBuilder()
+                    .WithMatchId(call.Arg<string>())
+                    .WithParticipantId(1)
+                    .WithPuuid("puuid")
+                    .WithTeamPosition("TOP")
+                    .WithIndividualPosition("TOP")
+                    .Build()
             });
 
         var session = Substitute.For<IDataSession>();

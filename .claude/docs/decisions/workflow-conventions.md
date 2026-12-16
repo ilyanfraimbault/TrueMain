@@ -32,6 +32,26 @@ Part of the [decision log](../decisions.md). Format: **Decision** — why — `s
   overloading was dropped because it silently competed with the real iteration field the board was already
   using. No milestones.
 
+## Source files have a size limit, enforced as a ratchet (2026-12-14)
+
+**Decision:** `.github/scripts/check-file-size.sh` fails CI when a source file crosses its limit — 500 lines
+for backend `.cs` and the desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`, 300 for frontend `.ts` and
+the Nitro layer's server code (`web/layers/nitro/server`) — or when a file already over it grows. Files over the
+limit when a scope is added go into `.github/file-size-baseline.txt`, which may only shrink — #1430, #2863.
+
+- **A ratchet, not a threshold**: 41 files were over the limit when the guardrail landed; a plain threshold
+  would have been red from the first run and switched off. The baseline makes the debt explicit and lets it
+  only shrink.
+- **Generated code and tests are out of scope**: a long test file costs far less to read than a long
+  production file. Rust keeps its unit tests in the file they test, so a `.rs` file is counted without its
+  inline `#[cfg(test)] mod … { }` block (column 0, the layout rustfmt gives); integration tests (`tests/`)
+  and `target/` are skipped whole. A test-only file declared with `#[cfg(test)] mod x;` is still counted:
+  over-counting is the safe direction.
+- **The Rust and Nitro scopes landed with an empty baseline** (owner's call, 2026-12-14): the desktop
+  Rust files over the limit were split along their module seams in the same PR rather than recorded.
+- The CI job also runs on a `desktop/**` change, so the desktop app's Rust and Nuxt app are checked on the
+  PRs that touch them.
+
 ## The frontends lint with ESLint, with a severity ratchet (2026-10-06)
 
 **Decision:** `web/` (shared layer included), `admin/` and `desktop/app` run ESLint through `@nuxt/eslint` —

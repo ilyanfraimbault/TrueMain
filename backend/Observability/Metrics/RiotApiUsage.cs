@@ -21,33 +21,6 @@ public enum RiotUsageWindow
 }
 
 /// <summary>
-/// Read query over <c>riot_api_call_rollups</c> backing the admin <c>/ops/riot-usage</c> panel.
-/// </summary>
-public interface IRiotApiUsageQuery
-{
-    /// <summary>
-    /// Aggregates Riot API call metrics over the given <paramref name="window"/>:
-    /// totals, a per-endpoint breakdown, a status-code breakdown, a bucketed
-    /// time-series, and the most recent rate-limit header snapshot.
-    /// </summary>
-    /// <remarks>
-    /// The per-endpoint breakdown is unbounded by design but bounded in practice:
-    /// keys come from <c>RiotEndpointClassifier</c>, a fixed finite set, and every
-    /// unrecognised path collapses to the single <c>"unknown"</c> key — so the
-    /// group never grows with traffic and needs no <c>$limit</c>.
-    /// <para>
-    /// The rate-limit snapshot is <em>window-scoped only</em>: <paramref name="endpoint"/>
-    /// restricts the breakdowns but not the snapshot, because
-    /// <c>X-App-Rate-Limit[-Count]</c> is app-wide rather than per endpoint.
-    /// </para>
-    /// </remarks>
-    /// <param name="window">Relative window (also fixes the bucket size).</param>
-    /// <param name="endpoint">Optional exact endpoint key to restrict the breakdowns to.</param>
-    /// <param name="ct">Cancellation token.</param>
-    Task<RiotApiUsage> GetAsync(RiotUsageWindow window, string? endpoint, CancellationToken ct);
-}
-
-/// <summary>
 /// Aggregated Riot API usage over a window. <see cref="TotalErrors"/> counts every
 /// non-2xx/3xx outcome (status 0 transport faults, 429s, 5xx). Latency is the mean
 /// per-attempt round trip in milliseconds.

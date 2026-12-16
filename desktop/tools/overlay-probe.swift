@@ -1,4 +1,4 @@
-// Spike #1673: what the window server sees while the overlay sits over a game.
+// Spike: what the window server sees while the overlay sits over a game.
 //
 // Once a second, prints the frontmost application (the one taking keyboard
 // input) and every on-screen window of League and of TrueMain, front to back,

@@ -7,8 +7,8 @@
  * load" — a logout that reads as a backend outage.
  *
  * Intercepting `$fetch` globally rather than fixing `useOps` is what makes this
- * complete: it also covers the imperative one-shots (`getAccountExplorer`,
- * `getCandidateDetail`, `getSeedRequest`, …) and the seed poller, which swallows
+ * complete: it also covers the imperative one-shots (`opsCall`: the account trace,
+ * a slide-over's detail, …) and the seed poller, which swallows
  * its errors by design and would otherwise loop silently until its 30 s deadline
  * with nothing on screen to say why. `useFetch` resolves `globalThis.$fetch` at
  * call time, so replacing it here covers reactive and imperative callers alike.

@@ -1,6 +1,6 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import type { PersonaHomonymGroupReadModel } from '#site-shared/contract/api'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import KnownPlayersConflictActions from '~/components/known-players/KnownPlayersConflictActions.vue'
@@ -12,6 +12,7 @@ import KnownPlayersHomonyms from '~/components/known-players/KnownPlayersHomonym
 import KnownPlayersConflictCompare from '~/components/known-players/KnownPlayersConflictCompare.vue'
 import { autoMergedMessage, linkHandle, linkKey, markedDistinct, markedMessage, mergedMessage } from '~~/shared/utils/persona-homonyms'
 import { conflict, persona } from '../known-players/fixtures'
+import { flushOps, opsEndpoint, sentTo } from './ops-endpoint'
 
 // The auto-imports each test stands in, forwarded to by `mockNuxtImport` below; an
 // import no test stands in for keeps its real implementation.
@@ -19,9 +20,6 @@ const stubbed = vi.hoisted(() => new Map<string, (...args: never[]) => unknown>(
 function stubImport(name: string, value: unknown) {
   stubbed.set(name, typeof value === 'function' ? value as (...args: never[]) => unknown : () => value)
 }
-mockNuxtImport('autoMergePersonaConflicts', original => (...args: never[]) => (stubbed.get('autoMergePersonaConflicts') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('markPersonaHomonymsDistinct', original => (...args: never[]) => (stubbed.get('markPersonaHomonymsDistinct') ?? original as (...args: never[]) => unknown)(...args))
-mockNuxtImport('mergePersonaHomonyms', original => (...args: never[]) => (stubbed.get('mergePersonaHomonyms') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('refDebounced', original => (...args: never[]) => (stubbed.get('refDebounced') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useActionToast', original => (...args: never[]) => (stubbed.get('useActionToast') ?? original as (...args: never[]) => unknown)(...args))
 mockNuxtImport('useRoute', original => (...args: never[]) => (stubbed.get('useRoute') ?? original as (...args: never[]) => unknown)(...args))
@@ -33,6 +31,9 @@ mockNuxtImport('useOps', () => (path: string, query: never) => (stubbed.get(OPS_
 afterEach(() => {
   stubbed.clear()
 })
+const mergeRoute = opsEndpoint('/personas/homonyms/merge')
+const distinctRoute = opsEndpoint('/personas/homonyms/distinct')
+const autoMergeRoute = opsEndpoint('/personas/conflicts/auto-merge')
 
 const stub = (tag: string, text?: (props: Record<string, unknown>) => string) => defineComponent({
   props: ['label', 'title', 'description'],
@@ -187,32 +188,30 @@ describe('KnownPlayersHomonyms', () => {
 
   it('merges a group and marks one as different people', async () => {
     const { refresh, toast } = stubQueue({ groups: [group()], total: 1, page: 1, pageSize: 10 })
-    const merge = vi.fn().mockResolvedValue({ keptSlug: 'rain', mergedSlugs: ['rain-dpm'], alsoResolved: 0 })
-    const mark = vi.fn().mockResolvedValue({ marked: 3 })
-    stubImport('mergePersonaHomonyms', merge)
-    stubImport('markPersonaHomonymsDistinct', mark)
+    mergeRoute.mockResolvedValue({ keptSlug: 'rain', mergedSlugs: ['rain-dpm'], alsoResolved: 0 })
+    distinctRoute.mockResolvedValue({ marked: 3 })
 
     const wrapper = mountQueue()
     expect(wrapper.text()).toContain('1 name')
     const groupComponent = wrapper.findComponent(KnownPlayersHomonymGroup)
     groupComponent.vm.$emit('merge', { keepId: 'p1', mergeIds: ['p2'] })
-    await flushPromises()
-    expect(merge).toHaveBeenCalledWith({ keepId: 'p1', mergeIds: ['p2'] })
+    await flushOps()
+    expect(mergeRoute).toHaveBeenCalledWith(sentTo('/personas/homonyms/merge', { method: 'POST', body: { keepId: 'p1', mergeIds: ['p2'] } }))
     expect(toast.success).toHaveBeenCalledWith('rain-dpm merged into rain', '/players/rain-dpm now redirects.')
 
     groupComponent.vm.$emit('distinct', { personaIds: ['p1', 'p3'] })
-    await flushPromises()
-    expect(mark).toHaveBeenCalledWith({ personaIds: ['p1', 'p3'] })
+    await flushOps()
+    expect(distinctRoute).toHaveBeenCalledWith(sentTo('/personas/homonyms/distinct', { method: 'POST', body: { personaIds: ['p1', 'p3'] } }))
     expect(toast.success).toHaveBeenCalledWith('Marked as different people', undefined)
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 
   it('reports a refused action and an empty queue', async () => {
     const { toast } = stubQueue({ groups: [group()], total: 1, page: 1, pageSize: 10 })
-    stubImport('mergePersonaHomonyms', vi.fn().mockRejectedValue({ data: { detail: 'A known player was merged meanwhile.' } }))
+    mergeRoute.mockRejectedValue({ data: { detail: 'A known player was merged meanwhile.' } })
     const wrapper = mountQueue()
     wrapper.findComponent(KnownPlayersHomonymGroup).vm.$emit('merge', { keepId: 'p1', mergeIds: ['p2'] })
-    await flushPromises()
+    await flushOps()
     expect(toast.failure).toHaveBeenCalledWith('Not merged', 'A known player was merged meanwhile.')
 
     stubQueue({ groups: [], total: 0, page: 1, pageSize: 10 })
@@ -224,14 +223,13 @@ describe('KnownPlayersConflicts auto-merge', () => {
   it('sweeps the same-name conflicts and reloads the queue', async () => {
     const refresh = vi.fn()
     const toast = { success: vi.fn(), warning: vi.fn(), failure: vi.fn() }
-    const autoMerge = vi.fn().mockResolvedValue({ merged: 2, alsoResolved: 0, skipped: 0 })
+    autoMergeRoute.mockResolvedValue({ merged: 2, alsoResolved: 0, skipped: 0 })
     stubImport('usePersonaConflicts', () => ({
       data: ref({ conflicts: [conflict()], total: 1, page: 1, pageSize: 25, open: 1, resolved: 0 }),
       pending: ref(false),
       error: ref(null),
       refresh,
     }))
-    stubImport('autoMergePersonaConflicts', autoMerge)
     stubImport('useActionToast', () => toast)
     stubImport('useRoute', () => ({ query: {} }))
     stubImport('useRouter', () => ({ replace: vi.fn() }))
@@ -242,14 +240,14 @@ describe('KnownPlayersConflicts auto-merge', () => {
       global: { stubs: { ...ui, KnownPlayersConflictList, KnownPlayersConflictActions, KnownPlayersConflictCompare } },
     })
     await wrapper.get('[data-action="auto-merge"]').trigger('click')
-    await flushPromises()
-    expect(autoMerge).toHaveBeenCalled()
+    await flushOps()
+    expect(autoMergeRoute).toHaveBeenCalledWith(sentTo('/personas/conflicts/auto-merge', { method: 'POST' }))
     expect(toast.success).toHaveBeenCalledWith('2 same-name conflicts merged', undefined)
     expect(refresh).toHaveBeenCalled()
 
-    autoMerge.mockRejectedValueOnce({ data: { title: 'Unavailable' } })
+    autoMergeRoute.mockRejectedValueOnce({ data: { title: 'Unavailable' } })
     await wrapper.get('[data-action="auto-merge"]').trigger('click')
-    await flushPromises()
+    await flushOps()
     expect(toast.failure).toHaveBeenCalledWith('Same-name conflicts not merged', 'Unavailable')
 
     await wrapper.setProps({ status: 'Resolved' })

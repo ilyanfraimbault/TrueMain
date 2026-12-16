@@ -9,7 +9,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Locks the Phase 6 builder invariants: scopes carry the right
+/// Locks the pattern builder invariants: scopes carry the right
 /// per-(account, champion, patch, platform, queue, position) totals, and
 /// pattern intents preserve every observation as a (full combo) tuple.
 /// Drift here means the persister would write inconsistent counts.

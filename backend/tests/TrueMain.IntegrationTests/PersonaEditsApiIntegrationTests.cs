@@ -7,6 +7,7 @@ using MongoDB.Driver;
 using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 using TrueMain.ReadModels.Personas;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -243,19 +244,15 @@ public sealed class PersonaEditsApiIntegrationTests(PostgresFixture fixture, Mon
     private async Task SeedTrackedAsync(string puuid, string gameName, string tagLine, string platformId = "EUW1")
     {
         await using var db = Postgres.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build());
         await db.SaveChangesAsync();
     }
 

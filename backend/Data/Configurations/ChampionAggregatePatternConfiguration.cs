@@ -12,7 +12,7 @@ public sealed class ChampionAggregatePatternConfiguration : IEntityTypeConfigura
 
         // The natural key of a pattern is (scope, build, runes, skill, spells,
         // starters). UNIQUE on this tuple gives us idempotent INSERT ...
-        // ON CONFLICT (...) DO UPDATE for the get-or-create write path in 6.2.
+        // ON CONFLICT (...) DO UPDATE for the get-or-create write path.
         entity.HasIndex(e => new
         {
             e.ScopeId,
@@ -24,8 +24,7 @@ public sealed class ChampionAggregatePatternConfiguration : IEntityTypeConfigura
         }).IsUnique();
 
         // Per-pivot indexes for the read-side correlation queries
-        // ("for build X, what runes / skills / spells / starters") that
-        // PR 6.3 will introduce. ScopeId leads each one because every
+        // ("for build X, what runes / skills / spells / starters"). ScopeId leads each one because every
         // correlation query is scope-bound. (ScopeId, BuildId) has no
         // dedicated index: it is the leading prefix of the UNIQUE one above.
         entity.HasIndex(e => new { e.ScopeId, e.RunePageId });
@@ -33,8 +32,8 @@ public sealed class ChampionAggregatePatternConfiguration : IEntityTypeConfigura
         entity.HasIndex(e => new { e.ScopeId, e.SpellPairId });
         entity.HasIndex(e => new { e.ScopeId, e.StarterItemsId });
 
-        // Scope cascade: deleting a scope drops its patterns. Mirrors the
-        // existing legacy aggregates' delete semantics (replace-by-scope).
+        // Scope cascade: deleting a scope drops its patterns, so an aggregate
+        // is replaced by scope.
         entity.HasOne(e => e.Scope)
             .WithMany()
             .HasForeignKey(e => e.ScopeId)

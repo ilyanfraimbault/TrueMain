@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared by DraftAxisEvaluator's tests (C#) and the desktop draft's team damage bar (TS, #1907): both must read a team exactly the same way.",
+  "_comment": "Shared by DraftAxisEvaluator's tests (C#) and the desktop draft's team damage bar (TS): both must read a team exactly the same way.",
   "cases": [
     {
       "name": "the carry outweighs four magic supports",

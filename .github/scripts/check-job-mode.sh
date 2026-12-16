@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Fail the deploy when the env file's INGESTOR_JOB_MODE contradicts the ingestor
-# lanes the compose file deploys (#1493).
+# lanes the compose file deploys.
 #
 # Usage: ENV_FILE="<env file content>" check-job-mode.sh <compose file>
 #

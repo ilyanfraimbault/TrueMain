@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Data.Entities;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Champions;
@@ -194,19 +193,12 @@ public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture)
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
         await using var db = Postgres.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = "tierlist-puuid-1",
-            GameName = "tierlist-one",
-            SummonerId = "tierlist-one-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid("tierlist-puuid-1")
+            .WithGameName("tierlist-one")
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();

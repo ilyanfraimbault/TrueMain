@@ -6,15 +6,6 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Personas.Editing;
 
-public interface IPersonaRemovalService
-{
-    /// <summary>
-    /// Removes a known player: its page goes, and the scrapers can no longer recreate it. With
-    /// <paramref name="takedown"/>, its Riot accounts are also barred from every other persona.
-    /// </summary>
-    Task<CommandOutcome<PersonaEditedResponse>> RemoveAsync(Guid id, bool takedown, CancellationToken ct);
-}
-
 /// <summary>
 /// Removal and takedown of a known player. The persona keeps its row and slug, as a merged persona
 /// does, but loses every account, link and open conflict, so <c>GET /players/{slug}</c> answers 404,
@@ -27,8 +18,12 @@ public interface IPersonaRemovalService
 /// applies to every persona, so a source listing the same person under another slug cannot put those
 /// accounts back. A plain removal leaves the accounts free, for a persona that was simply wrong.
 /// </remarks>
-public sealed class PersonaRemovalService(TrueMainDbContext db, PersonaAudit audit, TimeProvider clock) : IPersonaRemovalService
+public sealed class PersonaRemovalService(TrueMainDbContext db, PersonaAudit audit, TimeProvider clock)
 {
+    /// <summary>
+    /// Removes a known player: its page goes, and the scrapers can no longer recreate it. With
+    /// <paramref name="takedown"/>, its Riot accounts are also barred from every other persona.
+    /// </summary>
     public async Task<CommandOutcome<PersonaEditedResponse>> RemoveAsync(Guid id, bool takedown, CancellationToken ct)
     {
         var persona = await db.Personas

@@ -148,7 +148,8 @@ describe('the Audit page', () => {
     await vi.waitFor(() => expect(lastQuery()).toMatchObject({ action: 'rename_persona', actor: 'auto', targetType: 'SeedRequest', search: 'caps', page: '1' }))
     expect(lastQuery()?.since).toBeTypeOf('string')
 
-    await emitModel(wrapper, 'UPagination', 2, 0, 'page')
+    // The pager is gone while a new filter's page loads; it comes back with the answer.
+    await vi.waitFor(() => emitModel(wrapper, 'UPagination', 2, 0, 'page'))
     await vi.waitFor(() => expect(lastQuery()).toMatchObject({ page: '2' }))
   })
 })

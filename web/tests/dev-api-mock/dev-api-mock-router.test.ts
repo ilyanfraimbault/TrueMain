@@ -189,7 +189,7 @@ describe('resolveDevApiMock: /champions/{id}/mains-comparison', () => {
     expect(res.mains!.players).toBeGreaterThan(1)
   })
 
-  it('stages each insufficient-sample variant through the reserved Thin accounts (#868)', async () => {
+  it('stages each insufficient-sample variant through the reserved Thin accounts', async () => {
     const cases = [
       { account: 'Thin#PLAYER', player: false, mains: true },
       { account: 'Thin#MAINS', player: true, mains: false },

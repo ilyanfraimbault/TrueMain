@@ -5,10 +5,6 @@
  * one copy, so the apps cannot drift apart.
  */
 
-// Re-exported for the desktop app's `#shared/utils/ddragon` imports of the
-// percentage formatters.
-export * from './percentages'
-
 export function normalizeDataDragonPatch(patch?: string | null): string | null {
   if (!patch) {
     return null

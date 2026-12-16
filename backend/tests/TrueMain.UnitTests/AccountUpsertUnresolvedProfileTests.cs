@@ -5,6 +5,7 @@ using Ingestor.Persistence;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Riot.Dto;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -22,17 +23,15 @@ public sealed class AccountUpsertUnresolvedProfileTests
     public async Task UpsertAsync_WithAnUnresolvedProfile_LeavesTheCosmeticsAndTheSyncStampAlone()
     {
         var lastSync = NowUtc.AddDays(-2);
-        var existing = new RiotAccount
-        {
-            Id = Guid.NewGuid(),
-            Puuid = "puuid-a",
-            PlatformId = "KR",
-            SummonerId = "summoner-a",
-            ProfileIconId = 23,
-            SummonerLevel = 201,
-            UpdatedAtUtc = NowUtc.AddDays(-2),
-            LastProfileSyncAtUtc = lastSync
-        };
+        var existing = new RiotAccountBuilder()
+            .WithPuuid("puuid-a")
+            .WithPlatformId("KR")
+            .WithSummonerId("summoner-a")
+            .WithProfileIconId(23)
+            .WithSummonerLevel(201)
+            .WithUpdatedAtUtc(NowUtc.AddDays(-2))
+            .WithLastProfileSyncAtUtc(lastSync)
+            .Build();
 
         var result = await new AccountUpsertService().UpsertAsync(
             BuildSession(existing),
@@ -53,16 +52,14 @@ public sealed class AccountUpsertUnresolvedProfileTests
     [Fact]
     public async Task UpsertAsync_WithAResolvedProfile_StillWritesTheCosmetics()
     {
-        var existing = new RiotAccount
-        {
-            Id = Guid.NewGuid(),
-            Puuid = "puuid-a",
-            PlatformId = "KR",
-            SummonerId = "old-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 30,
-            LastProfileSyncAtUtc = NowUtc.AddDays(-30)
-        };
+        var existing = new RiotAccountBuilder()
+            .WithPuuid("puuid-a")
+            .WithPlatformId("KR")
+            .WithSummonerId("old-summoner")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(30)
+            .WithLastProfileSyncAtUtc(NowUtc.AddDays(-30))
+            .Build();
 
         await new AccountUpsertService().UpsertAsync(
             BuildSession(existing),

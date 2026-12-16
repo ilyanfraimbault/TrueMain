@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// Phase 6 junction row: one combo (build + runes + skill order + spells +
+/// Junction row: one combo (build + runes + skill order + spells +
 /// starters) actually observed inside a given
 /// <see cref="ChampionAggregateScope"/>. Counts live here, not on the
 /// dimension tables — summing <see cref="Games"/> by any FK gives the

@@ -108,6 +108,34 @@ expect "build output is not covered" 0 "File sizes OK"
 make_file "web/server/dev/api-mock.ts" 2000
 expect "the dev API mock is not covered" 0 "File sizes OK"
 
+make_file "web/layers/nitro/server/utils/big.ts" 350
+expect "the Nitro layer's server code is held to the .ts limit" 1 "web/layers/nitro/server/utils/big.ts"
+rm "${scratch}/web/layers/nitro/server/utils/big.ts"
+
+# Rust under desktop/: 500 lines, unit tests left out.
+make_file "desktop/src-tauri/src/big.rs" 501
+expect "the .rs limit is 500" 1 "desktop/src-tauri/src/big.rs"
+
+# 400 lines of code, then an inline test module of 300: only the code counts.
+make_file "desktop/src-tauri/src/big.rs" 400
+printf '#[cfg(test)]\nmod tests {\n' >> "${scratch}/desktop/src-tauri/src/big.rs"
+awk 'BEGIN { for (i = 1; i <= 300; i++) print "    line" i }' >> "${scratch}/desktop/src-tauri/src/big.rs"
+printf '}\n' >> "${scratch}/desktop/src-tauri/src/big.rs"
+expect "a Rust file's inline test module is not counted" 0 "File sizes OK"
+
+# A #[cfg(test)] on anything but a module block leaves the code after it counted.
+make_file "desktop/src-tauri/src/big.rs" 400
+printf '#[cfg(test)]\nfn helper() {}\n' >> "${scratch}/desktop/src-tauri/src/big.rs"
+awk 'BEGIN { for (i = 1; i <= 100; i++) print "line" i }' >> "${scratch}/desktop/src-tauri/src/big.rs"
+expect "a test-only item outside a module block is counted" 1 "desktop/src-tauri/src/big.rs — 502 lines"
+rm "${scratch}/desktop/src-tauri/src/big.rs"
+
+make_file "desktop/crates/lcu/tests/scenarios.rs" 2000
+expect "Rust integration tests are not covered" 0 "File sizes OK"
+
+make_file "desktop/target/debug/build/out/bindings.rs" 2000
+expect "Rust build output is not covered" 0 "File sizes OK"
+
 # --update writes the current offenders, so the next check passes.
 make_file "web/app/utils/fresh.ts" 400
 run_check --update > /dev/null

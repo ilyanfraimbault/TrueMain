@@ -56,7 +56,7 @@ expect_fail "an unhealthy container fails" "$(projects running unhealthy)" "unhe
 PROJECT_NAME=truemain-absent expect_fail "a missing project fails" "$(projects)" "does not exist"
 expect_fail "an empty project fails" '[{"name":"truemain-edge","containers":[]}]' "no container at all"
 
-# API outage cases (#2762), through a curl stub on the PATH: each call gets the
+# API outage cases, through a curl stub on the PATH: each call gets the
 # next status from $CURL_STATUSES, the last one repeating ("down" = no answer),
 # and a 200 serves $STUB_DIR/docker.
 scratch="$(mktemp -d)"

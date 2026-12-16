@@ -132,7 +132,7 @@ run_stubbed() {
     GITHUB_OUTPUT="${scratch}/output" GITHUB_STEP_SUMMARY="${scratch}/summary" "${drift}" 2>&1
 }
 
-# The incident (#2762): one 500 on the first read failed the edge job at once.
+# One 500 on the first read must not fail the edge job at once.
 if out="$(run_stubbed transient "500 200" "$(projects)" "${same}")" \
     && grep -qx 'deploy=false' "${scratch}/output"; then
   echo "ok   a transient 500 is retried, then the edge is judged on the real answer"

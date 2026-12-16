@@ -6,7 +6,7 @@ import type { ChampionTrendPoint } from '#shared/contract/api'
 
 /**
  * The banner's moves against the previous patch: one that prints as `0.0 pts`
- * is hidden rather than drawn with an arrow (#2724).
+ * is hidden rather than drawn with an arrow.
  */
 
 const trend: ChampionTrendPoint[] = [

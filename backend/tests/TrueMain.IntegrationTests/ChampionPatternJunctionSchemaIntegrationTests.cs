@@ -8,10 +8,10 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Phase 6.1 — locks the schema invariants of the new junction tables in
-/// the database, before any aggregator code uses them. The next PRs in
-/// the phase rely on these contracts (UNIQUE-driven get-or-create,
-/// cascade vs restrict semantics) so they're worth pinning explicitly.
+/// Locks the schema invariants of the pattern junction tables in the
+/// database, apart from the aggregator code that uses them. The pattern
+/// aggregation relies on these contracts (UNIQUE-driven get-or-create,
+/// cascade vs restrict semantics), so they're worth pinning explicitly.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
 public sealed class ChampionPatternJunctionSchemaIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)

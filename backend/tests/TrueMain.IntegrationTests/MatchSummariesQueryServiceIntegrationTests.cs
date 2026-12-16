@@ -73,7 +73,7 @@ public sealed class MatchSummariesQueryServiceIntegrationTests(PostgresFixture f
 
         seen.Should().Equal(
             ["MATCH_C", "MATCH_B", "MATCH_A"],
-            "a start-time tie is broken by match id, so offset pages never repeat or skip a match (#1635)");
+            "a start-time tie is broken by match id, so offset pages never repeat or skip a match");
     }
 
     [Fact]

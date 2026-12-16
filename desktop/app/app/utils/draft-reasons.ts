@@ -1,6 +1,6 @@
 import type { DraftReasonReadModel } from '#shared/contract/api'
 import { formatCount } from '#shared/utils/counts'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatPointDelta } from '#shared/utils/deltas'
 import { positionLabel } from '#shared/utils/positions'
 
