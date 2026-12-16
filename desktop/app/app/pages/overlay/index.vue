@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import type { OverlayPanel, OverlayPanelSettings, OverlaySettings, OverlayShow, PanelTrigger } from '~/types/overlay'
 import type { Point } from '~/utils/overlay-layout'
 import { OVERLAY_OPACITY, OVERLAY_PANELS, OVERLAY_SCALE, PANEL_KEY, SCOREBOARD_NUDGE } from '~/types/overlay'

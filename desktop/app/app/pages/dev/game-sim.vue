@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import tapeText from '../../../../fixtures/ranked-game.jsonl?raw'
-import { formatDuration } from '#common/utils/relativeTime'
+import { formatDuration } from '#common/utils/durations'
 import { gameOfReading } from '~/utils/sim-reading'
 
 /**

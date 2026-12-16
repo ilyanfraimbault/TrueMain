@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatCount } from '#shared/utils/counts'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import type { LaneEdge } from '~/utils/lane-edge'
 
 /**

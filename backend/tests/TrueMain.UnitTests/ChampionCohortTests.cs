@@ -149,7 +149,7 @@ public sealed class ChampionCohortTests
                 $"{file} must take its cohort from Data.Aggregation.ChampionCohort");
             source.Should().NotContain(
                 "RiotAccountId",
-                $"{file} would be gating on \"an account we know\" instead of \"a main of this champion\" (#1087)");
+                $"{file} would be gating on \"an account we know\" instead of \"a main of this champion\"");
             source.Should().NotContain(
                 "IsMain",
                 $"{file} would be restating the cohort join instead of composing it");
@@ -179,7 +179,7 @@ public sealed class ChampionCohortTests
                 $"{file} must take its champion side from Data.Aggregation.ChampionCohort");
             source.Should().NotContain(
                 "RiotAccountId != null",
-                $"{file} would be counting \"an account we know\" instead of the cohort (#1087, #1365)");
+                $"{file} would be counting \"an account we know\" instead of the cohort");
             source.Should().NotContain(
                 "\"RiotAccountId\" IS NOT NULL",
                 $"{file} would be restating the cohort in its SQL");

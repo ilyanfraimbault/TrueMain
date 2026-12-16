@@ -3,7 +3,7 @@ import * as vue from 'vue'
 
 /**
  * The champion page's right rail sticks under the header only while it fits
- * in the viewport (#2813): a taller rail would pin its top and hide its end.
+ * in the viewport: a taller rail would pin its top and hide its end.
  * The browser's geometry is stubbed; what is tested is the rule and the
  * re-measuring (on the rail's resizes and the window's), plus the clean-up.
  *

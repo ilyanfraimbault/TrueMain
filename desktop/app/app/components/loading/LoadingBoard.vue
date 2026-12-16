@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { winRateTone } from '#common/utils/rate-tone'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { positionIndex } from '#shared/utils/positions'
 import type { GameTeam } from '~/types/game'
 import type { LoadingPlayer, PlayerForm } from '~/types/loading'

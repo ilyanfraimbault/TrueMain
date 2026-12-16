@@ -106,7 +106,7 @@ describe('champion matchup spread', () => {
     expect(wrapper.find('p[aria-live]').text()).toBe('Lane WR 57% (at 15 minutes)')
   })
 
-  it('is one Tab stop whose arrows walk the opponents in axis order (#2752)', async () => {
+  it('is one Tab stop whose arrows walk the opponents in axis order', async () => {
     const wrapper = await mountSpread(1, 'MIDDLE')
     const stops = () => wrapper.findAll('[data-opponent-id]').map(mark => mark.attributes('tabindex'))
 

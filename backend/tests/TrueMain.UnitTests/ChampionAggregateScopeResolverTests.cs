@@ -236,7 +236,7 @@ public sealed class ChampionAggregateScopeResolverTests
 
         ChampionAggregateScopeResolver
             .ResolveServablePatch(linesPastFloor.Keys, linesPastFloor, minLines)
-            .Should().Be("16.16", "0 is the documented off-switch, back to the pre-#1109 rule");
+            .Should().Be("16.16", "0 is the documented off-switch: the newest patch is served");
     }
 
     [Fact]

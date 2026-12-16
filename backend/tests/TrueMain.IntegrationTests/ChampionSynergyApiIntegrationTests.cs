@@ -484,29 +484,20 @@ public sealed class ChampionSynergyApiIntegrationTests(PostgresFixture fixture) 
     private static MatchParticipant Participant(
         string matchId, int participantId, int championId, string position, int teamId, bool win,
         Guid? riotAccountId = null, string? puuid = null)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
             // The cohort joins main_champion_stats on (platform, puuid, champion), so
             // the tracked seat carries its account's own puuid.
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithChampLevel(16)
+            .Build();
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

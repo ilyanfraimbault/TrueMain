@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_DIRECTORY_ORDER } from '#common/utils/table-sorting'
+import { BuilderFallbackBuild, PageTierList } from '#components'
 
 // A read's `useAsyncData` key is what its SSR payload and every other call of the same
 // read share an entry by. The reads moved onto `useApiRead` / `useStaticFetch`
@@ -14,7 +15,7 @@ beforeEach(() => {
   requestFetch.mockReset().mockResolvedValue(null)
 })
 
-async function keysOf(run: () => unknown): Promise<string[]> {
+async function keysOf(run: () => unknown, route?: string): Promise<string[]> {
   let keys: string[] = []
   await mountSuspended(defineComponent({
     setup() {
@@ -23,12 +24,25 @@ async function keysOf(run: () => unknown): Promise<string[]> {
       keys = Object.keys(nuxtApp._asyncData)
       return () => h('div')
     },
-  }))
+  }), { route })
   await flushPromises()
   return keys
 }
 
+// A read a component makes: its keys are known once the component has set up.
+async function keysOfComponent(component: Component, props: Record<string, unknown> = {}, route?: string): Promise<string[]> {
+  const wrapper = await mountSuspended(component, { props, route })
+  await flushPromises()
+  const keys = Object.keys(useNuxtApp()._asyncData)
+  wrapper.unmount()
+  return keys
+}
+
 type Filters = ReturnType<typeof useChampionFilters>['filters']
+
+const championFilters = (truemainsOnly: boolean, opponentChampionId?: number) =>
+  computed(() => ({ patch: '16.4', position: 'TOP', eloBracket: 'MASTER_PLUS', opponentChampionId, truemainsOnly })) as Filters
+const faker = { kind: 'player', nameTag: 'Faker-KR1' } as const
 
 describe('read keys', () => {
   it.each<[string, () => unknown, string]>([
@@ -52,8 +66,38 @@ describe('read keys', () => {
     ['versions', () => useDDragonVersions(), 'ddragon-versions'],
     ['rune tree', () => useStaticRuneTree(null), 'rune-tree-latest'],
     ['items', () => useStaticItems('16.4'), 'static-items-16.4'],
+    ['champion', () => useChampion(266, championFilters(true)), 'champion-global-266-16.4-TOP-MASTER_PLUS--truemains'],
+    ['champion, opponent', () => useChampion(266, championFilters(false, 103)), 'champion-global-266-16.4-TOP-MASTER_PLUS-103-everyone'],
+    ['player champion', () => useChampion(266, championFilters(false), faker), 'champion-Faker-KR1-266-16.4-TOP'],
+    ['overview', () => useChampionOverview(), 'home-champion-overview'],
+    ['seo name', () => useChampionSeoName(266, '16.4', null), 'champion-seo-name-266-16.4'],
+    ['seo name, no patch', () => useChampionSeoName(266, null, null), 'champion-seo-name-266-none'],
+    ['truemain identity', () => useTruemainPageIndexing(computed(() => 'Faker-KR1'), nameTag => `/truemains/${nameTag}`), 'truemain-identity-Faker-KR1'],
+    ['leaderboard', () => useTruemainsLeaderboard(1), 'truemains-leaderboard-1-25-all-all-all-all-rank'],
+    ['leaderboard, filtered', () => useTruemainsLeaderboard(2, { pageSize: 5, region: 'korea', position: 'TOP', championId: 266, otpOnly: true, sort: 'kda' }), 'truemains-leaderboard-2-5-korea-TOP-266-otp-kda'],
+    ['apex cutoffs', () => useApexCutoffs('EUW1'), 'apex-cutoffs-EUW1-90'],
+    ['apex cutoffs, no platform', () => useApexCutoffs(null, 30), 'apex-cutoffs-none-30'],
+    ['server-rendered profile', () => useTruemainProfile('Faker-KR1', { ssr: true }), 'truemain-profile-Faker-KR1'],
   ])('keeps the %s key', async (_name, run, key) => {
     expect(await keysOf(run)).toContain(key)
+  })
+
+  it('keeps the known player key', async () => {
+    expect(await keysOf(() => useKnownPlayer(), '/players/Faker')).toContain('player-faker')
+  })
+
+  it.each<[string, string]>([
+    ['/champions/tierlist', 'champion-tierlist-latest-all-MASTER_PLUS-truemains'],
+    ['/champions/tierlist?patch=16.4&position=TOP&elo=emerald_plus&everyone=1', 'champion-tierlist-16.4-TOP-EMERALD_PLUS-everyone'],
+  ])('keeps the tier list key on %s', async (route, key) => {
+    expect(await keysOfComponent(PageTierList, {}, route)).toContain(key)
+  })
+
+  it.each<[string, Record<string, unknown>, string]>([
+    ['standard build', { championId: 266, position: 'TOP', championName: null }, 'builder-fallback-266-TOP-'],
+    ['matchup slice', { championId: 266, position: 'TOP', championName: null, opponentChampionId: 103 }, 'builder-fallback-266-TOP-103'],
+  ])('keeps the fallback build key for the %s', async (_name, props, key) => {
+    expect(await keysOfComponent(BuilderFallbackBuild, props)).toContain(key)
   })
 })
 
@@ -88,8 +132,36 @@ describe('read requests', () => {
     ['item context', () => useChampionItemContext(266, 'TOP', '16.4'), '/champions/266/item-context?patch=16.4&position=TOP'],
     ['match detail', () => useMatchDetail('Faker-KR1', 'EUW1_123'), '/truemains/Faker-KR1/matches/EUW1_123'],
     ['directory', () => useChampionDirectory({ patch: '16.4', eloBracket: 'MASTER_PLUS', truemainsOnly: true, position: 'TOP', championId: null, order: DEFAULT_DIRECTORY_ORDER, page: 3, pageSize: 50 }), '/champions/directory?eloBracket=MASTER_PLUS&page=3&pageSize=50&patch=16.4&position=TOP'],
+    ['champion', () => useChampion(267, championFilters(true)), '/champions/267?eloBracket=MASTER_PLUS&patch=16.4&position=TOP&truemainsOnly=true'],
+    ['player champion', () => useChampion(267, championFilters(false), faker), '/truemains/Faker-KR1/champions/267?patch=16.4&position=TOP'],
+    // One key for every call, answered once by the key test: cleared so it asks again.
+    ['overview', () => { clearNuxtData('home-champion-overview'); return useChampionOverview() }, '/champions/overview'],
+    ['seo name', () => useChampionSeoName(267, '16.4', null), '/static/267?patch=16.4'],
+    ['seo name, no patch', () => useChampionSeoName(268, undefined, null), '/static/268'],
+    ['truemain identity', () => useTruemainPageIndexing(computed(() => 'Faker#KR1'), nameTag => `/truemains/${nameTag}`), '/truemain-identity/Faker%23KR1'],
+    ['leaderboard', () => useTruemainsLeaderboard(3, { pageSize: 5, region: 'korea', position: 'TOP', championId: 266, otpOnly: true, sort: 'kda' }), '/truemains?championId=266&otpOnly=true&page=3&pageSize=5&position=TOP&region=korea&sort=kda'],
+    ['apex cutoffs', () => useApexCutoffs('KR'), '/ladder/KR/apex-cutoffs?days=90'],
+    ['server-rendered profile', () => useTruemainProfile('Faker#KR2', { ssr: true }), '/truemains/Faker%23KR2/profile'],
   ])('asks the %s read as before', async (_name, run, request) => {
     await keysOf(run)
+    expect(requestsMade()).toContain(request)
+  })
+
+  it('asks the known player read as before', async () => {
+    await keysOf(() => useKnownPlayer(), '/players/Caps')
+    expect(requestsMade()).toContain('/players/caps')
+  })
+
+  it('asks the tier list read as before', async () => {
+    await keysOfComponent(PageTierList, {}, '/champions/tierlist?patch=16.5&position=MIDDLE&elo=emerald_plus&everyone=1')
+    expect(requestsMade()).toContain('/champions/tierlist?eloBracket=EMERALD_PLUS&patch=16.5&position=MIDDLE&truemainsOnly=false')
+  })
+
+  it.each<[string, Record<string, unknown>, string]>([
+    ['standard build', { championId: 103, position: 'MIDDLE', championName: null }, '/champions/103?position=MIDDLE'],
+    ['matchup slice', { championId: 103, position: 'MIDDLE', championName: null, opponentChampionId: 238 }, '/champions/103?opponentChampionId=238&position=MIDDLE'],
+  ])('asks the fallback build read as before for the %s', async (_name, props, request) => {
+    await keysOfComponent(BuilderFallbackBuild, props)
     expect(requestsMade()).toContain(request)
   })
 
@@ -98,6 +170,8 @@ describe('read requests', () => {
     ['scaling, shut', () => useChampionScaling(266, 'TOP', null, false)],
     ['trend, shut', () => useChampionTrend(266, 'TOP', false)],
     ['mains comparison, no account', () => useChampionMainsComparison(266, '  ')],
+    ['apex cutoffs, no platform', () => useApexCutoffs(null)],
+    ['server-rendered profile, no name', () => useTruemainProfile('', { ssr: true })],
   ])('makes no request for the %s read', async (_name, run) => {
     await keysOf(run)
     expect(requestsMade()).toEqual([])

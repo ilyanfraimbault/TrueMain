@@ -2,7 +2,7 @@ namespace Data.Entities;
 
 /// <summary>
 /// Globally-deduplicated reference row for one unique starter-item basket.
-/// Phase 6 dimension table — referenced by <see cref="ChampionAggregatePattern"/>.
+/// Dimension table — referenced by <see cref="ChampionAggregatePattern"/>.
 ///
 /// <para>
 /// The row's identity is <see cref="CanonicalKey"/>, and Postgres computes it: a stored

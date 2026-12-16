@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, effectScope, ref, watch, type Ref } from 'vue'
+import { computed, effectScope, ref, shallowRef, watch, type Ref } from 'vue'
 import type { GameState } from '~/types/game'
 import { sampleGame } from '~/utils/overlay-sample'
 
@@ -27,6 +27,7 @@ beforeEach(() => {
     return states.get(key)
   })
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('shallowRef', shallowRef)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('watch', watch)
   vi.stubGlobal('onScopeDispose', () => {})

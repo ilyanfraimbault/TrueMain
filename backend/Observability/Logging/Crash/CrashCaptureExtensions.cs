@@ -35,8 +35,8 @@ public static class CrashCaptureExtensions
         services.TryAddSingleton<ICrashReporter, CrashReporter>();
 
         // The read path for the admin Crashes panel. Reuses the singleton
-        // MongoLogContext, registered in both hosts like IMongoLogQuery.
-        services.TryAddSingleton<ICrashQuery, CrashQuery>();
+        // MongoLogContext, registered in both hosts like MongoLogQuery.
+        services.TryAddSingleton<CrashQuery>();
 
         // Keeps the sentinel's memory snapshot fresh for OOM diagnosis.
         services.AddHostedService<CrashSentinelRefreshService>();

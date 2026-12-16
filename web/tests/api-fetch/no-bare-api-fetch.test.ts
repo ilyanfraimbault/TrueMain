@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Backend calls go through `useApi` / `useApiFetch`, which forward the
+ * Backend calls go through `useApiRead` / `useApiFetch`, which forward the
  * visitor during SSR and normalise errors. A bare `$fetch('/api/…')` skips
  * both, so a new one fails here instead of in review.
  *
@@ -50,7 +50,7 @@ const offenders = [APP_DIR, LAYER_DIR]
   .sort()
 
 describe('backend calls', () => {
-  it('go through useApi / useApiFetch outside the recorded exceptions', () => {
+  it('go through useApiRead / useApiFetch outside the recorded exceptions', () => {
     expect(offenders.filter(path => !LEGACY.has(path))).toEqual([])
   })
 

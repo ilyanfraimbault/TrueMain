@@ -1,7 +1,6 @@
 import type { PersonaReadModel } from '#shared/contract/api'
 import { parseRouteParam } from '#common/utils/route-params'
 import { mergedPlayerPath } from '#common/utils/player-redirect'
-import { isNotFoundError } from '#common/utils/remote-read'
 
 /**
  * The known player the route names, read once for both apps' pages. The
@@ -13,25 +12,17 @@ export function useKnownPlayer() {
   const route = useRoute()
   const slug = computed(() => parseRouteParam(route.params.slug).toLowerCase())
 
-  const apiFetch = useApiFetch()
-  const read = useAsyncData<PersonaReadModel | null>(
-    () => `player-${slug.value}`,
-    async (_nuxtApp, { signal }) => {
-      try {
-        const response = await apiFetch<PersonaReadModel | null>(
-          `/players/${encodeURIComponent(slug.value)}`,
-          { signal },
-        )
-        return response && typeof response === 'object' && response.displayName ? response : null
-      }
-      catch (err) {
-        // Only a 404 is "unknown". An outage stays an error, shown as one — and
-        // never answered to a crawler with the 404 an unknown player gets.
-        if (isNotFoundError(err)) return null
-        throw err
-      }
+  const read = useApiRead(
+    (apiFetch, signal) => apiFetch<PersonaReadModel | null>(`/players/${encodeURIComponent(slug.value)}`, { signal }),
+    {
+      key: () => `player-${slug.value}`,
+      // Only a 404 is "unknown". An outage stays an error, shown as one — and
+      // never answered to a crawler with the 404 an unknown player gets.
+      nullOn: [404],
+      accept: response => Boolean(response && typeof response === 'object' && response.displayName),
+      server: true,
+      lazy: false,
     },
-    { watch: [slug] },
   )
 
   const notFound = computed(() => read.status.value === 'success' && !read.data.value)

@@ -2,7 +2,7 @@ namespace Data.Entities;
 
 /// <summary>
 /// Globally-deduplicated reference row for one unique build (boots + 6 item
-/// slots). Phase 6 dimension table — referenced by
+/// slots). Dimension table — referenced by
 /// <see cref="ChampionAggregatePattern"/>. Carries no scope, no Games / Wins:
 /// counts live on the pattern row, this table just defines the "what".
 /// </summary>

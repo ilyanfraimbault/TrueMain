@@ -8,6 +8,7 @@ using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -102,17 +103,16 @@ public sealed class AccountRefreshProfileFreshnessTests
         account.GameName.Should().Be("Renamed");
     }
 
-    private static RiotAccount NewAccount(DateTime? lastProfileSyncAtUtc) => new()
-    {
-        Id = Guid.NewGuid(),
-        Puuid = "puuid-a",
-        PlatformId = "KR",
-        GameName = "Solo",
-        TagLine = "KR1",
-        CreatedAtUtc = NowUtc.AddDays(-30),
-        UpdatedAtUtc = NowUtc.AddDays(-1),
-        LastProfileSyncAtUtc = lastProfileSyncAtUtc
-    };
+    private static RiotAccount NewAccount(DateTime? lastProfileSyncAtUtc)
+        => new RiotAccountBuilder()
+            .WithPuuid("puuid-a")
+            .WithPlatformId("KR")
+            .WithGameName("Solo")
+            .WithTagLine("KR1")
+            .WithCreatedAtUtc(NowUtc.AddDays(-30))
+            .WithUpdatedAtUtc(NowUtc.AddDays(-1))
+            .WithLastProfileSyncAtUtc(lastProfileSyncAtUtc)
+            .Build();
 
     private static Task<AccountRefreshSummary> RunAsync(
         IRiotAccountClient accountClient,

@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Observability.Ops;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -267,19 +268,18 @@ public sealed class MainActivityProcessIntegrationTests(PostgresFixture fixture)
         await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = puuid,
-            GameName = puuid,
-            TagLine = "KR1",
-            PlatformId = platformId,
-            SummonerId = $"summoner-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 200,
-            CreatedAtUtc = now.AddDays(-60),
-            UpdatedAtUtc = now.AddDays(-1),
-            LastActivityCheckAtUtc = lastActivityCheckAtUtc
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(puuid)
+            .WithTagLine("KR1")
+            .WithPlatformId(platformId)
+            .WithSummonerId($"summoner-{puuid}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(200)
+            .WithCreatedAtUtc(now.AddDays(-60))
+            .WithUpdatedAtUtc(now.AddDays(-1))
+            .WithLastActivityCheckAtUtc(lastActivityCheckAtUtc)
+            .Build());
 
         db.MainChampionStats.Add(NewStat(puuid, championId, isActive, platformId));
         await db.SaveChangesAsync();

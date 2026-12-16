@@ -1,5 +1,5 @@
 import type { ChampionResponse } from '#shared/contract/api'
-import { describeStaleFetchError, fetchErrorStatus } from '#common/utils/errors'
+import { describeStaleFetchError } from '#common/utils/errors'
 import { resolveGlobalChampion } from '~/utils/champion-fetch'
 import { GLOBAL_CHAMPION_SCOPE, type ChampionScope } from '#common/utils/champion-scope'
 
@@ -54,28 +54,19 @@ export function useChampion(
     ? globalKey('', f.position ?? '', f.eloBracket ?? '', String(f.opponentChampionId), f.truemainsOnly)
     : globalKey('', '', f.eloBracket ?? '', '', f.truemainsOnly)
 
-  const apiFetch = useApiFetch()
-
-  const result = useAsyncData<ChampionResponse | null>(
-    () => keyOf(filters.value),
-    async (_nuxtApp, { signal }) => {
+  const result = useApiRead<ChampionResponse | null>(
+    (apiFetch, signal) => {
       const id = championIdRef.value
       const f = filters.value
       const current = scopeRef.value
 
+      // An unknown player or a champion below the min-games floor is the
+      // `nullOn` 404, an empty state.
       if (current.kind === 'player') {
-        try {
-          return await apiFetch<ChampionResponse>(
-            `/truemains/${encodeURIComponent(current.nameTag)}/champions/${id}`,
-            { query: { patch: f.patch, position: f.position }, signal },
-          )
-        }
-        catch (error: unknown) {
-          // An unknown player or a champion below the min-games floor is an
-          // empty state; every other status is a real failure the page surfaces.
-          if (fetchErrorStatus(error) === 404) return null
-          throw error
-        }
+        return apiFetch<ChampionResponse>(
+          `/truemains/${encodeURIComponent(current.nameTag)}/champions/${id}`,
+          { query: { patch: f.patch, position: f.position }, signal },
+        )
       }
 
       // Captured before any `await`: navigating to another champion mid-fetch
@@ -83,16 +74,18 @@ export function useChampion(
       // the page's reconciler then clears the dead patch/position, the data key
       // flips to this one and `getCachedData` reuses the stash (no refetch).
       const fallbackKey = fallbackKeyOf(f)
-      const outcome = await resolveGlobalChampion(
+      return resolveGlobalChampion(
         query => apiFetch<ChampionResponse>(`/champions/${id}`, { query, signal }),
         f,
-      )
-      if (outcome.fallbackData !== null) nuxtApp.static.data[fallbackKey] = outcome.fallbackData
-      return outcome.data
+      ).then((outcome) => {
+        if (outcome.fallbackData !== null) nuxtApp.static.data[fallbackKey] = outcome.fallbackData
+        return outcome.data
+      })
     },
     {
-      watch: [championIdRef, scopeRef, filters],
-      server: false,
+      key: () => keyOf(filters.value),
+      nullOn: [404],
+      lazy: false,
       // Only everyone's slice at the rank's default patch/position is reused:
       // the stash the 404 fallback left, once the reconciler flips the key to it.
       getCachedData: (key, _app, ctx) => {

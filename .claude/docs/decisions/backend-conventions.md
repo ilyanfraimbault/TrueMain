@@ -233,17 +233,8 @@ single-implementation interfaces nothing substituted were removed: the service i
 as its concrete class, and the member documentation that lived on the interface moved onto the class.
 A new read service starts as a class; the interface comes with the first fake or second implementation.
 
-**The exception is stated, bounded and shrinking.** Nine services are already over the 500-line
-limit and recorded in `.github/file-size-baseline.txt`, which ratchets a baselined file *down* only
-— colocating an interface there would add lines to a file that is only allowed to lose them, and
-fail CI. Those nine keep a separate interface file until the service is split (#1521–#1529), and
-each exception disappears with its issue. Do not add a tenth: a new service that is too long to hold
-its own interface is a service that needs splitting, which is the signal this rule is meant to
-produce.
-
-**Splitting those nine was deliberately excluded from #1520.** Each is behaviour-carrying work over
-non-trivial SQL that needs its own reasoning and its own review; folded into a 200-file structural
-move, neither the move nor the splits would have been reviewable.
+**No separate interface file.** A service too long to take its interface under the 500-line limit
+is a service that needs splitting, which is the signal this rule is meant to produce.
 
 ## Api registration is owned by the feature: `Program.cs` only composes (2026-11-08)
 

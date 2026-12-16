@@ -54,7 +54,7 @@ internal sealed class MongoLogSink(
         }
         catch (Exception ex)
         {
-            ReportError($"[MongoLogSink] failed to ensure indexes: {ex}");
+            SinkErrors.Report($"[MongoLogSink] failed to ensure indexes: {ex}");
         }
 
         var flushInterval = _options.FlushInterval > TimeSpan.Zero
@@ -183,7 +183,7 @@ internal sealed class MongoLogSink(
         {
             // A persistence failure (Mongo down, network blip, etc.) must not crash
             // the host or feed back into the logging pipeline. Report and drop.
-            ReportError($"[MongoLogSink] failed to persist {documents.Count} log record(s): {ex}");
+            SinkErrors.Report($"[MongoLogSink] failed to persist {documents.Count} log record(s): {ex}");
         }
     }
 
@@ -214,16 +214,4 @@ internal sealed class MongoLogSink(
 
     private static string TruncateRequired(string value, int maxLength)
         => value.Length <= maxLength ? value : value[..maxLength];
-
-    private static void ReportError(string message)
-    {
-        try
-        {
-            Console.Error.WriteLine(message);
-        }
-        catch
-        {
-            // Nothing safe left to do.
-        }
-    }
 }

@@ -13,7 +13,7 @@ const floor = ref<number>(DEFAULT_BULK_FLOOR)
 // The preview is keyed by the floor it was asked for: only the answer for
 // the floor on screen is ever drawn — or sent. A superseded request, failed or not,
 // writes nothing.
-const { state: previewState, load, reset } = useKeyedFetch<number, PersonaConflictBulkPreviewReadModel>(asked => previewBulkResolve(asked))
+const { state: previewState, load, reset } = useKeyedFetch<number, PersonaConflictBulkPreviewReadModel>(minScore => opsCall('get', '/personas/conflicts/bulk-resolve/preview', { query: { minScore } }))
 const preview = computed(() => {
   const current = previewState.value
   return current.s === 'ready' && current.id === floor.value ? current : null
@@ -49,7 +49,7 @@ function submit() {
   }
   return confirmation.run('bulk', async () => {
     try {
-      result.value = await bulkResolvePersonaConflicts({ ids: shown.value.conflicts.map(c => c.conflict.id), minScore: shown.id })
+      result.value = await opsCall('post', '/personas/conflicts/bulk-resolve', { body: { ids: shown.value.conflicts.map(c => c.conflict.id), minScore: shown.id } })
       const message = bulkResolvedMessage(result.value)
       toast.success(message.title, message.description)
       emit('resolved')

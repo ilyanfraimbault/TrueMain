@@ -1,5 +1,5 @@
-using Data.Entities;
 using AwesomeAssertions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -21,8 +21,18 @@ public sealed class RiotAccountRiotIdCollisionTests(PostgresFixture fixture) : P
 
         await using (var seed = Postgres.CreateDbContext())
         {
-            seed.RiotAccounts.Add(NewAccount("puuid-stale", "Faker", "KR1", now));
-            seed.RiotAccounts.Add(NewAccount("puuid-renamed", "Someone", "KR2", now));
+            seed.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPlatformId(Platform)
+                .WithPuuid("puuid-stale")
+                .WithGameName("Faker")
+                .WithTagLine("KR1")
+                .Build());
+            seed.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPlatformId(Platform)
+                .WithPuuid("puuid-renamed")
+                .WithGameName("Someone")
+                .WithTagLine("KR2")
+                .Build());
             await seed.SaveChangesAsync();
         }
 
@@ -42,18 +52,4 @@ public sealed class RiotAccountRiotIdCollisionTests(PostgresFixture fixture) : P
             .Count(a => a.GameName == "Faker" && a.TagLine == "KR1" && a.PlatformId == Platform)
             .Should().Be(2);
     }
-
-    private static RiotAccount NewAccount(string puuid, string gameName, string? tagLine, DateTime updatedAtUtc)
-        => new()
-        {
-            Puuid = puuid,
-            PlatformId = Platform,
-            GameName = gameName,
-            TagLine = tagLine,
-            SummonerId = $"sum-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = updatedAtUtc,
-            UpdatedAtUtc = updatedAtUtc
-        };
 }

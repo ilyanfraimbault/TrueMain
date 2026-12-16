@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { getPositionIconUrl } from '#shared/utils/ddragon'
 import { isChampionPosition, positionLabel } from '#shared/utils/positions'
-import { formatDuration } from '#common/utils/relativeTime'
+import { formatDuration } from '#common/utils/durations'
 import type { GamePlayer, GameState, GameTeam } from '~/types/game'
 import type { LoadingPlayer, LoadingStatus } from '~/types/loading'
 import { laneRows, leftTeam } from '~/utils/item-value'

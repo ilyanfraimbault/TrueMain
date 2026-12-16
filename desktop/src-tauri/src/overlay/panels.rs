@@ -2,8 +2,8 @@
 //! switched on, built when a game starts and closed when it ends,
 //! sized to its page and placed by the settings, shown or hidden by
 //! `shell_state::overlay`'s rule, dragged into place in the preview — and the
-//! watch that feeds the rule the game's frontmost state and the keys held,
-//! and reports a press of the mark key while a game records — whose
+//! watch (`watch.rs`) that feeds the rule the game's frontmost state and the
+//! keys held, and reports a press of the mark key while a game records — whose
 //! confirmation is one more window, shown a moment, the same way.
 //!
 //! The platform module (`macos.rs`, `windows.rs`) builds the windows and
@@ -12,11 +12,9 @@
 //! are read.
 
 use std::collections::HashMap;
-use std::sync::atomic::Ordering;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use shell_state::keys::KeysDown;
 use shell_state::overlay::{
     confirmation_origin, shows_confirmation, OverlayInputs, OverlayPanel, OverlaySettings, Rect,
 };
@@ -26,14 +24,10 @@ use tauri::{
     AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, Position, Size, WindowEvent,
 };
 
+mod watch;
+
 use super::platform;
 use super::{label, ConfirmationShown, OverlayViewChanged, SharedOverlay, CONFIRMATION_LABEL};
-use crate::recording::SharedRecorder;
-
-const KEYS_EVERY: Duration = Duration::from_millis(30);
-/// Ticks of `KEYS_EVERY` between two looks at the frontmost app (~240 ms):
-/// often enough that the panels follow a switch away without a visible lag.
-const FRONTMOST_EVERY: u32 = 8;
 
 /// One of the overlay's windows: a panel's, or the confirmation of a kept mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -89,7 +83,7 @@ static REBUILDING: Mutex<()> = Mutex::new(());
 
 pub fn setup(app: &AppHandle) {
     let watcher = app.clone();
-    std::thread::spawn(move || watch(&watcher));
+    std::thread::spawn(move || watch::watch(&watcher));
 }
 
 /// Build the windows the panels now need and destroy the others
@@ -459,99 +453,4 @@ fn dragged(app: &AppHandle, which: OverlayPanel, position: tauri::PhysicalPositi
     );
     crate::contract::emit(app, OverlayViewChanged(overlay.view()));
     apply(app);
-}
-
-/// Follows the frontmost app and the keys for the app's life.
-fn watch(app: &AppHandle) {
-    let mut held = false;
-    let mut marking = false;
-    let mut flashing = false;
-    let mut flash_keys = Vec::new();
-    let mut tick: u32 = 0;
-    loop {
-        tick = tick.wrapping_add(1);
-        if tick.is_multiple_of(FRONTMOST_EVERY) {
-            flash_keys = read_flash_keys(app);
-            let handle = app.clone();
-            let _ = app.run_on_main_thread(move || {
-                let front = platform::game_frontmost();
-                let overlay = handle.state::<SharedOverlay>().inner().clone();
-                if overlay.set_game_frontmost(front) {
-                    tracing::info!(front, "the game's frontmost state changed");
-                }
-                if front {
-                    locate_game(&handle);
-                }
-                // Also picks up a death, a respawn and the game's end.
-                apply_now(&handle);
-            });
-        }
-
-        // The keys only mean something over the game.
-        let overlay = app.state::<SharedOverlay>().inner().clone();
-        let front = overlay.game_frontmost.load(Ordering::SeqCst);
-        let down = front && platform::keys::shortcut_down();
-        if down && !held {
-            let hidden = overlay.toggle_hidden();
-            tracing::info!(hidden, "overlay shortcut");
-            apply(app);
-        }
-        held = down;
-        // Only the keys the panels' chords and the mark key name: a few
-        // reads per tick. The mark key only while a game records.
-        let recorder = app.try_state::<SharedRecorder>().map(|r| r.inner().clone());
-        let mark_key = recorder.as_ref().and_then(|recorder| recorder.mark_key());
-        let keys = if front {
-            let mut named = overlay.settings().chord_keys();
-            named.extend(mark_key.and_then(|chord| chord.key));
-            named.extend(flash_keys.iter().copied());
-            platform::keys::read(&named)
-        } else {
-            KeysDown::default()
-        };
-        if overlay.read_keys(&keys) {
-            apply(app);
-        }
-        let down = mark_key.is_some_and(|chord| chord.is_down(&keys));
-        if let (true, false, Some(recorder)) = (down, marking, recorder) {
-            // Off this loop: the mark is written to disk, then confirmed.
-            let handle = app.clone();
-            std::thread::spawn(move || {
-                if let Some(length) = recorder.mark() {
-                    super::confirm(&handle, length.saved());
-                }
-            });
-        }
-        marking = down;
-        let down = flash_keys.iter().any(|key| keys.keys.contains(key));
-        if let (true, false, Some(recorder)) = (down, flashing, app.try_state::<SharedRecorder>()) {
-            let recorder = recorder.inner().clone();
-            std::thread::spawn(move || recorder.flash());
-        }
-        flashing = down;
-        std::thread::sleep(KEYS_EVERY);
-    }
-}
-
-/// The keys that cast the player's Flash: the summoner spell slot the
-/// game's feed shows Flash in, through the player's binds. None unless a game
-/// records with the Flash plays chosen, or without Flash.
-fn read_flash_keys(app: &AppHandle) -> Vec<shell_state::keys::KeyCode> {
-    let reads = app
-        .try_state::<SharedRecorder>()
-        .is_some_and(|recorder| recorder.reads_flash());
-    if !reads {
-        return Vec::new();
-    }
-    let slot = app.try_state::<crate::game::SharedGame>().and_then(|game| {
-        let feed = game.lock().expect("game mutex poisoned");
-        let me = feed.current()?.players.iter().find(|player| player.is_me)?;
-        me.spells
-            .iter()
-            .position(|spell| spell.key == "SummonerFlash")
-    });
-    match slot.and_then(|slot| u8::try_from(slot + 1).ok()) {
-        Some(slot) => app.state::<SharedOverlay>().summoner_spell_keys(slot),
-        None => Vec::new(),
-    }
 }

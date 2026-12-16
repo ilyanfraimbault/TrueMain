@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Core.Lol.Identifiers;
 using Core.Lol.Ranking;
-using Data.Entities;
 using Ingestor.Options;
 using Ingestor.Persistence;
 using Ingestor.Processes;
@@ -12,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using TrueMain.TestKit;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -175,19 +175,16 @@ public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture
     {
         await using var seed = Postgres.CreateDbContext();
         var longAgo = DateTime.UtcNow.AddDays(-30);
-        seed.RiotAccounts.Add(new RiotAccount
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            PlatformId = Platform,
-            GameName = "old-name",
-            TagLine = "KR1",
-            SummonerId = $"summoner-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = longAgo,
-            UpdatedAtUtc = longAgo
-        });
+        seed.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId(Platform)
+            .WithGameName("old-name")
+            .WithTagLine("KR1")
+            .WithSummonerId($"summoner-{puuid}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithTimestamps(longAgo)
+            .Build());
         await seed.SaveChangesAsync();
     }
 

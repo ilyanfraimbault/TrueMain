@@ -11,8 +11,8 @@ namespace Data;
 /// host (API, Ingestor), the test fixture, and the design-time factory. Building
 /// the <see cref="NpgsqlDataSource"/> here — with <c>EnableDynamicJson</c> so the
 /// jsonb columns (item/skill events, breakdowns, summaries, starter items) map
-/// the same way everywhere — keeps a single source of truth instead of the
-/// previously duplicated <see cref="NpgsqlDataSourceBuilder"/> setup.
+/// the same way everywhere — keeps one <see cref="NpgsqlDataSourceBuilder"/> setup
+/// for all of them.
 /// </summary>
 public static class DataServiceCollectionExtensions
 {

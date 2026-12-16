@@ -2,6 +2,7 @@ using Data.Entities;
 using AwesomeAssertions;
 using Ingestor.Processes.Components.MatchIngestion;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -33,8 +34,8 @@ public sealed class AccountValidationIntegrationTests(PostgresFixture fixture) :
             account.LastMatchIngestAtUtc.Should().NotBeNull();
             candidate.Status.Should().Be(MainCandidateStatus.Validated);
             candidate.ValidatedAtUtc.Should().NotBeNull(
-                "the promotion stamps the column the queue-latency snapshot reads (#1024); "
-                + "it used to set the status alone, leaving every row 'never validated'");
+                "the promotion stamps the column the queue-latency snapshot reads; "
+                + "the status alone would leave every row 'never validated'");
         }
 
         await SetProcessingStateAsync(accountKey);
@@ -120,20 +121,18 @@ public sealed class AccountValidationIntegrationTests(PostgresFixture fixture) :
         await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = accountKey.Puuid,
-            PlatformId = accountKey.PlatformId,
-            GameName = "player",
-            TagLine = "KR1",
-            SummonerId = "sum",
-            ProfileIconId = 1,
-            SummonerLevel = 10,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            MatchIngestStatus = MatchIngestStatus.Processing,
-            MatchIngestClaimedAtUtc = now
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(accountKey.Puuid)
+            .WithPlatformId(accountKey.PlatformId)
+            .WithGameName("player")
+            .WithTagLine("KR1")
+            .WithSummonerId("sum")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(10)
+            .WithTimestamps(now)
+            .WithMatchIngestStatus(MatchIngestStatus.Processing)
+            .WithMatchIngestClaimedAtUtc(now)
+            .Build());
 
         db.MainCandidates.Add(new MainCandidate
         {

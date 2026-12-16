@@ -35,29 +35,19 @@ const props = defineProps<{
   refining?: boolean
 }>()
 
-const apiFetch = useApiFetch()
-
-const { data: champion, status, error } = useLazyAsyncData<ChampionResponse | null>(
-  () => `builder-fallback-${props.championId}-${props.position}-${props.opponentChampionId ?? ''}`,
-  async (_nuxtApp, { signal }) => {
-    try {
-      return await apiFetch<ChampionResponse>(`/champions/${props.championId}`, {
-        query: props.opponentChampionId
-          ? { position: props.position, opponentChampionId: props.opponentChampionId }
-          : { position: props.position },
-        signal,
-      })
-    }
-    catch (err) {
-      // 404 = no aggregate for this champion/position — an empty state,
-      // not a failure.
-      if (fetchErrorStatus(err) === 404) {
-        return null
-      }
-      throw err
-    }
+const { data: champion, status, error } = useApiRead(
+  (apiFetch, signal) => apiFetch<ChampionResponse>(`/champions/${props.championId}`, {
+    query: props.opponentChampionId
+      ? { position: props.position, opponentChampionId: props.opponentChampionId }
+      : { position: props.position },
+    signal,
+  }),
+  {
+    key: () => `builder-fallback-${props.championId}-${props.position}-${props.opponentChampionId ?? ''}`,
+    // 404 = no aggregate for this champion/position — an empty state, not a failure.
+    nullOn: [404],
+    server: true,
   },
-  { watch: [() => props.championId, () => props.position, () => props.opponentChampionId] },
 )
 
 const isMatchupSlice = computed(() => !!props.opponentChampionId)

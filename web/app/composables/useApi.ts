@@ -1,4 +1,3 @@
-import type { $Fetch } from 'nitropack/types'
 import { describeFetchError, fetchErrorStatus } from '#common/utils/errors'
 
 /** Where every call these helpers make lands: the Nitro proxy in `server/api/[...path].ts`. */
@@ -51,9 +50,10 @@ function reloadOnEdgeMaintenance(error: unknown): void {
 }
 
 /**
- * The fetcher for a hand-written `useAsyncData` handler that calls the backend.
- * Call it in setup, not inside the handler: it resolves `useRequestFetch()`, which
- * needs the Nuxt context.
+ * The site's backend fetcher: `useApiRead` hands it to every keyed read, and the
+ * hand-rolled fetchers (`useTruemainFetch` and its kin) call it directly. Call it in
+ * setup, not inside a handler: it resolves `useRequestFetch()`, which needs the Nuxt
+ * context.
  *
  * On the server `useRequestFetch()` forwards the visitor's `X-Forwarded-For`; a bare
  * `$fetch('/api/…')` there is an in-process call carrying no header at all, and the
@@ -75,25 +75,3 @@ export function useApiFetch(): ApiFetch {
     }
   }
 }
-
-/**
- * `useFetch` for the backend: paths are relative to `/api`, the request goes through
- * `useApiFetch` (visitor forwarded during SSR, errors normalised). The default for any
- * declarative backend call — a composable whose handler needs logic (a 404 that means
- * "empty", a gate that resolves a placeholder) uses `useApiFetch` inside
- * `useAsyncData` instead.
- *
- * The options are a function so they are resolved per call, in the caller's setup
- * context, and so a caller cannot override the base or the fetcher.
- *
- * Not for the hand-rolled fetchers (`useTruemainFetch`, `useCompositionBuild`,
- * `useCompositionBuildGames`, `useTruemainSearch`): their payloads are per viewer and
- * must never enter the shared SSR payload that `useFetch` writes to — see
- * `decisions/web-frontend-rules.md`.
- */
-export const useApi = createUseFetch(() => ({
-  baseURL: API_BASE_URL,
-  // `createUseFetch` only ever calls `$fetch` as a function; `ApiFetch` has none of
-  // `$Fetch`'s `raw` / `create` members, and nothing here needs them.
-  $fetch: useApiFetch() as unknown as $Fetch,
-}))
