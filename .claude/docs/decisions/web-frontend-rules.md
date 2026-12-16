@@ -360,29 +360,40 @@ Nuxt) and `nuxt` (`@nuxt/test-utils`, `defineVitestProject`), whose tests live i
 - **A test that needs auto-imports, `#components`, `useState`, routing or a hydration path goes in
   `tests/nuxt/`**; everything else stays a unit test.
 
-## Backend calls go through `useApi` / `useApiFetch`, not a bare `$fetch('/api/…')` (2026-09-17)
+## Backend calls go through `useApiRead` / `useApiFetch`, not a bare `$fetch('/api/…')` (2026-09-17, revised 2026-12-15)
 
-**Decision:** `app/composables/useApi.ts` holds the one way the web app calls the backend — #1619.
-`useApi` (built with `createUseFetch`) is the default for a declarative call; `useApiFetch()`, called in setup,
-is the fetcher for a `useAsyncData` handler that needs logic (a 404 that means "empty", a gate resolving a
-placeholder). Paths are relative to `/api`, which both helpers own and a caller cannot override.
+**Decision:** `useApiFetch()` is the one fetcher the web app calls the backend with — each app provides its own
+(`app/composables/useApi.ts` on the site, the desktop app's shell fetcher), so the layer's code is host-agnostic
+— #1619. Every keyed read goes through `useApiRead` (`layers/common/app/composables/useApiRead.ts`): one
+`useAsyncData` entry per key, the request made with the host's fetcher and Nuxt's abort signal, and the usual
+logic as options — `nullOn` (a 404 that means "empty", or any failure of a read whose absence is its answer),
+`accept` (a 2xx missing its payload reads as null), `gate` (an input the key does not carry), `default`,
+`server`, `lazy`, `getCachedData` (a read that stashes an answer under another key). Paths are relative to
+`/api`, which `useApiFetch` owns and a caller cannot override.
 
 - **Why.** The #1557 rule (an SSR-capable call must go through `useRequestFetch()` so the visitor's
-  `X-Forwarded-For` reaches the API's rate limiter) was enforced by memory. Both helpers resolve
-  `useRequestFetch()` themselves, so a new call site forwards by default. `tests/nuxt/use-api.test.ts` pins it
+  `X-Forwarded-For` reaches the API's rate limiter) was enforced by memory. `useApiFetch` resolves
+  `useRequestFetch()` itself, so a new call site forwards by default. `tests/nuxt/use-api.test.ts` pins it
   by swapping `useRequestFetch` for a spy, and `tests/api-fetch/no-bare-api-fetch.test.ts` fails on any new bare
   `$fetch('/api/…')` outside a list that may only shrink.
+- **Why one read helper (revised 2026-12-15).** `useApi` (a `createUseFetch` wrapper), hand-written
+  `useAsyncData` + `useApiFetch` handlers and `useApiRead` coexisted, and the hand-written ones restated what
+  `useApiRead` covers: a 404 → null `try`/`catch`, a `watch` list naming the key's own inputs, an `enabled`
+  flag. `useApi` and `createUseFetch` were removed; the key, not a watch list, is what refetches a read, so a
+  read's key carries every input its request does — #2860.
 - **Errors are normalised once, after ofetch's retry.** An HTTP failure is rethrown with its status and the
   `describeFetchError` copy as its message — never the proxied URL or the backend's body — so a stray
-  `{{ error.message }}` or `error.vue` cannot print either. The status survives, so handlers still branch on
-  `fetchErrorStatus`. A failure without a status (network drop, abort) passes through untouched: Nuxt recognises a
-  superseded request by its `AbortError`. Normalising in an `onResponseError` hook was rejected — throwing there
-  skips ofetch's retry of a 5xx / 429 GET.
-- **Keys are unchanged by a migration.** A migrated call passes its old key explicitly (`useApi(…, { key })`), and
-  calls sharing a key keep identical options (Nuxt 4's singleton data-fetching rule).
+  `{{ error.message }}` or `error.vue` cannot print either. The status survives, so `nullOn` and handlers still
+  branch on `fetchErrorStatus`. A failure without a status (network drop, abort) passes through untouched: Nuxt
+  recognises a superseded request by its `AbortError`. Normalising in an `onResponseError` hook was rejected —
+  throwing there skips ofetch's retry of a 5xx / 429 GET.
+- **Keys are unchanged by a migration.** A read moved onto `useApiRead` keeps the key it had byte for byte, and
+  the `server` / `lazy` it had (a read a page awaits during SSR stays awaited); `tests/nuxt/api-read-keys.test.ts`
+  writes out every key and request. Calls sharing a key keep identical options (Nuxt 4's singleton
+  data-fetching rule).
 - **The hand-rolled fetchers stay apart** — `useTruemainFetch` and its consumers, `useCompositionBuild`,
   `useCompositionBuildGames`, `useTruemainSearch`: per-viewer payloads, client-only by construction, with
-  monotonic request tokens. `useFetch`'s shared payload is exactly what they must never enter (#862, #1234).
+  monotonic request tokens. `useAsyncData`'s shared payload is exactly what they must never enter (#862, #1234).
 
 ## The three text pages are cached at runtime (`swr`), never prerendered (2026-09-18)
 

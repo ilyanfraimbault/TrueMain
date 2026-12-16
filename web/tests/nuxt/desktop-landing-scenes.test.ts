@@ -145,14 +145,14 @@ describe('LandingInGame', () => {
     expect(wrapper.findAll('.landing-panel.is-on')).toHaveLength(4)
   })
 
-  it('keeps following the steps on a wide screen when the visitor asked for less motion (#2707)', async () => {
+  it('keeps following the steps on a wide screen when the visitor asked for less motion', async () => {
     // Every query matches: a wide screen, and reduced motion on.
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
     const wrapper = await mountSuspended(DesktopLandingInGame, { props: { patch: PATCH, items: ITEMS } })
     await nextTick()
 
     // The steps drive the screen: all but the one drawn are dimmed, by colour
-    // rather than opacity, so their copy stays AA on the page (#2758).
+    // rather than opacity, so their copy stays AA on the page.
     expect(wrapper.findAll('h3.text-muted')).toHaveLength(3)
     expect(wrapper.findAll('h3.text-highlighted')).toHaveLength(1)
     expect(wrapper.findAll('li p.text-dimmed.leading-relaxed')).toHaveLength(3)
@@ -204,7 +204,7 @@ describe('LandingRecapDemo', () => {
     expect(wrapper.text()).toContain('Yone · Victory')
   })
 
-  it('opens the triple kill\'s tooltip: who killed whom, and the drake beside it (#2171)', async () => {
+  it('opens the triple kill\'s tooltip: who killed whom, and the drake beside it', async () => {
     // A track as wide as the page's, so the dots within a dot's width of the triple kill gather into its tooltip.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 800, height: 120 }))
     const wrapper = await mountSuspended(DesktopLandingRecapDemo, { props: { patch: '15.1.1' } })

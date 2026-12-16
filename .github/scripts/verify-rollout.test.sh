@@ -160,7 +160,7 @@ else
   failures=$((failures + 1))
 fi
 
-# The API outage cases (#2762) need reads that fail, which PROJECTS_JSON cannot
+# The API outage cases need reads that fail, which PROJECTS_JSON cannot
 # express, so they go through a curl stub on the PATH. It answers each call with
 # the next status from $CURL_STATUSES, repeating the last one once the list runs
 # out ("down" = no answer at all), and on a 200 with $STUB_DIR/docker.

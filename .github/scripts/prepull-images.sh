@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Ask the host to pull IMAGE_TAG's application images before Docker Manager
-# recreates anything (#1089), with the same bounded retry as the migration.
+# recreates anything, with the same bounded retry as the migration.
 #
 # Docker Manager stops and removes every container before it pulls, so a pull
 # that fails there leaves the whole stack down. Pulling first over the CI key

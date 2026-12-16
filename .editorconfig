@@ -108,7 +108,7 @@ dotnet_diagnostic.CA2007.severity = none        # ConfigureAwait(false) — pas 
 dotnet_diagnostic.CA2016.severity = warning     # forwarder CancellationToken
 dotnet_diagnostic.CA2254.severity = warning     # ILogger message template constant
 
-# VSTHRD / RCS severities (#294) live in backend/analyzers.globalconfig, not here: the
+# VSTHRD / RCS severities live in backend/analyzers.globalconfig, not here: the
 # Docker images build from backend/ and never see this file.
 
 # Naming
@@ -125,24 +125,24 @@ dotnet_naming_style.begins_with_i.capitalization = pascal_case
 dotnet_diagnostic.IDE0060.severity = none       # paramètres inutilisés OK dans les tests
 dotnet_diagnostic.CA1707.severity = none        # underscores dans les noms de tests OK
 dotnet_diagnostic.CA1822.severity = none        # static OK dans les tests
-# IDE0005 (usings inutiles) exige GenerateDocumentationFile=true pour tourner en build
-# (https://github.com/dotnet/roslyn/issues/41640), or les projets de tests désactivent
-# volontairement cette propriété (#291) pour ne pas dépendre du NoWarn CS1591 global.
-# Sans ça, Roslyn échoue le build avec l'erreur EnableGenerateDocumentationFile.
+# IDE0005 (unnecessary usings) needs GenerateDocumentationFile=true to run in a build
+# (https://github.com/dotnet/roslyn/issues/41640), and the test projects turn that property
+# off on purpose so they do not depend on the global CS1591 NoWarn. Without this line,
+# Roslyn fails the build with the EnableGenerateDocumentationFile error.
 dotnet_diagnostic.IDE0005.severity = none
-# xUnit1051 (xunit v3, #299) asks every call that accepts a CancellationToken to pass
+# xUnit1051 (xunit v3) asks every call that accepts a CancellationToken to pass
 # TestContext.Current.CancellationToken. The suites set no test timeouts and nothing
 # cancels a run mid-test, so threading the token through ~950 existing calls would buy
 # nothing; the rule stays off for tests.
 dotnet_diagnostic.xUnit1051.severity = none
-# VSTHRD200 (Async suffix, #294) targets callable APIs; test helpers and fakes mirror the
+# VSTHRD200 (Async suffix) targets callable APIs; test helpers and fakes mirror the
 # names of what they stand in for.
 dotnet_diagnostic.VSTHRD200.severity = none
-# RCS1194 (standard exception constructors, #294): test-only exception types are thrown
+# RCS1194 (standard exception constructors): test-only exception types are thrown
 # from one place and never constructed by anyone else.
 dotnet_diagnostic.RCS1194.severity = none
 # Test method names are MethodName_State_ExpectedBehavior: PascalCase segments joined by
-# underscores, never snake_case (#1246, TEST-10). The style splits a name on '_' and wants
+# underscores, never snake_case. The style splits a name on '_' and wants
 # every segment to start upper-case, so `Kda_divides_takedowns` fails and
 # `Kda_DividesTakedownsByDeaths` passes. Rationale in decisions/backend-conventions.md.
 # IDE1006 needs its own severity: the naming rule's severity alone is not reported by a

@@ -16,7 +16,7 @@ import type { ChampionPanelSnapshots } from '~/composables/useChampionPanelSnaps
 // Side by side (xl), the build column runs several viewports long, so the
 // rail follows the scroll under the floating header (the same offset as the
 // page's scroll-padding-top), but only while it fits in the viewport: a
-// taller rail scrolls with the page, so its end is never out of reach (#2813).
+// taller rail scrolls with the page, so its end is never out of reach.
 defineProps<{
   championId: number
   position: ChampionPosition | null

@@ -1,6 +1,6 @@
 import { defineNuxtModule } from '@nuxt/kit'
 
-// Keeps `onServerPrefetch` calls in the client bundle (#1590).
+// Keeps `onServerPrefetch` calls in the client bundle.
 //
 // Vue's `useId()` derives every id from the component's position *and* from
 // how many async boundaries were opened before it: a component whose setup

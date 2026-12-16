@@ -31,7 +31,7 @@ describe('buildSearchGroups', () => {
     expect(groups.find(group => group.id === 'data')?.items?.every(item => !String(item.label).includes('→'))).toBe(true)
   })
 
-  it('deep-links the known players and scrapers tabs (#2299)', () => {
+  it('deep-links the known players and scrapers tabs', () => {
     expect(find('Known players → Open conflicts')?.to).toBe('/known-players?status=open')
     expect(find('Known players → Resolved conflicts')?.to).toBe('/known-players?status=resolved')
     expect(find('Known players → Homonyms')?.to).toBe('/known-players?status=homonyms')
@@ -41,7 +41,7 @@ describe('buildSearchGroups', () => {
     }
   })
 
-  it('lists the Audit page under System (#2288)', () => {
+  it('lists the Audit page under System', () => {
     const system = groups.find(group => group.id === 'system')
     expect(system?.items?.find(item => item.label === 'Audit')).toMatchObject({ to: '/audit', icon: 'i-lucide-history' })
   })

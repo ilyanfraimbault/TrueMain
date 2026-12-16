@@ -7,7 +7,6 @@ import type {
   NextItemOrderStepReadModel,
   NextItemReasonReadModel,
   NextItemRequest,
-  NextItemSlotReadModel,
 } from '#shared/contract/api'
 import type { CompositionBuildRequest } from '~/types/build'
 import type { GamePlayer, GameState } from '~/types/game'
@@ -16,7 +15,6 @@ import type { GamePlayer, GameState } from '~/types/game'
 export type { NextItemRequest }
 export type NextItemReason = NextItemReasonReadModel
 export type NextItemCandidate = NextItemCandidateReadModel
-export type NextItemSlot = NextItemSlotReadModel
 /** One step of the build as a row: completed, the one to complete next, or still to come. */
 export type NextItemOrderStep = NextItemOrderStepReadModel
 export type NextItemResponse = ChampionNextItemResponse

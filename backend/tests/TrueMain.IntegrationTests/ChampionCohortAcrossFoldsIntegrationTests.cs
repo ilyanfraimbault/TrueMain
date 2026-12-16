@@ -109,7 +109,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fi
         headerGames.Should().Be(MainGames, "the corpus holds exactly this many games by a main of the champion");
         matchupGames.Should().Be(MainGames);
         laneGames.Should().Be(MainGames);
-        synergyGames.Should().Be(MainGames, "before #1365 this counted the tracked non-main's games too");
+        synergyGames.Should().Be(MainGames, "the tracked non-main's games are not the cohort's");
         scalingGames.Should().Be(MainGames);
     }
 
@@ -284,53 +284,35 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fi
     private static MatchParticipant Participant(
         string matchId, int participantId, int championId, string position, int teamId, bool win,
         string? puuid = null, Guid? riotAccountId = null)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            MatchId = matchId,
-            ParticipantId = participantId,
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
             // The cohort join is on (platform, puuid, champion), so the tracked seats
             // carry their account's own puuid.
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 3,
-            Assists = 7,
-            GoldEarned = 12_000,
-            TotalMinionsKilled = 180,
-            NeutralMinionsKilled = 0,
-            ChampLevel = 16,
-            Item0 = 6672,
-            Item1 = 3006,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 7,
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithKda(5, 3, 7)
+            .WithGoldEarned(12_000)
+            .WithTotalMinionsKilled(180)
+            .WithChampLevel(16)
+            .WithPerkStyles(8000, 8100)
             // The header's own floor: a scope is only folded from a game with a
             // correlated timeline (purchases and at least three skill level-ups).
-            ItemEvents =
-            [
+            .WithItemEvents([
                 new ItemEvent { TimestampMs = 60_000, ItemId = 3006, EventType = "ITEM_PURCHASED" },
                 new ItemEvent { TimestampMs = 600_000, ItemId = 6672, EventType = "ITEM_PURCHASED" }
-            ],
-            SkillEvents =
-            [
+            ])
+            .WithSkillEvents([
                 new SkillEvent { TimestampMs = 60_000, SkillSlot = 1, LevelUpType = "NORMAL" },
                 new SkillEvent { TimestampMs = 120_000, SkillSlot = 2, LevelUpType = "NORMAL" },
                 new SkillEvent { TimestampMs = 180_000, SkillSlot = 3, LevelUpType = "NORMAL" }
-            ]
-        };
+            ])
+            .Build();
 
     private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {

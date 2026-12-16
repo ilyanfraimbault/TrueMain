@@ -141,7 +141,7 @@ describe('KnownPlayersConflictActions', () => {
     expect(wrapper.emitted('resolve')).toBeUndefined()
   })
 
-  it('spins only the action it sent (#2471)', async () => {
+  it('spins only the action it sent', async () => {
     const wrapper = mount(KnownPlayersConflictActions, { global, props: { conflict: conflict(), busy: false } })
     await button(wrapper, 'keep').trigger('click')
     await wrapper.setProps({ busy: true })

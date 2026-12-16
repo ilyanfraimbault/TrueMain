@@ -56,7 +56,7 @@ public static class ChampionsServiceCollectionExtensions
         services.AddScoped<ICompositionBuildQueryService, CompositionBuildQueryService>();
         services.AddScoped<ICompositionGamesQueryService, CompositionGamesQueryService>();
         services.AddScoped<ICompositionLaneOutcomeQueryService, CompositionLaneOutcomeQueryService>();
-        services.AddScoped<ICompositionRecommendationQueryService, CompositionRecommendationQueryService>();
+        services.AddScoped<CompositionRecommendationQueryService>();
 
         // The draft assistant. Its lane prior reads the ALLY synergy baselines rather than the scope table,
         // which only covers champions our population mains.

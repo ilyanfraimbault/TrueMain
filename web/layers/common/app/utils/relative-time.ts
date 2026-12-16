@@ -47,7 +47,3 @@ export function formatRelativeTime(isoTimestamp: string, now: Date = new Date())
   }
   return formatter.format(Math.round(diffMs / YEAR), 'year')
 }
-
-// Re-exported from `durations.ts` so the desktop app's
-// `#common/utils/relativeTime` imports keep working.
-export * from './durations'

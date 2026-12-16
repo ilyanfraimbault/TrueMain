@@ -61,7 +61,7 @@ describe('isScraperProcess', () => {
   })
 })
 
-describe('parseScraperSummary — run, results and errors (#2125)', () => {
+describe('parseScraperSummary — run, results and errors', () => {
   const parsed = parseScraperSummary({
     run: { kind: 'sweep', version: '1.3.0', args: { sources: ['deeplol'], discovery: true } },
     progress: { done: 10, total: 100, etaSeconds: 5400 },

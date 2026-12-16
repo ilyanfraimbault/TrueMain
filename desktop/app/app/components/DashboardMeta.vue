@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { formatPercentage, getPositionIconUrl } from '#shared/utils/ddragon'
+import { getPositionIconUrl } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { lanePicksView } from '~/utils/lane-picks'
 
 /**

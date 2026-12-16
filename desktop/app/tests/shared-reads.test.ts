@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, effectScope, onScopeDispose, ref, watch, type Ref } from 'vue'
+import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import ClientImportButton from '../app/components/ClientImportButton.vue'
 
 /**
@@ -32,6 +32,7 @@ beforeEach(() => {
   })
   vi.stubGlobal('onMounted', (run: () => unknown) => void mounted.push(run))
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('shallowRef', shallowRef)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('watch', watch)
   vi.stubGlobal('onScopeDispose', () => {})
@@ -173,7 +174,7 @@ describe('useDraftBuild', () => {
     const { build } = await draftBuild(ref({ championId: 103, request }))
 
     await vi.advanceTimersByTimeAsync(150)
-    expect(api.get).toHaveBeenCalledWith('/champions/103', { position: 'MIDDLE' }, { background: true })
+    expect(api.get).toHaveBeenCalledWith('/champions/103', { position: 'MIDDLE' }, { background: true, signal: expect.any(AbortSignal) })
     expect(build.value).toMatchObject({ games: 10, wins: 6, lane: null, source: 'standard' })
   })
 

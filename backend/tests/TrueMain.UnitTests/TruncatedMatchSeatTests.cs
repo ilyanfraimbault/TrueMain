@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Data.BuildFacts;
 using Data.Entities;
 using Ingestor.Processes.Components.Retention;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -16,7 +17,22 @@ public sealed class TruncatedMatchSeatTests
     [Fact]
     public void ASeatKeepsItsLineAndCanonicalSpells_AndNoItemFactsWithoutItemData()
     {
-        var seat = TruncatedSeatBuilder.Build(Match(), Participant(), [], itemMetadata: null);
+        var participant = new MatchParticipantBuilder()
+            .WithMatchId("EUW1_1")
+            .WithParticipantId(3)
+            .WithPuuid("puuid-3")
+            .WithChampionId(103)
+            .WithTeamPosition("MIDDLE")
+            .WithKda(7, 2, 9)
+            .WithSummonerSpells(14, 4)
+            .WithPerkStyles(8100, 8200)
+            .WithEloBracket("MASTER")
+            .WithItems(0)
+            .WithRoleBoundItem(null)
+            .WithStatPerks(0, 0, 0)
+            .Build();
+
+        var seat = TruncatedSeatBuilder.Build(Match(), participant, [], itemMetadata: null);
 
         seat.MatchId.Should().Be("EUW1_1");
         seat.Patch.Should().Be("16.21");
@@ -95,24 +111,5 @@ public sealed class TruncatedMatchSeatTests
         GameVersion = "16.21.1",
         GameStartTimeUtc = Now.AddDays(-40),
         GameDurationSeconds = 1800,
-    };
-
-    private static MatchParticipant Participant() => new()
-    {
-        MatchId = "EUW1_1",
-        ParticipantId = 3,
-        Puuid = "puuid-3",
-        ChampionId = 103,
-        TeamId = 100,
-        TeamPosition = "MIDDLE",
-        Win = true,
-        Kills = 7,
-        Deaths = 2,
-        Assists = 9,
-        Summoner1Id = 14,
-        Summoner2Id = 4,
-        PrimaryStyleId = 8100,
-        SubStyleId = 8200,
-        EloBracket = "MASTER",
     };
 }

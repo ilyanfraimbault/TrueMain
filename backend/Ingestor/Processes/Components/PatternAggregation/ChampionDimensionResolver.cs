@@ -7,7 +7,7 @@ using Npgsql;
 namespace Ingestor.Processes.Components.PatternAggregation;
 
 /// <summary>
-/// Phase 6.2 — get-or-create the 5 deduplicated dimension rows for a batch
+/// Get-or-create the 5 deduplicated dimension rows for a batch
 /// of patterns. Returns content → ID lookups so the persister can stamp
 /// FKs on each <see cref="ChampionAggregatePattern"/> row.
 ///

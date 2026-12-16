@@ -8,8 +8,8 @@ import { getPositionIconUrl } from '#shared/utils/ddragon'
  *
  * A ring in TrueMain's colour marks the pick the screen is about, a faint one
  * its lane opponent, so the duel reads as a pair rather than as a second
- * selection. The ring alone, no glow: decorative glows are withdrawn (#2552,
- * #2813). Keyboard focus is a neutral outline, never that ring: focus
+ * selection. The ring alone, no glow: decorative glows are withdrawn.
+ * Keyboard focus is a neutral outline, never that ring: focus
  * handed back to a card must not read as a choice.
  *
  * Champion select and the matchup board draw the same card, so the two read as

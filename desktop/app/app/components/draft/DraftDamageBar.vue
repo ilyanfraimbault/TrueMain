@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatPercentageOrDash } from '#shared/utils/ddragon'
+import { formatPercentageOrDash } from '#shared/utils/percentages'
 import type { DamageProfile } from '~/utils/damage-profile'
 import type { DamageKind } from '~/utils/draft-damage'
 import { teamDamage } from '~/utils/damage-profile'
