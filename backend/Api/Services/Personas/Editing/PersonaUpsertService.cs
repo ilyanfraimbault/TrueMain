@@ -13,14 +13,6 @@ using TrueMain.Services.Personas.Merging;
 
 namespace TrueMain.Services.Personas.Editing;
 
-public interface IPersonaUpsertService
-{
-    Task<PersonaUpsertResult> UpsertAsync(PersonaUpsertEntry entry, CancellationToken ct);
-
-    /// <summary>Upserts every entry in order, one result each, and reports the batch once.</summary>
-    Task<IReadOnlyList<PersonaUpsertResult>> UpsertBatchAsync(IReadOnlyList<PersonaUpsertEntry> entries, CancellationToken ct);
-}
-
 /// <summary>
 /// Write side of <c>POST /ops/personas/batch</c>: one known player at a time, keyed on its slug.
 /// </summary>
@@ -46,13 +38,14 @@ public sealed partial class PersonaUpsertService(
     PersonaConflictRecorder conflicts,
     IPersonaAutoMergeService autoMerge,
     ILogger<PersonaUpsertService> logger,
-    TimeProvider clock) : IPersonaUpsertService
+    TimeProvider clock)
 {
     // What a source serialises when it has no value (`undefined` or `null` as text): never a Riot ID
     // worth storing, let alone seeding.
     private static readonly HashSet<string> PlaceholderNames =
         new(StringComparer.OrdinalIgnoreCase) { "undefined", "null", "none", "nan" };
 
+    /// <summary>Upserts every entry in order, one result each, and reports the batch once.</summary>
     public async Task<IReadOnlyList<PersonaUpsertResult>> UpsertBatchAsync(
         IReadOnlyList<PersonaUpsertEntry> entries, CancellationToken ct)
     {

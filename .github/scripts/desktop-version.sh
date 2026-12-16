@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Resolve what a Desktop release run builds (#1799), as `key=value` lines for
+# Resolve what a Desktop release run builds, as `key=value` lines for
 # $GITHUB_OUTPUT.
 #
 # Usage: desktop-version.sh <app version> <run number> <production build exists: true|false>

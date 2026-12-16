@@ -206,7 +206,7 @@ Last verified against `develop` on 2026-09-02.
 - A patch Data Dragon has not published yet falls back to its newest version; a published one stays pinned (2026-09-23) — #1693
 - Focus moves to the content only when the path changes; the shell owns the single `<main>` (2026-09-17) — #1616, #1615
 - Render-time behaviour is tested inside the Nuxt runtime, in a vitest project of its own (2026-09-17) — #1620
-- Backend calls go through `useApi` / `useApiFetch`, not a bare `$fetch('/api/…')` (2026-09-17) — #1619, #1557
+- Backend calls go through `useApiFetch`, every keyed read through `useApiRead` (keys byte-identical); no bare `$fetch('/api/…')` (2026-09-17, revised 2026-12-15) — #1619, #1557, #2860
 - The three text pages are cached at runtime (`swr`), never prerendered — a prerendered page freezes the build's runtime config (2026-09-18) — #1617
 - A page awaits its API data in setup; a loading bar under the header covers the wait, only statics keep a skeleton (2026-09-23) — #1689
 - Starred champions live under their own key next to the untouched player list, not in a v2 of it; matchups are not starrable; a clip's favourite stays the library's flag (2026-10-20) — #2080
@@ -561,6 +561,7 @@ Last verified against `develop` on 2026-09-02.
 - CI traps — #1236
 - API wire conventions
 - Every issue goes on GitHub Project #2
+- Source files have a size limit (500 lines `.cs` and desktop `.rs`, 400 `.vue`, 300 frontend and Nitro-server `.ts`), a ratchet against a baseline that may only shrink; Rust's inline test modules are not counted (2026-12-14) — #1430, #2863
 - The frontends lint with ESLint (`@nuxt/eslint` + vue + a11y); already-broken rules and all a11y rules are warnings, the rest errors (2026-10-06) — #1440
 - Code quality is measured by SonarQube Cloud from its own workflow; its built-in quality gate is required on `develop` through the workflow's `Quality gate` job; Roslyn diagnostics are not re-imported; Vue components count toward coverage (2026-10-13) — #2051, #2052
 - Every PR workflow plans its jobs from the changed paths (Sonar coverage and backend tests, desktop jobs, image builds); the Claude review posts blocking points only (2026-10-21) — #2218

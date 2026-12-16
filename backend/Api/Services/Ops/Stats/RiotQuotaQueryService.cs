@@ -13,8 +13,8 @@ namespace TrueMain.Services.Ops.Stats;
 /// queries only count; every ratio is made here.
 /// </summary>
 public sealed class RiotQuotaQueryService(
-    IRiotQuotaQuery quotaQuery,
-    IProcessRunIntervalQuery runQuery,
+    RiotQuotaQuery quotaQuery,
+    ProcessRunIntervalQuery runQuery,
     IOptions<MongoLoggingOptions> mongoOptions,
     TimeProvider clock)
 {

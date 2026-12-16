@@ -38,20 +38,6 @@ internal sealed record ProcessRunBaselineStats(
 /// <summary>Pure maths behind the run baselines: medians, deviations, thresholds.</summary>
 internal static class ProcessRunBaselineMath
 {
-    public static double? Median(IReadOnlyList<double> values)
-    {
-        if (values.Count == 0)
-        {
-            return null;
-        }
-
-        var sorted = values.Order().ToArray();
-        var middle = sorted.Length / 2;
-        return sorted.Length % 2 == 1
-            ? sorted[middle]
-            : (sorted[middle - 1] + sorted[middle]) / 2;
-    }
-
     /// <summary>
     /// <c>(value − median) / median</c>; 0 when both are zero, null when only the median
     /// is (a relative gap from nothing has no meaning).
@@ -99,12 +85,12 @@ internal static class ProcessRunBaselineMath
 
         var counterMedians = counterValues
             .Where(pair => pair.Value.Count >= ProcessRunBaselinePolicy.MinSamples)
-            .ToDictionary(pair => pair.Key, pair => Median(pair.Value)!.Value, StringComparer.Ordinal);
+            .ToDictionary(pair => pair.Key, pair => SampleStatistics.Median(pair.Value)!.Value, StringComparer.Ordinal);
 
         return new ProcessRunBaselineStats(
             samples.Count,
             samples.Count >= ProcessRunBaselinePolicy.MinSamples
-                ? Median(samples.Select(sample => (double)sample.DurationMs).ToList())
+                ? SampleStatistics.Median(samples.Select(sample => (double)sample.DurationMs).ToList())
                 : null,
             counterMedians);
     }

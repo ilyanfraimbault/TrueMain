@@ -4,12 +4,12 @@
 # when SSH itself could not get through or when the script lost a lock.
 #
 # GitHub runners intermittently cannot reach the VPS: the connection times out
-# upstream of the host, and the same job re-run minutes later passes (#1568).
+# upstream of the host, and the same job re-run minutes later passes.
 # ssh exits 255 for its own failures (connect timeout, refused, handshake) and
 # with the remote command's status otherwise, so 255 is retried on its own
 # schedule.
 #
-# The script opens with `SET lock_timeout` (#1631): a DDL that cannot get its
+# The script opens with `SET lock_timeout`: a DDL that cannot get its
 # lock within a few seconds fails instead of queueing traffic behind it. The
 # script runs in one transaction, so such a failure rolls everything back and
 # a later attempt is safe; it is retried on a second, separate schedule. Any

@@ -90,7 +90,8 @@ describe('the Accounts hub, Pipeline tab', () => {
     await emitModel(wrapper, 'USelect', 'Queued', 'Status')
     await emitModel(wrapper, 'USelect', 'EUW1', 'Region')
     await vi.waitFor(() => expect(calls.candidates.at(-1)).toMatchObject({ search: 'caps', status: 'Queued', region: 'EUW1', page: '1' }))
-    await emitModel(wrapper, 'UPagination', 2, 0, 'page')
+    // The pager is gone while a new filter's page loads; it comes back with the answer.
+    await vi.waitFor(() => emitModel(wrapper, 'UPagination', 2, 0, 'page'))
     await vi.waitFor(() => expect(calls.candidates.at(-1)).toMatchObject({ page: '2' }))
 
     const clear = wrapper.findAll('button').find(button => button.text() === 'Clear')
@@ -125,7 +126,8 @@ describe('the Accounts hub, Add mains tab', () => {
     await emitModel(wrapper, 'USelect', 'Failed', 'Status')
     await emitModel(wrapper, 'USelect', 'KR', 'Region')
     await vi.waitFor(() => expect(calls.seeds.at(-1)).toMatchObject({ search: 'faker', status: 'Failed', region: 'KR' }))
-    await emitModel(wrapper, 'UPagination', 2, 0, 'page')
+    // The pager is gone while a new filter's page loads; it comes back with the answer.
+    await vi.waitFor(() => emitModel(wrapper, 'UPagination', 2, 0, 'page'))
     await vi.waitFor(() => expect(calls.seeds.at(-1)).toMatchObject({ page: '2' }))
 
     const clear = wrapper.findAll('button').find(button => button.text() === 'Clear')

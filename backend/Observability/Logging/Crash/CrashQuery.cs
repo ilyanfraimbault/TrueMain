@@ -6,7 +6,7 @@ namespace Observability.Logging.Crash;
 
 /// <summary>
 /// Read query over the <c>crashes</c> collection backing the admin Crashes panel,
-/// mirroring <see cref="MongoLogQuery"/>:
+/// mirroring <see cref="MongoLogQuery"/> (the Api normalises the paging before it calls):
 /// <list type="bullet">
 ///   <item><c>since</c> is a lower bound on the timestamp; results are newest-first.</item>
 ///   <item><c>processName</c> is an exact match ("Api" / "Ingestor").</item>
@@ -14,12 +14,8 @@ namespace Observability.Logging.Crash;
 ///   <item><c>search</c> is a case-insensitive substring match on message OR stack trace.</item>
 /// </list>
 /// </summary>
-public sealed class CrashQuery(MongoLogContext context) : ICrashQuery
+public sealed class CrashQuery(MongoLogContext context)
 {
-    private const int DefaultPageSize = 25;
-    private const int MinPageSize = 1;
-    private const int MaxPageSize = 100;
-
     private static readonly FilterDefinitionBuilder<CrashReportDocument> Filter =
         Builders<CrashReportDocument>.Filter;
 
@@ -30,18 +26,15 @@ public sealed class CrashQuery(MongoLogContext context) : ICrashQuery
         string? processName,
         string? source,
         string? search,
-        int? page,
-        int? pageSize,
+        int page,
+        int pageSize,
         CancellationToken ct)
     {
-        var effectivePage = Math.Max(1, page ?? 1);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, MinPageSize, MaxPageSize);
-
         // An inactive store (no Mongo configured) yields an empty page rather than
         // throwing, so the Crashes panel degrades gracefully.
         if (!context.IsActive)
         {
-            return new CrashPage([], 0, effectivePage, effectivePageSize);
+            return new CrashPage([], 0);
         }
 
         var filter = BuildFilter(since, processName, source, search);
@@ -49,7 +42,7 @@ public sealed class CrashQuery(MongoLogContext context) : ICrashQuery
         var total = await context.Crashes.CountDocumentsAsync(filter, cancellationToken: ct);
         if (total == 0)
         {
-            return new CrashPage([], 0, effectivePage, effectivePageSize);
+            return new CrashPage([], 0);
         }
 
         var documents = await context.Crashes
@@ -58,11 +51,11 @@ public sealed class CrashQuery(MongoLogContext context) : ICrashQuery
             .Sort(Builders<CrashReportDocument>.Sort
                 .Descending(doc => doc.TimestampUtc)
                 .Descending(doc => doc.Id))
-            .Skip((effectivePage - 1) * effectivePageSize)
-            .Limit(effectivePageSize)
+            .Skip((page - 1) * pageSize)
+            .Limit(pageSize)
             .ToListAsync(ct);
 
-        return new CrashPage(documents.Select(ToRow).ToList(), total, effectivePage, effectivePageSize);
+        return new CrashPage(documents.Select(ToRow).ToList(), total);
     }
 
     private static CrashRow ToRow(CrashReportDocument doc) => new(

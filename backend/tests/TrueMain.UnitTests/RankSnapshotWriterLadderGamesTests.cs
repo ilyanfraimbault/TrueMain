@@ -3,6 +3,7 @@ using Core.Lol.Ranking;
 using Data.Entities;
 using Ingestor.Persistence;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -18,7 +19,7 @@ public sealed class RankSnapshotWriterLadderGamesTests
     [Fact]
     public void Ingest_RecordsTheLadderGameCount()
     {
-        var account = NewAccount();
+        var account = new RiotAccountBuilder().Build();
 
         Write(account, new RankSnapshotInput(RankTier.Diamond, RankDivision.II, 45, Wins: 120, Losses: 96), latest: null);
 
@@ -28,7 +29,7 @@ public sealed class RankSnapshotWriterLadderGamesTests
     [Fact]
     public void Ingest_KeepsTheCountCurrent_EvenWhenTheRankIsUnchanged()
     {
-        var account = NewAccount();
+        var account = new RiotAccountBuilder().Build();
         var latest = new RankSnapshot
         {
             Id = Guid.NewGuid(),
@@ -52,7 +53,7 @@ public sealed class RankSnapshotWriterLadderGamesTests
     [Fact]
     public void Ingest_LeavesTheCountAlone_WhenTheReadingCarriesNoWinsOrLosses()
     {
-        var account = NewAccount();
+        var account = new RiotAccountBuilder().Build();
         account.LadderGames = 216;
 
         Write(account, new RankSnapshotInput(RankTier.Diamond, RankDivision.II, 50, Wins: null, Losses: null), latest: null);
@@ -65,7 +66,7 @@ public sealed class RankSnapshotWriterLadderGamesTests
     [Fact]
     public void Ingest_DoesNotTouchTheIngestBaseline()
     {
-        var account = NewAccount();
+        var account = new RiotAccountBuilder().Build();
         account.LadderGames = 500;
         account.LadderGamesAtLastIngest = 500;
 
@@ -80,7 +81,7 @@ public sealed class RankSnapshotWriterLadderGamesTests
     [Fact]
     public void Ingest_SetsAMissingBaseline_SoGamesCountFromThisReading()
     {
-        var account = NewAccount();
+        var account = new RiotAccountBuilder().Build();
 
         Write(account, new RankSnapshotInput(RankTier.Diamond, RankDivision.I, 60, Wins: 300, Losses: 260), latest: null);
 
@@ -92,7 +93,7 @@ public sealed class RankSnapshotWriterLadderGamesTests
     [Fact]
     public void Ingest_RestartsTheBaseline_AfterASeasonReset()
     {
-        var account = NewAccount();
+        var account = new RiotAccountBuilder().Build();
         account.LadderGames = 800;
         account.LadderGamesAtLastIngest = 790;
 
@@ -107,7 +108,7 @@ public sealed class RankSnapshotWriterLadderGamesTests
     [Fact]
     public void Ingest_LeavesAMissingBaseline_WhenTheReadingCarriesNoWinsOrLosses()
     {
-        var account = NewAccount();
+        var account = new RiotAccountBuilder().Build();
 
         Write(account, new RankSnapshotInput(RankTier.Diamond, RankDivision.II, 50, Wins: null, Losses: null), latest: null);
 
@@ -119,14 +120,4 @@ public sealed class RankSnapshotWriterLadderGamesTests
         var session = Substitute.For<IDataSession>();
         session.RankSnapshots.Returns(Substitute.For<IRankSnapshotRepository>());
         return new RankSnapshotWriter().Ingest(session, account, input, latest, Now);
-    }
-
-    private static RiotAccount NewAccount() => new()
-    {
-        Id = Guid.NewGuid(),
-        Puuid = "puuid",
-        PlatformId = "KR",
-        GameName = "player",
-        TagLine = "KR1"
-    };
-}
+    }}

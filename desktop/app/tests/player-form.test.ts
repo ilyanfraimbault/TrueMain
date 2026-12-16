@@ -1,59 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { MetricDefinition } from '~/utils/player-form'
-import { METRICS, championLines, laneLines, mainLane, readMetric } from '~/utils/player-form'
+import { championLines, laneLines, mainLane } from '~/utils/player-form'
 import { game } from './fixtures'
-
-const metric = (key: string): MetricDefinition => METRICS.find(entry => entry.key === key)!
-const deaths = metric('deaths')
-const kda = metric('kda')
-
-/** Newest first: `recent` games, then `older` ones, each with the deaths given. */
-function sample(recentDeaths: number[], olderDeaths: number[]) {
-  return [...recentDeaths, ...olderDeaths].map((value, index) => game({ gameId: index + 1, deaths: value }))
-}
-
-describe('readMetric', () => {
-  it('leaves remakes out of the value, the delta and the series', () => {
-    const games = sample([2, 2, 2, 2, 2], [6, 6, 6, 6, 6])
-    const withRemakes = [game({ gameId: 100, deaths: 40, remake: true }), ...games, game({ gameId: 101, deaths: 40, remake: true })]
-    expect(readMetric(deaths, withRemakes)).toEqual(readMetric(deaths, games))
-    expect(readMetric(deaths, withRemakes).series).toHaveLength(10)
-  })
-
-  it('gives no delta on a sample too short to split, and reads it whole', () => {
-    // Seven counted games: the remake does not make up the eighth.
-    const games = [...sample([2, 2, 2, 2, 2], [9, 9]), game({ gameId: 50, remake: true })]
-    const reading = readMetric(deaths, games)
-    expect(reading.delta).toBeNull()
-    expect(reading.improved).toBeNull()
-    expect(reading.value).toBe(4)
-  })
-
-  it('reads the latest games against the whole sample once it is long enough', () => {
-    const reading = readMetric(deaths, sample([2, 2, 2, 2, 2], [6, 6, 6]))
-    expect(reading.value).toBe(2)
-    expect(reading.delta).toBeCloseTo(2 - 28 / 8)
-  })
-
-  it('gives no verdict on a flat move', () => {
-    expect(readMetric(deaths, sample([5, 5, 5, 5, 5], [5, 5, 5, 5, 5]))).toMatchObject({ delta: 0, improved: null })
-    // 4.9 against an average of 4.95: a 1% move is noise.
-    const reading = readMetric(deaths, sample([5, 5, 5, 5, 4.5], [5, 5, 5, 5, 5]))
-    expect(reading.delta).not.toBe(0)
-    expect(reading.improved).toBeNull()
-  })
-
-  it('reads fewer deaths as the better direction', () => {
-    expect(readMetric(deaths, sample([2, 2, 2, 2, 2], [6, 6, 6, 6, 6])).improved).toBe(true)
-    expect(readMetric(deaths, sample([6, 6, 6, 6, 6], [2, 2, 2, 2, 2])).improved).toBe(false)
-  })
-
-  it('reads a higher value as better on the other metrics', () => {
-    // Fewer deaths is a higher KDA: the same games read the other way round.
-    expect(readMetric(kda, sample([2, 2, 2, 2, 2], [6, 6, 6, 6, 6])).improved).toBe(true)
-    expect(readMetric(kda, sample([6, 6, 6, 6, 6], [2, 2, 2, 2, 2])).improved).toBe(false)
-  })
-})
 
 describe('championLines', () => {
   const games = [

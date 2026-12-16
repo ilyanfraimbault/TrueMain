@@ -1,4 +1,4 @@
-// Scans the site's pages with Impeccable's `detect --cdp` (#2733): starts a
+// Scans the site's pages with Impeccable's `detect --cdp`: starts a
 // headless Chromium with a DevTools port, opens each page in its own tab, waits
 // for the page's real content, runs `detect --cdp` against that tab, and prints
 // the findings as GitHub annotations plus a summary table.

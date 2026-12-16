@@ -77,7 +77,7 @@ public sealed class ChampionStatsQueryService(TrueMainDbContext db, IMemoryCache
             mains AS (
                 SELECT
                     s."ChampionId" AS "ChampionId",
-                    -- Active mains only (#900): this column is the operator's view of the same
+                    -- Active mains only: this column is the operator's view of the same
                     -- pool the coverage signal scores on, so a retired main must not make a
                     -- champion look covered when scarcity still treats it as under-covered.
                     COUNT(*) FILTER (WHERE s."IsMain" AND s."IsActive") AS "Mains",

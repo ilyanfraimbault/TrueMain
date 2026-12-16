@@ -441,45 +441,23 @@ public sealed class CompositionMatchQueryServiceIntegrationTests(PostgresFixture
         int teamId,
         string teamPosition,
         bool win)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = $"puuid-{matchId}-{participantId}",
-            RiotAccountId = null,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = teamPosition,
-            IndividualPosition = teamPosition,
-            Lane = teamPosition,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 4,
-            Assists = 6,
-            GoldEarned = 12000,
-            TotalMinionsKilled = 180,
-            NeutralMinionsKilled = 4,
-            ChampLevel = 16,
-            Item0 = 3153,
-            Item1 = 3006,
-            Item2 = 3031,
-            Item3 = 0,
-            Item4 = 0,
-            Item5 = 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 12,
-            EloBracket = "",
-            ItemEvents = [],
-            SkillEvents = []
-        };
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid($"puuid-{matchId}-{participantId}")
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(teamPosition)
+            .WithWin(win)
+            .WithKda(5, 4, 6)
+            .WithGoldEarned(12000)
+            .WithTotalMinionsKilled(180)
+            .WithNeutralMinionsKilled(4)
+            .WithChampLevel(16)
+            .WithItems(3153, 3006, 3031)
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(4, 12)
+            .Build();
 }

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
 # Make `desktop-v<version>` the stable desktop release: the build truemain.lol
-# offers on its download page and in the installed app's update feed (#1772).
+# offers on its download page and in the installed app's update feed.
 #
 # Usage: desktop-promote.sh <version>
 #
 # Called by desktop-held.sh, when production runs what a held production build
-# reads (#1799), and by desktop-promote.yml, by hand — a rollback is the
+# reads, and by desktop-promote.yml, by hand — a rollback is the
 # promotion of an older version. Needs GH_TOKEN (contents: write) and GH_REPO.
 #
 # The release must carry the production flavour (`truemain.dmg`, `truemain.exe`,

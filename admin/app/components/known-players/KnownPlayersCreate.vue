@@ -53,7 +53,7 @@ async function submit() {
   busy.value = true
   failure.value = null
   try {
-    emit('created', await createPersona(body()))
+    emit('created', await opsCall('post', '/personas', { body: body() }))
   }
   catch (e) {
     failure.value = editErrorMessage(e, 'The known player was not added.')

@@ -57,7 +57,7 @@ internal sealed class RiotApiMetricsSink(
         }
         catch (Exception ex)
         {
-            ReportError($"[RiotApiMetricsSink] failed to ensure indexes: {ex}");
+            SinkErrors.Report($"[RiotApiMetricsSink] failed to ensure indexes: {ex}");
         }
 
         var flushInterval = _options.FlushInterval > TimeSpan.Zero
@@ -156,11 +156,11 @@ internal sealed class RiotApiMetricsSink(
         catch (MongoBulkWriteException<RiotApiCallRollupDocument> ex)
         {
             // Unordered bulk: the successful upserts are persisted, so report only the count that failed.
-            ReportError($"[RiotApiMetricsSink] failed to persist {ex.WriteErrors.Count}/{rollups.Count} rollup(s): {ex.Message}");
+            SinkErrors.Report($"[RiotApiMetricsSink] failed to persist {ex.WriteErrors.Count}/{rollups.Count} rollup(s): {ex.Message}");
         }
         catch (Exception ex)
         {
-            ReportError($"[RiotApiMetricsSink] failed to persist {rollups.Count} rollup(s): {ex}");
+            SinkErrors.Report($"[RiotApiMetricsSink] failed to persist {rollups.Count} rollup(s): {ex}");
         }
     }
 
@@ -292,18 +292,6 @@ internal sealed class RiotApiMetricsSink(
             MethodRateLimitCount = record.MethodRateLimitCount ?? MethodRateLimitCount;
             RetryAfterSeconds = record.RetryAfterSeconds ?? RetryAfterSeconds;
             RateLimitType = record.RateLimitType ?? RateLimitType;
-        }
-    }
-
-    private static void ReportError(string message)
-    {
-        try
-        {
-            Console.Error.WriteLine(message);
-        }
-        catch
-        {
-            // Nothing safe left to do.
         }
     }
 

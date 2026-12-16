@@ -9,14 +9,14 @@ namespace TrueMain.Services.Ops.Stats;
 
 /// <summary>
 /// Riot API usage for the admin <c>/ops/riot-usage</c> panel: a thin adapter over
-/// <see cref="IRiotApiUsageQuery"/>, which owns the Mongo aggregation and window semantics, mapping
+/// <see cref="RiotApiUsageQuery"/>, which owns the Mongo aggregation and window semantics, mapping
 /// <see cref="RiotApiUsage"/> onto <see cref="RiotApiUsageReadModel"/>. It also composes the
 /// per-host budget headroom from Mongo call volume and the Postgres tracked-account count
 /// (<see cref="OverviewQueryService"/>'s read): arithmetic, not persistence, so it lives here.
 /// </summary>
 public sealed class RiotApiUsageQueryService(
-    IRiotApiUsageQuery query,
-    IRiotQuotaQuery quotaQuery,
+    RiotApiUsageQuery query,
+    RiotQuotaQuery quotaQuery,
     TrueMainDbContext db,
     TimeProvider clock)
 {

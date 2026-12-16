@@ -15,8 +15,8 @@ registerEndpoint('/api/ops/accounts/seed', () => ({ requests: [], total: 0 }))
 registerEndpoint('/api/ops/candidates', () => ({ candidates: [], total: 0, totalCapped: false }))
 registerEndpoint('/api/ops/crashes', () => ({ entries: [], total: 0, processes: [], sources: [] }))
 
-// The portal is dark-only (#2721): no colour-mode switch anywhere, and every
-// "nothing here" state is a `UEmpty` (#2731).
+// The portal is dark-only: no colour-mode switch anywhere, and every
+// "nothing here" state is a `UEmpty`.
 
 const logsProps = (level: string) => ({
   entries: [] as LogEntryReadModel[],

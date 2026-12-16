@@ -31,12 +31,11 @@ afterEach(() => {
 })
 
 describe('search shortcut', () => {
-  // First on purpose: only the file's first open loads the palette chunk, the
-  // window where its input does not exist yet.
   it('keeps what is typed right after ⌘K, before the palette input exists', async () => {
     await mountSearch()
     pressShortcut()
-    await flushPromises()
+    // No await before typing: once the chunk is cached it resolves within a
+    // microtask flush, which would close the window this test is about.
     expect(paletteInput()).toBeNull()
     for (const key of 'Faker') {
       (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))

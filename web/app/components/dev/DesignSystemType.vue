@@ -29,7 +29,7 @@ const TEXT_TOKENS = [
     <SectionCard
       :level="2"
       title="Typography"
-      subtitle="Inter carries everything the reader reads, measurements included (#1111). Geist Mono is kept only where monospace is the meaning rather than a flourish. A stat is always a pair, and the gap between the two registers is the point — size, weight, casing and tracking, not family."
+      subtitle="Inter carries everything the reader reads, measurements included. Geist Mono is kept only where monospace is the meaning rather than a flourish. A stat is always a pair, and the gap between the two registers is the point — size, weight, casing and tracking, not family."
     >
       <div class="flex flex-col gap-6">
         <div class="flex flex-col gap-2">
@@ -175,7 +175,7 @@ const TEXT_TOKENS = [
     <SectionCard
       :level="2"
       title="Tier ladder"
-      subtitle="The medal scale — rose gold, gold, silver, bronze, iron. Five ranks read as five ranks without a legend. #1060 briefly replaced it with a teal→amber ladder; with the warm end of the axis withdrawn (#1096) the collision that motivated it is gone."
+      subtitle="The medal scale — rose gold, gold, silver, bronze, iron. Five ranks read as five ranks without a legend."
     >
       <div class="flex flex-wrap items-center gap-6">
         <div

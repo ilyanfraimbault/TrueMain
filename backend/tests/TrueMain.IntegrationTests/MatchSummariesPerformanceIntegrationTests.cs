@@ -172,51 +172,32 @@ public sealed class MatchSummariesPerformanceIntegrationTests(PostgresFixture fi
             var isSelf = participantId == SelfParticipantId;
             var isCarry = participantId == CarryParticipantId;
 
-            db.MatchParticipants.Add(new MatchParticipant
-            {
-                MatchId = MatchId,
-                ParticipantId = participantId,
-                Puuid = isSelf ? Puuid : $"puuid-{MatchId}-{participantId}",
-                RiotAccountId = null,
-                SummonerName = isSelf ? "PerfFeed" : $"Player{participantId}",
-                SummonerLevel = 100,
-                ChampionId = 100 + participantId,
-                TeamId = teamId,
-                TeamPosition = position,
-                IndividualPosition = position,
-                Lane = position,
-                Role = "SOLO",
-                Win = teamId == 100,
+            db.MatchParticipants.Add(new MatchParticipantBuilder()
+                .WithMatchId(MatchId)
+                .WithParticipantId(participantId)
+                .WithPuuid(isSelf ? Puuid : $"puuid-{MatchId}-{participantId}")
+                .WithSummonerName(isSelf ? "PerfFeed" : $"Player{participantId}")
+                .WithChampionId(100 + participantId)
+                .WithTeamId(teamId)
+                .WithPosition(position)
+                .WithWin(teamId == 100)
                 // Self: a padded 2/0/8 — the best raw (k+a)/max(1,deaths) on the
                 // winning side at 10.0, against the carry's 5.5.
-                Kills = isSelf ? 2 : isCarry ? 12 : 1,
-                Deaths = isSelf ? 0 : isCarry ? 4 : 5,
-                Assists = isSelf ? 8 : isCarry ? 10 : 3,
-                TotalDamageDealtToChampions = isSelf ? 3_000 : isCarry ? 35_000 : 8_000,
-                VisionScore = isSelf ? 5 : isCarry ? 30 : 15,
-                GoldEarned = isSelf ? 6_000 : isCarry ? 18_000 : 9_000,
-                TotalMinionsKilled = isSelf ? 25 : isCarry ? 200 : 110,
-                NeutralMinionsKilled = isSelf ? 5 : isCarry ? 40 : 10,
-                ChampLevel = 16,
-                Item0 = 3153,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5001,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8100,
-                Summoner1Id = 4,
-                Summoner2Id = 12,
-                EloBracket = string.Empty,
-                ItemEvents = [],
-                SkillEvents = [],
-            });
+                .WithKda(
+                    kills: isSelf ? 2 : isCarry ? 12 : 1,
+                    deaths: isSelf ? 0 : isCarry ? 4 : 5,
+                    assists: isSelf ? 8 : isCarry ? 10 : 3)
+                .WithTotalDamageDealtToChampions(isSelf ? 3_000 : isCarry ? 35_000 : 8_000)
+                .WithVisionScore(isSelf ? 5 : isCarry ? 30 : 15)
+                .WithGoldEarned(isSelf ? 6_000 : isCarry ? 18_000 : 9_000)
+                .WithTotalMinionsKilled(isSelf ? 25 : isCarry ? 200 : 110)
+                .WithNeutralMinionsKilled(isSelf ? 5 : isCarry ? 40 : 10)
+                .WithChampLevel(16)
+                .WithItems(3153, 3006)
+                .WithStatPerks(5001, 5008, 5005)
+                .WithPerkStyles(8000, 8100)
+                .WithSummonerSpells(4, 12)
+                .Build());
 
             if (!withTimeline)
             {

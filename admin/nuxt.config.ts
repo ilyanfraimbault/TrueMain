@@ -82,7 +82,7 @@ export default defineNuxtConfig({
   typescript: {
     tsConfig: { vueCompilerOptions: { checkUnknownComponents: true } },
   },
-  // Dark-only, like the site (#2721): no toggle exists. `preference` is only a
+  // Dark-only, like the site: no toggle exists. `preference` is only a
   // default and the module has no "forced" switch, so a stored
   // `nuxt-color-mode=light` from the old toggle would still win; a storage key
   // nothing ever writes makes every visit fall through to dark.

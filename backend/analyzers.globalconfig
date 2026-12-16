@@ -1,4 +1,4 @@
-# Severities for the third-party analyzers referenced in Directory.Build.props (#294).
+# Severities for the third-party analyzers referenced in Directory.Build.props.
 # A global config rather than the root .editorconfig: the Docker images build from
 # backend/ alone and never see the repository root, so a severity kept there would hold
 # in CI's solution build and not in the image build. Path-scoped overrides (tests) stay

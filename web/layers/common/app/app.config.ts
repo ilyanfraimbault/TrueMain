@@ -113,7 +113,7 @@ export default defineAppConfig({
     // (pick vs. win) distinction those variants carry.
     //
     // The two small sizes ship 8px and 10px labels, under the 11px floor of
-    // functional text (#2758): both take `text-2xs`.
+    // functional text: both take `text-2xs`.
     badge: {
       defaultVariants: {
         variant: 'subtle',
@@ -148,7 +148,7 @@ export default defineAppConfig({
     // Long-form text — `/about`, `/privacy`, `/terms`. Nuxt UI's prose
     // defaults are tuned for documentation pages (a `text-2xl` bold h2, 20px
     // paragraph gaps); this app's prose sits inside a `surface` card and reads
-    // as long-form copy (#2721): a 16px `text-base` body on a 28px line,
+    // as long-form copy: a 16px `text-base` body on a 28px line,
     // `text-muted`, held to a measure of about 68 characters so the line, not
     // the card, sets the width — `33em`, not `68ch`: Inter's `0`, which `ch`
     // measures, is wider than its average letter, and 68ch prints ~84 a line;

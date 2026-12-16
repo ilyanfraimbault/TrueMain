@@ -20,6 +20,7 @@ using TrueMain.Services.Personas;
 using TrueMain.Services.Personas.Conflicts;
 using TrueMain.Services.Personas.Editing;
 using TrueMain.Services.Personas.Merging;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -125,7 +126,12 @@ public sealed class PersonasApiIntegrationTests(PostgresFixture fixture, MongoFi
                 Snapshot(current, "MASTER", "I", 100),
                 Snapshot(never, "GRANDMASTER", "I", 600));
             db.Matches.Add(new Match { Id = "KR_1", PlatformId = "KR", QueueId = 420, GameStartTimeUtc = now.AddDays(-1) });
-            db.MatchParticipants.Add(new MatchParticipant { MatchId = "KR_1", Puuid = "puuid-current", RiotAccountId = current.Id, ParticipantId = 1 });
+            db.MatchParticipants.Add(new MatchParticipantBuilder()
+                .WithMatchId("KR_1")
+                .WithParticipantId(1)
+                .WithPuuid("puuid-current")
+                .WithRiotAccountId(current.Id)
+                .Build());
             db.Personas.Add(new Persona
             {
                 Slug = "someone",
@@ -417,19 +423,15 @@ public sealed class PersonasApiIntegrationTests(PostgresFixture fixture, MongoFi
     }
 
     private static RiotAccount Account(string puuid, string gameName, string tagLine, string platformId)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     private static RankSnapshot Snapshot(RiotAccount account, string tier, string division, int leaguePoints)
     {

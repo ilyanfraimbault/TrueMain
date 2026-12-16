@@ -1,4 +1,4 @@
-import type { ChampionDamageBuildReadModel, ChampionDamageProfileReadModel, ChampionDamageProfilesResponse } from '#shared/contract/api'
+import type { ChampionDamageProfileReadModel, ChampionDamageProfilesResponse } from '#shared/contract/api'
 
 /**
  * The champion damage profiles of `GET /champions/damage-profiles` and
@@ -9,7 +9,6 @@ import type { ChampionDamageBuildReadModel, ChampionDamageProfileReadModel, Cham
  */
 
 /** The API's read models (generated, `#shared/contract/api`). */
-export type DamageBuild = ChampionDamageBuildReadModel
 export type DamageProfile = ChampionDamageProfileReadModel
 export type DamageProfilesResponse = ChampionDamageProfilesResponse
 

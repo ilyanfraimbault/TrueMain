@@ -50,14 +50,18 @@ export function useLatestRequest(options: { cancelOnDispose?: boolean } = {}) {
  * is what keeps it out of `useAsyncData`'s shared payload — with the latest-wins
  * rules of {@link useLatestRequest}: `run(...args)` fetches, `data` keeps the
  * previous answer until the next lands, a failure clears it and fills `error`,
- * `clear()` drops both and whatever is in flight.
+ * `cancel()` drops whatever is in flight or waiting and keeps the answer,
+ * `clear()` drops the answer and the error too.
  *
  * `debounce` (ms) holds each `run` until the calls stop for that long, for a read
- * fired by keystrokes; the request itself still supersedes the one in flight.
+ * fired by keystrokes; the request itself still supersedes the one in flight. As
+ * a function it is asked each `run`'s wait from its arguments, 0 reading at once.
+ * `keepOnError` leaves the previous answer on screen beside the failure, for a
+ * panel that would rather show a slightly stale answer than none.
  */
 export function useLatestRead<A extends unknown[], T>(
   read: (signal: AbortSignal, ...args: A) => Promise<T>,
-  options: { debounce?: number } = {},
+  options: { debounce?: number | ((...args: A) => number), keepOnError?: boolean } = {},
 ) {
   const data = shallowRef<T | null>(null)
   const pending = ref(false)
@@ -73,28 +77,33 @@ export function useLatestRead<A extends unknown[], T>(
     if (outcome.ok) data.value = outcome.value
     else {
       error.value = outcome.error
-      data.value = null
+      if (!options.keepOnError) data.value = null
     }
     pending.value = false
   }
 
   function run(...args: A): Promise<void> {
-    if (!options.debounce) return fetchNow(args)
     clearTimeout(timer)
+    const wait = typeof options.debounce === 'function' ? options.debounce(...args) : options.debounce
+    if (!wait) return fetchNow(args)
     return new Promise((resolve) => {
-      timer = setTimeout(() => resolve(fetchNow(args)), options.debounce)
+      timer = setTimeout(() => resolve(fetchNow(args)), wait)
     })
   }
 
-  function clear() {
+  function cancel() {
     clearTimeout(timer)
     latest.cancel()
+    pending.value = false
+  }
+
+  function clear() {
+    cancel()
     data.value = null
     error.value = null
-    pending.value = false
   }
 
   onScopeDispose(() => clearTimeout(timer))
 
-  return { data, pending, error, run, clear }
+  return { data, pending, error, run, cancel, clear }
 }

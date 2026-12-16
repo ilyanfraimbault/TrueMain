@@ -205,7 +205,7 @@ describe('championBuildSentences', () => {
     expect(text).toContain('takes Sorcerer\'s Shoes')
   })
 
-  it('says nothing the icon grid already says in pictures (#1466)', () => {
+  it('says nothing the icon grid already says in pictures', () => {
     // Runes, skill order and summoner spells each had a sentence naming, in
     // words, a row of icons a few hundred pixels away. They are the reason the
     // paragraph read as the build said twice, and they are gone.
