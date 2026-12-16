@@ -15,7 +15,7 @@ namespace TrueMain.Controllers.Ops;
 /// queue of accounts two personas claim, and the actions that settle them.
 /// </summary>
 public sealed class OpsPersonasController(
-    IPersonaUpsertService personaUpsertService,
+    PersonaUpsertService personaUpsertService,
     PersonaConflictQueryService conflictQueryService,
     PersonaConflictResolutionService conflictResolutionService) : OpsControllerBase
 {

@@ -2,7 +2,7 @@ namespace Data.Entities;
 
 /// <summary>
 /// Globally-deduplicated reference row for one unique skill order
-/// (e.g. "Q-W-E"). Phase 6 dimension table — referenced by
+/// (e.g. "Q-W-E"). Dimension table — referenced by
 /// <see cref="ChampionAggregatePattern"/>.
 /// </summary>
 public sealed class ChampionDimSkillOrder

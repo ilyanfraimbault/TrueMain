@@ -46,7 +46,7 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
         stat.LaneGames.Should().Be(4);
         stat.LaneWins.Should().Be(4, "1000 gold clears the 300 threshold");
         stat.LaneLosses.Should().Be(0);
-        stat.LaneGoldDiffSum.Should().Be(4000, "the gap itself is summed, not just its verdict (#976)");
+        stat.LaneGoldDiffSum.Should().Be(4000, "the gap itself is summed, not just its verdict");
         stat.LaneGoldDiffGames.Should().Be(4);
     }
 
@@ -367,28 +367,18 @@ public sealed class ChampionMatchupLaneOutcomeIntegrationTests(PostgresFixture f
         Guid? riotAccountId,
         string eloBracket,
         string? puuid = null)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = Position,
-            IndividualPosition = Position,
-            Lane = Position,
-            Role = "SOLO",
-            Win = true,
-            ChampLevel = 16,
-            EloBracket = eloBracket,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            ItemEvents = [],
-            SkillEvents = [],
-        };
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(Position)
+            .WithChampLevel(16)
+            .WithEloBracket(eloBracket)
+            .Build();
 
     private static MatchParticipantTimelineSnapshot Snapshot(
         string matchId, int participantId, int totalGold, int xp = DefaultXp)

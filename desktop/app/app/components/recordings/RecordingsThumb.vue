@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LibraryItem } from '~/utils/recording-library'
-import { formatRelativeTime } from '#common/utils/relativeTime'
+import { formatRelativeTime } from '#common/utils/relative-time'
 import { formatClock } from '#common/utils/recording-moments'
 
 /**

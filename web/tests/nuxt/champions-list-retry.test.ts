@@ -7,7 +7,7 @@ import { PageChampions, UApp } from '#components'
 
 /**
  * A failed first load of `/champions` is one alert whose Retry re-runs the
- * failed fetch once per click (#2721).
+ * failed fetch once per click.
  */
 
 let directoryReads = 0

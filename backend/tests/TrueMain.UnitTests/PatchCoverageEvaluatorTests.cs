@@ -114,18 +114,4 @@ public sealed class PatchCoverageEvaluatorTests
         PatchCoverageEvaluator.ReadBar([100], ratio: -1, minimum: 42, servedPatch: null)
             .Value.Should().Be(0);
     }
-
-    [Fact]
-    public void Median_AveragesTheTwoMiddlesOnAnEvenCount()
-    {
-        PatchCoverageEvaluator.Median([10, 20]).Should().Be(15);
-        PatchCoverageEvaluator.Median([30, 10, 20]).Should().Be(20);
-    }
-
-    [Fact]
-    public void Median_ReportsNothingToCompareAgainst_RatherThanZero()
-    {
-        // Zero would be a bar that every patch clears, including a completely empty one.
-        PatchCoverageEvaluator.Median([]).Should().BeNull();
-    }
 }

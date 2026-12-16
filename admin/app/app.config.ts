@@ -48,8 +48,8 @@ export default defineAppConfig({
     },
     // The site's table header: `stat-label` micro-labels (spelled out as
     // utilities, since a `@utility` loses the cascade to the stock `th`
-    // classes) and its quieter row divider, at 11px rather than 10px (#2758:
-    // no label under 11px). The site's cell padding and 48px rows are left
+    // classes) and its quieter row divider, at 11px rather than 10px (no
+    // label under 11px). The site's cell padding and 48px rows are left
     // out: the portal's tables are denser, and header and cells keep one
     // padding so the columns line up.
     table: {

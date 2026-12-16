@@ -139,7 +139,7 @@ const STAT_FAMILIES = ([
     <SectionCard
       :level="2"
       title="Rose gold — the brand accent"
-      subtitle="Brand, interaction — and, since #1096, the good end of a measurement. Still never a generic surface tint: an accent on every panel stops being an accent."
+      subtitle="Brand, interaction — and the good end of a measurement. Still never a generic surface tint: an accent on every panel stops being an accent."
     >
       <div class="flex flex-wrap gap-2">
         <div

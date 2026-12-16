@@ -2,10 +2,10 @@ import type { MaybeRefOrGetter } from 'vue'
 import type { BodyOf, GetPath, GetQuery, GetResponse, Method, PathOf, PathParamsOf, QueryOf, ResponseOf } from '#site-shared/contract/routes'
 import { fillPath } from '#site-shared/contract/routes'
 
-// The ops-API client: `useOps(path, query)` for a watched read — called with its path
-// where the read is used, no per-route wrapper — and `opsCall` for a one-off request.
-// The named one-off calls and writes live next to it, one file per area:
-// `useOpsAccounts.ts`, `useOpsAudit.ts`, `useOpsDataQuality.ts`, `useOpsPersonas.ts`.
+// The ops-API client: `useOps(path, query)` for a watched read and `opsCall` for a
+// one-off request, both called with their path where they are used, no per-route
+// wrapper. The few named calls left (`useOpsAccounts.ts`, `useOpsPersonas.ts`) are
+// the writes several components send.
 
 /** An ops route as the browser asks for it, under `/api/ops` (backend `/ops/...`). */
 export type OpsPath = GetPath extends infer P ? P extends `/ops${infer Rest}` ? Rest : never : never

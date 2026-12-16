@@ -121,7 +121,7 @@ describe('MatchRow', () => {
     expect(wrapper.text()).not.toContain('CS/m')
   })
 
-  it('draws the result edge only on a row too narrow for the Victory/Defeat label (#2721)', async () => {
+  it('draws the result edge only on a row too narrow for the Victory/Defeat label', async () => {
     const wrapper = await mountInApp(MatchRow, props)
 
     const edge = wrapper.find('.bg-result-win')
@@ -173,7 +173,7 @@ describe('MatchRowPerformance', () => {
   const props = { match: match('EUW1_1'), champions, items, summonerSpells, runeTree }
   const crowned = (flag: 'isMvp' | 'isAce') => ({ ...match('EUW1_3'), self: { ...match('EUW1_3').self, [flag]: true } })
 
-  it('labels the score "Perf" from the row\'s @[39rem] tier only (#2726)', async () => {
+  it('labels the score "Perf" from the row\'s @[39rem] tier only', async () => {
     const wrapper = await mountInApp(MatchRow, props)
 
     const perf = wrapper.get('[data-testid="match-perf"]')

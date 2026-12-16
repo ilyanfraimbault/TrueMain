@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { defineVitestProject } from '@nuxt/test-utils/config'
 import { defineConfig } from 'vitest/config'
 
-// Two projects (#1620). `unit` is the fast suite of pure-function tests: a bare
+// Two projects. `unit` is the fast suite of pure-function tests: a bare
 // happy-dom environment, no Nuxt runtime. `nuxt` boots the real Nuxt app for the
 // tests under `tests/nuxt/` — mounting components, auto-imports, `useState`,
 // hydration paths — which is the class of bug the unit suite cannot see. Kept

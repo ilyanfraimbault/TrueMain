@@ -116,28 +116,16 @@ public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests(
             .WithGameStartTimeUtc(gameStart)
             .Build());
 
-        db.MatchParticipants.Add(new MatchParticipant
-        {
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = $"puuid-{matchId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = Champion,
-            TeamId = 100,
-            TeamPosition = Position,
-            IndividualPosition = Position,
-            Lane = Position,
-            Role = "SOLO",
-            Win = true,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            EloBracket = eloBracket ?? string.Empty,
-            ItemEvents = [],
-            SkillEvents = []
-        });
+        db.MatchParticipants.Add(new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithPuuid($"puuid-{matchId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(Champion)
+            .WithPosition(Position)
+            .WithChampLevel(16)
+            .WithEloBracket(eloBracket ?? string.Empty)
+            .Build());
 
         await db.SaveChangesAsync();
         return matchId;

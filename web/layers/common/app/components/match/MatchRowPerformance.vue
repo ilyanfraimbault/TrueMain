@@ -6,12 +6,12 @@ import { ordinal } from '#common/utils/ordinal'
 // shares with the MVP/ACE accolade derived from it: a crowned game shows the
 // crown (`gold`) or the ACE rosette (`primary`, as in the scoreboard), any
 // other game prints the graded score, under a "Perf" micro-label from the
-// row's `@[39rem]` tier, the one where the Victory/Defeat label comes back
-// (#2726). A narrower row keeps the bare number. Fixed width per tier so the
+// row's `@[39rem]` tier, the one where the Victory/Defeat label comes
+// back. A narrower row keeps the bare number. Fixed width per tier so the
 // columns line up down the list.
 //
 // What the score is opens in a `TapTooltip`: hover, focus or a tap, never a
-// mouse alone (#2726). The trigger is one `<span>` whatever the game, per "a
+// mouse alone. The trigger is one `<span>` whatever the game, per "a
 // tooltip trigger keeps the same DOM element".
 const props = withDefaults(defineProps<{
   self: MatchSummarySelfReadModel

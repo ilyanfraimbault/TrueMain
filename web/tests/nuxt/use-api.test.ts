@@ -145,29 +145,15 @@ describe('useApiFetch during maintenance (#2412)', () => {
   })
 })
 
-describe('useApi', () => {
-  it('goes through the same fetcher, and the base cannot be overridden', async () => {
-    requestFetch.mockResolvedValue({ totalGames: 1 })
-    const { component, result } = probe(() =>
-      useApi('/champions/overview', { key: 'use-api-base', baseURL: 'https://elsewhere.example' }))
-
-    await mountSuspended(component)
-    await vi.waitFor(() => expect(result().status.value).toBe('success'))
-
-    expect(requestFetch).toHaveBeenCalledTimes(1)
-    expect(requestFetch.mock.calls[0]![0]).toBe('/champions/overview')
-    expect(requestFetch.mock.calls[0]![1]).toMatchObject({ baseURL: '/api' })
-    expect(result().data.value).toEqual({ totalGames: 1 })
-  })
-
+describe('a keyed read', () => {
   it('surfaces an HTTP failure as its status and the app copy, never the URL or the body', async () => {
     requestFetch.mockRejectedValue(httpError(500, 'Internal Server Error'))
-    const { component, result } = probe(() =>
-      useApi('/champions/overview', { key: 'use-api-error' }))
+    const { component, result } = probe(() => useChampionOverview())
 
     await mountSuspended(component)
     await vi.waitFor(() => expect(result().status.value).toBe('error'))
 
+    expect(requestFetch.mock.calls[0]![1]).toMatchObject({ baseURL: '/api' })
     const error = result().error.value!
     expect(fetchErrorStatus(error)).toBe(500)
     expect(error.message).toBe(describeFetchError(httpError(500, 'Internal Server Error')))

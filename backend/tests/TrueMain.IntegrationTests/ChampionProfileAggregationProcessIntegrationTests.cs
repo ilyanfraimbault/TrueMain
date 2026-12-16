@@ -93,7 +93,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFi
         var summary = await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         await using var db = Postgres.CreateDbContext();
-        (await db.ChampionProfileStats.CountAsync()).Should().Be(0, "a pre-#1448 row and a remake both fold to nothing");
+        (await db.ChampionProfileStats.CountAsync()).Should().Be(0, "a row without the context fields and a remake both fold to nothing");
         (await db.ChampionDamageProfileStats.CountAsync()).Should().Be(0, "nor do they reach the per-archetype damage sums");
         (await db.Matches.CountAsync(m => m.ProfileAggregated)).Should().Be(2, "both are still flagged as done");
         summary.Should().BeEquivalentTo(new { Matches = 2, Participants = 0, Rows = 0 }, o => o.ExcludingMissingMembers());
@@ -126,7 +126,7 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFi
             (ItemArchetype.Crit, 1),
             (ItemArchetype.AbilityPower, 1),
             (ItemArchetype.None, 1),
-        }, "the pre-#1448 game contributes nothing");
+        }, "the game without the context fields contributes nothing");
         rows.Should().OnlyContain(row => row.Patch == Patch
             && row.PhysicalDamageToChampionsSum == 18_000
             && row.MagicDamageToChampionsSum == 2_000
@@ -228,38 +228,22 @@ public sealed class ChampionProfileAggregationProcessIntegrationTests(PostgresFi
 
     private static MatchParticipant Participant(
         string matchId, int participantId, int championId, int teamId, string position, bool win, bool withContext, int[] items)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = $"puuid-{matchId}-{participantId}",
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            ChampLevel = 16,
-            Item0 = items.Length > 0 ? items[0] : 0,
-            Item1 = items.Length > 1 ? items[1] : 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            ItemEvents = [],
-            SkillEvents = [],
-            PhysicalDamageDealtToChampions = withContext ? 18_000 : null,
-            MagicDamageDealtToChampions = withContext ? 2_000 : null,
-            TrueDamageDealtToChampions = withContext ? 500 : null,
-            TotalHeal = withContext ? 3_000 : null,
-            TotalHealsOnTeammates = withContext ? 400 : null,
-            TotalDamageShieldedOnTeammates = withContext ? 200 : null,
-            TimeCCingOthers = withContext ? 30 : null,
-            TotalTimeCCDealt = withContext ? 150 : null,
-            TotalDamageTaken = withContext ? 20_000 : null,
-            DamageSelfMitigated = withContext ? 12_000 : null,
-        };
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid($"puuid-{matchId}-{participantId}")
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithChampLevel(16)
+            .WithItems(items.Length > 0 ? items[0] : 0, items.Length > 1 ? items[1] : 0)
+            .WithDamageSplit(withContext ? 18_000 : null, withContext ? 2_000 : null, withContext ? 500 : null)
+            .WithHealing(withContext ? 3_000 : null, withContext ? 400 : null, withContext ? 200 : null)
+            .WithCrowdControl(withContext ? 30 : null, withContext ? 150 : null)
+            .WithDamageTaken(withContext ? 20_000 : null, withContext ? 12_000 : null)
+            .Build();
 
     private static MatchParticipantTimelineSnapshot Snapshot(string matchId, int participantId, int minute, int gold, int xp, int kills)
         => new()

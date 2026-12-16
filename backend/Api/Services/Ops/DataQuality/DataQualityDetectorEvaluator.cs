@@ -197,7 +197,7 @@ internal static class DataQualityDetectorEvaluator
                 judgedIndices.Count);
         }
 
-        var median = Median([.. judgedIndices.Select(index => (double)patchesOldestFirst[index].Matches)]);
+        var median = SampleStatistics.Median([.. judgedIndices.Select(index => (double)patchesOldestFirst[index].Matches)])!.Value;
         var floor = median * thinRatio;
 
         var verdicts = new List<PatchVolumeVerdict>(patchesOldestFirst.Count);
@@ -227,18 +227,6 @@ internal static class DataQualityDetectorEvaluator
             < 48 => string.Create(CultureInfo.InvariantCulture, $"{hours.Value:F1} h ago"),
             _ => string.Create(CultureInfo.InvariantCulture, $"{hours.Value / 24:F1} d ago")
         };
-    }
-
-    private static double Median(IReadOnlyList<double> values)
-    {
-        var sorted = values.Order().ToList();
-        var middle = sorted.Count / 2;
-
-        // Spelled out rather than taken from a helper: the integer division is where a median goes
-        // subtly wrong.
-        return sorted.Count % 2 == 1
-            ? sorted[middle]
-            : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 }
 

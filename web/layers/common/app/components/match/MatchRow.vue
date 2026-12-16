@@ -101,7 +101,7 @@ const panelId = useId()
     >
       <span class="pointer-events-none absolute inset-y-0 left-0 -z-10 w-40 bg-linear-to-r to-transparent" :class="result.wash" />
       <!-- The edge mark only stands in for the Victory/Defeat label: it goes
-           where the label shows (#2721), so a wide row reads its result in
+           where the label shows, so a wide row reads its result in
            words and wash, never as an accent stripe. -->
       <span class="absolute inset-y-2 left-0 -z-10 w-[3px] rounded-r-full @[39rem]:hidden" :class="result.edge" />
 

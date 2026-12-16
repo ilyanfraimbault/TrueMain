@@ -9,6 +9,7 @@ using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
@@ -112,16 +113,14 @@ public sealed class AccountRefreshProcessGuardTests
         string tagLine,
         string platformId = "KR",
         string gameName = "Twin")
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            PlatformId = platformId,
-            GameName = gameName,
-            TagLine = tagLine,
-            CreatedAtUtc = NowUtc.AddDays(-30),
-            UpdatedAtUtc = NowUtc.AddDays(-1)
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId(platformId)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithCreatedAtUtc(NowUtc.AddDays(-30))
+            .WithUpdatedAtUtc(NowUtc.AddDays(-1))
+            .Build();
 
     private static async Task<AccountRefreshSummary> RunAsync(
         IRiotAccountClient accountClient,

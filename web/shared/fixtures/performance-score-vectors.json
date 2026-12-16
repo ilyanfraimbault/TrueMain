@@ -1,5 +1,5 @@
 {
-  "description": "The performance score's shared vectors (#2075): the site's scorer (backend/Core/Lol/Performance) and the desktop app's port (desktop/app/app/utils/performance-score.ts, match-performance.ts) both run every case and must both produce these figures. 'scores' pins PerformanceScore.Compute; 'matches' pins the match inputs (side totals, lane opponents, leads at the canonical marks) and the ranking into placements, MVP and ACE. Change a figure only together with the model, on both sides.",
+  "description": "The performance score's shared vectors: the site's scorer (backend/Core/Lol/Performance) and the desktop app's port (desktop/app/app/utils/performance-score.ts, match-performance.ts) both run every case and must both produce these figures. 'scores' pins PerformanceScore.Compute; 'matches' pins the match inputs (side totals, lane opponents, leads at the canonical marks) and the ranking into placements, MVP and ACE. Change a figure only together with the model, on both sides.",
   "scores": [
     {
       "name": "the hand-computed MIDDLE reference",

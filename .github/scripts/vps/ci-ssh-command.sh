@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Forced command of the CI deploy key on a VPS (#1089). Installed by hand on
+# Forced command of the CI deploy key on a VPS. Installed by hand on
 # each host and named in that key's authorized_keys line; CI never runs it
 # directly. Install steps and rationale in docs/ci.md ("The CI key's forced
 # command").

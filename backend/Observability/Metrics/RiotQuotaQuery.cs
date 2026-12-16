@@ -5,12 +5,18 @@ using Observability.Logging;
 namespace Observability.Metrics;
 
 /// <summary>
-/// Purpose-built read over <c>riot_api_call_rollups</c> for the per-host quota view.
+/// Purpose-built read over <c>riot_api_call_rollups</c> for the per-host quota view of the admin Riot
+/// API panel. Riot enforces the app rate limit per routing host, so the budget is one pool per host
+/// rather than one overall: this returns each host's measured volume, its rate-limit pressure, who spent
+/// it, and the freshest rate-limit headers that host returned. The utilisation arithmetic on top of these
+/// counts lives in the Api, like the budget-headroom estimate.
+/// </summary>
+/// <remarks>
 /// Counts route-keyed rollups only: a rollup written before the route joined the key carries the last-seen
 /// route of its minute, which credits several hosts' calls to one and can put a regional host above 100% of
 /// its limit. Those legacy rollups still feed the endpoint/caller panel; they expire with the retention.
-/// </summary>
-public sealed class RiotQuotaQuery(MongoLogContext context) : IRiotQuotaQuery
+/// </remarks>
+public sealed class RiotQuotaQuery(MongoLogContext context)
 {
     private const string UnknownKey = "unknown";
 
@@ -41,6 +47,10 @@ public sealed class RiotQuotaQuery(MongoLogContext context) : IRiotQuotaQuery
         "$count"
     });
 
+    /// <summary>
+    /// Aggregates the rollups of <paramref name="window"/> per routing host. Never
+    /// endpoint-filtered: a host's budget is shared by every endpoint it serves.
+    /// </summary>
     public async Task<RiotQuotaUsage> GetAsync(RiotUsageWindow window, CancellationToken ct)
     {
         var (since, _, _) = RiotApiUsageQuery.ResolveWindow(window);
@@ -83,6 +93,12 @@ public sealed class RiotQuotaQuery(MongoLogContext context) : IRiotQuotaQuery
         return new RiotQuotaUsage(since, await oldestTask, await oldestRouteKeyedTask, routes);
     }
 
+    /// <summary>
+    /// Raw inputs for the budget-headroom estimate: each host's calls and
+    /// freshest advertised limit over the last 7 days, whatever window the operator selected,
+    /// and never endpoint-filtered — "how many more accounts fit" must not depend on what the
+    /// page is looking at. Route-keyed rollups only, like <see cref="GetAsync"/>.
+    /// </summary>
     public async Task<RiotHeadroomInputs> GetHeadroomInputsAsync(CancellationToken ct)
     {
         var (since, _, _) = RiotApiUsageQuery.ResolveWindow(RiotUsageWindow.Last7Days);

@@ -24,7 +24,7 @@ internal sealed class ChampionPatternAggregationResult
     public required List<ChampionAggregateScope> Scopes { get; init; }
 
     /// <summary>
-    /// Phase 6 pattern intents — one per (scope, full combo) tuple.
+    /// Pattern intents — one per (scope, full combo) tuple.
     /// </summary>
     public required List<PatternIntent> Patterns { get; init; }
 
