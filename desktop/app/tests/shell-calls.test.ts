@@ -254,6 +254,21 @@ describe('a read given up', () => {
     expect(called().map(([name]) => name)).toEqual(['api_post'])
   })
 
+  it('is given up through the shared pages\' fetcher too', async () => {
+    vi.stubGlobal('trackLoad', (work: Promise<unknown>) => work)
+    ipc.invoke.mockImplementation(() => new Promise(() => {}))
+    const { useApiFetch } = await import('~/composables/useApi')
+    const apiFetch = useApiFetch()
+    const controller = new AbortController()
+
+    const read = apiFetch('/champions/7/composition-build', { method: 'POST', body: {}, signal: controller.signal })
+    controller.abort(new Error('superseded'))
+    await expect(read).rejects.toThrow('superseded')
+
+    await expect(apiFetch('/truemains', { signal: controller.signal })).rejects.toThrow('superseded')
+    expect(called().map(([name]) => name)).toEqual(['api_post'])
+  })
+
   it('answers as usual while its signal holds', async () => {
     ipc.invoke.mockResolvedValue({ ok: true })
     const { apiPost } = await import('~/composables/useApi')

@@ -94,7 +94,7 @@ pipeline; aggregates are per patch and per elo bracket (default Master+).
 - Dark-only, rose gold on near-black ink, built from Nuxt UI v4 components themed in
   `web/layers/common/app/app.config.ts`; no hand-rolled controls. Visual detail lives in `DESIGN.md`.
 - Voice: plain, factual, short. A card is its title and its content — no explanatory subtitle, no method
-  footnote; definitions live in a hover. No slogan, no eyebrow, no CTA band on the home page (#2552).
+  footnote; definitions live in a hover. No slogan, no eyebrow, no CTA band on the home page.
 - A UI whose presentation has not been worked is removed rather than shipped raw.
 
 ## Evidence on Hand

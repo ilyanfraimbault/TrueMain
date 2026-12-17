@@ -7,7 +7,7 @@ related_targets: []
 
 # Surface: home (`/`)
 
-**Mode: Persuade** — the first page a new visitor (often from a bare "truemain" query) sees; success is understanding what TrueMain does differently and starting a search. Restrained Persuade: the product owner removed the slogan, eyebrows, star field and closing CTA band (#2552).
+**Mode: Persuade** — the first page a new visitor (often from a bare "truemain" query) sees; success is understanding what TrueMain does differently and starting a search. Restrained Persuade: the product owner removed the slogan, eyebrows, star field and closing CTA band.
 
 - **Audience / job**: a ranked player deciding whether this site is worth using; a returning one heading for a champion.
 - **Action**: search a champion or a player (hero field, ⌘K), or open the tier list / leaderboard teasers.
