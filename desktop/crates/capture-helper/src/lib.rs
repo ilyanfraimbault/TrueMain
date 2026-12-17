@@ -1,8 +1,7 @@
 //! The platform capture helper (`truemain-capture`), driven over its
 //! JSON-lines protocol: presented to `game-recording` as a [`Capture`] while a
 //! game records, and asked for clips, thumbnails and the Screen Recording
-//! permission afterwards ([`media`]). Shared by the app's shell and the
-//! capture spike, so both drive the helper the same way.
+//! permission afterwards ([`media`]) by the app's shell.
 //!
 //! The video clock starts when the helper reports `started` — the moment its
 //! first frame went to the encoder, which is video time zero.

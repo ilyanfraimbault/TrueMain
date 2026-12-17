@@ -13,12 +13,13 @@ two environments and the migration path in detail.
 | `claude-review.yml` | PRs to `develop`/`master` | Automated formal code review |
 | `codeql.yml` | PRs (per language, by path), pushes to `develop`, weekly, manual | CodeQL security analysis of C#, JS/TS, Rust and the workflows themselves (below) |
 | `sonar.yml` | PRs, pushes to `develop`, manual | SonarQube Cloud analysis with backend and frontend coverage; its quality gate is a required check (below) |
-| `deploy-preprod.yml` | push to `develop`, manual | Preflight → version → publish images → roll out → tag |
+| `deploy-preprod.yml` | push to `develop`, manual | Preflight → version → publish images → roll out → roll out the edge → tag |
 | `deploy-prod.yml` | GitHub Release published | Preflight → publish images → roll out → verify the edge, and serve a held desktop app build the release catches up with |
 | `build-images.yml` | called by both deploys | Builds and pushes the four images with the requested tags |
 | `rollout.yml` | called by both deploys | Applies migrations over SSH, pre-pulls the images over SSH where enabled, then redeploys the Docker Manager project |
+| `edge-rollout.yml` | called by both deploys, after `rollout.yml` | Redeploys the edge's Docker Manager project when it drifted from the repository, then waits until its containers run (below) |
 | `loadtest-preprod.yml` | manual | k6 load test against preprod from a GitHub runner; summary on the job page (`docs/load-testing.md`) |
-| `desktop.yml` | PRs and `develop`/`master` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | rustfmt over the whole Rust workspace, the Tauri shell included; clippy and tests of the desktop app's Rust crates; the macOS capture spike built and published as an artifact; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
+| `desktop.yml` | PRs and `develop`/`master` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | rustfmt over the whole Rust workspace, the Tauri shell included; clippy and tests of the desktop app's Rust crates; the macOS capture helper built and smoke-run, and the shell checked for macOS; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
 | `desktop-release.yml` | `develop` pushes touching `desktop/`, `web/layers/common/` or `web/shared/` (Markdown aside), or manual | Builds the desktop app for macOS and Windows: a preprod build every time, a production build on a version bump, served by production once it runs what the build reads (below) |
 | `desktop-promote.yml` | manual, with a version | Serves a desktop production build on truemain.lol by hand — a rollback, or a held build (below) |
 
@@ -791,9 +792,7 @@ stand in its way.
 The `macOS capture helper and shell` job builds the Swift capture helper
 (`desktop/capture/macos`, ScreenCaptureKit, so only a Mac can compile it — the
 Linux job never sees it) universal (arm64 + x86_64) and smoke-runs it for its
-usage error, and checks that the shell compiles for macOS. The #1745 spike it
-used to build and publish is retired (#2559): the app's recording runner is the
-one driver of a recording session.
+usage error, and checks that the shell compiles for macOS.
 
 The `Windows capture helper and shell` job (#1797) runs clippy and the tests
 of the Windows helper (`desktop/capture/windows`, a workspace crate whose code
@@ -849,7 +848,7 @@ and the API's OpenAPI document its route table is checked against, and the files
 whose copies the shell's tests pin (`src-tauri/src/pinned_settings.rs`: the
 site's image hosts and channel kinds, the app's Nuxt config, the overlay smoke
 script); the macOS
-spike on those and `desktop/capture/macos/`; the Windows overlay on the shell's
+job on those and `desktop/capture/macos/`; the Windows overlay on the shell's
 paths and `desktop/app/`, its smoke script and the fixtures it replays; the
 `Nuxt app` job on `desktop/app/`, the site's two shared paths, the shell's route
 table (`src-tauri/api-routes.json`, checked against the reads the app makes) and
