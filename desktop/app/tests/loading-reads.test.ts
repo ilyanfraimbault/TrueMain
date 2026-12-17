@@ -68,6 +68,12 @@ describe('GamePlayerIntel', () => {
     expect(wrapper.findAll('[data-skeleton]')).toHaveLength(1)
   })
 
+  it('names the player by their Riot ID, the tag line dimmed after the game name', () => {
+    expect(intel(null).find('.font-medium').text()).toBe('Me#EUW')
+    const untagged = mount(GamePlayerIntel, { props: { riotId: 'Bot', position: 'MIDDLE', championId: 103, line: null, reading: false }, global })
+    expect(untagged.find('.font-medium').text()).toBe('Bot')
+  })
+
   it('draws a hidden player as anonymous with nothing pending', () => {
     const wrapper = intel(hidden)
     expect(wrapper.text()).toContain('Anonymous')
@@ -89,6 +95,14 @@ describe('LoadingBoard', () => {
     expect(text).toContain('–')
     expect(text).toContain('Anonymous')
     expect(wrapper.findAll('[data-skeleton]')).toHaveLength(1)
+  })
+
+  it('names a player by their game name, and by their champion when the game gave no Riot ID', () => {
+    const wrapper = mount(LoadingBoard, { props: { players: [known({ riotId: 'Read#EUW' }), known({ riotId: '', isMe: false })] }, global })
+    const names = wrapper.findAll('span.truncate').map(span => span.text())
+    expect(names).toContain('Read')
+    expect(names).toContain('Ahri')
+    expect(wrapper.text()).not.toContain('#EUW')
   })
 })
 
