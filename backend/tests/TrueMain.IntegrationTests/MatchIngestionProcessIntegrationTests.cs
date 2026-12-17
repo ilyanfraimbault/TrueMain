@@ -8,6 +8,7 @@ using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -134,7 +135,7 @@ public sealed class MatchIngestionProcessIntegrationTests(PostgresFixture fixtur
                 Info = new RiotMatchInfoDto
                 {
                     QueueId = (int)LolQueueId.RankedSoloDuo,
-                    MapId = (int)LolMapId.SummonersRift,
+                    MapId = MatchBuilder.SummonersRiftMapId,
                     GameMode = "CLASSIC",
                     GameType = "MATCHED_GAME",
                     GameStartTimestamp = new DateTimeOffset(2026, 3, 10, 21, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(),
