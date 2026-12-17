@@ -188,7 +188,7 @@ A cool near-black neutral ramp carrying one scarce warm accent, with Riot's in-g
 ### Tertiary
 - **Medal ladder** (`tier-s` bright gold, `tier-a` gold, `tier-b` silver, `tier-c` bronze, `tier-d` iron): the champion tier S→D, on
   `TierBadge` only. Five ranks that read as ranks without a legend. No step is rose gold: in a table that also carries a win rate,
-  rose gold keeps its one meaning, above average (#2721).
+  rose gold keeps its one meaning, above average.
 - **Result colours** (`result-win` sky, `result-loss` red — `--color-result-*` in `theme.css`, read through
   `web/layers/common/app/utils/result-tone.ts`): which side won a game — the match row's wash and Victory/Defeat label (its 3 px
   edge mark only on a row too narrow for the label), match-detail team headers, the matchup spread's red-to-blue wash. The one
@@ -206,7 +206,7 @@ A cool near-black neutral ramp carrying one scarce warm accent, with Riot's in-g
   blur. Over the page it reads as a slightly lifted dark card with a 5 % white hairline.
 - **Text** (`text-highlighted` white, `text-default` ink-200, `text-muted` ink-400, `text-dimmed` `#82828c`): the four semantic
   text tokens cover every text colour need. `dimmed` is lifted off ink-500 so it clears WCAG AA on the page, recessed and raised
-  surfaces (#2719).
+  surfaces.
 
 ### Riot vocabularies (prose only)
 - **Ranked tiers** (`--color-rank-*`, Iron → Challenger): Riot's rank colours, because a player reads Gold from the colour before the
@@ -217,12 +217,12 @@ A cool near-black neutral ramp carrying one scarce warm accent, with Riot's in-g
 ### Named Rules
 **The Colour-on-the-Data Rule.** Rose gold marks what is above average; nothing below average gets a second hue. A losing figure is
 grey, not red: below-average *text* is `text-dimmed`, the two `data-bad` greys are for fills (`MetricBar`), where 3:1 is the bar
-and their text contrast would fail AA (#2721). A rate is toned from the percent it prints, so two cells printed "53%" share a tint and
-a figure printed "50%" is never coloured (#2724). (Decision: `.claude/docs/decisions/design-system.md`, #1096.)
+and their text contrast would fail AA. A rate is toned from the percent it prints, so two cells printed "53%" share a tint and
+a figure printed "50%" is never coloured. (Decision: `.claude/docs/decisions/design-system.md`.)
 
 **The Result Colours Exception.** Which side won a game, and only that, reads in two hues, `result-win` and `result-loss` (see
 Tertiary). It is the one place blue and red mean good and bad for the reader, kept on purpose so a match row and the matchup spread
-agree; it never extends to a stat (#2721).
+agree; it never extends to a stat.
 
 **The Scarce Accent Rule.** Rose gold is never a generic surface tint and never a decorative stripe: no accent bars on cards or rows.
 
@@ -236,16 +236,16 @@ whether cyan means "magic resist" or "good".
 **Label/Mono Font:** Geist Mono — tier letters, the builder's empty-slot glyph, hex codes only
 
 **Character:** One family, set tight. Hierarchy comes from size, weight, case and tracking — never from a second typeface (a mono stat
-face was tried in #1060 and withdrawn in #1111).
+face was tried and withdrawn).
 
 ### Hierarchy
 - **Display** (600, 2.25rem → 3rem from `sm`, line-height 1.1, `tracking-tight`): the home hero headline only.
 - **Headline** (600, 1.5rem → 1.875rem from `sm`, `tracking-tight`): page titles through `PageHeader`, the home section title.
-- **Eyebrow** (Inter 500, 0.875rem, sentence case, rose gold — the `eyebrow` utility): the short label above a page title in `PageHeader` (e.g. "Meta" on the tier list). Every inner page carries one; the home page (#2552) and `/download` (#2707) are the exceptions (#2721).
+- **Eyebrow** (Inter 500, 0.875rem, sentence case, rose gold — the `eyebrow` utility): the short label above a page title in `PageHeader` (e.g. "Meta" on the tier list). Every inner page carries one; the home page and `/download` are the exceptions.
 - **Title** (500, 0.875rem, `text-highlighted`): `SectionCard` and card titles — small and bright, not large.
-- **Panel heading** (600, 0.875rem, sentence case, `text-highlighted`): a home panel's title ("Top of the tier list", "Top truemains"), never uppercase tracked capitals, which is an eyebrow's shape (#2721).
+- **Panel heading** (600, 0.875rem, sentence case, `text-highlighted`): a home panel's title ("Top of the tier list", "Top truemains"), never uppercase tracked capitals, which is an eyebrow's shape.
 - **Body** (400, 0.875rem, `text-muted`): table cells, descriptions.
-- **Long-form body** (400, 1rem, line-height 1.75, `text-muted`, a measure of about 68 characters, `33em`; h2 1.25rem, h3 1.125rem, 600, `text-highlighted`): the prose pages (`ui.prose`: `/about`, `/privacy`, `/terms`, #2721).
+- **Long-form body** (400, 1rem, line-height 1.75, `text-muted`, a measure of about 68 characters, `33em`; h2 1.25rem, h3 1.125rem, 600, `text-highlighted`): the prose pages (`ui.prose`: `/about`, `/privacy`, `/terms`).
 - **Caption** (400, 0.75rem, `text-muted`): sub-lines, sample counts, card captions.
 - **Stat value** (600, tabular figures, −0.02em, `text-highlighted`, size chosen by the call site): every measurement.
 - **Stat label** (500, 11 px (`text-2xs`, the floor for functional text), uppercase, 0.12em, `text-dimmed`): the label of a stat pair and every table header.
@@ -258,7 +258,7 @@ over an 11 px uppercase dimmed label — never `text-sm` over `text-xs` in the s
 **The One Family Rule.** Inter carries everything the reader reads. Monospace is a meaning, not a flourish.
 
 **The Eyebrow Rule.** An inner page opens on a rose eyebrow over its title (`PageHeader`). The home page and `/download` carry none,
-and their section and panel titles are plain sentence-case headings. (Decision: `.claude/docs/decisions/design-system.md`, #2721.)
+and their section and panel titles are plain sentence-case headings. (Decision: `.claude/docs/decisions/design-system.md`.)
 
 ## Layout
 
@@ -273,7 +273,7 @@ and their section and panel titles are plain sentence-case headings. (Decision: 
   `UMain`, `AppFooter` with the Riot disclaimer and the build stamp.
 - **Motion**: page content fades in over 180 ms with a 6 px rise once the destination has resolved; the old page leaves at once; none on
   query-only navigations or under reduced motion. Skeleton pulses run eight 2 s cycles and stop; under reduced motion they do not
-  run at all and the match row expands without animating its height, while progress spinners keep turning (#2732).
+  run at all and the match row expands without animating its height, while progress spinners keep turning.
 
 ## Elevation & Depth
 
@@ -307,7 +307,7 @@ badges 6 px (`rounded-md`), avatars a rounded square, portraits and dots circula
 
 ### Chips / Badges
 - **Style:** `UBadge` defaults to `subtle` — a 10 % tint with a 25 % inset ring of the same colour; never a solid pill.
-- **OTP pill / verdict:** a gold-tinted pill on `--color-gold` (20 % fill, 50 % ring, gold text) — #2730.
+- **OTP pill / verdict:** a gold-tinted pill on `--color-gold` (20 % fill, 50 % ring, gold text).
 
 ### Cards / Containers
 - **Corner Style:** 16 px.
@@ -351,7 +351,7 @@ badges 6 px (`rounded-md`), avatars a rounded square, portraits and dots circula
 ### Don't:
 - **Don't** add a light theme, a `dark:` variant or a colour-mode toggle.
 - **Don't** add an accent bar (a rose-gold stripe on the left of a card or row).
-- **Don't** introduce a second hue for "bad" (red, amber, teal): the cold→warm axis was withdrawn in #1096.
+- **Don't** introduce a second hue for "bad" (red, amber, teal): a cold→warm axis was tried and withdrawn.
 - **Don't** use glass or blur outside the header; don't restate `surface`'s fill with `bg-elevated/60`-style utilities.
 - **Don't** set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page; no eyebrow on `/download` either.
 - **Don't** set a home panel title as uppercase tracked capitals; it is a sentence-case `text-sm font-semibold` heading.

@@ -30,7 +30,7 @@ public sealed class StorageHistoryOptions : IApiOptions, IValidatableObject
                 nameof(DiskCapacityBytes),
                 UnsetCondition.ZeroOrNegative,
                 "The /database disk-capacity forecast renders its absent state: growth and "
-                + "the daily rate still chart, but no threshold-crossing date is projected (#925).")
+                + "the daily rate still chart, but no threshold-crossing date is projected.")
         ]
     };
 

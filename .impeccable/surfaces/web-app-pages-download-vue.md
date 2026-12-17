@@ -12,4 +12,4 @@ related_targets: []
 - **Audience / job**: a player curious about picks, overlay and recordings inside the game.
 - **Action**: download the build for their OS (disabled "Coming soon" before a release).
 - **Proof / content**: the app's own UI redrawn in HTML and animated, one section per moment of a game, the app icon.
-- **Constraints**: as little text as possible (#2707); no eyebrows, no slogan, no glow or dark shadow; `UCard` surfaces; reduced motion respected. Site-only (not in the shared layer).
+- **Constraints**: as little text as possible; no eyebrows, no slogan, no glow or dark shadow; `UCard` surfaces; reduced motion respected. Site-only (not in the shared layer).
