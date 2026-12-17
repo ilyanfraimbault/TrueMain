@@ -60,7 +60,8 @@ pub struct TeamObjectives {
 
 impl TeamObjectives {
     /// Enemy inhibitors this team has down at `game_time`.
-    pub fn inhibitors_down(&self, game_time: f64) -> usize {
+    #[cfg(test)]
+    fn inhibitors_down(&self, game_time: f64) -> usize {
         self.inhibitors
             .iter()
             .filter(|respawn| game_time < **respawn)
