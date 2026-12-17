@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
 import GamePlayerIntel from '../app/components/game/GamePlayerIntel.vue'
 import LoadingBoard from '../app/components/loading/LoadingBoard.vue'
 import type { KnownPlayer, LoadingPlayer, PlayerForm } from '~/types/loading'
 import { readValue } from '~/types/loading'
+import { stubReactivity } from './nuxt-stubs'
 
 /**
  * The loading screen's reads as the board and the Game page draw them:
@@ -36,7 +36,7 @@ function known(overrides: Partial<KnownPlayer> = {}): KnownPlayer {
 const hidden: LoadingPlayer = { kind: 'hidden', championId: 81, team: 'CHAOS', position: 'MIDDLE', isMe: false }
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri', portraitOf: () => null }))
   vi.stubGlobal('useTruemainMarkOf', () => () => null)
 })

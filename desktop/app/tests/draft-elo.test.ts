@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { ref } from 'vue'
 import type { DraftState } from '~/types/lcu'
 import { draftEloBracket } from '~/utils/draft-elo'
+import { stubReactivity } from './nuxt-stubs'
 
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: ipc.invoke }))
@@ -58,10 +59,7 @@ beforeEach(() => {
   localStorage.clear()
   lcu.value = { riotId: 'Faker#KR1' }
   rankHistory.value = []
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('shallowRef', shallowRef)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('insideTauri', () => false)
   vi.stubGlobal('useLcuState', () => ({ state: lcu }))
