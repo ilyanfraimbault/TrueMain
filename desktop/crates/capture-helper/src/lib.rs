@@ -16,32 +16,11 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use game_recording::settings::OutputSpec;
 use game_recording::{Capture, CaptureError, Quality};
 use serde_json::Value;
 
 const START_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(60);
-
-/// One `progress` event.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Progress {
-    pub elapsed_ms: u64,
-    pub frames: u64,
-    pub dropped: u64,
-    pub cpu_percent: f64,
-    /// Frames ScreenCaptureKit sent, by status (`complete 290, idle 10`) —
-    /// what tells a window never drawn from one never captured.
-    pub statuses: String,
-}
-
-/// What the helper said once it stopped.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Stopped {
-    pub duration_ms: u64,
-    pub frames: u64,
-    pub dropped: u64,
-}
 
 /// The encoder the helper is asked for. HEVC needs about half H.264's
 /// bitrate for the same picture.
@@ -53,25 +32,10 @@ pub enum Codec {
 }
 
 impl Codec {
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "h264" => Some(Self::H264),
-            "hevc" => Some(Self::Hevc),
-            _ => None,
-        }
-    }
-
     pub fn as_arg(self) -> &'static str {
         match self {
             Self::H264 => "h264",
             Self::Hevc => "hevc",
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::H264 => "H.264",
-            Self::Hevc => "HEVC",
         }
     }
 }
@@ -82,23 +46,12 @@ pub struct HelperCapture {
     source: String,
     audio: bool,
     codec: Codec,
-    /// Replaces the bitrate `Quality::output_for` derives, to compare
-    /// encodings on the same game.
-    bitrate_bps: Option<u64>,
     child: Option<Child>,
     stdin: Option<ChildStdin>,
     events: Option<Receiver<(Instant, Value)>>,
     started_at: Option<Instant>,
-    /// Every `progress` event, for the report.
-    pub progress: Arc<Mutex<Vec<Progress>>>,
     /// The first error the helper reported once recording, if any.
     pub failure: Arc<Mutex<Option<String>>>,
-    /// The window the helper recorded, as it described it.
-    pub window: Option<Value>,
-    /// Print each `progress` event on stderr, as the spike does.
-    pub log_progress: bool,
-    pub output: Option<OutputSpec>,
-    pub stopped: Option<Stopped>,
 }
 
 impl HelperCapture {
@@ -111,37 +64,12 @@ impl HelperCapture {
             source,
             audio,
             codec: Codec::default(),
-            bitrate_bps: None,
             child: None,
             stdin: None,
             events: None,
             started_at: None,
-            progress: Arc::default(),
             failure: Arc::default(),
-            window: None,
-            log_progress: false,
-            output: None,
-            stopped: None,
         }
-    }
-
-    pub fn with_encoding(mut self, codec: Codec, bitrate_bps: Option<u64>) -> Self {
-        self.codec = codec;
-        self.bitrate_bps = bitrate_bps;
-        self
-    }
-
-    pub fn logging_progress(mut self) -> Self {
-        self.log_progress = true;
-        self
-    }
-
-    pub fn binary(&self) -> &Path {
-        &self.binary
-    }
-
-    pub fn codec(&self) -> Codec {
-        self.codec
     }
 
     fn window_args(&self) -> Vec<String> {
@@ -226,10 +154,9 @@ impl Drop for HelperCapture {
 
 impl Capture for HelperCapture {
     fn start(&mut self, video_path: &Path, quality: Quality) -> Result<(), CaptureError> {
-        // Fresh slots for every attempt: an error from a start that failed
+        // A fresh slot for every attempt: an error from a start that failed
         // must not end the one that follows, and the reader thread of a
-        // killed helper keeps writing only into the slots it was given.
-        self.progress = Arc::default();
+        // killed helper keeps writing only into the slot it was given.
         self.failure = Arc::default();
         let window = self.probe()?;
         let width = window["width"].as_u64().unwrap_or(0) as u32;
@@ -239,10 +166,7 @@ impl Capture for HelperCapture {
                 "the helper gave no window size: {window}"
             )));
         }
-        let mut output = quality.output_for(width, height);
-        if let Some(bitrate_bps) = self.bitrate_bps {
-            output.bitrate_bps = bitrate_bps;
-        }
+        let output = quality.output_for(width, height);
 
         let mut command = command(&self.binary);
         command
@@ -271,9 +195,7 @@ impl Capture for HelperCapture {
 
         let stdout = child.stdout.take().expect("stdout is piped");
         let (sender, receiver) = mpsc::channel();
-        let progress = self.progress.clone();
         let failure = self.failure.clone();
-        let log_progress = self.log_progress;
         thread::spawn(move || {
             for line in BufReader::new(stdout).lines().map_while(Result::ok) {
                 let at = Instant::now();
@@ -281,27 +203,7 @@ impl Capture for HelperCapture {
                     continue;
                 };
                 match event["event"].as_str() {
-                    Some("progress") => {
-                        let entry = Progress {
-                            elapsed_ms: event["elapsedMs"].as_u64().unwrap_or(0),
-                            frames: event["frames"].as_u64().unwrap_or(0),
-                            dropped: event["dropped"].as_u64().unwrap_or(0),
-                            cpu_percent: event["cpuPercent"].as_f64().unwrap_or(0.0),
-                            statuses: statuses_of(&event["statuses"]),
-                        };
-                        if log_progress {
-                            eprintln!(
-                            "  recording {:>5}s · {} frames · {} dropped · helper CPU {:.1}% · sent: {}",
-                            entry.elapsed_ms / 1000,
-                            entry.frames,
-                            entry.dropped,
-                            entry.cpu_percent,
-                            entry.statuses
-                        );
-                        }
-                        progress.lock().unwrap().push(entry);
-                        continue;
-                    }
+                    Some("progress") => continue,
                     Some("error") => {
                         let mut slot = failure.lock().unwrap();
                         if slot.is_none() {
@@ -319,8 +221,6 @@ impl Capture for HelperCapture {
         self.stdin = child.stdin.take();
         self.child = Some(child);
         self.events = Some(receiver);
-        self.window = Some(window);
-        self.output = Some(output);
 
         match self.wait_for("started", START_TIMEOUT, false) {
             Ok((at, _)) => {
@@ -358,13 +258,7 @@ impl Capture for HelperCapture {
         self.stdin = None;
         self.events = None;
         let (_, event) = result?;
-        let stopped = Stopped {
-            duration_ms: event["durationMs"].as_u64().unwrap_or(0),
-            frames: event["frames"].as_u64().unwrap_or(0),
-            dropped: event["dropped"].as_u64().unwrap_or(0),
-        };
-        self.stopped = Some(stopped);
-        Ok(stopped.duration_ms)
+        Ok(event["durationMs"].as_u64().unwrap_or(0))
     }
 }
 
@@ -412,27 +306,6 @@ pub(crate) fn parse_events(stdout: &[u8]) -> Vec<Value> {
         .collect()
 }
 
-/// `{"complete": 290, "idle": 10}` as `complete 290, idle 10`, most first.
-fn statuses_of(value: &Value) -> String {
-    let mut counts: Vec<(&String, u64)> = value
-        .as_object()
-        .map(|map| {
-            map.iter()
-                .map(|(k, v)| (k, v.as_u64().unwrap_or(0)))
-                .collect()
-        })
-        .unwrap_or_default();
-    if counts.is_empty() {
-        return "nothing".into();
-    }
-    counts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
-    counts
-        .iter()
-        .map(|(name, count)| format!("{name} {count}"))
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
 pub(crate) fn error_of(event: &Value) -> CaptureError {
     CaptureError(format!(
         "{} ({})",
@@ -453,20 +326,6 @@ mod tests {
         assert_eq!(events.len(), 2);
         assert_eq!(events[0]["width"], 2880);
         assert_eq!(error_of(&events[1]).0, "none (no-window)");
-    }
-
-    #[test]
-    fn frame_statuses_read_most_first() {
-        let statuses = serde_json::json!({ "idle": 12, "complete": 290, "blank": 0 });
-        assert_eq!(statuses_of(&statuses), "complete 290, idle 12, blank 0");
-        assert_eq!(statuses_of(&Value::Null), "nothing");
-    }
-
-    #[test]
-    fn codecs_read_from_their_argument() {
-        assert_eq!(Codec::parse("hevc"), Some(Codec::Hevc));
-        assert_eq!(Codec::parse("h264").map(Codec::as_arg), Some("h264"));
-        assert_eq!(Codec::parse("av1"), None);
     }
 
     #[test]

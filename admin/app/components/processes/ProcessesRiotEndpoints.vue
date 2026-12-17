@@ -47,15 +47,6 @@ function buildRateBuckets(
     }))
     .sort((a, b) => a.windowSeconds - b.windowSeconds)
 }
-function formatWindowSeconds(seconds: number): string {
-  if (seconds % 3600 === 0) {
-    return `${seconds / 3600}h`
-  }
-  if (seconds % 60 === 0) {
-    return `${seconds / 60}m`
-  }
-  return `${seconds}s`
-}
 // Takes the raw numbers (not a RateBucket) so it can drive any count/limit pair.
 function rateColor(count: number, limit: number): 'primary' | 'warning' | 'error' {
   const ratio = limit > 0 ? count / limit : 0

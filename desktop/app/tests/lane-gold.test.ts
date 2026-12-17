@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { StaticItemData } from '#shared/types/static-data'
 import type { GamePlayer, GameState, GameTeam } from '../app/types/game'
 import OverlayGoldPlate from '../app/components/overlay/OverlayGoldPlate.vue'
@@ -9,6 +9,7 @@ import OverlayScoreboardPreview from '../app/components/overlay/OverlayScoreboar
 import OverlayScreenHud from '../app/components/overlay/OverlayScreenHud.vue'
 import { lanePlates, plateGold, scoreboardPairs } from '../app/utils/lane-gold'
 import { sampleGame } from '../app/utils/overlay-sample'
+import { stubReactivity } from './nuxt-stubs'
 
 /** Items worth 100, 1,000 and 3,000 gold, and a potion, which never counts. */
 const ITEMS: Record<number, StaticItemData> = {
@@ -101,7 +102,7 @@ describe('OverlayLaneGold', () => {
   const global = { stubs: { UIcon: true }, components: { OverlayGoldPlate, OverlayLaneGold, OverlayScreenHud } }
 
   beforeEach(() => {
-    vi.stubGlobal('computed', computed)
+    stubReactivity()
     vi.stubGlobal('useStaticData', () => ({ items: ref(ITEMS) }))
   })
   afterEach(() => vi.unstubAllGlobals())
