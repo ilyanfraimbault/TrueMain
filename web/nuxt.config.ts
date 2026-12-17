@@ -120,7 +120,7 @@ export default defineNuxtConfig({
     },
   },
   // Namespace upstream nuxt-charts components under `Nc*` so our own
-  // wrappers (e.g. `components/charts/LineChart.vue` → `<ChartsLineChart>`)
+  // wrappers (e.g. `components/charts/AreaChart.vue` → `<ChartsAreaChart>`)
   // can use the upstream chart in their template without colliding with
   // their own auto-resolved name.
   nuxtCharts: {
