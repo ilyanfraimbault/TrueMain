@@ -51,7 +51,7 @@ public sealed class AccountFetchLaneRaceIntegrationTests(PostgresFixture fixture
                     await WriteFromTheFetchLaneAsync(RacedPuuid);
                 }
 
-                return new List<RiotLeagueEntryByPuuidDto>
+                return new List<RiotLeagueDivisionEntryDto>
                 {
                     new()
                     {

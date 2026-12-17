@@ -9,33 +9,12 @@ public static class StarterItemAnalyzer
     private const int StarterBatchGapMs = 15_000;
     private const int StarterMaxTotalCost = 500;
 
-    public static List<int> BuildStarterItems(
-        IReadOnlyList<ItemEvent> itemEvents,
-        IReadOnlyDictionary<int, ItemMetadata> itemMetadataById)
-        => Analyze(itemEvents, [], itemMetadataById).Items;
-
-    public static List<int> BuildStarterItems(
-        IReadOnlyList<ItemEvent> itemEvents,
-        IReadOnlyList<int> finalItems,
-        IReadOnlyDictionary<int, ItemMetadata> itemMetadataById)
-        => Analyze(itemEvents, finalItems, itemMetadataById).Items;
-
-    /// <summary>
-    /// Same fold as <see cref="BuildStarterItems(IReadOnlyList{ItemEvent}, IReadOnlyDictionary{int, ItemMetadata})"/>
-    /// with no final inventory to disambiguate a support quest.
-    /// </summary>
-    public static StarterItemsAnalysis Analyze(
-        IReadOnlyList<ItemEvent> itemEvents,
-        IReadOnlyDictionary<int, ItemMetadata> itemMetadataById)
-        => Analyze(itemEvents, [], itemMetadataById);
-
     /// <summary>
     /// Resolves the starter basket and the reasoning around it: the reason code for an empty or
     /// rejected basket, and the paid total the 500g budget is checked against. Callers feed
     /// <see cref="StarterItemsAnalysis.Items"/> into <see cref="FinalBuildResolver"/> and
     /// <see cref="BootsResolver"/>, which must be told which items were starters or they count them as
-    /// build slots. <see cref="BuildStarterItems(IReadOnlyList{ItemEvent}, IReadOnlyList{int}, IReadOnlyDictionary{int, ItemMetadata})"/>
-    /// is the shorthand for callers that only want the basket.
+    /// build slots.
     /// </summary>
     public static StarterItemsAnalysis Analyze(
         IReadOnlyList<ItemEvent> itemEvents,
@@ -435,7 +414,7 @@ public static class StarterItemAnalyzer
 }
 
 /// <summary>
-/// The outcome of <see cref="StarterItemAnalyzer.Analyze(IReadOnlyList{ItemEvent}, IReadOnlyList{int}, IReadOnlyDictionary{int, ItemMetadata})"/>.
+/// The outcome of <see cref="StarterItemAnalyzer.Analyze"/>.
 /// </summary>
 /// <param name="Items">
 /// The starter basket in canonical order, empty when none could be resolved. Passed on to the build
