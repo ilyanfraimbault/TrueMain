@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { effectScope, onScopeDispose, ref, type Ref } from 'vue'
 import type { GameState } from '~/types/game'
 import type { DraftState } from '~/types/lcu'
 import { sampleGame } from '~/utils/overlay-sample'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * The reads champion select and the game re-ask faster than the API answers:
@@ -41,17 +42,10 @@ function heldCalls(mock: typeof api.post) {
 beforeEach(() => {
   vi.resetModules()
   vi.useFakeTimers()
-  states = new Map()
   api.get.mockReset()
   api.post.mockReset()
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('shallowRef', shallowRef)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  states = stubUseState()
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', onScopeDispose)
   vi.stubGlobal('toValue', (value: unknown) => (typeof value === 'function' ? value() : (value as Ref<unknown>)?.value ?? value))
   vi.stubGlobal('apiGet', api.get)

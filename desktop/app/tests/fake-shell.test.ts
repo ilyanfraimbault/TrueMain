@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, type Ref } from 'vue'
+import { ref } from 'vue'
 import { commands, events } from '~/generated/shell'
 import { later, shellFor } from '~/utils/shell'
+import { flush, stubReactivity, stubUseState } from './nuxt-stubs'
 
 describe('later', () => {
   it('loads the object on the first call and forwards every call to it', async () => {
@@ -27,18 +28,11 @@ describe('shellFor', () => {
 })
 
 describe('the app on the dev server', () => {
-  let states: Map<string, Ref<unknown>>
-
   beforeEach(() => {
     vi.resetModules()
-    states = new Map()
-    vi.stubGlobal('ref', ref)
-    vi.stubGlobal('computed', computed)
+    stubReactivity()
     vi.stubGlobal('onMounted', (run: () => unknown) => void run())
-    vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-      if (!states.has(key)) states.set(key, ref(init()))
-      return states.get(key)
-    })
+    stubUseState()
     vi.stubGlobal('useToast', () => ({ add: () => {} }))
     vi.stubGlobal('useRouter', () => ({ currentRoute: ref({ path: '/' }), push: vi.fn() }))
   })
@@ -55,7 +49,7 @@ describe('the app on the dev server', () => {
     })
     const { useRecordings } = await import('~/composables/useRecordings')
     const recordings = useRecordings()
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await flush()
     expect(recordings.fileSrc('/r/a.mp4')).toBe('/__dev/recording-file?path=%2Fr%2Fa.mp4')
     expect(typeof (window as unknown as Record<string, unknown>).__devRecordingRecap).toBe('function')
   })
