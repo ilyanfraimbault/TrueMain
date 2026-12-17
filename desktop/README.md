@@ -228,8 +228,9 @@ what each app provides (`useApiFetch`, `useChampionSlugs`, `useCanonicalIcon`,
 
 - `composables/useSiteShims.ts` answers the site composables for an app with no
   image server and no player pages;
-- `utils/static-data.ts` builds the site's static-data shapes from Data Dragon
-  and Community Dragon in the webview, where the site does it in Nitro.
+- `utils/data-dragon.ts` fetches Data Dragon and Community Dragon in the
+  webview, where the site does it in Nitro, and shapes the files with the
+  site's own shapers (`web/shared/utils/static-data.ts`).
 
 The app's own pages (dashboard, draft, game, champion page) are not in the
 layer. Where one of them still needs a site component the layer does not hold,

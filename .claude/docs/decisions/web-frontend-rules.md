@@ -251,6 +251,14 @@ list endpoint; the other two, `shared/utils/ddragon.ts` and `shared/types/static
 `shared/`, which the admin now reads through its `#site-shared` alias (`web/layers/nitro/README.md`). It is its own layer, not `web/layers/common`, because the desktop app has no Nitro
 server and must not pick up server plugins, and the admin has no use for the shared pages.
 
+**The desktop app shapes Data Dragon with the site's code (2026-12-17, #2886).** The app has no server, so its
+webview fetches Data Dragon and Community Dragon itself; it used to shape the files with a hand-kept port of the
+site's static handlers, which drifted (its items carried `from` and `maps`, the site's did not). The pure shapers —
+raw JSON in, `shared/types/static-data` out — and the version pick live in `web/shared/utils/static-data.ts`; each
+host keeps its own fetching, caching and errors (Nitro's cached handlers and 502s, the app's once-per-launch
+loader). The items shape is the union: the site's `/api/static/items` carries `from` and `maps` too, though only
+the app reads them, rather than the shaper growing a per-host option.
+
 - **The build plumbing #1623 priced was smaller than feared.** The admin image still builds from `./admin`; the
   layer and `web/shared` reach it as a second, named build context (`web=./web`, copied in by `admin/Dockerfile`),
   so nothing moved to the repo root. The bare-import worry did not materialise either: the layer imports only
