@@ -14,10 +14,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use keys::{Chord, KeyCode};
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use shell_state::files::write_json_atomic;
+use shell_state::files::{read_field, write_json_atomic};
 
 use crate::auto_clips::AutoClipKind;
 use crate::marks::MarkLength;
@@ -196,15 +195,13 @@ impl Quality {
     }
 }
 
-/// One field of the settings file, or `None` when absent or invalid.
-fn parse<T: DeserializeOwned>(value: Option<&Value>) -> Option<T> {
-    serde_json::from_value(value?.clone()).ok()
-}
-
 /// The kinds a settings file lists, in [`AutoClipKind::ALL`]'s order: one
 /// this build does not know is dropped alone, a repeated one kept once.
 fn auto_clip_kinds(listed: &[Value]) -> Vec<AutoClipKind> {
-    let listed: Vec<AutoClipKind> = listed.iter().filter_map(|kind| parse(Some(kind))).collect();
+    let listed: Vec<AutoClipKind> = listed
+        .iter()
+        .filter_map(|kind| read_field(Some(kind)))
+        .collect();
     AutoClipKind::ALL
         .into_iter()
         .filter(|kind| listed.contains(kind))
@@ -290,30 +287,31 @@ impl RecordingSettings {
         let quality = fields.get("quality");
 
         Self {
-            enabled: parse(fields.get("enabled")).unwrap_or(defaults.enabled),
-            queues: parse(fields.get("queues")).unwrap_or(defaults.queues),
+            enabled: read_field(fields.get("enabled")).unwrap_or(defaults.enabled),
+            queues: read_field(fields.get("queues")).unwrap_or(defaults.queues),
             quality: Quality {
-                resolution: parse(quality.and_then(|q| q.get("resolution")))
+                resolution: read_field(quality.and_then(|q| q.get("resolution")))
                     .unwrap_or(defaults.quality.resolution),
-                frame_rate: parse(quality.and_then(|q| q.get("frameRate")))
+                frame_rate: read_field(quality.and_then(|q| q.get("frameRate")))
                     .unwrap_or(defaults.quality.frame_rate),
             },
-            budget_bytes: parse::<u64>(fields.get("budgetBytes"))
+            budget_bytes: read_field::<u64>(fields.get("budgetBytes"))
                 .filter(|budget| *budget >= MIN_BUDGET_BYTES)
                 .unwrap_or(defaults.budget_bytes),
-            folder: parse::<PathBuf>(fields.get("folder")).filter(|folder| folder.is_absolute()),
+            folder: read_field::<PathBuf>(fields.get("folder"))
+                .filter(|folder| folder.is_absolute()),
             mark_key: match fields.get("markKey") {
                 None => defaults.mark_key,
                 Some(Value::Null) => None,
-                key => parse::<Chord>(key)
+                key => read_field::<Chord>(key)
                     .filter(|chord| chord.refusal(false).is_none())
                     .or(defaults.mark_key),
             },
-            mark_length: parse(fields.get("markLength")).unwrap_or(defaults.mark_length),
+            mark_length: read_field(fields.get("markLength")).unwrap_or(defaults.mark_length),
             auto_clips: match fields.get("autoClips") {
                 Some(Value::Array(kinds)) => {
                     let kinds = auto_clip_kinds(kinds);
-                    let version = parse::<u32>(fields.get("version")).unwrap_or(1);
+                    let version = read_field::<u32>(fields.get("version")).unwrap_or(1);
                     // Version 1's default, never chosen: the new default.
                     if version < 2 && kinds == VERSION_1_AUTO_CLIPS {
                         defaults.auto_clips
