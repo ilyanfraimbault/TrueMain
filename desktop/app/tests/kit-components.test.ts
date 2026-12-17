@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, toRef, watch } from 'vue'
+import { ref } from 'vue'
 import KitTree from '../app/components/kit/KitTree.vue'
 import KitList from '../app/components/kit/KitList.vue'
 import KitSpells from '../app/components/kit/KitSpells.vue'
@@ -8,6 +8,7 @@ import KitRunePage from '../app/components/kit/KitRunePage.vue'
 import KitItemPicker from '../app/components/kit/KitItemPicker.vue'
 import DraftBuildHeader from '../app/components/draft/DraftBuildHeader.vue'
 import { item, kit, PAGE, RUNE_TREE } from './kit-fixtures'
+import { stubReactivity } from './nuxt-stubs'
 
 // The kit editor's pieces outside Nuxt: auto-imports as globals, the site's
 // icons and Nuxt UI as plain elements that keep what the tests read.
@@ -31,10 +32,7 @@ const global = {
 const items = { 6655: item(6655, { name: 'Luden\'s Echo' }), 3100: item(3100, { name: 'Lich Bane' }), 3089: item(3089, { name: 'Rabadon\'s Deathcap' }), 4645: item(4645, { name: 'Shadowflame' }) }
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('watch', watch)
-  vi.stubGlobal('toRef', toRef)
+  stubReactivity()
   vi.stubGlobal('useStaticData', () => ({ items: ref(items), summoners: ref({ 4: { id: 4, name: 'Flash', iconUrl: '' }, 14: { id: 14, name: 'Ignite', iconUrl: '' } }), runeTree: ref(RUNE_TREE) }))
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))
 })

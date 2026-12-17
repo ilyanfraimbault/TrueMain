@@ -162,7 +162,7 @@ describe('the Known players page', () => {
     const homonyms = await mountAt('/known-players?status=homonyms')
     await emitModel(homonyms, 'UInput', 'zeus', 'Search homonyms')
     await vi.waitFor(() => expect(calls.homonymQueries.at(-1)).toMatchObject({ search: 'zeus' }))
-    expect(homonyms.text()).toContain('No homonym matches this search.')
+    await vi.waitFor(() => expect(homonyms.text()).toContain('No homonym matches this search.'))
     await emitModel(homonyms, 'ServerPagination', 2, 0, 'page')
     await vi.waitFor(() => expect(calls.homonymQueries.at(-1)).toMatchObject({ page: '2' }))
   })
