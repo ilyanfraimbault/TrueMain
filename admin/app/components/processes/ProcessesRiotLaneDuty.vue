@@ -6,10 +6,6 @@
 import type { LaneDutyCycleReadModel } from '#site-shared/contract/api'
 
 defineProps<{ lanes: LaneDutyCycleReadModel[] }>()
-
-function hours(value: number): string {
-  return value >= 10 ? `${Math.round(value)}h` : `${value.toFixed(1)}h`
-}
 </script>
 
 <template>
@@ -32,7 +28,7 @@ function hours(value: number): string {
         </div>
         <UProgress class="mt-1" :model-value="lane.dutyCycle * 100" :max="100" size="sm" />
         <p class="mt-1 text-xs text-muted tabular-nums">
-          {{ hours(lane.busyHours) }} busy · {{ formatNumber(lane.runs) }} runs
+          {{ formatElapsed(lane.busyHours * 3_600_000) }} busy · {{ formatNumber(lane.runs) }} runs
         </p>
         <div class="mt-3 flex flex-col gap-1.5">
           <div

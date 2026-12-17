@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import type { GameflowPhase } from '~/types/lcu'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * `useAppUpdate` against stand-ins for the Nuxt auto-imports and the Tauri
@@ -24,7 +25,6 @@ vi.mock('@tauri-apps/api/event', () => ({
 interface ToastMessage { id?: string, title: string, actions?: { label: string, onClick: () => void }[] }
 
 let toasts: ToastMessage[]
-let states: Map<string, Ref<unknown>>
 let phase: Ref<GameflowPhase>
 
 function fakeUpdate(install: () => Promise<void>) {
@@ -50,7 +50,6 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.resetModules()
   toasts = []
-  states = new Map()
   phase = ref<GameflowPhase>('Lobby')
   proc.relaunch.mockReset().mockReturnValue(new Promise(() => {}))
   shellEvents.clear()
@@ -59,13 +58,9 @@ beforeEach(() => {
     add: (toast: ToastMessage) => toasts.push(toast),
     remove: (id: string) => (toasts = toasts.filter(toast => toast.id !== id)),
   }))
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('useLcuState', () => ({ state: computed(() => ({ connected: true, phase: phase.value })), ready: ref(true) }))
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('insideTauri', () => true)
 })

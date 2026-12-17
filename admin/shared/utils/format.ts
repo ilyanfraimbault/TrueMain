@@ -191,6 +191,19 @@ export function formatElapsed(ms: number | null | undefined): string {
 }
 
 /**
+ * Label a Riot rate-limit window, given in whole seconds, the way Riot states it:
+ * `1s`, `2m`, `1h`. Not {@link formatElapsed}: a window is the unit of a rate
+ * (`20 / 1s`), not a span that elapsed, so it keeps the single largest unit that
+ * divides it exactly — `1.0s` or `1m 30s` would misread as a measurement.
+ */
+export function formatWindowSeconds(seconds: number): string {
+  if (seconds % 3600 === 0) {
+    return `${seconds / 3600}h`
+  }
+  return seconds % 60 === 0 ? `${seconds / 60}m` : `${seconds}s`
+}
+
+/**
  * Format a 0-1 ratio as a percentage (0.1234 -> "12.3%").
  *
  * Takes the ratio rather than the already-scaled number because that is the shape
