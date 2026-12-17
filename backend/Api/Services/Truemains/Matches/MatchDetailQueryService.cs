@@ -94,11 +94,13 @@ public sealed class MatchDetailQueryService(
             .Distinct()
             .ToList();
 
+        var perkRows = await LoadPerkRowsAsync(matchId, ct);
+        var marksByMatch = await PerformanceInputs.LoadMarksAsync(db, [matchId], ct);
         var participantModels = MatchDetailHydrator.HydrateParticipants(
             participants,
             match.GameDurationSeconds,
-            await LoadPerkRowsAsync(matchId, ct),
-            await LoadMarksAsync(matchId, ct),
+            perkRows,
+            marksByMatch.GetValueOrDefault(matchId, PerformanceInputs.NoMarks),
             await LoadNearestRanksAsync(trackedAccountIds, match.GameStartTimeUtc, ct),
             await LoadAccountNamesAsync(trackedAccountIds, ct));
 
@@ -127,39 +129,6 @@ public sealed class MatchDetailQueryService(
                 cat.StyleId,
                 cat.SelectionIndex,
                 cat.PerkId)).ToListAsync(ct);
-    }
-
-    private async Task<Dictionary<(int ParticipantId, int Minute), TimelineMark>> LoadMarksAsync(
-        string matchId, CancellationToken ct)
-    {
-        // Snapshots at every canonical mark: they feed `laning15` and the performance score's lead
-        // components, which grade the whole curve. Shaped into TimelineMark in memory, so the struct
-        // never has to survive an EF projection.
-        var snapshots = await db.MatchParticipantTimelineSnapshots
-            .AsNoTracking()
-            .Where(s => s.MatchId == matchId)
-            .Select(s => new
-            {
-                s.ParticipantId,
-                s.IntervalMinute,
-                Cs = s.MinionsKilled + s.JungleMinionsKilled,
-                s.TotalGold,
-                s.Xp,
-            })
-            .ToListAsync(ct);
-
-        // (participant, minute) is unique in the schema; GroupBy tolerates an anomalous duplicate
-        // rather than failing the request.
-        return snapshots
-            .GroupBy(s => (s.ParticipantId, Minute: s.IntervalMinute))
-            .ToDictionary(
-                g => g.Key,
-                g =>
-                {
-                    var row = g.First();
-                    return new TimelineMark(
-                        row.ParticipantId, row.IntervalMinute, row.Cs, row.TotalGold, row.Xp);
-                });
     }
 
     private async Task<Dictionary<Guid, MatchDetailRankReadModel>> LoadNearestRanksAsync(
