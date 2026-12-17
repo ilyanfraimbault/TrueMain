@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { getQuery } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LogsPage from '~/pages/logs.vue'
+import { ALL } from '~/utils/filters'
 
 // The portal's paged lists share one `usePagedList`: one filter object, Clear back to its
 // defaults, `ALL` and blanks left out of the query, any filter change back to page 1, and
@@ -60,6 +61,42 @@ describe('usePagedList, through the Logs page', () => {
     await flushPromises()
     expect(lastQuery()).toEqual({ eventType: 'RunFailed', hasException: 'true', category: 'Ingestor', page: '1', pageSize: '50' })
     expect(vm.page).toBe(1)
+  })
+
+  it('asks only for page 1 when a filter changes away from another page', async () => {
+    const { vm } = await mountLogs()
+    vm.page = 2
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ page: '2' }))
+    await flushPromises()
+
+    endpoint.queries = []
+    vm.filters.process = 'Api'
+    await flushPromises()
+    await vi.waitFor(() => expect(endpoint.queries.length).toBeGreaterThan(0))
+    await flushPromises()
+    expect(endpoint.queries).toEqual([{ level: 'Warning', process: 'Api', page: '1', pageSize: '50' }])
+    expect(vm.page).toBe(1)
+
+    // Back to the filters page 2 was chosen under: still page 1, not the page left there.
+    vm.filters.process = ALL
+    await flushPromises()
+    expect(vm.page).toBe(1)
+    await vi.waitFor(() => expect(lastQuery()).toEqual({ level: 'Warning', page: '1', pageSize: '50' }))
+  })
+
+  it('asks only for the settled search\'s page 1 when typing on another page', async () => {
+    const { vm } = await mountLogs()
+    vm.page = 2
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ page: '2' }))
+    await flushPromises()
+
+    endpoint.queries = []
+    vm.filters.search = 'time'
+    await flushPromises()
+    vm.filters.search = 'timeout'
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ search: 'timeout' }))
+    await flushPromises()
+    expect(endpoint.queries).toEqual([{ level: 'Warning', search: 'timeout', page: '1', pageSize: '50' }])
   })
 
   it('clears back to the defaults, not to a filterless view', async () => {
