@@ -1,4 +1,5 @@
 import { normalizeDataDragonPatch, PATCH_PATTERN } from '../../../../shared/utils/ddragon'
+import { pickDataDragonVersion } from '../../../../shared/utils/static-data'
 
 /**
  * Patch handling for the Data Dragon-backed static endpoints.
@@ -77,15 +78,11 @@ export const loadDDragonVersions = defineCachedFunction(
  * to the latest version.
  */
 export async function resolveDDragonVersion(normalizedPatch: string | null): Promise<string> {
-  const versions = await loadDDragonVersions()
-  const latest = versions[0]
-  if (!latest) {
+  const version = pickDataDragonVersion(await loadDDragonVersions(), normalizedPatch)
+  if (!version) {
     throw createError({ statusCode: 502, statusMessage: 'DDragon returned no versions' })
   }
-  if (!normalizedPatch) return latest
-
-  const [major, minor] = normalizedPatch.split('.')
-  return versions.find(version => version.startsWith(`${major}.${minor}.`)) ?? latest
+  return version
 }
 
 /**

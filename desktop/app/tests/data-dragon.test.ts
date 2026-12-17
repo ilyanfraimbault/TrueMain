@@ -18,7 +18,7 @@ const champions = {
     Ghost: { id: 'Ghost', key: '99999', name: 'Ghost', image: { full: 'Ghost.png' } },
   },
 }
-const items = { data: { 3157: { name: 'Zhonya\'s Hourglass', image: { full: '3157.png' }, gold: { total: 3250 } } } }
+const items = { data: { 3157: { name: 'Zhonya\'s Hourglass', image: { full: '3157.png' }, gold: { total: 3250 }, from: ['1058', '3108'], maps: { 11: true, 12: false } } } }
 const summoners = { data: { SummonerFlash: { key: '4', name: 'Flash', image: { full: 'SummonerFlash.png' }, cooldown: [300] } } }
 const ahriDetail = {
   data: { Ahri: { partype: 'Mana', spells: ['Q', 'W', 'E', 'R'].map(slot => ({ name: `Ahri ${slot}`, image: { full: `Ahri${slot}.png` }, costType: '{{ abilityresourcename }}' })) } },
@@ -76,24 +76,57 @@ describe('the Data Dragon loader', () => {
     const { resolveDdragonVersion } = await import('~/utils/data-dragon')
 
     expect(await resolveDdragonVersion('16.1')).toBe('16.1.3')
-    expect(await resolveDdragonVersion('16.1.1')).toBe('16.1.1')
+    // The site's pick: the newest build of the patch's major.minor.
+    expect(await resolveDdragonVersion('16.1.1')).toBe('16.1.3')
     expect(await resolveDdragonVersion('9.9')).toBe('16.2.1')
     expect(await resolveDdragonVersion(undefined)).toBe('16.2.1')
     expect(await resolveDdragonVersion(['16.1'])).toBe('16.2.1')
+    expect(await resolveDdragonVersion('16')).toBe('16.2.1')
+    expect(await resolveDdragonVersion('../16.1')).toBe('16.2.1')
+  })
+
+  it('fails on an empty version list rather than reading an undefined version', async () => {
+    fetch.mockImplementation(async (url: string) => (url.endsWith('/api/versions.json') ? [] : serve(url)))
+    const { resolveDdragonVersion } = await import('~/utils/data-dragon')
+
+    await expect(resolveDdragonVersion('16.1')).rejects.toThrow('no versions')
   })
 
   it('shapes items, summoner spells, a champion and the rune tree', async () => {
-    const { ddragonChampion, ddragonItems, ddragonSummoners, runeTreeOf } = await import('~/utils/data-dragon')
+    const { ddragonChampionStatic, ddragonItems, ddragonSummoners, runeTreeOf } = await import('~/utils/data-dragon')
 
     expect((await ddragonItems('16.2.1'))[3157]).toMatchObject({ id: 3157, totalGold: 3250, iconUrl: `${DD}/16.2.1/img/item/3157.png` })
     expect((await ddragonSummoners('16.2.1'))[4]).toMatchObject({ id: 4, name: 'Flash', cooldown: 300 })
-    const ahri = await ddragonChampion('16.2.1', 'Ahri', 'Ahri')
+    const ahri = (await ddragonChampionStatic('16.2.1', 103))!
     expect(ahri).toMatchObject({ championName: 'Ahri', partype: 'Mana', championIconUrl: `${DD}/16.2.1/img/champion/Ahri.png` })
     expect(Object.keys(ahri.championSpells)).toEqual(['Q', 'W', 'E', 'R'])
-    const tree = await runeTreeOf('16.2.1')
+    expect(await ddragonChampionStatic('16.2.1', 4242)).toBeNull()
+    const tree = await runeTreeOf('16.2')
     expect(tree.styles[0]).toMatchObject({ styleId: 8100, keystones: [8112] })
+    expect(fetch).toHaveBeenCalledWith('https://raw.communitydragon.org/16.2/plugins/rcp-be-lol-game-data/global/default/v1/perks.json')
     await runeTreeOf(null)
     expect(fetch).toHaveBeenCalledWith('https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/perks.json')
+  })
+
+  it('falls back to Community Dragon\'s latest rune tree when the patch\'s is not published yet', async () => {
+    fetch.mockImplementation(async (url: string) => {
+      if (url.includes('communitydragon.org/16.3/')) throw new Error('404')
+      return serve(url)
+    })
+    const { runeTreeOf } = await import('~/utils/data-dragon')
+
+    expect((await runeTreeOf('16.3')).styles[0]?.iconUrl).toBe('https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/domination.png')
+  })
+
+  it('throws when Community Dragon\'s latest rune tree fails too', async () => {
+    fetch.mockImplementation(async (url: string) => {
+      if (url.includes('communitydragon.org')) throw new Error('offline')
+      return serve(url)
+    })
+    const { runeTreeOf } = await import('~/utils/data-dragon')
+
+    await expect(runeTreeOf('16.3')).rejects.toThrow('offline')
+    await expect(runeTreeOf(null)).rejects.toThrow('offline')
   })
 })
 
@@ -106,9 +139,11 @@ describe('the /static/* answers', () => {
       { championId: 103, name: 'Ahri', iconUrl: `${DD}/16.1.3/img/champion/Ahri.png` },
       { championId: 9, name: 'Fiddlesticks', iconUrl: `${DD}/16.1.3/img/champion/Fiddlesticks.png` },
     ])
-    expect(await answerStaticEndpoint('/static/items', {})).toHaveProperty('3157')
+    expect(await answerStaticEndpoint('/static/items', {})).toMatchObject({ 3157: { from: [1058, 3108], maps: [11] } })
     expect(await answerStaticEndpoint('/static/summoner-spells', {})).toHaveProperty('4')
     expect(await answerStaticEndpoint('/static/rune-tree', { patch: '' })).toHaveProperty('styles')
+    await answerStaticEndpoint('/static/rune-tree', { patch: '16.1.3' })
+    expect(fetch).toHaveBeenCalledWith('https://raw.communitydragon.org/16.1/plugins/rcp-be-lol-game-data/global/default/v1/perks.json')
     expect(await answerStaticEndpoint('/static/103', {})).toMatchObject({ championName: 'Ahri', partype: 'Mana' })
     expect(await answerStaticEndpoint('/static/4242', {})).toEqual({ championName: null, championIconUrl: null, championSpells: {}, partype: '' })
     expect(await answerStaticEndpoint('/champions/103/builds', {})).toBeUndefined()

@@ -1,11 +1,5 @@
 import type { ChampionStaticData } from '#shared/types/static-data'
-
-const EMPTY_STATIC_DATA: ChampionStaticData = {
-  championName: null,
-  championIconUrl: null,
-  championSpells: {},
-  partype: '',
-}
+import { EMPTY_CHAMPION_STATIC } from '#shared/utils/static-data'
 
 export function useChampionStatic(
   championId: MaybeRefOrGetter<number>,
@@ -16,7 +10,7 @@ export function useChampionStatic(
     () => `/static/${toValue(championId)}`,
     {
       query: () => ({ patch: toValue(patch) ?? '' }),
-      default: () => EMPTY_STATIC_DATA,
+      default: () => EMPTY_CHAMPION_STATIC,
       server: false,
     },
   )
