@@ -8,23 +8,29 @@ import { emitModel } from './page-stubs'
 // The Known players page in the running app: one tab per queue, read from `?status=`,
 // each tab's count in its label, and the frame's refresh button reloading the open tab.
 
-const { calls } = vi.hoisted(() => ({ calls: { personas: 0, personaQueries: [] as Record<string, unknown>[], homonymQueries: [] as Record<string, unknown>[], conflicts: [] as Record<string, unknown>[], channel: 0, homonyms: 0 } }))
+const { calls, held } = vi.hoisted(() => ({
+  calls: { personas: 0, personaQueries: [] as Record<string, unknown>[], homonymQueries: [] as Record<string, unknown>[], conflicts: [] as Record<string, unknown>[], channel: 0, homonyms: 0 },
+  // A route answers once its gate opens: what a tab draws while its page is on the way.
+  held: { conflicts: null as Promise<void> | null, homonyms: null as Promise<void> | null },
+}))
 registerEndpoint('/api/ops/personas', (event) => {
   calls.personas++
   calls.personaQueries.push(getQuery(event))
   return { personas: [], total: 60, page: 1, pageSize: 25 }
 })
-registerEndpoint('/api/ops/personas/conflicts', (event) => {
+registerEndpoint('/api/ops/personas/conflicts', async (event) => {
   calls.conflicts.push(getQuery(event))
+  await held.conflicts
   return { conflicts: [], total: 60, page: 1, pageSize: 25, open: 4, resolved: 9 }
 })
 registerEndpoint('/api/ops/personas/channel-conflicts', () => {
   calls.channel++
   return { conflicts: [], total: 25, page: 1, pageSize: 10 }
 })
-registerEndpoint('/api/ops/personas/homonyms', (event) => {
+registerEndpoint('/api/ops/personas/homonyms', async (event) => {
   calls.homonyms++
   calls.homonymQueries.push(getQuery(event))
+  await held.homonyms
   return { groups: [], total: 17, page: 1, pageSize: 10 }
 })
 
@@ -35,7 +41,18 @@ beforeEach(() => {
   calls.conflicts = []
   calls.channel = 0
   calls.homonyms = 0
+  held.conflicts = null
+  held.homonyms = null
 })
+
+/** Holds `route`'s answers back until the returned function is called. */
+function hold(route: keyof typeof held) {
+  let open!: () => void
+  held[route] = new Promise((resolve) => {
+    open = resolve
+  })
+  return open
+}
 
 async function mountAt(route: string) {
   const wrapper = await mountSuspended(KnownPlayersPage, { route })
@@ -88,6 +105,24 @@ describe('the Known players page', () => {
     await refreshButton(wrapper).trigger('click')
     await flushPromises()
     expect(calls.homonyms).toBeGreaterThan(before)
+  })
+
+  it('counts no tab before its queue\'s page arrives', async () => {
+    const openConflicts = hold('conflicts')
+    const conflicts = await mountAt('/known-players?status=open')
+    await vi.waitFor(() => expect(calls.channel).toBeGreaterThan(0))
+    await flushPromises()
+    expect(tabLabels(conflicts)).toEqual(['Players', 'Open conflicts', 'Resolved conflicts', 'Homonyms'])
+    openConflicts()
+    await vi.waitFor(() => expect(tabLabels(conflicts)).toContain('Open conflicts · 29'))
+
+    const openHomonyms = hold('homonyms')
+    const homonyms = await mountAt('/known-players?status=homonyms')
+    await vi.waitFor(() => expect(calls.homonyms).toBeGreaterThan(0))
+    await flushPromises()
+    expect(tabLabels(homonyms)).toContain('Homonyms')
+    openHomonyms()
+    await vi.waitFor(() => expect(tabLabels(homonyms)).toContain('Homonyms · 17'))
   })
 
   it('moves between tabs through the route, keeping each tab\'s own deep link', async () => {

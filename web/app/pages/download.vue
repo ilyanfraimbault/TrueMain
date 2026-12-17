@@ -13,7 +13,10 @@ useSeoMeta({
     'The TrueMain companion for League of Legends: picks from your own pool in champion select, the rune page in one click, an overlay with win probability, your pace, your build path and the objective timers, and your games recorded to cut your best plays. For macOS and Windows.',
 })
 
-const { data: release, status, error } = await useFetch<DesktopRelease | null>('/api/desktop/release')
+const { data: release, status, error } = await useApiRead(
+  (apiFetch, signal) => apiFetch<DesktopRelease | null>('/desktop/release', { signal }),
+  { key: () => 'desktop-release', server: true, lazy: false },
+)
 const { platform, other, onPhone } = useDesktopPlatform()
 
 // The drawn scenes' icons: the latest patch, and the item map

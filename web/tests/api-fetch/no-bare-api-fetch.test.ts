@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest'
 /**
  * Backend calls go through `useApiRead` / `useApiFetch`, which forward the
  * visitor during SSR and normalise errors. A bare `$fetch('/api/…')` skips
- * both, so a new one fails here instead of in review.
+ * both, so a new one fails here instead of in review. "Backend" is anything
+ * under `/api`, the site's own Nitro routes included (`/api/desktop/release`):
+ * the caller cannot tell them from the proxied ones, and needs neither to.
  *
  * `LEGACY` lists the files that still carry one. It may only shrink: migrate a file,
  * delete its line. A file that has to stay (a hand-rolled fetcher, a server-only OG
@@ -26,7 +28,9 @@ const APP_DIR = fileURLToPath(new URL('../../app', import.meta.url))
 // The layer shared with the desktop app: a bare `/api` fetch there is
 // also a call the app cannot make, since it has no `/api` to reach.
 const LAYER_DIR = fileURLToPath(new URL('../../layers/common/app', import.meta.url))
-const BARE_API_FETCH = /\$fetch\s*(?:<[^()]*>)?\(\s*[`'"]\/api\//
+// `useFetch` / `useLazyFetch` too: they forward the visitor, but skip the normalised
+// errors and the edge-maintenance reload `useApiFetch` adds.
+const BARE_API_FETCH = /(?:\$fetch|\buse(?:Lazy)?Fetch)\s*(?:<[^()]*>)?\(\s*[`'"]\/api\//
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -46,7 +50,7 @@ function withoutComments(source: string): string {
 const offenders = [APP_DIR, LAYER_DIR]
   .flatMap(dir => sourceFiles(dir)
     .filter(path => BARE_API_FETCH.test(withoutComments(readFileSync(path, 'utf8'))))
-    .map(path => `${dir === LAYER_DIR ? 'layers/common/' : ''}${relative(dir, path).split('\\').join('/')}`))
+    .map(path => `${dir === LAYER_DIR ? 'layers/common/app/' : ''}${relative(dir, path).split('\\').join('/')}`))
   .sort()
 
 describe('backend calls', () => {
