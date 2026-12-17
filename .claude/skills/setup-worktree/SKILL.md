@@ -13,7 +13,7 @@ Fresh worktrees have no `node_modules` and a `launch.json` without port-freeing.
    The port-freeing must be inline `bash -c` (the sandbox blocks executing script files under `.claude/` with EPERM). It kills only LISTEN-state owners of the port, so clients connected to something else are unaffected.
    `web-mock` runs the web app on the same port with `NUXT_DEV_MOCK_API=1`, so the pages render from `web/server/dev/api-mock.ts` fixtures without any backend.
 
-3. **Backend port** — verify API changes on **:5099**, not :5008 (5008 is frequently another worktree's API). The `api-5099` configuration runs `dotnet run --no-launch-profile` with `ASPNETCORE_ENVIRONMENT=Development` and the URL pinned to 127.0.0.1:5099. If the web app must call this API instead of the default, check `web/nuxt.config.ts` for the API base env var and set it on the web dev process.
+3. **Backend port** — verify API changes on **:5099**, not :5008 (5008 is frequently another worktree's API). The `api-5099` configuration runs `dotnet run --no-launch-profile` with `ASPNETCORE_ENVIRONMENT=Development` and the URL pinned to 127.0.0.1:5099. The `dev` configuration starts that API and the web app together, the web app pointed at it with `NUXT_API_BASE_URL` (the site otherwise calls :5008).
 
 4. **Operator context** — `CLAUDE.local.md` (gitignored, at the main checkout root) is picked up automatically because the worktree lives under that directory; do not copy it into the worktree, and never add it to a commit.
 
