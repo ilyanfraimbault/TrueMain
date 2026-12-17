@@ -20,7 +20,7 @@ const { filters, filterQuery, page, pageSize, hasActiveFilters, resetFilters, da
 const search = computed(() => (filterQuery.value.search as string | undefined) ?? '')
 // The channel conflicts below reload when this stamp moves, and report their count for the tab.
 const channelStamp = ref(0)
-const channelTotal = ref(0)
+const channelTotal = ref<number | null>(null)
 
 function refresh() {
   refreshAccounts()
@@ -139,7 +139,11 @@ async function autoMerge() {
 defineExpose({
   refresh,
   pending,
-  counts: computed(() => ({ open: (data.value?.open ?? 0) + channelTotal.value, resolved: data.value?.resolved ?? 0 })),
+  // A queue is counted once both its pages have arrived, never as a stand-in 0 or a partial sum.
+  counts: computed(() => ({
+    open: data.value && channelTotal.value !== null ? data.value.open + channelTotal.value : null,
+    resolved: data.value?.resolved ?? null,
+  })),
 })
 </script>
 
@@ -196,7 +200,7 @@ defineExpose({
                 <UKbd value="?" size="sm" />
               </template>
             </UButton>
-            <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'conflict')" />
+            <UBadge v-if="total !== null" color="neutral" variant="subtle" :label="formatCountOf(total, 'conflict')" />
           </div>
         </div>
       </template>
