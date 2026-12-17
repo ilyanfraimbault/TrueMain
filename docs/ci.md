@@ -350,17 +350,6 @@ the repository, and `web/.dockerignore` still applies to it. The same files are
 why the `admin` filter above includes those site paths: a change to any of them
 changes what the admin builds.
 
-### The OG renderer's wasm
-
-`web/Dockerfile` asserts `harfbuzzjs/hb.wasm` is in the build output before
-the runner stage copies it. Satori loads that file through a path it computes
-at runtime, so nothing in the module graph points at it and Nitro's trace drops
-it silently — the image builds, boots and serves every page, and only
-`/_og/**` fails, with a 500 that shows up as a share card with no image. The
-trace itself is fixed in `web/nuxt.config.ts` (`nitro.externals.traceInclude`);
-the assertion is there so a regression fails the build instead of the next
-tweet.
-
 ### No build downloads a font
 
 The web image, the admin image, the desktop bundle and their CI builds resolve
