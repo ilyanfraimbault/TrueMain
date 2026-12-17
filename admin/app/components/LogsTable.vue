@@ -8,7 +8,7 @@ import type { LogEntryReadModel } from '#site-shared/contract/api'
 const props = defineProps<{
   entries: LogEntryReadModel[]
   pending: boolean
-  total: number
+  total: number | null
   level: string
   selectedCount: number
   selectionJson: string
@@ -69,7 +69,7 @@ const tableMeta = {
             :label="`Copy JSON (${selectedCount})`"
           />
           <UBadge
-            v-if="!pending"
+            v-if="total !== null"
             color="neutral"
             variant="subtle"
             :label="formatCountOf(total, 'entry', 'entries')"
