@@ -33,8 +33,8 @@ namespace Ingestor.Riot.RateLimiting;
 public interface IRiotRateLimiter
 {
     /// <summary>
-    /// Waits until the routing value's application budget — and, when enforced, the
-    /// endpoint's method budget — permits one more request, then charges both.
+    /// Waits until the routing value's application budget and the endpoint's method budget
+    /// permit one more request, then charges both.
     /// </summary>
     ValueTask AcquireAsync(string routingValue, string endpoint, CancellationToken cancellationToken);
 
@@ -116,7 +116,7 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
         }
 
         var budget = _budgets.GetOrAdd(routingValue, _ => new RoutingValueBudget(_options.AppLimits));
-        var method = _options.EnforceMethodLimits ? budget.MethodBucket(endpoint) : null;
+        var method = budget.MethodBucket(endpoint);
         var caller = _callerContext.CurrentCaller;
         var shares = RegionalRoutingValues.Contains(routingValue)
             ? (IReadOnlyDictionary<string, double>)_options.ReservedShares
@@ -174,12 +174,9 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
         budget.Application.ApplyAdvertisedLimits(Header(response, AppLimitHeader));
         budget.Application.SyncObservedCounts(Header(response, AppCountHeader), now);
 
-        var method = _options.EnforceMethodLimits ? budget.MethodBucket(endpoint) : null;
-        if (method is not null)
-        {
-            method.ApplyAdvertisedLimits(Header(response, MethodLimitHeader));
-            method.SyncObservedCounts(Header(response, MethodCountHeader), now);
-        }
+        var method = budget.MethodBucket(endpoint);
+        method.ApplyAdvertisedLimits(Header(response, MethodLimitHeader));
+        method.SyncObservedCounts(Header(response, MethodCountHeader), now);
 
         if (response.StatusCode != System.Net.HttpStatusCode.TooManyRequests)
         {
@@ -192,7 +189,7 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
         // "method" penalises just that endpoint. Everything else ("application", "service", or a 429 with
         // no type) penalises the whole routing value: a service-level throttle is not ours to attribute,
         // and guessing narrowly would keep hammering the budget that is actually exhausted.
-        if (string.Equals(limitType, "method", StringComparison.OrdinalIgnoreCase) && method is not null)
+        if (string.Equals(limitType, "method", StringComparison.OrdinalIgnoreCase))
         {
             method.ApplyPenalty(retryAfter, now);
         }
@@ -300,7 +297,7 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
             string routingValue,
             string endpoint,
             string? caller,
-            RiotRateLimitBucket? method,
+            RiotRateLimitBucket method,
             IReadOnlyDictionary<string, double> shares,
             int? ceiling,
             RiotRateLimiter limiter,
@@ -333,10 +330,7 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
                     wait = Min(wait, linger > TimeSpan.FromSeconds(1) ? linger : TimeSpan.FromSeconds(1));
                 }
 
-                if (method is not null)
-                {
-                    wait = Max(wait, method.TimeUntilPermitAvailable(now, options.SafetyHeadroom));
-                }
+                wait = Max(wait, method.TimeUntilPermitAvailable(now, options.SafetyHeadroom));
 
                 if (caller is not null)
                 {
@@ -359,7 +353,7 @@ public sealed class RiotRateLimiter : IRiotRateLimiter, IDisposable
                 }
 
                 Application.RecordIssued(now);
-                method?.RecordIssued(now);
+                method.RecordIssued(now);
                 if (caller is not null)
                 {
                     _ledger.RecordIssued(caller, now, Application.LongestWindow);
