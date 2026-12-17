@@ -1,22 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, type Ref } from 'vue'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: ipc.invoke }))
 
-let states: Map<string, Ref<unknown>>
-
 beforeEach(() => {
   vi.resetModules()
   vi.useFakeTimers()
-  states = new Map()
   ipc.invoke.mockReset()
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubReactivity()
+  stubUseState()
   vi.stubGlobal('trackLoad', (work: Promise<unknown>) => work)
   vi.stubGlobal('insideTauri', () => true)
 })

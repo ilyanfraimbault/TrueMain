@@ -12,6 +12,7 @@ import type {
 import type { Chord, ChordView } from '~/types/overlay'
 import { chordLabel } from '~/utils/overlay-keys'
 import { MARK_WINDOW_MS } from '#common/utils/recording-moments'
+import { formatDuration } from '#common/utils/durations'
 
 /**
  * A recordings library for `npm run dev` in a browser (dev only, imported from
@@ -182,15 +183,10 @@ function runClip(game: GameRecording, recordingId: string | null, size: number, 
 function markClips(game: GameRecording): Clip[] {
   return game.moments.filter(moment => moment.kind === 'marked').map((moment) => {
     // The fixture's game clock runs a minute behind its video, as after a loading screen.
-    const gameClock = formatClockOf(moment.videoMs - MINUTE)
+    const gameClock = formatDuration((moment.videoMs - MINUTE) / 1000)
     const createdAtMs = game.startedAtMs + (game.durationMs ?? 0) + MINUTE
     return cutClip(game, game.id, Math.max(0, moment.videoMs - MARK_WINDOW_MS), moment.videoMs, `Ahri at ${gameClock}`, createdAtMs)
   })
-}
-
-function formatClockOf(ms: number): string {
-  const seconds = Math.max(0, Math.floor(ms / 1000))
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 export function devLibrary(now = Date.now()) {

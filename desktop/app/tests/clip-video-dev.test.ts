@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Clip } from '../app/types/recordings'
 import { devRecordingCall } from '../app/utils/recordings-dev'
 import { devLoadingView } from '../app/utils/loading-dev'
+import { stubReactivity } from './nuxt-stubs'
 
 /**
  * The browser-only stand-ins (`npm run dev`) move a clip between the places it
@@ -62,13 +63,12 @@ describe('RecordingsPublishLink', () => {
   }
 
   async function link(video: Clip['video']) {
-    const [{ mount }, { computed }, { default: RecordingsPublishLink }, { devLibrary }] = await Promise.all([
+    const [{ mount }, { default: RecordingsPublishLink }, { devLibrary }] = await Promise.all([
       import('@vue/test-utils'),
-      import('vue'),
       import('../app/components/recordings/RecordingsPublishLink.vue'),
       import('../app/fixtures/recordings'),
     ])
-    vi.stubGlobal('computed', computed)
+    stubReactivity()
     vi.stubGlobal('useClipPublish', () => ({ openVideo: vi.fn() }))
     const clip = { ...devLibrary().clips[0]!, video }
     return mount(RecordingsPublishLink, { props: { clip, saving: false, error: null, link: '' }, global: { stubs } })
