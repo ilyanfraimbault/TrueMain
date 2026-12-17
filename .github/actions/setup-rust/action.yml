@@ -1,0 +1,32 @@
+name: Set up Rust
+description: Installs the stable Rust toolchain and restores the desktop workspace's build cache.
+
+inputs:
+  components:
+    description: Comma-separated rustup components to install.
+    required: false
+    default: ""
+  targets:
+    description: Comma-separated extra compilation targets.
+    required: false
+    default: ""
+  cache:
+    description: Whether to restore and save the desktop workspace's build cache.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Install the Rust toolchain
+      uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249
+      with:
+        toolchain: stable
+        components: ${{ inputs.components }}
+        targets: ${{ inputs.targets }}
+
+    - name: Cache the desktop workspace build
+      if: inputs.cache == 'true'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      with:
+        workspaces: desktop
