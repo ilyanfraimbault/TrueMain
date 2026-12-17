@@ -1,10 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, inject, provide, ref, watch } from 'vue'
+import { defineComponent, h, inject, provide, ref } from 'vue'
 import DraftCommitButton from '../app/components/draft/DraftCommitButton.vue'
 import type { ChampSelectKind } from '~/composables/useChampSelectActions'
 import { provideChampSelectActions } from '~/composables/useChampSelectActions'
 import type { DraftState } from '~/types/lcu'
+import { flush, stubReactivity } from './nuxt-stubs'
 
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: ipc.invoke }))
@@ -47,9 +48,7 @@ function actions(options: { kind?: ChampSelectKind | null, hovered?: number | nu
 }
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('provide', provide)
   vi.stubGlobal('inject', inject)
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Fizz' }))
@@ -154,7 +153,7 @@ describe('provideChampSelectActions', () => {
     let api!: ReturnType<typeof provideChampSelectActions>
     mount(defineComponent({ setup: () => { api = provideChampSelectActions(ref(draft())); return () => h('div') } }))
     await api.commit()
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await flush()
     expect(ipc.invoke).toHaveBeenCalledWith('champ_select_lock', { kind: 'pick', championId: 105 })
     expect(ipc.invoke).toHaveBeenCalledWith('champ_select_choices')
     expect(toasts.map(toast => toast.title)).toEqual(['Your selection changed'])
@@ -170,7 +169,7 @@ describe('provideChampSelectActions', () => {
     const banning: DraftState = { ...draft(), myAction: { id: 2, kind: 'ban', championId: 238, inProgress: true, completed: false }, click: 'ban', hoveredPick: null, canLock: false }
     let api!: ReturnType<typeof provideChampSelectActions>
     mount(defineComponent({ setup: () => { api = provideChampSelectActions(ref(banning)); return () => h('div') } }))
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await flush()
     expect(api.hovered.value).toBe(238)
     expect(api.canCommit.value).toBe(true)
     expect(api.availability(238)).toEqual({ allowed: false, reason: 'Hovered in the client' })
@@ -189,7 +188,7 @@ describe('provideChampSelectActions', () => {
     const banning: DraftState = { ...draft(), myAction: { id: 2, kind: 'ban', championId: 0, inProgress: true, completed: false }, click: 'ban', hoveredPick: null, canLock: false }
     let api!: ReturnType<typeof provideChampSelectActions>
     mount(defineComponent({ setup: () => { api = provideChampSelectActions(ref(banning)); return () => h('div') } }))
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await flush()
     expect(api.hovered.value).toBeNull()
     expect(api.canCommit.value).toBe(false)
     await api.commit()
@@ -227,7 +226,7 @@ describe('provideChampSelectActions', () => {
     }
     let api!: ReturnType<typeof provideChampSelectActions>
     mount(defineComponent({ setup: () => { api = provideChampSelectActions(ref(banning)); return () => h('div') } }))
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await flush()
     expect(api.availability(55)).toEqual({ allowed: false, reason: 'Your Jungle\'s pick' })
     expect(api.availability(103)).toEqual({ allowed: false, reason: 'Cannot be banned' })
     expect(api.availability(238).allowed).toBe(true)

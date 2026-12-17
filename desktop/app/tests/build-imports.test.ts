@@ -6,6 +6,7 @@ import BuildTreeBlock from '../app/components/build/BuildTreeBlock.vue'
 import ClientImportButton from '../app/components/ClientImportButton.vue'
 import { useItemSetImport } from '~/composables/useItemSetImport'
 import { useRuneImport } from '~/composables/useRuneImport'
+import { flush, stubReactivity } from './nuxt-stubs'
 
 /**
  * The build view's import buttons: the runes' in the core's
@@ -35,16 +36,13 @@ const global = {
   },
 }
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0))
-
 beforeEach(() => {
   toasts = []
   connected.value = true
   ipc.invoke.mockReset()
   ipc.invoke.mockResolvedValue(null)
   apiGet.mockReset()
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('useLcuState', () => ({ state: computed(() => ({ connected: connected.value })) }))
   vi.stubGlobal('useStaticData', () => ({ items: ref({ 1055: {}, 3157: {}, 3020: {} }) as Ref<Record<number, unknown>> }))
