@@ -146,7 +146,7 @@ public static class ChampionDimensionCanonicalKeys
             "champion_dim_rune_pages",
             RunePageCanonicalKey,
             RunePageNonCanonical,
-            "The two secondary perks are a set, not a sequence (#911). A UNIQUE index over "
+            "The two secondary perks are a set, not a sequence. A UNIQUE index over "
             + "the sorted pair and a CHECK on the stored order make both states unreachable."),
         new(
             "champion_dim_spell_pairs",
@@ -163,7 +163,7 @@ public static class ChampionDimensionCanonicalKeys
             // carries identity.
             NonCanonicalPredicate: null,
             "A starter basket is a set. Postgres generates its key from the basket itself, "
-            + "so the application can no longer key the same basket two ways (#1418).")
+            + "so the application can no longer key the same basket two ways.")
     ];
 }
 

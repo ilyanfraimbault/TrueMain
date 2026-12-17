@@ -67,7 +67,7 @@ components:
 <!--
 Scan-mode `/impeccable document`, 2026-12-07, child of the root `DESIGN.md`. Paths below are relative to `admin/`. Sources: `app/app.config.ts`,
 `app/assets/css/main.css`, `app/utils/chart-palette.ts`, `app/layouts/default.vue`, and the repository's
-.claude/docs/decisions/admin-health-and-charts.md, and computed styles sampled on preprod (8 px outline cards; the system font it measured was replaced by Inter in #2731).
+.claude/docs/decisions/admin-health-and-charts.md, and computed styles sampled on preprod (8 px outline cards; the system font it measured has since been replaced by Inter).
 This records the portal as it is, including where it diverges from the site; the divergences are listed under
 "Drift from the site" and are not endorsed as rules.
 -->
@@ -77,14 +77,14 @@ This records the portal as it is, including where it diverges from the site; the
 **Creative North Star: "The cockpit"** *(working name, to be confirmed by the product owner)*
 
 A stock Nuxt UI dashboard (`UDashboardGroup`, collapsible `UDashboardSidebar`, `UDashboardNavbar` + `UDashboardToolbar`) dressed in
-the site's foundations: `rosegold` primary, `ink` neutral, the same four-step dark background ladder (#1409). It is denser and plainer
+the site's foundations: `rosegold` primary, `ink` neutral, the same four-step dark background ladder. It is denser and plainer
 than the site — mostly `text-xs` and `text-sm`, outline cards, tables and charts — and its expression is limited to the verdict colours
 of the health cockpit and the chart palette. Every panel answers in one line, with method notes behind an info popover.
 
 **Key Characteristics:**
 - The site's design system itself: `main.css` imports `web/layers/common/app/assets/css/theme.css` (ramps, gold, data axis, tier
-  scale, dark ladder, `surface`, `stat-value` / `stat-label`), and the same Inter, read from the site's files (#2731).
-- Dark-only, like the site: no colour-mode toggle, the ladder on `:root`, `theme-color` the `ink-950` page colour (#2721).
+  scale, dark ladder, `surface`, `stat-value` / `stat-label`), and the same Inter, read from the site's files.
+- Dark-only, like the site: no colour-mode toggle, the ladder on `:root`, `theme-color` the `ink-950` page colour.
 - Stock Nuxt UI component themes except card padding, the skeleton fill, and three borrowed from the site: badges default to
   `subtle`, empty states are `UEmpty` (`naked`, `sm`, the site's padded sizes) and table headers are the site's micro-labels.
 - Status colours (success / warning / error) carry the health vocabulary.
@@ -110,7 +110,7 @@ of the health cockpit and the chart palette. Every panel answers in one line, wi
 
 ## Typography
 
-**Body Font:** Inter, the site's face (#2731). `--font-sans` / `--font-mono` (Inter / Geist Mono) come from the site's `theme.css`,
+**Body Font:** Inter, the site's face. `--font-sans` / `--font-mono` (Inter / Geist Mono) come from the site's `theme.css`,
 which `main.css` imports, and `nuxt.config.ts` resolves them with the site's vendored @nuxt/fonts provider from the site's committed files
 (`web/layers/common/fonts.ts`, `public/fonts/`), every remote provider off. Figures use `tabular-nums` as on the site.
 
