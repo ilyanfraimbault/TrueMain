@@ -27,13 +27,15 @@
 
   <ItemGroup>
     <!-- The ingestor's shipped configuration, linked twice under the two names the tests
-         that exercise it expect: IngestorAppSettingsBindingTests / CommunityDragonOptionsValidationTests
+         that exercise it expect: IngestorAppSettingsBindingTests / CommunityDragonOptionsValidationTests / AppSettingsNoDefaultsTests
          read "IngestorAppSettings.json", PlatformScopeValidationTests reads "ingestor.appsettings.json"
          (run through the real startup validation, so a divergent Platforms list cannot be merged). -->
     <Content Include="..\..\Ingestor\appsettings.json" Link="IngestorAppSettings.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Ingestor\appsettings.json" CopyToOutputDirectory="PreserveNewest">
       <Link>ingestor.appsettings.json</Link>
     </Content>
+    <!-- The Api's shipped configuration, read by AppSettingsNoDefaultsTests. -->
+    <Content Include="..\..\Api\appsettings.json" Link="ApiAppSettings.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The performance score's vectors, shared with the desktop app's TypeScript port. -->
     <Content Include="..\..\..\web\shared\fixtures\performance-score-vectors.json" Link="performance-score-vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

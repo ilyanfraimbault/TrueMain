@@ -85,7 +85,6 @@ services:
       MongoLogging__ConnectionString: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
       Ops__ApiKey: ${OPS_API_KEY}
       LogIngest__ApiKey: ${LOG_INGEST_KEY:-}
-      MongoLogging__CrashFilePath: /home/app/crashes
     depends_on:
       postgres:
         condition: service_healthy
@@ -227,7 +226,6 @@ services:
       MongoLogging__ConnectionString: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
       Riot__ApiKey: ${RIOT_API_KEY}
       Job__Mode: ${INGESTOR_JOB_MODE:-Full}
-      MongoLogging__CrashFilePath: /home/app/crashes
     depends_on:
       postgres:
         condition: service_healthy

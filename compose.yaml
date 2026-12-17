@@ -82,7 +82,6 @@ services:
       Ops__ApiKey: ${OPS_API_KEY}
       LogIngest__ApiKey: ${LOG_INGEST_KEY:-}
       Cors__Origins__0: "http://localhost:3000"
-      MongoLogging__CrashFilePath: /home/app/crashes
     volumes:
       - truemain_api_crashes:/home/app/crashes
     depends_on:
@@ -162,7 +161,6 @@ services:
       MongoLogging__ConnectionString: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
       Riot__ApiKey: ${RIOT_API_KEY}
       Job__Mode: ${INGESTOR_JOB_MODE:-Full}
-      MongoLogging__CrashFilePath: /home/app/crashes
     volumes:
       - truemain_ingestor_crashes:/home/app/crashes
     depends_on:
