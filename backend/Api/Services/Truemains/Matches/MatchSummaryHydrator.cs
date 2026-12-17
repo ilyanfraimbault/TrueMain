@@ -43,7 +43,7 @@ public sealed class MatchSummaryHydrator(
         var participants = await LoadParticipantsAsync(matchIds, ct);
         var accountsById = await LoadAccountNamesAsync(participants, ct);
         var keystoneByKey = await LoadSelfKeystonesAsync(matchIds, selfParticipantIds, ct);
-        var marksByMatch = await LoadMarksByMatchAsync(matchIds, ct);
+        var marksByMatch = await PerformanceInputs.LoadMarksAsync(db, matchIds, ct);
 
         var participantsByMatch = participants
             .GroupBy(p => p.MatchId)
@@ -192,43 +192,6 @@ public sealed class MatchSummaryHydrator(
             .ToDictionary(g => g.Key, g => g.OrderBy(r => r.PerkId).First().PerkId);
 
         return keystoneByKey;
-    }
-
-    private async Task<Dictionary<string, IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>>> LoadMarksByMatchAsync(
-        List<string> matchIds, CancellationToken ct)
-    {
-        // Timeline marks and early kill positions, one round trip each: the timeline half of the score's
-        // inputs, indexed on (MatchId, ParticipantId) and bounded by the key count.
-        var marks = await db.MatchParticipantTimelineSnapshots
-            .AsNoTracking()
-            .Where(s => matchIds.Contains(s.MatchId))
-            .Select(s => new
-            {
-                s.MatchId,
-                s.ParticipantId,
-                s.IntervalMinute,
-                Cs = s.MinionsKilled + s.JungleMinionsKilled,
-                s.TotalGold,
-                s.Xp,
-            })
-            .ToListAsync(ct);
-
-        var marksByMatch = marks
-            .GroupBy(r => r.MatchId)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>)g
-                    .GroupBy(r => (r.ParticipantId, Minute: r.IntervalMinute))
-                    .ToDictionary(
-                        inner => inner.Key,
-                        inner =>
-                        {
-                            var row = inner.First();
-                            return new TimelineMark(
-                                row.ParticipantId, row.IntervalMinute, row.Cs, row.TotalGold, row.Xp);
-                        }));
-
-        return marksByMatch;
     }
 
     private static MatchSummaryReadModel BuildSummary(
