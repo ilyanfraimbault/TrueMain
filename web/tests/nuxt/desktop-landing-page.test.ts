@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DesktopLandingDownloadButtons,
@@ -31,10 +31,8 @@ const RELEASE: DesktopRelease = {
   manifestUrl: null,
 }
 
-registerEndpoint('/api/desktop/release', () => RELEASE)
-
 beforeEach(() => {
-  apiFetch.mockResolvedValue([])
+  apiFetch.mockImplementation(async (path: string) => (path === '/desktop/release' ? RELEASE : []))
 })
 
 afterEach(() => {
@@ -193,6 +191,8 @@ describe('the /download page', () => {
     expect(wrapper.find('.eyebrow').exists()).toBe(false)
     expect(wrapper.text()).toContain('Questions')
     expect(wrapper.text()).toContain('Version 0.6.0')
+    // Through the site's fetcher, with a signal to cancel it by.
+    expect(apiFetch).toHaveBeenCalledWith('/desktop/release', { signal: expect.any(AbortSignal) })
   })
 })
 
