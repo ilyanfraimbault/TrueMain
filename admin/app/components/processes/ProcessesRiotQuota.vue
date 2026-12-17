@@ -11,7 +11,7 @@ const regional = computed(() => props.quota.routes.filter(route => route.kind ==
 const platform = computed(() => props.quota.routes.filter(route => route.kind === 'platform'))
 const unknown = computed(() => props.quota.routes.filter(route => route.kind === 'unknown'))
 
-// The retention or the per-host cutover ended inside the selected window: the rates
+// The retention ended inside the selected window: the rates
 // divide by what was counted, never by the nominal window.
 const truncated = computed(() => props.quota.coverageStartUtc !== props.quota.sinceUtc)
 const measured = computed(() => props.quota.coveredHours > 0)
@@ -34,7 +34,7 @@ const ROUTE_INFO = 'Riot enforces the app rate limit per routing host, so each h
         Per-host figures cover {{ coveredLabel }} since {{ formatDateTime(quota.coverageStartUtc) }}.
       </template>
       <template v-else>
-        No per-host measurement yet: only call rollups split by routing host are counted, and none is stored.
+        No per-host measurement yet: no call rollup is stored.
       </template>
       <template v-if="quota.retentionDays !== null">
         Call rollups are kept {{ quota.retentionDays }} days<template v-if="quota.oldestRetainedUtc">

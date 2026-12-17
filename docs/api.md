@@ -2343,8 +2343,7 @@ Métriques d'usage de la Riot API sur une fenêtre relative.
 - `headroom` (#1035) estime « combien de comptes suivis en plus tiendraient », et est
   **toujours calculé sur 7 jours**, indépendamment de `window` — un budget ne se juge
   pas sur une heure. Il est calculé **par host de routage** (#1894) : Riot compte chaque
-  host à part, donc chaque entrée de `routes` met les appels/jour de ce host (rollups
-  `routeKeyed` seulement) face à la limite que **ce host** a annoncée — jamais deux hosts
+  host à part, donc chaque entrée de `routes` met les appels/jour de ce host face à la limite que **ce host** a annoncée — jamais deux hosts
   additionnés ni comparés à la limite d'un autre. `bindingRoute` est le host qui accepte le
   moins de comptes en plus, et `additionalAccountsHeadroom` est son chiffre ; `routes`
   commence par lui. Les nouveaux comptes sont supposés coûter à chaque host ce que coûtent
@@ -2352,10 +2351,10 @@ Métriques d'usage de la Riot API sur une fenêtre relative.
   d'aucun budget et sont exclus.
 - `sufficientData` à `false` (avec seulement `observedWindowHours` /
   `requiredWindowHours` / `trackedAccounts` renseignés, `routes` vide) quand l'historique
-  découpé par route fait moins de 24 h, qu'aucun compte n'est suivi ou qu'aucun host n'a
+  conservé fait moins de 24 h, qu'aucun compte n'est suivi ou qu'aucun host n'a
   renvoyé d'en-tête de limite : l'estimation rend cet état absent au lieu d'extrapoler
   d'une fenêtre trop courte. `observedWindowHours` est la période réellement couverte (la
-  rétention ou la bascule #1458 peuvent couper les 7 jours) : tous les débits divisent par
+  rétention peut couper les 7 jours) : tous les débits divisent par
   elle.
 - `routes[].bindingLimit` est la fenêtre de rate-limit applicatif du host dont le plafond
   journalier soutenu est le **plus petit** — celle qui contraint en premier sous charge
@@ -2414,15 +2413,10 @@ les hosts régionaux.
   autorise sur cette période ; `currentUtilisation` = le dernier `X-App-Rate-Limit-Count`
   du host sur cette fenêtre liante, à `observedAtUtc`. Les deux valent `null` si le host
   n'a renvoyé aucun en-tête de limite exploitable : sans limite annoncée, pas de ratio.
-- `coverageStartUtc` vaut `sinceUtc`, ou le plus ancien rollup compté quand la
-  rétention ou la bascule coupe la fenêtre : tous les débits divisent par `coveredHours`, jamais par la
-  fenêtre nominale. `retentionDays` est la rétention configurée (`null` = pas de TTL).
-- Seuls les rollups découpés par route (`routeKeyed`, écrits depuis #1458) sont comptés :
-  avant, un rollup créditait toute sa minute à la dernière route vue, ce qui empilait les
-  appels `match-v5` de plusieurs hosts régionaux sur un seul (au-delà de 100 % de sa limite
-  en prod). `coverageStartUtc` démarre donc au plus ancien rollup découpé ; sans aucun,
-  `routes` est vide et `coveredHours` vaut 0. Les anciens rollups alimentent toujours
-  `/ops/riot-usage` et expirent avec la rétention.
+- `coverageStartUtc` vaut `sinceUtc`, ou le plus ancien rollup conservé quand la
+  rétention coupe la fenêtre : tous les débits divisent par `coveredHours`, jamais par la
+  fenêtre nominale. Sans aucun rollup, `routes` est vide et `coveredHours` vaut 0.
+  `retentionDays` est la rétention configurée (`null` = pas de TTL).
 - `lanes` : part du temps mural où au moins un process de la lane (le `jobMode` de
   l'hôte, `unassigned` sans) tournait — union des runs bornés à la fenêtre, jamais leur
   somme, donc ≤ 1. Un run encore `Running` s'arrête à son dernier heartbeat.

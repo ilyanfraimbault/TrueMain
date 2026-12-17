@@ -12819,7 +12819,7 @@ export interface components {
             sufficientData: boolean;
             /**
              * Format: double
-             * @description Hours of route-keyed history the rates were measured over (at most 7 days).
+             * @description Hours of history the rates were measured over (at most 7 days).
              */
             observedWindowHours: number;
             /** Format: double */
@@ -12930,7 +12930,7 @@ export interface components {
             generatedAtUtc: string;
             /**
              * Format: date-time
-             * @description Where the rates are measured from: DateTime RiotQuotaReadModel.SinceUtc, or the oldest route-keyed rollup
+             * @description Where the rates are measured from: DateTime RiotQuotaReadModel.SinceUtc, or the oldest rollup
              *     when retention ends inside the window (now, with double RiotQuotaReadModel.CoveredHours at zero, when there
              *     is none). Every per-host rate divides by double RiotQuotaReadModel.CoveredHours, never the nominal window.
              */

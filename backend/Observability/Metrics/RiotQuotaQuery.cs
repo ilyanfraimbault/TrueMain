@@ -11,11 +11,6 @@ namespace Observability.Metrics;
 /// it, and the freshest rate-limit headers that host returned. The utilisation arithmetic on top of these
 /// counts lives in the Api, like the budget-headroom estimate.
 /// </summary>
-/// <remarks>
-/// Counts route-keyed rollups only: a rollup written before the route joined the key carries the last-seen
-/// route of its minute, which credits several hosts' calls to one and can put a regional host above 100% of
-/// its limit. Those legacy rollups still feed the endpoint/caller panel; they expire with the retention.
-/// </remarks>
 public sealed class RiotQuotaQuery(MongoLogContext context)
 {
     private const string UnknownKey = "unknown";
@@ -56,19 +51,17 @@ public sealed class RiotQuotaQuery(MongoLogContext context)
         var (since, _, _) = RiotApiUsageQuery.ResolveWindow(window);
         if (!context.IsActive)
         {
-            return new RiotQuotaUsage(since, null, null, []);
+            return new RiotQuotaUsage(since, null, []);
         }
 
-        var routeKeyed = Filter.Eq(doc => doc.RouteKeyed, true);
-        var filter = Filter.Gte(doc => doc.BucketStartUtc, since) & routeKeyed;
+        var filter = Filter.Gte(doc => doc.BucketStartUtc, since);
 
         var totalsTask = AggregateRouteTotalsAsync(filter, ct);
         var consumersTask = AggregateConsumersAsync(filter, ct);
         var headersTask = AggregateLatestHeadersAsync(filter, ct);
-        var oldestTask = OldestBucketAsync(FilterDefinition<RiotApiCallRollupDocument>.Empty, ct);
-        var oldestRouteKeyedTask = OldestBucketAsync(routeKeyed, ct);
+        var oldestTask = OldestBucketAsync(ct);
 
-        await Task.WhenAll(totalsTask, consumersTask, headersTask, oldestTask, oldestRouteKeyedTask);
+        await Task.WhenAll(totalsTask, consumersTask, headersTask, oldestTask);
 
         var consumers = await consumersTask;
         var headers = await headersTask;
@@ -90,14 +83,14 @@ public sealed class RiotQuotaQuery(MongoLogContext context)
             })
             .ToList();
 
-        return new RiotQuotaUsage(since, await oldestTask, await oldestRouteKeyedTask, routes);
+        return new RiotQuotaUsage(since, await oldestTask, routes);
     }
 
     /// <summary>
     /// Raw inputs for the budget-headroom estimate: each host's calls and
     /// freshest advertised limit over the last 7 days, whatever window the operator selected,
     /// and never endpoint-filtered — "how many more accounts fit" must not depend on what the
-    /// page is looking at. Route-keyed rollups only, like <see cref="GetAsync"/>.
+    /// page is looking at.
     /// </summary>
     public async Task<RiotHeadroomInputs> GetHeadroomInputsAsync(CancellationToken ct)
     {
@@ -107,14 +100,13 @@ public sealed class RiotQuotaQuery(MongoLogContext context)
             return new RiotHeadroomInputs(since, null, []);
         }
 
-        var routeKeyed = Filter.Eq(doc => doc.RouteKeyed, true);
-        var filter = Filter.Gte(doc => doc.BucketStartUtc, since) & routeKeyed;
+        var filter = Filter.Gte(doc => doc.BucketStartUtc, since);
 
         var callsTask = AggregateRouteCallsAsync(filter, ct);
         var headersTask = AggregateLatestHeadersAsync(filter, ct);
-        var oldestRouteKeyedTask = OldestBucketAsync(routeKeyed, ct);
+        var oldestTask = OldestBucketAsync(ct);
 
-        await Task.WhenAll(callsTask, headersTask, oldestRouteKeyedTask);
+        await Task.WhenAll(callsTask, headersTask, oldestTask);
 
         var headers = await headersTask;
         var routes = (await callsTask)
@@ -124,17 +116,13 @@ public sealed class RiotQuotaQuery(MongoLogContext context)
                 headers.TryGetValue(calls.Route, out var latest) ? latest.AppRateLimit : null))
             .ToList();
 
-        return new RiotHeadroomInputs(since, await oldestRouteKeyedTask, routes);
+        return new RiotHeadroomInputs(since, await oldestTask, routes);
     }
 
-    // Walks the descending bucket index backwards, so the route-keyed lookup only scans
-    // the legacy rollups older than the cutover — bounded by the retention.
-    private async Task<DateTime?> OldestBucketAsync(
-        FilterDefinition<RiotApiCallRollupDocument> filter,
-        CancellationToken ct)
+    private async Task<DateTime?> OldestBucketAsync(CancellationToken ct)
     {
         var oldest = await context.RiotApiCallRollups
-            .Find(filter)
+            .Find(FilterDefinition<RiotApiCallRollupDocument>.Empty)
             .Sort(Builders<RiotApiCallRollupDocument>.Sort.Ascending(doc => doc.BucketStartUtc))
             .Project(doc => doc.BucketStartUtc)
             .Limit(1)
