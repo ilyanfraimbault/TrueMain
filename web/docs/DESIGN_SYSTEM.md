@@ -202,7 +202,7 @@ reaches the card. Expect the same trap on any component theme you extend with a 
 
 ## Component naming conventions
 
-- **`App*`** (`AppHeader`, `AppLogo`, `AppFooter`, `AppSearch`, `AppBackdrop`) — layout/shell components. One instance each, mounted from `app.vue` or a page, not meant to be reused inside a page.
+- **`App*`** (`AppHeader`, `AppFooter`, `AppSearch`, `AppBackdrop`) — layout/shell components. One instance each, mounted from `app.vue` or a page, not meant to be reused inside a page. The brand marks are the exception: `AppMark` (the M-check alone, `monochrome` for a control whose mark follows its state) and `AppWordmark` (the mark and "TrueMain") live in the common layer and are drawn wherever the brand appears, on the site and in the app.
 - **`Champion/*`** — feature-scoped components for the champion detail area (`Champion/Hero` — the banner, in the shared layer —, `Champion/Matchups`, `Champion/BuildPanel`, ...). Each owns a section of the champion page.
 - **`Champion/Core/*`** — low-level data-viz primitives consumed by build panels (`Champion/Core/Runes`, `Champion/Core/BuildPath`, `Champion/Core/Spells`, ...). These render a single build artifact and stay presentational — no data fetching, no page-level state.
 

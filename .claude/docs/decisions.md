@@ -199,7 +199,7 @@ Last verified against `develop` on 2026-09-02.
 - `/_ipx` images are pre-warmed at boot and kept on a bounded disk that outlives a deploy, revising #997 at the product owner's request (2026-11-03) — #2425
 - The directory and the tier list render on the server, and the HTML no longer prefetches the whole site (2026-11-03) — #2425, #149
 - The pages everyone reads come from a cache the workers share, fresh for a minute and served stale for an hour while a background render replaces them (2026-11-03) — #2431
-- `web/` and `admin/` share their server code and Data Dragon helpers through `web/layers/nitro`, which the admin extends through a second Docker build context; the labelled twins and their planned drift check are gone (2026-10-19, revises 2026-08-26); the site and the desktop app share `web/layers/common` since #1732 — #1226, #947, #966, #1623, #1732, #1684, #1625
+- `web/` and `admin/` share their server code and Data Dragon helpers through `web/layers/nitro`, which the admin extends through a second Docker build context; the labelled twins and their planned drift check are gone (2026-10-19, revises 2026-08-26); the site and the desktop app share `web/layers/common` since #1732, and one Data Dragon shaping in `web/shared/utils/static-data.ts` (2026-12-17) — #1226, #947, #966, #1623, #1732, #1684, #1625, #2886
 - SSR calls to the site's own `/api` forward the visitor, and a failure is never cached as an answer (2026-09-14) — #1557, #1546
 - A public section card is its title and its content — no explanatory subtitle, no method footnote; definitions go in a hover (2026-09-25) — #1699
 - Static game data is cached by the browser for the hour the server caches it (2026-09-15) — #1584
@@ -523,7 +523,7 @@ Last verified against `develop` on 2026-09-02.
 - The dashboard has no goals: the #1913 goals card and its local store were removed at the product owner's request (2026-10-20) — #1913, #2074
 - The app's footprint is measured, never estimated: whole process tree (WebKit's services by responsible process, WebView2 by parent), physical footprint / private working set, median + p95 per scenario; `/download` shows a figure only once measured, a competitor's only with a published source; an overlay panel has a webview only while it can show (2026-10-05) — #1916
 - Desktop usage is measured by the app itself (anonymous install id, counters folded per install and UTC day in Mongo, 13-month TTL, opt-out in the native menu), downloads by the site's redirect; nothing read from the League client is sent (2026-10-02) — #1805
-- Game recording: two quality choices (resolution, 30/60 fps), everything else derived; highlights from the timeline, live feed as fallback; disk budget drops the oldest unpinned; unsigned beta and a GPL capture library both accepted (2026-10-01) — #1744, #1754
+- Game recording: two quality choices (resolution, 30/60 fps), everything else derived; highlights from the timeline, live feed as fallback; disk budget drops the oldest unpinned; unsigned beta and a GPL capture library both accepted (2026-10-01) — #1744, #1754; H.264 only, the helpers' unused HEVC option removed (2026-12-17) — #2891
 - Screen capture runs in a native helper process per platform (Swift + ScreenCaptureKit + VideoToolbox on macOS), driven over JSON lines; encoder settings still computed in Rust; shipped inside the app bundle, also cutting clips and taking thumbnails (2026-10-01) — #1745, #1744
 - macOS records the game's display filtered to the game's windows (a full-screen game's window sends only idle frames); Windows keeps the window, its display is the whole monitor (2026-10-03) — #1826
 - Recordings are served by the app's own `recording` scheme (explicit ranges answered in full, recordings folder only), not Tauri's asset protocol, whose 1000 KiB range cap blacked out games past ~36 min (2026-10-04) — #1830
@@ -561,7 +561,7 @@ Last verified against `develop` on 2026-09-02.
 - CI traps — #1236
 - API wire conventions
 - Every issue goes on GitHub Project #2
-- Source files have a size limit (500 lines `.cs` and desktop `.rs`, 400 `.vue`, 300 frontend and Nitro-server `.ts`), a ratchet against a baseline that may only shrink; Rust's inline test modules are not counted (2026-12-14) — #1430, #2863
+- Source files have a hard size limit (500 lines `.cs` and desktop `.rs`, 400 `.vue`, 300 frontend and Nitro-server `.ts`), no baseline or exception list; Rust's inline test modules are not counted (2026-12-17) — #1430, #2863, #2895
 - The frontends lint with ESLint (`@nuxt/eslint` + vue + a11y); already-broken rules and all a11y rules are warnings, the rest errors (2026-10-06) — #1440
 - Code quality is measured by SonarQube Cloud from its own workflow; its built-in quality gate is required on `develop` through the workflow's `Quality gate` job; Roslyn diagnostics are not re-imported; Vue components count toward coverage (2026-10-13) — #2051, #2052
 - Every PR workflow plans its jobs from the changed paths (Sonar coverage and backend tests, desktop jobs, image builds); the Claude review posts blocking points only (2026-10-21) — #2218

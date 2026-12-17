@@ -10,12 +10,6 @@ defineProps<{
 }>()
 
 const { nameFor, iconFor } = useChampionStatic()
-
-function formatAge(ageHours: number): string {
-  return ageHours < 48
-    ? `${ageHours.toFixed(1)} h ago`
-    : `${(ageHours / 24).toFixed(1)} d ago`
-}
 </script>
 
 <template>
@@ -75,7 +69,7 @@ function formatAge(ageHours: number): string {
             ? 'text-error'
             : row.status === 'amber' ? 'text-warning' : 'text-muted'"
         >
-          {{ formatAge(row.ageHours) }}
+          {{ formatElapsed(row.ageHours * 3_600_000) }} ago
         </span>
       </li>
     </ul>
