@@ -74,7 +74,6 @@ jobs:
               - "desktop/**"
             scripts:
               - ".github/scripts/**"
-              - ".github/file-size-baseline.txt"
               - "compose.preprod.yaml"
               - "compose.prod.yaml"
             backend_image:
@@ -407,7 +406,7 @@ jobs:
       - name: Guardrail self-test
         run: .github/scripts/check-file-size.test.sh
 
-      - name: Check file sizes against the baseline
+      - name: Check file sizes
         run: .github/scripts/check-file-size.sh
 
   compose-config:
