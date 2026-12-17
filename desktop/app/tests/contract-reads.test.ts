@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, ref, shallowRef, watch, type Ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import type { DraftState } from '~/types/lcu'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * The app's reads of the site's endpoints, against stand-ins for the Nuxt auto-imports:
@@ -12,7 +13,6 @@ import type { DraftState } from '~/types/lcu'
 const invoke = vi.hoisted(() => vi.fn())
 vi.mock('@tauri-apps/api/core', () => ({ invoke }))
 
-let states: Map<string, Ref<unknown>>
 let inShell: boolean
 const fetcher = vi.fn()
 const apiGet = vi.fn()
@@ -20,19 +20,12 @@ const apiGet = vi.fn()
 beforeEach(() => {
   vi.resetModules()
   vi.useFakeTimers()
-  states = new Map()
   inShell = false
   invoke.mockReset()
   fetcher.mockReset()
   apiGet.mockReset()
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('shallowRef', shallowRef)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  stubUseState()
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('insideTauri', () => inShell)
   vi.stubGlobal('trackLoad', (work: Promise<unknown>) => work)
