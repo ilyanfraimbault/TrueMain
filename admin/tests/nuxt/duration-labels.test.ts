@@ -51,7 +51,7 @@ describe('DataQualityFreshnessBreakdown', () => {
       props: { freshness: freshness([0.5, 12.3, 30, 84]), pending: false, error: null },
     })
     const ages = wrapper.findAll('li > span').map(span => span.text())
-    expect(ages).toEqual(['0.5 h ago', '12.3 h ago', '30.0 h ago', '3.5 d ago'])
+    expect(ages).toEqual(['30m ago', '12h 18m ago', '1d 6h ago', '3d 12h ago'])
   })
 })
 
@@ -61,14 +61,14 @@ describe('ProcessesRiotLaneDuty', () => {
       props: { lanes: [lane(0.25), lane(3.4), lane(12.6), lane(30)] },
     })
     const busy = wrapper.findAll('p.text-xs').map(line => line.text().split(' busy')[0])
-    expect(busy).toEqual(['0.3h', '3.4h', '13h', '30h'])
+    expect(busy).toEqual(['15m', '3h 24m', '12h 36m', '1d 6h'])
   })
 })
 
 describe('ProcessesRiotQuota', () => {
   it.each([
-    [12.5, '12.5 hours'],
-    [72, '3.0 days'],
+    [12.5, '12h 30m'],
+    [72, '3d'],
   ])('states the %s covered hours as %s', async (coveredHours, label) => {
     const wrapper = await mountSuspended(ProcessesRiotQuota, { props: { quota: quota(coveredHours) } })
     expect(wrapper.text()).toContain(`Per-host figures cover ${label} since`)
