@@ -85,7 +85,7 @@ which downstream jobs are worth a runner:
 | `web_image` | `build-images.yml`, `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
 | `admin_image` | `build-images.yml`, `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's image build |
 | `compose` | `compose*.yaml`, `.env*.example` | compose config validation |
-| `scripts` | `.github/scripts/**`, `.github/file-size-baseline.txt`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
+| `scripts` | `.github/scripts/**`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
 | `desktop` | `desktop/**` | file sizes (the desktop app's own jobs live in `desktop.yml`) |
 | `ci` | `ci.yml`, the composite actions it uses (`.github/actions/migration-script/**`, `setup-dotnet/**`, `setup-node-app/**`) | everything |
 
@@ -148,7 +148,7 @@ rules and `eslint-plugin-vuejs-accessibility`. `web/` lints `web/layers/common`
 and `web/layers/nitro` along with the rest of its tree; the desktop app and the
 admin lint their own directory only, so each shared layer is linted once.
 
-The severities are a ratchet, like the file sizes below: a rule nothing breaks
+The severities are a ratchet, as the file sizes were (below): a rule nothing breaks
 stays an error and fails the job, and each rule that was already broken when
 the linter landed is listed in its app's `ratchet` and demoted to a warning,
 which the job prints without failing; an app whose list empties drops it. The accessibility rules are all warnings
@@ -271,23 +271,16 @@ mock, so it cannot run in CI without a backend.
 
 The frontends had no linter before #1440, and neither ESLint nor the backend
 analyzers have a file-length rule, so nothing stopped a controller from
-reaching 869 lines or an admin page from carrying a 700-line template (#1429). `check-file-size.sh` is a **ratchet**
-rather than a style rule: it lists every file over its limit — 500 lines for
-backend `.cs` and for the desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`,
-300 for frontend `.ts`, the Nitro layer's server code (`web/layers/nitro/server`)
-included — and diffs that list against `.github/file-size-baseline.txt`. A new
-file over the limit or an already-oversized one that grew fails the job; a file
-that shrank or dropped off the list only prints a reminder to refresh the
-baseline with `--update`.
+reaching 869 lines or an admin page from carrying a 700-line template (#1429). `check-file-size.sh` fails
+the job on any file over its limit — 500 lines for backend `.cs` and for the
+desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`, 300 for frontend `.ts`,
+the Nitro layer's server code (`web/layers/nitro/server`) included — and lists
+each one with its line count. There is no exception list: a file that would
+cross its limit is split.
 
-A plain threshold was not an option: 41 files were already over it when the
-guardrail landed, so the check would have been red from the first run and
-switched off. The baseline makes the existing debt explicit and lets it only
-shrink, which is also how the epic that splits those files measures progress.
-
-The baseline is in the `scripts` path filter alongside the scripts themselves, so a PR that touches nothing but
-the baseline still runs the check — otherwise loosening an entry would be the one edit the guardrail never sees.
-It also runs `deploy-scripts` for eight seconds, which is cheaper than a second filter output.
+It started as a ratchet against a baseline of the files already over the limit,
+which could only shrink; once the splits had emptied it, the check became a
+plain limit (#2895).
 
 Generated code (migrations, the compiled model, build output — `desktop/**/target`
 included), every test tree and `web/server/dev/` (the dev mock) are excluded — a
