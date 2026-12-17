@@ -58,15 +58,18 @@ export function useLatestRequest(options: { cancelOnDispose?: boolean } = {}) {
  * a function it is asked each `run`'s wait from its arguments, 0 reading at once.
  * `keepOnError` leaves the previous answer on screen beside the failure, for a
  * panel that would rather show a slightly stale answer than none.
+ * `cancelOnDispose: false` lets the read in flight land once the scope is gone,
+ * as on {@link useLatestRequest}, for a caller that copies `data` into state
+ * outliving it.
  */
 export function useLatestRead<A extends unknown[], T>(
   read: (signal: AbortSignal, ...args: A) => Promise<T>,
-  options: { debounce?: number | ((...args: A) => number), keepOnError?: boolean } = {},
+  options: { debounce?: number | ((...args: A) => number), keepOnError?: boolean, cancelOnDispose?: boolean } = {},
 ) {
   const data = shallowRef<T | null>(null)
   const pending = ref(false)
   const error = ref<unknown>(null)
-  const latest = useLatestRequest()
+  const latest = useLatestRequest({ cancelOnDispose: options.cancelOnDispose })
   let timer: ReturnType<typeof setTimeout> | undefined
 
   async function fetchNow(args: A) {

@@ -1,7 +1,7 @@
 import type { LoadingView } from '~/types/loading'
 import type { TruemainMark } from '~/utils/player-intel'
 import { lookupPlayers, markOf } from '~/utils/player-intel'
-import { useLatestRequest } from '#common/composables/useLatestRead'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 interface MarksState {
   /** The players last asked about, as `lookupPlayers` lists them. */
@@ -24,7 +24,12 @@ interface MarksState {
  */
 export function useTruemainMarks(view: MaybeRefOrGetter<LoadingView>) {
   const state = useMarksState()
-  const latest = useLatestRequest({ cancelOnDispose: false })
+  // The roster is marked asked before its answer lands, so an answer dropped
+  // with the page that asked would never be asked again.
+  const { data, run, clear } = useLatestRead(
+    (signal, platformId: string, players: string[]) => lookup(platformId, players, signal),
+    { cancelOnDispose: false },
+  )
 
   watch(
     () => {
@@ -34,13 +39,16 @@ export function useTruemainMarks(view: MaybeRefOrGetter<LoadingView>) {
     ({ platformId, players }) => {
       if (!players.length) {
         // No roster: the game is over, and the next one starts afresh.
-        if (!toValue(view).players.length) state.value = { asked: [], marks: [] }
+        if (!toValue(view).players.length) {
+          clear()
+          state.value = { asked: [], marks: [] }
+        }
         return
       }
       if (!platformId || players.every(player => state.value.asked.includes(player))) return
       state.value = { ...state.value, asked: players }
-      void latest.run(() => lookup(platformId, players)).then((outcome) => {
-        if (outcome.latest && outcome.ok) state.value = { ...state.value, marks: outcome.value }
+      void run(platformId, players).then(() => {
+        if (data.value) state.value = { ...state.value, marks: data.value }
       })
     },
     { immediate: true, deep: true },
@@ -57,7 +65,7 @@ function useMarksState() {
   return useState<MarksState>('truemain-marks', () => ({ asked: [], marks: [] }))
 }
 
-async function lookup(platformId: string, players: string[]): Promise<TruemainMark[]> {
-  const answer = await apiGet<{ players: TruemainMark[] }>('/truemains/lookup', { platformId, player: players }, { background: true })
+async function lookup(platformId: string, players: string[], signal: AbortSignal): Promise<TruemainMark[]> {
+  const answer = await apiGet<{ players: TruemainMark[] }>('/truemains/lookup', { platformId, player: players }, { background: true, signal })
   return answer.players
 }

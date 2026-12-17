@@ -148,6 +148,20 @@ describe('useStarter', () => {
     await vi.advanceTimersByTimeAsync(0)
 
     expect(starter.value?.itemIds).toEqual([1056])
+    expect(api.post.mock.calls.map(([, , , options]) => options.signal.aborted)).toEqual([true, false])
+  })
+
+  it('gives the lane fallback the same signal, and shows no starter for an empty basket', async () => {
+    api.post.mockResolvedValue({ matchupRequested: true, matchupFound: false, build: { starterItems: null } })
+    api.get.mockResolvedValue({ builds: [{ core: { starterItems: { itemIds: [] } } }] })
+    const { useStarter } = await import('~/composables/useStarter')
+    const { starter } = effectScope().run(() => useStarter(ref(freshGame())))!
+
+    await vi.advanceTimersByTimeAsync(0)
+
+    const signal = api.post.mock.calls[0]![3].signal
+    expect(api.get).toHaveBeenCalledWith('/champions/103', { position: expect.any(String) }, { background: true, signal })
+    expect(starter.value).toBeNull()
   })
 })
 
@@ -326,6 +340,35 @@ describe('useTruemainMarks', () => {
     await vi.advanceTimersByTimeAsync(0)
 
     expect((states.get('truemain-marks')!.value as { marks: { riotId: string }[] }).marks.map(entry => entry.riotId)).toEqual(['B#1'])
+    expect(api.get.mock.calls.map(([, , options]) => options.signal.aborted)).toEqual([true, false])
+  })
+
+  it('gives up the lookup in flight once the game is over, and starts the next one afresh', async () => {
+    const calls = heldCalls(api.get)
+    const { useTruemainMarks } = await import('~/composables/useTruemainMarks')
+    const view = ref({ platformId: 'EUW1', players: [known('A#1', 103)] })
+    effectScope().run(() => useTruemainMarks(view as never))
+
+    view.value = { platformId: 'EUW1', players: [] }
+    await vi.advanceTimersByTimeAsync(0)
+    calls[0]!.resolve({ players: [mark('A#1')] })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(api.get.mock.calls[0]![2].signal.aborted).toBe(true)
+    expect(states.get('truemain-marks')!.value).toEqual({ asked: [], marks: [] })
+  })
+
+  it('keeps the marks it has when a lookup fails', async () => {
+    api.get.mockResolvedValueOnce({ players: [mark('A#1')] }).mockRejectedValueOnce(new Error('offline'))
+    const { useTruemainMarks } = await import('~/composables/useTruemainMarks')
+    const view = ref({ platformId: 'EUW1', players: [known('A#1', 103)] })
+    effectScope().run(() => useTruemainMarks(view as never))
+    await vi.advanceTimersByTimeAsync(0)
+
+    view.value = { platformId: 'EUW1', players: [known('A#1', 103), known('B#1', 103)] }
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect((states.get('truemain-marks')!.value as { marks: { riotId: string }[] }).marks.map(entry => entry.riotId)).toEqual(['A#1'])
   })
 
   it('still keeps an answer landing after the page that asked is gone', async () => {

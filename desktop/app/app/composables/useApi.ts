@@ -96,7 +96,7 @@ export interface ApiFetchOptions {
   query?: Query
   method?: 'GET' | 'POST'
   body?: unknown
-  /** Accepted for the shared pages' sake, never forwarded: the shell's reads cannot be cancelled. */
+  /** Gives the read up, as `ReadOptions.signal` does. */
   signal?: AbortSignal
   /** As on the site: an HTTP error status resolves `null` instead of throwing (a 404 read as "not found"). */
   ignoreResponseError?: boolean
@@ -126,10 +126,11 @@ export function useApiFetch() {
       const local = await answerStaticEndpoint(path, query)
       if (local !== undefined) return local as T
     }
+    const read = { signal: options.signal }
     try {
       return options.method === 'POST'
-        ? await apiPost<T>(path, options.body, query)
-        : await apiGet<T>(path, query)
+        ? await apiPost<T>(path, options.body, query, read)
+        : await apiGet<T>(path, query, read)
     }
     catch (error) {
       if (options.ignoreResponseError && isResponseError(error)) return null as T
