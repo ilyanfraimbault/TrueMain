@@ -2,8 +2,9 @@
 //!
 //! The product owner's call: the resolution and the frame rate, so the
 //! player can pick what their machine runs best, and nothing like OBS's
-//! settings. Codec, bitrate and keyframe interval are derived from those two,
-//! so no combination the player can pick produces a broken recording.
+//! settings. Bitrate and keyframe interval are derived from those two and the
+//! codec is always H.264, so no combination the player can pick produces a
+//! broken recording.
 //!
 //! The file is read leniently: a value this build does not know, or one out of
 //! range, falls back to its default on its own rather than failing the whole

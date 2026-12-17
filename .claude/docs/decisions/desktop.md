@@ -363,7 +363,10 @@ fitted from game-clock reads, segmented so a pause or a reconnect moves it. The 
 unpinned recordings first and only the files the app wrote. Two consequences were accepted up front: the app stays an
 unsigned beta even though macOS may then drop the Screen Recording permission at each update (the app must notice and
 ask again, never record a black video), and a GPL capture library (libobs) is allowed, which would put the desktop app
-under a GPL-compatible licence (2026-10-01) — #1744, #1754.
+under a GPL-compatible licence (2026-10-01) — #1744, #1754. H.264 is the only codec: both helpers once also took
+`--codec hevc`, which the shell never asked for, and the product owner had it removed with the argument itself. The
+shell and the two helpers ship together in the app bundle, so the protocol changed without a compatibility shim
+(2026-12-17) — #2891.
 
 **The running game is read through the game's own Live Client Data API, polled every 2 s only while the phase is
 `InProgress`, and the frontend receives a snapshot and then changes — never the payload on every poll.** The source is

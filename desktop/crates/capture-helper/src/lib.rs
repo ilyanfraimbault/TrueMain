@@ -22,30 +22,11 @@ use serde_json::Value;
 const START_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// The encoder the helper is asked for. HEVC needs about half H.264's
-/// bitrate for the same picture.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Codec {
-    #[default]
-    H264,
-    Hevc,
-}
-
-impl Codec {
-    pub fn as_arg(self) -> &'static str {
-        match self {
-            Self::H264 => "h264",
-            Self::Hevc => "hevc",
-        }
-    }
-}
-
 pub struct HelperCapture {
     binary: PathBuf,
     window_id: Option<u32>,
     source: String,
     audio: bool,
-    codec: Codec,
     child: Option<Child>,
     stdin: Option<ChildStdin>,
     events: Option<Receiver<(Instant, Value)>>,
@@ -63,7 +44,6 @@ impl HelperCapture {
             window_id,
             source,
             audio,
-            codec: Codec::default(),
             child: None,
             stdin: None,
             events: None,
@@ -176,7 +156,6 @@ impl Capture for HelperCapture {
             .args(["--width", &output.width.to_string()])
             .args(["--height", &output.height.to_string()])
             .args(["--fps", &output.frame_rate.to_string()])
-            .args(["--codec", self.codec.as_arg()])
             .args(["--bitrate", &output.bitrate_bps.to_string()])
             .args([
                 "--keyframe-interval",
