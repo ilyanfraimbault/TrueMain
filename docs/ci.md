@@ -15,7 +15,7 @@ two environments and the migration path in detail.
 | `sonar.yml` | PRs, pushes to `develop`, manual | SonarQube Cloud analysis with backend and frontend coverage; its quality gate is a required check (below) |
 | `deploy-preprod.yml` | push to `develop`, manual | Preflight → version → publish images → roll out → roll out the edge → tag |
 | `deploy-prod.yml` | GitHub Release published | Preflight → publish images → roll out → verify the edge, and serve a held desktop app build the release catches up with |
-| `build-images.yml` | called by both deploys | Builds and pushes the four images with the requested tags |
+| `build-images.yml` | called by both deploys and by `ci.yml` | Builds the requested images (all four by default) and, for the deploys, pushes them with the requested tags (below) |
 | `rollout.yml` | called by both deploys | Applies migrations over SSH, pre-pulls the images over SSH where enabled, then redeploys the Docker Manager project |
 | `edge-rollout.yml` | called by both deploys, after `rollout.yml` | Redeploys the edge's Docker Manager project when it drifted from the repository, then waits until its containers run (below) |
 | `loadtest-preprod.yml` | manual | k6 load test against preprod from a GitHub runner; summary on the job page (`docs/load-testing.md`) |
@@ -81,16 +81,17 @@ which downstream jobs are worth a runner:
 | `data` | `backend/Data/**` | `migrate-fresh` |
 | `web` | `web/**` | the site's frontend job, the design lint (below) |
 | `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's frontend job |
-| `backend_image` | `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
-| `web_image` | `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
-| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's image build |
+| `backend_image` | `build-images.yml`, `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
+| `web_image` | `build-images.yml`, `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
+| `admin_image` | `build-images.yml`, `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's image build |
 | `compose` | `compose*.yaml`, `.env*.example` | compose config validation |
 | `scripts` | `.github/scripts/**`, `.github/file-size-baseline.txt`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
 | `desktop` | `desktop/**` | file sizes (the desktop app's own jobs live in `desktop.yml`) |
 | `ci` | `ci.yml`, the composite actions it uses (`.github/actions/migration-script/**`, `setup-dotnet/**`, `setup-node-app/**`) | everything |
 
-Pushes to `develop`/`master` and manual runs are always exhaustive: the push to
-`develop` is the commit the preprod deploy builds, and the `develop→master`
+Pushes to `develop`/`master` and manual runs are always exhaustive, the image
+builds of a `develop` push aside (the preprod deploy builds those, see Docker
+build sanity): the push to `develop` is the commit the preprod deploy builds, and the `develop→master`
 merge commit is the one a release is cut from. A squash merge also produces a
 tree no PR run ever tested, so the integration suite runs there too.
 
@@ -99,9 +100,9 @@ all; the Claude review still runs. Draft PRs are skipped until marked ready,
 which re-triggers the workflow. Branch protection requires no status check, so
 a skipped job never blocks a merge.
 
-The frontend and Docker jobs take their matrix from `changes` as JSON
-(`frontend_apps`, `images`), which is why they read `fromJSON(...)` instead of
-a static list. The compose validation is a single job looping over the four
+The frontend job takes its matrix from `changes` as JSON (`frontend_apps`),
+which is why it reads `fromJSON(...)` instead of a static list; the Docker
+build passes the `images` list to `build-images.yml` (below). The compose validation is a single job looping over the four
 files rather than a matrix: each validation takes seconds and a runner costs
 more than the work. Every job has a `timeout-minutes` so a hung Testcontainers
 run cannot sit for six hours.
@@ -325,6 +326,20 @@ lock file that installs in the frontend job can still fail inside the image
 (#1236). Layer caches are scoped per image (`type=gha,scope=<image>`) and
 shared with the deploy builds.
 
+The four images are defined once, in `build-images.yml`, which both deploys
+and `ci.yml`'s `Docker build` call. Its `images` input is a JSON list of image
+scopes (`api`, `ingestor`, `web`, `admin`; all four by default), which its
+`plan` job turns into the build matrix, refusing an unknown or empty list. Its
+`push` input, required so no caller publishes by omission, decides whether the
+job logs in to GHCR and publishes the `tags`; CI passes `push: false` and the
+`changes` job's list, the deploys `push: true` and their tags.
+
+`build-images.yml` declares no permissions of its own, so its jobs run with
+the calling job's token. Only the two deploys' `publish` jobs grant
+`packages: write`; the rest of each deploy, and CI's call, run with
+`contents: read` (and `actions: read` on preprod, for the load-test check in
+its preflight).
+
 On a PR an image only builds when its packaging changes (the `*_image` filters
 above, #2218): the Dockerfile and `.dockerignore`, the dependency manifests and
 lock files, the .NET project files, and `nuxt.config.ts`, which holds the trace
@@ -332,8 +347,13 @@ rule the web image asserts below and the font providers. Every other change is
 code the `backend` and `frontend` jobs already compile; building it again in an
 image proved nothing they had not. The admin image also rebuilds on the site
 paths its second context copies, since an import there reaching outside them
-only fails inside the image. The `develop` push builds all four before preprod
-deploys them, so a break the filter misses stops there, never at a release.
+only fails inside the image. A change to `build-images.yml` builds all four.
+
+A `develop` push builds no image in CI: `deploy-preprod.yml`'s `publish` job
+builds all four from the same commit before preprod deploys them, so a break
+the filter misses stops the preprod deploy, never a release. Building them in
+CI as well would only build each image twice. Pushes to `master` and manual
+runs still build all four in CI.
 
 The admin image is the one built from two contexts. Its own is `./admin`; the
 server layer it extends (`web/layers/nitro`, #1625) lives in the site's tree,
@@ -341,9 +361,8 @@ so `admin/Dockerfile` copies that layer, the site's `shared/` it imports and
 the `web/layers/common/tsconfig.json` both of them extend, and the site's
 font provider and font files (`web/layers/common/fonts.ts`, `public/fonts/`) and its design
 system (`web/layers/common/app/assets/css/theme.css`, #2731), from a second,
-named context, `web=./web`. Every builder passes it — `build_contexts` in the
-`changes` job's `images` matrix here and in `build-images.yml`'s,
-`additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build
+named context, `web=./web`. Every builder passes it — `build_contexts` in
+`build-images.yml`'s image list, `additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build
 without it fails on the first `COPY --from=web`. A named context rather than
 the repo root as the context keeps the admin build from uploading the rest of
 the repository, and `web/.dockerignore` still applies to it. The same files are
