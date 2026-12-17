@@ -11,7 +11,7 @@ defineProps<{
   iterations: ProcessIterationReadModel[]
   pending: boolean
   error: unknown
-  total: number
+  total: number | null
   pageSize: number
 }>()
 

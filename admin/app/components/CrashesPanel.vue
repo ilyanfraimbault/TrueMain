@@ -140,7 +140,7 @@ function openDetail(entry: CrashReportReadModel) {
               :label="`Copy JSON (${selectedEntries.length})`"
             />
             <UBadge
-              v-if="!pending"
+              v-if="total !== null"
               color="neutral"
               variant="subtle"
               :label="formatCountOf(total, 'crash', 'crashes')"
