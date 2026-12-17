@@ -54,7 +54,7 @@ public sealed class HarvestProcess(
         if (options.MaxCandidatesPerRun != configured.MaxCandidatesPerRun)
         {
             logger.LogInformation(
-                "Harvest budget sized to the claim (#1361): configured {Configured} -> effective {Effective} "
+                "Harvest budget sized to the claim: configured {Configured} -> effective {Effective} "
                 + "(new pairs {NewPairs} unchanged, refresh {Refresh} = claim capacity x Intake:PromotionHeadroomFactor), "
                 + "newCandidateShare {ConfiguredShare} -> {EffectiveShare:0.###}.",
                 configured.MaxCandidatesPerRun,

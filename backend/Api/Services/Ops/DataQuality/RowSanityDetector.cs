@@ -66,13 +66,13 @@ internal sealed class RowSanityDetector(TrueMainDbContext db, IOptions<MainAnaly
                 matchupsInconsistent,
                 settings.InconsistentAggregateRowsAmber,
                 settings.InconsistentAggregateRowsRed,
-                "Wins above games, lane games above games, or lane outcomes above lane games (#919)."),
+                "Wins above games, lane games above games, or lane outcomes above lane games."),
             SanityRow(
                 "champion_ban_stats — bans above their denominator",
                 bansInconsistent,
                 settings.InconsistentAggregateRowsAmber,
                 settings.InconsistentAggregateRowsRed,
-                "More bans than there were matches in the same patch and bracket (#920)."),
+                "More bans than there were matches in the same patch and bracket."),
             SanityRow(
                 "champion_aggregate_scopes — zero-sample rows",
                 zeroSampleScopes,
