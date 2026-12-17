@@ -3,7 +3,6 @@ using Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TrueMain.Services.Champions.Scopes;
-using TrueMain.Services.Truemains.Identity;
 
 namespace TrueMain.Services.Truemains.Leaderboard;
 
@@ -70,13 +69,11 @@ internal sealed class LeaderboardRanking(
 
         // Shared, read-only from here: Order projects a new list and never mutates it.
         var lines = await readCache.GetOrComputeAsync(
-            $"truemains:stat-lines:{filter.MinGames}",
+            $"truemains:stat-lines:{queueId}",
             async token =>
             {
                 await using var ctx = await dbFactory.CreateDbContextAsync(token);
-                var everyAccount = new LeaderboardFilter(
-                    RegionFilterParser.AllExposedPlatforms().ToArray(), null, null, filter.MinGames, false);
-                return await LeaderboardStatLines.FetchAsync(ctx, everyAccount, queueId, token);
+                return await LeaderboardStatLines.FetchAsync(ctx, queueId, token);
             },
             ct,
             StatLinesCacheSize);

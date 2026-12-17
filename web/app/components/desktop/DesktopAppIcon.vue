@@ -4,8 +4,8 @@
 // `desktop/app-icon.svg` ships it. The tile's rounding stands in for the
 // squircle macOS masks the real icon into.
 //
-// Its gradient id is shared between instances, like `AppLogo`'s: identical defs
-// resolve to the same paint.
+// Its gradient id is shared between instances: identical defs resolve to the
+// same paint.
 </script>
 
 <template>

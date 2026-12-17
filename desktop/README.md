@@ -383,7 +383,7 @@ desktop/
 
 The crates deliberately carry no Tauri dependency, so they build and test on
 any platform — including Linux CI, where the shell itself cannot build. Run
-their tests with `cargo test -p keys -p lcu -p live-client -p shell-state -p game-recording -p capture-helper -p truemain-capture` from
+their tests with `cargo test --workspace --exclude truemain-desktop` from
 `desktop/`.
 
 The **navigation rule lives in Rust** (`crates/shell-state/src/lib.rs`), not in the

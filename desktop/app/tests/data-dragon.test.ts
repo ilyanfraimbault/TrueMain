@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref, watch, type Ref } from 'vue'
+import type { Ref } from 'vue'
+import { flush, stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * The app's one Data Dragon loader (`utils/data-dragon.ts`), the `/static/*`
@@ -39,20 +40,14 @@ function serve(url: string): unknown {
   throw new Error(`404 ${url}`)
 }
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0))
-
 beforeEach(() => {
   vi.resetModules()
-  states = new Map()
   fetch.mockReset()
   fetch.mockImplementation(async (url: string) => serve(url))
   vi.stubGlobal('$fetch', fetch)
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  states = stubUseState()
   vi.stubGlobal('onMounted', (run: () => unknown) => void run())
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
 })
 
 describe('the Data Dragon loader', () => {

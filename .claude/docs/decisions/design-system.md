@@ -23,7 +23,7 @@ never a settled choice; `overused-font` is waived because Inter is settled, #170
   draft chips) and the `/download` scenes that redraw them are #2812.
 - **The design lint's waivers** live in `web/.impeccable/config.json`, their reasons in `docs/ci.md`:
   `overused-font` for Inter (#1709) and `gradient-text`, whose only use is the wordmark's rose→gold sheen
-  ("True" in `AppLogo` / `AppWordmark`). A finding that is not a settled call stays visible. `nested-cards`
+  ("True" in `AppWordmark`). A finding that is not a settled call stays visible. `nested-cards`
   joined them in #2813 (next entry).
 - **`/download`'s in-game steps dim by colour, not opacity.** A step the scroll has not reached took
   `opacity-35`, which set its title and copy at 3.1:1 and 1.7:1 on the page; its title steps to `text-muted`
