@@ -19,7 +19,7 @@ public sealed class LadderDiscoverySlidingWindowTests
     public async Task DiscoverSummonersAsync_SlidesWindowByOffset(int offset, string[] expectedPuuids)
     {
         var service = BuildService(ladderSize: 5);
-        var options = Options(window: 2, slidingEnabled: true);
+        var options = Options(window: 2);
 
         var result = await service.DiscoverSummonersAsync(Platform, options, offset, NoFreshProfiles, CancellationToken.None);
 
@@ -32,22 +32,10 @@ public sealed class LadderDiscoverySlidingWindowTests
     public async Task DiscoverSummonersAsync_WrapsStaleOffsetWithModulo()
     {
         var service = BuildService(ladderSize: 5);
-        var options = Options(window: 2, slidingEnabled: true);
+        var options = Options(window: 2);
 
         // Offset == ladder size: modulo wraps back to the top instead of returning nothing.
         var result = await service.DiscoverSummonersAsync(Platform, options, offset: 5, NoFreshProfiles, CancellationToken.None);
-
-        result.AppliedOffset.Should().Be(0);
-        result.Discovered.Select(d => d.Summoner.Puuid).Should().Equal("p0", "p1");
-    }
-
-    [Fact]
-    public async Task DiscoverSummonersAsync_WhenSlidingDisabled_AlwaysStartsAtTop()
-    {
-        var service = BuildService(ladderSize: 5);
-        var options = Options(window: 2, slidingEnabled: false);
-
-        var result = await service.DiscoverSummonersAsync(Platform, options, offset: 3, NoFreshProfiles, CancellationToken.None);
 
         result.AppliedOffset.Should().Be(0);
         result.Discovered.Select(d => d.Summoner.Puuid).Should().Equal("p0", "p1");
@@ -79,10 +67,9 @@ public sealed class LadderDiscoverySlidingWindowTests
         return new LadderDiscoveryService(client);
     }
 
-    private static DiscoveryOptions Options(int window, bool slidingEnabled) => new()
+    private static DiscoveryOptions Options(int window) => new()
     {
         TierScope = ["Challenger"],
-        MaxAccountsPerPlatformPerRun = window,
-        SlidingWindowEnabled = slidingEnabled
+        MaxAccountsPerPlatformPerRun = window
     };
 }

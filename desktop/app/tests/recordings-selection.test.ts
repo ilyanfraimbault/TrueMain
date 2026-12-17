@@ -1,11 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { LibraryItem } from '../app/utils/recording-library'
 import { bulkDeleteText, bulkPinText, rangeKeys, runEach, selectedItems, selectionKey } from '../app/utils/recording-selection'
 import { useRecordingSelection } from '../app/composables/useRecordingSelection'
 import RecordingsCard from '../app/components/recordings/RecordingsCard.vue'
 import RecordingsSelectionBar from '../app/components/recordings/RecordingsSelectionBar.vue'
+import { stubReactivity } from './nuxt-stubs'
 
 // The Recordings page's selection mode: several cards picked, then
 // deleted together behind one confirmation.
@@ -50,8 +51,7 @@ const stubs = {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('ref', ref)
+  stubReactivity()
   vi.stubGlobal('onMounted', onMounted)
   vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))

@@ -15,11 +15,11 @@ two environments and the migration path in detail.
 | `sonar.yml` | PRs, pushes to `develop`, manual | SonarQube Cloud analysis with backend and frontend coverage; its quality gate is a required check (below) |
 | `deploy-preprod.yml` | push to `develop`, manual | Preflight → version → publish images → roll out → roll out the edge → tag |
 | `deploy-prod.yml` | GitHub Release published | Preflight → publish images → roll out → verify the edge, and serve a held desktop app build the release catches up with |
-| `build-images.yml` | called by both deploys | Builds and pushes the four images with the requested tags |
+| `build-images.yml` | called by both deploys and by `ci.yml` | Builds the requested images (all four by default) and, for the deploys, pushes them with the requested tags (below) |
 | `rollout.yml` | called by both deploys | Applies migrations over SSH, pre-pulls the images over SSH where enabled, then redeploys the Docker Manager project |
 | `edge-rollout.yml` | called by both deploys, after `rollout.yml` | Redeploys the edge's Docker Manager project when it drifted from the repository, then waits until its containers run (below) |
 | `loadtest-preprod.yml` | manual | k6 load test against preprod from a GitHub runner; summary on the job page (`docs/load-testing.md`) |
-| `desktop.yml` | PRs and `develop`/`master` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | rustfmt over the whole Rust workspace, the Tauri shell included; clippy and tests of the desktop app's Rust crates; the macOS capture helper built and smoke-run, and the shell checked for macOS; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
+| `desktop.yml` | PRs and `develop` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | rustfmt over the whole Rust workspace, the Tauri shell included; clippy and tests of the desktop app's Rust crates; the macOS capture helper built and smoke-run, and the shell checked for macOS; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
 | `desktop-release.yml` | `develop` pushes touching `desktop/`, `web/layers/common/` or `web/shared/` (Markdown aside), or manual | Builds the desktop app for macOS and Windows: a preprod build every time, a production build on a version bump, served by production once it runs what the build reads (below) |
 | `desktop-promote.yml` | manual, with a version | Serves a desktop production build on truemain.lol by hand — a rollback, or a held build (below) |
 
@@ -34,10 +34,41 @@ the script with a UTF-8 byte-order mark, which psql only skips at the very
 start of a file; once the guard sits in front it would land mid-file and break
 the first statement, so the action strips it.
 
+Three more composite actions hold the setup steps several jobs share, so each
+tool's version is set in one place:
+
+- `.github/actions/setup-rust`: the stable toolchain through the
+  `dtolnay/rust-toolchain` pin (below) and `Swatinem/rust-cache` on the
+  `desktop` workspace, with the `components` and `targets` each job asks for.
+  `cache: "false"` skips the cache for `Rust format`, which compiles nothing.
+  Every Rust job in `desktop.yml` and the `desktop-release.yml` build use it.
+- `.github/actions/setup-dotnet`: the .NET SDK (`10.0.x`) and the NuGet
+  package cache keyed on the project files. `ci.yml`'s backend job, Sonar's
+  analysis and `migration-script` use it, so the SDK that builds and tests the
+  backend is the one that generates the deployed migration script.
+- `.github/actions/setup-node-app`: Node.js 24 with the npm cache keyed on the
+  app's `package-lock.json`, then the `npm@11.13.0` pin (Frontend, below). The
+  site and admin frontend jobs, the design lint and Sonar's frontend coverage
+  use it. The pin installs with `--ignore-scripts`, which Sonar's job needs
+  since it sits next to its token; npm has no install script of its own, so
+  the flag changes nothing for the other jobs. The desktop app's own jobs
+  (`desktop.yml`, `desktop-release.yml`) set up Node directly, without the pin.
+
+Each workflow lists the actions it uses in its own path filter (`ci` in
+`ci.yml`, `sonar` in `sonar.yml`, `workflow` in `desktop.yml` and its `on:
+paths`), so a change to an action runs every job that goes through it.
+`desktop-release.yml` is left out on purpose: a change there would publish a
+beta, and `desktop.yml` already builds with the same action on the PR.
+
 `.github/scripts/resolve-preprod-version.sh` computes the `<base>-rc.<N>`
 preprod version. It lives in its own file, with its own test
 (`resolve-preprod-version.test.sh`), so the logic under test is the logic that
 ships.
+
+The `deploy-scripts` CI job runs every `*.test.sh` under `.github/scripts/`
+in one loop, so a new test script is picked up by being there; it reports
+every failing script before failing. `check-file-size.test.sh` is the one left
+out: the `File sizes` job runs it, on wider paths (below).
 
 ## CI: only the jobs the change can break
 
@@ -50,16 +81,17 @@ which downstream jobs are worth a runner:
 | `data` | `backend/Data/**` | `migrate-fresh` |
 | `web` | `web/**` | the site's frontend job, the design lint (below) |
 | `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's frontend job |
-| `backend_image` | `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
-| `web_image` | `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
-| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's image build |
+| `backend_image` | `build-images.yml`, `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
+| `web_image` | `build-images.yml`, `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
+| `admin_image` | `build-images.yml`, `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's image build |
 | `compose` | `compose*.yaml`, `.env*.example` | compose config validation |
-| `scripts` | `.github/scripts/**`, `.github/file-size-baseline.txt`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
+| `scripts` | `.github/scripts/**`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
 | `desktop` | `desktop/**` | file sizes (the desktop app's own jobs live in `desktop.yml`) |
-| `ci` | `ci.yml`, `.github/actions/**` | everything |
+| `ci` | `ci.yml`, the composite actions it uses (`.github/actions/migration-script/**`, `setup-dotnet/**`, `setup-node-app/**`) | everything |
 
-Pushes to `develop`/`master` and manual runs are always exhaustive: the push to
-`develop` is the commit the preprod deploy builds, and the `develop→master`
+Pushes to `develop`/`master` and manual runs are always exhaustive, the image
+builds of a `develop` push aside (the preprod deploy builds those, see Docker
+build sanity): the push to `develop` is the commit the preprod deploy builds, and the `develop→master`
 merge commit is the one a release is cut from. A squash merge also produces a
 tree no PR run ever tested, so the integration suite runs there too.
 
@@ -68,9 +100,9 @@ all; the Claude review still runs. Draft PRs are skipped until marked ready,
 which re-triggers the workflow. Branch protection requires no status check, so
 a skipped job never blocks a merge.
 
-The frontend and Docker jobs take their matrix from `changes` as JSON
-(`frontend_apps`, `images`), which is why they read `fromJSON(...)` instead of
-a static list. The compose validation is a single job looping over the four
+The frontend job takes its matrix from `changes` as JSON (`frontend_apps`),
+which is why it reads `fromJSON(...)` instead of a static list; the Docker
+build passes the `images` list to `build-images.yml` (below). The compose validation is a single job looping over the four
 files rather than a matrix: each validation takes seconds and a runner costs
 more than the work. Every job has a `timeout-minutes` so a hung Testcontainers
 run cannot sit for six hours.
@@ -94,7 +126,7 @@ switches `dotnet test` to that runner (`"test": {"runner":
 The npm bundled with Node 24 drifts with every patch release, and older npm
 resolves sharp's platform-specific optional dependencies differently: a lock
 file regenerated with the wrong one installs fine locally and breaks the web
-build in CI. The `Pin npm` step installs `npm@11.13.0`, the version both lock
+build in CI. The `setup-node-app` action's `Pin npm` step installs `npm@11.13.0`, the version both lock
 files are generated with (`npx npm@11.13.0 install` locally, see `CLAUDE.md`).
 
 `nuxt typecheck` can pass on stale `.nuxt` types while `nuxt build` fails, so
@@ -116,7 +148,7 @@ rules and `eslint-plugin-vuejs-accessibility`. `web/` lints `web/layers/common`
 and `web/layers/nitro` along with the rest of its tree; the desktop app and the
 admin lint their own directory only, so each shared layer is linted once.
 
-The severities are a ratchet, like the file sizes below: a rule nothing breaks
+The severities are a ratchet, as the file sizes were (below): a rule nothing breaks
 stays an error and fails the job, and each rule that was already broken when
 the linter landed is listed in its app's `ratchet` and demoted to a warning,
 which the job prints without failing; an app whose list empties drops it. The accessibility rules are all warnings
@@ -213,7 +245,7 @@ occurrence is settled (#2758):
 - `overused-font` for `inter`: Inter is the site's type
   (`decisions/design-system.md`, #1709).
 - `gradient-text` (whole rule): its only use is the wordmark's rose→gold sheen
-  on "True" (`AppLogo`, `AppWordmark`). A new gradient text would go unseen,
+  on "True" (`AppWordmark`). A new gradient text would go unseen,
   so one needs its own call.
 - `nested-cards` (whole rule): tiles grouped inside a card are the design —
   the banners' KPI tiles, the build panel's sections, the Truemains rows,
@@ -239,23 +271,16 @@ mock, so it cannot run in CI without a backend.
 
 The frontends had no linter before #1440, and neither ESLint nor the backend
 analyzers have a file-length rule, so nothing stopped a controller from
-reaching 869 lines or an admin page from carrying a 700-line template (#1429). `check-file-size.sh` is a **ratchet**
-rather than a style rule: it lists every file over its limit — 500 lines for
-backend `.cs` and for the desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`,
-300 for frontend `.ts`, the Nitro layer's server code (`web/layers/nitro/server`)
-included — and diffs that list against `.github/file-size-baseline.txt`. A new
-file over the limit or an already-oversized one that grew fails the job; a file
-that shrank or dropped off the list only prints a reminder to refresh the
-baseline with `--update`.
+reaching 869 lines or an admin page from carrying a 700-line template (#1429). `check-file-size.sh` fails
+the job on any file over its limit — 500 lines for backend `.cs` and for the
+desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`, 300 for frontend `.ts`,
+the Nitro layer's server code (`web/layers/nitro/server`) included — and lists
+each one with its line count. There is no exception list: a file that would
+cross its limit is split.
 
-A plain threshold was not an option: 41 files were already over it when the
-guardrail landed, so the check would have been red from the first run and
-switched off. The baseline makes the existing debt explicit and lets it only
-shrink, which is also how the epic that splits those files measures progress.
-
-The baseline is in the `scripts` path filter alongside the scripts themselves, so a PR that touches nothing but
-the baseline still runs the check — otherwise loosening an entry would be the one edit the guardrail never sees.
-It also runs `deploy-scripts` for eight seconds, which is cheaper than a second filter output.
+It started as a ratchet against a baseline of the files already over the limit,
+which could only shrink; once the splits had emptied it, the check became a
+plain limit (#2895).
 
 Generated code (migrations, the compiled model, build output — `desktop/**/target`
 included), every test tree and `web/server/dev/` (the dev mock) are excluded — a
@@ -294,6 +319,20 @@ lock file that installs in the frontend job can still fail inside the image
 (#1236). Layer caches are scoped per image (`type=gha,scope=<image>`) and
 shared with the deploy builds.
 
+The four images are defined once, in `build-images.yml`, which both deploys
+and `ci.yml`'s `Docker build` call. Its `images` input is a JSON list of image
+scopes (`api`, `ingestor`, `web`, `admin`; all four by default), which its
+`plan` job turns into the build matrix, refusing an unknown or empty list. Its
+`push` input, required so no caller publishes by omission, decides whether the
+job logs in to GHCR and publishes the `tags`; CI passes `push: false` and the
+`changes` job's list, the deploys `push: true` and their tags.
+
+`build-images.yml` declares no permissions of its own, so its jobs run with
+the calling job's token. Only the two deploys' `publish` jobs grant
+`packages: write`; the rest of each deploy, and CI's call, run with
+`contents: read` (and `actions: read` on preprod, for the load-test check in
+its preflight).
+
 On a PR an image only builds when its packaging changes (the `*_image` filters
 above, #2218): the Dockerfile and `.dockerignore`, the dependency manifests and
 lock files, the .NET project files, and `nuxt.config.ts`, which holds the trace
@@ -301,8 +340,13 @@ rule the web image asserts below and the font providers. Every other change is
 code the `backend` and `frontend` jobs already compile; building it again in an
 image proved nothing they had not. The admin image also rebuilds on the site
 paths its second context copies, since an import there reaching outside them
-only fails inside the image. The `develop` push builds all four before preprod
-deploys them, so a break the filter misses stops there, never at a release.
+only fails inside the image. A change to `build-images.yml` builds all four.
+
+A `develop` push builds no image in CI: `deploy-preprod.yml`'s `publish` job
+builds all four from the same commit before preprod deploys them, so a break
+the filter misses stops the preprod deploy, never a release. Building them in
+CI as well would only build each image twice. Pushes to `master` and manual
+runs still build all four in CI.
 
 The admin image is the one built from two contexts. Its own is `./admin`; the
 server layer it extends (`web/layers/nitro`, #1625) lives in the site's tree,
@@ -310,25 +354,13 @@ so `admin/Dockerfile` copies that layer, the site's `shared/` it imports and
 the `web/layers/common/tsconfig.json` both of them extend, and the site's
 font provider and font files (`web/layers/common/fonts.ts`, `public/fonts/`) and its design
 system (`web/layers/common/app/assets/css/theme.css`, #2731), from a second,
-named context, `web=./web`. Every builder passes it — `build_contexts` in the
-`changes` job's `images` matrix here and in `build-images.yml`'s,
-`additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build
+named context, `web=./web`. Every builder passes it — `build_contexts` in
+`build-images.yml`'s image list, `additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build
 without it fails on the first `COPY --from=web`. A named context rather than
 the repo root as the context keeps the admin build from uploading the rest of
 the repository, and `web/.dockerignore` still applies to it. The same files are
 why the `admin` filter above includes those site paths: a change to any of them
 changes what the admin builds.
-
-### The OG renderer's wasm
-
-`web/Dockerfile` asserts `harfbuzzjs/hb.wasm` is in the build output before
-the runner stage copies it. Satori loads that file through a path it computes
-at runtime, so nothing in the module graph points at it and Nitro's trace drops
-it silently — the image builds, boots and serves every page, and only
-`/_og/**` fails, with a 500 that shows up as a share card with no image. The
-trace itself is fixed in `web/nuxt.config.ts` (`nitro.externals.traceInclude`);
-the assertion is there so a regression fails the build instead of the next
-tweet.
 
 ### No build downloads a font
 
@@ -783,11 +815,13 @@ environment with no Nuxt runtime. `npm ci` runs `nuxt prepare` (the app's
 `postinstall`, as on `web/` and `admin/`) because the tests' TypeScript
 transform reads the generated `.nuxt` tsconfig.
 
-The `Rust format` job runs `cargo fmt --check` on every workspace member, the
+The `Rust format` job runs `cargo fmt --all --check` on every workspace member, the
 Tauri shell (`truemain-desktop`) included. It is a job of its own because it
 must run on a shell-only change, which the `Rust crates` job skips, and
 rustfmt builds nothing, so the shell's GTK libraries, missing on Linux, do not
-stand in its way.
+stand in its way. The `Rust crates` job runs clippy and the tests on
+`--workspace --exclude truemain-desktop`, every member but the shell, so a new
+crate is checked by being added to the workspace.
 
 The `macOS capture helper and shell` job builds the Swift capture helper
 (`desktop/capture/macos`, ScreenCaptureKit, so only a Mac can compile it — the
@@ -854,8 +888,12 @@ paths and `desktop/app/`, its smoke script and the fixtures it replays; the
 table (`src-tauri/api-routes.json`, checked against the reads the app makes) and
 `desktop/fixtures/` (the overlay geometry vectors). A change to the site's shared layer therefore runs the
 `Nuxt app` job alone: the Windows and macOS jobs build Rust, which it never
-reaches. A change to `desktop.yml`, a push and a draft marked ready behave as
-in `ci.yml`.
+reaches. A change to `desktop.yml` or to the `setup-rust` action, a push and a
+draft marked ready behave as in `ci.yml`.
+
+`desktop.yml` runs on PRs and `develop` pushes, not on `master`: desktop
+releases build from `develop` only (`desktop-release.yml`), and the
+`develop→master` merge brings a tree the `develop` push already checked.
 
 ## Desktop releases
 
@@ -1180,14 +1218,16 @@ code after review, as `tj-actions/changed-files` was in 2025, a commit cannot.
 Dependabot's `github-actions` stream still bumps them, to the commit of the new
 release. `dtolnay/rust-toolchain` is the one exception to that: it publishes no
 releases and is used through its `stable` branch, so its pin is moved by hand,
-and its `toolchain: stable` input says which toolchain the branch name used to
+in `.github/actions/setup-rust`, the one place it is set, and its `toolchain: stable` input says which toolchain the branch name used to
 select. SonarQube Cloud flags an unpinned third-party action as a vulnerability
 (`githubactions:S7637`), which fails the gate.
 
 ## Dependabot
 
 One weekly PR per ecosystem groups every minor and patch update; majors stay
-individual so a breaking change is reviewed on its own. `docker-compose`
+individual so a breaking change is reviewed on its own. The `github-actions`
+stream reads the workflows and every composite action under `.github/actions/`,
+where the shared setup steps pin their actions. `docker-compose`
 watches the third-party images pinned in the stacks (postgres, pgbouncer,
 mongo, umami, caddy), which no Dockerfile references; our own
 `ghcr.io/ilyanfraimbault/truemain-*` images are ignored there because their

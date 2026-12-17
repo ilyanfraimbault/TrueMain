@@ -97,7 +97,6 @@ public sealed class LadderDiscoveryProfileFreshnessTests
     {
         TierScope = ["Challenger"],
         MaxAccountsPerPlatformPerRun = 10,
-        SlidingWindowEnabled = true,
         ProfileSyncFreshness = profileSyncFreshness
     };
 }

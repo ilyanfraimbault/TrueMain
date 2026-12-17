@@ -105,7 +105,7 @@ recommended for a follow-up is a composition-build vote weighted by damage-band 
 **The app draws the site's components, as labelled twin copies, not look-alikes** — superseded page by page by the shared layer above (#1732): a component that moves into the layer loses its twin. Hand-ported versions (a skill
 order with plain letters, icons without tooltips) were rejected as "not the site". The copies follow the web↔admin
 twin rule (`web-frontend-rules.md`): a header names the twin, differences are marked app-specific, and the app's
-behaviour sits in shims beside them (`useSiteShims.ts`, `utils/static-data.ts`) so the copies stay verbatim. The
+behaviour sits in shims beside them (`useSiteShims.ts`, `utils/data-dragon.ts`) so the copies stay verbatim. The
 shared types and utils live under `desktop/app/shared/` at the site's paths so `~~/shared` imports resolve
 unchanged. A verbatim copy over the size limit (`LeaderboardRow.vue`) is recorded in the size baseline beside its
 twin rather than split away from it. The app's window is narrower than the site's pages, so where a site

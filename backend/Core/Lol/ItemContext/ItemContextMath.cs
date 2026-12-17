@@ -37,11 +37,4 @@ public static class ItemContextMath
         var standardError = Math.Sqrt(pooled * (1d - pooled) * ((1d / totalA) + (1d / totalB)));
         return standardError <= 0d ? 0d : (rateA - rateB) / standardError;
     }
-
-    /// <summary>
-    /// Whether the two rates differ beyond <paramref name="minAbsoluteZ"/> — the |z| the
-    /// caller configures, 1.96 being the 95% two-sided edge.
-    /// </summary>
-    public static bool IsSignificant(int successesA, int totalA, int successesB, int totalB, double minAbsoluteZ)
-        => Math.Abs(TwoProportionZ(successesA, totalA, successesB, totalB)) >= minAbsoluteZ;
 }

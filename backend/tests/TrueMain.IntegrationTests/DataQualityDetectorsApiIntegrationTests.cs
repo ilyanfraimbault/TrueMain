@@ -408,7 +408,7 @@ public sealed class DataQualityDetectorsApiIntegrationTests(PostgresFixture fixt
         Id = id,
         PlatformId = platformId,
         QueueId = (int)LolQueueId.RankedSoloDuo,
-        MapId = (int)LolMapId.SummonersRift,
+        MapId = MatchBuilder.SummonersRiftMapId,
         GameMode = "CLASSIC",
         GameType = "MATCHED_GAME",
         GameStartTimeUtc = gameStart,

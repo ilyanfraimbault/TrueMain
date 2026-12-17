@@ -199,7 +199,7 @@ Last verified against `develop` on 2026-09-02.
 - `/_ipx` images are pre-warmed at boot and kept on a bounded disk that outlives a deploy, revising #997 at the product owner's request (2026-11-03) — #2425
 - The directory and the tier list render on the server, and the HTML no longer prefetches the whole site (2026-11-03) — #2425, #149
 - The pages everyone reads come from a cache the workers share, fresh for a minute and served stale for an hour while a background render replaces them (2026-11-03) — #2431
-- `web/` and `admin/` share their server code and Data Dragon helpers through `web/layers/nitro`, which the admin extends through a second Docker build context; the labelled twins and their planned drift check are gone (2026-10-19, revises 2026-08-26); the site and the desktop app share `web/layers/common` since #1732 — #1226, #947, #966, #1623, #1732, #1684, #1625
+- `web/` and `admin/` share their server code and Data Dragon helpers through `web/layers/nitro`, which the admin extends through a second Docker build context; the labelled twins and their planned drift check are gone (2026-10-19, revises 2026-08-26); the site and the desktop app share `web/layers/common` since #1732, and one Data Dragon shaping in `web/shared/utils/static-data.ts` (2026-12-17) — #1226, #947, #966, #1623, #1732, #1684, #1625, #2886
 - SSR calls to the site's own `/api` forward the visitor, and a failure is never cached as an answer (2026-09-14) — #1557, #1546
 - A public section card is its title and its content — no explanatory subtitle, no method footnote; definitions go in a hover (2026-09-25) — #1699
 - Static game data is cached by the browser for the hour the server caches it (2026-09-15) — #1584
@@ -561,7 +561,7 @@ Last verified against `develop` on 2026-09-02.
 - CI traps — #1236
 - API wire conventions
 - Every issue goes on GitHub Project #2
-- Source files have a size limit (500 lines `.cs` and desktop `.rs`, 400 `.vue`, 300 frontend and Nitro-server `.ts`), a ratchet against a baseline that may only shrink; Rust's inline test modules are not counted (2026-12-14) — #1430, #2863
+- Source files have a hard size limit (500 lines `.cs` and desktop `.rs`, 400 `.vue`, 300 frontend and Nitro-server `.ts`), no baseline or exception list; Rust's inline test modules are not counted (2026-12-17) — #1430, #2863, #2895
 - The frontends lint with ESLint (`@nuxt/eslint` + vue + a11y); already-broken rules and all a11y rules are warnings, the rest errors (2026-10-06) — #1440
 - Code quality is measured by SonarQube Cloud from its own workflow; its built-in quality gate is required on `develop` through the workflow's `Quality gate` job; Roslyn diagnostics are not re-imported; Vue components count toward coverage (2026-10-13) — #2051, #2052
 - Every PR workflow plans its jobs from the changed paths (Sonar coverage and backend tests, desktop jobs, image builds); the Claude review posts blocking points only (2026-10-21) — #2218

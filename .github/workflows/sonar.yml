@@ -55,6 +55,8 @@ jobs:
           filters: |
             sonar:
               - ".github/workflows/sonar.yml"
+              - ".github/actions/setup-dotnet/**"
+              - ".github/actions/setup-node-app/**"
             backend:
               - "backend/**"
               - "global.json"
@@ -130,14 +132,9 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: ./.github/actions/setup-node-app
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: ${{ matrix.app }}/package-lock.json
-
-      - name: Pin npm
-        run: npm install -g --ignore-scripts npm@11.13.0
+          app: ${{ matrix.app }}
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -185,22 +182,12 @@ jobs:
           fetch-depth: 0
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
+        uses: ./.github/actions/setup-dotnet
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 24
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/Directory.Packages.props') }}
-          restore-keys: |
-            nuget-${{ runner.os }}-
 
       - name: Cache the SonarQube Cloud analyzers
         uses: actions/cache@v6

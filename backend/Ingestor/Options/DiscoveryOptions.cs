@@ -48,8 +48,10 @@ public class DiscoveryOptions : IIngestorOptions
     public int MaxLastPlayDays { get; set; } = 10;
 
     /// <summary>
-    /// Ladder entries scanned per platform per run, also the width of the sliding window when
-    /// <see cref="SlidingWindowEnabled"/> is on.
+    /// Ladder entries scanned per platform per run: the width of the window discovery slides across the
+    /// ladder over successive runs (persisted offset cursor) instead of re-scanning the top entries, which
+    /// finds almost no new accounts on a saturated ladder. The offset advances by the window each run and
+    /// wraps at the end of the ladder.
     /// </summary>
     [Range(1, int.MaxValue)]
     public int MaxAccountsPerPlatformPerRun { get; set; } = 500;
@@ -58,14 +60,6 @@ public class DiscoveryOptions : IIngestorOptions
 
     [Range(1, int.MaxValue)]
     public int SaveBatchSize { get; set; } = 50;
-
-    /// <summary>
-    /// When true, discovery slides a per-platform window across the ladder over successive runs (persisted
-    /// offset cursor) instead of re-scanning the top <see cref="MaxAccountsPerPlatformPerRun"/> entries,
-    /// which finds almost no new accounts on a saturated ladder. The offset advances by the window each run
-    /// and wraps at the end of the ladder.
-    /// </summary>
-    public bool SlidingWindowEnabled { get; set; } = true;
 
     /// <summary>
     /// Minimum gap between ladder discovery runs. When the last completed run is more recent, the run is
