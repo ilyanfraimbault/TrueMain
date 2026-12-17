@@ -14,7 +14,7 @@ const props = defineProps<{
   stamp?: number
 }>()
 
-const emit = defineEmits<{ total: [count: number] }>()
+const emit = defineEmits<{ total: [count: number | null] }>()
 
 const { page, pageSize, data, pending, error, refresh, total } = usePagedList({
   defaults: {},
@@ -83,7 +83,7 @@ function distinct() {
           <p class="text-sm font-medium text-highlighted">
             Shared channels
           </p>
-          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'conflict')" />
+          <UBadge v-if="total !== null" color="neutral" variant="subtle" :label="formatCountOf(total, 'conflict')" />
         </div>
       </template>
 

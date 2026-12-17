@@ -43,7 +43,7 @@ const {
 
     <template #body>
       <FetchErrorAlert :error="error" title="Failed to load the audit trail" />
-      <p class="text-xs text-dimmed tabular-nums">
+      <p v-if="total !== null" class="text-xs text-dimmed tabular-nums" data-count>
         {{ formatCountOf(total, 'action') }}
       </p>
       <AuditEventList :events="entries" :pending="pending" empty-text="No operator action matches these filters." />

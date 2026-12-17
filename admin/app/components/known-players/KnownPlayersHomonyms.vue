@@ -58,7 +58,7 @@ defineExpose({ refresh, pending, total })
           <p class="text-sm font-medium text-highlighted">
             To review
           </p>
-          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'name')" />
+          <UBadge v-if="total !== null" color="neutral" variant="subtle" :label="formatCountOf(total, 'name')" />
         </div>
       </template>
 

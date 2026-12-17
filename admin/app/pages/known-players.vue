@@ -18,9 +18,9 @@ const status = computed<PersonaConflictStatus>({
   set: (value) => { tab.value = value === 'Resolved' ? 'resolved' : 'open' },
 })
 
-interface ConflictsPanel { refresh: () => void, pending: boolean, counts: { open: number, resolved: number } }
+interface ConflictsPanel { refresh: () => void, pending: boolean, counts: { open: number | null, resolved: number | null } }
 interface DirectoryPanel { refresh: () => void, pending: boolean }
-interface HomonymsPanel { refresh: () => void, pending: boolean, total: number }
+interface HomonymsPanel { refresh: () => void, pending: boolean, total: number | null }
 const conflicts = ref<ConflictsPanel | null>(null)
 const directory = ref<DirectoryPanel | null>(null)
 const homonyms = ref<HomonymsPanel | null>(null)
@@ -36,14 +36,20 @@ const TABS: { value: Tab, label: string, icon: string }[] = [
 const tabItems = computed(() => TABS.map(item => ({ ...item, label: label(item.value, item.label) })))
 
 function label(value: Tab, text: string) {
+  const count = tabCount(value)
+  return count === null ? text : `${text} · ${count}`
+}
+
+/** A tab's count, `null` while its queue's page is on the way or for a tab not open yet. */
+function tabCount(value: Tab): number | null {
   if (value === 'homonyms') {
-    return homonyms.value ? `${text} · ${homonyms.value.total}` : text
+    return homonyms.value?.total ?? null
   }
   const counts = conflicts.value?.counts
   if (value === 'players' || !counts) {
-    return text
+    return null
   }
-  return `${text} · ${value === 'open' ? counts.open : counts.resolved}`
+  return value === 'open' ? counts.open : counts.resolved
 }
 
 const panel = computed(() => {
