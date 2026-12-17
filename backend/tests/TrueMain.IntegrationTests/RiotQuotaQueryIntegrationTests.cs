@@ -29,17 +29,14 @@ public sealed class RiotQuotaQueryIntegrationTests(MongoFixture mongo) : MongoIn
             Rollup(minute, "euw1", "Discovery", "summoner-v4.byPuuid", 503, 2),
             // No route, no caller: an older rollup must still land under "unknown".
             Rollup(minute, route: null, caller: null, "match-v5.match", 200, 1),
-            // A legacy rollup (route = last seen in its minute): never counted per host.
-            Rollup(minute.AddMinutes(-2), "asia", "MatchIngestion", "match-v5.match", 200, 1000, routeKeyed: false),
             // Outside the 1-hour window.
-            Rollup(minute.AddHours(-3), "europe", "MatchIngestion", "match-v5.match", 200, 500, routeKeyed: false),
+            Rollup(minute.AddHours(-3), "europe", "MatchIngestion", "match-v5.match", 200, 500),
             Rollup(minute.AddHours(-2), "europe", "MatchIngestion", "match-v5.match", 200, 500));
 
         using var context = BuildContext();
         var usage = await new RiotQuotaQuery(context).GetAsync(RiotUsageWindow.LastHour, CancellationToken.None);
 
         usage.OldestRetainedBucketUtc.Should().Be(minute.AddHours(-3));
-        usage.OldestRouteKeyedBucketUtc.Should().Be(minute.AddHours(-2));
         usage.Routes.Select(r => r.Route).Should().Equal("asia", "europe", "euw1", "unknown");
 
         var europe = usage.Routes.Single(r => r.Route == "europe");
@@ -75,7 +72,6 @@ public sealed class RiotQuotaQueryIntegrationTests(MongoFixture mongo) : MongoIn
 
         usage.Routes.Should().BeEmpty();
         usage.OldestRetainedBucketUtc.Should().BeNull();
-        usage.OldestRouteKeyedBucketUtc.Should().BeNull();
         usage.SinceUtc.Should().BeCloseTo(DateTime.UtcNow.AddDays(-30), TimeSpan.FromMinutes(1));
     }
 
@@ -87,16 +83,14 @@ public sealed class RiotQuotaQueryIntegrationTests(MongoFixture mongo) : MongoIn
             Rollup(minute, "europe", "MatchIngestion", "match-v5.match", 200, 40, appCount: "2:1,60:120"),
             Rollup(minute.AddDays(-3), "europe", "AccountRefresh", "account-v1.byPuuid", 429, 5),
             Rollup(minute, "euw1", "Discovery", "summoner-v4.byPuuid", 200, 7),
-            // A legacy rollup inside the window: never credited to a host.
-            Rollup(minute.AddMinutes(-2), "asia", "MatchIngestion", "match-v5.match", 200, 1000, routeKeyed: false),
-            // Route-keyed but nine days old: outside the 7 days, still the oldest one counted.
+            // Nine days old: outside the 7 days, still the oldest one retained.
             Rollup(minute.AddDays(-9), "europe", "MatchIngestion", "match-v5.match", 200, 500));
 
         using var context = BuildContext();
         var inputs = await new RiotQuotaQuery(context).GetHeadroomInputsAsync(CancellationToken.None);
 
         inputs.SinceUtc.Should().BeCloseTo(DateTime.UtcNow.AddDays(-7), TimeSpan.FromMinutes(1));
-        inputs.OldestRouteKeyedBucketUtc.Should().Be(minute.AddDays(-9));
+        inputs.OldestRetainedBucketUtc.Should().Be(minute.AddDays(-9));
         inputs.Routes.Select(r => (r.Route, r.Calls, r.AppRateLimit)).Should().BeEquivalentTo(
         [
             ("europe", 45L, (string?)"20:1,100:120"),
@@ -111,7 +105,7 @@ public sealed class RiotQuotaQueryIntegrationTests(MongoFixture mongo) : MongoIn
         var inputs = await new RiotQuotaQuery(context).GetHeadroomInputsAsync(CancellationToken.None);
 
         inputs.Routes.Should().BeEmpty();
-        inputs.OldestRouteKeyedBucketUtc.Should().BeNull();
+        inputs.OldestRetainedBucketUtc.Should().BeNull();
     }
 
     [Fact]
@@ -165,11 +159,9 @@ public sealed class RiotQuotaQueryIntegrationTests(MongoFixture mongo) : MongoIn
         string endpoint,
         int statusCode,
         long count,
-        string? appCount = null,
-        bool routeKeyed = true)
+        string? appCount = null)
         => new()
         {
-            RouteKeyed = routeKeyed,
             BucketStartUtc = bucket,
             Endpoint = endpoint,
             StatusCode = statusCode,

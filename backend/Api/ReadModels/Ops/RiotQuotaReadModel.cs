@@ -17,7 +17,7 @@ public sealed record RiotQuotaReadModel
     public DateTime GeneratedAtUtc { get; init; }
 
     /// <summary>
-    /// Where the rates are measured from: <see cref="SinceUtc"/>, or the oldest route-keyed rollup
+    /// Where the rates are measured from: <see cref="SinceUtc"/>, or the oldest rollup
     /// when retention ends inside the window (now, with <see cref="CoveredHours"/> at zero, when there
     /// is none). Every per-host rate divides by <see cref="CoveredHours"/>, never the nominal window.
     /// </summary>

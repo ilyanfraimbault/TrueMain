@@ -17,7 +17,7 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// The budget-headroom arithmetic, per routing host: each host against
 /// its own advertised limit, the binding host, the "not enough to trust an extrapolation"
-/// guards (route-keyed history included), and the <c>X-App-Rate-Limit</c> pair parser.
+/// guards (history length included), and the <c>X-App-Rate-Limit</c> pair parser.
 /// Exercises the internal statics directly (<c>InternalsVisibleTo</c>) — no Mongo/Postgres
 /// involved, since this is pure arithmetic over already-fetched inputs.
 /// </summary>
@@ -30,10 +30,9 @@ public sealed class RiotApiUsageQueryServiceTests
     private const string AppLimit = "20:1,100:120";
 
     [Fact]
-    public void BuildHeadroom_RouteKeyedHistoryBelowTwentyFourHours_IsInsufficientData()
+    public void BuildHeadroom_HistoryBelowTwentyFourHours_IsInsufficientData()
     {
-        // Seven days of rollups may exist, but only 2 h of them are route-keyed: the
-        // per-host rate cannot be trusted yet.
+        // The oldest retained rollup is 2 h old: the per-host rate cannot be trusted yet.
         var inputs = Inputs(Now.AddHours(-2), Route("europe", 10_000, AppLimit));
 
         var headroom = RiotApiUsageQueryService.BuildHeadroom(inputs, trackedAccounts: 100, Now);
@@ -48,9 +47,9 @@ public sealed class RiotApiUsageQueryServiceTests
     }
 
     [Fact]
-    public void BuildHeadroom_NoRouteKeyedRollupAtAll_IsInsufficientDataWithNothingObserved()
+    public void BuildHeadroom_NoRollupAtAll_IsInsufficientDataWithNothingObserved()
     {
-        var headroom = RiotApiUsageQueryService.BuildHeadroom(Inputs(oldestRouteKeyed: null), 100, Now);
+        var headroom = RiotApiUsageQueryService.BuildHeadroom(Inputs(oldestRetained: null), 100, Now);
 
         headroom.SufficientData.Should().BeFalse();
         headroom.ObservedWindowHours.Should().Be(0);
@@ -147,9 +146,9 @@ public sealed class RiotApiUsageQueryServiceTests
     }
 
     [Fact]
-    public void BuildHeadroom_ShortRouteKeyedHistory_MeasuresOverTheCoveredSpanOnly()
+    public void BuildHeadroom_ShortHistory_MeasuresOverTheCoveredSpanOnly()
     {
-        // Route-keyed rollups only go back 2 days: 20,000 calls are 10,000/day, not the
+        // Rollups only go back 2 days: 20,000 calls are 10,000/day, not the
         // 2,857/day a division by the nominal 7 days would make of them.
         var inputs = Inputs(Now.AddDays(-2), Route("europe", 20_000, AppLimit));
 
@@ -221,8 +220,8 @@ public sealed class RiotApiUsageQueryServiceTests
         binding!.WindowSeconds.Should().Be(120);
     }
 
-    private static RiotHeadroomInputs Inputs(DateTime? oldestRouteKeyed, params RiotRouteVolume[] routes)
-        => new(Since, oldestRouteKeyed, routes);
+    private static RiotHeadroomInputs Inputs(DateTime? oldestRetained, params RiotRouteVolume[] routes)
+        => new(Since, oldestRetained, routes);
 
     private static RiotRouteVolume Route(string route, long calls, string? appLimit)
         => new(route, calls, appLimit);

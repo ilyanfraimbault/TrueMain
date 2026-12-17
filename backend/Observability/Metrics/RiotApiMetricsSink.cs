@@ -214,10 +214,7 @@ internal sealed class RiotApiMetricsSink(
             {
                 Update.Inc(doc => doc.Count, acc.Count),
                 Update.Inc(doc => doc.SumLatencyMs, acc.SumLatencyMs),
-                Update.Max(doc => doc.LastCalledAtUtc, acc.LastCalledAtUtc),
-                // On insert only: an older document matched in the deploy minute keeps its legacy status rather
-                // than being certified per-route.
-                Update.SetOnInsert(doc => doc.RouteKeyed, true)
+                Update.Max(doc => doc.LastCalledAtUtc, acc.LastCalledAtUtc)
             };
 
             // Last-seen non-null wins; a null is skipped so it never clobbers a

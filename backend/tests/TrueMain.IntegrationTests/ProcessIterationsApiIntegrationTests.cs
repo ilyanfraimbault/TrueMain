@@ -18,7 +18,7 @@ public sealed class ProcessIterationsApiIntegrationTests(PostgresFixture fixture
         var olderIteration = Guid.NewGuid();
         var newerIteration = Guid.NewGuid();
 
-        await Runs().InsertManyAsync(
+        await SeedAsync(
         [
             // Older iteration: a completed two-process chain.
             BuildRun(olderIteration, "Discovery", ProcessRunStatus.Success, now.AddMinutes(-70)),
@@ -74,7 +74,7 @@ public sealed class ProcessIterationsApiIntegrationTests(PostgresFixture fixture
 
         // An older completed pass and a newer in-flight one (MatchIngestion is
         // Running with a fresh heartbeat, so it reads as genuinely running).
-        await Runs().InsertManyAsync(
+        await SeedAsync(
         [
             BuildRun(finished, "Discovery", ProcessRunStatus.Success, now.AddMinutes(-30)),
             BuildRun(finished, "Scoring", ProcessRunStatus.Success, now.AddMinutes(-28)),
@@ -108,8 +108,7 @@ public sealed class ProcessIterationsApiIntegrationTests(PostgresFixture fixture
         // Three iterations, one minute apart.
         for (var i = 0; i < 3; i++)
         {
-            await Runs().InsertOneAsync(
-                BuildRun(Guid.NewGuid(), "Discovery", ProcessRunStatus.Success, now.AddMinutes(-i)));
+            await SeedAsync([BuildRun(Guid.NewGuid(), "Discovery", ProcessRunStatus.Success, now.AddMinutes(-i))]);
         }
 
         await using var factory = new ApiFactory(Postgres, Mongo);
@@ -135,7 +134,7 @@ public sealed class ProcessIterationsApiIntegrationTests(PostgresFixture fixture
         var full = Guid.NewGuid();
         var single = Guid.NewGuid();
 
-        await Runs().InsertManyAsync(
+        await SeedAsync(
         [
             BuildRun(fetch, "Discovery", ProcessRunStatus.Success, now.AddMinutes(-40), "FetchLane"),
             BuildRun(fetch, "MatchIngestion", ProcessRunStatus.Success, now.AddMinutes(-38), "FetchLane"),
@@ -171,7 +170,7 @@ public sealed class ProcessIterationsApiIntegrationTests(PostgresFixture fixture
         var aggregate = Guid.NewGuid();
         var single = Guid.NewGuid();
 
-        await Runs().InsertManyAsync(
+        await SeedAsync(
         [
             BuildRun(olderFetch, "Discovery", ProcessRunStatus.Success, now.AddMinutes(-50), "FetchLane"),
             BuildRun(aggregate, "MainAnalysis", ProcessRunStatus.Success, now.AddMinutes(-40), "AggregateLane"),
@@ -194,7 +193,7 @@ public sealed class ProcessIterationsApiIntegrationTests(PostgresFixture fixture
         var now = DateTime.UtcNow;
         var full = Guid.NewGuid();
 
-        await Runs().InsertManyAsync(
+        await SeedAsync(
         [
             BuildRun(Guid.NewGuid(), "Discovery", ProcessRunStatus.Success, now.AddMinutes(-40), "FetchLane"),
             BuildRun(full, "Discovery", ProcessRunStatus.Success, now.AddMinutes(-20), "Full"),
@@ -228,8 +227,28 @@ public sealed class ProcessIterationsApiIntegrationTests(PostgresFixture fixture
         return payload!;
     }
 
-    private IMongoCollection<ProcessRunDocument> Runs()
-        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+    // The endpoint pages the iteration headers the store writes next to each run, so runs
+    // seeded straight into the collection need their headers written the same way.
+    private async Task SeedAsync(IReadOnlyList<ProcessRunDocument> runs)
+    {
+        await Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(runs);
+
+        var headers = Mongo.GetCollection<ProcessIterationDocument>(MongoFixture.ProcessIterationsCollection);
+        foreach (var run in runs)
+        {
+            if (run.IterationId is not { } iterationId)
+            {
+                continue;
+            }
+
+            await headers.UpdateOneAsync(
+                Builders<ProcessIterationDocument>.Filter.Eq(doc => doc.Id, iterationId),
+                Builders<ProcessIterationDocument>.Update
+                    .Min(doc => doc.StartedAtUtc, run.StartedAtUtc)
+                    .SetOnInsert(doc => doc.JobMode, run.JobMode),
+                new UpdateOptions { IsUpsert = true });
+        }
+    }
 
     private static ProcessRunDocument BuildRun(
         Guid? iterationId,
