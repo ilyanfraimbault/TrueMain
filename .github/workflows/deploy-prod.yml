@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: prod-pipeline
@@ -56,7 +55,11 @@ jobs:
     name: Build and publish release images
     needs: preflight
     uses: ./.github/workflows/build-images.yml
+    permissions:
+      contents: read
+      packages: write
     with:
+      push: true
       ref: ${{ github.event.release.tag_name }}
       tags: |
         ${{ github.event.release.tag_name }}
