@@ -61,7 +61,9 @@ request of every page already left running to completion, backend reads included
 dispose. The request token above still decides which response may be *written*; the signal decides which
 request is still *worth fetching*. The Nitro proxy already aborts the upstream call when the browser drops
 one, so the cancellation reaches the API. `tests/api-fetch/abort-signal.test.ts` fails on a backend call that
-forwards no signal — #1712.
+forwards no signal, in `web/app` and in the shared layer (`web/layers/common`, since 2026-12-17) — #1712, #2874.
+The desktop app's own code is not scanned: its shell cannot stop a read already sent, so a signal there only
+drops the answer, and its reads supersede one another through `useLatestRead` and the shell's `replaces` key.
 
 **`onServerPrefetch` stays in the client bundle so `useId()` agrees across hydration; a table column never
 renders an empty-string header (2026-10-04).** Every champion page load in a production build reported
@@ -368,7 +370,7 @@ Nuxt) and `nuxt` (`@nuxt/test-utils`, `defineVitestProject`), whose tests live i
 - **A test that needs auto-imports, `#components`, `useState`, routing or a hydration path goes in
   `tests/nuxt/`**; everything else stays a unit test.
 
-## Backend calls go through `useApiRead` / `useApiFetch`, not a bare `$fetch('/api/…')` (2026-09-17, revised 2026-12-15)
+## Backend calls go through `useApiRead` / `useApiFetch`, not a bare `$fetch('/api/…')` (2026-09-17, revised 2026-12-15, 2026-12-17)
 
 **Decision:** `useApiFetch()` is the one fetcher the web app calls the backend with — each app provides its own
 (`app/composables/useApi.ts` on the site, the desktop app's shell fetcher), so the layer's code is host-agnostic
@@ -399,6 +401,12 @@ logic as options — `nullOn` (a 404 that means "empty", or any failure of a rea
   the `server` / `lazy` it had (a read a page awaits during SSR stays awaited); `tests/nuxt/api-read-keys.test.ts`
   writes out every key and request. Calls sharing a key keep identical options (Nuxt 4's singleton
   data-fetching rule).
+- **Everything under `/api` counts, `useFetch` included (2026-12-17).** The site's own Nitro routes
+  (`/api/desktop/release`, `/api/champion-summary/…`, `/api/truemain-identity/…`) are read through
+  `useApiFetch` like the proxied ones: a caller does not need to know which side of the proxy answers, and
+  gets the same normalised errors and edge-maintenance reload either way. `useFetch('/api/…')` forwards the
+  visitor but skips both, so the guard catches `useFetch` / `useLazyFetch` on an `/api` literal as it does a
+  bare `$fetch`; `/download`'s release read moved onto `useApiRead` — #2874.
 - **The hand-rolled fetchers stay apart** — `useTruemainFetch` and its consumers, `useCompositionBuild`,
   `useCompositionBuildGames`, `useTruemainSearch`: per-viewer payloads, client-only by construction, with
   monotonic request tokens. `useAsyncData`'s shared payload is exactly what they must never enter (#862, #1234).

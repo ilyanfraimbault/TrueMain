@@ -58,7 +58,6 @@ export function usePagedList<F extends Record<string, FilterValue>, R extends { 
 ) {
   const { defaults, pageSize } = options
   const filters = reactive({ ...defaults, ...options.initial }) as UnwrapRef<F>
-  const page = ref(1)
 
   const search = 'search' in defaults
     ? refDebounced(toRef(() => String((filters as F).search ?? '')), DEBOUNCE_MS)
@@ -67,7 +66,10 @@ export function usePagedList<F extends Record<string, FilterValue>, R extends { 
     ? frozenSince(toRef(() => (filters as F).since as SinceWindow))
     : null
 
-  const filterQuery = computed(() => {
+  // Keeps its previous object while the cleaned filters read the same: the read deep-watches
+  // its query, so a new but equal object (a keystroke the debounce holds back, a blank that
+  // cleans to nothing) would send the page on screen again.
+  const filterQuery = computed<Record<string, FilterValue>>((previous) => {
     const current: F = { ...(filters as F) }
     if (search) {
       Object.assign(current, { search: search.value })
@@ -80,10 +82,22 @@ export function usePagedList<F extends Record<string, FilterValue>, R extends { 
     for (const [key, value] of Object.entries({ ...mapped, ...options.external?.() })) {
       out[key] = cleanFilter(value)
     }
-    return out
+    return previous && JSON.stringify(previous) === JSON.stringify(out) ? previous : out
   })
-  watch(() => JSON.stringify(filterQuery.value), () => {
-    page.value = 1
+  // The page is held with the filters it was chosen under and reads 1 under any other,
+  // so a filter change and its return to page 1 reach `query` in one step: a watcher
+  // resetting it afterwards would first let the read fire for the new filters' old page.
+  const filterKey = computed(() => JSON.stringify(filterQuery.value))
+  const chosen = shallowRef({ key: filterKey.value, page: 1 })
+  const page = computed({
+    get: () => (chosen.value.key === filterKey.value ? chosen.value.page : 1),
+    set: (value: number) => {
+      chosen.value = { key: filterKey.value, page: value }
+    },
+  })
+  // Forgets the page once the filters move on, so coming back to them starts on page 1 too.
+  watch(filterKey, (key) => {
+    chosen.value = { key, page: 1 }
   })
 
   const query = computed(() => ({ ...filterQuery.value, page: page.value, pageSize })) as unknown as PagedQuery
@@ -96,7 +110,8 @@ export function usePagedList<F extends Record<string, FilterValue>, R extends { 
     Object.assign(filters, defaults)
   }
 
-  const total = computed(() => (fetched.data.value as { total?: number } | null | undefined)?.total ?? 0)
+  /** The rows the filters match, `null` until a page under them has arrived: never a stand-in 0. */
+  const total = computed(() => (fetched.data.value as { total?: number } | null | undefined)?.total ?? null)
 
   return { ...fetched, filters, filterQuery, page, pageSize, query, hasActiveFilters, resetFilters, total }
 }

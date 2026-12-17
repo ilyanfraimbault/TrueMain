@@ -176,7 +176,7 @@ Last verified against `develop` on 2026-09-02.
 - "Client-only fetch" has to be enforced on the *side*, not merely intended — an immediate watcher is not client-only; the profile read itself rides the SSR payload since #2359 — #862, #1234, #2359
 - A closed `enabled` gate resolves `success` with an empty model, so the gated composables expose their own `pending` — #1234
 - Every hand-rolled fetch composable carries a monotonic request token — #1234
-- A backend request nobody waits for any more is cancelled: every fetch forwards an abort signal (2026-09-27) — #1712
+- A backend request nobody waits for any more is cancelled: every fetch of the site and the shared layer forwards an abort signal (2026-09-27, widened 2026-12-17) — #1712, #2874
 - `onServerPrefetch` stays in the client bundle so `useId()` agrees across hydration; a table column never renders an empty-string header (2026-10-04) — #1590
 - A row rendered on more than one surface sizes off its own width, not the viewport — #967
 - The full-page lists (truemains, champions) are `UTable`s with header sorting bound to the URL and served by the API; a row's destination is the real link on its name, the whole-row click is a mouse convenience (2026-10-01, revised 2026-12-09) — #1726, #1734, #2729
@@ -206,7 +206,7 @@ Last verified against `develop` on 2026-09-02.
 - A patch Data Dragon has not published yet falls back to its newest version; a published one stays pinned (2026-09-23) — #1693
 - Focus moves to the content only when the path changes; the shell owns the single `<main>` (2026-09-17) — #1616, #1615
 - Render-time behaviour is tested inside the Nuxt runtime, in a vitest project of its own (2026-09-17) — #1620
-- Backend calls go through `useApiFetch`, every keyed read through `useApiRead` (keys byte-identical); no bare `$fetch('/api/…')` (2026-09-17, revised 2026-12-15) — #1619, #1557, #2860
+- Backend calls go through `useApiFetch`, every keyed read through `useApiRead` (keys byte-identical); no bare `$fetch` or `useFetch` on `/api`, the site's own Nitro routes included (2026-09-17, revised 2026-12-15, 2026-12-17) — #1619, #1557, #2860, #2874
 - The three text pages are cached at runtime (`swr`), never prerendered — a prerendered page freezes the build's runtime config (2026-09-18) — #1617
 - A page awaits its API data in setup; a loading bar under the header covers the wait, only statics keep a skeleton (2026-09-23) — #1689
 - Starred champions live under their own key next to the untouched player list, not in a v2 of it; matchups are not starrable; a clip's favourite stays the library's flag (2026-10-20) — #2080

@@ -114,7 +114,7 @@ defineExpose({ refresh, refreshFromFirstPage, pending })
             History
           </p>
           <UBadge
-            v-if="!pending"
+            v-if="total !== null"
             color="neutral"
             variant="subtle"
             :label="formatCountOf(total, 'request')"
