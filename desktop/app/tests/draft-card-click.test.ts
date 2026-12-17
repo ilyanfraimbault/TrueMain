@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import type { Availability, ChampSelectKind } from '~/composables/useChampSelectActions'
 import { ARMED_MS, useDraftCardClick } from '~/composables/useDraftCardClick'
+import { stubReactivity } from './nuxt-stubs'
 
 /**
  * A click on a suggested champion, the same in both phases: on our open pick
@@ -27,8 +28,7 @@ function setup(options: { mode?: 'pick' | 'ban', kind?: ChampSelectKind | null, 
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
 })
 

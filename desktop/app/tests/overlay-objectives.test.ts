@@ -1,10 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import type { DrakeElement, GameState, NeutralTimers } from '../app/types/game'
 import OverlayObjectives from '../app/components/overlay/OverlayObjectives.vue'
 import OverlayObjectivesStrip from '#common/components/overlay/OverlayObjectivesStrip.vue'
 import { sampleGame } from '../app/utils/overlay-sample'
+import { stubGlobals, stubReactivity } from './nuxt-stubs'
 
 // The panel outside Nuxt: its auto-imports stubbed as globals.
 const global = { stubs: { AppMark: true, UIcon: true }, components: { OverlayObjectivesStrip } }
@@ -41,7 +42,8 @@ const drakes = (wrapper: Wrapper, side: string) => wrapper.findAll(`[data-side="
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(NOW)
-  for (const [name, value] of Object.entries({ ref, computed, onMounted, onBeforeUnmount })) vi.stubGlobal(name, value)
+  stubReactivity()
+  stubGlobals({ onMounted, onBeforeUnmount })
 })
 
 afterEach(() => {
