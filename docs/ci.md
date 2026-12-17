@@ -245,7 +245,7 @@ occurrence is settled (#2758):
 - `overused-font` for `inter`: Inter is the site's type
   (`decisions/design-system.md`, #1709).
 - `gradient-text` (whole rule): its only use is the wordmark's rose→gold sheen
-  on "True" (`AppLogo`, `AppWordmark`). A new gradient text would go unseen,
+  on "True" (`AppWordmark`). A new gradient text would go unseen,
   so one needs its own call.
 - `nested-cards` (whole rule): tiles grouped inside a card are the design —
   the banners' KPI tiles, the build panel's sections, the Truemains rows,
