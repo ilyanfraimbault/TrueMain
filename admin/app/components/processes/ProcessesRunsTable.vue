@@ -7,7 +7,7 @@ import type { ProcessRunReadModel } from '#site-shared/contract/api'
 
 defineProps<{
   runs: ProcessRunReadModel[]
-  total: number
+  total: number | null
   pending: boolean
   pageSize: number
   hasActiveFilters: boolean
@@ -91,7 +91,7 @@ const tableMeta = {
           </p>
         </div>
         <UBadge
-          v-if="!pending"
+          v-if="total !== null"
           color="neutral"
           variant="subtle"
           :label="formatCountOf(total, 'run')"

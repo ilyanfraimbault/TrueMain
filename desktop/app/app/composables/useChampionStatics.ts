@@ -1,7 +1,6 @@
 import type { Ref } from 'vue'
 import { championDisplayName } from '#shared/utils/champion-name'
-import { ddragonChampions, ddragonVersions } from '~/utils/data-dragon'
-import { championIconUrl, DDRAGON } from '~/utils/static-data'
+import { championIconUrl, DDRAGON, ddragonChampions, ddragonVersions } from '~/utils/data-dragon'
 
 export interface Champion {
   id: number

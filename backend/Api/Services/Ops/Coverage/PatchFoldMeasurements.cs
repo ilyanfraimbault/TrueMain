@@ -108,8 +108,8 @@ internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<P
             new FoldSpec(
                 "laneOutcomes",
                 "Lane outcomes — champion_matchup_stats (LaneGames)",
-                "The 15-minute lane verdict folded onto the matchup rows (#919), in the same pass as the counts "
-                    + "above (#1445) — hence the same pending column. It still lags them, because a lane is only "
+                "The 15-minute lane verdict folded onto the matchup rows, in the same pass as the counts "
+                    + "above — hence the same pending column. It still lags them, because a lane is only "
                     + "judged when both participants have a timeline snapshot.",
                 ingestion => ingestion?.PendingMatchupLead),
             PerChampionRollup("champion_matchup_stats", rowFilter: "\"LaneGames\" > 0")),
@@ -117,7 +117,7 @@ internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<P
             new FoldSpec(
                 "bans",
                 "Bans — champion_ban_stats",
-                "Ban counts per patch and elo band (#920). One-shot: raw match payloads are not kept, so the matches "
+                "Ban counts per patch and elo band. One-shot: raw match payloads are not kept, so the matches "
                     + "that predate the fold were flagged as already folded and can never contribute.",
                 ingestion => ingestion?.PendingBans),
             PerChampionRollup("champion_ban_stats", rowFilter: null)),

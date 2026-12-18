@@ -129,9 +129,9 @@ public sealed class AccountRefreshSliceIntegrationTests(PostgresFixture fixture)
     /// <summary>A ladder where everyone has been promoted since the seeded snapshot.</summary>
     private sealed class PromotedRiotPlatformClient : IRiotPlatformClient
     {
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(
             PlatformRoute platform, string puuid, CancellationToken ct)
-            => Task.FromResult(new List<RiotLeagueEntryByPuuidDto>
+            => Task.FromResult(new List<RiotLeagueDivisionEntryDto>
             {
                 new()
                 {

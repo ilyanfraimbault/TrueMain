@@ -46,7 +46,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-c",
-        "for p in 3002 5099; do lsof -ti tcp:$p -sTCP:LISTEN | xargs -r kill; done; trap 'kill 0' EXIT INT TERM; (cd backend/Api && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:5099 dotnet run --no-launch-profile) & exec npm --prefix web run dev -- --port 3002"
+        "for p in 3002 5099; do lsof -ti tcp:$p -sTCP:LISTEN | xargs -r kill; done; trap 'kill 0' EXIT INT TERM; (cd backend/Api && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:5099 dotnet run --no-launch-profile) & NUXT_API_BASE_URL=http://127.0.0.1:5099 exec npm --prefix web run dev -- --port 3002"
       ],
       "cwd": ".",
       "port": 3002

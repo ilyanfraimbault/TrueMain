@@ -159,7 +159,7 @@ Elevation:
 Don't:
 - Don't add a light theme, a `dark:` variant or a colour-mode toggle.
 - Don't add an accent bar (a rose-gold stripe on the left of a card or row).
-- Don't introduce a second hue for "bad" (red, amber, teal): the cold→warm axis was withdrawn in #1096.
+- Don't introduce a second hue for "bad" (red, amber, teal): a cold→warm axis was tried and withdrawn.
 - Don't use glass or blur outside the header; don't restate `surface`'s fill with `bg-elevated/60`-style utilities.
 - Don't set measurements in Geist Mono, or add eyebrows, a slogan or a CTA band to the home page; no eyebrow on `/download` either.
 - Don't set a home panel title as uppercase tracked capitals: it is a sentence-case heading.

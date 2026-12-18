@@ -345,7 +345,7 @@ public sealed class MainActivityProcessIntegrationTests(PostgresFixture fixture)
         public Task<RiotLeagueListDto> GetMasterLeagueAsync(PlatformRoute platform, string queue, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesAsync(
@@ -378,7 +378,7 @@ public sealed class MainActivityProcessIntegrationTests(PostgresFixture fixture)
         public Task<RiotLeagueListDto> GetMasterLeagueAsync(PlatformRoute platform, string queue, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesAsync(
