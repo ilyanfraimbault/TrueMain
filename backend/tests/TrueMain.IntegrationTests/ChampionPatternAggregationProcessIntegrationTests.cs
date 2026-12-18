@@ -713,7 +713,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
                 Id = "KR_AGG_3",
                 PlatformId = "KR",
                 QueueId = (int)LolQueueId.RankedSoloDuo,
-                MapId = (int)LolMapId.SummonersRift,
+                MapId = MatchBuilder.SummonersRiftMapId,
                 GameMode = "CLASSIC",
                 GameType = "MATCHED_GAME",
                 GameStartTimeUtc = now.AddMinutes(-30),
@@ -775,7 +775,7 @@ public sealed class ChampionPatternAggregationProcessIntegrationTests(PostgresFi
             Id = "KR_AGG_16_5_STRAGGLER",
             PlatformId = "KR",
             QueueId = (int)LolQueueId.RankedSoloDuo,
-            MapId = (int)LolMapId.SummonersRift,
+            MapId = MatchBuilder.SummonersRiftMapId,
             GameMode = "CLASSIC",
             GameType = "MATCHED_GAME",
             // Played back when 16.5 was current; only its ingestion is late, which is

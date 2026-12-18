@@ -113,6 +113,20 @@ describe('the Audit page', () => {
     expect(wrapper.text()).toContain('Page 1 of 3')
   })
 
+  it('shows no count until the trail\'s page arrives', async () => {
+    let answer!: (value: unknown) => void
+    endpoint.answer = new Promise((resolve) => {
+      answer = resolve
+    })
+    const wrapper = await mountSuspended(AuditPage, { route: '/audit' })
+    await vi.waitFor(() => expect(endpoint.queries.length).toBeGreaterThan(0))
+    await flushPromises()
+    expect(wrapper.find('[data-count]').exists()).toBe(false)
+
+    answer(response([event()], 120))
+    await vi.waitFor(() => expect(wrapper.find('[data-count]').text()).toBe('120 actions'))
+  })
+
   it('drops the target and every filter on Clear', async () => {
     const wrapper = await mountPage()
     const clear = wrapper.findAll('button').find(button => button.text() === 'Clear')

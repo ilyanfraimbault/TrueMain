@@ -228,8 +228,9 @@ what each app provides (`useApiFetch`, `useChampionSlugs`, `useCanonicalIcon`,
 
 - `composables/useSiteShims.ts` answers the site composables for an app with no
   image server and no player pages;
-- `utils/static-data.ts` builds the site's static-data shapes from Data Dragon
-  and Community Dragon in the webview, where the site does it in Nitro.
+- `utils/data-dragon.ts` fetches Data Dragon and Community Dragon in the
+  webview, where the site does it in Nitro, and shapes the files with the
+  site's own shapers (`web/shared/utils/static-data.ts`).
 
 The app's own pages (dashboard, draft, game, champion page) are not in the
 layer. Where one of them still needs a site component the layer does not hold,
@@ -382,7 +383,7 @@ desktop/
 
 The crates deliberately carry no Tauri dependency, so they build and test on
 any platform — including Linux CI, where the shell itself cannot build. Run
-their tests with `cargo test -p keys -p lcu -p live-client -p shell-state -p game-recording -p capture-helper -p truemain-capture` from
+their tests with `cargo test --workspace --exclude truemain-desktop` from
 `desktop/`.
 
 The **navigation rule lives in Rust** (`crates/shell-state/src/lib.rs`), not in the

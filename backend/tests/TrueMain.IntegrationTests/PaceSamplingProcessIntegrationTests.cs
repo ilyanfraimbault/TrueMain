@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Observability.Ops;
 using TrueMain.TestKit;
+using TrueMain.TestKit.EntityBuilders;
 using MsOptions = Microsoft.Extensions.Options.Options;
 
 namespace TrueMain.IntegrationTests;
@@ -143,7 +144,7 @@ public sealed class PaceSamplingProcessIntegrationTests(PostgresFixture fixture)
             Id = matchId,
             PlatformId = "EUW1",
             QueueId = (int)LolQueueId.RankedSoloDuo,
-            MapId = (int)LolMapId.SummonersRift,
+            MapId = MatchBuilder.SummonersRiftMapId,
             GameStartTimeUtc = NowUtc.AddDays(-1),
             GameDurationSeconds = 1500,
             GameVersion = "16.19.1",
@@ -213,6 +214,6 @@ public sealed class PaceSamplingProcessIntegrationTests(PostgresFixture fixture)
         public Task<RiotSummonerDto> GetSummonerAsync(PlatformRoute platform, string summonerId, CancellationToken ct) => throw new NotSupportedException();
         public Task<RiotSummonerDto> GetSummonerByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
         public Task<List<RiotChampionMasteryDto>> GetChampionMasteriesAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct) => throw new NotSupportedException();
     }
 }

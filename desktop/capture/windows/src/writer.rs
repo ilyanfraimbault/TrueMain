@@ -1,4 +1,4 @@
-//! The file: Media Foundation's sink writer, H.264 (or HEVC) + AAC in
+//! The file: Media Foundation's sink writer, H.264 + AAC in
 //! fragmented MP4, so a helper killed mid-game still leaves a video that
 //! plays up to its last fragment. Hardware transforms are enabled and the
 //! writer shares the capture's D3D11 device, so the GPU's encoder (NVENC,
@@ -7,8 +7,6 @@
 use windows::core::{Result, GUID, HSTRING};
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Com::CoTaskMemFree;
-
-use crate::args::Codec;
 
 pub const AUDIO_RATE: u32 = 48_000;
 pub const AUDIO_CHANNELS: u32 = 2;
@@ -20,16 +18,8 @@ pub struct VideoOptions {
     pub width: u32,
     pub height: u32,
     pub fps: u32,
-    pub codec: Codec,
     pub bitrate: u32,
     pub keyframe_interval: u32,
-}
-
-fn subtype(codec: Codec) -> GUID {
-    match codec {
-        Codec::H264 => MFVideoFormat_H264,
-        Codec::Hevc => MFVideoFormat_HEVC,
-    }
 }
 
 fn pack(high: u32, low: u32) -> u64 {
@@ -79,12 +69,12 @@ fn audio_type(format: &GUID) -> Result<IMFMediaType> {
     }
 }
 
-/// Whether the GPU has an encoder for this codec. Without one Media
-/// Foundation falls back to its software encoder, which the game pays for.
-pub fn hardware_encoder(codec: Codec) -> bool {
+/// Whether the GPU has an H.264 encoder. Without one Media Foundation falls
+/// back to its software encoder, which the game pays for.
+pub fn hardware_encoder() -> bool {
     let output = MFT_REGISTER_TYPE_INFO {
         guidMajorType: MFMediaType_Video,
-        guidSubtype: subtype(codec),
+        guidSubtype: MFVideoFormat_H264,
     };
     let mut found: *mut Option<IMFActivate> = std::ptr::null_mut();
     let mut count = 0u32;
@@ -140,17 +130,13 @@ impl Writer {
             let sink = MFCreateSinkWriterFromURL(&HSTRING::from(path), None, &settings)?;
 
             let encoded = video_type(
-                &subtype(options.codec),
+                &MFVideoFormat_H264,
                 options.width,
                 options.height,
                 options.fps,
             )?;
             encoded.SetUINT32(&MF_MT_AVG_BITRATE, options.bitrate)?;
-            let profile = match options.codec {
-                Codec::H264 => eAVEncH264VProfile_High.0 as u32,
-                Codec::Hevc => eAVEncH265VProfile_Main_420_8.0 as u32,
-            };
-            encoded.SetUINT32(&MF_MT_MPEG2_PROFILE, profile)?;
+            encoded.SetUINT32(&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_High.0 as u32)?;
             let video = sink.AddStream(&encoded)?;
 
             let encoding = attributes(5)?;
