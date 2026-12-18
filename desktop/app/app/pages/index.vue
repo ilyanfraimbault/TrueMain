@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isPostGame } from '~/utils/gameflow'
+import { clientIdentity } from '~/utils/client-identity'
 import type { QueueFilter } from '~/utils/player-form'
 import { QUEUE_FILTERS, championLines, counted, gamesIn, laneLines, mainLane } from '~/utils/player-form'
 import { toMatchSummary, toProfileRanked } from '~/utils/match-summary'
@@ -48,8 +49,7 @@ const mainRole = computed(() => mainLane(games.value))
 const { reference: formReference } = useFormBenchmark(mainRole, computed(() => ranked.value?.tier ?? null))
 
 const identity = computed(() => ({
-  gameName: state.value.riotId?.split('#')[0] ?? 'Logging in…',
-  tagLine: state.value.riotId?.split('#')[1] ?? null,
+  ...clientIdentity(state.value.riotId),
   profileIconId: state.value.profileIconId,
   platformId: record.value?.platformId ?? null,
 }))

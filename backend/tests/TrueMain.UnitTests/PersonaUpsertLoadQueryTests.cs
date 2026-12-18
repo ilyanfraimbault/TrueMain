@@ -26,7 +26,7 @@ public sealed class PersonaUpsertLoadQueryTests
         await using var db = CreateContext();
         var service = new PersonaUpsertService(
             db,
-            seedRequestService: null!,
+            accounts: null!,
             conflicts: null!,
             autoMerge: null!,
             NullLogger<PersonaUpsertService>.Instance,

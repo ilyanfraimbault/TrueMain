@@ -86,24 +86,8 @@ function toggle() {
         : 'bg-default text-muted ring-accented hover:bg-elevated'"
       @click="toggle"
     >
-      <!-- The M-check mark from AppLogo, drawn at icon size. `currentColor`
-           rather than the wordmark's rose-gold ramp: off, the control has to
-           read as off, and a gradient that stays lit would keep saying "on".
-           Its own gradient would also collide with AppLogo's shared id. -->
-      <svg
-        viewBox="0 0 64 64"
-        class="size-4 shrink-0"
-        aria-hidden="true"
-      >
-        <path
-          d="M13 47V21l15 17L51 15"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
+      <!-- Monochrome: off, the control has to read as off. -->
+      <AppMark monochrome class="size-4 shrink-0" />
       Truemains
     </button>
   </UTooltip>

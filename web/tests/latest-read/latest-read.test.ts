@@ -192,4 +192,24 @@ describe('useLatestRead', () => {
     expect(data.value).toBe('kept')
     expect(pending.value).toBe(false)
   })
+
+  it('drops the read in flight with its scope, unless cancelOnDispose is off', async () => {
+    const { useLatestRead } = await import('#common/composables/useLatestRead')
+    const dropped = held<string>()
+    const kept = held<string>()
+    const disposed = effectScope()
+    const outlived = effectScope()
+    const first = disposed.run(() => useLatestRead(() => dropped.promise))!
+    const second = outlived.run(() => useLatestRead(() => kept.promise, { cancelOnDispose: false }))!
+
+    const runs = [first.run(), second.run()]
+    disposed.stop()
+    outlived.stop()
+    dropped.resolve('late')
+    kept.resolve('late')
+    await Promise.all(runs)
+
+    expect(first.data.value).toBeNull()
+    expect(second.data.value).toBe('late')
+  })
 })

@@ -81,7 +81,7 @@ public static class RegionBalanceCalculator
             ingestor.CapturedAtUtc,
             target is null
                 ? "The Ingestor's published configuration carries no Coverage:TargetMainsPerChampion "
-                  + "(it is published from the boot following #1153)."
+                  + "(the Ingestor publishes it when it boots, and the running one has not)."
                 : null);
     }
 

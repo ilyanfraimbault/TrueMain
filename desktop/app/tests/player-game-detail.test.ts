@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, toValue, watch } from 'vue'
+import { computed } from 'vue'
+import { stubReactivity } from './nuxt-stubs'
 
 /**
  * `usePlayerGameDetail` against stand-ins for the Nuxt auto-imports: TrueMain's copy of a
@@ -15,9 +16,7 @@ beforeEach(() => {
   vi.stubGlobal('usePlayerRecord', () => ({ record: computed(() => ({ platformId: 'EUW1' })) }))
   vi.stubGlobal('apiGet', apiGet)
   vi.stubGlobal('insideTauri', () => false)
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('watch', watch)
-  vi.stubGlobal('toValue', toValue)
+  stubReactivity()
 })
 
 async function detail(nameTag: string, matchId: string) {

@@ -90,11 +90,11 @@ pipeline; aggregates are per patch and per elo bracket (default Master+).
 
 - Name: **TrueMain** (one word, capital M). The page title template is `%s · TrueMain`; the brand is never
   repeated inside a page title.
-- Mark: the M-check logo (`web/app/components/AppLogo.vue`), rose-gold gradient.
+- Mark: the M-check logo (`web/layers/common/app/components/AppMark.vue`, and `AppWordmark.vue` beside it with the name), rose-gold gradient.
 - Dark-only, rose gold on near-black ink, built from Nuxt UI v4 components themed in
   `web/layers/common/app/app.config.ts`; no hand-rolled controls. Visual detail lives in `DESIGN.md`.
 - Voice: plain, factual, short. A card is its title and its content — no explanatory subtitle, no method
-  footnote; definitions live in a hover. No slogan, no eyebrow, no CTA band on the home page (#2552).
+  footnote; definitions live in a hover. No slogan, no eyebrow, no CTA band on the home page.
 - A UI whose presentation has not been worked is removed rather than shipped raw.
 
 ## Evidence on Hand

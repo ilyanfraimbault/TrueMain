@@ -28,8 +28,8 @@ public sealed class LadderDiscoveryService(IRiotPlatformClient riotPlatformClien
 
         // Sliding window: start the window at the persisted offset and wrap with
         // a modulo so a stale cursor (ladder shrank between runs) can't skip past the end
-        // and return nothing. Disabled -> always the top of the ladder (offset 0).
-        var appliedOffset = options.SlidingWindowEnabled && ladderSize > 0
+        // and return nothing.
+        var appliedOffset = ladderSize > 0
             ? offset % ladderSize
             : 0;
 

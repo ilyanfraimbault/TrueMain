@@ -12,43 +12,30 @@ namespace TrueMain.Services.Truemains.Leaderboard;
 internal static class LeaderboardStatLines
 {
     /// <summary>
-    /// One line per account <paramref name="filter"/> admits. The caller passes the
-    /// widest filter and narrows it through <see cref="LeaderboardPopulation"/>, so the
-    /// expensive part is paid once however many filters are read.
+    /// One line per account of <see cref="LeaderboardPopulation"/>: a scored account with an active
+    /// main. No filter applies here; the caller narrows the lines with the population's own
+    /// <see cref="LeaderboardPopulation.Select"/>, so one read serves every filter.
     /// </summary>
     public static async Task<List<Line>> FetchAsync(
         TrueMainDbContext ctx,
-        LeaderboardFilter filter,
         int queueId,
         CancellationToken ct)
     {
-        var (platforms, championFilter, position, minGames, otpOnly) = filter;
-        var minPositionShare = LeaderboardEligibility.MinPositionShare;
-
         // Same sums as LeaderboardPageHydration.FetchStatsAsync and the same latest snapshot as
-        // LatestRankSnapshots, over the whole eligible set. The latest snapshot is a LATERAL seek on
+        // LatestRankSnapshots. The account set is LeaderboardPopulation.LoadAsync's: a narrower one
+        // would drop rows the population admits. The latest snapshot is a LATERAL seek on
         // (RiotAccountId, CapturedAtUtc) per account rather than a DISTINCT ON over the whole table.
         FormattableString sql = $"""
             WITH eligible AS (
                 SELECT a."Id", a."Score"
                 FROM riot_accounts a
-                WHERE a."PlatformId" = ANY ({platforms})
-                  AND a."Score" IS NOT NULL
+                WHERE a."Score" IS NOT NULL
                   AND EXISTS (
                       SELECT 1 FROM main_champion_stats m
                       WHERE m."PlatformId" = a."PlatformId"
                         AND m."Puuid" = a."Puuid"
                         AND m."IsMain" = true
                         AND m."IsActive" = true
-                        AND m."TotalMatches" >= {minGames}
-                        AND ({otpOnly}::bool = false OR m."IsOtp" = true)
-                        AND ({championFilter}::int IS NULL OR m."ChampionId" = {championFilter})
-                        AND ({position}::text IS NULL OR EXISTS (
-                            SELECT 1
-                            FROM jsonb_array_elements(m."PositionBreakdown") AS pos
-                            WHERE pos->>'Position' = {position}
-                              AND (pos->>'Rate')::float8 >= {minPositionShare}
-                        ))
                   )
             ),
             stats AS (
