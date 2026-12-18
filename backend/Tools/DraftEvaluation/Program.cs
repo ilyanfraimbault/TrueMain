@@ -143,7 +143,7 @@ if (opponents is not null)
 {
     // The settled weights (DraftScoringWeights.Default), the enemy term's weight the only thing varied.
     Console.WriteLine();
-    Console.WriteLine("Lane known + enemy team (#1713) — AUC of the score against the result");
+    Console.WriteLine("Lane known + enemy team — AUC of the score against the result");
     var row = new[] { 0d, 0.25d, 0.5d, 1d }.Select(enemy => F(Auc.Of(known, sample => NewLaneKnownScore(
         sample, DraftScoringWeights.Default with { Enemy = enemy }))));
     Console.WriteLine($"  k=400 strength .5 synergy .25, enemy 0/.25/.5/1 : {string.Join("  ", row)}");
@@ -152,7 +152,7 @@ if (opponents is not null)
 if (teamFit is not null)
 {
     Console.WriteLine();
-    Console.WriteLine("Lane known + team composition (#1906) — AUC of the score against the result");
+    Console.WriteLine("Lane known + team composition — AUC of the score against the result");
     var placed = known.Count(sample => teamFit.Axes(sample).Count > 0);
     Console.WriteLine($"  picks whose allies the evaluator could place   : {placed:N0} of {known.Count:N0}");
     var row = new[] { 0d, 0.25d, 0.5d, 1d }.Select(fit => F(Auc.Of(known, sample => NewLaneKnownScore(

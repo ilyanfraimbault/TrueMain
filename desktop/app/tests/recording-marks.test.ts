@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { Clip, GameRecording, Moment } from '../app/types/recordings'
 import { useRecapDrafts } from '../app/composables/useRecapDrafts'
 import { MARK_WINDOW_MS, momentLabel, momentStart, momentTone, proposeClipTitle } from '#common/utils/recording-moments'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 const marked = (videoMs: number): Moment => ({ kind: 'marked', videoMs, endVideoMs: videoMs, kills: 0, ally: null })
 
@@ -29,19 +30,13 @@ describe('marked moments', () => {
 
 describe('adjusting a saved clip in the recap', () => {
   const saveClip = vi.fn(async () => ({}) as Clip)
-  const state = new Map<string, ReturnType<typeof ref>>()
 
   beforeEach(() => {
-    vi.stubGlobal('ref', ref)
-    vi.stubGlobal('computed', computed)
-    vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-      if (!state.has(key)) state.set(key, ref(init()))
-      return state.get(key)
-    })
+    stubReactivity()
+    stubUseState()
     vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))
     vi.stubGlobal('useRecordings', () => ({ saveClip }))
     saveClip.mockClear()
-    state.clear()
   })
 
   afterEach(() => vi.unstubAllGlobals())

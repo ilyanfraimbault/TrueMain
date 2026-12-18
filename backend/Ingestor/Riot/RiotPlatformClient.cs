@@ -43,9 +43,9 @@ public sealed class RiotPlatformClient : IRiotPlatformClient
         return GetAsync<List<RiotChampionMasteryDto>>(RiotEndpoint.ChampionMasteriesByPuuid, platform, $"/lol/champion-mastery/v4/champion-masteries/by-puuid/{puuid}", ct);
     }
 
-    public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+    public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
     {
-        return GetAsync<List<RiotLeagueEntryByPuuidDto>>(RiotEndpoint.LeagueEntriesByPuuid, platform, $"/lol/league/v4/entries/by-puuid/{puuid}", ct);
+        return GetAsync<List<RiotLeagueDivisionEntryDto>>(RiotEndpoint.LeagueEntriesByPuuid, platform, $"/lol/league/v4/entries/by-puuid/{puuid}", ct);
     }
 
     public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesAsync(

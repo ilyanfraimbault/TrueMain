@@ -138,8 +138,8 @@ Closed by Phase 6 (RFC: [`docs/phase-6-pattern-junction-rfc.md`](./phase-6-patte
 - Status: **half done** — `IDataRepositoryFactory` / `DataRepositoryFactory` are
   gone (zero occurrences), so step 1 and step 3's first half landed. Step 2 did
   not: `IDataSession`, `DataSession`, `IDataSessionFactory` and `DataSessionFactory`
-  still live in `Data/Repositories/`, with 26 files under `Ingestor` still
-  consuming them (45 repo-wide, counting Api, Data and tests). Remaining work is
+  still live in `Ingestor/Persistence/`, with 33 other files under `Ingestor`
+  still consuming them (66 repo-wide, counting the tests). Remaining work is
   swapping those consumers onto the DbContext plus a transactional
   `SaveChangesAsync` extension.
 - Zone: Data

@@ -64,7 +64,7 @@ defineExpose({ refresh, pending })
             subtitle="Main-candidate ingestion pipeline · New → Scored → Queued → Processing → Validated."
           />
           <UBadge
-            v-if="!pending"
+            v-if="total !== null"
             color="neutral"
             variant="subtle"
             :label="`${formatCappedCount(total, totalCapped)} total`"

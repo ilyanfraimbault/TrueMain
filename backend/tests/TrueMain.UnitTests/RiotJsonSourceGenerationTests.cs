@@ -347,7 +347,7 @@ public sealed class RiotJsonSourceGenerationTests
             typeof(RiotAccountDto),
             typeof(RiotSummonerDto),
             typeof(RiotLeagueListDto),
-            typeof(List<RiotLeagueEntryByPuuidDto>),
+            typeof(List<RiotLeagueDivisionEntryDto>),
             typeof(List<RiotChampionMasteryDto>),
             typeof(RiotMatchDto),
             typeof(RiotTimelineDto),
