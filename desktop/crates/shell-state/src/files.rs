@@ -1,10 +1,18 @@
-//! Writing the app's JSON files whole or not at all.
+//! The app's JSON files: read field by field, written whole or not at all.
 
 use std::fs;
 use std::io;
 use std::path::Path;
 
+use serde::de::DeserializeOwned;
 use serde::Serialize;
+use serde_json::Value;
+
+/// One field of a JSON file, or `None` when absent or invalid — so a bad
+/// field falls back to its default alone instead of failing the whole file.
+pub fn read_field<T: DeserializeOwned>(value: Option<&Value>) -> Option<T> {
+    serde_json::from_value(value?.clone()).ok()
+}
 
 /// Write `body` to `path` through a temporary file beside it
 /// (`recording.json.tmp`) renamed over it, so a crash mid-write never leaves
@@ -27,6 +35,14 @@ pub fn write_json_atomic<T: Serialize + ?Sized>(path: &Path, value: &T) -> io::R
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_field_reads_as_none_when_absent_or_invalid() {
+        let fields = serde_json::json!({ "scale": 1.5, "show": "yes" });
+        assert_eq!(read_field::<f64>(fields.get("scale")), Some(1.5));
+        assert_eq!(read_field::<bool>(fields.get("show")), None);
+        assert_eq!(read_field::<bool>(fields.get("missing")), None);
+    }
 
     #[test]
     fn writes_the_whole_file_and_leaves_no_temporary_behind() {

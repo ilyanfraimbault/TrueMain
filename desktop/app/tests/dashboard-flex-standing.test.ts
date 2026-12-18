@@ -1,8 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
 import type { RankedQueue } from '../app/types/record'
 import DashboardFlexStanding from '../app/components/dashboard/DashboardFlexStanding.vue'
+import { stubReactivity } from './nuxt-stubs'
 
 const global = { stubs: { RankIcon: { props: ['tier'], template: '<i class="crest" :data-tier="tier" />' } } }
 
@@ -18,7 +18,7 @@ const flex = (overrides: Partial<RankedQueue> = {}): RankedQueue => ({
   ...overrides,
 })
 
-beforeEach(() => vi.stubGlobal('computed', computed))
+beforeEach(stubReactivity)
 afterEach(() => vi.unstubAllGlobals())
 
 describe('DashboardFlexStanding', () => {

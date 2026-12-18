@@ -179,7 +179,7 @@ public sealed class ChampionAggregateSeeder
         build.Wins += wins;
         acc.Builds[buildKey] = build;
 
-        // Phase 6 — track the full combo (build + skill + spells + starters
+        // Track the full combo (build + skill + spells + starters
         // + rune page) so SaveAsync can emit one pattern row per observed
         // tuple. The rune-page slot defaults to a single placeholder when
         // callers don't pin one.
@@ -194,7 +194,7 @@ public sealed class ChampionAggregateSeeder
 
     public async Task SaveAsync(DbContext db, CancellationToken ct = default)
     {
-        // Phase 6 dim cache: dedup rows across all scopes for the rest of this
+        // Dim cache: dedup rows across all scopes for the rest of this
         // save call so we mirror the global-deduplication semantics of the
         // production aggregator.
         var dimBuilds = new Dictionary<BuildKey, ChampionDimBuild>();
@@ -229,7 +229,7 @@ public sealed class ChampionAggregateSeeder
 
             db.Set<ChampionAggregateScope>().Add(scope);
 
-            // Phase 6 — emit dim rows + pattern rows for the same scope.
+            // Emit dim rows + pattern rows for the same scope.
             // Dim entries are deduplicated globally via the per-save caches
             // declared above so a re-used build/skill/spell/starter across
             // scopes maps to a single FK target.

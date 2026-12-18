@@ -74,7 +74,7 @@ defineExpose({ refresh, pending })
           <p class="text-sm font-medium text-highlighted">
             Known players
           </p>
-          <UBadge v-if="!pending" color="neutral" variant="subtle" :label="formatCountOf(total, 'player')" />
+          <UBadge v-if="total !== null" color="neutral" variant="subtle" :label="formatCountOf(total, 'player')" />
         </div>
       </template>
 

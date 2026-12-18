@@ -1,29 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, ref, toValue, watch, type Ref } from 'vue'
+import { computed, nextTick, ref, type Ref } from 'vue'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * `useTruemainScores` against stand-ins for the Nuxt auto-imports: the suite
  * has no Nuxt runtime. Each test loads the composable afresh.
  */
 
-let states: Map<string, Ref<unknown>>
 let platformId: Ref<string | null>
 const apiGet = vi.fn()
 
 beforeEach(() => {
   vi.resetModules()
-  states = new Map()
   platformId = ref('EUW1')
   apiGet.mockReset()
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('usePlayerRecord', () => ({ record: computed(() => ({ platformId: platformId.value })) }))
   vi.stubGlobal('apiGet', apiGet)
-  vi.stubGlobal('watch', watch)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('toValue', toValue)
+  stubReactivity()
 })
 
 const self = (performanceScore: number, placement: number, isMvp = false) =>

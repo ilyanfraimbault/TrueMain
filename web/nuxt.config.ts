@@ -120,7 +120,7 @@ export default defineNuxtConfig({
     },
   },
   // Namespace upstream nuxt-charts components under `Nc*` so our own
-  // wrappers (e.g. `components/charts/LineChart.vue` → `<ChartsLineChart>`)
+  // wrappers (e.g. `components/charts/AreaChart.vue` → `<ChartsAreaChart>`)
   // can use the upstream chart in their template without colliding with
   // their own auto-resolved name.
   nuxtCharts: {
@@ -245,14 +245,6 @@ export default defineNuxtConfig({
     // Compressed once, at the highest level, at build time rather than per request at the
     // edge's default: a page's JS is what its visitor waits longest for.
     compressPublicAssets: { brotli: true, gzip: true },
-    // Satori shapes text with harfbuzzjs, which loads `hb.wasm` from a path it
-    // computes at runtime. Nitro's dependency trace only follows static
-    // imports, so without this the `.wasm` is missing from the server output
-    // and every `/_og/**` render fails. It is the only asset in the OG chain
-    // loaded that way, hence one entry and not a pattern.
-    externals: {
-      traceInclude: [fileURLToPath(import.meta.resolve('harfbuzzjs/hb.wasm'))],
-    },
   },
   routeRules: {
     // IPX responses are deterministic per (source URL, modifiers) — safe to

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, watch, type Ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import type { KitStore } from '~/types/kit'
 import type { GameState } from '~/types/game'
 import { item, kit } from './kit-fixtures'
+import { flush, stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * The kit composables against stand-ins for Nuxt's auto-imports and the shell:
@@ -19,16 +20,12 @@ vi.mock('@tauri-apps/api/event', () => ({
   }),
 }))
 
-let states: Map<string, Ref<unknown>>
 let toasts: { title: string, description?: string, color?: string }[]
 let tauri: boolean
 const lcu = ref({ connected: true, phase: 'ChampSelect' })
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0))
-
 beforeEach(() => {
   vi.resetModules()
-  states = new Map()
   toasts = []
   tauri = false
   shell.invoke.mockReset()
@@ -42,14 +39,10 @@ beforeEach(() => {
   shell.listeners.clear()
   localStorage.clear()
   lcu.value = { connected: true, phase: 'ChampSelect' }
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('onMounted', (run: () => unknown) => void run())
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('insideTauri', () => tauri)
   vi.stubGlobal('useToast', () => ({ add: (toast: { title: string }) => toasts.push(toast) }))
   vi.stubGlobal('useLcuState', () => ({ state: lcu }))
@@ -88,7 +81,7 @@ describe('useKits in a browser', () => {
     expect(kits.activeKit(103, 'MIDDLE')).toBeNull()
 
     // A new window reads what the last one kept.
-    states = new Map()
+    stubUseState()
     const reloaded = await kitsStore()
     expect(reloaded.kitsFor(103, 'MIDDLE').map(k => k.name)).toEqual(['Into mages'])
   })
@@ -169,7 +162,6 @@ describe('useItemClasses', () => {
       .mockResolvedValueOnce({ patch: '16.21', items: [{ itemId: 3031, classes: ['Marksman'] }, { itemId: 3190, classes: ['Support', 'Tank'] }] })
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce({ patch: '16.23', items: [{ itemId: 3089, classes: ['Mage'] }] })
-    vi.stubGlobal('watch', watch)
     vi.stubGlobal('apiGet', apiGet)
     vi.stubGlobal('useChampionStatics', () => ({ patch }))
     const { useItemClasses } = await import('~/composables/useItemClasses')

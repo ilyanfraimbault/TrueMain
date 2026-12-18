@@ -105,7 +105,7 @@ recommended for a follow-up is a composition-build vote weighted by damage-band 
 **The app draws the site's components, as labelled twin copies, not look-alikes** — superseded page by page by the shared layer above (#1732): a component that moves into the layer loses its twin. Hand-ported versions (a skill
 order with plain letters, icons without tooltips) were rejected as "not the site". The copies follow the web↔admin
 twin rule (`web-frontend-rules.md`): a header names the twin, differences are marked app-specific, and the app's
-behaviour sits in shims beside them (`useSiteShims.ts`, `utils/static-data.ts`) so the copies stay verbatim. The
+behaviour sits in shims beside them (`useSiteShims.ts`, `utils/data-dragon.ts`) so the copies stay verbatim. The
 shared types and utils live under `desktop/app/shared/` at the site's paths so `~~/shared` imports resolve
 unchanged. A verbatim copy over the size limit (`LeaderboardRow.vue`) is recorded in the size baseline beside its
 twin rather than split away from it. The app's window is narrower than the site's pages, so where a site
@@ -363,7 +363,10 @@ fitted from game-clock reads, segmented so a pause or a reconnect moves it. The 
 unpinned recordings first and only the files the app wrote. Two consequences were accepted up front: the app stays an
 unsigned beta even though macOS may then drop the Screen Recording permission at each update (the app must notice and
 ask again, never record a black video), and a GPL capture library (libobs) is allowed, which would put the desktop app
-under a GPL-compatible licence (2026-10-01) — #1744, #1754.
+under a GPL-compatible licence (2026-10-01) — #1744, #1754. H.264 is the only codec: both helpers once also took
+`--codec hevc`, which the shell never asked for, and the product owner had it removed with the argument itself. The
+shell and the two helpers ship together in the app bundle, so the protocol changed without a compatibility shim
+(2026-12-17) — #2891.
 
 **The running game is read through the game's own Live Client Data API, polled every 2 s only while the phase is
 `InProgress`, and the frontend receives a snapshot and then changes — never the payload on every poll.** The source is
@@ -428,9 +431,9 @@ size, bitrate and keyframe interval are still computed in Rust (`Quality::output
 has one implementation. The spike (`capture-spike`) ran this pair outside the app first; once a real game recorded
 cleanly through it (1080p60, 0 dropped frames, no in-game FPS cost), the helper shipped inside the app bundle
 (`Contents/MacOS`, beside the app's binary, ad-hoc signed before bundling) rather than as a Tauri sidecar with a
-target-triple name, and the app and the spike drive it through one crate (`capture-helper`). The same helper cuts the
-clips (an AVFoundation passthrough export) and takes the thumbnails, so the media stack that wrote a file is the one
-that reads it (2026-10-01) — #1745, #1744.
+target-triple name, and the app drives it through one crate (`capture-helper`), which the spike shared until it was
+retired (#2559). The same helper cuts the clips (an AVFoundation passthrough export) and takes the thumbnails, so the
+media stack that wrote a file is the one that reads it (2026-10-01) — #1745, #1744.
 
 **On macOS the app records the game's display with only the game's windows drawn, not the game's window.** A
 full-screen game is not composited by the window server, so ScreenCaptureKit's window capture of it delivers only
@@ -448,7 +451,7 @@ serves nothing outside the recordings folder; the asset protocol is off entirely
 
 **The Windows capture helper is a Rust executable behind the same protocol, added to the installer at release time
 only.** `desktop/capture/windows` (`truemain-capture.exe`) speaks the macOS helper's commands and events exactly, so
-neither the shell, the runner, the spike nor the pages have a Windows branch. It captures the game's window with
+neither the shell, the runner nor the pages have a Windows branch. It captures the game's window with
 Windows.Graphics.Capture (no injection, no elevation), converts each frame to NV12 on the GPU with the D3D11 video
 processor and hands the surfaces to Media Foundation's sink writer with hardware transforms on (NVENC, AMF or
 QuickSync, a software encoder only where the GPU has none, reported in `started`), in fragmented MP4 like the macOS

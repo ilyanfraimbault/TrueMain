@@ -400,7 +400,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         Id = id,
         PlatformId = "EUW1",
         QueueId = (int)LolQueueId.RankedSoloDuo,
-        MapId = (int)LolMapId.SummonersRift,
+        MapId = MatchBuilder.SummonersRiftMapId,
         GameMode = "CLASSIC",
         GameType = "MATCHED_GAME",
         GameStartTimeUtc = gameStart,

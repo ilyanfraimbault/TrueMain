@@ -4,7 +4,8 @@ import type {
   StaticItemData,
   StaticSummonerSpellData,
 } from '#shared/types/static-data'
-import { ddragonChampion, ddragonItems, ddragonSummoners, runeTreeOf } from '~/utils/data-dragon'
+import { communityDragonPatch } from '#shared/utils/static-data'
+import { ddragonChampionStatic, ddragonItems, ddragonSummoners, runeTreeOf } from '~/utils/data-dragon'
 
 /**
  * Items, summoner spells, the rune tree and champion spells, in the shapes the
@@ -17,7 +18,7 @@ import { ddragonChampion, ddragonItems, ddragonSummoners, runeTreeOf } from '~/u
  * loading box, and once it settles a still-missing icon is final.
  */
 export function useStaticData() {
-  const { patch, aliasOf, nameOf } = useChampionStatics()
+  const { patch } = useChampionStatics()
 
   const items = useState<Record<number, StaticItemData>>('static-items', () => ({}))
   const summoners = useState<Record<number, StaticSummonerSpellData>>('static-summoners', () => ({}))
@@ -33,7 +34,7 @@ export function useStaticData() {
     const [itemData, summonerData, tree] = await Promise.allSettled([
       ddragonItems(version),
       ddragonSummoners(version),
-      runeTreeOf(version),
+      runeTreeOf(communityDragonPatch(version)),
     ])
     if (itemData.status === 'fulfilled') items.value = itemData.value
     if (summonerData.status === 'fulfilled') summoners.value = summonerData.value
@@ -48,11 +49,10 @@ export function useStaticData() {
   /** One champion's Q/W/E/R, fetched the first time it is asked for. */
   async function loadChampion(championId: number) {
     const version = patch.value
-    const alias = aliasOf(championId)
-    if (!version || !alias || champions.value[championId]) return
+    if (!version || champions.value[championId]) return
     try {
-      const detail = await ddragonChampion(version, alias, nameOf(championId))
-      champions.value = { ...champions.value, [championId]: detail }
+      const detail = await ddragonChampionStatic(version, championId)
+      if (detail) champions.value = { ...champions.value, [championId]: detail }
     }
     catch {
       // The skill order falls back to its Q/W/E labels.
