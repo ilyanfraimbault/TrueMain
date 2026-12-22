@@ -123,7 +123,7 @@ public static class TruncatedMatchRetention
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var patches = await db.TruncatedMatchSeats.AsNoTracking().Select(seat => seat.Patch).Distinct().ToListAsync(ct);
+        var patches = await StoredPatchesAsync(db, ct);
         var (outsideWindow, expired) = Tiers(patches, retainedPatchCount, trackedRetainedPatchCount);
         var deleted = 0;
 
@@ -143,6 +143,26 @@ public static class TruncatedMatchRetention
 
         return deleted;
     }
+
+    /// <summary>
+    /// The distinct patches the seats hold, walked one index seek per patch on
+    /// <c>IX_truncated_match_seats_patch</c>. A plain <c>SELECT DISTINCT</c> reads every seat,
+    /// which grows with the table while the patch list stays a handful of rows, and outlasts the
+    /// command timeout on a large table.
+    /// </summary>
+    private static Task<List<string>> StoredPatchesAsync(TrueMainDbContext db, CancellationToken ct)
+        => db.Database
+            .SqlQuery<string>($"""
+                WITH RECURSIVE patches AS (
+                    SELECT min("Patch") AS patch FROM truncated_match_seats
+                    UNION ALL
+                    SELECT (SELECT min(t."Patch") FROM truncated_match_seats AS t WHERE t."Patch" > patches.patch)
+                    FROM patches
+                    WHERE patches.patch IS NOT NULL
+                )
+                SELECT patch AS "Value" FROM patches WHERE patch IS NOT NULL
+                """)
+            .ToListAsync(ct);
 
     /// <summary>
     /// Splits the stored patches into those outside the full window (untracked seats go) and
