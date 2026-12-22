@@ -14,12 +14,12 @@
          until an AspNetCore.OpenApi release's XML-comment source generator
          targets the v3 object model. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.13.1" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
     <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
