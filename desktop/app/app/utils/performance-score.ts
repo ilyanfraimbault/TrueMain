@@ -1,7 +1,7 @@
 /**
- * The site's per-game performance score (#918), ported from
+ * The site's per-game performance score, ported from
  * `backend/Core/Lol/Performance/PerformanceScore.cs` so the dashboard grades
- * the games only the player's client knows (#2075). A port, not a variant: the
+ * the games only the player's client knows. A port, not a variant: the
  * shared vectors (`web/shared/fixtures/performance-score-vectors.json`) are run
  * by both test suites, so the two cannot drift apart. The model is documented
  * on the C# side; the comments here only say where the port keeps its rules.
@@ -43,7 +43,7 @@ export interface PerformanceScoreInput {
 }
 
 /** Marks up to this minute are the laning phase, later ones the mid game. */
-export const LANING_PHASE_LAST_MINUTE = 15
+const LANING_PHASE_LAST_MINUTE = 15
 
 const GOLD_SPAN_PER_MINUTE = 100
 const CS_SPAN_PER_MINUTE = 2

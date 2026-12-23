@@ -1,11 +1,11 @@
 // Parsing and presentation for the "Add in bulk" form of the Accounts hub's
-// "Add mains" tab (split out of `AccountsSeed.vue`, #1436). Pure — the run state
-// lives in `useBulkSeed`.
+// "Add mains" tab. Pure — the run state lives in `useBulkSeed`.
 import type { BadgeColor } from '~~/shared/utils/badge-color'
 import type { SeedRequestStatus } from '#site-shared/contract/api'
 import type { TrackedRegion } from '~~/shared/utils/regions'
 import { parseTrackedRegion } from '~~/shared/utils/regions'
 import { riotIdError, splitRiotId } from '#site-shared/utils/riot-id'
+import { formatNumber } from '~~/shared/utils/format'
 
 // Per-row seeding outcome, kept separate from the parsed-row identity so a
 // re-parse (editing the textarea) doesn't wipe an in-flight/finished run until
@@ -38,9 +38,8 @@ export interface BulkPreviewRow extends BulkParsedRow {
 // a hard error (we don't silently fall back, to avoid seeding the wrong shard).
 //
 // The Riot ID half is judged by `#site-shared/utils/riot-id`, i.e. by the same rules
-// the ops endpoints apply — this parser used to be laxer (no length cap, a
-// second '#' swallowed into the tag), so the preview counted lines as valid
-// that the API would have refused.
+// the ops endpoints apply, so the preview never counts a line as valid that the API
+// would refuse.
 function parseLine(line: string, lineNo: number, fallback: TrackedRegion): BulkParsedRow | null {
   const trimmed = line.trim()
   if (!trimmed) {
@@ -118,4 +117,37 @@ export function bulkOutcomeBadge(row: BulkPreviewRow): { color: BadgeColor, icon
     default:
       return { color: 'neutral', icon: 'i-lucide-circle-dashed', label: 'Ready' }
   }
+}
+
+/** Most accounts one "seed all" sends; the rest wait in the list for the next run. */
+export const BULK_SEED_CAP = 200
+
+/** Above this many accounts, "seed all" asks for a second click. */
+export const BULK_SEED_CONFIRM_ABOVE = 10
+
+/** Preview rows rendered; the rest are counted, not drawn. */
+export const BULK_PREVIEW_LIMIT = 100
+
+/**
+ * The valid rows a run still has to send, in paste order: never sent, sent and failed (a
+ * retry), or left behind by a run that was stopped or capped. Rows the backend took, new
+ * or already seeded, are done.
+ */
+export function rowsToSeed<T extends { key: string }>(
+  validRows: readonly T[],
+  outcomes: Readonly<Record<string, { outcome: BulkRowOutcome } | undefined>>,
+): T[] {
+  return validRows.filter((row) => {
+    const outcome = outcomes[row.key]?.outcome
+    return outcome !== 'ok' && outcome !== 'duplicate'
+  })
+}
+
+/** The seed button's label: the batch it sends, out of what is left, and its confirmation. */
+export function seedButtonLabel({ batch, remaining, armed }: { batch: number, remaining: number, armed: boolean }): string {
+  const count = formatNumber(batch)
+  if (armed) {
+    return `Confirm: seed ${count}`
+  }
+  return remaining > batch ? `Seed ${count} of ${formatNumber(remaining)}` : `Seed all (${count})`
 }

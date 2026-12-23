@@ -1,17 +1,9 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Whether the patches the public surfaces read are actually servable (#1033).
-///
-/// <para>
-/// Every public surface is patch-scoped — the champion directory, the tier list, the
-/// trend charts, the patch diff — and until this view the only way to know that a new
-/// patch was still thin was to browse those pages and eyeball the sample counts. The
-/// question it answers is one sentence long: <em>can the site serve this patch, and if
-/// not, is that because nothing has aggregated it yet or because it genuinely has too
-/// few games?</em> Those two call for opposite reactions, which is why they are separate
-/// verdicts rather than one low number.
-/// </para>
+/// Whether the patches the public surfaces read are servable, and if not, whether nothing has
+/// aggregated them yet or they genuinely have too few games. Those call for opposite reactions,
+/// so they are separate verdicts.
 /// </summary>
 public sealed record PatchCoverageReadModel
 {
@@ -19,9 +11,8 @@ public sealed record PatchCoverageReadModel
     public int QueueId { get; init; }
 
     /// <summary>
-    /// The games floor the public reads apply, echoed from
-    /// <c>ChampionsList:MinSampleGames</c> rather than re-declared, so this page can
-    /// never judge against a bar the site does not enforce.
+    /// The games floor the public reads apply, echoed from <c>ChampionsList:MinSampleGames</c> so
+    /// this page never judges against a bar the site does not enforce.
     /// </summary>
     public int MinSampleGames { get; init; }
 
@@ -29,9 +20,9 @@ public sealed record PatchCoverageReadModel
     public string FloorNote { get; init; } = string.Empty;
 
     /// <summary>
-    /// The patch the public reads resolve to today — the newest one holding aggregate
-    /// rows, which is exactly how <c>ChampionAggregateScopeResolver</c> picks it. Null
-    /// when nothing has been aggregated at all.
+    /// The patch the patch-less public reads serve today, as the champion directory resolves it: the
+    /// newest one clearing <c>ChampionsList:MinServablePatchLines</c>, so possibly older than the newest
+    /// aggregated one. Null when nothing has been aggregated.
     /// </summary>
     public string? CurrentPatch { get; init; }
 
@@ -48,10 +39,9 @@ public sealed record PatchCoverageReadModel
     public string Headline { get; init; } = string.Empty;
 
     /// <summary>
-    /// Why no verdict could be given, when one of the two measurements the page rests on
-    /// failed. Set if and only if <see cref="Verdict"/> is <c>unknown</c> for that reason:
-    /// without the coverage rollup, "thin" and "not aggregated" are indistinguishable, and
-    /// guessing between them is worse than saying nothing.
+    /// Why no verdict could be given, when a measurement the page rests on failed. Without the
+    /// coverage rollup, "thin" and "not aggregated" are indistinguishable, and guessing is worse
+    /// than saying nothing.
     /// </summary>
     public string? UnknownReason { get; init; }
 
@@ -59,13 +49,12 @@ public sealed record PatchCoverageReadModel
     public IReadOnlyList<PatchCoverageRowReadModel> Patches { get; init; } = [];
 
     /// <summary>
-    /// How the participant figures are obtained — derived from the match count, not counted
-    /// (#2302) — stated beside them so a derived number never reads as a measured one. Null
-    /// when no patch was measured.
+    /// How the participant figures are obtained (derived from the match count, not counted), stated
+    /// beside them. Null when no patch was measured.
     /// </summary>
     public string? ParticipantsNote { get; init; }
 
-    /// <summary>Which tables were read and what that costs, on the panel rather than in a comment.</summary>
+    /// <summary>Which tables were read and what that costs.</summary>
     public string SourceNote { get; init; } = string.Empty;
 
     /// <summary>When the view was computed. Every age on it is relative to this, not to the browser's clock.</summary>
@@ -84,13 +73,11 @@ public sealed record PatchCoverageRowReadModel
     /// <summary>
     /// First-match-wins verdict:
     /// <list type="bullet">
-    ///   <item><c>servable</c> — enough lines clear the floor for the patch-scoped surfaces to mean something;</item>
-    ///   <item><c>notAggregated</c> — matches were ingested but no aggregate row exists yet. <b>Wait, or check the fold</b>;</item>
-    ///   <item><c>thin</c> — aggregated, and still short of the bar. <b>The patch genuinely lacks games</b>;</item>
-    ///   <item><c>unknown</c> — nothing ingested and nothing aggregated, so there is no reading to give.</item>
+    ///   <item><c>servable</c>: enough lines clear the floor for the patch-scoped surfaces to mean something;</item>
+    ///   <item><c>notAggregated</c>: matches were ingested but no aggregate row exists yet (wait, or check the fold);</item>
+    ///   <item><c>thin</c>: aggregated, and still short of the bar (the patch lacks games);</item>
+    ///   <item><c>unknown</c>: nothing ingested and nothing aggregated.</item>
     /// </list>
-    /// <c>notAggregated</c> and <c>thin</c> are kept apart on purpose: they are the two
-    /// causes of the same low number and they call for opposite reactions.
     /// </summary>
     public PatchVerdict Verdict { get; init; }
 
@@ -104,8 +91,8 @@ public sealed record PatchCoverageRowReadModel
     public long Matches { get; init; }
 
     /// <summary>
-    /// Participants in those matches: the match count times the queue's roster size, derived
-    /// rather than counted (#2302) — see <see cref="PatchCoverageReadModel.ParticipantsNote"/>.
+    /// The match count times the queue's roster size, derived rather than counted; see
+    /// <see cref="PatchCoverageReadModel.ParticipantsNote"/>.
     /// </summary>
     public long Participants { get; init; }
 
@@ -115,14 +102,12 @@ public sealed record PatchCoverageRowReadModel
     /// <summary>Latest game start on the patch.</summary>
     public DateTime? LastGameStartUtc { get; init; }
 
-    /// <summary>Matches and participants by game date (UTC), oldest first — how the patch filled.</summary>
+    /// <summary>Matches and participants by game date (UTC), oldest first.</summary>
     public IReadOnlyList<PatchCoverageDayReadModel> Daily { get; init; } = [];
 
     /// <summary>
-    /// <c>(champion, lane)</c> pairs holding at least one aggregate row on this patch —
-    /// the same grain and the same queue filter the champion directory groups by, so the
-    /// two can never disagree. Lane-less scope rows are excluded exactly as the ranked
-    /// directory excludes them.
+    /// <c>(champion, lane)</c> pairs holding at least one aggregate row on this patch, at the grain
+    /// and queue filter the champion directory groups by, lane-less rows excluded.
     /// </summary>
     public long Lines { get; init; }
 
@@ -142,25 +127,20 @@ public sealed record PatchCoverageRowReadModel
     /// </summary>
     public double? ServableLinesBar { get; init; }
 
-    /// <summary>Where that bar came from, in words — a number with no provenance is not an answer.</summary>
+    /// <summary>Where that bar came from, in words.</summary>
     public string? ServableLinesBarNote { get; init; }
 
     /// <summary>
-    /// Below-floor lines on their champion's <b>primary lane of this patch</b> — what
-    /// <see cref="BelowFloor"/> is drawn from, whether or not they all fit in it (#1442).
-    /// Deliberately not every below-floor line: the off-role tail is short of games because
-    /// nobody plays the champion there, not because the patch is short of matches, and it is
-    /// the bulk of the population (all 146 and 194 below-floor lines on the two patches
-    /// production had filled). That tail is still in the coverage figures — it is
-    /// <see cref="Lines"/> minus <see cref="LinesPastFloor"/> minus this — so a reader can
-    /// reconcile the two without the list naming lines nobody can act on.
+    /// Below-floor lines on their champion's primary lane of this patch, which
+    /// <see cref="BelowFloor"/> is drawn from. The off-role tail is left out: it lacks games because
+    /// nobody plays the champion there, not because the patch lacks matches. It is
+    /// <see cref="Lines"/> minus <see cref="LinesPastFloor"/> minus this.
     /// </summary>
     public long BelowFloorCount { get; init; }
 
     /// <summary>
-    /// Those lines, <b>closest to the floor first</b>, capped by
-    /// <c>PatchCoverage:ThinLineLimit</c>. Ordered that way because the question a thin
-    /// patch raises is "how far off is it", and the lines about to clear answer it.
+    /// Those lines, closest to the floor first, capped by <c>PatchCoverage:ThinLineLimit</c>: the
+    /// lines about to clear say how far off a thin patch is.
     /// </summary>
     public IReadOnlyList<PatchThinLineReadModel> BelowFloor { get; init; } = [];
 
@@ -196,9 +176,8 @@ public sealed record PatchThinLineReadModel
 }
 
 /// <summary>
-/// One aggregation fold's state on one patch: how much it has produced, how fresh that
-/// is, and — for the folds that cannot be backfilled — whether the patch is even in
-/// scope for it.
+/// One aggregation fold's state on one patch: how much it has produced, how fresh that is, and,
+/// for folds that cannot be backfilled, whether the patch is in scope for it.
 /// </summary>
 public sealed record PatchFoldCoverageReadModel
 {
@@ -209,12 +188,9 @@ public sealed record PatchFoldCoverageReadModel
     public string Label { get; init; } = string.Empty;
 
     /// <summary>
-    /// False when this patch predates the fold entirely. Raw match payloads are not kept,
-    /// so a fold that shipped mid-corpus can never be backfilled (#920 bans): its
-    /// rows on older patches are absent by construction,
-    /// not missing. A zero there would read as "the fold is broken", which is the one
-    /// thing it is not, so every count on such a row is null and
-    /// <see cref="NotMeasuredNote"/> says so instead.
+    /// False when this patch predates the fold. Raw match payloads are not kept, so a fold that
+    /// shipped mid-corpus can never be backfilled; a zero would read as a broken fold, so every
+    /// count on such a row is null and <see cref="NotMeasuredNote"/> says why.
     /// </summary>
     public bool Measured { get; init; } = true;
 
@@ -240,10 +216,8 @@ public sealed record PatchFoldCoverageReadModel
     public DetectorStatus Status { get; init; }
 
     /// <summary>
-    /// Matches on this patch the fold has not folded yet, from the per-match flag it
-    /// advances. Null for the folds that carry no such flag (builds and mains are
-    /// replace-by-scope per account, not per match), where a backlog is not expressible
-    /// as a match count.
+    /// Matches on this patch the fold has not folded yet, from its per-match flag. Null for folds
+    /// with no such flag (builds and mains replace by scope per account).
     /// </summary>
     public long? PendingMatches { get; init; }
 

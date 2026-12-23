@@ -3,6 +3,7 @@ using Data.Pipeline;
 using Ingestor.Persistence;
 using Ingestor.Options;
 using Ingestor.Processes.Components.Coverage;
+using Ingestor.Processes.Components.IncrementalFolds;
 using Ingestor.Processes.Components.Intake;
 using Ingestor.Processes.Summaries;
 using Microsoft.Extensions.Options;
@@ -29,14 +30,12 @@ public sealed class ScoringProcess(
         var scoringResult = await ScoreCandidatesAsync(session, scoring, coverage, nowUtc, ct);
         if (scoringResult.TotalScored == 0)
         {
-            logger.LogInformation("No new candidates to score.");
             return new NoWorkSummary("No new candidates to score.", 0);
         }
 
-        // Sized by the claim, not by the ladder (#1361): promoting more per cycle than the
-        // claim can absorb does not accelerate anything, it only deepens a queue whose head
-        // never moves. Scoring:TopNPerPlatform stays the explicit ceiling; this is the
-        // dynamic cap underneath it.
+        // Sized by the claim, not by the ladder: promoting more per cycle than the claim can absorb only
+        // deepens a queue whose head never moves. Scoring:TopNPerPlatform stays the explicit ceiling; this
+        // is the dynamic cap underneath it.
         var matchIngestion = matchIngestionOptions.Value;
         var promotionCap = IntakeCapacity.PromotionCapPerPlatform(
             matchIngestion,
@@ -63,41 +62,35 @@ public sealed class ScoringProcess(
         DateTime nowUtc,
         CancellationToken ct)
     {
-        var batchSize = Math.Max(1, scoring.BatchSize);
-        var maxPerRun = Math.Max(0, scoring.MaxCandidatesPerRun);
         var result = new ScoringResult();
 
-        // Capped per run like the aggregation folds (0 = drain everything, the shipped
-        // default): harvest inserts thousands of candidates per run and resets refreshed
-        // Scored candidates back to New, so an uncapped drain can spend a whole ingestor
-        // tick scoring a backlog that is refilled on the next cycle anyway. What is left
-        // is picked up by the next run.
-        while (maxPerRun == 0 || result.TotalScored < maxPerRun)
-        {
-            ct.ThrowIfCancellationRequested();
-
-            var take = maxPerRun == 0 ? batchSize : Math.Min(batchSize, maxPerRun - result.TotalScored);
-            var scoredByPlatform = await ScoreCandidatesBatchAsync(session, scoring, coverage, nowUtc, take, ct);
-            if (scoredByPlatform.Count == 0)
+        // Capped per run like the aggregation folds (0 = drain everything): harvest inserts many candidates
+        // per run and resets refreshed Scored candidates back to New, so an uncapped drain can spend a whole
+        // tick scoring a backlog that refills next cycle anyway. The rest is picked up by the next run.
+        await IncrementalMatchFold.DrainAsync(
+            Math.Max(1, scoring.BatchSize),
+            Math.Max(0, scoring.MaxCandidatesPerRun),
+            async (take, token) =>
             {
-                return result;
-            }
+                var scoredByPlatform = await ScoreCandidatesBatchAsync(session, scoring, coverage, nowUtc, take, token);
+                var scored = 0;
+                foreach (var (platformId, count) in scoredByPlatform)
+                {
+                    scored += count;
+                    result.ScoredByPlatform[platformId] = result.ScoredByPlatform.GetValueOrDefault(platformId) + count;
+                }
 
-            foreach (var (platformId, count) in scoredByPlatform)
-            {
-                result.TotalScored += count;
-                result.ScoredByPlatform[platformId] = result.ScoredByPlatform.TryGetValue(platformId, out var running)
-                    ? running + count
-                    : count;
-            }
-        }
+                result.TotalScored += scored;
+                return scored;
+            },
+            ct);
 
         return result;
     }
 
     /// <summary>
-    /// Scores one batch and returns its per-platform counts — counts, not the entities,
-    /// so nothing survives the <c>ClearTracking</c> below (#1229).
+    /// Scores one batch and returns its per-platform counts, not the entities, so nothing survives the
+    /// <c>ClearTracking</c> below.
     /// </summary>
     private static async Task<Dictionary<string, int>> ScoreCandidatesBatchAsync(
         IDataSession session,
@@ -126,18 +119,15 @@ public sealed class ScoringProcess(
 
         await session.SaveChangesAsync(ct);
 
-        // Drain the change tracker between batches. This loop drains the whole New
-        // backlog — 100k rows in batches of 5 000 — and every candidate stayed tracked
-        // to the end, so each SaveChanges re-ran DetectChanges over every entity the
-        // run had ever touched: quadratic in the number of batches (#1229). Safe here
-        // because the batch is re-read from the database each time and nothing loaded
-        // before the clear is touched after it — the caller now gets counts, and
-        // PromoteTopCandidatesAsync loads its own candidates further down.
+        // Drain the change tracker between batches: otherwise each SaveChanges re-runs DetectChanges over
+        // every entity the run ever touched, quadratic in the number of batches. Safe because the batch is
+        // re-read each time and nothing loaded before the clear is touched after it (the caller gets counts,
+        // PromoteTopCandidatesAsync loads its own candidates).
         session.ClearTracking();
         return scoredByPlatform;
     }
 
-    private async Task<List<ScoringPlatformSummary>> PromoteTopCandidatesAsync(
+    private static async Task<List<ScoringPlatformSummary>> PromoteTopCandidatesAsync(
         IDataSession session,
         ChampionCoverageSnapshot coverage,
         int promotionCap,
@@ -146,15 +136,11 @@ public sealed class ScoringProcess(
     {
         var platformSummaries = new List<ScoringPlatformSummary>();
 
-        // Depth over breadth (#900): a champion already at the coverage target does not
-        // need another main more than an under-covered one does, so its candidates only
-        // take the top-N slots the under-covered champions leave. Deliberately a
-        // priority, not a filter — with a small scored pool a saturated champion still
-        // gets promoted rather than wasting the platform's queue.
-        //
-        // Saturation is read per platform (#1150): a champion covered on EUW1 is not
-        // covered on KR, and deprioritising its KR candidates because of EUW1's mains is
-        // exactly how the under-served region stayed under-served.
+        // Depth over breadth: a champion already at the coverage target needs another main less than an
+        // under-covered one, so its candidates only take the top-N slots the others leave. A priority, not a
+        // filter: with a small scored pool a saturated champion still gets promoted rather than wasting the
+        // platform's queue. Saturation is read per platform: a champion covered on one region is not covered
+        // on another.
         foreach (var platformId in scoredByPlatform.Keys.Order(StringComparer.OrdinalIgnoreCase))
         {
             var queuedCandidates = await QueueTopCandidatesByPlatformAsync(
@@ -164,12 +150,6 @@ public sealed class ScoringProcess(
                 coverage.SaturatedChampionIdsFor(platformId).ToList(),
                 ct);
             var scoredCount = scoredByPlatform[platformId];
-
-            logger.LogInformation(
-                "Scoring summary for {Platform}: scored={Scored}, queued={Queued}.",
-                platformId,
-                scoredCount,
-                queuedCandidates.Count);
 
             platformSummaries.Add(new ScoringPlatformSummary(platformId, scoredCount, queuedCandidates.Count));
         }
@@ -226,30 +206,25 @@ public sealed class ScoringProcess(
         var scarcityWeight = Math.Max(0, scoring.ScarcityWeight);
         var scarcityScore = coverage.Deficit(candidate.PlatformId, candidate.ChampionId);
 
-        // Startup validation guarantees the four weights sum to > 0 (Scoring options). A second
-        // copy of the defaults here used to stand in when it did not; a bypassed validator is a
-        // wiring fault, not a case to rank around (#2481, F14).
+        // Startup validation guarantees the four weights sum to > 0 (Scoring options); a bypassed validator
+        // is a wiring fault, not a case to rank around.
         if (recencyWeight + rankWeight + pointsWeight + scarcityWeight <= 0)
         {
             throw new InvalidOperationException(
                 "Scoring weights must sum to more than 0; startup validation should have rejected this configuration.");
         }
 
-        // Harvested candidates (#485) have no mastery rank/points — only observed games
-        // from orphan participant rows. They reuse the combined rank+points weight as a
-        // single observed-games merit term, keeping the same weight denominator (and so the
-        // same 0-100 scale) as ladder candidates. The sample is a biased prior, not a main
-        // verdict; final confirmation still comes from history ingestion + MainAnalysis.
+        // Harvested candidates have no mastery rank/points, only observed games from orphan participant
+        // rows. They reuse the combined rank+points weight as a single observed-games merit term, keeping the
+        // same denominator (and 0-100 scale) as ladder candidates. The sample is a biased prior, not a main
+        // verdict; confirmation comes from history ingestion + MainAnalysis.
         //
-        // Only ObservedGames feeds the merit here. ObservedWins is persisted as the observed
-        // winrate signal (per #485) for completeness and the candidate read model, but is
-        // intentionally NOT a scoring input yet — winrate weighting is a deliberate future
-        // refinement, kept out of this first scorer to avoid over-fitting a biased sample.
+        // Only ObservedGames feeds the merit. ObservedWins is persisted for the candidate read model but is
+        // not a scoring input: weighting a biased sample's winrate would over-fit it.
         if (candidate.Source == MainCandidateSource.Harvest)
         {
-            // Defensive only: startup validation guarantees HarvestObservedGamesLogNormalizer > 0,
-            // so the 1.5 fallback is unreachable in production (matches the topN/maxLastPlayDays
-            // guards above). It keeps a direct unit test that bypasses validation from dividing by 0.
+            // Defensive only: startup validation guarantees HarvestObservedGamesLogNormalizer > 0. The fallback
+            // keeps a unit test that bypasses validation from dividing by 0.
             var normalizer = scoring.HarvestObservedGamesLogNormalizer <= 0 ? 1.5 : scoring.HarvestObservedGamesLogNormalizer;
             var observedScore = Clamp(Math.Log10(candidate.ObservedGames + 1) / normalizer, 0, 1);
             var meritWeight = rankWeight + pointsWeight;
@@ -263,9 +238,7 @@ public sealed class ScoringProcess(
         var rankScore = (topN + 1 - candidate.ChampionRankInMasteryTop) / (double)topN;
         rankScore = Clamp(rankScore, 0, 1);
 
-        // Defensive only, exactly like the harvest normalizer above: startup validation
-        // guarantees Scoring:ChampionPointsLogNormalizer > 0, so the 6.0 fallback is
-        // unreachable in production and only guards a test that bypasses the validator.
+        // Defensive only, like the harvest normalizer above.
         var pointsNormalizer = scoring.ChampionPointsLogNormalizer <= 0 ? 6.0 : scoring.ChampionPointsLogNormalizer;
         var pointsScore = Clamp(Math.Log10(candidate.ChampionPoints + 1) / pointsNormalizer, 0, 1);
 
@@ -277,17 +250,15 @@ public sealed class ScoringProcess(
     }
 
     /// <summary>
-    /// Weighted blend of the ladder terms (recency, rank, points, scarcity) on a 0-100 scale,
-    /// normalised by the weight sum. Single source of the weighted-sum arithmetic: the harvest
-    /// branch reaches it through the three-term overload below (#497).
+    /// Weighted blend of the ladder terms (recency, rank, points, scarcity) on a 0-100 scale, normalised
+    /// by the weight sum. Single source of the weighted-sum arithmetic: the harvest branch reaches it
+    /// through the three-term overload below.
     /// </summary>
     /// <remarks>
-    /// Including scarcityWeight in the denominator is deliberate: it normalises the total
-    /// while compressing covered-champion scores proportionally, which is what gives
-    /// under-covered champions their relative boost. With defaults (0.65+0.20+0.15+0.25=1.25)
-    /// a fully-covered champion (deficit 0) tops out at ~80, while an under-covered one
-    /// (deficit 1) can reach 100. ScarcityWeight is validated at startup to not exceed the
-    /// combined merit weights (recency + rank + points), so scarcity cannot outweigh merit.
+    /// Including scarcityWeight in the denominator is deliberate: it compresses covered-champion scores
+    /// proportionally, which gives under-covered champions their relative boost (a fully-covered champion
+    /// cannot reach 100). ScarcityWeight is validated at startup to not exceed the combined merit weights,
+    /// so scarcity cannot outweigh merit.
     /// </remarks>
     private static double ComputeWeightedScore(
         double recencyWeight, double recencyScore,
@@ -297,9 +268,8 @@ public sealed class ScoringProcess(
     {
         var weightSum = recencyWeight + rankWeight + pointsWeight + scarcityWeight;
 
-        // Defensive only: ComputeScore already substitutes the fallback weights when the
-        // configured ones sum to <= 0, so neither branch can reach this. It stays as the
-        // last divide-by-zero guard of the formula itself.
+        // Defensive only: ComputeScore already throws when the weights sum to <= 0. It stays as the
+        // formula's own divide-by-zero guard.
         if (weightSum <= 0)
         {
             return 0;
@@ -316,11 +286,10 @@ public sealed class ScoringProcess(
     /// so they land on the same 0-100 scale as ladder candidates.
     /// </summary>
     /// <remarks>
-    /// The merit term simply takes the rank slot with a zero-weight points term, which keeps the
-    /// denominator at recency + merit + scarcity. It is deliberately NOT the mirror operation —
-    /// collapsing the ladder's rank + points into a blended merit score would have to divide by
-    /// rankWeight + pointsWeight, and a valid configuration may set both to 0 (startup validation
-    /// only guarantees the four weights sum to > 0), yielding NaN. See #497.
+    /// The merit term takes the rank slot with a zero-weight points term, keeping the denominator at
+    /// recency + merit + scarcity. Not the mirror operation: collapsing the ladder's rank + points into a
+    /// blended merit would divide by rankWeight + pointsWeight, and a valid configuration may set both to
+    /// 0, yielding NaN.
     /// </remarks>
     private static double ComputeWeightedScore(
         double recencyWeight, double recencyScore,

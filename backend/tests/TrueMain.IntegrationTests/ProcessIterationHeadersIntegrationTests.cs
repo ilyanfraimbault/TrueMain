@@ -1,33 +1,22 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Services;
 using MongoDB.Driver;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The <c>process_iterations</c> headers (#2124): written next to every iteration-stamped run
+/// The <c>process_iterations</c> headers: written next to every iteration-stamped run
 /// the ingestor records, built once from the runs written before them, and paged by
 /// <see cref="ProcessRunStore.QueryIterationsAsync"/> without grouping the runs.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ProcessIterationHeadersIntegrationTests : IAsyncLifetime
+public sealed class ProcessIterationHeadersIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public ProcessIterationHeadersIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RecordingARun_UpsertsOneHeaderPerIteration_AtItsEarliestStart()
     {
@@ -103,10 +92,10 @@ public sealed class ProcessIterationHeadersIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<ProcessRunDocument> Runs()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     private IMongoCollection<ProcessIterationDocument> Headers()
-        => _mongo.GetCollection<ProcessIterationDocument>(MongoFixture.ProcessIterationsCollection);
+        => Mongo.GetCollection<ProcessIterationDocument>(MongoFixture.ProcessIterationsCollection);
 
     private static ProcessRunDocument BuildRun(Guid iterationId, string processName, DateTime startedAtUtc, string jobMode)
         => new()
@@ -125,10 +114,8 @@ public sealed class ProcessIterationHeadersIntegrationTests : IAsyncLifetime
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            ProcessRunsCollection = MongoFixture.ProcessRunsCollection,
-            ProcessIterationsCollection = MongoFixture.ProcessIterationsCollection,
             Enabled = true
         }));
 }

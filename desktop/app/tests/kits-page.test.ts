@@ -1,15 +1,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type { KitStore } from '~/types/kit'
 import KitsPage from '../app/pages/kits.vue'
 import KitNew from '../app/components/kit/KitNew.vue'
 import KitDetail from '../app/components/kit/KitDetail.vue'
 import { useKitAction } from '../app/composables/useKitAction'
 import { kit, RUNE_TREE } from './kit-fixtures'
+import { stubReactivity } from './nuxt-stubs'
 
 /**
- * The My kits page (#2205) outside Nuxt: every kit grouped by champion, the
+ * The My kits page outside Nuxt: every kit grouped by champion, the
  * kit's detail and its "use" mark on all its positions, and a new kit made for
  * a champion picked and several positions. Nuxt UI and the site's pickers are
  * plain elements the test drives.
@@ -47,9 +48,7 @@ beforeEach(() => {
   store.value = { kits: [], active: {} }
   kitsApi.save.mockClear()
   kitsApi.setActive.mockClear()
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('useKits', () => kitsApi)
   vi.stubGlobal('useKitAction', useKitAction)
   vi.stubGlobal('useToast', () => ({ add: () => {} }))

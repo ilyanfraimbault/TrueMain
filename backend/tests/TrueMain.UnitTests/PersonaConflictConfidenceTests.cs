@@ -1,11 +1,12 @@
 using AwesomeAssertions;
 using Data.Entities;
 using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Conflicts;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// How sure an open conflict's answer is (#2277): a shared social channel weighs most, a shared
+/// How sure an open conflict's answer is: a shared social channel weighs most, a shared
 /// reference page less, a social kind listed with different channels counts against.
 /// </summary>
 public sealed class PersonaConflictConfidenceTests

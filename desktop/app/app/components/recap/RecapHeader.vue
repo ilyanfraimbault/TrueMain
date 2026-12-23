@@ -4,9 +4,9 @@ import { dayLabel, formatBytes, itemTitle, gameItem, recordingKda, revealLabel }
 import { getQueueLabel } from '#shared/utils/queues'
 
 /**
- * The recap's header: the game (champion, result, K/D/A, queue, when) and the
- * decision about the full game — keep it (exempt from the disk budget) or
- * delete it (the clips saved from it stay).
+ * The recap's header (`RecapHeaderBar`) filled from the recording: the game
+ * (champion, result, K/D/A, queue, when, size), and its buttons acting on the
+ * library — keep the full game, open its folder, delete it.
  */
 const props = defineProps<{ recording: GameRecording }>()
 const emit = defineEmits<{ delete: [] }>()
@@ -30,41 +30,28 @@ async function toggleKept() {
 </script>
 
 <template>
-  <header class="flex items-center gap-3">
-    <UButton to="/recordings" icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" aria-label="Back to recordings" />
-    <ChampionPortrait :champion-id="recording.championId" size="sm" />
-    <div class="min-w-0 leading-tight">
-      <h1 class="truncate text-lg font-semibold tracking-tight text-highlighted">
-        {{ title }}
-      </h1>
-      <p class="flex items-center gap-1.5 truncate text-xs text-muted tabular-nums">
-        <template v-if="kda">
-          <span class="text-default">{{ kda.line }}</span>
-          <span>{{ kda.ratio }}</span>
-          <span class="text-dimmed">·</span>
-        </template>
-        <span>{{ getQueueLabel(recording.queueId) }}</span>
-        <span class="text-dimmed">·</span>
-        <span>{{ when }}</span>
-        <span class="text-dimmed">·</span>
-        <span>{{ formatBytes(recording.sizeBytes) }}</span>
-      </p>
-    </div>
-
-    <div class="ml-auto flex shrink-0 items-center gap-2">
-      <UButton
-        :icon="recording.kept ? 'i-lucide-check' : 'i-lucide-pin'"
-        :label="recording.kept ? 'Kept · exempt from budget' : 'Keep full game'"
-        :color="recording.kept ? 'primary' : 'neutral'"
-        :variant="recording.kept ? 'soft' : 'outline'"
-        size="sm"
-        :loading="busy"
-        :aria-pressed="recording.kept"
-        :title="recording.kept ? 'Kept: never deleted to free space. Click to stop keeping it.' : 'Keep it out of the disk budget: it is never deleted to free space.'"
-        @click="toggleKept"
-      />
-      <UButton icon="i-lucide-folder-open" color="neutral" variant="ghost" size="sm" :aria-label="revealLabel()" :title="revealLabel()" @click="reveal(recording.videoPath)" />
-      <UButton icon="i-lucide-trash-2" label="Delete full game" color="error" variant="ghost" size="sm" @click="emit('delete')" />
-    </div>
-  </header>
+  <RecapHeaderBar
+    :title="title"
+    :kept="recording.kept"
+    :busy="busy"
+    :reveal-label="revealLabel()"
+    back-to="/recordings"
+    @keep="toggleKept"
+    @reveal="reveal(recording.videoPath)"
+    @delete="emit('delete')"
+  >
+    <template #portrait>
+      <ChampionPortrait :champion-id="recording.championId" size="sm" />
+    </template>
+    <template v-if="kda">
+      <span class="text-default">{{ kda.line }}</span>
+      <span>{{ kda.ratio }}</span>
+      <span class="text-dimmed">·</span>
+    </template>
+    <span>{{ getQueueLabel(recording.queueId) }}</span>
+    <span class="text-dimmed">·</span>
+    <span>{{ when }}</span>
+    <span class="text-dimmed">·</span>
+    <span>{{ formatBytes(recording.sizeBytes) }}</span>
+  </RecapHeaderBar>
 </template>

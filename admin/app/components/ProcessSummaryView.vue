@@ -23,7 +23,7 @@ import { formatScalar, humanizeKey, isPlainObject, isScalar } from '~~/shared/ut
 
 // `depth` is internal recursion bookkeeping (callers pass only `value`). Past
 // MAX_DEPTH we stop recursing and fall back to a raw JSON block, so a
-// pathologically deep payload can't blow the render stack. `baseline` (#2298) is
+// pathologically deep payload can't blow the render stack. `baseline` is
 // read at the root only: its counters are the summary's top-level numbers, so it is
 // never handed down to a nested level.
 const props = withDefaults(defineProps<{ value: unknown, depth?: number, baseline?: ProcessRunBaselineReadModel | null }>(), {
@@ -207,7 +207,7 @@ const rawJson = computed(() => {
           >
             <!-- Bind the cell once via a single-item v-for so scalar cells
                  don't call cellValue() twice. -->
-            <template v-for="cell in [cellValue(row, col.key)]" :key="col.key">
+            <template v-for="(cell, cellIndex) in [cellValue(row, col.key)]" :key="cellIndex">
               <span v-if="isScalar(cell)" class="break-all">{{ formatScalar(cell) }}</span>
               <ProcessSummaryView v-else :value="cell" :depth="props.depth + 1" />
             </template>

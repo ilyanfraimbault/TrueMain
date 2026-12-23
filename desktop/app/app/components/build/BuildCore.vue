@@ -14,9 +14,9 @@ import type { ChampionStaticData, RuneTreeResponse, StaticItemData, StaticSummon
  *   48rem, since the pane is ~630 px. The two columns are the same height the
  *   site sized them to (148 / 152 px), so neither leaves a hollow under it.
  *
- * The runes carry the import button in their corner (#1678).
+ * The runes carry the import button in their corner.
  */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   summonerSpells: BuildSummonerSpellsReadModel | null
   starterItems: BuildItemSetReadModel | null
   skillOrder: BuildSkillOrderReadModel | null
@@ -33,6 +33,8 @@ withDefaults(defineProps<{
   /** Names the page the import button pushes into the client; no button without it. */
   championName?: string | null
 }>(), { summonersPending: false, noRunesMessage: null, championName: null })
+
+const runeImport = useRuneImport()
 </script>
 
 <template>
@@ -42,7 +44,7 @@ withDefaults(defineProps<{
         <div class="flex flex-col gap-5">
           <div class="relative">
             <ChampionCoreSpells :summoners="summonerSpells" :summoners-map="summonersMap" :summoners-pending="summonersPending" />
-            <!-- A kit's spell import (#2185), in the summoners' corner as the runes' is in theirs. -->
+            <!-- A kit's spell import, in the summoners' corner as the runes' is in theirs. -->
             <div v-if="$slots.spells" class="absolute -right-8 top-6"><slot name="spells" /></div>
           </div>
           <ChampionCoreStarterItems :starter="starterItems" :items-map="itemsMap" />
@@ -56,7 +58,14 @@ withDefaults(defineProps<{
       <div class="relative w-full shrink-0 overflow-hidden @xl:w-[272px]">
         <ChampionCoreRunes v-if="runePage && runeTree" :page="runePage" :tree="runeTree" :size="36" :keystone-size="39" />
         <p v-else-if="!runePage && noRunesMessage" class="text-sm text-muted">{{ noRunesMessage }}</p>
-        <BuildRuneImport v-if="runePage && runeTree && championName !== null" :page="runePage" :champion="championName" class="absolute right-0 top-0" />
+        <ClientImportButton
+          v-if="runeImport.available.value && runePage && runeTree && championName !== null"
+          label="Import runes into the client"
+          :pending="runeImport.pending.value"
+          :done="runeImport.done.value"
+          class="absolute right-0 top-0"
+          @click="runeImport.importRunes(props.runePage!, props.championName!)"
+        />
       </div>
     </div>
   </div>

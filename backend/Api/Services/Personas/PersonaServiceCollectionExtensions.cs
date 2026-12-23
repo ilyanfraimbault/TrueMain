@@ -1,34 +1,39 @@
 using TrueMain.Configuration;
 using TrueMain.Options;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Editing;
+using TrueMain.Services.Personas.Homonyms;
+using TrueMain.Services.Personas.Merging;
 using TrueMain.Services.Personas.Pictures;
 
 namespace TrueMain.Services.Personas;
 
 /// <summary>
-/// Registers the known-players surface (#2016): the public read, the ops write, the conflict queue
-/// (#2253), its bulk resolution (#2295) and its channel conflicts (#2286), the operator's edits (#2019) and the homonyms queue (#2271).
+/// Registers the known-players surface: the public read, the ops write, the conflict queue, its bulk
+/// resolution and its channel conflicts, the operator's edits and the homonyms queue.
 /// </summary>
 public static class PersonaServiceCollectionExtensions
 {
     public static IServiceCollection AddTrueMainPersonas(this IServiceCollection services)
     {
-        services.AddScoped<IPersonaQueryService, PersonaQueryService>();
+        services.AddScoped<PersonaQueryService>();
         services.AddScoped<PersonaConflictRecorder>();
-        services.AddScoped<IPersonaUpsertService, PersonaUpsertService>();
-        services.AddScoped<IPersonaConflictQueryService, PersonaConflictQueryService>();
+        services.AddScoped<PersonaAccountLinker>();
+        services.AddScoped<PersonaUpsertService>();
+        services.AddScoped<PersonaConflictQueryService>();
         services.AddScoped<PersonaMerger>();
-        services.AddScoped<IPersonaConflictResolutionService, PersonaConflictResolutionService>();
-        services.AddScoped<IPersonaConflictBulkResolutionService, PersonaConflictBulkResolutionService>();
+        services.AddScoped<PersonaConflictResolutionService>();
+        services.AddScoped<PersonaConflictBulkResolutionService>();
         services.AddScoped<PersonaChannelConflictFinder>();
-        services.AddScoped<IPersonaChannelConflictQueryService, PersonaChannelConflictQueryService>();
+        services.AddScoped<PersonaChannelConflictQueryService>();
         services.AddScoped<IPersonaAutoMergeService, PersonaAutoMergeService>();
         services.AddHostedService<PersonaAutoMergeStartupSweep>();
-        services.AddScoped<IPersonaHomonymQueryService, PersonaHomonymQueryService>();
-        services.AddScoped<IPersonaHomonymService, PersonaHomonymService>();
+        services.AddScoped<PersonaHomonymQueryService>();
+        services.AddScoped<PersonaHomonymService>();
         services.AddScoped<PersonaAudit>();
-        services.AddScoped<IPersonaAdminQueryService, PersonaAdminQueryService>();
-        services.AddScoped<IPersonaEditService, PersonaEditService>();
-        services.AddScoped<IPersonaRemovalService, PersonaRemovalService>();
+        services.AddScoped<PersonaAdminQueryService>();
+        services.AddScoped<PersonaEditService>();
+        services.AddScoped<PersonaRemovalService>();
         services.AddPersonaPictures();
         return services;
     }

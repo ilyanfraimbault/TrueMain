@@ -4,10 +4,9 @@ using Core.Lol.Identifiers;
 using Core.Lol.Map;
 using Data.Entities;
 using Data.Pipeline;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes.Summaries;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Options;
@@ -30,26 +29,10 @@ public sealed class AccountRefreshProcess(
         var accounts = await LoadAccountsForRefreshAsync(ct);
         if (accounts.Count == 0)
         {
-            logger.LogInformation("No riot accounts found for refresh.");
             return new NoWorkSummary("No riot accounts found for refresh.", 0);
         }
 
         var summary = await RefreshAccountsAsync(accounts, ct);
-        logger.LogInformation(
-            "Account refresh summary: selected={Selected}, profileUpdated={ProfileUpdated}, profileRecovered={ProfileRecovered}, profileInvalidated={ProfileInvalidated}, profileSkipped={ProfileSkipped}, profileFailed={ProfileFailed}, rankInserted={RankInserted}, rankUpdated={RankUpdated}, rankUnchanged={RankUnchanged}, rankSkippedUnranked={RankSkippedUnranked}, rankSkippedFresh={RankSkippedFresh}, rankFailed={RankFailed}, profileSkippedFresh={ProfileSkippedFresh}.",
-            summary.Selected,
-            summary.ProfileUpdated,
-            summary.ProfileRecovered,
-            summary.ProfileInvalidated,
-            summary.ProfileSkipped,
-            summary.ProfileFailed,
-            summary.RankInserted,
-            summary.RankUpdated,
-            summary.RankUnchanged,
-            summary.RankSkippedUnranked,
-            summary.RankSkippedFresh,
-            summary.RankFailed,
-            summary.ProfileSkippedFresh);
 
         return BuildSuccessPayload(summary);
     }
@@ -75,22 +58,16 @@ public sealed class AccountRefreshProcess(
         var profileFreshness = refreshOptions.Value.ProfileSyncFreshness;
         var saveBatchSize = Math.Max(1, refreshOptions.Value.SaveBatchSize);
 
-        // PUUIDs handed out by Riot-ID recovery during this run. Nothing below is
-        // persisted before each slice's SaveChangesAsync, so the database check in
-        // TryRecoverByRiotIdAsync cannot see a sibling account of the same slice
-        // that already recovered to the same PUUID (#1223). A slice that already
-        // committed is visible to the database check in later slices, so this set
-        // only needs to catch collisions within the slice still in flight.
+        // PUUIDs handed out by Riot-ID recovery during this run. Nothing is persisted before each slice's
+        // SaveChangesAsync, so the database check in TryRecoverByRiotIdAsync cannot see a sibling account of
+        // the same slice that already recovered to the same PUUID; committed slices are visible to it.
         var claimedPuuids = new HashSet<string>(StringComparer.Ordinal);
 
-        // Refresh in save-sized slices, each loading its own accounts and rank snapshots
-        // and draining the change tracker after its save (#1229). The whole batch used to
-        // be loaded up front and held tracked across two Riot calls per account — up to
-        // BatchSize accounts kept alive for the length of hundreds of HTTP round-trips.
-        // The loads have to move inside the slice for the drain to be safe: both the
-        // accounts and the rank snapshots are mutated in place (RankSnapshotWriter stamps
-        // LastRankSyncAtUtc / Score and overwrites the day's snapshot row), and a detached
-        // entity would take those writes and persist none of them.
+        // Refresh in save-sized slices, each loading its own accounts and rank snapshots and draining the
+        // change tracker after its save, so no account stays tracked across hundreds of HTTP round-trips. The
+        // loads must stay inside the slice for the drain to be safe: accounts and rank snapshots are mutated
+        // in place (RankSnapshotWriter stamps LastRankSyncAtUtc / Score and overwrites the day's snapshot),
+        // and a detached entity would take those writes and persist none of them.
         for (var offset = 0; offset < accounts.Count; offset += saveBatchSize)
         {
             ct.ThrowIfCancellationRequested();
@@ -142,11 +119,9 @@ public sealed class AccountRefreshProcess(
     {
         if (!PlatformId.TryParse(account.PlatformId, out var platform))
         {
-            // Stamped, unlike the transient failures below. An unparseable platform_id is
-            // a permanent condition — no future run resolves it — and every bucket of
-            // GetAccountsForRefreshAsync drains oldest-UpdatedAtUtc-first, so leaving the
-            // stamp alone parks the row at the head of every batch and burns a slot that
-            // an account we can actually refresh should have had (#1223).
+            // Stamped, unlike the transient failures below. An unparseable platform_id is permanent, and every
+            // bucket of GetAccountsForRefreshAsync drains oldest-UpdatedAtUtc-first, so leaving the stamp alone
+            // parks the row at the head of every batch and burns a slot.
             account.UpdatedAtUtc = nowUtc;
             logger.RefreshInvalidPlatform(account.Puuid, account.PlatformId);
             summary.ProfileSkipped++;
@@ -155,11 +130,9 @@ public sealed class AccountRefreshProcess(
 
         var region = platform.Route.ToRegional();
 
-        // Reaching the head of the queue is not on its own a reason to spend account-v1
-        // (#1358): a profile synced within ProfileSyncFreshness would rewrite the same
-        // GameName/TagLine. The stamp still moves — same reasoning as the invalid-platform
-        // branch above — so the row leaves the head of the selection instead of being
-        // re-picked, and skipped, on every cycle.
+        // Reaching the head of the queue is not a reason to spend account-v1: a profile synced within
+        // ProfileSyncFreshness would rewrite the same GameName/TagLine. The stamp still moves, so the row
+        // leaves the head of the selection instead of being re-picked and skipped every cycle.
         if (IsProfileFresh(account, profileFreshness, nowUtc))
         {
             account.UpdatedAtUtc = nowUtc;
@@ -294,11 +267,9 @@ public sealed class AccountRefreshProcess(
     }
 
     /// <summary>
-    /// True when account-v1 would rewrite what the row already holds (#1358): the profile was
-    /// synced within <paramref name="profileFreshness"/> and the identity is complete. An
-    /// identity-incomplete row is never fresh — account-v1 is the only thing that can fill
-    /// GameName/TagLine, and draining that backlog is what the selection's identity buckets
-    /// exist for.
+    /// True when account-v1 would rewrite what the row already holds: the profile was synced within
+    /// <paramref name="profileFreshness"/> and the identity is complete. An identity-incomplete row is
+    /// never fresh: account-v1 is the only thing that can fill GameName/TagLine.
     /// </summary>
     private static bool IsProfileFresh(RiotAccount account, TimeSpan profileFreshness, DateTime nowUtc)
         => profileFreshness > TimeSpan.Zero
@@ -311,10 +282,9 @@ public sealed class AccountRefreshProcess(
     /// Recovers an account whose PUUID stopped resolving by looking it up via its
     /// Riot ID (account-v1 by-riot-id) and refreshing the stored PUUID/identity.
     /// <para>
-    /// <paramref name="claimedPuuids"/> carries the PUUIDs already handed out earlier in
-    /// the same batch: the collision guard below has to consult it as well as the
-    /// database, because none of this run's writes are visible to a query until the
-    /// batch's single SaveChangesAsync (#1223).
+    /// <paramref name="claimedPuuids"/> carries the PUUIDs already handed out earlier in the same batch:
+    /// the collision guard has to consult it as well as the database, because this run's writes are not
+    /// visible to a query until the slice is saved.
     /// </para>
     /// </summary>
     private async Task<RecoveryOutcome> TryRecoverByRiotIdAsync(
@@ -350,13 +320,10 @@ public sealed class AccountRefreshProcess(
             return RecoveryOutcome.Unrecoverable;
         }
 
-        // If the recovered PUUID differs and already belongs to another row, this
-        // account is a stale duplicate: invalidate it instead of colliding on the
-        // unique PUUID index at SaveChanges (which would fail the whole batch).
-        // "Another row" means a row in the database *or* an account earlier in this
-        // batch that recovered to the same PUUID — the in-flight ones are invisible to
-        // ExistsByPuuidAsync until the batch is saved, and two of them slipping through
-        // is precisely the unique-index violation this guard exists to prevent (#1223).
+        // A recovered PUUID that already belongs to another row makes this account a stale duplicate:
+        // invalidate it instead of colliding on the unique PUUID index at SaveChanges, which would fail the
+        // whole batch. "Another row" includes an account earlier in this batch that recovered to the same
+        // PUUID, invisible to ExistsByPuuidAsync until the batch is saved.
         if (!string.Equals(resolved.Puuid, account.Puuid, StringComparison.Ordinal)
             && (claimedPuuids.Contains(resolved.Puuid)
                 || await session.RiotAccounts.ExistsByPuuidAsync(resolved.Puuid, ct)))

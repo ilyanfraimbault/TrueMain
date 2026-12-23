@@ -2,7 +2,7 @@ using TrueMain.ReadModels.Champions;
 
 namespace TrueMain.Services.Champions.Directory;
 
-/// <summary>The columns the champion directory can be ordered by (#1734).</summary>
+/// <summary>The columns the champion directory can be ordered by.</summary>
 public enum ChampionDirectorySort
 {
     PickRate = 0,
@@ -13,13 +13,11 @@ public enum ChampionDirectorySort
 }
 
 /// <summary>
-/// The champion directory's order (#1734), pure so it can be pinned without a database.
-/// Descending always means "strongest first" — highest rate or count, best tier — and
-/// ascending reverses that, except for the rows that have no value to compare: a ban
-/// rate the patch never observed (#920) and a tier letter nothing stamped stay last in
-/// both directions, because "not measured" is not the bottom of the scale.
-/// Every order ends on the same tie-breakers (pick rate, games, champion, lane) so a line
-/// never moves between two pages from one request to the next.
+/// The champion directory's order, pure so it can be pinned without a database. Descending means
+/// "strongest first" and ascending reverses it, except that a ban rate the patch never observed and
+/// an unstamped tier stay last in both directions: "not measured" is not the bottom of the scale.
+/// Every order ends on the same tie-breakers (pick rate, games, champion, lane) so a line never
+/// moves between two pages from one request to the next.
 /// </summary>
 public static class ChampionDirectoryOrdering
 {
@@ -57,7 +55,11 @@ public static class ChampionDirectoryOrdering
     {
         var ordered = sort switch
         {
-            ChampionDirectorySort.WinRate => rows.By(row => row.WinRate, descending),
+            // The sample-shrunk rate the tier is built from, not the raw one, so a small lucky sample does not
+            // outrank a large one and the column agrees with the Tier beside it.
+            ChampionDirectorySort.WinRate => rows
+                .By(row => row.ShrunkWinRate, descending)
+                .Then(row => row.WinRate, descending),
             ChampionDirectorySort.Games => rows.By(row => row.Games, descending),
             ChampionDirectorySort.BanRate => rows
                 .OrderBy(row => row.BanRate is null)

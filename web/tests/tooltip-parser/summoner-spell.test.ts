@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSummonerSpell } from '~~/shared/utils/tooltip-parser'
+import { parseSummonerSpell } from '#shared/utils/tooltip-parser'
 
 // Real description captured from DDragon v16.10.1 summoner.json for Exhaust.
 const EXHAUST = 'Slows target enemy champion and reduces their damage dealt.'

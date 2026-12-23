@@ -1,5 +1,5 @@
 using Core.Options;
-using Data.Configuration;
+using Observability.Configuration;
 using TrueMain.Configuration;
 
 namespace TrueMain.Options;
@@ -16,8 +16,8 @@ public static class MainAnalysisServiceCollectionExtensions
             SharedEffectiveConfigurationSections.MainAnalysis,
             options => options
                 .Validate(main => Enum.IsDefined(main.QueueId), "MainAnalysis:QueueId must be a defined LolQueueId.")
-                // The dedication score divides by (1 - PlayRateFloor) (#869), so a floor of 1
-                // would invert its rescale; the Ingestor rejects it too (#930).
+                // The dedication score divides by (1 - PlayRateFloor), so a floor of 1 would invert its rescale;
+                // the Ingestor rejects it too.
                 .Validate(main => main.PlayRateFloor is >= 0 and < 1, "MainAnalysis:PlayRateFloor must be in [0, 1).")
                 .Validate(
                     main => main.PlayRateFloor <= main.PlayRateThreshold,

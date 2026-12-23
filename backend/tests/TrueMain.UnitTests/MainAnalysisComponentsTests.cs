@@ -110,8 +110,6 @@ public sealed class MainAnalysisComponentsTests
     [Fact]
     public void MainDemotionPolicy_DemotesWhenExistingMainFallsBelowCriticalThreshold()
     {
-        var policy = new MainDemotionPolicy();
-
         var existing = new List<MainChampionStat>
         {
             new() { ChampionId = 1, IsMain = true },
@@ -123,7 +121,7 @@ public sealed class MainAnalysisComponentsTests
             [1] = new() { ChampionId = 1, PlayRate = 0.09, IsMain = false }
         };
 
-        var shouldDemote = policy.ShouldDemote(existing, newStats, 0.1);
+        var shouldDemote = MainDemotionPolicy.ShouldDemote(existing, newStats, 0.1);
 
         shouldDemote.Should().BeTrue();
     }

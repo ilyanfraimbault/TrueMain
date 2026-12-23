@@ -5,12 +5,12 @@ import { cloneKit, freeName, kitFromBuild } from '~/utils/kit'
 import { defaultRunePage } from '~/utils/kit-runes'
 
 /**
- * "My kits" on the app's champion page (#2185): the player's kits offered on
+ * "My kits" on the app's champion page: the player's kits offered on
  * the champion and lane on the left, as the build view lists builds; on the
  * right the kit picked (`KitDetail`), or the editor. A new kit starts from
  * TrueMain's build on the lane — its starter, boots, core path, rune page and
  * spells — so the player swaps rather than fills. Every kit is offered in
- * champion select on its positions, and is also on the My kits page (#2205).
+ * champion select on its positions, and is also on the My kits page.
  */
 const props = defineProps<{ championId: number, position: string }>()
 

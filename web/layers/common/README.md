@@ -6,7 +6,10 @@ and the Nuxt UI theme (`app/app.config.ts`). The site picks it up on its own (Nu
 lists it in `extends`. One file, one rendering: a change made here shows in both (#1732).
 
 The admin portal does not extend it — it has none of these pages. What the site shares with the admin is server
-code, in `web/layers/nitro` (its `README.md`, #1625).
+code, in `web/layers/nitro` (its `README.md`, #1625), plus three files the admin reads here by path rather than
+through `extends`: the design system (`app/assets/css/theme.css`, imported by `admin/app/assets/css/main.css`,
+#2731), the font provider (`fonts.ts`) and the font files (`public/fonts/`). A change to `theme.css` restyles the
+admin too; its Nuxt UI theme is its own (`admin/app/app.config.ts`).
 
 A shared page is a component under `app/components/page/` (`<PageTierList>`). Each app's route file wraps it with
 what is the app's own — the site's head tags and structured data, the app's `SharedPage` frame (scroll container,
@@ -73,3 +76,13 @@ Two components are host-provided the same way, because neither can draw the site
 (IPX). The site's live in `web/app/components`, the app's in `desktop/app/app/components`; the shared components use
 them by name. Everything else draws from this layer, so it draws the same — the ranked card's LP curve included,
 in plain SVG (`profile/ProfileRankChart.vue`), since it clips the curve per tier band, which vue-chrts can't host.
+
+## The app's screens `/download` renders
+
+The site's `/download` shows the app's champion select, overlay and recap by rendering the app's own components on
+a sample (#2836): `draft/` (`DraftTopStrip`, `DraftLaneDuel`, `DraftSuggestionCard`), `overlay/`, `game/GameBuild*`
+and `recap/`, with the types and pure helpers they read (`utils/build-path-view.ts`, `utils/recording-*.ts`). They
+take plain props — names, portraits, figures, rows — and read nothing from the shell, the client or a store: the
+app's own components (`DraftScreen`, `OverlayObjectives`, `RecapPlayer`, the recording page) do that and hand them
+the result. A type they take mirrors the app's generated one structurally, so a field added on the Rust side fails
+the app's typecheck where it hands its data over. Changing one changes `/download` too.

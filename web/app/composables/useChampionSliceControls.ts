@@ -1,6 +1,6 @@
 import type { ChampionPosition } from '#shared/utils/positions'
 import { ELO_BRACKET_ALL, eloBracketLabel, normalizeEloBracket } from '#shared/utils/elo-brackets'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 type FilterState = ReturnType<typeof useChampionFilters>
 type ChampionData = ReturnType<typeof useChampion>['data']
@@ -21,7 +21,7 @@ export function useChampionSliceControls(options: {
 }) {
   const { championId, champion, notEnoughData, filters, setFilter, staticList, selectedPosition } = options
 
-  // Elo filter (issue #526). Bind to the API-returned filter once available so
+  // Elo filter. Bind to the API-returned filter once available so
   // the rank select reflects what's actually shown; fall back to the URL filter
   // for the optimistic render before the fetch resolves.
   const selectedEloBracket = computed<string>(() =>
@@ -29,12 +29,12 @@ export function useChampionSliceControls(options: {
   )
 
   // The elo filter forwarded to every panel read beside the header (matchups /
-  // scaling). Always a concrete bracket now that the page default is
-  // Master+ rather than the server's ALL: a panel left to its own default would
+  // scaling). Always a concrete bracket, since the page default is Master+
+  // rather than the server's ALL: a panel left to its own default would
   // quietly render every tier beside a header that says Master+.
   const eloBracketParam = computed(() => filters.value.eloBracket)
 
-  // Matchup filter (#923): opponents are every champion but this one — there is no
+  // Matchup filter: opponents are every champion but this one — there is no
   // matchup against yourself. The picker is hidden until the static list resolves,
   // since it searches by name.
   const opponentOptions = computed<ChampionStaticListItem[] | undefined>(() =>
@@ -65,9 +65,9 @@ export function useChampionSliceControls(options: {
   //
   // The one thing worth saying is that the sample is small — `minSampleMet` is
   // the API's own verdict on that (games >= ChampionsList:MinBuildSampleGames).
-  // It deliberately no longer mentions how much of the all-rank population the
-  // bracket covers: a reader deciding whether to trust this build cares that it
-  // rests on 12 games, not that Master+ is 3% of everyone.
+  // It deliberately does not mention how much of the all-rank population the
+  // bracket covers: a reader deciding whether to trust this build cares how
+  // many games it rests on, not what share of everyone the bracket is.
   //
   // `null` when there is nothing to qualify: the header keys the icon off it.
   const bracketNoticeText = computed<string | null>(() => {

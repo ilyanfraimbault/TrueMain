@@ -6,7 +6,7 @@ import type {
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 
 // One player's recent games on ONE champion, as rendered under the build on
 // the player-scoped champion page. The page owns the fetch, since the banner's
@@ -22,7 +22,7 @@ defineProps<{
   pageSize: number
   loading: boolean
   notFound: boolean
-  /** The page could not be read (#2476). */
+  /** The page could not be read. */
   error?: unknown
   /**
    * The static bundle the rows need. Passed in rather than fetched here so
@@ -71,6 +71,7 @@ function setPosition(next: ChampionPosition | null) {
       :not-found="notFound"
       :error="error"
       :filtered="position !== null"
+      :on-clear-filters="() => setPosition(null)"
     />
   </section>
 </template>

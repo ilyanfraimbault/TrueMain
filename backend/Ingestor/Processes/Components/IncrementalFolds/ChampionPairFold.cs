@@ -1,0 +1,184 @@
+using System.Linq.Expressions;
+using Data;
+using Data.Aggregation;
+using Data.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Ingestor.Processes.Components.IncrementalFolds;
+
+/// <summary>The grain of a champion-pair row: the tracked seat, the paired seat, patch and the tracked seat's band.</summary>
+internal readonly record struct ChampionPairKey(
+    int ChampionId,
+    string TeamPosition,
+    int PartnerChampionId,
+    string PartnerPosition,
+    string Patch,
+    string EloBracket);
+
+/// <summary>The grain of a champion-pair baseline row: one seat, its side, patch and the tracked seat's band.</summary>
+internal readonly record struct ChampionPairBaselineKey(
+    int ChampionId,
+    string TeamPosition,
+    string Side,
+    string Patch,
+    string EloBracket);
+
+/// <summary>The games and wins of one pair or baseline row, both counting the tracked player's result.</summary>
+internal sealed class PairCounter
+{
+    public int Games;
+    public int Wins;
+}
+
+/// <summary>The pair and baseline rows one side of the pair pass accumulated over a batch.</summary>
+internal sealed record ChampionPairCounts(
+    Dictionary<ChampionPairKey, PairCounter> Pairs,
+    Dictionary<ChampionPairBaselineKey, PairCounter> Baselines);
+
+/// <summary>
+/// One of the two champion-pair aggregates the pair pass writes — same-team synergy and
+/// opposing pairs: which seats pair with the tracked one, the baseline sides, the two tables,
+/// and the match flag that marks this side folded.
+/// </summary>
+/// <remarks>
+/// The tracked side is the shared <see cref="ChampionCohort"/> — a main of the champion they are
+/// playing, in a game that is not a remake; the paired side is whoever sat in the seats
+/// <c>isPartner</c> picks, main or not. A <c>SELF</c> baseline row counts the tracked seat and a
+/// partner-side row each paired seat. Pair and baseline rows are both keyed on the tracked
+/// player's elo band, never the partner's: the whole slice is "what a tracked player at this rank
+/// experienced", so a rank-filtered read selects the same games on the pair table and on the
+/// baseline it divides by.
+/// </remarks>
+/// <param name="flag">The match flag that marks this side folded for a match.</param>
+/// <param name="isPartner">Whether the second seat is paired with the first, the tracked one.</param>
+/// <param name="selfSide">The baseline side the tracked seat is counted under.</param>
+/// <param name="partnerSide">The baseline side a paired seat is counted under.</param>
+/// <param name="pairs">The pair table's upsert.</param>
+/// <param name="baselines">The baseline table's upsert.</param>
+internal sealed class ChampionPairFold(
+    Expression<Func<Match, bool>> flag,
+    Func<FoldParticipant, FoldParticipant, bool> isPartner,
+    string selfSide,
+    string partnerSide,
+    AdditiveUpsert<KeyValuePair<ChampionPairKey, PairCounter>> pairs,
+    AdditiveUpsert<KeyValuePair<ChampionPairBaselineKey, PairCounter>> baselines)
+{
+    private readonly Expression<Func<Match, bool>> _pending =
+        Expression.Lambda<Func<Match, bool>>(Expression.Not(flag.Body), flag.Parameters);
+
+    /// <summary>The match flag that marks this side folded.</summary>
+    public Expression<Func<Match, bool>> Flag => flag;
+
+    /// <summary>
+    /// The pair table's upsert: the tracked seat, the paired seat under
+    /// <c>{partnerPrefix}ChampionId</c> / <c>{partnerPrefix}Position</c>, patch and band.
+    /// </summary>
+    public static AdditiveUpsert<KeyValuePair<ChampionPairKey, PairCounter>> PairsUpsert(
+        string table,
+        string partnerPrefix,
+        string eloBracketColumn)
+        => new AdditiveUpsert<KeyValuePair<ChampionPairKey, PairCounter>>(table)
+            .Key("ChampionId", "integer", r => r.Key.ChampionId)
+            .Key("TeamPosition", "text", r => r.Key.TeamPosition)
+            .Key(partnerPrefix + "ChampionId", "integer", r => r.Key.PartnerChampionId)
+            .Key(partnerPrefix + "Position", "text", r => r.Key.PartnerPosition)
+            .Key("Patch", "text", r => r.Key.Patch)
+            .Key(eloBracketColumn, "text", r => r.Key.EloBracket)
+            .Sum("Games", "integer", r => r.Value.Games)
+            .Sum("Wins", "integer", r => r.Value.Wins);
+
+    /// <summary>The baseline table's upsert: one seat, its side, patch and band.</summary>
+    public static AdditiveUpsert<KeyValuePair<ChampionPairBaselineKey, PairCounter>> BaselinesUpsert(
+        string table,
+        string eloBracketColumn)
+        => new AdditiveUpsert<KeyValuePair<ChampionPairBaselineKey, PairCounter>>(table)
+            .Key("ChampionId", "integer", r => r.Key.ChampionId)
+            .Key("TeamPosition", "text", r => r.Key.TeamPosition)
+            .Key("Side", "text", r => r.Key.Side)
+            .Key("Patch", "text", r => r.Key.Patch)
+            .Key(eloBracketColumn, "text", r => r.Key.EloBracket)
+            .Sum("Games", "integer", r => r.Value.Games)
+            .Sum("Wins", "integer", r => r.Value.Wins);
+
+    /// <summary>The ids among <paramref name="matchIds"/> this side has not folded yet.</summary>
+    public async Task<HashSet<string>> PendingAsync(TrueMainDbContext db, List<string> matchIds, CancellationToken ct)
+    {
+        var pending = await db.Matches
+            .AsNoTracking()
+            .Where(m => matchIds.Contains(m.Id))
+            .Where(_pending)
+            .Select(m => m.Id)
+            .ToListAsync(ct);
+
+        return new HashSet<string>(pending, StringComparer.Ordinal);
+    }
+
+    /// <summary>Upserts <paramref name="counts"/> into the pair and baseline tables, in the caller's transaction.</summary>
+    public async Task WriteAsync(TrueMainDbContext db, ChampionPairCounts counts, DateTime aggregatedAtUtc, CancellationToken ct)
+    {
+        await pairs.ExecuteAsync(db, counts.Pairs, aggregatedAtUtc, ct);
+        await baselines.ExecuteAsync(db, counts.Baselines, aggregatedAtUtc, ct);
+    }
+
+    /// <summary>Folds the matches of <paramref name="batch"/> that <paramref name="foldMatch"/> admits.</summary>
+    public ChampionPairCounts Fold(PairFoldBatch batch, Func<string, bool> foldMatch)
+    {
+        var pairCounts = new Dictionary<ChampionPairKey, PairCounter>();
+        var baselineCounts = new Dictionary<ChampionPairBaselineKey, PairCounter>();
+
+        foreach (var (matchId, patch, seats) in batch.Matches())
+        {
+            if (!foldMatch(matchId))
+            {
+                continue;
+            }
+
+            foreach (var self in seats)
+            {
+                // The queried side, and only it. The partner rows are emitted from this seat, so
+                // the partner side keeps taking whoever shared the game.
+                if (!batch.Cohort.Includes(matchId, self.ParticipantId))
+                {
+                    continue;
+                }
+
+                Add(baselineCounts, new ChampionPairBaselineKey(self.ChampionId, self.TeamPosition, selfSide, patch, self.EloBracket), self.Win);
+
+                foreach (var partner in seats)
+                {
+                    if (!isPartner(self, partner))
+                    {
+                        continue;
+                    }
+
+                    Add(
+                        pairCounts,
+                        new ChampionPairKey(self.ChampionId, self.TeamPosition, partner.ChampionId, partner.TeamPosition, patch, self.EloBracket),
+                        self.Win);
+                    Add(
+                        baselineCounts,
+                        new ChampionPairBaselineKey(partner.ChampionId, partner.TeamPosition, partnerSide, patch, self.EloBracket),
+                        self.Win);
+                }
+            }
+        }
+
+        return new ChampionPairCounts(pairCounts, baselineCounts);
+    }
+
+    private static void Add<TKey>(Dictionary<TKey, PairCounter> target, TKey key, bool win)
+        where TKey : notnull
+    {
+        if (!target.TryGetValue(key, out var counter))
+        {
+            counter = new PairCounter();
+            target[key] = counter;
+        }
+
+        counter.Games++;
+        if (win)
+        {
+            counter.Wins++;
+        }
+    }
+}

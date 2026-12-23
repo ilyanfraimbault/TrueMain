@@ -2,21 +2,20 @@ using System.Globalization;
 using Core.Lol.Draft;
 using Core.Lol.Synergy;
 using DraftEvaluation;
+using NextItemEvaluation;
 
-// Offline back-test of the draft suggestions (#1906). Reads the matchup and synergy
-// aggregates of the training patches, then replays the test patch's games: for every
-// main's pick, is a higher score a better predictor of the game being won? The figure is
-// the AUC of the score against the result — the probability that a won pick was scored
-// above a lost one (0.5 = no signal). "A higher-ranked pick wins more often than a lower
-// one", measured, for the old scoring (#1675: raw matchup + summed synergy) and the new one
-// (#1906: shrunk lane term + the champion's strength at the lane + mean synergy), over a
-// grid of shrinkage k, strength weight and synergy weight; then the weights still at 0 —
-// the enemy team (#1713) and the team composition — one at a time.
+// Offline back-test of the draft suggestions. Reads the matchup and synergy aggregates of the training
+// patches, then replays the test patch's games: for every main's pick, is a higher score a better
+// predictor of the game being won? The figure is the AUC of the score against the result: the
+// probability that a won pick was scored above a lost one (0.5 = no signal). Measured for the old scoring
+// (raw matchup + summed synergy) and the current one (shrunk lane term + the champion's strength at the
+// lane + mean synergy), over a grid of shrinkage k, strength weight and synergy weight; then the weights
+// still at 0 (the enemy team and the team composition) one at a time.
 //
 // Two moments of the draft are replayed:
 //   - lane known: the whole board is visible (the real lane opponent, the four allies);
-//   - blind: nothing is visible — the old scoring had no signal here (pool order), the new
-//     one ranks by blind-pick safety; the champion's lane win rate is the reference.
+//   - blind: nothing is visible; the old scoring had no signal here (pool order), the current one ranks
+//     by blind-pick safety; the champion's lane win rate is the reference.
 //
 // Input: a directory of psql CSV exports, produced by export.sql next to this file.
 // Usage:  dotnet run --project backend/Tools/DraftEvaluation -- <dir>
@@ -24,13 +23,13 @@ var directory = args.Length > 0 ? args[0] : ".";
 string File(string name) => Path.Combine(directory, name);
 
 var data = EvaluationData.Load(File("matchups.csv"), File("baselines.csv"), File("synergy.csv"));
-// The opposing-pair aggregate (#1713) only exists once its fold has drained; without the
-// export the enemy-team section is skipped.
+// The opposing-pair aggregate only exists once its fold has drained; without the export the enemy-team
+// section is skipped.
 var opponents = System.IO.File.Exists(File("opponents.csv"))
     ? OpponentData.Load(File("opponents.csv"), File("opponentbaselines.csv"))
     : null;
-// The team-composition term (#1906) reads the item-context fold's totals and the champion
-// profiles; without both exports its section is skipped.
+// The team-composition term reads the item-context fold's totals and the champion profiles; without both
+// exports its section is skipped.
 var teamFit = System.IO.File.Exists(File("teamfit.csv")) && System.IO.File.Exists(File("profiles.csv"))
     ? TeamFitData.Load(File("teamfit.csv"), File("profiles.csv"))
     : null;
@@ -142,10 +141,9 @@ foreach (var k in shrinkGrid)
 
 if (opponents is not null)
 {
-    // The weights settled by the previous runs (DraftScoringWeights.Default), the enemy
-    // term's weight the only thing varied.
+    // The settled weights (DraftScoringWeights.Default), the enemy term's weight the only thing varied.
     Console.WriteLine();
-    Console.WriteLine("Lane known + enemy team (#1713) — AUC of the score against the result");
+    Console.WriteLine("Lane known + enemy team — AUC of the score against the result");
     var row = new[] { 0d, 0.25d, 0.5d, 1d }.Select(enemy => F(Auc.Of(known, sample => NewLaneKnownScore(
         sample, DraftScoringWeights.Default with { Enemy = enemy }))));
     Console.WriteLine($"  k=400 strength .5 synergy .25, enemy 0/.25/.5/1 : {string.Join("  ", row)}");
@@ -154,7 +152,7 @@ if (opponents is not null)
 if (teamFit is not null)
 {
     Console.WriteLine();
-    Console.WriteLine("Lane known + team composition (#1906) — AUC of the score against the result");
+    Console.WriteLine("Lane known + team composition — AUC of the score against the result");
     var placed = known.Count(sample => teamFit.Axes(sample).Count > 0);
     Console.WriteLine($"  picks whose allies the evaluator could place   : {placed:N0} of {known.Count:N0}");
     var row = new[] { 0d, 0.25d, 0.5d, 1d }.Select(fit => F(Auc.Of(known, sample => NewLaneKnownScore(
@@ -163,9 +161,9 @@ if (teamFit is not null)
 }
 
 /// <summary>
-/// The opposing-pair aggregate (#1713), folded to what the enemy-team term reads, with the
-/// API's arithmetic (<c>DraftEnemyReader</c>): observed minus the <c>SynergyMath</c>
-/// expectation from the SELF and ENEMY marginals, the enemy's own lane ignored past "not ours".
+/// The opposing-pair aggregate, folded to what the enemy-team term reads, with the API's arithmetic
+/// (<c>DraftEnemyReader</c>): observed minus the <c>SynergyMath</c> expectation from the SELF and ENEMY
+/// marginals, the enemy's own lane ignored past "not ours".
 /// </summary>
 internal sealed class OpponentData
 {
@@ -179,7 +177,7 @@ internal sealed class OpponentData
     public static OpponentData Load(string pairs, string baselines)
     {
         var data = new OpponentData();
-        foreach (var r in Csv.Rows(pairs))
+        foreach (var r in CsvRows.DataRecords(pairs))
         {
             // Our lane's opponent is the matchup table's; it is left out here.
             if (r[1] == r[3])
@@ -187,16 +185,16 @@ internal sealed class OpponentData
                 continue;
             }
 
-            var key = (Csv.Int(r[0]), r[1], Csv.Int(r[2]));
+            var key = (CsvRows.Int(r[0]), r[1], CsvRows.Int(r[2]));
             var sum = data._pairs.GetValueOrDefault(key);
-            data._pairs[key] = (sum.Games + Csv.Int(r[4]), sum.Wins + Csv.Int(r[5]));
+            data._pairs[key] = (sum.Games + CsvRows.Int(r[4]), sum.Wins + CsvRows.Int(r[5]));
         }
 
         long cohortGames = 0, cohortWins = 0;
-        foreach (var r in Csv.Rows(baselines))
+        foreach (var r in CsvRows.DataRecords(baselines))
         {
-            var key = (Csv.Int(r[1]), r[2]);
-            var value = (Games: (long)Csv.Int(r[3]), Wins: (long)Csv.Int(r[4]));
+            var key = (CsvRows.Int(r[1]), r[2]);
+            var value = (Games: (long)CsvRows.Int(r[3]), Wins: (long)CsvRows.Int(r[4]));
             if (r[0] == "SELF")
             {
                 data._self[key] = value;
@@ -254,8 +252,8 @@ internal sealed class EvaluationData
     {
         var data = new EvaluationData();
 
-        var rows = Csv.Rows(matchups)
-            .Select(r => (Champion: Csv.Int(r[0]), Position: r[1], Opponent: Csv.Int(r[2]), Games: Csv.Int(r[3]), Wins: Csv.Int(r[4])))
+        var rows = CsvRows.DataRecords(matchups)
+            .Select(r => (Champion: CsvRows.Int(r[0]), Position: r[1], Opponent: CsvRows.Int(r[2]), Games: CsvRows.Int(r[3]), Wins: CsvRows.Int(r[4])))
             .ToList();
         foreach (var group in rows.GroupBy(r => (r.Champion, r.Position)))
         {
@@ -269,10 +267,10 @@ internal sealed class EvaluationData
         }
 
         long cohortGames = 0, cohortWins = 0;
-        foreach (var r in Csv.Rows(baselines))
+        foreach (var r in CsvRows.DataRecords(baselines))
         {
-            var key = (Csv.Int(r[1]), r[2]);
-            var value = (Csv.Int(r[3]), Csv.Int(r[4]));
+            var key = (CsvRows.Int(r[1]), r[2]);
+            var value = (CsvRows.Int(r[3]), CsvRows.Int(r[4]));
             if (r[0] == "SELF")
             {
                 data._self[key] = value;
@@ -295,9 +293,9 @@ internal sealed class EvaluationData
 
         data._cohortRate = cohortGames == 0 ? 0.5 : (double)cohortWins / cohortGames;
 
-        foreach (var r in Csv.Rows(synergy))
+        foreach (var r in CsvRows.DataRecords(synergy))
         {
-            data._pairs[(Csv.Int(r[0]), r[1], Csv.Int(r[2]), r[3])] = (Csv.Int(r[4]), Csv.Int(r[5]));
+            data._pairs[(CsvRows.Int(r[0]), r[1], CsvRows.Int(r[2]), r[3])] = (CsvRows.Int(r[4]), CsvRows.Int(r[5]));
         }
 
         return data;
@@ -362,8 +360,8 @@ internal sealed record Roster(IReadOnlyList<Seat> Seats)
     private static readonly HashSet<string> Lanes = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
 
     public static List<Roster> Load(string path)
-        => Csv.Rows(path)
-            .Select(r => (Match: r[0], Seat: new Seat(Csv.Int(r[1]), Csv.Int(r[2]), r[3], Csv.Bool(r[4]), Csv.Bool(r[5]))))
+        => CsvRows.DataRecords(path)
+            .Select(r => (Match: r[0], Seat: new Seat(CsvRows.Int(r[1]), CsvRows.Int(r[2]), r[3], CsvRows.Bool(r[4]), CsvRows.Bool(r[5]))))
             .GroupBy(r => r.Match)
             .Select(group => new Roster(group.Select(r => r.Seat).ToList()))
             .ToList();
@@ -416,15 +414,4 @@ internal static class Auc
 
         return (rankSum - (positives * (positives + 1) / 2d)) / (positives * (double)negatives);
     }
-}
-
-internal static class Csv
-{
-    /// <summary>The data rows of a header-first CSV of plain fields (ids, lanes, counts, booleans).</summary>
-    public static IEnumerable<string[]> Rows(string path)
-        => System.IO.File.ReadLines(path).Skip(1).Where(line => line.Length > 0).Select(line => line.Split(','));
-
-    public static int Int(string value) => int.Parse(value, CultureInfo.InvariantCulture);
-
-    public static bool Bool(string value) => value is "t" or "true" or "True";
 }

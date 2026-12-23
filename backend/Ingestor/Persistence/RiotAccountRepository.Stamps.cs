@@ -5,7 +5,7 @@ namespace Ingestor.Persistence;
 
 public sealed partial class RiotAccountRepository
 {
-    // Set-based on purpose (#2046): a process that only stamps its own column has no reason to
+    // Set-based on purpose: a process that only stamps its own column has no reason to
     // load and track the accounts, least of all across a whole run of Riot calls.
 
     public Task<int> StampLastMainCalcAsync(

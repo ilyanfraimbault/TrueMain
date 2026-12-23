@@ -17,15 +17,15 @@ public sealed partial class RiotAccountRepository
         //     so a validated candidate can sit un-reprocessed for months while the
         //     account keeps accruing recent participants harvested passively from
         //     other tracked players' games. Without this path the displayed main
-        //     freezes at whatever the last own-ingest computed (#825). Re-including
+        //     freezes at whatever the last own-ingest computed. Re-including
         //     established mains lets MainAnalysis refresh them from their recent
         //     games regardless of candidate status; the thin-sample guard in
         //     MainAnalysisProcess prevents a small passive sample from wiping a
         //     main it can't reclassify.
         //  3. An account already ingested once and seen in a game played since its
-        //     last main calc (#2039). A demoted or never-main account matches
+        //     last main calc. A demoted or never-main account matches
         //     neither path above, no claim class revisits it (depth is for active
-        //     mains, breadth for never-ingested accounts, #1535), so without this
+        //     mains, breadth for never-ingested accounts), so without this
         //     it froze on its last verdict while the harvest kept storing its games.
         //     Gated on a new game, not on the cutoff alone, so a non-main is only
         //     re-read when there is something new to read.

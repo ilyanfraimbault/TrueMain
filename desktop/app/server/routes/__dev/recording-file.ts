@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { createReadStream, statSync } from 'node:fs'
 
 /**
- * The dev fixtures' video and thumbnails, in `npm run dev` only (#1755). The
+ * The dev fixtures' video and thumbnails, in `npm run dev` only. The
  * packaged app loads a recording's files through its `recording` scheme
  * (`convertFileSrc(path, 'recording')`); a browser has no such thing, so
  * `useRecordings().fileSrc` points here instead with the fixture's path.

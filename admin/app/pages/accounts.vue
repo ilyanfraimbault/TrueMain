@@ -1,11 +1,9 @@
 <script setup lang="ts">
-// Accounts hub (#1410) — one page for the three panels that all answer the same
+// Accounts hub — one page for the three panels that all answer the same
 // subject, "what is happening to the accounts entering the pipeline":
-//   - Pipeline: the `main_candidates` funnel and its throughput (was `/candidates`);
-//   - Trace:    one Riot ID walked through every stage (was `/accounts`);
-//   - Add mains: the single/bulk seed forms and the seed-request queue (was `/seed`).
-// The three used to be three sidebar entries, which made the operator pick a page
-// before knowing which one held the answer.
+//   - Pipeline: the `main_candidates` funnel and its throughput;
+//   - Trace:    one Riot ID walked through every stage;
+//   - Add mains: the single/bulk seed forms and the seed-request queue.
 //
 // Tabs are deep-linkable via `?view=pipeline|trace|seed`, the pattern `/logs`
 // already uses, so the retired routes redirect onto a tab instead of breaking a
@@ -20,26 +18,7 @@ const TABS: { value: AccountsView, label: string, icon: string }[] = [
   { value: 'seed', label: 'Add mains', icon: 'i-lucide-user-plus' },
 ]
 
-const route = useRoute()
-const router = useRouter()
-
-function parseView(raw: unknown): AccountsView {
-  return raw === 'trace' || raw === 'seed' ? raw : 'pipeline'
-}
-
-const view = ref<AccountsView>(parseView(route.query.view))
-watch(view, (value) => {
-  // `pipeline` is the default, so it stays out of the URL.
-  router.replace({
-    query: { ...route.query, view: value === 'pipeline' ? undefined : value },
-  })
-})
-// The ⌘K palette (#1415) links straight to a tab, and can do so while /accounts
-// is already open — the component is reused, so setup doesn't re-run and only
-// the query changes.
-watch(() => route.query.view, (raw) => {
-  view.value = parseView(raw)
-})
+const view = useQueryTab<AccountsView>('view', ['pipeline', 'trace', 'seed'], 'pipeline')
 
 // One ref for all three panels: only the open tab is rendered, so at most one is
 // ever bound. `defineExpose` hands back a proxy that unwraps refs, which is what
@@ -49,37 +28,18 @@ const panel = ref<AccountsPanel | null>(null)
 </script>
 
 <template>
-  <UDashboardPanel id="accounts">
-    <template #header>
-      <UDashboardNavbar title="Accounts" icon="i-lucide-users-round">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="panel?.pending ?? false"
-            aria-label="Refresh"
-            @click="panel?.refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-
+  <AdminPage id="accounts" title="Accounts" icon="i-lucide-users-round" :refreshing="panel?.pending ?? false" @refresh="panel?.refresh()">
+    <template #toolbar>
       <UDashboardToolbar>
         <template #left>
-          <div class="flex items-center gap-1">
-            <UButton
-              v-for="tab in TABS"
-              :key="tab.value"
-              :color="view === tab.value ? 'primary' : 'neutral'"
-              :variant="view === tab.value ? 'solid' : 'ghost'"
-              :icon="tab.icon"
-              :label="tab.label"
-              @click="view = tab.value"
-            />
-          </div>
+          <UTabs
+            :model-value="view"
+            :items="TABS"
+            :content="false"
+            variant="pill"
+            size="sm"
+            @update:model-value="value => view = value as AccountsView"
+          />
         </template>
       </UDashboardToolbar>
     </template>
@@ -89,5 +49,5 @@ const panel = ref<AccountsPanel | null>(null)
       <AccountsSeed v-else-if="view === 'seed'" ref="panel" />
       <AccountsPipeline v-else ref="panel" />
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

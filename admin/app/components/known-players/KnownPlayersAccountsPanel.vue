@@ -1,12 +1,9 @@
 <script setup lang="ts">
-// A known player's accounts in the edit panel (#2019): each with its source and
+// A known player's accounts in the edit panel: each with its source and
 // whether TrueMain tracks it, an unlink that asks twice (the player's sources can
 // no longer link it back), and the form that adds one by hand. Emits; the
 // container calls the API.
 import type { PersonaAccountEntry, PersonaAdminAccountReadModel } from '#site-shared/contract/api'
-import { computed, ref } from 'vue'
-import { ACCOUNT_PLATFORMS, accountInput, accountLabel } from '~~/shared/utils/known-players'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
 
 const props = defineProps<{
   accounts: PersonaAdminAccountReadModel[]

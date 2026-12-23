@@ -1,4 +1,4 @@
-//! The player's kits (#2185): the store the champion page edits, champion
+//! The player's kits: the store the champion page edits, champion
 //! select imports and the overlay follows, kept in the shell's own file
 //! (`shell_state::kits`, next to the overlay's settings).
 //!
@@ -13,6 +13,8 @@ use std::sync::Mutex;
 
 use shell_state::kits::KitStore;
 use tauri::{AppHandle, Manager, State};
+
+use crate::contract::CommandError;
 
 const FILE: &str = "kits.json";
 
@@ -55,7 +57,7 @@ pub fn kits_set(
     app: AppHandle,
     kits: State<'_, Kits>,
     store: crate::contract::Loose<KitStore>,
-) -> Result<KitStore, String> {
+) -> Result<KitStore, CommandError> {
     let store = KitStore::from_json(&store.json());
     // Held across the write, so two windows saving at once leave the file and
     // the memory on the same store.

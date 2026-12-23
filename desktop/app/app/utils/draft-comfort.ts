@@ -11,9 +11,9 @@ export interface Comfort {
 export const COMFORT_GAMES = 20
 
 /**
- * The player's comfort on a champion (#1906), from their own client's match
+ * The player's comfort on a champion, from their own client's match
  * history: shown on the card as a fact, never part of the order (no composite
- * player score, #1671). Remakes are not games played. Null when the champion is
+ * player score). Remakes are not games played. Null when the champion is
  * not among them.
  */
 export function comfortOf(games: PlayerGame[], championId: number): Comfort | null {
@@ -23,7 +23,7 @@ export function comfortOf(games: PlayerGame[], championId: number): Comfort | nu
   return { played: on.length, of: recent.length, wins: on.filter(game => game.win).length }
 }
 
-/** "Your Annie: 12 of your last 20 games, 7 wins". */
-export function comfortText(name: string, comfort: Comfort): string {
-  return `Your ${name}: ${comfort.played} of your last ${comfort.of} games, ${comfort.wins} win${comfort.wins === 1 ? '' : 's'}`
+/** "12 of last 20": the chip on a suggested pick. */
+export function comfortShort(comfort: Comfort): string {
+  return `${comfort.played} of last ${comfort.of}`
 }

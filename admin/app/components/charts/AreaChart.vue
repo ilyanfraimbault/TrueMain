@@ -2,16 +2,17 @@
 import type { BulletLegendItemInterface } from 'vue-chrts/types'
 
 // Sibling of <ChartsBarChart> for area and line series. Every admin area chart
-// goes through it — never <NcAreaChart> directly (#1404), or the chart loses
-// four things this wrapper is here to guarantee:
+// goes through it — never <NcAreaChart> directly, or the chart loses
+// three things this wrapper is here to guarantee:
 //
 //   1. the shared styling, applied here instead of `v-bind`-ed at each call
 //      site, so a chart cannot silently drift off the palette;
 //   2. a fixed-height container, so a loading or empty chart never collapses
-//      the surrounding layout (the pattern from #192);
-//   3. `ClientOnly`, because @unovis/ts measures the DOM at mount;
-//   4. XML-escaped tick formatters (#842) — a label containing `&`, `<` or `>`
-//      otherwise makes upstream's hand-built SVG fragment invalid XML.
+//      the surrounding layout;
+//   3. `ClientOnly`, because @unovis/ts measures the DOM at mount.
+//
+// Tick formatters pass through as written, unescaped: since 1.7, @unovis/ts sets
+// tick text with `textContent`, so escaped text would display its entities.
 //
 // The upstream chart is referenced as <NcAreaChart> (see `nuxtCharts.prefix` in
 // nuxt.config.ts) so this wrapper does not resolve against its own
@@ -19,8 +20,8 @@ import type { BulletLegendItemInterface } from 'vue-chrts/types'
 //
 // Anything not declared below falls through to <NcAreaChart> untouched, which
 // is how per-chart props (`xNumTicks`, `stacked`, `hideArea`, `yDomain`) reach
-// it. The formatters are declared rather than left to fall through precisely
-// because they must be escaped on the way past.
+// it. The formatters are declared rather than left to fall through because the
+// tooltip reads them too (see the typing note on `xFormatter`).
 
 import { computed } from 'vue'
 import { CurveType } from 'vue-chrts'
@@ -28,7 +29,6 @@ import { CurveType } from 'vue-chrts'
 // mounted directly by the unit tests, which run outside Nuxt and resolve
 // neither auto-imported utils nor auto-registered components.
 import { CHART_AXIS_TEXT_COLOR, CHART_GUIDE_COLOR, CHART_PRIMARY, defaultSeriesColor } from '~/utils/chart-palette'
-import { escapeTickFormatter } from '#site-shared/utils/chart-text'
 import type { ChartMarker } from '~/utils/deploy-markers'
 import ChartTooltip from './ChartTooltip.vue'
 import DeployMarkers from './DeployMarkers.vue'
@@ -49,8 +49,8 @@ interface Props {
   xFormatter?: (value: number | Date) => string
   yFormatter?: (value: number | Date) => string
   /** Builds the tooltip title from the hovered row; see `ChartTooltip`. */
-  tooltipTitleFormatter?: (row: any) => string | number
-  /** Deploy markers (#2297), by row index; see `DeployMarkers`. */
+  tooltipTitleFormatter?: (row: TItem) => string | number
+  /** Deploy markers, by row index; see `DeployMarkers`. */
   markers?: readonly ChartMarker[]
 }
 
@@ -58,6 +58,10 @@ const props = withDefaults(defineProps<Props>(), {
   height: 240,
   loading: false,
   emptyMessage: 'No data available',
+  xFormatter: undefined,
+  yFormatter: undefined,
+  tooltipTitleFormatter: undefined,
+  markers: undefined,
 })
 
 defineSlots<{
@@ -91,9 +95,6 @@ const resolvedCategories = computed(() => {
   })
   return out
 })
-
-const safeXFormatter = computed(() => escapeTickFormatter(props.xFormatter))
-const safeYFormatter = computed(() => escapeTickFormatter(props.yFormatter))
 
 /*
  * The fill fades the series colour out downwards. `stopColor` is deliberately
@@ -141,8 +142,8 @@ const crosshairConfig = computed(() => ({
         :data="data"
         :categories="resolvedCategories"
         :height="height"
-        :x-formatter="safeXFormatter"
-        :y-formatter="safeYFormatter"
+        :x-formatter="xFormatter"
+        :y-formatter="yFormatter"
         :curve-type="CurveType.MonotoneX"
         :line-width="2"
         :gradient-stops="gradientStops()"

@@ -25,12 +25,7 @@ const placeholder = PLACEHOLDER_BUILDS[0]!
     <ChampionBuildPanelCore
       pending
       summoners-pending
-      :summoner-spells="placeholder.core.summonerSpells"
-      :starter-items="placeholder.core.starterItems"
-      :skill-order="placeholder.core.skillOrder"
-      :boots="placeholder.core.boots"
-      :item-path="placeholder.core.itemPath"
-      :rune-page="placeholder.core.runePage"
+      :core="placeholder.core"
       :champion-static="PLACEHOLDER_CHAMPION_STATIC"
       :items-map="PLACEHOLDER_ITEMS_MAP"
       :summoners-map="PLACEHOLDER_SUMMONERS_MAP"

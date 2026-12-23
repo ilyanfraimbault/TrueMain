@@ -3,12 +3,12 @@ using System.Net.Http.Json;
 using AwesomeAssertions;
 using Core.Lol.Map;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the patch-coverage view (#1033) — "is the current patch servable?".
+/// Covers the patch-coverage view — "is the current patch servable?".
 ///
 /// <para>
 /// Every assertion here needs Postgres: the coverage figure is a grouped rollup that has
@@ -27,18 +27,10 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     /// <summary>Mirrors <c>ChampionsList:MinSampleGames</c>, the floor the public reads apply.</summary>
     private const int Floor = 10;
-
-    private readonly PostgresFixture _fixture = fixture;
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetPatchCoverage_SeparatesAnUnaggregatedPatchFromAThinOne()
@@ -49,7 +41,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
 
         // The whole point of the page: both patches report few or no covered lines, and
         // they call for opposite reactions. Collapsing them into one "low coverage" number
-        // is exactly the ambiguity #1033 exists to remove.
+        // is exactly the ambiguity the page exists to remove.
         byPatch["16.16"].Verdict.Should().Be(
             "notAggregated",
             "matches landed on 16.16 and no fold has produced a row for it yet");
@@ -71,13 +63,28 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     {
         var payload = await LoadAsync();
 
-        // The public reads resolve to the newest patch holding an aggregate row, so an
-        // ingested-but-unfolded patch does not become "current" merely by being newer.
+        // No seeded patch clears the servable bar, so the directory falls back to the newest
+        // patch holding an aggregate row: an ingested-but-unfolded patch does not become
+        // "current" merely by being newer.
         // That gap is invisible on every public page, which is why the headline states it.
         payload.CurrentPatch.Should().Be("16.15");
         payload.Patches.Single(patch => patch.IsCurrent).Patch.Should().Be("16.15");
         payload.Headline.Should().Contain("16.16");
         payload.Headline.Should().Contain("still serving 16.15");
+    }
+
+    [Fact]
+    public async Task GetPatchCoverage_NamesThePatchTheDirectoryServes_NotTheNewestAggregatedOne()
+    {
+        // Five lines past the floor: 16.14 (twelve) clears it, 16.15 (three) does not, so the directory
+        // stays on 16.14 and this page must say so rather than describe 16.15 as served.
+        var payload = await LoadAsync(minServablePatchLines: 5);
+
+        payload.CurrentPatch.Should().Be("16.14");
+        payload.Patches.Single(patch => patch.IsCurrent).Patch.Should().Be("16.14");
+        payload.Headline.Should().Contain("Patch 16.15 is aggregated, but only 3 of its lines clear the floor");
+        payload.Headline.Should().Contain("short of the 5");
+        payload.Headline.Should().Contain("still serving 16.14");
     }
 
     [Fact]
@@ -148,7 +155,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
 
         // 266 is 20 games on MIDDLE and 2 on UTILITY. Naming the UTILITY line would tell an
         // operator to chase games that are never coming: the lane is short because nobody
-        // plays the champion there, not because the patch is short of matches (#1442). It
+        // plays the champion there, not because the patch is short of matches. It
         // still counts towards the total, so the two numbers differ by exactly the off-role
         // tail rather than the difference disappearing.
         current.BelowFloor.Should().NotContain(
@@ -168,7 +175,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         var older = payload.Patches.Single(patch => patch.Patch == "16.14");
         var bans = older.Folds.Single(fold => fold.Key == "bans");
 
-        // #920 could not be backfilled: raw match payloads are not kept, so 16.14 has no
+        // Bans cannot be backfilled: raw match payloads are not kept, so 16.14 has no
         // ban row and never will. A zero would read as "the fold is broken on this patch",
         // which is the one thing it is not.
         bans.Measured.Should().BeFalse();
@@ -190,7 +197,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         var older = payload.Patches.Single(patch => patch.Patch == "16.14");
 
         older.Matches.Should().Be(4);
-        // Derived, not counted (#2302): ten per ranked match, even though one stored 16.14
+        // Derived, not counted: ten per ranked match, even though one stored 16.14
         // match is missing a participant row — naming that is the wrongParticipantCount
         // check's job, and counting it here meant joining the largest table in the store.
         older.Participants.Should().Be(40, "participants are the match count times the queue's roster of ten");
@@ -214,8 +221,8 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task GetPatchCoverage_ReportsUnknown_OnAnEmptyCorpus()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<PatchCoverageContract>("/ops/patch-coverage", ApiJson.Options);
 
@@ -229,11 +236,8 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     [Fact]
     public async Task GetPatchCoverage_RejectsAnUnauthenticatedCaller()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/patch-coverage");
 
@@ -242,12 +246,19 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
 
     // ---- seed ----------------------------------------------------------------
 
-    private async Task<PatchCoverageContract> LoadAsync()
+    /// <param name="minServablePatchLines">
+    /// <c>ChampionsList:MinServablePatchLines</c>. The default 50 is cleared by no seeded patch, so the
+    /// directory falls back to the newest aggregated one, 16.15.
+    /// </param>
+    private async Task<PatchCoverageContract> LoadAsync(int? minServablePatchLines = null)
     {
         await SeedAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateAuthedClient(factory);
+        KeyValuePair<string, string?>[] configuration = minServablePatchLines is { } lines
+            ? [new("ChampionsList:MinServablePatchLines", lines.ToString(System.Globalization.CultureInfo.InvariantCulture))]
+            : [];
+        await using var factory = new ApiFactory(Postgres, configuration);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<PatchCoverageContract>("/ops/patch-coverage", ApiJson.Options);
 
@@ -258,9 +269,9 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
     private async Task SeedAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
-        var account = BuildAccount("EUW1");
+        var account = new RiotAccountBuilder().WithPlatformId("EUW1").WithGameName("EUW1Main").WithTagLine("EUW1").Build();
         db.RiotAccounts.Add(account);
 
         // 16.14 — settled and fully covered. Twelve lines, every one past the floor, so it
@@ -283,7 +294,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
 
         // 266 is played on MIDDLE here and picked twice on UTILITY. That second line is
         // below the floor and always will be: it is short of games because nobody plays
-        // the champion there, which is the whole population the named list drops (#1442).
+        // the champion there, which is the whole population the named list drops.
         db.ChampionAggregateScopes.Add(BuildScope(account.Id, championId: 266, "16.15", "UTILITY", games: 2, now.AddHours(-1)));
         db.ChampionAggregateScopes.Add(BuildScope(account.Id, championId: 99, "16.15", position: string.Empty, games: 30, now.AddHours(-1)));
 
@@ -318,11 +329,17 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
             var roster = matchId == "PC_16_14_D" ? 9 : 10;
             for (var participantId = 1; participantId <= roster; participantId++)
             {
-                db.MatchParticipants.Add(BuildParticipant(matchId, participantId));
+                db.MatchParticipants.Add(new MatchParticipantBuilder()
+                    .WithMatchId(matchId)
+                    .WithParticipantId(participantId)
+                    .WithChampionId(100 + participantId)
+                    .WithTeamId(participantId <= 5 ? 100 : 200)
+                    .WithWin(participantId <= 5)
+                    .Build());
             }
         }
 
-        // Bans exist only from 16.15 on — the #920 shape: the fold shipped mid-corpus and
+        // Bans exist only from 16.15 on: the fold shipped mid-corpus and
         // the matches before it were flagged as already folded, so 16.14 can never gain a
         // ban row.
         db.ChampionBanStats.Add(new ChampionBanStat
@@ -348,17 +365,6 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
 
     // ---- builders ------------------------------------------------------------
 
-    private static RiotAccount BuildAccount(string platformId) => new()
-    {
-        Id = Guid.NewGuid(),
-        Puuid = $"{platformId}-{Guid.NewGuid():N}",
-        GameName = $"{platformId}Main",
-        TagLine = platformId,
-        PlatformId = platformId,
-        CreatedAtUtc = DateTime.UtcNow,
-        UpdatedAtUtc = DateTime.UtcNow
-    };
-
     private static ChampionAggregateScope BuildScope(
         Guid accountId,
         int championId,
@@ -377,7 +383,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         EloBracket = "GOLD",
         // Mains: the population these fixtures have always described; a
         // non-nullable bool is always written, so the column default never
-        // applies and an unset flag would seed a non-main (#1346).
+        // applies and an unset flag would seed a non-main.
         IsMain = true,
         Games = games,
         Wins = games / 2,
@@ -394,7 +400,7 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         Id = id,
         PlatformId = "EUW1",
         QueueId = (int)LolQueueId.RankedSoloDuo,
-        MapId = (int)LolMapId.SummonersRift,
+        MapId = MatchBuilder.SummonersRiftMapId,
         GameMode = "CLASSIC",
         GameType = "MATCHED_GAME",
         GameStartTimeUtc = gameStart,
@@ -408,38 +414,6 @@ public sealed class PatchCoverageApiIntegrationTests(PostgresFixture fixture) : 
         MatchupLeadAggregated = folded,
         BansAggregated = folded
     };
-
-    private static MatchParticipant BuildParticipant(string matchId, int participantId) => new()
-    {
-        Id = Guid.NewGuid(),
-        MatchId = matchId,
-        ParticipantId = participantId,
-        Puuid = $"{matchId}-p{participantId}",
-        SummonerName = $"{matchId}-p{participantId}",
-        SummonerLevel = 100,
-        ChampionId = 100 + participantId,
-        TeamId = participantId <= 5 ? 100 : 200,
-        TeamPosition = "MIDDLE",
-        IndividualPosition = "MIDDLE",
-        Lane = "MIDDLE",
-        Role = "NONE",
-        Win = participantId <= 5,
-        ItemEvents = [],
-        SkillEvents = []
-    };
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     // ---- wire contracts ------------------------------------------------------
 

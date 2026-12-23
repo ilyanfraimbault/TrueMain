@@ -2,27 +2,27 @@ using AwesomeAssertions;
 using Core.Lol.Identifiers;
 using Core.Lol.Ranking;
 using Data.Entities;
-using Data.Ops.Mongo;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Observability.Ops;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The budget, rotation and cursor guarantees of the ladder sync (#1312): the whole point of
+/// The budget, rotation and cursor guarantees of the ladder sync: the whole point of
 /// reading the ladder instead of one account at a time is that the run cost is bounded and the
 /// sweep keeps moving, so those are the properties worth pinning.
 /// </summary>
 public sealed class LadderSyncProcessTests
 {
-    // The harness and the recording client are shared with LadderSyncCadenceTests (#1474).
+    // The harness and the recording client are shared with LadderSyncCadenceTests.
 
     internal static readonly DateTime NowUtc = new(2026, 8, 30, 12, 0, 0, DateTimeKind.Utc);
 
@@ -65,8 +65,7 @@ public sealed class LadderSyncProcessTests
         summary.PagedCalls.Should().Be(4);
 
         // Round-robin, not platform-by-platform: draining KR first would leave EUW1 at page 1
-        // forever once the budget is the binding constraint, which is the region-blind
-        // allocation #1149/#1150 were about.
+        // forever once the budget is the binding constraint: a region-blind allocation.
         client.PagedCalls.Select(call => call.Platform).Should().Equal("KR", "EUW1", "KR", "EUW1");
         client.PagedCalls.Select(call => call.Page).Should().Equal(1, 1, 2, 2);
     }
@@ -97,9 +96,9 @@ public sealed class LadderSyncProcessTests
     public async Task RunCoreAsync_AdvancesTheCursorPastAPageThatThrows()
     {
         // The cursor is persisted before the fetch for exactly this reason: a page that fails
-        // deterministically would otherwise pin the sweep on it forever (the #486 lesson).
+        // deterministically would otherwise pin the sweep on it forever.
         // Its only call failing, the run fails as a whole — with its summary, so the failed
-        // page is still visible and the run still recorded (#2481, F18).
+        // page is still visible and the run still recorded.
         var client = new RecordingPlatformClient { ThrowOnPage = 1 };
         var harness = new Harness(client);
 
@@ -124,7 +123,14 @@ public sealed class LadderSyncProcessTests
         // The sweep must never seed accounts: at three regions of Emerald that would be
         // millions of rows, and discovery is a different process's job.
         var client = new RecordingPlatformClient { PageSize = 3, PagesPerDivision = 1 };
-        var known = NewAccount("KR", "puuid-1");
+        var known = new RiotAccountBuilder()
+            .WithPlatformId("KR")
+            .WithPuuid("puuid-1")
+            .WithGameName("Known")
+            .WithTagLine("EUW")
+            .WithCreatedAtUtc(NowUtc.AddDays(-30))
+            .WithUpdatedAtUtc(NowUtc.AddDays(-1))
+            .Build();
         var harness = new Harness(client, known);
 
         var summary = await harness.RunAsync(
@@ -143,7 +149,7 @@ public sealed class LadderSyncProcessTests
     [Fact]
     public async Task RunCoreAsync_RecordsTheLowestLpOfEachGrandmasterAndChallengerLeague()
     {
-        // The ranked card draws where Grandmaster and Challenger begin from these (#2174): the
+        // The ranked card draws where Grandmaster and Challenger begin from these: the
         // lowest LP of the league read that day. Master starts at a fixed 0 LP, so it records none.
         var client = new RecordingPlatformClient { ApexLeaguePoints = [612, 488, 530] };
         var harness = new Harness(client);
@@ -166,7 +172,7 @@ public sealed class LadderSyncProcessTests
     [Fact]
     public async Task RunCoreAsync_EstimatesThePastCutoffsOnAnApexRefreshOnly()
     {
-        // The days before the first measurement are estimated from rank snapshots (#2181): asked
+        // The days before the first measurement are estimated from rank snapshots: asked
         // on the apex refresh, which is where the measurements land, and never on a paged-only run.
         var apexRun = new Harness(new RecordingPlatformClient());
         await apexRun.RunAsync(new LadderSyncOptions { Platforms = ["KR"], TierScope = ["Challenger"], MaxRequestsPerRun = 0 });
@@ -192,18 +198,6 @@ public sealed class LadderSyncProcessTests
 
         harness.Cutoffs.Should().BeEmpty("an empty league has no lowest LP");
     }
-
-    private static RiotAccount NewAccount(string platformId, string puuid)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            PlatformId = platformId,
-            GameName = "Known",
-            TagLine = "EUW",
-            CreatedAtUtc = NowUtc.AddDays(-30),
-            UpdatedAtUtc = NowUtc.AddDays(-1)
-        };
 
     internal sealed class Harness
     {
@@ -393,7 +387,7 @@ public sealed class LadderSyncProcessTests
         public Task<List<RiotChampionMasteryDto>> GetChampionMasteriesAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
         private Task<RiotLeagueListDto> ApexAsync(PlatformRoute platform, string tier)

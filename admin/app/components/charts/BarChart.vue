@@ -5,7 +5,6 @@ import type { BulletLegendItemInterface } from 'vue-chrts/types'
 // Imports below are explicit rather than auto-imported: this component is
 // mounted directly by the unit tests, which run outside Nuxt and resolve
 // neither auto-imported utils nor auto-registered components.
-import { escapeTickFormatter } from '#site-shared/utils/chart-text'
 import type { ChartMarker } from '~/utils/deploy-markers'
 import ChartTooltip from './ChartTooltip.vue'
 import DeployMarkers from './DeployMarkers.vue'
@@ -26,8 +25,7 @@ import DeployMarkers from './DeployMarkers.vue'
 //      mutates a Vue ref and then reads the hidden slot wrapper's `innerHTML`
 //      in the same tick — one frame before Vue has flushed that render. Any
 //      second mousemove over the same bar fixes it, which is what made the bug
-//      look intermittent rather than systematic. This one predates the bar
-//      conversion (#1218): the horizontal bar charts already had it.
+//      look intermittent rather than systematic.
 //
 // Repairing all three here rather than at each call site: (1) by rendering the
 // tooltip ourselves through the `#tooltip` slot, which is handed the datum and
@@ -39,8 +37,7 @@ import DeployMarkers from './DeployMarkers.vue'
 //      handled, and this one is not about timing. Upstream's trigger returns the
 //      hidden slot wrapper's `innerHTML` for the tooltip to copy; on a stacked
 //      chart that copy never lands, while the wrapper itself holds exactly the
-//      right markup (verified in a browser on 2.2.1: wrapper 916 chars of the
-//      hovered bucket's three series, tooltip container 0). The same code path
+//      right markup (verified in a browser on 2.2.1). The same code path
 //      works on grouped and horizontal bars, so it is specific to the stacked
 //      trigger. Repaired by doing the copy ourselves once Vue has rendered.
 //
@@ -51,7 +48,7 @@ import DeployMarkers from './DeployMarkers.vue'
 // land on the wrapping div.
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   // `data`, `height` and `yAxis` are declared rather than left to `$attrs`
   // because <NcBarChart> requires them: a fall-through attr does not satisfy a
   // required prop at the type level, so the build fails without them.
@@ -67,17 +64,39 @@ const props = defineProps<{
   orientation?: Orientation
   xFormatter?: (value: number | Date) => string
   yFormatter?: (value: number | Date) => string
-  /**
-   * Builds the tooltip title from the hovered row. `any` is deliberate, not
-   * laziness: function parameters are contravariant under `strictFunctionTypes`,
-   * so widening this to `Record<string, unknown>` makes the shared
-   * `labelTooltipTitle(d: { label: string })` unassignable — measured at 12
-   * errors, one per call site.
-   */
-  tooltipTitleFormatter?: (row: any) => string | number
-  /** Deploy markers (#2297), by row index, on a vertical time chart; see `DeployMarkers`. */
+  /** Builds the tooltip title from the hovered row; see `ChartTooltip`. */
+  tooltipTitleFormatter?: (row: TItem) => string | number
+  /** Deploy markers, by row index, on a vertical time chart; see `DeployMarkers`. */
   markers?: readonly ChartMarker[]
-}>()
+  /** Draws a skeleton of the chart's height instead, like `<ChartsAreaChart>`. */
+  loading?: boolean
+  /** What an empty `data` reads, in a box of the chart's height. */
+  emptyMessage?: string
+}>(), {
+  loading: false,
+  emptyMessage: 'No data available',
+  orientation: undefined,
+  xFormatter: undefined,
+  yFormatter: undefined,
+  tooltipTitleFormatter: undefined,
+  markers: undefined,
+})
+
+// A horizontal chart reads first-at-top. Call sites hand their top-N in reading
+// order, largest first, but @unovis/ts puts index 0 at the BOTTOM of a horizontal chart's
+// category axis, so a top-N would draw its leader last. The rows are reversed once here, and
+// the index -> label lookup with them, so no call site has to know. The tooltip is
+// unaffected: it reads the hovered row itself, never its index.
+const horizontal = computed(() => props.orientation === Orientation.Horizontal)
+const plottedData = computed(() => horizontal.value ? [...props.data].reverse() : props.data)
+const plottedYFormatter = computed(() => {
+  const format = props.yFormatter
+  if (!horizontal.value || !format) {
+    return format
+  }
+  const last = props.data.length - 1
+  return (tick: number | Date) => format(last - Number(tick))
+})
 
 // See (2) above. The capture phase is required, not a preference: the upstream
 // handler calls `stopPropagation()` as soon as a trigger matches, so a listener
@@ -188,19 +207,19 @@ function copySlotIntoTooltip() {
     tooltip.innerHTML = slotWrapper.innerHTML
   }
 }
-
-// Tick text is string-interpolated into an SVG fragment and parsed as strict
-// XML by @unovis/ts, so `&`/`<`/`>` in a label must be escaped before it reaches
-// an AXIS (#842) — champion names such as "Nunu & Willump" are the live case.
-// The tooltip keeps the RAW formatters: its text goes through Vue
-// interpolation, which escapes on its own, and feeding it pre-escaped text
-// would print the entity itself.
-const safeXFormatter = computed(() => escapeTickFormatter(props.xFormatter))
-const safeYFormatter = computed(() => escapeTickFormatter(props.yFormatter))
 </script>
 
 <template>
+  <USkeleton v-if="loading" class="w-full" :style="{ height: `${height}px` }" />
   <div
+    v-else-if="data.length === 0"
+    class="flex items-center justify-center px-4 text-center text-sm text-muted"
+    :style="{ height: `${height}px` }"
+  >
+    {{ emptyMessage }}
+  </div>
+  <div
+    v-else
     ref="chartRoot"
     class="relative"
     @mousemove.capture="replayMouseMove"
@@ -208,13 +227,13 @@ const safeYFormatter = computed(() => escapeTickFormatter(props.yFormatter))
   >
     <NcBarChart
       v-bind="$attrs"
-      :data="data"
+      :data="plottedData"
       :height="height"
       :y-axis="yAxis"
       :categories="categories"
       :orientation="orientation"
-      :x-formatter="safeXFormatter"
-      :y-formatter="safeYFormatter"
+      :x-formatter="xFormatter"
+      :y-formatter="plottedYFormatter"
       :tooltip-title-formatter="tooltipTitleFormatter"
     >
       <template #tooltip="{ values }">
@@ -228,6 +247,6 @@ const safeYFormatter = computed(() => escapeTickFormatter(props.yFormatter))
         />
       </template>
     </NcBarChart>
-    <DeployMarkers v-if="markers?.length && data.length" :markers="markers" />
+    <DeployMarkers v-if="markers?.length" :markers="markers" />
   </div>
 </template>

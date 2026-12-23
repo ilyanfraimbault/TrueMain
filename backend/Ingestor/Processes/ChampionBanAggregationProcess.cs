@@ -15,44 +15,29 @@ namespace Ingestor.Processes;
 /// <summary>
 /// Incrementally folds each match's champion-select bans into
 /// <c>champion_ban_stats</c>, plus the match totals those counts are divided by
-/// into <c>ban_scope_totals</c> (#920).
+/// into <c>ban_scope_totals</c>.
 ///
-/// Structurally this is <see cref="ChampionSynergyAggregationProcess"/> again: one
-/// fold per match gated by <see cref="Match.BansAggregated"/>, additive rows via
-/// <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>, and aged-out patches never
-/// revisited so their rows freeze when retention drops their matches (#466). Three
-/// things are specific to bans:
+/// Structurally <see cref="ChampionScalingAggregationProcess"/> again: one fold per match gated by
+/// <see cref="Match.BansAggregated"/>, additive rows via <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>,
+/// aged-out patches never revisited. Three things are specific to bans:
 ///
-/// 1. <b>The denominator is stored, not counted.</b> Every other rate on the site
-///    divides by something still present at read time; a ban rate divides by "how
-///    many matches were there", and matches are retired after a couple of patches.
-///    So the fold emits a <see cref="BanScopeTotal"/> row in the same pass, from the
-///    same matches, and the read never touches <c>matches</c>.
+/// 1. <b>The denominator is stored, not counted.</b> A ban rate divides by "how many matches were there",
+///    and matches are retired after a couple of patches, so the fold emits a <see cref="BanScopeTotal"/>
+///    row in the same pass and the read never touches <c>matches</c>.
 ///
-/// 2. <b>A match counts once per elo band it touched, and <c>ALL</c> is stored.</b>
-///    A match has no single band — <c>match_participants.elo_bracket</c> is resolved
-///    per tracked player — so it is folded into every distinct band among its
-///    participants, and separately into the synthetic <see cref="EloBracket.All"/>.
-///    Numerator and denominator both do this, so each band's rate reads "share of
-///    the matches involving a player at this band that banned X". The bands overlap
-///    and therefore cannot be summed back into an unfiltered total, which is exactly
-///    why <c>ALL</c> is a stored row here rather than the read-time union it is
-///    everywhere else.
+/// 2. <b>A match counts once per elo band it touched, and <c>ALL</c> is stored.</b> A match has no single
+///    band (<c>match_participants.elo_bracket</c> is per tracked player), so numerator and denominator are
+///    folded into every distinct band among its participants and into <see cref="EloBracket.All"/>. The
+///    bands overlap and cannot be summed back into an unfiltered total, hence the stored <c>ALL</c> row.
 ///
-/// 3. <b>There is no backlog.</b> The other folds ship their flag false and drain
-///    the retained history; this one ships it true. Riot payloads are not kept, so a
-///    match ingested before #920 has no <see cref="MatchBan"/> rows — folding it
-///    would add to the denominator while contributing no bans and deflate every
-///    champion's rate. Ban history therefore starts at deploy, and the read surfaces
-///    a "since patch X" gap rather than a zero.
+/// 3. <b>There is no backlog.</b> This fold ships its flag true: Riot payloads are not kept, so a match
+///    ingested before bans were stored has no <see cref="MatchBan"/> rows, and folding it would deflate
+///    every champion's rate. The read surfaces a "since patch X" gap rather than a zero.
 ///
-/// Like the synergy fold there is no <see cref="Match.TimelineIngested"/> gate: bans
-/// come from the match payload itself and gating on timelines would drop matches for
-/// no benefit.
+/// No <see cref="Match.TimelineIngested"/> gate: bans come from the match payload itself.
 /// </summary>
 [PipelineStep(JobMode.BanAggregationOnly)]
 public sealed class ChampionBanAggregationProcess(
-    ILogger<ChampionBanAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<BanAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -96,14 +81,6 @@ public sealed class ChampionBanAggregationProcess(
                 scopeRows += written.ScopeRows;
             },
             ct);
-
-        logger.LogInformation(
-            "Champion ban aggregation summary: matches={Matches}, batches={Batches}, "
-            + "banRows={BanRows}, scopeRows={ScopeRows}.",
-            processedMatches,
-            batches,
-            banRows,
-            scopeRows);
 
         return new BanAggregationSummary(processedMatches, batches, banRows, scopeRows);
     }
@@ -181,16 +158,16 @@ public sealed class ChampionBanAggregationProcess(
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await BanStatsUpsert.ExecuteAsync(db, bans, aggregatedAtUtc, ct);
-        await ScopeTotalsUpsert.ExecuteAsync(db, totals, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.BansAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.BansAggregated,
+            async token =>
+            {
+                await BanStatsUpsert.ExecuteAsync(db, bans, aggregatedAtUtc, token);
+                await ScopeTotalsUpsert.ExecuteAsync(db, totals, aggregatedAtUtc, token);
+            },
+            ct);
 
         return new WrittenRows(bans.Count, totals.Count);
     }

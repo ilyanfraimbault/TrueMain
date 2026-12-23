@@ -1,7 +1,8 @@
 import { recordingCall, useRecordings } from '~/composables/useRecordings'
+import { useActionToast } from '#common/composables/useActionToast'
 
 /**
- * Publishing a clip on YouTube through YouTube's own upload page (#1815): the
+ * Publishing a clip on YouTube through YouTube's own upload page: the
  * shell opens the page in the player's browser and drags the clip's file out
  * of the app (`recording/publish.rs`); the player pastes the text the dialog
  * prepared, then gives the video's link back. No YouTube API, so no token and
@@ -9,11 +10,10 @@ import { recordingCall, useRecordings } from '~/composables/useRecordings'
  */
 export function useClipPublish() {
   const toast = useToast()
+  const { failure } = useActionToast()
   const { refreshLibrary } = useRecordings()
 
-  function failed(title: string, error: unknown) {
-    toast.add({ title, description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
-  }
+  const failed = (title: string, error: unknown) => failure(title, String(error))
 
   async function openUpload() {
     try {

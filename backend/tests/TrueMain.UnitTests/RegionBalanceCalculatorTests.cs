@@ -1,13 +1,13 @@
 using AwesomeAssertions;
-using Data.Configuration;
 using Ingestor.Processes.Components.Coverage;
+using Observability.Configuration;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Health;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The region-balance panel (#1153) is only worth reading if the deficit it shows is the one
+/// The region-balance panel is only worth reading if the deficit it shows is the one
 /// the claim allocator acted on, so the central test here computes both from the same counts
 /// and requires them to agree. The rest pins what would make the panel lie: a guessed target,
 /// a narrowed claim scope hidden, or a zero where nothing was measured.

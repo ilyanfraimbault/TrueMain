@@ -7,16 +7,15 @@ using TrueMain.Services.Champions.Draft;
 namespace TrueMain.Controllers.Champions;
 
 /// <summary>
-/// The draft assistant the desktop companion app reads (#1675).
+/// The draft assistant the desktop companion app reads.
 /// </summary>
 /// <remarks>
-/// A POST rather than a GET: the request carries a whole champion-select state
-/// — two teams, bans, pinned lanes, a candidate pool — which does not fit a
-/// query string, and it changes on every pick so there is nothing to bookmark.
+/// A POST because the request carries a whole champion-select state, which does not fit a query
+/// string and changes on every pick.
 /// </remarks>
 public sealed class ChampionDraftController(
-    IDraftRecommendationQueryService draft,
-    IDraftBanQueryService bans)
+    DraftRecommendationQueryService draft,
+    DraftBanQueryService bans)
     : ChampionsControllerBase
 {
     /// <summary>
@@ -24,7 +23,7 @@ public sealed class ChampionDraftController(
     /// </summary>
     [HttpPost("draft")]
     [ProducesResponseType(typeof(DraftRecommendationResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<DraftRecommendationResponse>> PostAsync(
         [FromBody] DraftRequest request,
         CancellationToken ct = default)
@@ -33,12 +32,12 @@ public sealed class ChampionDraftController(
             : this.UnknownPosition();
 
     /// <summary>
-    /// Suggest the bans for one draft: the threats to the player's declared pick,
-    /// or to their pool, never a champion an ally is playing (#1906).
+    /// Suggest the bans for one draft: the threats to the player's declared pick, or to their pool,
+    /// never a champion an ally is playing.
     /// </summary>
     [HttpPost("draft/bans")]
     [ProducesResponseType(typeof(DraftBanResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<DraftBanResponse>> PostBansAsync(
         [FromBody] DraftBanRequest request,
         CancellationToken ct = default)

@@ -1,13 +1,14 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
-using Ingestor.Processes.Summaries;
 using Ingestor.Processes.Components.Coverage;
+using Ingestor.Processes.Summaries;
 using Ingestor.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Observability.Ops;
 using TrueMain.UnitTests.Fixtures;
 
 namespace TrueMain.UnitTests;
@@ -129,7 +130,7 @@ public sealed class ScoringProcessNoOpTests
     [Fact]
     public async Task RunAsync_PassesSaturatedChampions_ToThePromotionQueue()
     {
-        // #900: champions already at the coverage target must reach the promotion query as
+        // Champions already at the coverage target must reach the promotion query as
         // deprioritised, so their candidates only take the slots under-covered champions
         // leave free — the depth-over-breadth lever on the intake side.
         var sessionFactory = Substitute.For<IDataSessionFactory>();

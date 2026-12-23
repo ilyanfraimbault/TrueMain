@@ -1,5 +1,5 @@
 //! What a recording keeps of its game for the recap's win-probability curve
-//! and turning points (#1911): the game's timeline reduced to what the shared
+//! and turning points: the game's timeline reduced to what the shared
 //! model reads, the player's side, and who played which champion.
 //!
 //! Written once, when the recording is finalised, in a file of its own beside
@@ -18,6 +18,7 @@ use lcu::detail::GameTimeline;
 use lcu::record::HistoryGame;
 use lcu::WinProbabilityTimeline;
 use serde::{Deserialize, Serialize};
+use shell_state::files::write_atomic;
 
 use crate::store::RecordingDir;
 
@@ -69,10 +70,8 @@ impl RecordingDir {
 
     /// Written through a temporary file, like the metadata.
     pub fn write_win_probability(&self, recorded: &RecordedWinProbability) -> io::Result<()> {
-        let body = serde_json::to_string(recorded).map_err(io::Error::other)?;
-        let temporary = self.path().join(WIN_PROBABILITY_TEMPORARY);
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, self.path().join(WIN_PROBABILITY_FILE))
+        let body = serde_json::to_vec(recorded).map_err(io::Error::other)?;
+        write_atomic(&self.path().join(WIN_PROBABILITY_FILE), &body)
     }
 }
 

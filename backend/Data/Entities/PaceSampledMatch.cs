@@ -3,7 +3,7 @@ using Core.Lol.Ranking;
 namespace Data.Entities;
 
 /// <summary>
-/// A match the pace sampler (#1912) has already folded into <see cref="PaceBenchmarkStat"/>:
+/// A match the pace sampler has already folded into <see cref="PaceBenchmarkStat"/>:
 /// the low-tier games it reads are never stored as <see cref="Match"/> rows, so this ledger is
 /// the only thing that keeps one from being counted twice. Pruned once older than any match the
 /// sampler can still be handed.

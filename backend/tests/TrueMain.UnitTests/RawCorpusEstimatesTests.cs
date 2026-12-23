@@ -4,7 +4,7 @@ using TrueMain.Services.Ops.Health;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The cockpit's raw-corpus block reads the planner's row estimates (#2132). A table the
+/// The cockpit's raw-corpus block reads the planner's row estimates. A table the
 /// statistics view does not list must read as "not measured", never as an empty corpus.
 /// </summary>
 public sealed class RawCorpusEstimatesTests

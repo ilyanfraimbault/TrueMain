@@ -131,14 +131,16 @@ decided-lane floor, as it has no games floor: one decided lane places an icon, a
 lanes the rate rests on. The spread sits in the main column between the build and the games, cross-patch like the
 list was, and its role picker offers All positions there — product call, 2026-10-22.
 The strip carries no caption, band labels, ring colours, counts or hardest/easiest summary: the icons' positions
-say it, and each icon's tooltip reads only the opponent and its lane win rate. The card is titled "Matchups" — product call after seeing it live, 2026-10-20, #2159.
+say it, and each icon's tooltip reads only the opponent and its lane win rate. The card is titled "Matchups" — product call after seeing it live, 2026-10-20, #2159. **Confirmed 2026-12-14
+(#2726, #2721):** no band captions or "Loses lane / Wins lane" labels were added; #2159 stands.
 **The spread follows the page's lane only, says "WR", and washes red to blue.** The panel's own role picker is
 gone: the opponent is always whoever held the role the reader is looking at, and a lane picked inside the panel
 apart from the page's contradicted the build beside it. The tooltip reads only `54% WR` (plus `(N games)` on the
 player page) — the icon already names the opponent, and "lanes won" read wrong on a jungler, whose 15-minute lead
 is the same measure but not a lane; the accessible name keeps the opponent's name. The strip's wash takes the match
 rows' result colours (`result-tone.ts`: red on the losing left, blue on the winning right) rather than the
-rose-gold `data-*` axis — product call, 2026-10-22.
+rose-gold `data-*` axis — product call, 2026-10-22. Confirmed on 2026-12-14 (#2721): the wash stays and is written
+into `DESIGN.md` as the "result colours" exception (`decisions/design-system.md`).
 
 **The spread says "Lane WR … (at 15 minutes)", and a touch reader can read it (2026-11-01).** Revises the "WR" half of the entry
 above: everywhere else on the site "WR" is the game win rate, and the SSR build summary ranks best and worst
@@ -149,6 +151,8 @@ so on touch the first tap on an icon selects it (outlined) and one line under th
 name, no link: the outlined icon already names the opponent); a second tap follows the icon's link. The strip catches the tap in its capture phase,
 because the icon's link would otherwise navigate first. The optional hardest/easiest list was left out: the
 strip still carries no counts or extremes — #2354.
+**Confirmed 2026-12-14 (#2725, after #2721's phone audit):** the tap line stays without the opponent's name; the
+audit's `Xerath: Lane WR 43% (at 15 minutes)` reading was declined, and the accessible name keeps carrying it.
 
 **Lane win rate stores three counters and divides by the *decided* lanes, not by games played.**
 A gold *threshold* at 15 min (`LaneOutcomeRules.GoldLeadThreshold`, 300) is what defines a won lane, and
@@ -412,16 +416,22 @@ games, like the lane phase. Facts that are not score terms (lane phase, team com
 up-to-three score terms rather than only when one of the three slots is free: with a full card they would never show.
 `DraftTeamFitReader` — #1906, #1905, #1907.
 
-**The enemy team is measured on its own opposing-pair aggregate, folded behind its own flag, and enters the score
-only once a back-test sets its weight.** `champion_opponent_stats` pairs a tracked seat with each enemy, and the
-draft term is observed minus expected — the synergy formula (`SynergyMath`) with the enemy's rate as faced by
-tracked players in place of an ally's — so a champion everybody loses to is not held against any one pick. The lane
-opponent stays the matchup table's; every other enemy counts whatever lane the guess gives it, weighted by the
-chance it is *not* our lane opponent. A separate process and `Match.OpponentAggregated` rather than four more lines
-in the synergy fold: the synergy flag is already set on every retained match, so only a new gate drains the
-retained history without double-counting synergies. The term ships with weight 0 — the table starts empty, and the
-back-test (`Tools/DraftEvaluation`, now reading `champion_opponent_*`) needs the backfilled patches to measure it.
-`ChampionOpponentAggregationProcess`, `DraftEnemyReader` — #1713, #1906.
+**The enemy team is measured on its own opposing-pair aggregate, folded in the synergy pass, and enters the score
+only once a back-test sets its weight (pass merged 2026-12-14).** `champion_opponent_stats` pairs a tracked seat
+with each enemy, and the draft term is observed minus expected — the synergy formula (`SynergyMath`) with the
+enemy's rate as faced by tracked players in place of an ally's — so a champion everybody loses to is not held
+against any one pick. The lane opponent stays the matchup table's; every other enemy counts whatever lane the guess
+gives it, weighted by the chance it is *not* our lane opponent. The term ships with weight 0, and the back-test
+(`Tools/DraftEvaluation`, reading `champion_opponent_*`) sets it.
+↳ **Reversed: one pass, not its own process.** It shipped as a separate process behind its own
+`Match.OpponentAggregated` because the synergy flag was already set on every retained match, and only a new gate
+could drain the retained history without double-counting synergies. That backfill is long done, and the two folds
+read exactly the same input — the batch's canonical seats and its cohort — so two steps re-loaded and re-walked it.
+`ChampionPairAggregationProcess` now loads a batch once and folds both sides from it, writing the four tables and
+setting both flags in one transaction. Equality is pinned by `ChampionPairAggregationEqualityIntegrationTests`:
+the rows the two separate folds stored on one corpus, at any batching. The second flag stays until every match
+has both set; then #2840 drops it. Until then a match is folded only on the side whose flag is still false.
+`ChampionPairAggregationProcess`, `DraftEnemyReader` — #1713, #1906, #2834.
 
 **Draft ban suggestions protect something.** `POST /champions/draft/bans`, its own endpoint because bans are asked
 on the ban turn and picks on the pick turn. With a declared pick (the player's planning-phase hover) the threat of
@@ -450,6 +460,13 @@ the stage was right that the portrait should be the control, but sixteen selects
 site and the app drew the same draft two different ways. The cards stay wordless (#1067, #1071); the roles strip
 moved into the duel, where the lane it names is the one being read. Before a role is picked, a card's click takes
 its lane as the role first — the one thing the board needs to know whose card is whose — #2241.
+↳ **The centre's role alone says whose cards are the matchup (2026-12-04).** A card's click used to take its lane
+as the role when none was picked, the centre repeated the two matchup portraits as `? vs ?`, each card carried a
+blue/red hairline and a hover `+`, and the focus ring a picked card kept once the search closed was the player's own
+ring — so any filled card read as *your* champion. The operator asked for the ten cards alone: the centre holds the
+role picker and the lane read, the ten picks are lane-keyed slots whose matchup pair is re-read when the role
+changes (nothing cleared), the cards are plain apart from the matchup pair's ring and *You* / *Opponent* tag, and
+focus is a neutral outline.
 
 **A matchup slice states its games where the build is read, and a thin one carries the warning dot (2026-11-02).**
 Picking an opponent re-slices every build section with no pick-rate floor (2026-07-30: the honest answer to a thin

@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ChampionTruemainToggle, UApp } from '#components'
 
 /**
- * The truemains toggle is shown only where the wider population is aggregated
- * (#2352): elsewhere its "every tracked player" side counts the same games.
+ * The truemains toggle is shown only where the wider population is aggregated:
+ * elsewhere its "every tracked player" side counts the same games.
  */
 function mountToggle() {
   return mountSuspended(defineComponent({

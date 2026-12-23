@@ -1,46 +1,25 @@
-using Core.Lol.Map;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Data.Entities;
-using Data.Ops.Mongo;
 using AwesomeAssertions;
+using Core.Lol.Map;
+using Data.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Observability.Ops;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
+public sealed class PipelineHealthApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public PipelineHealthApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetPipelineHealthAsync_ShouldReturnProcessAndFreshnessSignals()
     {
         await SeedPipelineHealthAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/pipeline-health");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -56,7 +35,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
         payload!.Processes.Should().Contain(process => process.ProcessName == "MatchIngestion" && process.Status == "Success");
         payload.Processes.Should().Contain(process => process.ProcessName == "ChampionPatternAggregation" && process.Status == "Success");
         payload.RawData.QueueId.Should().Be(420);
-        // Planner estimates (#2132), not exact counts: the statistics behind them are flushed
+        // Planner estimates, not exact counts: the statistics behind them are flushed
         // asynchronously, so only their presence is deterministic here — not their value.
         payload.RawData.CountsUnknownReason.Should().BeNull();
         payload.RawData.RawMatchCount.Should().NotBeNull();
@@ -67,7 +46,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
         payload.Gaps.MatchIngestionToMainAnalysisMinutes.Should().NotBeNull();
         payload.Gaps.ChampionDataLagMinutes.Should().NotBeNull();
 
-        // Region balance (#1153): measured, not degraded, and every seeded match lands in the
+        // Region balance: measured, not degraded, and every seeded match lands in the
         // window by its ingestion day. No ingestor snapshot is published here, so the coverage
         // columns are unknown with a reason rather than computed against a guessed target.
         payload.RegionBalance.UnknownReason.Should().BeNull();
@@ -82,11 +61,8 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetPipelineHealthAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/pipeline-health");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -95,11 +71,8 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetPipelineHealthAsync_ShouldRejectInvalidOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
         client.DefaultRequestHeaders.Add("X-Ops-Key", "wrong-ops-key-0123456789-abcdefghij");
 
         var response = await client.GetAsync("/ops/pipeline-health");
@@ -110,7 +83,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(
+        await Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(
         [
             BuildProcessRun("Discovery", ProcessRunStatus.Success, now.AddMinutes(-40), now.AddMinutes(-39)),
             BuildProcessRun("Scoring", ProcessRunStatus.Success, now.AddMinutes(-35), now.AddMinutes(-34)),
@@ -120,7 +93,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
             BuildProcessRun("AccountRefresh", ProcessRunStatus.Success, now.AddMinutes(-10), now.AddMinutes(-9))
         ]);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.MainChampionStats.Add(
             new MainChampionStat
@@ -143,7 +116,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
                 Id = "OPS_1",
                 PlatformId = "KR",
                 QueueId = (int)LolQueueId.RankedSoloDuo,
-                MapId = (int)LolMapId.SummonersRift,
+                MapId = MatchBuilder.SummonersRiftMapId,
                 GameMode = "CLASSIC",
                 GameType = "MATCHED_GAME",
                 GameStartTimeUtc = now.AddHours(-2),
@@ -157,7 +130,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
                 Id = "OPS_2",
                 PlatformId = "KR",
                 QueueId = (int)LolQueueId.RankedSoloDuo,
-                MapId = (int)LolMapId.SummonersRift,
+                MapId = MatchBuilder.SummonersRiftMapId,
                 GameMode = "CLASSIC",
                 GameType = "MATCHED_GAME",
                 GameStartTimeUtc = now.AddHours(-1),
@@ -171,7 +144,7 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
                 Id = "OPS_3",
                 PlatformId = "EUW1",
                 QueueId = (int)LolQueueId.RankedSoloDuo,
-                MapId = (int)LolMapId.SummonersRift,
+                MapId = MatchBuilder.SummonersRiftMapId,
                 GameMode = "CLASSIC",
                 GameType = "MATCHED_GAME",
                 GameStartTimeUtc = now.AddMinutes(-45),
@@ -196,166 +169,43 @@ public sealed class PipelineHealthApiIntegrationTests : IAsyncLifetime
             });
 
         db.MatchParticipants.AddRange(
-            new MatchParticipant
-            {
-                Id = Guid.Parse("99999999-9999-9999-9999-999999999991"),
-                MatchId = "OPS_1",
-                ParticipantId = 1,
-                Puuid = "ops-puuid-1",
-                SummonerName = "ops-puuid-1",
-                SummonerLevel = 100,
-                ChampionId = 22,
-                TeamId = 100,
-                TeamPosition = "BOTTOM",
-                IndividualPosition = "BOTTOM",
-                Lane = "BOTTOM",
-                Role = "CARRY",
-                Win = true,
-                Kills = 1,
-                Deaths = 1,
-                Assists = 1,
-                GoldEarned = 10000,
-                TotalMinionsKilled = 100,
-                NeutralMinionsKilled = 0,
-                ChampLevel = 14,
-                Item0 = 6672,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5002,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8200,
-                Summoner1Id = 4,
-                Summoner2Id = 7,
-                ItemEvents = [],
-                SkillEvents = []
-            },
-            new MatchParticipant
-            {
-                Id = Guid.Parse("99999999-9999-9999-9999-999999999992"),
-                MatchId = "OPS_2",
-                ParticipantId = 1,
-                Puuid = "ops-puuid-2",
-                SummonerName = "ops-puuid-2",
-                SummonerLevel = 100,
-                ChampionId = 22,
-                TeamId = 100,
-                TeamPosition = "BOTTOM",
-                IndividualPosition = "BOTTOM",
-                Lane = "BOTTOM",
-                Role = "CARRY",
-                Win = false,
-                Kills = 1,
-                Deaths = 1,
-                Assists = 1,
-                GoldEarned = 10000,
-                TotalMinionsKilled = 100,
-                NeutralMinionsKilled = 0,
-                ChampLevel = 14,
-                Item0 = 6672,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5002,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8200,
-                Summoner1Id = 4,
-                Summoner2Id = 7,
-                ItemEvents = [],
-                SkillEvents = []
-            },
-            new MatchParticipant
-            {
-                Id = Guid.Parse("99999999-9999-9999-9999-999999999993"),
-                MatchId = "OPS_3",
-                ParticipantId = 1,
-                Puuid = "ops-puuid-3",
-                SummonerName = "ops-puuid-3",
-                SummonerLevel = 100,
-                ChampionId = 22,
-                TeamId = 100,
-                TeamPosition = "BOTTOM",
-                IndividualPosition = "BOTTOM",
-                Lane = "BOTTOM",
-                Role = "CARRY",
-                Win = true,
-                Kills = 1,
-                Deaths = 1,
-                Assists = 1,
-                GoldEarned = 10000,
-                TotalMinionsKilled = 100,
-                NeutralMinionsKilled = 0,
-                ChampLevel = 14,
-                Item0 = 6672,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5002,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8200,
-                Summoner1Id = 4,
-                Summoner2Id = 7,
-                ItemEvents = [],
-                SkillEvents = []
-            },
-            new MatchParticipant
-            {
-                Id = Guid.Parse("99999999-9999-9999-9999-999999999994"),
-                MatchId = "OPS_4",
-                ParticipantId = 1,
-                Puuid = "ops-puuid-4",
-                SummonerName = "ops-puuid-4",
-                SummonerLevel = 100,
-                ChampionId = 22,
-                TeamId = 100,
-                TeamPosition = "BOTTOM",
-                IndividualPosition = "BOTTOM",
-                Lane = "BOTTOM",
-                Role = "CARRY",
-                Win = true,
-                Kills = 1,
-                Deaths = 1,
-                Assists = 1,
-                GoldEarned = 10000,
-                TotalMinionsKilled = 100,
-                NeutralMinionsKilled = 0,
-                ChampLevel = 14,
-                Item0 = 6672,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5002,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8200,
-                Summoner1Id = 4,
-                Summoner2Id = 7,
-                ItemEvents = [],
-                SkillEvents = []
-            });
+            new MatchParticipantBuilder()
+                .WithId(Guid.Parse("99999999-9999-9999-9999-999999999991"))
+                .WithMatchId("OPS_1")
+                .WithPuuid("ops-puuid-1")
+                .WithChampionId(22)
+                .WithPosition("BOTTOM")
+                .WithRole("CARRY")
+                .WithRoleBoundItem(null)
+                .Build(),
+            new MatchParticipantBuilder()
+                .WithId(Guid.Parse("99999999-9999-9999-9999-999999999992"))
+                .WithMatchId("OPS_2")
+                .WithPuuid("ops-puuid-2")
+                .WithChampionId(22)
+                .WithPosition("BOTTOM")
+                .WithRole("CARRY")
+                .WithWin(false)
+                .WithRoleBoundItem(null)
+                .Build(),
+            new MatchParticipantBuilder()
+                .WithId(Guid.Parse("99999999-9999-9999-9999-999999999993"))
+                .WithMatchId("OPS_3")
+                .WithPuuid("ops-puuid-3")
+                .WithChampionId(22)
+                .WithPosition("BOTTOM")
+                .WithRole("CARRY")
+                .WithRoleBoundItem(null)
+                .Build(),
+            new MatchParticipantBuilder()
+                .WithId(Guid.Parse("99999999-9999-9999-9999-999999999994"))
+                .WithMatchId("OPS_4")
+                .WithPuuid("ops-puuid-4")
+                .WithChampionId(22)
+                .WithPosition("BOTTOM")
+                .WithRole("CARRY")
+                .WithRoleBoundItem(null)
+                .Build());
 
         await db.SaveChangesAsync();
     }

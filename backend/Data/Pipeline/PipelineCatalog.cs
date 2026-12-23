@@ -71,7 +71,7 @@ public static class PipelineCatalog
         Lane = PipelineLane.Fetch,
         Label = "Match Ingestion",
         Description = "Claims queued accounts and fetches their matches and timelines — the raw rows every aggregation below reads.",
-        // MainActivity first, so the claim does not spend match-v5 on mains it is about to retire (#900).
+        // MainActivity first, so the claim does not spend match-v5 on mains it is about to retire.
         RunsAfter = [JobMode.ManualSeedOnly, JobMode.ScoringOnly, JobMode.MainActivityOnly]
     };
 
@@ -136,24 +136,13 @@ public static class PipelineCatalog
         RunsAfter = [JobMode.EloBracketEnrichmentOnly]
     };
 
-    public static PipelineProcess SynergyAggregation { get; } = new()
+    public static PipelineProcess PairAggregation { get; } = new()
     {
-        Mode = JobMode.SynergyAggregationOnly,
-        Name = "ChampionSynergyAggregation",
+        Mode = JobMode.PairAggregationOnly,
+        Name = "ChampionPairAggregation",
         Lane = PipelineLane.Aggregate,
-        Label = "Synergies",
-        Description = "Folds each match into the same-team champion pair stats behind the synergy panel.",
-        IsMatchFold = true,
-        RunsAfter = [JobMode.EloBracketEnrichmentOnly]
-    };
-
-    public static PipelineProcess OpponentAggregation { get; } = new()
-    {
-        Mode = JobMode.OpponentAggregationOnly,
-        Name = "ChampionOpponentAggregation",
-        Lane = PipelineLane.Aggregate,
-        Label = "Opponents",
-        Description = "Folds each match into the champion-versus-enemy pair stats behind the draft's enemy-team component.",
+        Label = "Synergies & Opponents",
+        Description = "Folds each match into the champion pair stats: same-team pairs behind the synergy panel, and champion-versus-enemy pairs behind the draft's enemy-team component.",
         IsMatchFold = true,
         RunsAfter = [JobMode.EloBracketEnrichmentOnly]
     };
@@ -256,8 +245,7 @@ public static class PipelineCatalog
         ProfileAggregation,
         ItemContextAggregation,
         MatchupAggregation,
-        SynergyAggregation,
-        OpponentAggregation,
+        PairAggregation,
         ScalingAggregation,
         BanAggregation,
         AccountRefresh,
@@ -288,7 +276,7 @@ public static class PipelineCatalog
 
     /// <summary>
     /// The step <see cref="JobMode.FetchWorkers"/> runs as one permanent worker per regional
-    /// route instead of inside its sequenced pass (#1457).
+    /// route instead of inside its sequenced pass.
     /// </summary>
     public static PipelineProcess PermanentFetchWorkerStep => MatchIngestion;
 
@@ -340,7 +328,7 @@ public static class PipelineCatalog
     public static IReadOnlyList<PipelineProcess> SequencedStepsFor(JobMode mode)
         => RunsPermanentFetchWorkers(mode) ? FetchMaintenanceSteps : StepsOwnedBy(mode);
 
-    /// <summary>Whether <paramref name="mode"/> runs match fetching as permanent workers (#1457).</summary>
+    /// <summary>Whether <paramref name="mode"/> runs match fetching as permanent workers.</summary>
     public static bool RunsPermanentFetchWorkers(JobMode mode) => mode == JobMode.FetchWorkers;
 
     /// <summary>The composite modes whose passes run steps of <paramref name="lane"/>.</summary>

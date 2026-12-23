@@ -84,7 +84,7 @@ public sealed class DatabaseMigratorTests
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
 
         // Both hosts register the context through AddDbContextFactory, which also
-        // registers a scoped TrueMainDbContext — the path the migrator now resolves.
+        // registers a scoped TrueMainDbContext — the path the migrator resolves.
         // Resolving it throws so the test proves the migrator reached that path
         // without ever touching a real database.
         services.AddScoped<TrueMainDbContext>(_ => throw new MigratorReachedException());

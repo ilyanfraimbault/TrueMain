@@ -4,13 +4,13 @@ using TrueMain.Services.Personas;
 
 namespace TrueMain.Controllers.Players;
 
-/// <summary>Known players — a person and every Riot account public sources list for them (#2016).</summary>
+/// <summary>Known players: a person and every Riot account public sources list for them.</summary>
 [ApiController]
 [Route("players")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-public sealed class PlayersController(IPersonaQueryService personaQueryService) : ControllerBase
+public sealed class PlayersController(PersonaQueryService personaQueryService) : ControllerBase
 {
-    /// <summary>Every known player with a tracked account, slug and last update — the sitemap's source (#2018).</summary>
+    /// <summary>Every known player with a tracked account, slug and last update: the sitemap's source.</summary>
     [HttpGet("")]
     [ProducesResponseType(typeof(PersonaDirectoryResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<PersonaDirectoryResponse>> ListAsync(CancellationToken ct = default)

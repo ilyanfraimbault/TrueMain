@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Data.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Champions;
 using TrueMain.TestKit.EntityBuilders;
@@ -9,33 +8,22 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>GET /champions/directory</c> (#1734): the paged, sorted, filtered view over the same
+/// <c>GET /champions/directory</c>: the paged, sorted, filtered view over the same
 /// cached directory as <c>GET /champions</c>. The order rules themselves are pinned in
 /// <c>ChampionDirectoryQueryServiceTests</c>; this covers the wire contract — defaults,
 /// paging, filters, the 400s and the lenient sort.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionDirectoryApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int SeededLines = 60;
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionDirectoryApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetDirectoryPageAsync_DefaultsToTheFirstFiftyLinesByPickRate()
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page = await GetPageAsync(client, "/champions/directory");
 
@@ -52,7 +40,7 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var first = await GetPageAsync(client, "/champions/directory?pageSize=40");
         var second = await GetPageAsync(client, "/champions/directory?pageSize=40&page=2");
@@ -71,7 +59,7 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page = await GetPageAsync(client, "/champions/directory?sort=games&order=asc&pageSize=100");
 
@@ -84,7 +72,7 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page = await GetPageAsync(client, "/champions/directory?sort=name&order=sideways");
 
@@ -96,7 +84,7 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
     {
         await SeedLinesAsync();
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var topLane = await GetPageAsync(client, "/champions/directory?position=TOP");
         topLane.Total.Should().Be(SeededLines / 5);
@@ -117,15 +105,12 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
     public async Task GetDirectoryPageAsync_RejectsAnInvalidParameter(string query)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/directory?{query}");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
     private static async Task<ChampionDirectoryPageReadModel> GetPageAsync(HttpClient client, string url)
     {
@@ -136,7 +121,7 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
         return page!;
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     /// <summary>
     /// The directory test seed (<c>ChampionSummariesApiIntegrationTests</c>): one account,
@@ -147,20 +132,13 @@ public sealed class ChampionDirectoryApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
-        await using var db = _fixture.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = "directory-puuid-1",
-            GameName = "directory-one",
-            SummonerId = "directory-one-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        await using var db = Postgres.CreateDbContext();
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid("directory-puuid-1")
+            .WithGameName("directory-one")
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();

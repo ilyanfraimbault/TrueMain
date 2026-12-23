@@ -1,8 +1,8 @@
 import type { AutoClipKind, Clip } from '~/types/recordings'
-import { isMarked } from '~/utils/recording-moments'
+import { isMarked } from '#common/utils/recording-moments'
 
 /**
- * The automatic clips (#1766): the plays the shell cuts as clips of their own
+ * The automatic clips: the plays the shell cuts as clips of their own
  * once a game is finalised, and how a clip says where it came from.
  */
 
@@ -20,7 +20,7 @@ export const AUTO_CLIP_KINDS: { value: AutoClipKind, label: string, description:
 /** The shell's own order (`AutoClipKind::ALL`), which the saved settings keep. */
 const SHELL_ORDER: AutoClipKind[] = ['multiKill', 'steal', 'ace', 'firstBlood', 'teamfight', 'combo', 'flashKill']
 
-/** What the shell clips until the player chooses (`AutoClipKind::DEFAULT`, #2382): every kind clipped too much of a game. */
+/** What the shell clips until the player chooses (`AutoClipKind::DEFAULT`): every kind clipped too much of a game. */
 export const DEFAULT_AUTO_CLIPS: AutoClipKind[] = ['multiKill', 'flashKill']
 
 /** The kinds with one turned on or off, in the shell's order. */

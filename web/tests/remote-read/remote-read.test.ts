@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RemoteRead } from '#common/utils/remote-read'
 import { failed, isColdLoad, isNotFoundError, shownData, startLoading } from '#common/utils/remote-read'
 
-/** What ofetch throws: an `Error` carrying the response status (#2476). */
+/** What ofetch throws: an `Error` carrying the response status. */
 function httpError(statusCode: number) {
   return Object.assign(new Error(`HTTP ${statusCode}`), { statusCode })
 }

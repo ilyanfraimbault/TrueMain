@@ -56,6 +56,12 @@ Part of the [decision log](../decisions.md). Format: **Decision** — why — `s
   as unknown rather than green precisely so a fresh environment doesn't report ten processes as healthy;
   `Abandoned` (the run's host died mid-flight, outcome unknown) is a different claim from "it ran and failed"
   and is coloured accordingly.
+  **A process whose latest run is `Running` after a failure streak is amber** (#2727): the run, its heartbeat
+  live (a stale one already reads `Abandoned`, #2474), is not a failure yet, but the process has not
+  succeeded since the streak began. The tile names it and its streak ("ChampionPatternAggregation has failed
+  2 runs in a row; its current run started 6.0 h ago"). It ranks below a broken latest run (red) and above a
+  missing one (unknown). A `Running` run is not judged on how long it has run: there is no per-process
+  expected duration to compare it to, for the same reason the success age is not judged.
 
 ## A chart's mark is chosen by what the series measures: flows are bars, stocks are lines (2026-08-25)
 
@@ -155,6 +161,14 @@ so a horizontal chart's `yFormatter` is its index → label lookup, not its valu
 the same swap upstream does. Get it wrong and the tooltip prints a bucket label where a count belongs — which
 typechecks, renders, and is wrong. That case is pinned by a test.
 
+**Extended 2026-12-09 (#2728): a horizontal chart reads first-at-top.** `@unovis/ts` puts row 0 at the
+*bottom* of a horizontal chart's category axis, so every top-N (sorted largest first, as the tables beside them
+are) drew its leader last. The wrapper reverses the rows once for `Orientation.Horizontal`, and the index →
+label `yFormatter` with them; call sites keep passing their rows in reading order. The tooltip is unaffected:
+it reads the hovered row, never its index. `horizontalBarProps()` asks for three value ticks (a large range
+otherwise came out with a lone "0") and no longer adds the label width to the left padding, which the axis
+already reserves.
+
 ## The portal's charts are on the public site's design system, while its chrome is not (2026-09-03)
 
 The two apps already shared `nuxt-charts`; what had diverged was the layer above it, and the portal came out
@@ -162,7 +176,8 @@ worse on every axis a chart is judged by. The Unovis tooltip container was never
 hover painted the library's light card under our content on a dark surface. There was no area/line wrapper, so
 `/database` and `/candidates` reached for `<NcAreaChart>` directly and had no loading skeleton, no empty state,
 no `ClientOnly` and no XML-escaped tick formatters — the last a live Firefox console error on any label
-carrying `&`, `<` or `>` (#842). And the palette was emerald/amber/sky against the site's rosegold.
+carrying `&`, `<` or `>` (#842; the escaping was withdrawn in #2688 once `@unovis/ts` 1.7 stopped parsing tick
+text as XML). And the palette was emerald/amber/sky against the site's rosegold.
 
 Charts move onto the public site's system; the chrome does not. Restyling the portal itself is still scoped out
 of #1059, and the two are separable precisely because a chart is nothing but colour carrying meaning, where a
@@ -205,6 +220,15 @@ has not succeeded yet. Colour *and* icon now live together in `PROCESS_STATUS_ME
 `DETECTOR_STATUS_META` already did — and the chain view's `notRun` is an adapter onto the cockpit's
 `Missing`, because "there is no run to report" is one claim, not two.
 
+**A headline names each severity in its label's word** (#2727). Red is "failing", amber "needs attention",
+the labels `DETECTOR_STATUS_META` prints — the server's sentences use them too, counted apart: "1 signal of
+4 is failing, 2 need attention", "3 checks need attention". The cockpit used to count amber as failing, so
+an amber verdict read "2 signals of 4 are failing" under a "Needs attention" label. A status is also never
+stated by colour alone: the cockpit's tiles and the sidebar's Health badge carry the status icon (unknown
+included, so it never vanishes) and the label as text a screen reader announces. A figure the server does
+not judge carries no status colour either — no client-side "> 0 is red/amber" on the Riot error rate, the
+429 share or the aggregation backlogs.
+
 **A duration is humanised in exactly one place, and it counts days.** `formatDuration` stopped at hours
 while `formatGapMagnitude` had a private ladder that reached days, so a three-day span read `72h` on
 `/processes` and `3d` on `/health` — two pages that link to each other. There is now a single
@@ -224,6 +248,10 @@ same way the two apps' Data Dragon helpers are (decisions index, 2026-08-26). Th
 rebuilt on `web/`'s four-step ladder (`--ui-bg`/`-muted`/`-elevated`/`-accented`, `--ui-border`) but stay
 scoped to `.dark` rather than promoted to `:root`: unlike `web/`, the portal keeps a light/dark toggle
 (`UserMenu.vue`), so a light theme still needs to exist.
+
+> ⚠️ **The light mode and the copy were reversed by #2721 / #2731 (2026-12-14)** — the portal is dark-only and
+> imports the site's `theme.css` instead of copying its ramps; see "The portal is dark-only and reads the site's
+> design system" below. The rosegold/ink move itself stands.
 
 The status vocabulary (green/amber/red/unknown pass/warn/fail, `DETECTOR_STATUS_META`/`PROCESS_STATUS_META`)
 is untouched — a passing check stays green regardless of what the brand accent is, per the #924/#1024 rule
@@ -373,33 +401,47 @@ signal**: it does not move the verdict.
   distinct-account count takes seconds on a production-sized corpus, while the balance moves on a cadence of
   hours.
 
-## Admin ops reads are stale-while-revalidate across navigations (2026-10-26)
+## Admin ops reads are stale-while-revalidate across navigations, on Nuxt's own data cache (2026-12-14)
 
-**Decision.** Every ops read (`useOps`) goes through one client-side cache (`admin/app/utils/ops-cache.ts`,
-#2306): a panel mounting a key fetched in the last 10 minutes draws the stored payload at once and revalidates
-behind it; a payload under 5 s old (a hover prefetch, a sibling panel) is drawn without a request. The cache
-lives in memory only and is emptied whenever `loggedIn` turns false — logout and the session-expiry sign-out
-alike. `useOps`' `pending` means **nothing to draw yet** (the skeleton's condition) and `refreshing` is any
-request in flight (the refresh button's spinner). A cached payload older than one minute whose revalidation has
-not landed is labelled with its age by one corner notice (`OpsCacheAgeNotice`). Hovering or focusing a sidebar
-entry warms the cheap main reads of the pages listed in `OPS_PREFETCH_TARGETS`.
+**Decision.** Every ops read (`useOps`) is a keyed `useFetch` (`ops:<path>:<query>`) on Nuxt's data layer, with
+no cache of the admin's own (#2835, reversing #2306's hand-rolled `ops-cache.ts`). The admin sets
+`experimental.purgeCachedData: false`, so Nuxt keeps a read's payload (`nuxtApp.payload.data[key]`) after its
+last panel unmounts, and `useOps`' `data` *is* that payload for the current key, not `useFetch`'s own `data`:
+a panel mounting a key fetched earlier in the session draws it at once while the request runs behind it, and a
+filter switch draws the new key's payload or the loading state, never the previous key's figures (#2845).
+Panels mounting one key share the request in flight
+(`dedupe: 'defer'`); a refresh button or a live tick replaces it (`dedupe: 'cancel'`). `useOps`' `pending`
+means **nothing to draw yet** (the skeleton's condition) and `refreshing` is any request in flight (the refresh
+button's spinner). Nuxt's whole data cache is emptied whenever `loggedIn` turns false — logout and the
+session-expiry sign-out alike (`plugins/session-data.client.ts`). Reads whose answer does not move within a
+session (the DDragon champion list, the champion slugs) are drawn from that payload on mount without a request
+(`utils/session-payload.ts`).
 
 **Why.**
 
 - *Returning to a page must not re-pay its load* (#2300): the operator moves between Overview, Health and
   Processes constantly, and each visit used to refetch everything behind skeletons.
+- *Nuxt's data layer already does the work* (#2835): keyed reads, shared refs, dedupe, a payload store and its
+  clearing. The custom layer added a parallel store, response hooks and an on-screen registry over it, about
+  700 lines for what one config flag and a `default` give.
 - *Redefining `pending` rather than every skeleton condition.* About thirty panels and child components draw
   their skeleton on `pending`; changing its meaning once in `useOps` keeps them all — and any new panel — from
-  blanking cached content, at the cost of re-pointing the navbar refresh spinners to `refreshing`.
-- *The error rule is unchanged* (#1668): a failed revalidation falls back to the stored payload (Nuxt resets
-  `data` to `default()`, which reads the cache) under the page's own single `FetchErrorAlert`; the age notice
-  is a label, not a second error surface.
-- *Never another session's figures*: no `localStorage`, a response landing after logout is not stored, and
-  `clearNuxtData()` runs with the cache clear.
+  blanking stored content.
+- *The error rule is unchanged* (#1668): a failed revalidation leaves the stored payload in place (Nuxt only
+  writes it on success) under the page's own single `FetchErrorAlert`. `lastGood` is therefore `data ?? null`.
+- *Not `useFetch`'s `data`* (#2845): on a key change Nuxt seeds a key it holds no live entry for with the
+  previous key's data until the new request lands, and no option turns that off (a `getCachedData` returning
+  the payload would skip the revalidation). Reading the payload store keyed by the current key is the one
+  place a filter switch can be made to never draw another window's figures.
+- *Never another session's figures*: nothing goes to `localStorage`, and the logout clear covers every key Nuxt
+  holds, so a request still in flight is dropped when it lands.
 - *Live panels keep their cadence* (#1411): a live tick or a manual refresh always goes to the network; only a
-  mount can be served from the cache without a request.
-- *Prefetch stays narrow*: unfiltered, cheap reads only. A heavy scan (`/patch-coverage`) or a paginated table
-  is not worth a request the operator may never follow.
+  mount draws without waiting for one.
+- *What went with the custom layer*: the 10-minute TTL and the 200-entry bound (the session bounds memory now),
+  the 5-second window that skipped a mount's request, the "figures cached N min ago" corner label (it needed
+  per-payload timestamps Nuxt does not keep; the revalidation lands within one request, and a failed one is
+  flagged by the page's alert), and the sidebar hover prefetch (with no freshness window a prefetched payload is
+  refetched on mount anyway).
 
 ## Deploy markers come from a boot log flagged at write time (2026-10-26)
 
@@ -427,6 +469,24 @@ collapse into one label.
   carry their row index as d3 data, which pins the index scale exactly; without readable ticks nothing is drawn
   rather than a marker drawn in the wrong place.
 
+**Extended 2026-12-09 (#2728): labels are laid out from their widths.** A fixed 64 px gap and two alternating
+rows piled labels into an unreadable run on a 90-day chart. A label now reads only the distinctive part of the
+version (`rc.29` for `1.27.0-rc.29`, `1.27` for `1.27.0`), is measured as rendered (`text-xs`), and takes the
+first of three rows where it overlaps nothing (`layoutLabels`). Labels are placed from the right, so when the
+rows run out the oldest are hidden and the latest deploys keep theirs. A hidden label's rule keeps a hover dot
+whose title lists every deploy it collapses, full versions included. The rule uses the theme's
+`border-accented`, not a hard-coded zinc.
+
+## The dashboard panel body's gap is a page's only vertical rhythm (2026-12-09)
+
+**Decision.** The blocks of an admin page (the direct children of `UDashboardPanel`'s body) carry no vertical
+margin; the body's own `gap-4 sm:gap-6` spaces them. `main.css` sets `margin-block: 0` on those children, next
+to the `flex-shrink: 0` rule, so a stray `mb-6` cannot bring the stacking back (#2728).
+
+**Why.** Pages added `mb-6`/`mb-8`/`mt-6` on top of the gap, so the space between two blocks came out at 24, 48
+or 56 px depending on the page, and less fitted above the fold (Health's process list started near the bottom
+edge at 1440×900). Spacing *inside* a block (a heading over its grid) is the block's own business.
+
 ## The health verdict keeps refreshing in a background tab, once a minute (2026-10-26)
 
 **Decision.** `/health` and the Overview put a non-green verdict in the browser tab (`● Red — Health`, a dotted
@@ -442,3 +502,24 @@ other live panel still stops in a hidden tab, as #1411 set.
   the ops API with every panel; a single verdict read at half the rate is the cheapest way to keep the signal.
 - *Green and `unknown` leave the tab alone*: green is the resting state and `unknown` is "not measured", neither
   a pass nor an alarm (#1031's vocabulary).
+
+## The portal is dark-only and reads the site's design system (2026-12-14)
+
+**Decision.** The admin has no light mode: the Appearance submenu is gone from `UserMenu.vue`, `colorMode`
+stays `dark` with a storage key nothing writes (`truemain-admin-color-mode`, so a stored `light` from the old
+toggle retires, as the site did), and `theme-color` is the page colour, `ink-950` (`#0b0b0d`). The hand-made
+rosegold/ink copy and its `.dark`-scoped ladder leave `admin/app/assets/css/main.css`, which imports
+`web/layers/common/app/assets/css/theme.css` instead: one token set, on `:root`, for the site, the desktop app
+and the portal — `--color-gold`, the data axis, the tier scale, `surface`, `stat-value`/`stat-label` included.
+`@source not` keeps Tailwind from scanning the layer's components, which the portal does not render. The
+Nuxt UI theme stays the portal's own (`app.config.ts`), but borrows the site's `badge` default (`subtle`), its
+`empty` sizes (default `naked`, since every portal empty state already sits in a card or a table) and its table
+header labels and dividers (not its padding or 48 px rows: the portal is denser). Every hand-made "nothing
+here" block is a `UEmpty`.
+
+**Why.** The product owner's call on #2721 section 9, option (a). The light mode was never designed or
+tested, and it was the only reason the ramps were a copy: with it, every token decision had to be made twice,
+and the copy had already drifted (no `--color-gold`, no data axis). Reversing the #1409 scoping keeps the
+rosegold/ink move and drops what it was compromising for.
+
+**Source.** #2721 (decision comment, call 9), #2731, reversing the light-mode half of #1409.

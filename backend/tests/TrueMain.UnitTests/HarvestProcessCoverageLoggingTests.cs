@@ -1,19 +1,19 @@
 using AwesomeAssertions;
-using Data.Logging;
-using Data.Ops.Mongo;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.Coverage;
 using Ingestor.Processes.Components.Discovery;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
 /// The harvest budget is a real bound on coverage, so a run that hits it must say so
-/// (#495). A silent cap is how the pipeline starves without anyone noticing, so these
+///. A silent cap is how the pipeline starves without anyone noticing, so these
 /// tests pin the ops events themselves — id, level and the numbers an operator needs —
 /// not just the counters returned to the caller.
 /// </summary>
@@ -55,7 +55,7 @@ public sealed class HarvestProcessCoverageLoggingTests
     public async Task RunCoreAsync_WhenOnlyTheKnownRefreshIsCapped_ReportsTheBudgetAtInformation()
     {
         // Every new candidate fits; only the refresh of known accounts is capped — the
-        // intended bound from #1361, which must not raise a warning on every run (#2135).
+        // intended bound, which must not raise a warning on every run.
         var coverage = new HarvestCoverage(
             EligibleNew: 5,
             SelectedNew: 5,
@@ -104,7 +104,7 @@ public sealed class HarvestProcessCoverageLoggingTests
         // A run that covered its pool must not cry wolf.
         logger.Entries.Should().NotContain(entry => entry.EventId.Id == OpsEvents.HarvestBudgetExhausted.Id);
 
-        // The same counters ride on the recorded process-run summary (#722).
+        // The same counters ride on the recorded process-run summary.
         summary.Should().NotBeNull();
         summary!.ToString().Should().Contain("BudgetExhausted = False");
     }

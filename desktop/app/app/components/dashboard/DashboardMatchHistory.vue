@@ -39,7 +39,7 @@ const emit = defineEmits<{ loadOlder: [] }>()
 // the player's own client — the shared detail panel asks through this.
 provide(MATCH_DETAIL_SOURCE, usePlayerGameDetail)
 
-// A row's score is TrueMain's when it holds the game, else graded from the client's (#2075).
+// A row's score is TrueMain's when it holds the game, else graded from the client's.
 const storedScores = useTruemainScores(() => props.nameTag)
 
 // A play button when this game was recorded: its recap, or its clips once the full game is gone.

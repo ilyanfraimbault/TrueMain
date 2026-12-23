@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// How a champion's mains fared by game length at a position (#1368): one row per
+/// How a champion's mains fared by game length at a position: one row per
 /// (champion, position, patch, elo band, duration bucket), counting the games of the
 /// champion cohort (<c>Data.Aggregation.ChampionCohort</c>) that ended inside the bucket's
 /// window — see the ingestor's <c>ChampionScalingBuckets</c> for the edges. Additive,

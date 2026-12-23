@@ -8,18 +8,16 @@ using TrueMain.Services.Champions.Scopes;
 namespace TrueMain.Controllers.Champions;
 
 /// <summary>
-/// What a champion builds at a position: the build page itself — items, runes, skill order,
-/// summoners — optionally narrowed to a lane opponent. One controller because the two read the
-/// same participants through the same scope, so a divergence between them would be a bug in one
-/// page, not two.
+/// What a champion builds at a position: items, runes, skill order and summoners, optionally
+/// narrowed to a lane opponent. Both read the same participants through the same scope.
 /// </summary>
 public sealed class ChampionBuildsController(
-    IChampionBuildsQueryService buildsQueryService,
-    IChampionMatchupBuildsQueryService matchupBuildsQueryService) : ChampionsControllerBase
+    ChampionBuildsQueryService buildsQueryService,
+    ChampionMatchupBuildsQueryService matchupBuildsQueryService) : ChampionsControllerBase
 {
     [HttpGet("{championId:int}")]
     [ProducesResponseType(typeof(ChampionResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ChampionResponse>> GetChampionAsync(
         int championId,

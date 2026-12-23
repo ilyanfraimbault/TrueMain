@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Navbar companion to `useLiveRefresh` (#1411): says how old the panel's live
+// Navbar companion to `useLiveRefresh`: says how old the panel's live
 // blocks are and lets the operator stop the timer.
 //
 // It ticks every second and prints seconds below the minute, unlike the shared
@@ -15,10 +15,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ toggle: [] }>()
 
-const now = ref(Date.now())
-useIntervalFn(() => {
-  now.value = Date.now()
-}, 1000)
+const now = useTimestamp({ interval: 1000 })
 
 const label = computed(() => {
   const seconds = Math.max(0, Math.round((now.value - props.lastUpdatedAt) / 1000))
@@ -45,6 +42,9 @@ const label = computed(() => {
     />
     <span class="tabular-nums hidden sm:inline">
       updated {{ label }} · {{ paused ? 'paused' : 'live' }}
+    </span>
+    <span class="tabular-nums sm:hidden">
+      {{ paused ? 'paused' : label }}
     </span>
     <UButton
       :icon="paused ? 'i-lucide-play' : 'i-lucide-pause'"

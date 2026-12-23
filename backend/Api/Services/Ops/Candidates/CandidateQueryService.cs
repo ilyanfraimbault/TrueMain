@@ -1,8 +1,8 @@
 using Core.Truemains;
 using Data;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Microsoft.EntityFrameworkCore;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Sql;
@@ -10,68 +10,15 @@ using TrueMain.Services.Sql;
 namespace TrueMain.Services.Ops.Candidates;
 
 /// <summary>
-/// Read path for the admin Candidates panel: the main-candidate ingestion
-/// pipeline list (filterable/searchable/paged) and a single candidate's detail
-/// (its pipeline fields plus the joined account, ingested match count, and the
-/// linked manual seed request when one exists). Projects read-models with
-/// <c>AsNoTracking</c>; no generic repository.
-/// </summary>
-public interface ICandidateQueryService
-{
-    /// <summary>
-    /// A page of main candidates, newest-first, optionally filtered and searched.
-    /// </summary>
-    /// <param name="status">
-    /// Restrict to a single <c>MainCandidateStatus</c> (case-insensitive name);
-    /// null/blank/unknown means all statuses.
-    /// </param>
-    /// <param name="platformId">
-    /// Restrict to one platform/region (e.g. "EUW1", case-insensitive); null/blank
-    /// means all regions.
-    /// </param>
-    /// <param name="search">
-    /// Free-text search: matches the joined Riot ID (gameName/tagLine), the PUUID,
-    /// or — when the term is numeric — the champion id. Null/blank means no search.
-    /// </param>
-    /// <param name="page">1-based page index (clamped to ≥ 1).</param>
-    /// <param name="pageSize">Rows per page (clamped to a safe range).</param>
-    /// <param name="ct">Request cancellation token.</param>
-    Task<CandidatesReadModel> GetCandidatesAsync(
-        string? status,
-        string? platformId,
-        string? search,
-        int? page,
-        int? pageSize,
-        CancellationToken ct);
-
-    /// <summary>
-    /// Detail for one candidate by id: its pipeline fields, the joined account
-    /// identity, the ingested match count for its PUUID, and the linked
-    /// <c>SeedRequest</c> when one matches its <c>ResolvedPuuid</c> + platform.
-    /// Null when no candidate has the given id.
-    /// </summary>
-    Task<CandidateDetailReadModel?> GetByIdAsync(Guid id, CancellationToken ct);
-}
-
-/// <summary>
-/// Read path for the admin Candidates panel. The list left-joins
-/// <c>MainCandidate</c> to <c>RiotAccount</c> on PUUID so each row carries the
-/// account's Riot ID when it has been resolved (a candidate is discovered from
-/// mastery before its account is upserted, so the join is intentionally optional).
-/// Search matches that joined Riot ID, the PUUID, or — when the term parses as an
-/// integer — the champion id; a term written as <c>Name#TAG</c> is split and
-/// matched against the two Riot-ID columns instead. Rows are ordered
-/// most-relevant first (highest score, then most recently discovered). Detail
-/// additionally counts the account's ingested <c>MatchParticipant</c> rows and
-/// surfaces the manual <c>SeedRequest</c> that brought the account in, matched
-/// on <c>ResolvedPuuid</c> + platform.
+/// Read path for the admin Candidates panel. A candidate is discovered from mastery before its
+/// account is upserted, so the Riot ID is an optional left join on PUUID. Detail also counts the
+/// account's ingested participant rows and surfaces the manual seed request that brought it in.
 /// </summary>
 public sealed class CandidateQueryService(
     TrueMainDbContext db,
-    ISeedRequestStore seedRequestStore) : ICandidateQueryService
+    ISeedRequestStore seedRequestStore)
 {
     private const int DefaultPageSize = 25;
-    private const int MinPageSize = 1;
     private const int MaxPageSize = 100;
 
     /// <summary>
@@ -80,27 +27,34 @@ public sealed class CandidateQueryService(
     /// </summary>
     public const int TotalCap = 10_000;
 
+    /// <summary>
+    /// A page of main candidates, most relevant first, optionally filtered and searched.
+    /// </summary>
+    /// <param name="status">
+    /// One <c>MainCandidateStatus</c> name, case-insensitive; blank or unknown means all.
+    /// </param>
+    /// <param name="platformId">
+    /// One platform, case-insensitive; blank means all regions.
+    /// </param>
+    /// <param name="search">
+    /// Matches the joined Riot ID, the PUUID, or, when numeric, the champion id. Blank means no search.
+    /// </param>
+    /// <param name="paging">The page asked for; normalised against this listing's default and cap.</param>
+    /// <param name="ct">Request cancellation token.</param>
     public async Task<CandidatesReadModel> GetCandidatesAsync(
         string? status,
         string? platformId,
         string? search,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
-        // Upper bound keeps `(page - 1) * pageSize` within int range even at the
-        // maximum page size, mirroring ProcessRunsQueryService.
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, MinPageSize, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
 
-        // Filters run on main_candidates alone, so the default list (no search)
-        // never touches riot_accounts until the 25 rows of the page are known: the
-        // ordering walks IX_main_candidates_list_order (or its Status-led twin)
-        // and stops after the page instead of hash-joining the whole table and
-        // sorting it (#2304). The Riot-ID search is an uncorrelated
-        // `Puuid IN (matching accounts)`, which Postgres runs as one hashed pass
-        // over riot_accounts; riot_accounts.Puuid is unique, so it keeps exactly
-        // the rows the former left join + filter kept.
+        // Filters run on main_candidates alone, so the default list never touches riot_accounts until
+        // the page is known: the order walks IX_main_candidates_list_order (or its Status-led twin) and
+        // stops after the page instead of joining and sorting the whole table. The Riot-ID search is an
+        // uncorrelated `Puuid IN (...)`, one hashed pass; Puuid is unique, so it keeps the same rows a
+        // join would.
         var candidates = db.MainCandidates.AsNoTracking();
 
         if (TryParseStatus(status, out var parsedStatus))
@@ -116,24 +70,19 @@ public sealed class CandidateQueryService(
 
         candidates = ApplySearch(candidates, search);
 
-        // Capped count (#2304): counting every row of a wide filter read the whole
-        // table on each page turn. A narrow filter still gets its exact total; a
-        // wide one stops at the cap and says so. The limit walks the list's own
-        // order: the same index scan as the page, and EF no longer warns about a
-        // row limit on an unordered query (#2610).
+        // Capped count: an exact count of a wide filter reads the whole table on every page turn. The
+        // limit walks the list's own order, the same index scan as the page, and keeps EF from warning
+        // about a limit on an unordered query.
         var counted = await InListOrder(candidates).Take(TotalCap + 1).LongCountAsync(ct);
         var totalCapped = counted > TotalCap;
 
-        // Most-relevant first: highest score, then most recently discovered. Id
-        // breaks ties so paging is stable when rows share a score + time. Offset
-        // rather than keyset on purpose (#1635): the operator pages by number.
+        // Id breaks ties so paging is stable. Offset rather than keyset on purpose: the operator pages by
+        // number.
         var pageOfCandidates = InListOrder(candidates)
-            .Skip((effectivePage - 1) * effectivePageSize)
-            .Take(effectivePageSize);
+            .Skip(effective.Skip)
+            .Take(effective.PageSize);
 
-        // Left-join the page to its RiotAccount on PUUID. A candidate is surfaced
-        // from mastery before the account is upserted, so the account (and thus
-        // the Riot ID) can be absent — the join must not drop the row.
+        // The account, and its Riot ID, can be absent: the join must not drop the row.
         var rows = await (
                 from candidate in pageOfCandidates
                 join account in db.RiotAccounts.AsNoTracking()
@@ -164,17 +113,15 @@ public sealed class CandidateQueryService(
             Candidates = rows,
             Total = totalCapped ? TotalCap : counted,
             TotalCapped = totalCapped,
-            Page = effectivePage,
-            PageSize = effectivePageSize
+            Page = effective.Page,
+            PageSize = effective.PageSize
         };
     }
 
     /// <summary>
-    /// The free-text search: a term with a '#' is a Riot ID whose halves are
-    /// matched against the two columns they name (#1340), never against the
-    /// PUUID or the champion id, neither of which can contain one. Any other term
-    /// matches the Riot ID, the PUUID, or — when the whole term is an integer —
-    /// the champion id.
+    /// The free-text search. A term with a '#' is a Riot ID matched against its two columns, never
+    /// against the PUUID or champion id, which cannot contain one. Any other term matches the Riot ID,
+    /// the PUUID, or, when it is an integer, the champion id.
     /// </summary>
     private IQueryable<MainCandidate> ApplySearch(IQueryable<MainCandidate> candidates, string? search)
     {
@@ -218,6 +165,10 @@ public sealed class CandidateQueryService(
             || (championId != null && candidate.ChampionId == championId));
     }
 
+    /// <summary>
+    /// Detail for one candidate: its pipeline fields, the account identity, the ingested match count
+    /// and the linked seed request, if any. Null when no candidate has the id.
+    /// </summary>
     public async Task<CandidateDetailReadModel?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         var row = await (
@@ -241,16 +192,12 @@ public sealed class CandidateQueryService(
 
         var candidate = row.Candidate;
 
-        // How many of the account's games are already ingested (participant rows
-        // keyed by PUUID). Counted in the database rather than materialised.
         var ingestedMatchCount = await db.MatchParticipants
             .AsNoTracking()
             .LongCountAsync(participant => participant.Puuid == candidate.Puuid, ct);
 
-        // The manual seed request that resolved to this account, if any (from the
-        // Mongo admin store). Matched on ResolvedPuuid + PlatformId so an
-        // organically-discovered candidate (never seeded) gets none; newest-first
-        // in case the same Riot ID was seeded more than once across resets.
+        // Matched on ResolvedPuuid and platform, so an organically discovered candidate gets none;
+        // newest first in case the Riot ID was seeded more than once.
         var seedDocument = await seedRequestStore.GetLatestResolvedForAccountAsync(
             candidate.Puuid, candidate.PlatformId, ct);
         var seedRequest = seedDocument is null

@@ -1,5 +1,5 @@
 import type { MatchSummaryReadModel } from '#shared/contract/api'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatPointDelta } from '#shared/utils/deltas'
 import { formatKdaRatio, kdaRatio } from '#shared/utils/kda'
 import { formatCount } from '#shared/utils/counts'
@@ -19,12 +19,12 @@ export interface FormTile {
   delta: { text: string, direction: 'up' | 'down', good: boolean | null } | null
   /** Game by game, oldest first — the tile's sparkline. */
   series: number[]
-  /** The median of the player's tier on their main role (#2076); null where it has no sample. */
+  /** The median of the player's tier on their main role; null where it has no sample. */
   reference: { text: string, tier: string, hint: string } | null
 }
 
 /**
- * The tier the tiles are set against (#2076): the median game of `tier`
+ * The tier the tiles are set against: the median game of `tier`
  * players on `position`, per tile, from the form benchmark. A metric is absent
  * where the benchmark is under its sample floor, and its tile shows no
  * reference: no figure is ever made up to fill the slot.
@@ -85,7 +85,7 @@ const METRICS: Metric[] = [
 const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 
 /**
- * A player's recent form, the four tiles a profile opens on (#1682's dashboard,
+ * A player's recent form, the four tiles a profile opens on (the dashboard's,
  * shared): the average over the games given, how the newest `RECENT_GAMES`
  * compare with it, and the run game by game. The same reading on the site's
  * profile and the app's dashboard, so the two pages tell the same story.

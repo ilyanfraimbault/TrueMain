@@ -1,6 +1,143 @@
 # Design system
 
-## The home page keeps its eclipse and drops the template around it (2026-11-10)
+## Functional text has an 11 px floor, `text-2xs`; the design lint waives Inter and the wordmark (2026-12-14)
+
+**Decided by the product owner in #2721** (related calls on #2758: the 10 px labels go to 11–12 px, they were
+never a settled choice; `overused-font` is waived because Inter is settled, #1709). Applied in #2758's PR.
+
+- **One named step under `text-xs`.** `--text-2xs` (11 px, 16 px line height) in `theme.css` gives `text-2xs`,
+  and `stat-label` reads it. Every 9–11 px arbitrary size on the site and the shared layer — table headers
+  (`UTable`'s `th`, `TableSortHeader`), stat labels, axis ticks, chips, the OTP pill and the verdict pill,
+  `UBadge`'s `xs`/`sm` sizes (8 and 10 px stock) — is `text-2xs`. A short line read as text (the Truemain
+  score's breakdown, "last played") takes `text-xs`: the detector's body-text floor is 12 px. `text-2xs` is
+  declared to tailwind-merge (`ui.tv.twMergeConfig`) so it replaces a slot's stock size instead of sitting
+  beside it.
+- **What the step costs a phone table, it takes back from the header.** At 11 px the list tables' headers
+  widened the short columns enough to push the truemains row's OTP pill under the main champion's portrait at
+  375 px, so under `@xl` a header is tracked `0.06em` (`0.12em` from `@xl`), the OTP pill drops its tracking and
+  a side of padding, and the row's flag-and-pill line tightens to `gap-1`: the player's name now shows more
+  than before at 375 px.
+- **Kept under 11 px on purpose:** a leaderboard place of six digits or more under `@xl` (8 px), where a larger
+  glyph no longer fits its fixed slot. Skill keys on a spell icon (`ItemRankBadge`, a 14 px pill now) and the
+  champion level on a match row portrait take `text-2xs`. The desktop app's own compact surfaces (overlays,
+  draft chips) and the `/download` scenes that redraw them are #2812.
+- **The design lint's waivers** live in `web/.impeccable/config.json`, their reasons in `docs/ci.md`:
+  `overused-font` for Inter (#1709) and `gradient-text`, whose only use is the wordmark's rose→gold sheen
+  ("True" in `AppWordmark`). A finding that is not a settled call stays visible. `nested-cards`
+  joined them in #2813 (next entry).
+- **`/download`'s in-game steps dim by colour, not opacity.** A step the scroll has not reached took
+  `opacity-35`, which set its title and copy at 3.1:1 and 1.7:1 on the page; its title steps to `text-muted`
+  and its copy to `text-dimmed` instead, both AA.
+
+## Tiles inside a card stay; a selected draft card is its ring alone (2026-12-14)
+
+**Decided by the product owner in #2813** (calls 1 and 3), on the structural findings #2758's design lint left
+open.
+
+- **Nested cards are kept.** The KPI tiles inside the champion and profile banners, the build panel's sections,
+  the Truemains rows and the drawn draft board inside `/download`'s scene frame are tiles grouped by the card
+  that holds them, on purpose. The design lint waives `nested-cards` as a whole rule
+  (`web/.impeccable/config.json`, reason in `docs/ci.md`): `detect` matches a finding by neither selector nor
+  element, so it cannot waive one page's nesting and keep another's. A new nesting is a review call, not a
+  lint one.
+- **The selected `DraftCard` drops its glow.** Its `selected` state was `ring-2 ring-primary` plus a zero-offset
+  `shadow-[0_0_20px_-8px_rosegold-400]`; it is the ring alone, which is the selection mark #1671 decided, and the
+  glow was the kind of decoration #2552 withdrew. The `/download` drawing of the draft board
+  (`LandingDraftDemo`) drops the same glow on its selected card and its top suggestion, so the drawing keeps
+  matching the app. The opponent's faint ring and the drop target's neutral one are unchanged. Since #2836 the
+  page renders the app's own `DraftSuggestionCard`, so the focused suggestion is its ring alone in the app too.
+
+## Rose gold keeps one meaning: result colours named, S tier in bright gold, below-average text dimmed (2026-12-14)
+
+**Decided by the product owner in #2721 (calls 5, 6 and 11) and #2724**, closing what #2730 left open. Applied in
+the #2730 PR.
+
+- **Result colours are the one named two-hue exception.** `--color-result-win` / `--color-result-loss` say which
+  side won a game: the match row's wash and Victory/Defeat label, the match detail's team headers and chip, and the
+  matchup spread's red-to-blue wash, kept as is (`product-matchups.md`, 2026-10-22). They stay their own tokens,
+  not `--color-ally` / `--color-enemy`: a result is not a side of the client's draft. A stat that is good or bad
+  never takes them; it reads on the one-sided data axis. Written into `DESIGN.md` as *The Result Colours
+  Exception*.
+- **The tier ladder leaves rose gold.** `--color-tier-s` is a bright gold (`#f9d457`), `--color-tier-a` keeps
+  its gold. In the directory, the S letter and a decisive win rate sat 300 px apart in the same `rosegold-400`,
+  and most of a Master+ first page is S or A, so the Tier column read as a second rose pattern. The tokens
+  moved, so every surface followed: `TierBadge`, the OG cards (`THEME_HEX`), `PlayerPerformance`'s
+  "Exceptional". Revises the "medal ladder is back" bullet of the 2026-08-11 entry below.
+- **The match row's 3 px result bar only where the label is hidden.** From the `@[39rem]` container tier the row
+  shows Victory/Defeat, and the bar goes (`@[39rem]:hidden`); under it the bar is the only result mark beside
+  the wash, so it stays. It is data, but it has the shape of the accent stripe the UI refresh rejected
+  (2026-10-07), so it is drawn only where nothing else says the result.
+- **Below-average text is `text-dimmed`.** `--color-data-bad` (`ink-500`) and `--color-data-bad-dim` read
+  3.2–3.7:1 and 4.1–4.7:1 as text, under or at the edge of AA, darker than the labels around them since #2719.
+  They stay for fills (`MetricBar`, 3:1 is the bar for graphics); every below-average figure — `rate-tone`'s
+  win rate, `StatBlock`'s `bad`, negative deltas and synergies, lost LP, in both apps — is `text-dimmed`.
+  Decisiveness is drawn on the good side only; flooring both greys at AA (option b) would have merged them.
+- **A rate is toned from the percent it prints** (#2724). `winRateTone`, `winRateBand`, `pickRateTone` and
+  `banRateTone` round through `printedPercent` (the same `toFixed` as `formatPercentage`, whole percent by
+  default, a `digits` argument for a caller printing decimals) before banding. Two cells printed "53%" share a
+  tint, and a value printed "50%" is never coloured, so a colour never says something the figure does not. The
+  directory prints the raw rate but judges the sample-shrunk one (`shrunkWinRateTone`): the shrunk rate sets how
+  loud, the printed one which side, and a disagreement reads as average — the shrinkage prior is the field rate,
+  not exactly 50%.
+
+## Dimmed text clears WCAG AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` (2026-12-07)
+
+**Decision:** both apps define `--ui-text-dimmed: #82828c` beside the elevation ladder (the site's `theme.css`
+`:root` block, the admin's `.dark` copy) instead of inheriting Nuxt UI's `neutral-500` — #2719.
+
+- **Why.** Nuxt UI resolves `dimmed` to `neutral-500`, our `ink-500` (`#6a6a74`): 3.68:1 on the page, 3.47 on
+  recessed, 3.21 on raised, 2.89 on the hover step. That grey carries the 10–12 px label of every figure
+  (`stat-label`, the `UTable` header), the placeholders and the metadata, so the whole labelling layer sat under
+  the 4.5:1 WCAG AA minimum. The 2026-12-07 UI audit traced 22 low-contrast hits over 15 site pages, and most of
+  the admin's, to this one grey.
+- **Why this value.** `#82828c` is the lowest grey that clears 4.5:1 on the three resting steps (5.17 page, 4.87
+  recessed, 4.51 raised); only the transient hover step stays under (4.06). It is set once on the token, so the
+  call sites keep saying `text-dimmed`. Pointing the token at `ink-400` would pass on every step (4.57 on hover)
+  but would merge `dimmed` into `muted` and leave the text ramp a step short.
+- **Not moved with it.** `--color-data-bad` keeps `ink-500`: it is the bottom of the one-sided data axis (#1096),
+  a separate call (settled 2026-12-14 above: it stays for fills, below-average text takes `text-dimmed`). The footer's build stamp keeps its extra `opacity-70`: it tells the team which build is on
+  screen and is not copy for the reader.
+- **Keep the two copies in step.** The admin's palette is a hand-kept copy of the site's, so a change to this
+  value is a change to both files.
+
+## The lane verdict and the death count are on the data axis; win/loss and the OTP pill read tokens (2026-12-09)
+
+**Decision:** three measurements that had taken a second hue go back on the one-sided data axis (#1096), and the
+remaining raw Tailwind hues on result and OTP marks become theme tokens — #2730, from the 2026-12-07 UI audit.
+
+- **Lane verdict** (`utils/lane-verdict.ts`, the matchup page's badge): "Very good" / "Good" are `primary`
+  (`subtle` / `soft`), "Even" / "Bad" / "Hard" are `neutral` (`subtle` for "Hard"). Nuxt UI's stock `success` /
+  `warning` / `error` had painted it green, amber and red — the only such colours on `/matchup`, 20 px under a
+  figure already on the axis. The variant, not a hue, carries how decided the call is.
+- **Deaths** on the match row and the scoreboard line take the line's own colour, like kills and assists. They
+  were always `red-400`, a 0 in a win included: a measurement coloured by its kind, borrowing the "Defeat" red.
+  The K/D/A position says which number it is; the KDA ratio keeps its `rate-tone` colour.
+- **Win/loss colours are tokens**: `--color-result-win` / `--color-result-loss` (`theme.css`, the former
+  `sky-400` / `red-400`), read by `result-tone.ts` only. They name which side won, not a measurement, so they
+  stay outside the data axis as before. The washes and chips, formerly the `-500` shades at 12-15 %, now take
+  the same token at the same opacity — no visible change. Whether they should merge with `--color-ally` /
+  `--color-enemy` was asked in #2721; call 5i keeps them as the named result colours (2026-12-14, entry above).
+- **The scaling verdict** ("Early game" / "Scales late", champion page) is a neutral soft badge: early or late is
+  a play pattern, not better or worse, so it gets neither the accent nor `text-warning`.
+- **The OTP pill and verdict** (`OtpBadge`, `dedication/Verdict`) and the scoreboard's gold icon wear
+  `--color-gold`, the design system's one gold, instead of a hard-coded amber.
+- **Not moved.** The build order's red undo marker is an event state (a purchase cancelled), not a measurement.
+  The match row's result bar, the matchup spread's red-to-blue wash and the S tier letter sharing rose gold with
+  `--color-data-good` were settled by the product owner on 2026-12-14 (entry above).
+
+## Eyebrows stay on inner pages; the home page and `/download` are the exceptions (2026-12-14)
+
+**Decided by the product owner in #2721 (call 7, option a), reading #1709 and #2552 together.** The log read two
+ways: #1709 kept rose eyebrows, #2552 dropped them from the home page and #2707 from `/download`, while the home
+panels' titles kept the uppercase tracked capitals of an eyebrow.
+
+- **Inner pages keep the eyebrow.** `PageHeader` still requires its `eyebrow` (e.g. "Meta" on the tier list,
+  "Builds & stats" on `/champions`); a new inner page sets one.
+- **The home page and `/download` carry none.** They are landing pages, read top to bottom, where an accent label
+  over every heading is the template #2552 removed.
+- **A home panel title is a sentence-case heading**, `text-sm font-semibold text-highlighted` ("Top of the tier
+  list", "Top truemains"), never `text-xs uppercase tracking-wide`, the eyebrow's shape in grey.
+
 
 **Decided by the product owner in #2552, withdrawing the home page's star field (#1983) and eyebrows.**
 Visitors read the home page as AI-generated, and it carried most of the patterns that read that way: an
@@ -73,7 +210,7 @@ the site should read as rose gold and should not carry a cyan it never wanted. R
   neutral ramp (`--color-data-bad` is `ink-500`). A losing win rate is *not* flagged in a warning colour, it
   is merely not highlighted. Consumers did not change — `rate-tone.ts`, `StatBlock`, `MetricBar` and
   `TierBadge` all read the same tokens, so this was a token edit, not a component sweep.
-- **The medal ladder is back** (rose gold → gold → silver → bronze → iron). #1060 retired it on the grounds
+- **The medal ladder is back** (rose gold → gold → silver → bronze → iron; S moved to a bright gold on 2026-12-14, entry at the top). #1060 retired it on the grounds
   that gold and bronze are amber and amber meant "bad"; with the warm end of the axis gone, the collision it
   was avoiding no longer exists. `PlayerPerformance.vue` reads `--color-tier-*` directly, so the performance
   verdicts followed for free (the dedication ranks did too, until #1701 dropped them for the OTP/Main verdict).
@@ -214,6 +351,17 @@ too dark, where it read as a hole in the grid rather than as a day off, and a gr
 shape to compare against.
 
 
+## The prose pages read as long-form copy: 16 px body, a ~68-character measure (2026-12-14)
+
+**Decided by the product owner in #2721 (call 3, option b)**, revising the scale the #1624 entry below preserved.
+`/about`, `/privacy` and `/terms` set their body at 14 px in a 654 px column, about 90 characters a line, with an
+18 px h2 one small step above it: `text-sm` had been kept to migrate pixel-identically, never chosen for reading.
+The shared `ui.prose` theme now sets the body `text-base` on a 28 px line (`leading-7`), `p` and `ul` held to
+`max-w-[33em]` so the measure, not the card, sets the line: about 68 characters (`68ch` would still print ~84,
+since Inter's `0`, which `ch` measures, is wider than its average letter). A 16 px rhythm between blocks, h2
+`text-xl`, h3 `text-lg`. The cards keep their `max-w-3xl`: their 654 px column is wider than the 528 px measure.
+Contained: no other page uses the prose theme, and the desktop app renders none of these pages — #2721, #2725.
+
 ## Long-form text uses Nuxt UI's prose layer, themed to the site's scale (2026-09-17)
 
 **Decision:** `ui: { prose: true }` is enabled and the text pages (`/about`, `/privacy`, `/terms`) are written with
@@ -259,6 +407,26 @@ the old one leaves at once — #1621, #1714. Since #1689 (2026-09-23) this runs 
   (same-path `router.replace`) never animate; a `prefers-reduced-motion: reduce` media query drops the fade-in,
   and `<Transition>` then swaps at once.
 
+## Reduced motion stops pulses and layout movement, never progress spinners; skeleton pulses end after eight cycles (2026-12-09)
+
+**Decision (#2732, from the 2026-12-07 UI audit):** under `prefers-reduced-motion: reduce`, what is decoration or
+moves the layout stops; what says work is in progress keeps moving.
+
+- **Stops.** Every skeleton pulse — `animate-pulse` (Nuxt UI's `USkeleton`, the icon placeholder, `SkeletonImage`,
+  the account avatar's pending veil) and `img-skeleton` — leaving the static `ink-700` fill. The match row's expand
+  (`grid-template-rows`) and its chevron swap at once. The page fade-in was already off (entry above). The rule
+  lives in `web/layers/common/app/assets/css/theme.css`, so the desktop app follows it too.
+- **Keeps moving.** Progress spinners: the global `i-lucide-loader*` rule and `animate-spin`. A frozen spinner reads
+  as a broken glyph, and it carries meaning a skeleton does not. Do not "fix" it.
+- **Bounded for everyone.** `animate-pulse` now runs eight 2 s cycles and stops, as `img-skeleton` already did
+  (#2129). A skeleton below the fold waits for content that only loads once seen, so an infinite pulse kept the
+  page from ever reaching rest (headless motion capture refused the champion page). The still fill keeps reading as
+  loading because the failed state is a different shape (hollow, ringed), not merely a still one.
+- **Why bound rather than only honour the preference.** The audit's recommendation; `img-skeleton`'s own reasoning
+  (a covered skeleton should not repaint for the rest of the session) applies to every skeleton.
+- Layout-changing properties are not animated by `transition-all`: list the properties that change
+  (`MatchDetailPlayerSelector`'s portraits animate `box-shadow` and `opacity` only).
+
 ## One error vocabulary: a page for a dead route, an alert for a dead region, a toast for an action (2026-09-22)
 
 **Decided in #1661.** Error reporting had drifted into three overlapping surfaces with no rule about which
@@ -288,7 +456,7 @@ results", with Retry) beside the content — a notice, never a second alert. Wir
 `/champions/[slug]` (and its player-scoped mirror, which shares `useChampion`), `/truemains` and `/matchup`. A
 payload is never kept across its **scope** — the champion a page or a recommendation is about — so another
 champion's build is never drawn under this one's name; inside it, rows fetched under the previous filters are
-kept on purpose, which is the opposite of the admin's same-key `useLastGoodPayload` (#1426). The leaderboard
+kept on purpose, which is the opposite of the admin's same-key `lastGood` (`useOps`, #1426). The leaderboard
 composable opts in per consumer (`refetchFailureTitle`): the champion page's Truemains card does not, since its
 "refetch" is another champion. The dev mock has a knob for it: `NUXT_DEV_MOCK_FAIL=<regex>` fails every mocked
 request whose `path?query` (plus a POST body) matches.
@@ -310,6 +478,10 @@ therefore has its own `FetchErrorAlert` with the same name and shape and a diffe
 *plain object*, so `instanceof Error` is false and `fetchErrorStatus` read no status off it. Every error
 page, 404 included, printed the connectivity line ("Could not reach the server"). `describeHttpStatus` is
 split out for callers that already hold the number; it is pinned by a test.
+
+**The inline alert carries the retry (#2723).** A failure state that only says "failed" left the reader editing the URL. `FetchErrorAlert` takes `on-retry` (a Retry button) and `actions` (undo the likely cause — remove the pinned opponent), on the alert itself: still one surface per failure, never a toast or a second notice. An outage never falls through to an empty state either (#1669: an empty state is a correct answer, an error is not), and the error page offers the next step for its case — the unknown champion gets the search, close slugs and `/champions`.
+
+**The `/champions` list's alert retries too (2026-12-14, #2721).** "Failed to load the champion list" re-runs the fetches that failed (`refreshFailed`, `utils/async-data.ts`), once per click. It never retries on its own: the API's cache backs off a failed compute for about 30 s and answers the same error meanwhile, so a loop would only repeat it.
 
 **What is deliberately *not* `FetchErrorAlert`:** the portal's domain-state alerts — "PUUID invalidated",
 "Rejected", a seed request's stored error. Those report a *record's* state, not a failed request, and stay
@@ -451,6 +623,12 @@ site and the desktop app alike — #1106.**
   the licence texts ship beside the files.
 - **Updating a family** means replacing the files by hand (fetch Google's CSS with a modern user agent for
   the variable WOFF2 per subset); nothing refreshes them on its own, which is the point.
+- **The admin reads the same files (2026-12-09, #2731).** The portal had been left on the system font. It
+  now loads `web/layers/common/fonts.ts` in its own `nuxt.config.ts` (the same provider config, every
+  remote provider off) and serves `web/layers/common/public/fonts/` at `/fonts` through
+  `nitro.publicAssets`; `admin/Dockerfile` copies both from its second build context, as it does the nitro
+  layer. One copy of the files, no extra layer: the admin reads the site's tree the way it already reads
+  `web/layers/nitro` and `web/shared` (2026-10-19 sharing decision), not by duplicating it.
 
 ## The UI refresh: every page in the dashboard's language, Nuxt UI only (2026-10-07)
 
@@ -494,6 +672,8 @@ read as modern and the other pages of both apps did not. Option A was chosen ove
   champion page's rows share their columns (`LeaderboardLanes`, `LeaderboardChampions`, `LeaderboardScore`,
   `RankEmblem`, `OtpBadge`) and their derived values (`utils/leaderboard-row.ts`) (#2028); the one OTP pill is the
   table's (`py-px`, `leading-none`), the profile's main champions included.
+  **Confirmed 2026-12-14 (#2721 call 8, option a):** apex rows keep the crest alone, the LP stays in the hover card;
+  printing the LP where the division would be was proposed (#2726) and declined.
 - **One profile page for both apps** (`page/PlayerProfile.vue`): the site's `/truemains/{nameTag}` and its
   player-scoped champion pages (#2043), the app's dashboard and the app's own profile route (other players open in
   the app, no longer on the site). Banner on the champion the player truemains (the client's chosen skin on the
@@ -511,3 +691,35 @@ read as modern and the other pages of both apps did not. Option A was chosen ove
   explanation in its tooltip, cut to the fact itself (`Only 14 games on record`, `Last measured on 1 Aug, games
   since aged out`) — the advisory tails ("treat it as a rough signal…") are gone. The triangle stays where it
   heads a message of its own: alerts, toasts, error pages.
+- **On a phone, a row keeps what the page is read for** (2026-12-10, #2725). The UI audit of 2026-12-07 found
+  shared rows keeping their desktop shape at 390 px: the banner's share actions left a Riot ID one letter wide, the
+  champion page stacked four lines of controls before the champion's name, the scoreboard cut ten names to a letter.
+  Under `sm`, `PageHero`'s actions take their own line under the identity (Copy link icon-only), and the profile's
+  Riot ID wraps, at the tag first, rather than truncate — a shared profile has to say whose it is. The champion
+  page's row keeps the lanes and the rank and folds patch, population and opponent into a **Filters** `UDrawer`
+  whose trigger names a pinned opponent (`Filters · vs Fiora`), so a matchup scope is never hidden. The directory
+  and tier list rows fill the width line by line; from `md` they are the same single row the directory decision
+  requires. The scoreboard line sizes off its own width (`@container`, as the match row since #967), giving the
+  name a 5.5rem floor and bringing spells and runes, CS and KP, damage, then items back as it widens — the games
+  drawer and the app's narrow window get the same tiers. Page rows from `sm` up are unchanged; a scoreboard
+  narrower than 40rem drops its items column rather than the names.
+- **One focus ring** (2026-12-10, #2752). The UI audit of 2026-12-07 found two focus styles side by side — the
+  hand-drawn `ring-2 ring-primary` and Nuxt UI's own 3px outline at 25 % of the control's colour — and several
+  under 3:1 against the page: that halo on every ghost and neutral control, `ring-primary/60` on the KPI tiles,
+  `ring-warning/40` on `WarningDot`, rows on `surface-hover` whose focus only raised the fill. Hand-drawn controls
+  now take `focus-ring` (a solid 2px `--ui-primary` outline, 2px out; `focus-ring-inset` 2px in for a row flush
+  with a card or clipped by `overflow-hidden`; `focus-ring-within` for a box whose focused child is hidden, the
+  position strip's radios), and `surface-hover` draws it on focus by itself. An outline, never `ring-*`: it
+  keeps the box-shadow slot `keycap` and the inset rings share, and it survives forced-colors mode. Nuxt UI's
+  halo is not restyled component by component: one unlayered `[data-slot]:focus-visible { outline-color:
+  var(--ui-primary) }` in `theme.css` outranks every layered utility and makes it solid rose gold, on the site and
+  the desktop app alike. It only colours an outline something already draws, and only on Nuxt UI's parts: the draft
+  card keeps its neutral white focus, which must not read as the player's ring. The admin keeps Nuxt UI's stock focus.
+- **A small control's tap area grows on touch, not its drawing** (2026-12-14, #2725). The audit measured the
+  controls a phone page depends on at 24–30 px: the position strip (30 px on `/matchup` at every width), the
+  favourite star (28 px), the header's search and menu buttons (32 px). They take `touch-target` (`theme.css`):
+  on a coarse pointer a transparent `::after` widens the hit area to 44 × 44 px around the control, which keeps
+  the size it draws, and a mouse keeps the drawn box. Abutting controls must not grow over each other, so the
+  position strip draws each lane 44 px wide on touch (`pointer-coarse:min-w-11`) and grows only its height, and
+  the header spaces its two buttons on touch. The matchup spread's icons are not touch targets of this kind:
+  their positions are the data, and a first tap only selects one (#2354).

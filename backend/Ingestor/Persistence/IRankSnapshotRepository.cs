@@ -13,8 +13,6 @@ public interface IRankSnapshotRepository
 
     void Update(RankSnapshot snapshot);
 
-    Task<RankSnapshot?> GetLatestAsync(Guid riotAccountId, CancellationToken ct);
-
     Task<Dictionary<Guid, RankSnapshot>> GetLatestForAccountsAsync(
         IReadOnlyCollection<Guid> riotAccountIds,
         CancellationToken ct);
@@ -26,11 +24,5 @@ public interface IRankSnapshotRepository
     /// </summary>
     Task<Dictionary<Guid, List<(DateTime CapturedAtUtc, string? Tier)>>> GetTierHistoryForAccountsAsync(
         IReadOnlyCollection<Guid> riotAccountIds,
-        CancellationToken ct);
-
-    Task<List<RankSnapshot>> GetHistoryAsync(
-        Guid riotAccountId,
-        DateTime fromUtc,
-        DateTime toUtc,
         CancellationToken ct);
 }

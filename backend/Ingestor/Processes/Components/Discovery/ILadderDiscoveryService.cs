@@ -1,6 +1,6 @@
 using Core.Lol.Identifiers;
 using Ingestor.Options;
-using Ingestor.Ranking;
+using Ingestor.Persistence;
 using Ingestor.Riot.Dto;
 
 namespace Ingestor.Processes.Components.Discovery;
@@ -9,7 +9,7 @@ namespace Ingestor.Processes.Components.Discovery;
 /// One ladder entry resolved into something the upsert can store.
 /// <para>
 /// <paramref name="ProfileResolved"/> is false when the summoner-v4 call was skipped because the
-/// stored account is already fresh (#1358): <paramref name="Summoner"/> then carries only the
+/// stored account is already fresh: <paramref name="Summoner"/> then carries only the
 /// PUUID the ladder entry itself provided, so the upsert must leave the cosmetics — and the
 /// profile-sync stamp — alone rather than overwriting them with blanks.
 /// </para>
@@ -22,8 +22,8 @@ public sealed record DiscoveredSummoner(
 /// <summary>
 /// Result of a ladder discovery slice: the resolved summoners for the selected
 /// window, plus the distinct ladder size and the offset actually applied (after
-/// clamping) so the caller can advance and wrap the per-platform cursor (#486), and how many
-/// summoner-v4 calls the freshness gate saved (#1358).
+/// clamping) so the caller can advance and wrap the per-platform cursor, and how many
+/// summoner-v4 calls the freshness gate saved.
 /// </summary>
 public sealed record LadderDiscoveryResult(
     List<DiscoveredSummoner> Discovered,
@@ -33,7 +33,7 @@ public sealed record LadderDiscoveryResult(
 
 /// <summary>
 /// Answers, for the PUUIDs of one ladder window, which accounts are already stored with a
-/// profile fresh enough that summoner-v4 would add nothing (#1358). A callback because the
+/// profile fresh enough that summoner-v4 would add nothing. A callback because the
 /// window is only known after the ladder is fetched, and the crawl service itself owns no
 /// database session.
 /// </summary>

@@ -1,5 +1,6 @@
 import type { ChampionResponse } from '#shared/contract/api'
 import { apiGet } from '~/composables/useApi'
+import { useKeyedRead } from '~/composables/useKeyedRead'
 
 /**
  * A champion's builds on one lane — the site's champion page endpoint, one
@@ -8,35 +9,20 @@ import { apiGet } from '~/composables/useApi'
  * draft should not ask twice for the same one.
  */
 export function useChampionBuilds(championId: Ref<number | null>, position: Ref<string | null>) {
-  const cache = useState<Record<string, ChampionResponse>>('champion-builds', () => ({}))
-  const pending = ref(false)
-  const error = ref<string | null>(null)
+  const reads = useKeyedRead<ChampionResponse>('champion-builds')
 
   const key = computed(() => (championId.value && position.value ? `${championId.value}:${position.value}` : null))
-  const response = computed(() => (key.value ? cache.value[key.value] ?? null : null))
 
-  let latest = 0
-
-  async function fetchBuilds(champion: number, lane: string): Promise<ChampionResponse> {
-    return await apiGet<ChampionResponse>(`/champions/${champion}`, { position: lane }, { background: true })
-  }
-
-  watch(key, async (next) => {
-    error.value = null
-    if (!next || cache.value[next]) return
-    const id = ++latest
-    pending.value = true
-    try {
-      const answer = await trackLoad(fetchBuilds(championId.value!, position.value!))
-      cache.value = { ...cache.value, [next]: answer }
-    }
-    catch (cause) {
-      if (id === latest) error.value = String(cause)
-    }
-    finally {
-      if (id === latest) pending.value = false
-    }
+  watch(key, (next) => {
+    const champion = championId.value
+    const lane = position.value
+    if (!next || !champion || !lane) return
+    void reads.load(next, () => apiGet<ChampionResponse>(`/champions/${champion}`, { position: lane }))
   }, { immediate: true })
+
+  const response = computed(() => (key.value ? reads.answerOf(key.value) ?? null : null))
+  const pending = computed(() => !!key.value && reads.isPending(key.value))
+  const error = computed(() => (key.value ? reads.errorOf(key.value) : null))
 
   return { response, pending, error }
 }

@@ -1,5 +1,5 @@
-//! Where the game draws its TAB scoreboard's rows, for the lane-gold plates
-//! (#2186): one plate per row, down the scoreboard's middle.
+//! Where the game draws its TAB scoreboard's rows, for the lane-gold plates:
+//! one plate per row, down the scoreboard's middle.
 //!
 //! The scoreboard is drawn at a fixed place for a given window size and HUD
 //! scale: centred across the window, its two teams side by side (blue side on
@@ -104,7 +104,8 @@ pub struct ScoreboardRows {
 
 impl ScoreboardRows {
     /// The middle of row `index` (0 = top lane), down.
-    pub fn row_centre(&self, index: usize) -> f64 {
+    #[cfg(test)]
+    fn row_centre(&self, index: usize) -> f64 {
         self.top + self.pitch * (index as f64 + 0.5)
     }
 }

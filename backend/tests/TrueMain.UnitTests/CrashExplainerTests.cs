@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Data.Logging.Crash;
+using Observability.Logging.Crash;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Ops.Candidates;
 using TrueMain.Services.Ops.Configuration;
@@ -14,7 +14,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The crash explanation (#722) is heuristic display text: these tests pin the
+/// The crash explanation is heuristic display text: these tests pin the
 /// source-level readings and the exception-chain refinements so a wording tweak
 /// is deliberate, not accidental.
 /// </summary>

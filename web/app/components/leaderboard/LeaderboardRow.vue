@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LeaderboardRowReadModel } from '#shared/contract/api'
-import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '~~/shared/types/static-data'
-import { riotIdLabel, truemainNameTag, truemainProfilePath } from '~~/shared/utils/truemain-path'
+import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '#shared/types/static-data'
+import { riotIdLabel, truemainNameTag, truemainProfilePath } from '#shared/utils/truemain-path'
 import { isOneTrick } from '#common/utils/leaderboard-row'
 import { regionOf } from '#shared/utils/region'
 
@@ -9,7 +9,7 @@ import { regionOf } from '#shared/utils/region'
 // player's profile via a stretched overlay link, while the top-champion icons
 // are their own links to that champion's player-scoped build page — siblings
 // of the overlay, never nested <a> inside <a>. Its columns are the `/truemains`
-// table's (#2028): the same lanes, champions, score and rank emblem.
+// table's: the same lanes, champions, score and rank emblem.
 const props = defineProps<{
   row: LeaderboardRowReadModel
   championsById: Map<number, ChampionStaticListItem>
@@ -17,8 +17,6 @@ const props = defineProps<{
   runeTree: RuneTreeResponse | null
   itemsMap: Record<number, StaticItemData>
   patch: string | null
-  /** True when the leaderboard is ranked by dedication — accents the column that drives the order. */
-  highlightDedication?: boolean
   /**
    * Deepest ordinal in the list this row belongs to. Sizes the rank slot for
    * the whole page rather than for this row, so a page straddling a decade
@@ -64,14 +62,14 @@ const main = computed(() => mainBuild(props.row))
     <NuxtLink
       :to="profileHref"
       :aria-label="profileAriaLabel"
-      class="absolute inset-0 z-[1] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      class="absolute inset-0 z-[1] rounded-lg focus-ring"
     />
     <!-- Narrow rows (the champion page's sidebar) get the tighter slot: every
          pixel the ordinal gives back goes to the Riot ID, which is the column
          that actually truncates there. -->
     <LeaderboardRowPlace :rank="row.rank" :max-rank="maxRank" />
 
-    <!-- The player, through the shared identity (#1734) with no link of its
+    <!-- The player, through the shared identity with no link of its
          own — the stretched overlay above is the row's link. Given a heavier
          flex-grow than the centring spacers so the Riot ID claims roughly half
          the free space (fitting untruncated) while the spacers still keep the
@@ -129,7 +127,6 @@ const main = computed(() => mainBuild(props.row))
       v-if="row.dedication"
       :dedication="row.dedication"
       :champion-name="championName(row.dedication.championId)"
-      :highlighted="highlightDedication"
       labelled
       class="relative z-10 w-14 shrink-0 text-sm text-default @xl:w-16"
     />

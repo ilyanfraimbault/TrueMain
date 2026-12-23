@@ -5,34 +5,20 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Accounts;
 
-public interface IAccountFreshnessQueryService
+/// <summary>One Riot ID to look up.</summary>
+public sealed record AccountFreshnessQuery(string GameName, string TagLine, string PlatformId);
+
+/// <summary>
+/// The bulk half of the account explorer. The per-Riot-ID explorer traces one player through the
+/// whole pipeline, right for an operator and ruinous in a loop; a batch caller gets this cheaper
+/// question instead.
+/// </summary>
+public sealed class AccountFreshnessQueryService(TrueMainDbContext db)
 {
     /// <summary>
     /// Answers "do we already track these Riot IDs, and how recently did we ingest them?" for a
     /// whole batch, in one query.
     /// </summary>
-    Task<IReadOnlyList<AccountFreshnessReadModel>> GetAsync(
-        IReadOnlyList<AccountFreshnessQuery> requested,
-        CancellationToken ct);
-}
-
-/// <summary>One Riot ID to look up.</summary>
-public sealed record AccountFreshnessQuery(string GameName, string TagLine, string PlatformId);
-
-/// <summary>
-/// The bulk half of the account explorer (#1154).
-///
-/// <para>
-/// It exists because the per-Riot-ID explorer is the wrong shape for a batch. That endpoint
-/// traces one player through the whole pipeline, which is right for an operator and ruinous in
-/// a loop: the OTP seeder's first run issued ~13.7k of those reads against production and
-/// started collecting 30-second timeouts on the live site. Splitting the *question* rather than
-/// paginating the answer keeps the explorer honest for its own job and gives a bulk caller a
-/// query it can actually afford.
-/// </para>
-/// </summary>
-public sealed class AccountFreshnessQueryService(TrueMainDbContext db) : IAccountFreshnessQueryService
-{
     public async Task<IReadOnlyList<AccountFreshnessReadModel>> GetAsync(
         IReadOnlyList<AccountFreshnessQuery> requested,
         CancellationToken ct)
@@ -44,21 +30,14 @@ public sealed class AccountFreshnessQueryService(TrueMainDbContext db) : IAccoun
             return [];
         }
 
-        // Matched case-insensitively on the whole Riot ID. Riot IDs are not case-sensitive to a
-        // player, and our stored spelling drifts from the live one until AccountRefresh catches
-        // up — a case-sensitive match would report a tracked account as unknown and the caller
-        // would pay a Riot call to rediscover it. The cost is that `lower(GameName)` cannot use
-        // the (GameName, TagLine, PlatformId) index, so this scans; that is affordable because
-        // the endpoint caps a request at BatchLimit rows and is called by batch jobs, not by a
-        // page render.
+        // Case-insensitive on the whole Riot ID: the stored spelling drifts from the live one until
+        // AccountRefresh catches up, and a case-sensitive miss would cost the caller a Riot call to
+        // rediscover a tracked account. `lower(GameName)` cannot use the index, so this scans, affordable
+        // because requests are capped at BatchLimit and come from batch jobs.
         //
-        // The two sides lower-case through different implementations — ToLowerInvariant here,
-        // Postgres `lower()` there — which can disagree on a few non-ASCII characters (the
-        // Turkish dotted I being the usual example). Left as is rather than contorted around,
-        // because the failure is bounded and one-directional: a disagreement can only make us
-        // miss a row we hold, which reports the account as unknown and costs the caller one
-        // redundant seed. It can never invent an account we do not have, nor report a stale one
-        // as fresh — the two answers acting on it would get wrong.
+        // ToLowerInvariant and Postgres `lower()` can disagree on a few non-ASCII characters (Turkish
+        // dotted I). Left as is: a disagreement can only miss a row we hold, costing one redundant seed;
+        // it can never invent an account or report a stale one as fresh.
         var names = requested
             .Select(entry => entry.GameName.Trim().ToLowerInvariant())
             .Where(name => name.Length > 0)
@@ -85,24 +64,15 @@ public sealed class AccountFreshnessQueryService(TrueMainDbContext db) : IAccoun
             })
             .ToListAsync(ct);
 
-        // The name filter alone is not the answer: a Riot ID is only unique within a platform,
-        // and the same game name exists on several. Resolve the full triple here rather than
-        // pushing three OR-ed IN lists into SQL.
+        // A Riot ID is only unique within a platform: resolve the full triple here rather than push OR-ed
+        // IN lists into SQL. Keyed on the tuple, not a joined string, so no separator can merge two
+        // players' answers. Two rows can share a Riot ID on one platform (a renamed account and the
+        // person who took its old name, until AccountRefresh resolves them): the tie-break is the account
+        // explorer's and the profile's, most recent activity then id.
         //
-        // Keyed on the triple itself, not on a joined string: any separator would be a
-        // character a game name might one day contain, and a collision here silently merges two
-        // different players' answers. A tuple cannot collide, so the question does not arise.
-        // Two rows can legitimately share a Riot ID on one platform: it is a mutable, recyclable
-        // third-party attribute, so a renamed account and the person who took its old name
-        // coexist until AccountRefresh resolves them (RiotAccountConfiguration explains why the
-        // triple is deliberately not unique). The tie-break is the same one the account explorer
-        // and the public profile reads use — most recent activity, then id — so all three name
-        // the same account for the same Riot ID.
-        //
-        // "Activity" falls back to UpdatedAtUtc rather than the epoch, and that matters here
-        // specifically: ranking a never-ingested row below any ever-ingested one, however
-        // stale, would let a duplicate mask exactly the "tracked but its claim has never come
-        // up" case this endpoint exists to surface.
+        // Activity falls back to UpdatedAtUtc, not the epoch: ranking a never-ingested row below any
+        // ingested one would let a duplicate mask the "tracked but never claimed" case this endpoint
+        // exists to surface.
         var byKey = new Dictionary<(string, string, string), (RiotAccountStatus Status, DateTime? LastIngest)>(
             PlatformRiotIdComparer.Instance);
         foreach (var row in rows
@@ -110,8 +80,7 @@ public sealed class AccountFreshnessQueryService(TrueMainDbContext db) : IAccoun
                      .ThenBy(row => row.Id))
         {
             var key = Key(row.GameName, row.TagLine ?? string.Empty, row.PlatformId);
-            // Ordered above, so the first row for a key is the winner and later ones are the
-            // duplicates it outranks.
+            // Ordered above, so the first row for a key wins.
             if (!byKey.ContainsKey(key))
             {
                 byKey[key] = (row.Status, row.LastMatchIngestAtUtc);

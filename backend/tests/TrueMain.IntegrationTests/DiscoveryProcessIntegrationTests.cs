@@ -2,10 +2,10 @@ using AwesomeAssertions;
 using Core.Lol.Identifiers;
 using Core.Lol.Ranking;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Processes.Summaries;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.EntityFrameworkCore;
@@ -15,26 +15,15 @@ using TrueMain.TestKit;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
+public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public DiscoveryProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_ShouldPersistDiscoveredAccountsThroughTheProcessPath()
     {
         var process = new DiscoveryProcess(
             NullLogger<DiscoveryProcess>.Instance,
             new FakeRiotPlatformClient(),
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new FakeLadderDiscoveryService(),
             new AccountUpsertService(),
             new NoOpCandidateUpsertService(),
@@ -49,14 +38,13 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-discovered-1");
 
         account.PlatformId.Should().Be("KR");
         // GameName / TagLine are owned by AccountRefreshProcess via account-v1
         // — Discovery's upsert leaves them at the entity default so the next
         // refresh cycle backfills the identity from the authoritative source.
-        // See issue #182.
         account.GameName.Should().BeEmpty();
         account.TagLine.Should().BeNull();
         account.SummonerId.Should().Be("summoner-discovered-1");
@@ -76,7 +64,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RunAsync_AdvancesAndWrapsTheSlidingWindowCursor_AcrossRuns()
     {
-        var sessionFactory = _fixture.CreateSessionFactory();
+        var sessionFactory = Postgres.CreateSessionFactory();
 
         DiscoveryProcess BuildProcess() => new(
             NullLogger<DiscoveryProcess>.Instance,
@@ -92,8 +80,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
                 Platforms = ["KR"],
                 SaveBatchSize = 1,
                 NewAccountsTarget = 0,
-                MaxAccountsPerPlatformPerRun = 2,
-                SlidingWindowEnabled = true
+                MaxAccountsPerPlatformPerRun = 2
             }));
 
         // Window 2 over a ladder of 5: 0 -> 2 -> 4 -> wraps to 0.
@@ -113,7 +100,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         var process = new DiscoveryProcess(
             NullLogger<DiscoveryProcess>.Instance,
             new MasteryFailingRiotPlatformClient(),
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new FixedSizeLadderDiscoveryService(ladderSize: 5),
             new AccountUpsertService(),
             new NoOpCandidateUpsertService(),
@@ -124,8 +111,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
                 Platforms = ["KR"],
                 SaveBatchSize = 1,
                 NewAccountsTarget = 0,
-                MaxAccountsPerPlatformPerRun = 2,
-                SlidingWindowEnabled = true
+                MaxAccountsPerPlatformPerRun = 2
             }));
 
         var act = async () => await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -134,7 +120,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
 
         // The per-account work threw before its batch was saved, so nothing was
         // persisted for this window...
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         (await verifyDb.RiotAccounts.AnyAsync()).Should().BeFalse();
 
         // ...yet the cursor still advanced. This is deliberate (see DiscoveryProcess):
@@ -147,11 +133,11 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task UpsertOffsetAsync_InsertsThenUpdatesTheSameRow_WithoutSaveChanges()
     {
-        var sessionFactory = _fixture.CreateSessionFactory();
+        var sessionFactory = Postgres.CreateSessionFactory();
         var insertedAtUtc = new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc);
         var updatedAtUtc = insertedAtUtc.AddHours(1);
 
-        // #500: the upsert is a single INSERT … ON CONFLICT statement, so it lands
+        // The upsert is a single INSERT … ON CONFLICT statement, so it lands
         // without a SaveChanges call and its conflict target must match a real
         // constraint (the "discovery_cursors" primary key on "PlatformId").
         await using (var session = await sessionFactory.CreateAsync(CancellationToken.None))
@@ -170,7 +156,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
             (await session.DiscoveryCursors.GetOffsetAsync("KR", CancellationToken.None)).Should().Be(20);
         }
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var cursors = await verifyDb.DiscoveryCursors.AsNoTracking().ToListAsync();
         cursors.Should().ContainSingle("the second upsert conflicts on the primary key and updates in place");
         cursors[0].Offset.Should().Be(20);
@@ -179,7 +165,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
 
     private async Task<int?> ReadCursorOffsetAsync(string platformId)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var cursor = await db.DiscoveryCursors.AsNoTracking().SingleOrDefaultAsync(c => c.PlatformId == platformId);
         return cursor?.Offset;
     }
@@ -190,7 +176,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         var process = new DiscoveryProcess(
             NullLogger<DiscoveryProcess>.Instance,
             new FakeRiotPlatformClient(),
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new NoRankLadderDiscoveryService(),
             new AccountUpsertService(),
             new NoOpCandidateUpsertService(),
@@ -205,7 +191,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-no-rank");
         account.LastRankSyncAtUtc.Should().BeNull();
         (await verifyDb.RankSnapshots.AnyAsync(s => s.RiotAccountId == account.Id)).Should().BeFalse();
@@ -215,7 +201,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
     public async Task RunAsync_WhenLatestSnapshotMatchesLadder_DoesNotInsertDuplicate()
     {
         // Seed an existing account with a snapshot matching what the ladder will return.
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             var existing = new Data.Entities.RiotAccount
             {
@@ -247,7 +233,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         var process = new DiscoveryProcess(
             NullLogger<DiscoveryProcess>.Instance,
             new FakeRiotPlatformClient(),
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new FakeLadderDiscoveryService(),
             new AccountUpsertService(),
             new NoOpCandidateUpsertService(),
@@ -262,7 +248,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-discovered-1");
         account.LastRankSyncAtUtc.Should().NotBeNull();
         var snapshots = await verifyDb.RankSnapshots
@@ -277,15 +263,14 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         // Two accounts, each with a same-day snapshot the ladder rank will change —
         // the update-in-place branch of RankSnapshotWriter, not the insert branch. The
         // capture time is clamped into today (TestInstants): "an hour ago" is yesterday
-        // for the first hour after midnight UTC, which took the insert branch instead and
-        // failed this test with a duplicate row.
+        // for the first hour after midnight UTC, which would take the insert branch
+        // instead and fail this test with a duplicate row.
         // With SaveBatchSize = 1 these land in two different save slices, so the
         // second slice's preload runs after the first slice's SaveChanges +
-        // ClearTracking. #1229 moved that preload inside the slice specifically so
-        // this update is not silently lost against a tracker drained for slice one;
-        // nothing before this test exercised more than a single slice.
+        // ClearTracking. The preload sits inside the slice so this update is not
+        // silently lost against a tracker drained for slice one.
         var accountIds = new Dictionary<string, Guid>();
-        await using (var seedDb = _fixture.CreateDbContext())
+        await using (var seedDb = Postgres.CreateDbContext())
         {
             foreach (var puuid in new[] { "puuid-slice-1", "puuid-slice-2" })
             {
@@ -322,7 +307,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         var process = new DiscoveryProcess(
             NullLogger<DiscoveryProcess>.Instance,
             new FakeRiotPlatformClient(),
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new TwoSummonerLadderDiscoveryService(),
             new AccountUpsertService(),
             new NoOpCandidateUpsertService(),
@@ -337,7 +322,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         foreach (var (puuid, accountId) in accountIds)
         {
             var account = verifyDb.RiotAccounts.Single(a => a.Id == accountId);
@@ -355,7 +340,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         var process = new DiscoveryProcess(
             NullLogger<DiscoveryProcess>.Instance,
             new FakeRiotPlatformClient(),
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new PlatformFailingLadderDiscoveryService(failingPlatform: "EUW1"),
             new AccountUpsertService(),
             new NoOpCandidateUpsertService(),
@@ -368,11 +353,11 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
                 NewAccountsTarget = 1
             }));
 
-        // Issue #443 follow-up: an EUW1 ladder stuck behind a Riot 429 backoff
+        // An EUW1 ladder stuck behind a Riot 429 backoff
         // must not abort KR/NA1 discovery.
         var payload = await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-discovered-1");
         account.PlatformId.Should().Be("KR");
 
@@ -390,7 +375,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         var process = new DiscoveryProcess(
             NullLogger<DiscoveryProcess>.Instance,
             new FakeRiotPlatformClient(),
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new PlatformFailingLadderDiscoveryService(failingPlatform: null),
             new AccountUpsertService(),
             new NoOpCandidateUpsertService(),
@@ -558,7 +543,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
                     Rank: null)
             };
 
-            var applied = options.SlidingWindowEnabled && ladderSize > 0 ? offset % ladderSize : 0;
+            var applied = ladderSize > 0 ? offset % ladderSize : 0;
             return Task.FromResult(new LadderDiscoveryResult(discovered, ladderSize, applied, ProfileCallsSkipped: 0));
         }
     }
@@ -583,7 +568,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         public Task<RiotSummonerDto> GetSummonerByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesAsync(
@@ -623,7 +608,7 @@ public sealed class DiscoveryProcessIntegrationTests : IAsyncLifetime
         public Task<RiotSummonerDto> GetSummonerByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => _inner.GetSummonerByPuuidAsync(platform, puuid, ct);
 
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => _inner.GetLeagueEntriesByPuuidAsync(platform, puuid, ct);
 
         public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesAsync(

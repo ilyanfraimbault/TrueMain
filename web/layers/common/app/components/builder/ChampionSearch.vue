@@ -5,7 +5,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 /**
  * The champion search every slot of the matchup board opens: a champion-only
  * command palette (the same search interaction as `AppSearch`, minus the
- * truemain and browse groups). Search beats a dropdown for ~170 entries: the
+ * truemain and browse groups). Search beats a dropdown for the whole roster: the
  * palette opens focused, with fuzzy matching, so a champion is two keystrokes
  * away instead of a scroll.
  *
@@ -24,11 +24,12 @@ const emit = defineEmits<{ select: [championId: number | null] }>()
 
 const open = defineModel<boolean>('open', { required: true })
 const term = ref('')
+usePaletteTypeAhead(open, term)
 
 type SlotItem = CommandPaletteItem & { iconUrl?: string | null }
 
 // Sorted and mapped once rather than on every keystroke: the palette re-reads
-// `groups` as the query narrows, and re-sorting ~170 names through
+// `groups` as the query narrows, and re-sorting the roster through
 // localeCompare each time would be needless work.
 const championItems = computed<SlotItem[]>(() =>
   [...props.champions]
@@ -41,19 +42,21 @@ const championItems = computed<SlotItem[]>(() =>
     })),
 )
 
-// `ignoreFilter` keeps the reset reachable while a term is typed, so a mistyped
-// name can still be undone in one step instead of clearing the box first.
+// Champions come first so the highlighted row, the one Enter picks, is always a
+// champion: a typed name replaces the pick instead of clearing it. The
+// `Clear` row only shows on an empty term, after the roster; `loop` on the
+// palette puts it one ArrowUp away from the first row.
 const groups = computed<CommandPaletteGroup<SlotItem>[]>(() => {
-  const list: CommandPaletteGroup<SlotItem>[] = []
-  if (props.championId !== null) {
+  const list: CommandPaletteGroup<SlotItem>[] = [
+    { id: 'champions', label: 'Champions', items: championItems.value },
+  ]
+  if (props.championId !== null && term.value.trim() === '') {
     list.push({
       id: 'clear',
       label: 'Current',
-      ignoreFilter: true,
       items: [{ label: 'Clear', icon: 'i-lucide-x', onSelect: () => select(null) }],
     })
   }
-  list.push({ id: 'champions', label: 'Champions', items: championItems.value })
   return list
 })
 
@@ -76,7 +79,7 @@ watch(open, (isOpen) => {
     :ui="{ content: 'sm:max-w-lg' }"
   >
     <template #content>
-      <!-- Lazy on purpose, same reason as AppSearch (#832): a static
+      <!-- Lazy on purpose, same reason as AppSearch: a static
            reference would pull the palette chunk and Fuse into the page's
            initial JS, and most visits never open it. -->
       <LazyUCommandPalette
@@ -84,6 +87,7 @@ watch(open, (isOpen) => {
         :groups="groups"
         placeholder="Search a champion…"
         icon="i-lucide-search"
+        loop
         class="h-96"
         :close="{ onClick: () => { open = false } }"
       >

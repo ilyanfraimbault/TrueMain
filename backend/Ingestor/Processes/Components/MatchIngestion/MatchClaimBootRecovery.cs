@@ -3,7 +3,7 @@ using Data.Pipeline;
 namespace Ingestor.Processes.Components.MatchIngestion;
 
 /// <summary>
-/// Frees the account claims the previous incarnation of the fetch lane died holding (#1513).
+/// Frees the account claims the previous incarnation of the fetch lane died holding.
 /// Without it, the accounts a redeploy interrupted stayed <c>Processing</c> until the rest of
 /// <c>MatchIngestion:ClaimLeaseMinutes</c> had elapsed, so the deploy cost the pipeline the pass
 /// it interrupted plus whatever was left of the lease. If it fails, the lease-based reap at the

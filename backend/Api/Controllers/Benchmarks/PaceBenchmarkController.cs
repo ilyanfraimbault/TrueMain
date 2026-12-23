@@ -6,17 +6,16 @@ using TrueMain.Services.Benchmarks;
 namespace TrueMain.Controllers.Benchmarks;
 
 /// <summary>
-/// Reference values the desktop app sets the player against: the overlay's pace in a live
-/// game (#1912) and the dashboard's form tiles (#2076). Public and
-/// parameterised by position only: the tier is chosen on the player's machine from the
-/// whole answer, so nothing read from the League client is sent (#1805).
+/// Reference values the desktop app sets the player against: the overlay's pace in a live game
+/// and the dashboard's form tiles. Parameterised by position only: the tier is chosen on the
+/// player's machine from the whole answer, so nothing read from the League client is sent.
 /// </summary>
 [ApiController]
 [Route("benchmarks")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
 public sealed class PaceBenchmarkController(
-    IPaceBenchmarkQueryService paceBenchmarks,
-    IFormBenchmarkQueryService formBenchmarks) : ControllerBase
+    PaceBenchmarkQueryService paceBenchmarks,
+    FormBenchmarkQueryService formBenchmarks) : ControllerBase
 {
     /// <summary>
     /// Per tier and whole minute, the quartiles of a laner's cumulative CS and gold earned at
@@ -25,7 +24,7 @@ public sealed class PaceBenchmarkController(
     /// </summary>
     [HttpGet("pace")]
     [ProducesResponseType(typeof(PaceBenchmarkResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PaceBenchmarkResponse>> GetPaceAsync(
         [FromQuery] string? position,
         CancellationToken ct = default)
@@ -46,7 +45,7 @@ public sealed class PaceBenchmarkController(
     /// </summary>
     [HttpGet("form")]
     [ProducesResponseType(typeof(FormBenchmarkResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<FormBenchmarkResponse>> GetFormAsync(
         [FromQuery] string? position,
         CancellationToken ct = default)

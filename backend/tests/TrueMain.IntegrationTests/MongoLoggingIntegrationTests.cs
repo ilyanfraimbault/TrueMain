@@ -1,11 +1,10 @@
 using AwesomeAssertions;
-using Data.Logging;
-using Data.Logging.Mongo;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
+using Observability.Logging;
 
 namespace TrueMain.IntegrationTests;
 
@@ -16,26 +15,15 @@ namespace TrueMain.IntegrationTests;
 /// (synchronous insert into <c>audit_events</c>).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
+public sealed class MongoLoggingIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public MongoLoggingIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task DiagnosticSink_DrainsChannelAndPersistsWarningsToLogsCollection()
     {
         using var host = BuildHost();
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
 
         // The sink creates its indexes once on startup; wait for the TTL retention
         // index before logging so the assertion below is not racing startup.
@@ -80,10 +68,10 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
         using var host = BuildHost();
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
         var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Test.OpsEvents");
 
-        // The floor stays Warning, yet registered ops events (#444) must be
+        // The floor stays Warning, yet registered ops events must be
         // persisted from Information up — and ONLY them: a plain Information line,
         // an unregistered EventId and a registered name with the wrong id all stay
         // below the floor and are dropped.
@@ -137,7 +125,7 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
         });
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
         var pollyLogger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Polly");
         var otherLogger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Test.Category");
 
@@ -165,7 +153,7 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task EnsureIndexes_RecreatesTtlIndex_WhenRetentionChanges()
     {
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
 
         // First boot: a 30-day TTL window.
         await EnsureIndexesAsync(TimeSpan.FromDays(30));
@@ -191,10 +179,8 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
         using var context = new MongoLogContext(Microsoft.Extensions.Options.Options.Create(
             new MongoLoggingOptions
             {
-                ConnectionString = _mongo.ConnectionString,
+                ConnectionString = Mongo.ConnectionString,
                 Database = MongoFixture.DatabaseName,
-                LogsCollection = MongoFixture.LogsCollection,
-                AuditCollection = MongoFixture.AuditCollection,
                 Enabled = true,
                 LogsRetention = retention
             }));
@@ -229,7 +215,7 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
                 ["platformId"] = "EUW1"
             });
 
-        var collection = _mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection);
+        var collection = Mongo.GetCollection<AuditEventDocument>(MongoFixture.AuditCollection);
         var events = await collection.Find(FilterDefinition<AuditEventDocument>.Empty).ToListAsync();
 
         events.Should().ContainSingle();
@@ -249,7 +235,7 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
         using var host = BuildHost();
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
         var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Test.Requests");
 
         // A template that names the fields (the request-outcome middleware's shape)…
@@ -312,7 +298,7 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
 
         await host.StartAsync();
 
-        var collection = _mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
+        var collection = Mongo.GetCollection<MongoLogDocument>(MongoFixture.LogsCollection);
         await AsyncWait.UntilAsync(async () =>
             await collection.CountDocumentsAsync(FilterDefinition<MongoLogDocument>.Empty) == 3,
             "the sink to persist the two surviving records and the dropped-records row");
@@ -343,7 +329,7 @@ public sealed class MongoLoggingIntegrationTests : IAsyncLifetime
         }
 
         return builder
-            .ConfigureMongoLogging(_mongo)
+            .ConfigureMongoLogging(Mongo)
             .Build();
     }
 }
@@ -359,8 +345,6 @@ file static class MongoLoggingTestHostExtensions
         {
             options.ConnectionString = mongo.ConnectionString;
             options.Database = MongoFixture.DatabaseName;
-            options.LogsCollection = MongoFixture.LogsCollection;
-            options.AuditCollection = MongoFixture.AuditCollection;
             options.Enabled = true;
             options.MinimumLevel = LogLevel.Warning;
             options.FlushInterval = TimeSpan.FromMilliseconds(100);

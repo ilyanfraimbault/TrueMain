@@ -2,7 +2,7 @@
 // "Add a single main" section of the Accounts hub's "Add mains" tab: the 3-field
 // form (gameName, tagLine, region) and the live status stepper of the request it
 // queued (Pending -> Resolving -> Ingested/Failed). The submit + polling live in
-// `useSeedTracking`; split out of `AccountsSeed.vue` (#1436).
+// `useSeedTracking`.
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import { TRACKED_REGION_ITEMS, TRACKED_REGIONS_LABEL } from '~~/shared/utils/regions'
 import { formatRiotId, parseRiotIdOrSlug } from '#site-shared/utils/riot-id'
@@ -32,8 +32,8 @@ const state = reactive<SeedFormState>({
   region: '',
 })
 
-// `?riotId=` prefills the two name fields (the ⌘K palette's "Add … as a main",
-// #2290); the region stays the operator's pick, a Riot ID does not carry it.
+// `?riotId=` prefills the two name fields (the ⌘K palette's "Add … as a main");
+// the region stays the operator's pick, a Riot ID does not carry it.
 useQueryValue('riotId', (riotId) => {
   const parsed = parseRiotIdOrSlug(riotId)
   if (parsed) {
@@ -177,8 +177,7 @@ const isFailed = computed(() => tracked.value?.status === 'Failed')
           <span class="text-muted font-normal">· {{ tracked.platformId }}</span>
         </p>
         <UBadge
-          :color="seedStatusColor(tracked.status)"
-          :icon="seedStatusIcon(tracked.status)"
+          v-bind="seedStatusMeta(tracked.status)"
           variant="subtle"
           size="sm"
           :label="tracked.status"

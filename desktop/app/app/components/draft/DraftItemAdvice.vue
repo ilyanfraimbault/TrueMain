@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import type { ChampionItemContextAxisReadModel } from '#shared/contract/api'
 import type { BuildSubject } from '~/composables/useDraftBuild'
 import { ITEM_CONTEXT_TONE_CLASS, itemContextAxisPhrase } from '#shared/utils/item-context'
 
 /**
- * "Against this draft" (#1907): the boots and the first legendary this
+ * "Against this draft": the boots and the first legendary this
  * draft's situation moves the mains toward — Mercury's Treads against a magic
  * team, an armour item against a physical one — each with the situation that
  * moves it, in the site's item-context wording. Measured: it is the in-game

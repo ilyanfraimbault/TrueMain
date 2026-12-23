@@ -1,13 +1,11 @@
 using System.Text.Json;
-using Data.Entities;
+using Observability.Ops;
 
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// Process-run feed for the admin Processes panel: one page of individual runs
-/// (newest first). <see cref="Total"/> is the count of all runs matching the active
-/// filters (before paging), so the panel can render a pager. The per-process rollup
-/// is its own read (<c>GET /ops/process-runs/rollup</c>).
+/// One page of individual process runs, newest first. <see cref="Total"/> counts every run
+/// matching the active filters, for the pager.
 /// </summary>
 public sealed record ProcessRunsReadModel
 {
@@ -21,11 +19,9 @@ public sealed record ProcessRunsReadModel
 }
 
 /// <summary>
-/// A single recorded process run. A
-/// stale-heartbeat <c>Running</c> row is reported as "Abandoned" here even though
-/// its stored status is still <c>Running</c>. <see cref="Error"/> is the stored
-/// failure text (may be null) and <see cref="Summary"/> is the run's JSONB payload
-/// surfaced verbatim, or null when none was recorded.
+/// A single recorded process run. A stale-heartbeat <c>Running</c> row reads "Abandoned" here
+/// even though its stored status is still <c>Running</c>. <see cref="Summary"/> is the run's
+/// JSONB payload, verbatim.
 /// </summary>
 public sealed record ProcessRunReadModel
 {
@@ -47,26 +43,23 @@ public sealed record ProcessRunReadModel
     public string? Host { get; init; }
 
     /// <summary>
-    /// The job mode the pass was running (<c>Full</c>, <c>FetchLane</c>,
-    /// <c>AggregateLane</c>, or a single-process mode), or null for runs recorded before
-    /// #1362 captured it. Without it a complete fetch-lane pass is indistinguishable from
-    /// a full pass that stopped halfway, since the two differ only in which processes
-    /// were supposed to run.
+    /// The job mode the pass was running (<c>Full</c>, <c>FetchLane</c>, <c>AggregateLane</c>, or a
+    /// single-process mode), or null for older runs. Without it a complete fetch-lane pass looks like
+    /// a full pass that stopped halfway.
     /// </summary>
     public string? JobMode { get; init; }
 
     /// <summary>
-    /// Last liveness heartbeat of an in-flight run, or null for legacy rows / runs
-    /// that never beat. The frontend can surface how fresh a <c>Running</c> row is;
-    /// the API has already aged a stale one out to "Abandoned" in <see cref="Status"/>.
+    /// Last liveness heartbeat of an in-flight run, or null for runs that never beat. A stale one is
+    /// already aged out to "Abandoned" in <see cref="Status"/>.
     /// </summary>
     public DateTime? LastHeartbeatAtUtc { get; init; }
 
     public JsonElement? Summary { get; init; }
 
     /// <summary>
-    /// How this run compares with the recent successful runs of the same process and mode
-    /// (#2298), or null when it is not a successful run or that history is too short.
+    /// How this run compares with the recent successful runs of the same process and mode, or null
+    /// when it is not a successful run or that history is too short.
     /// </summary>
     public ProcessRunBaselineReadModel? Baseline { get; init; }
 }
@@ -88,10 +81,9 @@ public sealed record ProcessRunBaselineReadModel
 }
 
 /// <summary>
-/// One metric of a run against its recent median. <see cref="Deviation"/> is the
-/// relative gap (<c>1.8</c> = 180 % above the median), null when the median is zero
-/// and the value is not; <see cref="Flagged"/> says it crossed the policy thresholds,
-/// so the admin never re-derives them.
+/// One metric of a run against its recent median. <see cref="Deviation"/> is the relative gap
+/// (<c>1.8</c> = 180 % above the median), null when the median is zero and the value is not;
+/// <see cref="Flagged"/> says it crossed the policy thresholds, so the admin never re-derives them.
 /// </summary>
 public sealed record ProcessRunMetricBaselineReadModel
 {
@@ -103,16 +95,10 @@ public sealed record ProcessRunMetricBaselineReadModel
 }
 
 /// <summary>
-/// Per-process summary over the rollup window. The window follows the caller's
-/// <c>since</c>: when <c>since</c> is omitted the window is unbounded, so
-/// <see cref="FailureCountInWindow"/> is a true all-time total (≥ any narrower
-/// window) rather than a hidden default. <see cref="FailureCountInWindow"/> and
-/// <see cref="RunCountInWindow"/> count only runs whose <c>StartedAtUtc</c> falls
-/// inside the window; <see cref="FailureRateInWindow"/> is their ratio (0 when no
-/// runs fall inside the window). <see cref="LastStatus"/> /
-/// <see cref="LastRunAtUtc"/> / <see cref="LastSuccessAtUtc"/> are unbounded, so an
-/// idle process still reports its real last state (<see cref="LastSuccessAtUtc"/> is
-/// null if the process has never succeeded).
+/// Per-process summary over the rollup window, which follows the caller's <c>since</c>
+/// (unbounded when omitted, so the failure count is then an all-time total). The window counts
+/// only runs starting inside it; <see cref="LastStatus"/>, <see cref="LastRunAtUtc"/> and
+/// <see cref="LastSuccessAtUtc"/> are unbounded, so an idle process still reports its last state.
 /// </summary>
 public sealed record ProcessRunRollupReadModel
 {
@@ -129,10 +115,7 @@ public sealed record ProcessRunRollupReadModel
     public int RunCountInWindow { get; init; }
 
     /// <summary>
-    /// Fraction of in-window runs that failed, in <c>[0, 1]</c>. 0 when no runs
-    /// fall inside the window. Derived from real run counts (not a fabricated
-    /// metric) so the admin can color failure volume by a meaningful rate rather
-    /// than an always-positive absolute count.
+    /// Fraction of in-window runs that failed, in <c>[0, 1]</c>; 0 when no runs fall inside the window.
     /// </summary>
     public double FailureRateInWindow { get; init; }
 

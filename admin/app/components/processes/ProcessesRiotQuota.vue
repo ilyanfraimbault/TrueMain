@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// Riot quota per routing host and lane duty cycle (#1458), from `GET /api/ops/riot-quota`.
+// Riot quota per routing host and lane duty cycle, from `GET /api/ops/riot-quota`.
 // Mounted by the Riot API tab only once a reading exists, so nothing here falls back to
-// a zero standing in for "not measured" (#1426). The coverage line states what the
+// a zero standing in for "not measured". The coverage line states what the
 // figures are measured over, so a window the retention cut short never reads as a trend.
 import type { RiotQuotaReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
 
 const props = defineProps<{ quota: RiotQuotaReadModel }>()
 
@@ -17,10 +16,7 @@ const unknown = computed(() => props.quota.routes.filter(route => route.kind ===
 const truncated = computed(() => props.quota.coverageStartUtc !== props.quota.sinceUtc)
 const measured = computed(() => props.quota.coveredHours > 0)
 
-const coveredLabel = computed(() => {
-  const hours = props.quota.coveredHours
-  return hours >= 48 ? `${(hours / 24).toFixed(1)} days` : `${hours.toFixed(1)} hours`
-})
+const coveredLabel = computed(() => formatElapsed(props.quota.coveredHours * 3_600_000))
 
 const ROUTE_INFO = 'Riot enforces the app rate limit per routing host, so each host is its own budget. '
   + 'Utilisation = calls over the covered span / what the host\'s binding app limit allows over it (every attempt counts, 429s included). '

@@ -1,10 +1,11 @@
 using AwesomeAssertions;
 using Data.Entities;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The two ops lifecycles as explicit tables (#2474): every pair is asserted, so adding a
+/// The two ops lifecycles as explicit tables: every pair is asserted, so adding a
 /// status forces a decision about each of its transitions instead of inheriting one.
 /// </summary>
 public sealed class OpsLifecycleTransitionsTests
@@ -64,7 +65,6 @@ public sealed class OpsLifecycleTransitionsTests
     {
         status.IsTerminal().Should().Be(terminal);
         status.CountsAsFailure().Should().Be(failure);
-        status.CountsAsCompleted().Should().Be(completed);
         ProcessRunStatusExtensions.FailureStatuses.Contains(status).Should().Be(failure);
         ProcessRunStatusExtensions.CompletedStatuses.Contains(status).Should().Be(completed);
     }

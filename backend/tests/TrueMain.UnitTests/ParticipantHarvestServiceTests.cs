@@ -186,7 +186,7 @@ public sealed class ParticipantHarvestServiceTests
 
         var result = await harness.RunAsync();
 
-        // The query no longer returns pairs whose candidate is not harvest-owned (#495), so
+        // The query does not return pairs whose candidate is not harvest-owned, so
         // this is the last line of defence: a ladder candidate created between the scan and
         // the write must still be left alone.
         // Invariant: observed stats stay 0 outside Harvest, and mastery recency is untouched.
@@ -242,7 +242,7 @@ public sealed class ParticipantHarvestServiceTests
     public async Task HarvestAsync_StillHarvestsNewPairs_WhenKnownPairsCouldFillTheWholeBudget()
     {
         var harness = new Harness();
-        // The starvation scenario (#495): the four most-observed pairs are already
+        // The starvation scenario: the four most-observed pairs are already
         // candidates and would fill a budget of 4 on their own, leaving nothing for the two
         // pairs that just crossed the observed-games gate.
         foreach (var known in new[] { ("known-a", 90), ("known-b", 80), ("known-c", 70), ("known-d", 60) })
@@ -378,7 +378,7 @@ public sealed class ParticipantHarvestServiceTests
     [Fact]
     public async Task HarvestAsync_SplitsTheBudgetAcrossPlatforms_InsteadOfOrderingGlobally()
     {
-        // The mechanism behind the imbalance (#1150): observed games come from the matches we
+        // The mechanism behind the imbalance: observed games come from the matches we
         // already ingested, so the densest observations are always the region we ingest most.
         // Ordering the union by observed games and cutting at the budget therefore handed that
         // region the whole budget — every EUW1 row here outranks every KR row.
@@ -497,7 +497,7 @@ public sealed class ParticipantHarvestServiceTests
             IReadOnlyCollection<string>? platforms = null,
             ChampionCoverageSnapshot? coverage = null)
             // A neutral snapshot splits the budget evenly across the platforms present in the
-            // batch (#1150), so a single-platform case behaves exactly as it did before the
+            // batch, so a single-platform case behaves exactly as it did before the
             // split existed — which is what keeps the class-share cases below meaningful.
             => new ParticipantHarvestService().HarvestAsync(
                 _session,

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  goldDiffBand,
   laneVerdict,
   LANE_DOMINANT_GOLD,
   LANE_EVEN_GOLD,
@@ -16,6 +15,21 @@ describe('laneVerdict', () => {
     expect(laneVerdict(40, SAMPLE)?.label).toBe('Even lane')
     expect(laneVerdict(-200, SAMPLE)?.label).toBe('Bad lane')
     expect(laneVerdict(-600, SAMPLE)?.label).toBe('Hard lane')
+  })
+
+  it('colours on the one-sided data axis: rose gold for an edge, neutral otherwise', () => {
+    // A measurement takes no second hue: a losing lane is not
+    // flagged in amber or red, it is merely not highlighted. The variant, not
+    // the colour, carries how decided the call is.
+    const tone = (gap: number) => {
+      const v = laneVerdict(gap, SAMPLE)
+      return v && [v.color, v.variant]
+    }
+    expect(tone(600)).toEqual(['primary', 'subtle'])
+    expect(tone(200)).toEqual(['primary', 'soft'])
+    expect(tone(40)).toEqual(['neutral', 'soft'])
+    expect(tone(-200)).toEqual(['neutral', 'soft'])
+    expect(tone(-600)).toEqual(['neutral', 'subtle'])
   })
 
   it('puts each boundary in the stronger band, symmetrically', () => {
@@ -42,23 +56,5 @@ describe('laneVerdict', () => {
   it('says matchup, not lane, where there is no lane', () => {
     expect(laneVerdict(600, SAMPLE, 'matchup')?.label).toBe('Very good matchup')
     expect(laneVerdict(0, SAMPLE, 'matchup')?.label).toBe('Even matchup')
-  })
-})
-
-describe('goldDiffBand', () => {
-  it('reads the same bands as the tone, on the same boundaries', () => {
-    expect(goldDiffBand(LANE_EVEN_GOLD)).toBe('good')
-    expect(goldDiffBand(LANE_EVEN_GOLD - 1)).toBe('mid')
-    expect(goldDiffBand(-(LANE_EVEN_GOLD - 1))).toBe('mid')
-    expect(goldDiffBand(-LANE_EVEN_GOLD)).toBe('bad')
-  })
-
-  it('separates a measured draw from a gap nobody measured', () => {
-    // `mid` is "we measured it and it is even"; `default` is "there is no such
-    // reading". Collapsing them prints the most decisive-looking verdict there
-    // is — dead even — out of data that does not exist (#976).
-    expect(goldDiffBand(0)).toBe('mid')
-    expect(goldDiffBand(null)).toBe('default')
-    expect(goldDiffBand(undefined)).toBe('default')
   })
 })

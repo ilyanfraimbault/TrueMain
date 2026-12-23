@@ -5,22 +5,16 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.Services.Champions.Builds;
 
 /// <summary>
-/// The pure half of the champion build page read: folds the scope's aggregate pattern
-/// rows into builds, keyed by (first completed item, primary keystone), and inside each
-/// build the per-dimension distributions (summoner spells, skill order, starter items,
-/// boots, rune pages) plus the build tree and its highlighted item path.
-///
-/// <para>
-/// <see cref="ChampionBuildsQueryService"/> owns the database side: it loads the rows,
-/// calls <see cref="Fold"/>, resolves the dimension ids the folded builds reference, and
-/// hands those lookups to <see cref="Materialize"/>. Kept free of the database so the
-/// arithmetic is testable on its own.
-/// </para>
+/// The pure half of the champion build page read: folds the scope's aggregate pattern rows into
+/// builds, keyed by (first completed item, primary keystone), each with its per-dimension
+/// distributions (summoner spells, skill order, starter items, boots, rune pages), build tree and
+/// highlighted item path. <see cref="ChampionBuildsQueryService"/> owns the database side: it loads
+/// the rows, calls <see cref="Fold"/>, resolves the referenced dimension ids and hands those lookups
+/// to <see cref="Materialize"/>.
 /// </summary>
 internal static class ChampionBuildDistributions
 {
-    // Build tabs and per-dimension variations are shared with the live matchup
-    // fold — both feed the same panel, see ChampionBuildDisplayCaps.
+    // Shared with the live matchup fold: both feed the same panel.
     private const int MaxBuilds = ChampionBuildDisplayCaps.MaxBuilds;
     private const double MinBuildPickRate = 0.05;
     private const int VariationsTopN = ChampionBuildDisplayCaps.MaxVariations;
@@ -64,9 +58,7 @@ internal static class ChampionBuildDistributions
             rows, r => r.RunePageId, r => r.Games, r => r.Wins, RunePagesTopN);
         var topBoots = AggregateBoots(rows, VariationsTopN);
 
-        // Build the (pruned) tree once and derive the highlighted item path
-        // from the same tree, so anything the path includes is guaranteed to
-        // be visible in the build-tree visualization (no "ghost" deep items).
+        // The path is derived from the same pruned tree, so every item on it is visible in the tree.
         var sequences = rows
             .Select(row => new ChampionBuildPathAnalyzer.BuildSequence(
                 row.BuildItem1, row.BuildItem2, row.BuildItem3,

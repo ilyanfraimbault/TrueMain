@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPointDelta, formatSigned } from '~~/shared/utils/deltas'
+import { formatPointDelta, formatSigned, pointDeltaRoundsToZero } from '#shared/utils/deltas'
 
 describe('formatSigned', () => {
   it('signs both directions with a plus and a typographic minus', () => {
@@ -37,5 +37,21 @@ describe('formatPointDelta', () => {
 
   it('leaves no movement unsigned', () => {
     expect(formatPointDelta(0.0001)).toBe('0.0 pts')
+  })
+})
+
+describe('pointDeltaRoundsToZero', () => {
+  it('is true only when the printed figure is zero', () => {
+    expect(pointDeltaRoundsToZero(0)).toBe(true)
+    expect(pointDeltaRoundsToZero(0.0004)).toBe(true)
+    expect(pointDeltaRoundsToZero(-0.0004)).toBe(true)
+    expect(pointDeltaRoundsToZero(0.0006)).toBe(false)
+    expect(pointDeltaRoundsToZero(-0.0006)).toBe(false)
+  })
+
+  it('follows the requested precision', () => {
+    expect(pointDeltaRoundsToZero(0.004, 0)).toBe(true)
+    expect(pointDeltaRoundsToZero(0.00004, 2)).toBe(true)
+    expect(pointDeltaRoundsToZero(0.0004, 2)).toBe(false)
   })
 })

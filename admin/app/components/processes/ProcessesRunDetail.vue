@@ -1,12 +1,7 @@
 <script setup lang="ts">
 // Run detail slide-over of the Processes page: one run's status, timing, host,
 // error and formatted summary, with the raw JSON as a collapsible fallback.
-// Split out of `pages/processes.vue` (#1436).
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed } from '~~/shared/utils/format'
-import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
-import { hasSummary } from '~~/shared/utils/process-summary'
-import { isScraperProcess, parseScraperSummary } from '~~/shared/utils/scraper-runs'
 
 const props = defineProps<{
   run: ProcessRunReadModel | null
@@ -16,7 +11,7 @@ const open = defineModel<boolean>('open', { required: true })
 
 
 const rawSummary = computed(() => summaryJson(props.run?.summary ?? null))
-// An ops script's run (#2119) carries its phases in the summary: drawn as a timeline,
+// An ops script's run carries its phases in the summary: drawn as a timeline,
 // and left out of the summary block below, which then shows the rest of the report.
 const scraperSummary = computed(() =>
   props.run && isScraperProcess(props.run.processName) ? parseScraperSummary(props.run.summary) : null)
@@ -42,8 +37,7 @@ const summaryHasContent = computed(() => hasSummary(shownSummary.value))
             </dt>
             <dd>
               <UBadge
-                :color="processStatusColor(run.status)"
-                :icon="processStatusIcon(run.status)"
+                v-bind="processStatusMeta(run.status)"
                 :ui="statusBadgeUi(run.status)"
                 variant="subtle"
                 size="sm"

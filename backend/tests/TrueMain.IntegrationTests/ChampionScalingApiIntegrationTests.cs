@@ -15,7 +15,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionScalingApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Champion = 157; // Yone
@@ -24,25 +24,14 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     private const int ShortGameSeconds = 1000; // bucket 0 (<20m)
     private const int LongGameSeconds = 2200;  // bucket 4 (35m+)
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionScalingApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetChampionScalingAsync_BucketsWinRateByDuration_AndComputesIndex()
     {
         // Short games: 4/12 won. Long games: 9/12 won → champion scales late.
         await SeedScalingSampleAsync(shortGames: 12, shortWins: 4, longGames: 12, longWins: 9);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/scaling?position={Position}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -73,8 +62,8 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
         // Only the short bucket clears the floor of 10; the long bucket (5) drops.
         await SeedScalingSampleAsync(shortGames: 12, shortWins: 6, longGames: 5, longWins: 3);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/scaling?position={Position}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -90,8 +79,8 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
         // 12 short games, all on 16.4.521.123 (no long games seeded).
         await SeedScalingSampleAsync(shortGames: 12, shortWins: 6, longGames: 0, longWins: 0);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var onPatch = await client.GetAsync($"/champions/{Champion}/scaling?position={Position}&patch=16.4");
         onPatch.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -109,8 +98,8 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetChampionScalingAsync_ReturnsEmptyWhenNoGames()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/scaling?position={Position}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -125,8 +114,8 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     {
         await SeedBracketedScalingSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // ALL (no bracket) sums both slices: 12 Gold + 12 Iron short games.
         var all = await client.GetFromJsonAsync<ChampionScalingResponse>(
@@ -151,15 +140,15 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     {
         await SeedMixedPopulationAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var scaling = await client.GetFromJsonAsync<ChampionScalingResponse>(
             $"/champions/{Champion}/scaling?position={Position}", ApiJson.Options);
 
         // 12 of the 48 seeded games: the off-main account, the remakes and the untracked
         // player each clear the bucket floor on their own, so any of them leaking in
-        // would show (#1365).
+        // would show.
         scaling!.Buckets.Should().ContainSingle()
             .Which.Games.Should().Be(12, "only the champion's mains count, and a remake is not a game");
     }
@@ -167,8 +156,8 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetChampionScalingAsync_ReturnsBadRequestForInvalidPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/scaling?position=NOTALANE");
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -176,7 +165,7 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
 
     private async Task SeedScalingSampleAsync(int shortGames, int shortWins, int longGames, int longWins)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("ScalingMain")
@@ -200,7 +189,7 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedBracketedScalingSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("ScalingBracket")
@@ -224,7 +213,7 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedMixedPopulationAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var main = new RiotAccountBuilder()
             .WithGameName("ScalingCohortMain")
@@ -251,15 +240,14 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The endpoint reads <c>champion_scaling_stats</c> (#1368), so a seeded corpus only
+    /// The endpoint reads <c>champion_scaling_stats</c>, so a seeded corpus only
     /// reaches it once the ingestor's fold has run over it.
     /// </summary>
     private Task FoldAsync()
         => new ChampionScalingAggregationProcess(
-            NullLogger<ChampionScalingAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new ScalingAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
     private static void AddGames(
@@ -282,41 +270,19 @@ public sealed class ChampionScalingApiIntegrationTests : IAsyncLifetime
                 .WithGameDurationSeconds(durationSeconds)
                 .Build());
 
-            db.MatchParticipants.Add(
-                Participant(matchId, Champion, win: i < wins, account, eloBracket));
+            db.MatchParticipants.Add(new MatchParticipantBuilder()
+                .WithMatchId(matchId)
+                .WithPuuid(account?.Puuid ?? $"puuid-{matchId}")
+                .WithRiotAccountId(account?.Id)
+                .WithSummonerName("seed")
+                .WithChampionId(Champion)
+                .WithPosition(Position)
+                .WithWin(i < wins)
+                .WithChampLevel(16)
+                .WithEloBracket(eloBracket)
+                .Build());
         }
     }
-
-    private static MatchParticipant Participant(
-        string matchId, int championId, bool win, RiotAccount? account, string eloBracket = "")
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = account?.Puuid ?? $"puuid-{matchId}",
-            RiotAccountId = account?.Id,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = 100,
-            TeamPosition = Position,
-            IndividualPosition = Position,
-            Lane = Position,
-            Role = "SOLO",
-            Win = win,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            EloBracket = eloBracket,
-            ItemEvents = [],
-            SkillEvents = []
-        };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

@@ -1,7 +1,7 @@
 using Core.Lol.Identifiers;
 using Core.Lol.Map;
 using Ingestor.Options;
-using Ingestor.Ranking;
+using Ingestor.Persistence;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 
@@ -26,10 +26,10 @@ public sealed class LadderDiscoveryService(IRiotPlatformClient riotPlatformClien
         var ladderSize = distinctEntries.Count;
         var window = Math.Max(0, options.MaxAccountsPerPlatformPerRun);
 
-        // Sliding window (#486): start the window at the persisted offset and wrap with
+        // Sliding window: start the window at the persisted offset and wrap with
         // a modulo so a stale cursor (ladder shrank between runs) can't skip past the end
-        // and return nothing. Disabled -> always the top of the ladder (offset 0).
-        var appliedOffset = options.SlidingWindowEnabled && ladderSize > 0
+        // and return nothing.
+        var appliedOffset = ladderSize > 0
             ? offset % ladderSize
             : 0;
 
@@ -38,10 +38,9 @@ public sealed class LadderDiscoveryService(IRiotPlatformClient riotPlatformClien
             .Take(window)
             .ToList();
 
-        // One query for the whole window instead of a Riot call per entry: every apex entry
-        // has carried its PUUID since #1312, so for an account we already store and synced
-        // recently, summoner-v4 would return profileIconId / summonerLevel / summonerId and
-        // nothing else — cosmetics, worth no request (#1358).
+        // One query for the whole window instead of a Riot call per entry: every apex entry carries its PUUID, so
+        // for an account we already store and synced recently, summoner-v4 would return profileIconId /
+        // summonerLevel / summonerId and nothing else: cosmetics, worth no request.
         var freshPuuids = options.ProfileSyncFreshness > TimeSpan.Zero
             ? await profileFreshnessProbe(
                 boundedEntries

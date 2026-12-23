@@ -1,11 +1,12 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using TrueMain.Options;
 
 namespace TrueMain.Services.Champions.Warmup;
 
 /// <summary>
-/// Holds <c>/readyz</c> down until the first warm pass is done, which keeps the public site on
-/// the maintenance page (#2425): the edge asks web's <c>/api/readyz</c>, which asks this.
+/// Holds <c>/readyz</c> down until the first warm pass is done, which keeps the public site on the
+/// maintenance page: the edge asks web's <c>/api/readyz</c>, which asks this.
 /// </summary>
 /// <remarks>
 /// <para><see cref="HealthStatus.Degraded"/>, mapped to a 503 on <c>/readyz</c>, because this is not a

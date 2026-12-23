@@ -4,10 +4,10 @@ import {
   MAX_VARIATION_OPTIONS,
   MIN_VARIATION_PICKRATE,
   variationOptions,
-} from '~~/shared/utils/build'
+} from '#shared/utils/build'
 
 describe('MIN_VARIATION_PICKRATE', () => {
-  it('is the 10% floor agreed for variation panels (#1466)', () => {
+  it('is the 10% floor agreed for variation panels', () => {
     expect(MIN_VARIATION_PICKRATE).toBe(0.1)
   })
 })

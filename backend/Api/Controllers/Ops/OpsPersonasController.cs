@@ -3,20 +3,21 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Requests.Ops;
-using TrueMain.Services.Personas;
+using TrueMain.Services;
+using TrueMain.Services.Personas.Conflicts;
+using TrueMain.Services.Personas.Editing;
 
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The known-players intake (#2016): a scraper sends the people public sources list, with their
-/// links and Riot accounts, and the API links each account to the account TrueMain tracks. The
-/// second ops controller that writes, after the accounts one. Also the operator's queue of the
-/// accounts two personas claim (#2253), and the actions that settle them.
+/// The known-players intake: a scraper sends the people public sources list, with their links and
+/// Riot accounts, and the API links each account to the one TrueMain tracks. Also the operator's
+/// queue of accounts two personas claim, and the actions that settle them.
 /// </summary>
 public sealed class OpsPersonasController(
-    IPersonaUpsertService personaUpsertService,
-    IPersonaConflictQueryService conflictQueryService,
-    IPersonaConflictResolutionService conflictResolutionService) : OpsControllerBase
+    PersonaUpsertService personaUpsertService,
+    PersonaConflictQueryService conflictQueryService,
+    PersonaConflictResolutionService conflictResolutionService) : OpsControllerBase
 {
     /// <summary>
     /// Upserts up to <see cref="PersonaBatchRequest.BatchLimit"/> personas, each keyed on its slug,
@@ -25,8 +26,7 @@ public sealed class OpsPersonasController(
     /// </summary>
     [HttpPost("personas/batch")]
     [ProducesResponseType(typeof(PersonaBatchResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PersonaBatchResponse>> UpsertBatchAsync(
         [FromBody] PersonaBatchRequest request,
         CancellationToken ct = default)
@@ -55,8 +55,7 @@ public sealed class OpsPersonasController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("personas/conflicts")]
     [ProducesResponseType(typeof(PersonaConflictsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PersonaConflictsReadModel>> GetConflictsAsync(
         [FromQuery] string? status,
         [FromQuery] string? source,
@@ -82,13 +81,12 @@ public sealed class OpsPersonasController(
         }
 
         var filter = new PersonaConflictFilter(statusFilter, sourceFilter, platformId, search);
-        return Ok(await conflictQueryService.GetPageAsync(filter, page, pageSize, ct));
+        return Ok(await conflictQueryService.GetPageAsync(filter, new PageRequest(page, pageSize), ct));
     }
 
     /// <summary>One conflict with both personas in full — every account and link, with its source.</summary>
     [HttpGet("personas/conflicts/{id:guid}")]
     [ProducesResponseType(typeof(PersonaConflictDetailReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PersonaConflictDetailReadModel>> GetConflictAsync(Guid id, CancellationToken ct = default)
     {
@@ -104,8 +102,7 @@ public sealed class OpsPersonasController(
     /// </summary>
     [HttpPost("personas/conflicts/{id:guid}/resolve")]
     [ProducesResponseType(typeof(PersonaConflictResolvedResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PersonaConflictResolvedResponse>> ResolveConflictAsync(
@@ -114,12 +111,6 @@ public sealed class OpsPersonasController(
         CancellationToken ct = default)
     {
         var outcome = await conflictResolutionService.ResolveAsync(id, request, ct);
-        return outcome.Result switch
-        {
-            PersonaConflictResolveResult.Ok => Ok(outcome.Resolved),
-            PersonaConflictResolveResult.Invalid => ValidationProblem(outcome.Error),
-            PersonaConflictResolveResult.NotOpen => Problem(outcome.Error, statusCode: StatusCodes.Status409Conflict),
-            _ => NotFound(),
-        };
+        return outcome.ToActionResult(this);
     }
 }

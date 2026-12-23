@@ -1,5 +1,5 @@
 using System.Globalization;
-using Data.Ops.Mongo;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels;
 using TrueMain.ReadModels.Ops;
@@ -8,35 +8,29 @@ using TrueMain.Services.Ops.Health;
 namespace TrueMain.Services.Ops.Alerting;
 
 /// <summary>
-/// The judgement half of the health alerter (#2292): from the previous state and one cockpit
-/// evaluation, which incidents open, which close, and which of those are worth a message. Pure
-/// and clock-free, like <see cref="Health.PipelineHealthEvaluator"/>, because the rules below
-/// are the part that gets argued about.
-///
-/// <para>
-/// <b>Transitions only.</b> A key — a cockpit signal, or a process by name — is announced when
-/// its incident opens and again when it closes, never while it stays put. A signal's incident
-/// opens once it read red for <see cref="AlertingOptions.RedConfirmations"/> evaluations in a
-/// row; a process's once its failure streak reaches
-/// <see cref="AlertingOptions.ProcessFailureThreshold"/> (the streak is its own debounce). It
-/// closes on the first evaluation that reads it healthy again. <c>unknown</c> — not measured —
-/// neither opens nor closes anything.
-/// </para>
-///
-/// <para>
-/// <b>Cooldown.</b> An incident opening within <see cref="AlertingOptions.Cooldown"/> of the
-/// key's previous announcement stays silent, and so does its recovery: a flapping signal costs
-/// one message per cooldown. If it is still open once the cooldown has passed, it is announced
-/// then.
-/// </para>
-///
-/// <para>
-/// <b>Observing.</b> The first evaluation after boot only counts streaks: it opens, closes and
-/// announces nothing, because a freshly started host's first reads are the least trustworthy
-/// ones. State older than <see cref="StaleAfterIntervals"/> intervals has its streaks reset — a
-/// red counted before a long pause is not half of an incident now.
-/// </para>
+/// The judgement half of the health alerter: from the previous state and one cockpit evaluation,
+/// which incidents open, which close, and which are worth a message. Pure and clock-free, like
+/// <see cref="Health.PipelineHealthEvaluator"/>, because these rules get argued about.
 /// </summary>
+/// <remarks>
+/// <para>
+/// A key (a cockpit signal, or a process by name) is announced when its incident opens and when it
+/// closes, never in between. A signal opens after <see cref="AlertingOptions.RedConfirmations"/>
+/// red evaluations in a row; a process once its failure streak reaches
+/// <see cref="AlertingOptions.ProcessFailureThreshold"/>. Either closes on the first healthy read;
+/// <c>unknown</c> neither opens nor closes anything.
+/// </para>
+/// <para>
+/// An incident opening within <see cref="AlertingOptions.Cooldown"/> of the key's previous
+/// announcement stays silent, and so does its recovery: a flapping signal costs one message per
+/// cooldown. Still open once the cooldown has passed, it is announced then.
+/// </para>
+/// <para>
+/// The first evaluation after boot only counts streaks, since a fresh host's first reads are the
+/// least trustworthy. State older than <see cref="StaleAfterIntervals"/> intervals has its streaks
+/// reset: a red counted before a long pause is not half of an incident now.
+/// </para>
+/// </remarks>
 internal static class HealthAlertTransitions
 {
     /// <summary>The prefix that keeps process keys apart from signal keys.</summary>
@@ -54,7 +48,7 @@ internal static class HealthAlertTransitions
         var observations = new List<HealthObservation>(health.Signals.Count + health.Processes.Count);
         foreach (var signal in health.Signals)
         {
-            // Judged on the enum (#2474); the string is only the wire form.
+            // Judged on the enum; the string is only the wire form.
             bool? failing = signal.Status switch
             {
                 DetectorStatus.Red => true,

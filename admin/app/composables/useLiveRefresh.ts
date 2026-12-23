@@ -19,7 +19,7 @@ export interface LiveRefreshOptions {
   /**
    * Milliseconds between two refreshes while the tab is hidden. Unset (the
    * default) stops the timer in a background tab. Only the health verdict sets
-   * it (#2296): that one payload is what a background tab exists to watch, its
+   * it: that one payload is what a background tab exists to watch, its
    * title and favicon being the only part of the page still on screen.
    */
   hiddenEvery?: number
@@ -41,7 +41,7 @@ export interface LiveRefresh {
 const DEFAULT_INTERVAL_MS = 30_000
 
 /**
- * Keeps a panel's data current without a reload (#1411).
+ * Keeps a panel's data current without a reload.
  *
  * Re-runs the given sources every `every` ms while the document is visible,
  * pauses when it is hidden — a background tab must not keep hammering the ops

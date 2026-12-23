@@ -34,7 +34,7 @@ const championName = (championId: number) => championDisplayName(championId, cha
           v-for="p in team"
           :key="`sel-${p.participantId}`"
           type="button"
-          class="relative shrink-0 rounded transition-all"
+          class="relative shrink-0 rounded transition-[box-shadow,opacity]"
           :class="p.participantId === selected ? 'ring-2 ring-primary' : 'opacity-60 hover:opacity-100'"
           :title="championName(p.championId)"
           :aria-label="`Show ${championName(p.championId)} details`"

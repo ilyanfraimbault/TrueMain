@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { follow } from '~/utils/shell'
+import { follow, insideTauri } from '~/utils/shell'
 
 /** A shell event the test fires by hand. */
 function event<T>() {
@@ -34,5 +34,18 @@ describe('follow', () => {
     stop()
     pushed.fire(3)
     expect(applied).toEqual([1, 2])
+  })
+})
+
+describe('insideTauri', () => {
+  it('tells the shell\'s webview from a plain browser by the globals Tauri injects', () => {
+    expect(insideTauri()).toBe(false)
+    Object.assign(globalThis, { __TAURI_INTERNALS__: {} })
+    try {
+      expect(insideTauri()).toBe(true)
+    }
+    finally {
+      delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__
+    }
   })
 })

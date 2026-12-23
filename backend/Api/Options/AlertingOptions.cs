@@ -1,18 +1,16 @@
 using System.ComponentModel.DataAnnotations;
-using Data.Configuration;
+using Observability.Configuration;
 using TrueMain.Configuration;
 
 namespace TrueMain.Options;
 
 /// <summary>
-/// The pipeline-health alerter (#2292), bound from <c>Alerting:*</c>: where alerts go, and
-/// the debounce, cooldown and failure-streak levels that decide when one is sent.
-///
+/// The pipeline-health alerter, bound from <c>Alerting:*</c>: where alerts go, and the debounce,
+/// cooldown and failure-streak levels that decide when one is sent.
 /// <para>
-/// Off unless <see cref="DiscordWebhookUrl"/> is set. That URL is a credential — whoever
-/// holds it can post to the channel — so it comes from the stack's environment only, is never
-/// committed, never logged, and never shown on the configuration page: that page's
-/// allow-list reads <see cref="Enabled"/> in its place.
+/// Off unless <see cref="DiscordWebhookUrl"/> is set. That URL is a credential, so it comes from
+/// the stack's environment only and is never committed, logged or shown on the configuration
+/// page, which reads <see cref="Enabled"/> in its place.
 /// </para>
 /// </summary>
 public sealed class AlertingOptions : IApiOptions
@@ -22,9 +20,8 @@ public sealed class AlertingOptions : IApiOptions
     static string IApiOptions.Section => SectionName;
 
     /// <summary>
-    /// Its entry on the admin configuration page. The include-list leaves the webhook URL out — it
-    /// is the channel's credential — and shows <see cref="Enabled"/> in its place, so the page says
-    /// whether alerting is on without saying where it posts.
+    /// Its entry on the admin configuration page, which leaves the webhook URL out (a credential) and
+    /// shows <see cref="Enabled"/> in its place.
     /// </summary>
     public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
     {
@@ -81,8 +78,8 @@ public sealed class AlertingOptions : IApiOptions
     public TimeSpan EvaluationInterval { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Consecutive evaluations a signal must read red before it counts as failing, so one bad
-    /// sample — a cold read timing out, a deploy — is not an incident.
+    /// Consecutive evaluations a signal must read red before it counts as failing, so one bad sample
+    /// (a cold read timing out, a deploy) is not an incident.
     /// </summary>
     [Range(1, 20)]
     public int RedConfirmations { get; set; } = 2;

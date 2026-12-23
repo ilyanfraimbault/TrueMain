@@ -1,24 +1,19 @@
-using Data.Entities;
-using Data.Logging;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Processes.Summaries;
 using Ingestor.Services;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Decorator that wraps any <see cref="IIngestorProcess"/> with the
-/// timing + try/catch + IProcessRunRecorder scaffolding that used to be
-/// inlined into every *Process.
+/// Decorator that wraps any <see cref="IIngestorProcess"/> with timing, error handling and run recording.
 /// </summary>
 /// <remarks>
-/// A <c>Running</c> row is written before the inner process starts and then
-/// flipped to <c>Success</c>/<c>Skipped</c>/<c>Failed</c> on completion, or to
-/// <c>Cancelled</c> when a shutdown cuts the run short — so the
-/// row IS the shared "what's running now" state. While the inner process runs, a
-/// background loop refreshes the row's heartbeat so read queries can distinguish a
-/// genuinely in-flight run from one whose host died (the latter ages out to Abandoned).
+/// A <c>Running</c> row is written before the inner process starts and flipped to
+/// <c>Success</c>/<c>Skipped</c>/<c>Failed</c> on completion, or to <c>Cancelled</c> when a shutdown cuts
+/// the run short, so the row is the shared "what's running now" state. A background loop refreshes the
+/// row's heartbeat so reads can tell an in-flight run from one whose host died (it ages out to Abandoned).
 /// <para>
 /// The status is the summary's own (<see cref="IProcessRunSummary.Status"/>); a step that is an
 /// <see cref="ICadencedProcess"/> is not called at all while its interval has not elapsed, and a
@@ -46,13 +41,22 @@ public sealed class RecordedProcess<TInner>(
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var startedAt = timeProvider.GetUtcNow().UtcDateTime;
-        var runId = await recorder.RecordStartAsync(Name, startedAt, ct);
+        Guid runId;
+        try
+        {
+            runId = await recorder.RecordStartAsync(Name, startedAt, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            // No run row to settle, but the failure is still the step's, and this is the one
+            // place a failed run is logged.
+            logger.LogError(OpsEvents.ProcessRunFailed, ex, "Process {ProcessName} failed before its run could be recorded.", Name);
+            throw;
+        }
 
-        // Refresh the heartbeat on a background loop for as long as the inner
-        // process runs. The linked source lets the finally below cancel the loop
-        // the instant the run completes (success or fail) so it never outlives the
-        // run, and the loop swallows everything so a heartbeat hiccup can't fail
-        // an otherwise-healthy process.
+        // Refresh the heartbeat on a background loop while the inner process runs. The linked source lets the
+        // finally below cancel the loop the instant the run completes, and the loop swallows everything so a
+        // heartbeat hiccup cannot fail a healthy process.
         using var heartbeatCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var heartbeatLoop = RunHeartbeatLoopAsync(runId, heartbeatCts.Token);
         try
@@ -68,9 +72,8 @@ public sealed class RecordedProcess<TInner>(
                 payload,
                 null,
                 ct);
-            // Ops event (#722): persisted by the Mongo sink despite being
-            // Information, so every pipeline step's completion is visible and
-            // filterable in the admin Logs panel alongside real diagnostics.
+            // Ops event: persisted by the Mongo sink despite being Information, so every step's completion is
+            // filterable in the admin Logs panel.
             logger.LogInformation(
                 OpsEvents.ProcessRunCompleted,
                 "Process {ProcessName} completed in {DurationMs} ms. Summary: {Summary}",
@@ -81,14 +84,9 @@ public sealed class RecordedProcess<TInner>(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // Graceful shutdown mid-run is NOT a failure, so don't record one — but it
-            // is still an outcome, and one worth telling apart from a host that died
-            // (#1513). Until this was recorded, the Running row was simply left behind:
-            // it read as Abandoned for as long as the container stayed down and was only
-            // settled by the next boot's reconciliation, so a redeploy and a crash left
-            // the same trace. Written through a detached, time-boxed token because the
-            // run's own is by now cancelled — RecordAsync with it would only throw a
-            // second cancellation. Failed stays what it always was: real errors only.
+            // Graceful shutdown mid-run is not a failure, but it is an outcome worth telling apart from a host that
+            // died; a Running row left behind would read as Abandoned, the same trace as a crash. Written through a
+            // detached, time-boxed token because the run's own is cancelled. Failed stays for real errors only.
             var cancelledAt = timeProvider.GetUtcNow().UtcDateTime;
             await RecordCancellationAsync(runId, startedAt, cancelledAt);
             throw;
@@ -116,8 +114,6 @@ public sealed class RecordedProcess<TInner>(
         finally
         {
             await heartbeatCts.CancelAsync();
-            // The loop never throws (it catches everything internally), so this
-            // await just joins it before the run returns.
             await heartbeatLoop;
         }
     }
@@ -166,10 +162,8 @@ public sealed class RecordedProcess<TInner>(
         }
         catch (Exception ex)
         {
-            // Best-effort by design: the host is already stopping, and the worst case is
-            // the behaviour this replaced — the row stays Running until the next boot
-            // reconciles it to Abandoned. Holding the shutdown open for a store that is
-            // not answering would be the worse trade.
+            // Best-effort: the host is already stopping, and the worst case is the row staying Running until the
+            // next boot reconciles it to Abandoned. Holding the shutdown open for an unresponsive store would be worse.
             logger.LogWarning(
                 ex,
                 "Could not record the cancellation of {ProcessName}; the run will be reconciled at the next boot.",
@@ -193,9 +187,8 @@ public sealed class RecordedProcess<TInner>(
         }
         catch (Exception ex)
         {
-            // A heartbeat is best-effort liveness; a failure must never bubble up
-            // and fail the run. The worst case is a missed beat, which read
-            // queries tolerate via the staleness threshold.
+            // A heartbeat is best-effort liveness; a failure must never fail the run. A missed beat is tolerated by
+            // the reads' staleness threshold.
             logger.LogWarning(ex, "Heartbeat loop failed for run {RunId} ({ProcessName}).", runId, Name);
         }
     }

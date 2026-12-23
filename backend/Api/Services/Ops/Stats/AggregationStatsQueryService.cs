@@ -1,44 +1,38 @@
 using Core.Options;
 using Data;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.Services.Ops.Stats;
 
-public interface IAggregationStatsQueryService
-{
-    Task<AggregationsReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
-/// The admin Aggregation panel (#2303). Every Postgres figure is a catalog lookup or an index
-/// probe, never a pass over a fold table:
+/// The admin Aggregation panel. Every Postgres figure is a catalog lookup or an index probe, never
+/// a pass over a fold table:
 /// <list type="bullet">
-/// <item>row counts are the planner's estimates, as <c>/database</c> and <c>/health</c> show them
-/// (an exact <c>count(*)</c> of a fold table is a full pass over it);</item>
-/// <item>distinct champions are a skip scan of an index leading on the champion — about 170
-/// probes instead of a <c>DISTINCT</c> over every row;</item>
+/// <item>row counts are the planner's estimates, as <c>/health</c> shows them;</item>
+/// <item>distinct champions are a skip scan of an index leading on the champion, one probe per
+/// champion instead of a <c>DISTINCT</c> over every row;</item>
 /// <item>the two backlogs are counts over partial indexes that hold only the pending rows.</item>
 /// </list>
-/// Distinct patches and the newest row timestamp per family were dropped rather than paid
-/// for: no fold table is indexed on either column, <c>/patch-coverage</c> measures each fold
-/// per patch, and the producing process's last success says when the family last wrote.
+/// No distinct patches or newest row timestamp per family: no fold table is indexed on either,
+/// <c>/patch-coverage</c> measures each fold per patch, and the producing process's last success
+/// says when the family last wrote.
 /// </summary>
 public sealed class AggregationStatsQueryService(
     TrueMainDbContext db,
     IProcessRunStore processRunStore,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
-    TimeProvider timeProvider) : IAggregationStatsQueryService
+    TimeProvider timeProvider)
 {
     private static readonly string[] ProcessNames =
     [
         PipelineCatalog.PatternAggregation.Name,
         PipelineCatalog.MatchupAggregation.Name,
-        PipelineCatalog.SynergyAggregation.Name,
+        PipelineCatalog.PairAggregation.Name,
         PipelineCatalog.MainAnalysis.Name,
         PipelineCatalog.EloBracketEnrichment.Name
     ];
@@ -81,7 +75,7 @@ public sealed class AggregationStatsQueryService(
                     "champion_aggregate_scopes", "champion_aggregate_patterns"),
                 Family(AggregationFamilyKey.Matchups, PipelineCatalog.MatchupAggregation.Name, coverage.MatchupChampions, estimates, Run,
                     "champion_matchup_stats"),
-                Family(AggregationFamilyKey.Synergies, PipelineCatalog.SynergyAggregation.Name, coverage.SynergyChampions, estimates, Run,
+                Family(AggregationFamilyKey.Synergies, PipelineCatalog.PairAggregation.Name, coverage.SynergyChampions, estimates, Run,
                     "champion_synergy_stats", "champion_synergy_baseline_stats"),
                 Family(AggregationFamilyKey.Mains, PipelineCatalog.MainAnalysis.Name, coverage.MainChampions, estimates, Run,
                     "main_champion_stats")
@@ -122,23 +116,12 @@ public sealed class AggregationStatsQueryService(
     }
 
     /// <summary>
-    /// The fold tables' live-row estimates. <c>n_live_tup</c> first, the figure <c>/database</c>
-    /// prints, so the two pages agree; <c>reltuples</c> when the statistics view holds no count
-    /// for a table that has rows (its counters reset with the statistics, while
-    /// <c>reltuples</c> is what the last VACUUM or ANALYZE measured).
+    /// The fold tables' row estimates, from the same catalog figures as the Overview's raw
+    /// corpus (<see cref="PlannerRowEstimates"/>), so they survive an unclean Postgres restart.
     /// </summary>
     private async Task<IReadOnlyDictionary<string, long>> LoadRowEstimatesAsync(CancellationToken ct)
     {
-        var rows = await db.Database
-            .SqlQuery<TableRowEstimate>($"""
-                SELECT s.relname AS "TableName",
-                       CASE WHEN s.n_live_tup > 0 THEN s.n_live_tup
-                            ELSE GREATEST(c.reltuples, 0)::bigint END AS "RowEstimate"
-                FROM pg_catalog.pg_stat_user_tables s
-                JOIN pg_catalog.pg_class c ON c.oid = s.relid
-                WHERE s.schemaname = 'public' AND s.relname = ANY ({Tables})
-                """)
-            .ToListAsync(ct);
+        var rows = await PlannerRowEstimates.ReadAsync(db, Tables, ct);
 
         return rows.ToDictionary(row => row.TableName, row => row.RowEstimate, StringComparer.Ordinal);
     }
@@ -211,8 +194,6 @@ public sealed class AggregationStatsQueryService(
             LastSuccessSummary = ProcessRunSummaryParsing.Parse(latestSuccess?.SummaryJson)
         };
     }
-
-    internal sealed record TableRowEstimate(string TableName, long RowEstimate);
 
     internal sealed record CoverageRow(
         long BuildChampions,

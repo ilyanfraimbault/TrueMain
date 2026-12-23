@@ -2,6 +2,7 @@ import type { BuildCoreView, CompositionBuildRequest } from '~/types/build'
 import type { BuildTreeNodeReadModel, ChampionResponse, CompositionBuildResponse, CompositionLaneReadModel } from '#shared/contract/api'
 import { apiGet, apiPost } from '~/composables/useApi'
 import { isSuperseded } from '~/utils/shell-error'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 /** Whose build to show: a champion on its lane, and the draft around it from its side. */
 export interface BuildSubject {
@@ -51,27 +52,18 @@ const DEBOUNCE_MS = 150
  *
  * It re-asks whenever the subject changes: a lock, a lane correction, another
  * champion clicked. A change landing while a request is out cancels that
- * request — aborted in Rust, or through the fetch's signal in a browser — and
- * asks again: the panel never waits on an answer to a draft that no longer
+ * request — aborted in Rust, its answer dropped in a browser — and asks again: the panel never waits on an answer to a draft that no longer
  * exists.
  */
 export function useDraftBuild(subject: Ref<BuildSubject | null>) {
-  const build = ref<DraftBuild | null>(null)
-  const pending = ref(false)
-  const error = ref<string | null>(null)
-
   /**
    * Watched as a string: the draft is replaced on every client push, the timer
    * ticking included, and only a change in the picks is a reason to ask again.
    */
   const key = computed(() => JSON.stringify(subject.value))
 
-  let latest = 0
-  let controller: AbortController | null = null
-  let timer: ReturnType<typeof setTimeout> | undefined
-
   async function post(champion: number, body: CompositionBuildRequest, signal: AbortSignal) {
-    return await apiPost<CompositionBuildResponse>(`/champions/${champion}/composition-build`, body, {}, { background: true, signal, replaces: 'draft-build' })
+    return await apiPost<CompositionBuildResponse>(`/champions/${champion}/composition-build`, body, {}, { background: true, replaces: 'draft-build', signal })
   }
 
   async function standard(champion: number, position: string, signal: AbortSignal): Promise<DraftBuild | null> {
@@ -90,61 +82,39 @@ export function useDraftBuild(subject: Ref<BuildSubject | null>) {
     }
   }
 
-  async function load({ championId, request }: BuildSubject) {
-    const id = ++latest
-    controller = new AbortController()
-    const { signal } = controller
-
-    pending.value = true
-    error.value = null
-    try {
-      const answer = await post(championId, request, signal)
-      let next: DraftBuild | null
-      if (answer.matchupRequested && !answer.matchupFound) {
-        // The lane opponent was never recorded against this champion: the lane
-        // build is the only answer there is, and the panel says it is that one.
-        next = await standard(championId, request.position, signal)
-      }
-      else {
-        next = draftBuildOf(championId, answer)
-      }
-      if (id === latest) build.value = next
-    }
-    catch (cause) {
-      if (id !== latest || isSuperseded(cause) || signal.aborted) return
-      error.value = String(cause)
-    }
-    finally {
-      if (id === latest) pending.value = false
-    }
+  async function load(signal: AbortSignal, { championId, request }: BuildSubject) {
+    const answer = await post(championId, request, signal)
+    // The lane opponent was never recorded against this champion: the lane
+    // build is the only answer there is, and the panel says it is that one.
+    return answer.matchupRequested && !answer.matchupFound
+      ? await standard(championId, request.position, signal)
+      : draftBuildOf(championId, answer)
   }
+
+  const { data: build, pending, error, run, cancel } = useLatestRead(load, { debounce: DEBOUNCE_MS, keepOnError: true })
 
   watch(
     key,
     () => {
       // The request out is for a draft that just stopped existing: drop it now,
       // not when the next one starts, or its answer could land in between.
-      clearTimeout(timer)
-      controller?.abort()
-      latest++
+      cancel()
       const next = subject.value
       if (next === null) {
         build.value = null
-        pending.value = false
         return
       }
       pending.value = true
       // Another champion makes the build on screen wrong, not just stale.
       if (next.championId !== build.value?.championId) build.value = null
-      timer = setTimeout(() => load(next), DEBOUNCE_MS)
+      void run(next)
     },
     { immediate: true },
   )
 
-  onScopeDispose(() => {
-    clearTimeout(timer)
-    controller?.abort()
-  })
-
-  return { build, pending, error }
+  return {
+    build,
+    pending,
+    error: computed(() => (error.value === null || isSuperseded(error.value) ? null : String(error.value))),
+  }
 }

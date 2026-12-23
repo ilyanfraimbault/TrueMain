@@ -52,7 +52,7 @@ public sealed class ChampionTierCalculatorTests
     [Fact]
     public void Shrinkage_KeepsAMicroSampleOutOfTheTopTier()
     {
-        // The exact bug report (#971): a handful of games at a flattering raw win
+        // The exact bug report: a handful of games at a flattering raw win
         // rate must not fluke into S ahead of a well-played, average-winrate field.
         var inputs = new List<ChampionTierCalculator.TierInput>
         {
@@ -93,6 +93,23 @@ public sealed class ChampionTierCalculatorTests
 
         results[9].Score.Should().BeGreaterThan(results[8].Score,
             "the larger sample's raw 60% WR is shrunk less toward the field's ~52% prior");
+    }
+
+    [Fact]
+    public void Evaluate_ReturnsTheShrunkWinRateItScoredWith()
+    {
+        // Two rows, 300 games in all at 150 wins: the prior is exactly 0.5, so with
+        // K = 100 a 20-game 15-win row lands at (15 + 50) / 120 and a 280-game
+        // 135-win row at (135 + 50) / 380 — the value the directory sorts on.
+        var results = ChampionTierCalculator.Evaluate(
+            [
+                new ChampionTierCalculator.TierInput(Lane, Games: 20, Wins: 15, PickRate: 0.01, BanRate: 0.01),
+                new ChampionTierCalculator.TierInput(Lane, Games: 280, Wins: 135, PickRate: 0.09, BanRate: 0.10),
+            ],
+            DefaultOptions());
+
+        results[0].ShrunkWinRate.Should().BeApproximately(65.0 / 120, 1e-9);
+        results[1].ShrunkWinRate.Should().BeApproximately(185.0 / 380, 1e-9);
     }
 
     [Fact]

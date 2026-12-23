@@ -1,10 +1,10 @@
 namespace Data.Entities;
 
 /// <summary>
-/// The denominator every <see cref="ChampionBanStat"/> is divided by (#920): how
+/// The denominator every <see cref="ChampionBanStat"/> is divided by: how
 /// many matches were folded into a given patch / elo band. Stored rather than
 /// counted at read time because matches are retired after a couple of patches
-/// while their aggregates are kept forever (#466) — once a patch's matches are
+/// while their aggregates are kept forever — once a patch's matches are
 /// gone, the only surviving record of how many there were is this row.
 ///
 /// <para>

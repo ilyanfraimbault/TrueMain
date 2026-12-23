@@ -1,23 +1,21 @@
-using Data.Metrics.Mongo;
+using Observability.Metrics;
 
 namespace TrueMain.RequestLatency;
 
 /// <summary>
-/// Folds the ops requests the Api answers into per-minute rollups in memory (#2307), until
+/// Folds the ops requests the Api answers into per-minute rollups in memory, until
 /// <see cref="RequestLatencyFlusher"/> drains them to Mongo. Singleton.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Recording is a dictionary update under a lock that no I/O ever holds, so it never blocks a
-/// request on Mongo. The ops routes are a few dozen templates and the flusher drains every
-/// half-minute, so the dictionary holds a few dozen keys at a time.
+/// Recording is a dictionary update under a lock no I/O ever holds, so it never blocks a request
+/// on Mongo.
 /// </para>
 /// <para>
-/// It is bounded all the same: past <see cref="MaxPendingKeys"/> pending (minute, route,
-/// method) keys — a flusher stuck behind a dead Mongo, say — a request for a new key is
-/// dropped rather than grown into memory, and <see cref="DroppedRequests"/> counts it, as it
-/// counts the requests of a flush that failed. The counter is this process's since it started
-/// and is shown with the panel, so a gap in the data never reads as a quiet route.
+/// Bounded all the same: past <see cref="MaxPendingKeys"/> pending (minute, route, method) keys,
+/// say behind a dead Mongo, a request for a new key is dropped rather than grown into memory, and
+/// <see cref="DroppedRequests"/> counts it, as it counts the requests of a failed flush. The panel
+/// shows the counter, so a gap in the data never reads as a quiet route.
 /// </para>
 /// </remarks>
 public sealed class RequestLatencyAccumulator

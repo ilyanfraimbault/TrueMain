@@ -1,5 +1,4 @@
 using Core.Lol.Map;
-using Core.Lol.Patches;
 using Data;
 using Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -7,32 +6,23 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Champions.Scopes;
 
 /// <summary>
-/// Two-pass loader for the set of <see cref="ChampionAggregateScope"/>
-/// rows that match a champion + patch + position request. First pass
-/// resolves the dominant patch/position when callers leave them
-/// unspecified, second pass re-queries with the resolved values pinned in
-/// SQL via <c>WhereChampionScope</c>. Shared by every service that needs
-/// to project pattern data for a single champion view.
-///
-/// When a <c>riotAccountId</c> is supplied the loader narrows the
-/// scope to a single player (their games on that champion) instead of the
-/// global pool — every other step (patch / position resolution, SQL pinning)
-/// is identical, because the aggregate schema already stores one scope row
-/// per (account, champion, patch, platform, queue, position).
-///
-/// <para>
-/// <see cref="LanePositions.AllPositions"/> as the position skips the dominant-position
-/// pick and keeps every position's scopes at the resolved patch, so the caller folds
-/// the champion across all of them (the player champion page's "All positions").
-/// </para>
+/// Two-pass loader of the <see cref="ChampionAggregateScope"/> rows matching a champion, patch and
+/// position: the first pass resolves the dominant patch and position when unspecified, the second
+/// re-queries with them pinned in SQL via <c>WhereChampionScope</c>.
 /// </summary>
+/// <remarks>
+/// A <c>riotAccountId</c> narrows to one player's games; every other step is identical, since the
+/// aggregate stores one scope row per (account, champion, patch, platform, queue, position).
+/// <see cref="LanePositions.AllPositions"/> skips the dominant-position pick and keeps every
+/// position at the resolved patch, for the player page's "All positions".
+/// </remarks>
 internal static class ChampionScopeLoader
 {
     public static async Task<IReadOnlyList<ChampionAggregateScope>?> LoadAsync(
         TrueMainDbContext db,
         int queueId,
         int championId,
-        string? patch,
+        string? patch, // canonical, as ChampionScope.Patch holds it; null resolves it
         string? position,
         CancellationToken ct,
         Guid? riotAccountId = null,
@@ -42,10 +32,6 @@ internal static class ChampionScopeLoader
         bool truemainsOnly = true,
         int defaultPatchMinGames = 0)
     {
-        var normalizedPatch = string.IsNullOrWhiteSpace(patch)
-            ? null
-            : PatchVersion.Normalize(patch);
-
         var allPositions = string.Equals(position, LanePositions.AllPositions, StringComparison.Ordinal);
         var requestedPosition = allPositions ? null : position;
 
@@ -53,11 +39,9 @@ internal static class ChampionScopeLoader
             .AsNoTracking()
             .WithBuilds(db)
             .WhereChampionScope(
-                championId, queueId, riotAccountId, normalizedPatch, platformId, requestedPosition,
-                // The resolution pass has to stand on the same population as the
-                // pinned pass below: resolving the dominant patch over mains and
-                // then reading it over everyone (or the reverse) can land on a
-                // patch the second pass holds nothing for.
+                championId, queueId, riotAccountId, patch, platformId, requestedPosition,
+                // The resolution pass stands on the pinned pass's population: resolving over mains and reading
+                // over everyone (or the reverse) can land on a patch the second pass holds nothing for.
                 truemainsOnly: truemainsOnly);
 
         var resolutionRows = await baseQuery
@@ -69,8 +53,8 @@ internal static class ChampionScopeLoader
         }
 
         // An explicit patch still wins over every default below.
-        var selectedPatch = !string.IsNullOrWhiteSpace(normalizedPatch)
-            ? normalizedPatch
+        var selectedPatch = !string.IsNullOrWhiteSpace(patch)
+            ? patch
             : ResolveDefaultPatch(resolutionRows, allPositions, minGames, defaultPatchMinGames);
         if (string.IsNullOrWhiteSpace(selectedPatch))
         {
@@ -84,10 +68,8 @@ internal static class ChampionScopeLoader
                     .Select(row => (row.Position, row.Games)))
             : requestedPosition;
 
-        // Patch / position are resolved bracket-agnostically above (the first
-        // pass passes no brackets) so switching bracket never shifts the
-        // rendered patch + position. The bracket filter is applied only here,
-        // on the final scope slice.
+        // Patch and position resolve bracket-agnostically above, so switching bracket never shifts them;
+        // the bracket filters only the final slice.
         var scopedScopes = await db.ChampionAggregateScopes
             .AsNoTracking()
             .WithBuilds(db)
@@ -120,13 +102,9 @@ internal static class ChampionScopeLoader
             .Select(row => (row.GameVersion, allPositions ? LanePositions.AllPositions : row.Position, row.Games))
             .ToList();
 
-        // Player-scoped views (minGames set) default to the most recent patch
-        // where the player actually has enough games, not the global latest — a
-        // champion main whose newest patch is thin would otherwise render a
-        // sparse slice. This is a *preference*, not a gate: when no patch clears
-        // the floor we still fall back to the latest patch that has any games so
-        // a champion the player has genuinely played renders a (thin) build
-        // rather than 404-ing.
+        // Player-scoped views prefer the latest patch where the player has enough games, not the global
+        // latest. A preference, not a gate: with no patch clearing the floor, the latest with any games
+        // still renders a thin build rather than a 404.
         if (minGames is { } floor)
         {
             return ChampionAggregateScopeResolver.ResolveLatestPatchAboveFloor(rows, floor)
@@ -134,11 +112,9 @@ internal static class ChampionScopeLoader
                     resolutionRows.Select(row => row.GameVersion), null);
         }
 
-        // The public page (#2249): a patch released hours ago holds a few dozen games
-        // per lane and prunes the build tree to a stub, while the previous one sits
-        // beside it settled. The site-wide servable bar (#1109) cannot see that — it
-        // clears on forty champions, not on this one. Resolved over the same population
-        // as the slice and bracket-agnostically, like the rest of this pass.
+        // The public page: a patch released hours ago prunes the build tree to a stub while the previous
+        // one sits settled beside it, which the site-wide servable bar cannot see for one champion.
+        // Resolved over the slice's population and bracket-agnostically, like the rest of this pass.
         return ChampionAggregateScopeResolver.ResolveFilledPatch(rows, defaultPatchMinGames);
     }
 

@@ -3,27 +3,35 @@ import type { TableColumn } from '@nuxt/ui'
 import type { LeaderboardSort } from '#shared/types/leaderboard'
 import type { LeaderboardRowReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '#shared/types/static-data'
-import { riotIdLabel, truemainNameTag, truemainProfilePath } from '#shared/utils/truemain-path'
+import { riotIdLabel, truemainNameTag } from '#shared/utils/truemain-path'
 import { playerPath } from '#shared/utils/player-path'
 import { isOneTrick, leaderboardStatLabels } from '#common/utils/leaderboard-row'
 import { winRateTone } from '#common/utils/rate-tone'
 import { leaderboardSortToSorting, sortingToLeaderboardSort, type TableSorting } from '#common/utils/table-sorting'
-import { clickSelectableRow, wantsNewTab } from '#common/utils/table-rows'
+import { CLICKABLE_ROW_CLASS, openClickedRow } from '#common/utils/table-rows'
 import { regionOf } from '#shared/utils/region'
 
-// The /truemains leaderboard as a `UTable` (#1734). The page already holds one
+// The /truemains leaderboard as a `UTable`. The page already holds one
 // page of rows in the order the API ranked them; the table draws them and
 // turns a header click into a new order. Five columns sort — Rank (LP), Score
-// (Truemain score), Games, KDA and WR (#1737), the leaderboard's server orders,
+// (Truemain score), Games, KDA and WR, the leaderboard's server orders,
 // all descending — and a click only emits the new order: the page writes it to
 // `?sort=`, which refetches page 1 from the API (manual sorting: the table
 // never reorders rows itself).
 //
 // The table is an `@container`, and a column drops at a width by carrying the
 // same `hidden @…:table-cell` on its header and its cells (column `meta`), so
-// the two can no longer disagree. A whole row opens the player's profile
-// (`@select`, plus Enter/Space through `clickSelectableRow`); the identity, the
-// champion links and the follow star are their own controls inside it.
+// the two cannot disagree. The player's identity is the row's link to
+// their profile — its one Tab stop for the profile, named "Open {Riot ID}'s
+// profile" — next to the persona link, the champion links and the follow star.
+// A click anywhere else on the row opens the same profile (`openClickedRow`);
+// the row itself is not focusable.
+
+// The Score header's definition: the row's figure is a bare number, its
+// breakdown only on hover, and its scale written nowhere on the row.
+const SCORE_HINT = 'Out of 100: how much the champion is theirs, from three parts — its share of their '
+  + 'recent ranked games, their mastery points on it, and its rank in their mastery.'
+
 const props = defineProps<{
   rows: LeaderboardRowReadModel[]
   sort: LeaderboardSort
@@ -55,7 +63,7 @@ const columns: TableColumn<Row>[] = [
   { id: 'winRate', accessorFn: row => row.stats.winRate, enableSorting: true, meta: { class: { th: `${FROM_XL} text-right`, td: `${FROM_XL} text-right` } } },
   // No `header: ''`: a column header rendering an empty string leaves no node in
   // the server HTML, so its hydration swallows the slot's closing anchor and
-  // the page reports a mismatch (#1590). The `#follow-header` slot names it.
+  // the page reports a mismatch. The `#follow-header` slot names it.
   { id: 'follow', meta: { class: { th: 'w-7', td: 'w-7' } } },
 ]
 
@@ -68,10 +76,8 @@ function onSortingChange(next: TableSorting | undefined) {
 
 const nameTagOf = (row: Row) => truemainNameTag(row.identity.gameName, row.identity.tagLine)
 
-function openProfile(event: Event, row: { original: Row }) {
-  const path = truemainProfilePath(nameTagOf(row.original))
-  void navigateTo(path, wantsNewTab(event) ? { open: { target: '_blank' } } : undefined)
-}
+const TABLE_META = { class: { tr: CLICKABLE_ROW_CLASS } }
+const profileLabel = (row: Row) => `Open ${riotIdLabel(row.identity.gameName, row.identity.tagLine)}'s profile`
 
 const { championName, mainBuild } = useLeaderboardChampions(() => props.championsById, () => props.runeTree, () => props.itemsMap)
 
@@ -95,13 +101,19 @@ const viewOf = (row: Row) => views.value.get(row) ?? rowView(row)
     :get-row-id="(row: Row) => `${row.identity.platformId}:${nameTagOf(row)}`"
     :watch-options="{ deep: false }"
     :loading="loading"
+    :meta="TABLE_META"
     class="@container"
     @update:sorting="onSortingChange"
-    @select="openProfile"
-    @keydown="clickSelectableRow"
+    @click="openClickedRow"
+    @auxclick="openClickedRow"
   >
     <template #dedication-header="{ column }">
-      <TableSortHeader :column="column" label="Score" title="Truemain score" align="end" @sort="column.toggleSorting(true)" />
+      <TableSortHeader :column="column" label="Score" title="Truemain score" :hint="SCORE_HINT" align="end" @sort="column.toggleSorting(true)">
+        <template #hint>
+          <p>{{ SCORE_HINT }}</p>
+          <ULink to="/about" class="mt-1.5 inline-block text-primary hover:underline">How the score works</ULink>
+        </template>
+      </TableSortHeader>
     </template>
     <template #rank-header="{ column }">
       <TableSortHeader :column="column" label="Rank" title="rank (LP)" align="center" @sort="column.toggleSorting(true)" />
@@ -130,10 +142,11 @@ const viewOf = (row: Row) => views.value.get(row) ?? rowView(row)
         :patch="patch"
         size="sm"
         loading="lazy"
-        tabindex="-1"
-        :ui="{ avatar: '@xl:size-9', tag: 'hidden @xl:inline' }"
+        :aria-label="profileLabel(row.original)"
+        data-row-link
+        :ui="{ root: 'focus-ring-within', avatar: '@xl:size-9', tag: 'hidden @xl:inline', subline: 'mt-0.5 gap-1 @xl:gap-1.5' }"
       >
-        <!-- A known player (#2016): their name links to their page, above the
+        <!-- A known player: their name links to their page, above the
              overlay that opens this account's profile; the Riot ID stays beside it. -->
         <template
           v-if="row.original.persona"
@@ -145,7 +158,7 @@ const viewOf = (row: Row) => views.value.get(row) ?? rowView(row)
               class="relative truncate text-sm font-bold text-highlighted"
               @click.stop
             >{{ row.original.persona.displayName }}</NuxtLink>
-            <span class="hidden truncate text-[11px] text-muted @xl:inline">{{ riotIdLabel(row.original.identity.gameName, row.original.identity.tagLine) }}</span>
+            <span class="hidden truncate text-2xs text-muted @xl:inline">{{ riotIdLabel(row.original.identity.gameName, row.original.identity.tagLine) }}</span>
           </div>
         </template>
         <template v-if="viewOf(row.original).otp" #subline>

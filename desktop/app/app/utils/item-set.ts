@@ -16,7 +16,7 @@ export interface ItemSetBuild {
 }
 
 /**
- * The build's situational items from the item context (#1450): the completed
+ * The build's situational items from the item context: the completed
  * items whose verdict is `Situational`, most picked first, the core path left
  * out. An item judged on several branches appears once, at its best rate.
  */
@@ -77,7 +77,7 @@ export interface NamedItemBlock {
 }
 
 /**
- * A kit's set (#2185): the starter and the boots first, then one block per
+ * A kit's set: the starter and the boots first, then one block per
  * path of its tree, the default path first and titled "Core" when it is the
  * only one; with branches each block is named by the item it ends on. Ids
  * the patch does not know are dropped, as for a build's set.

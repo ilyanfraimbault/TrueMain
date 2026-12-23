@@ -1,26 +1,19 @@
 <script setup lang="ts">
-// "Resolve the certain ones" (#2295): pick a score floor, read every conflict it
+// "Resolve the certain ones": pick a score floor, read every conflict it
 // would touch and the merge it would get — into the older known player — then
 // confirm twice, like every merge. What is sent is the ids on screen, never the
 // floor alone; the API re-checks each and answers what it did, shown in place.
 import type { PersonaConflictBulkPreviewReadModel, PersonaConflictBulkResolveResponse } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { formatNumber } from '~~/shared/utils/format'
-import { BULK_FLOORS, DEFAULT_BULK_FLOOR, bulkMergeLine, bulkResolvedMessage, skipReasonLabel } from '~~/shared/utils/persona-conflict-bulk'
-import { resolveErrorMessage, riotId } from '~~/shared/utils/persona-conflicts'
-import { evidenceBadges } from '~~/shared/utils/persona-evidence'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
 
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ resolved: [] }>()
 
 const floorItems = [...BULK_FLOORS]
 const floor = ref<number>(DEFAULT_BULK_FLOOR)
-// The preview is keyed by the floor it was asked for (#2471): only the answer for
+// The preview is keyed by the floor it was asked for: only the answer for
 // the floor on screen is ever drawn — or sent. A superseded request, failed or not,
 // writes nothing.
-const { state: previewState, load, reset } = useKeyedFetch<number, PersonaConflictBulkPreviewReadModel>(asked => previewBulkResolve(asked))
+const { state: previewState, load, reset } = useKeyedFetch<number, PersonaConflictBulkPreviewReadModel>(minScore => opsCall('get', '/personas/conflicts/bulk-resolve/preview', { query: { minScore } }))
 const preview = computed(() => {
   const current = previewState.value
   return current.s === 'ready' && current.id === floor.value ? current : null
@@ -56,7 +49,7 @@ function submit() {
   }
   return confirmation.run('bulk', async () => {
     try {
-      result.value = await bulkResolvePersonaConflicts({ ids: shown.value.conflicts.map(c => c.conflict.id), minScore: shown.id })
+      result.value = await opsCall('post', '/personas/conflicts/bulk-resolve', { body: { ids: shown.value.conflicts.map(c => c.conflict.id), minScore: shown.id } })
       const message = bulkResolvedMessage(result.value)
       toast.success(message.title, message.description)
       emit('resolved')
@@ -68,7 +61,7 @@ function submit() {
 }
 
 const confirmLabel = computed(() => {
-  const what = `${formatNumber(count.value)} conflict${count.value === 1 ? '' : 's'}`
+  const what = formatCountOf(count.value, 'conflict')
   return armed.value ? `Confirm: merge ${what}` : `Merge ${what}`
 })
 </script>
@@ -83,9 +76,9 @@ const confirmLabel = computed(() => {
     <template #body>
       <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-          <USelect v-model="floor" data-floor :items="floorItems" icon="i-lucide-gauge" class="w-40" :disabled="busy || Boolean(result)" />
+          <USelect v-model="floor" aria-label="Score floor" data-floor :items="floorItems" icon="i-lucide-gauge" class="w-40" :disabled="busy || Boolean(result)" />
           <p v-if="preview && !result" data-summary class="text-sm text-muted">
-            {{ formatNumber(preview.value.eligible) }} {{ preview.value.eligible === 1 ? 'conflict qualifies' : 'conflicts qualify' }}<template v-if="preview.value.eligible > count">
+            {{ formatCountOf(preview.value.eligible, 'conflict qualifies', 'conflicts qualify') }}<template v-if="preview.value.eligible > count">
               — this batch takes the first {{ formatNumber(count) }}, the rest come with the next
             </template>.
           </p>
@@ -128,9 +121,7 @@ const confirmLabel = computed(() => {
           </li>
         </ul>
 
-        <p v-else-if="!loading" data-empty class="py-6 text-center text-sm text-muted">
-          No open conflict reaches this floor without a differing channel.
-        </p>
+        <UEmpty v-else-if="!loading" data-empty description="No open conflict reaches this floor without a differing channel." />
       </div>
     </template>
 

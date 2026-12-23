@@ -43,7 +43,7 @@ const items = computed<NavigationMenuItem[]>(() => [
     active: route.path === '/truemains/favorites',
   },
   {
-    // The desktop companion (#1719), flagged while it is a beta.
+    // The desktop companion, flagged while it is a beta.
     label: 'Desktop app',
     icon: 'i-lucide-monitor-down',
     to: '/download',
@@ -65,10 +65,11 @@ const desktopItems = computed(() => items.value.map(({ icon: _icon, ...item }) =
     :ui="{
       root: 'bg-transparent backdrop-blur-none border-b-0 h-auto pt-3 px-3',
       container: 'glass-bar rounded-2xl h-(--ui-header-height) max-w-6xl',
+      toggle: 'touch-target',
     }"
   >
     <template #title>
-      <AppLogo class="text-lg" />
+      <AppWordmark class="text-lg" />
     </template>
 
     <UNavigationMenu
@@ -78,7 +79,13 @@ const desktopItems = computed(() => items.value.map(({ icon: _icon, ...item }) =
     />
 
     <template #right>
-      <AppSearch variant="button" shortcut />
+      <!-- The margin keeps the search's and the menu's 44 px touch areas
+           (`touch-target`) from overlapping on a phone. -->
+      <AppSearch
+        variant="button"
+        shortcut
+        class="pointer-coarse:me-1.5"
+      />
     </template>
 
     <template #body>

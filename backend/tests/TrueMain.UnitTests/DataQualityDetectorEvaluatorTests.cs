@@ -14,7 +14,7 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The detectors (#924) exist to be believed, so the ways they can lie are what these
+/// The detectors exist to be believed, so the ways they can lie are what these
 /// tests pin: reporting a pass it did not measure, missing the first occurrence of a
 /// bug it was built for, or letting one unmeasurable row hide a failing one.
 /// </summary>
@@ -25,8 +25,8 @@ public sealed class DataQualityDetectorEvaluatorTests
     [Fact]
     public void Classify_FiresOnTheFirstOccurrence_NotAfterIt()
     {
-        // #911 is the reason: with `>` instead of `>=`, a threshold of 1 duplicate group
-        // would stay green on exactly the bug the detector was built to catch.
+        // With `>` instead of `>=`, a threshold of 1 duplicate group would stay green on
+        // exactly the split the detector was built to catch.
         DataQualityDetectorEvaluator.Classify(1L, 1, 1).Should().Be(DetectorStatus.Red);
         DataQualityDetectorEvaluator.Classify(0L, 1, 1).Should().Be(DetectorStatus.Green);
     }
@@ -125,7 +125,7 @@ public sealed class DataQualityDetectorEvaluatorTests
     [Fact]
     public void ClassifyOrphanRise_IgnoresTheTrend_WhileTheShareIsHealthy()
     {
-        // The live panel's false alarm (#1656): ~12% orphaned, a window-over-window swing
+        // The live panel's false alarm: ~12% orphaned, a window-over-window swing
         // of +11 points, and nothing wrong — that swing is sampling noise on a few
         // hundred participants, not attribution falling over.
         var reading = DataQualityDetectorEvaluator.ReadOrphanRatio(79, 300, 47, 300);

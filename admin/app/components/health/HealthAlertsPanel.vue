@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Alerts (#2292): what the pipeline-health alerter told the operator, under the verdict it
+// Alerts: what the pipeline-health alerter told the operator, under the verdict it
 // watches. It is off until a Discord webhook is configured, and says so in place — an empty
 // list must not pass for "nothing went wrong" when nothing was listening.
 import type { HealthAlertsReadModel } from '#site-shared/contract/api'

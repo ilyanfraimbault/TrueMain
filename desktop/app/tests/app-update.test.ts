@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import type { GameflowPhase } from '~/types/lcu'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * `useAppUpdate` against stand-ins for the Nuxt auto-imports and the Tauri
@@ -13,17 +14,17 @@ const proc = vi.hoisted(() => ({ relaunch: vi.fn() }))
 vi.mock('@tauri-apps/plugin-updater', () => updater)
 vi.mock('@tauri-apps/plugin-process', () => proc)
 const shellEvents = vi.hoisted(() => new Map<string, (event: { payload: null }) => void>())
+const unlisten = vi.hoisted(() => vi.fn())
 vi.mock('@tauri-apps/api/event', () => ({
   listen: vi.fn(async (name: string, handler: (event: { payload: null }) => void) => {
     shellEvents.set(name, handler)
-    return () => {}
+    return unlisten
   }),
 }))
 
 interface ToastMessage { id?: string, title: string, actions?: { label: string, onClick: () => void }[] }
 
 let toasts: ToastMessage[]
-let states: Map<string, Ref<unknown>>
 let phase: Ref<GameflowPhase>
 
 function fakeUpdate(install: () => Promise<void>) {
@@ -49,21 +50,17 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.resetModules()
   toasts = []
-  states = new Map()
   phase = ref<GameflowPhase>('Lobby')
   proc.relaunch.mockReset().mockReturnValue(new Promise(() => {}))
   shellEvents.clear()
+  unlisten.mockReset()
   vi.stubGlobal('useToast', () => ({
     add: (toast: ToastMessage) => toasts.push(toast),
     remove: (id: string) => (toasts = toasts.filter(toast => toast.id !== id)),
   }))
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('useLcuState', () => ({ state: computed(() => ({ connected: true, phase: phase.value })), ready: ref(true) }))
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('insideTauri', () => true)
 })
@@ -220,5 +217,23 @@ describe('useAppUpdate timer', () => {
     await vi.advanceTimersByTimeAsync(15 * 60 * 1000)
     expect(updater.check).toHaveBeenCalledTimes(2)
     expect(update.download).toHaveBeenCalled()
+  })
+
+  it('stops its timer and its menu listener with the scope', async () => {
+    updater.check.mockReset().mockResolvedValue(null)
+    let dispose!: () => void
+    vi.stubGlobal('onScopeDispose', (callback: () => void) => {
+      dispose = callback
+    })
+    const { useAppUpdate } = await import('~/composables/useAppUpdate')
+    await useAppUpdate().start()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updater.check).toHaveBeenCalledTimes(1)
+
+    dispose()
+    await vi.advanceTimersByTimeAsync(15 * 60 * 1000)
+
+    expect(unlisten).toHaveBeenCalledOnce()
+    expect(updater.check).toHaveBeenCalledTimes(1)
   })
 })

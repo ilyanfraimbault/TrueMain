@@ -5,31 +5,18 @@ using Core.Lol.Ranking;
 using Data.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsProfileApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsProfileApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetProfile_Returns404ForUnknownNameTag()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Unknown-NA1/profile");
 
@@ -43,10 +30,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
     public async Task GetProfile_Returns404ForMalformedNameTag(string nameTag)
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/{nameTag}/profile");
 
@@ -59,21 +43,20 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var accountId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                Puuid = "phantasm-puuid",
-                GameName = "Phantasm",
-                TagLine = "EUW1",
-                PlatformId = "EUW1",
-                ProfileIconId = 4567,
-                SummonerLevel = 312,
-                CreatedAtUtc = now.AddDays(-30),
-                UpdatedAtUtc = now,
-                LastMatchIngestAtUtc = now,
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPuuid("phantasm-puuid")
+                .WithGameName("Phantasm")
+                .WithTagLine("EUW1")
+                .WithPlatformId("EUW1")
+                .WithProfileIconId(4567)
+                .WithSummonerLevel(312)
+                .WithCreatedAtUtc(now.AddDays(-30))
+                .WithUpdatedAtUtc(now)
+                .WithLastMatchIngestAtUtc(now)
+                .Build());
 
             db.RankSnapshots.Add(new RankSnapshot
             {
@@ -151,10 +134,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Phantasm-EUW1/profile");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -181,7 +161,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         profile.Mains[1].ChampionId.Should().Be(103);
         profile.Mains[0].IsOtp.Should().BeFalse();
         profile.Mains[0].PrimaryPosition.Should().Be("MIDDLE");
-        // #1498: the window the count is a share of has to survive the
+        // The window the count is a share of has to survive the
         // DB -> MainDto -> ProfileReadModel hop, or the profile card falls back
         // to the bare count that contradicted the champion page.
         profile.Mains[0].Games.Should().Be(80);
@@ -201,8 +181,8 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetProfile_CarriesTheRetiredSampleFlagAndItsMeasurementDate()
     {
-        // #1216 end-to-end: MainAnalysisProcess owns when the flag is written, but nothing
-        // checked that it survives the DB -> MainDto -> ProfileReadModel hop. MainDto is a
+        // MainAnalysisProcess owns when the flag is written; this checks that it survives
+        // the DB -> MainDto -> ProfileReadModel hop. MainDto is a
         // positional record whose IsOtp and IsSampleRetired sit next to each other as bools,
         // so transposing them would compile and read plausibly while telling every profile
         // the opposite of the truth. Pinned here with the two flags set differently, and
@@ -212,21 +192,20 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         var measuredAt = now.AddDays(-23);
 
         var accountId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                Puuid = "retired-puuid",
-                GameName = "Retired",
-                TagLine = "EUW1",
-                PlatformId = "EUW1",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                CreatedAtUtc = now.AddDays(-90),
-                UpdatedAtUtc = now,
-                LastMatchIngestAtUtc = now.AddDays(-23),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPuuid("retired-puuid")
+                .WithGameName("Retired")
+                .WithTagLine("EUW1")
+                .WithPlatformId("EUW1")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(100)
+                .WithCreatedAtUtc(now.AddDays(-90))
+                .WithUpdatedAtUtc(now)
+                .WithLastMatchIngestAtUtc(now.AddDays(-23))
+                .Build());
 
             // Retired *and* not an OTP: the two adjacent bools must not swap.
             db.MainChampionStats.Add(new MainChampionStat
@@ -268,10 +247,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Retired-EUW1/profile");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -298,42 +274,35 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         // Same (gameName, tagLine), two platforms. The EUW1 row was last
         // ingested 30 minutes ago; the KR row was last ingested 30 days ago.
         // The resolver should prefer EUW1 — the more recently active record.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = Guid.NewGuid(),
-                Puuid = "collision-kr-puuid",
-                GameName = "Faker",
-                TagLine = "KR1",
-                PlatformId = "KR",
-                ProfileIconId = 1,
-                SummonerLevel = 700,
-                CreatedAtUtc = now.AddYears(-3),
-                UpdatedAtUtc = now.AddDays(-30),
-                LastMatchIngestAtUtc = now.AddDays(-30),
-            });
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = Guid.NewGuid(),
-                Puuid = "collision-euw-puuid",
-                GameName = "Faker",
-                TagLine = "KR1",
-                PlatformId = "EUW1",
-                ProfileIconId = 2,
-                SummonerLevel = 50,
-                CreatedAtUtc = now.AddDays(-60),
-                UpdatedAtUtc = now.AddMinutes(-30),
-                LastMatchIngestAtUtc = now.AddMinutes(-30),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPuuid("collision-kr-puuid")
+                .WithGameName("Faker")
+                .WithTagLine("KR1")
+                .WithPlatformId("KR")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(700)
+                .WithCreatedAtUtc(now.AddYears(-3))
+                .WithUpdatedAtUtc(now.AddDays(-30))
+                .WithLastMatchIngestAtUtc(now.AddDays(-30))
+                .Build());
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPuuid("collision-euw-puuid")
+                .WithGameName("Faker")
+                .WithTagLine("KR1")
+                .WithPlatformId("EUW1")
+                .WithProfileIconId(2)
+                .WithSummonerLevel(50)
+                .WithCreatedAtUtc(now.AddDays(-60))
+                .WithUpdatedAtUtc(now.AddMinutes(-30))
+                .WithLastMatchIngestAtUtc(now.AddMinutes(-30))
+                .Build());
             await db.SaveChangesAsync();
         }
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        using var client = factory.CreateHttpsClient();
 
         var profileResponse = await client.GetAsync("/truemains/Faker-KR1/profile");
         profileResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -348,7 +317,7 @@ public sealed class TruemainsProfileApiIntegrationTests : IAsyncLifetime
         matchesResponse.StatusCode.Should().Be(HttpStatusCode.OK, "the account exists; an empty match list is still a 200");
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

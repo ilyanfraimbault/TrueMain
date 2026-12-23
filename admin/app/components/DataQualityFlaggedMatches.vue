@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Data Quality page's flagged matches, with the controls that actually govern
 // them: the match-ID search and the issue/queue/age filters live in this section
-// because they have never applied to the detectors, which audit the whole corpus
+// because they do not apply to the detectors, which audit the whole corpus
 // rather than a queue-and-age slice. Grouped by issue type in an accordion so one
 // table shows at a time. The page owns the filters (its overview fetch and the
 // verdict read them) and the match slide-over this section asks it to open.
@@ -113,6 +113,7 @@ watch(
       <div class="flex items-center gap-2">
         <UInput
           v-model="matchIdInput"
+          aria-label="Match ID"
           icon="i-lucide-search"
           placeholder="Inspect a match by ID (e.g. EUW1_1234567890)"
           class="w-64 font-mono sm:w-80"
@@ -132,6 +133,7 @@ watch(
     <div class="mb-4 flex flex-wrap items-center gap-2">
       <USelect
         v-model="issue"
+        aria-label="Issue"
         :items="issueItems"
         icon="i-lucide-filter"
         placeholder="Issue"
@@ -139,6 +141,7 @@ watch(
       />
       <USelect
         v-model="queue"
+        aria-label="Queue"
         :items="queueItems"
         icon="i-lucide-gamepad-2"
         placeholder="Queue"
@@ -146,6 +149,7 @@ watch(
       />
       <USelect
         v-model="ageWindow"
+        aria-label="Age"
         :items="ageItems"
         icon="i-lucide-clock"
         placeholder="Age"
@@ -176,15 +180,12 @@ watch(
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="groups.length === 0" class="py-12 text-center">
-      <UIcon name="i-lucide-shield-check" class="mx-auto mb-3 size-8 text-success/70" />
-      <p class="text-sm font-medium text-highlighted">
-        No incomplete or inconsistent matches found.
-      </p>
-      <p class="mt-1 text-xs text-muted">
-        Nothing in the scanned window trips the active checks.
-      </p>
-    </div>
+    <UEmpty
+      v-else-if="groups.length === 0"
+      icon="i-lucide-shield-check"
+      title="No incomplete or inconsistent matches found."
+      description="Nothing in the scanned window trips the active checks."
+    />
 
     <!-- One accordion item per flagged issue type: the worst group opens on
          arrival, and only that group's table is mounted — so a single fetch
@@ -212,7 +213,7 @@ watch(
               class="ms-auto shrink-0"
               :color="item.meta.color"
               variant="subtle"
-              :label="`${item.group.count.toLocaleString('en-US')} ${pluralize(item.group.count, 'match', 'matches')}`"
+              :label="formatCountOf(item.group.count, 'match', 'matches')"
             />
           </span>
         </template>

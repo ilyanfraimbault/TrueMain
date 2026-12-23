@@ -1,41 +1,24 @@
-using Core.Lol.Map;
 using System.Net;
 using System.Text.Json;
-using Data.Entities;
-using Data.Ops.Mongo;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Core.Lol.Map;
+using Data.Entities;
+using Microsoft.EntityFrameworkCore;
+using Observability.Ops;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
+public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public AggregationsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetAggregationsAsync_ShouldReturnFamiliesRunsAndBacklog()
     {
         await SeedAggregationsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/stats/aggregations");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -54,7 +37,7 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
 
         root.GetProperty("measuredAtUtc").ValueKind.Should().Be(JsonValueKind.String);
 
-        // Row counts are planner estimates (#2303): every family lists its tables, each with
+        // Row counts are planner estimates: every family lists its tables, each with
         // a non-negative estimate, and the family total is their sum. The exact value
         // depends on when the statistics last caught up, so it is not asserted.
         foreach (var family in families)
@@ -107,13 +90,47 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetAggregationsAsync_ShouldEstimateRowsFromTheCatalog_WhenTheStatisticsWereReset()
+    {
+        await SeedAggregationsAsync();
+
+        // Crash recovery discards the cumulative statistics; pg_stat_reset is the same loss on
+        // demand. The row written afterwards is all n_live_tup would count, while the catalog
+        // still holds the density the ANALYZE measured over the three seeded rows.
+        await using (var db = Postgres.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlRawAsync("ANALYZE champion_matchup_stats");
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_stat_reset()");
+            db.ChampionMatchupStats.Add(BuildMatchup(championId: 64, opponent: 99, patch: "16.5", DateTime.UtcNow));
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_stat_force_next_flush()");
+        }
+
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
+
+        var response = await client.GetAsync("/ops/stats/aggregations");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var estimates = document.RootElement.GetProperty("families").EnumerateArray()
+            .SelectMany(family => family.GetProperty("tables").EnumerateArray())
+            .ToDictionary(
+                table => table.GetProperty("table").GetString()!,
+                table => table.GetProperty("rowEstimate").GetInt64());
+
+        // Three rows per page, times the one page the table still holds.
+        estimates["champion_matchup_stats"].Should().Be(3);
+        // Emptied by the fixture's TRUNCATE and never refilled: an empty file reads as zero rows.
+        estimates["champion_synergy_stats"].Should().Be(0);
+        estimates["champion_synergy_baseline_stats"].Should().Be(0);
+    }
+
+    [Fact]
     public async Task GetAggregationsAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/stats/aggregations");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -122,17 +139,16 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
     private async Task SeedAggregationsAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
-        var account = new RiotAccount
-        {
-            Puuid = "aggregations-puuid-1",
-            GameName = "AggOne",
-            TagLine = "EUW1",
-            PlatformId = "EUW1",
-            ProfileIconId = 1,
-            SummonerLevel = 100
-        };
+        var account = new RiotAccountBuilder()
+            .WithPuuid("aggregations-puuid-1")
+            .WithGameName("AggOne")
+            .WithTagLine("EUW1")
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .Build();
         db.RiotAccounts.Add(account);
         await db.SaveChangesAsync();
 
@@ -169,7 +185,7 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
 
         await db.SaveChangesAsync();
 
-        await _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(
+        await Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertManyAsync(
         [
             new ProcessRunDocument
             {
@@ -215,7 +231,7 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
             EloBracket = "GOLD",
             // Mains: the population these fixtures have always described; a
             // non-nullable bool is always written, so the column default never
-            // applies and an unset flag would seed a non-main (#1346).
+            // applies and an unset flag would seed a non-main.
             IsMain = true,
             Games = 10,
             Wins = 6,
@@ -260,7 +276,7 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
             Id = id,
             PlatformId = "EUW1",
             QueueId = queueId,
-            MapId = (int)LolMapId.SummonersRift,
+            MapId = MatchBuilder.SummonersRiftMapId,
             GameMode = "CLASSIC",
             GameType = "MATCHED_GAME",
             GameStartTimeUtc = now.AddDays(-1),
@@ -277,61 +293,12 @@ public sealed class AggregationsApiIntegrationTests : IAsyncLifetime
         Guid? riotAccountId,
         string eloBracket,
         Guid id)
-        => new()
-        {
-            Id = id,
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = puuid,
-            RiotAccountId = riotAccountId,
-            EloBracket = eloBracket,
-            SummonerName = puuid,
-            SummonerLevel = 100,
-            ChampionId = 22,
-            TeamId = 100,
-            TeamPosition = "MIDDLE",
-            IndividualPosition = "MIDDLE",
-            Lane = "MIDDLE",
-            Role = "SOLO",
-            Win = true,
-            Kills = 1,
-            Deaths = 1,
-            Assists = 1,
-            GoldEarned = 10000,
-            TotalMinionsKilled = 100,
-            NeutralMinionsKilled = 0,
-            ChampLevel = 14,
-            Item0 = 6672,
-            Item1 = 3006,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5002,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8200,
-            Summoner1Id = 4,
-            Summoner2Id = 7,
-            ItemEvents = [],
-            SkillEvents = []
-        };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
+        => new MatchParticipantBuilder()
+            .WithId(id)
+            .WithMatchId(matchId)
+            .WithPuuid(puuid)
+            .WithRiotAccountId(riotAccountId)
+            .WithEloBracket(eloBracket)
+            .WithChampionId(22)
+            .Build();
 }

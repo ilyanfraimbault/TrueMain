@@ -1,24 +1,20 @@
 using AwesomeAssertions;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
+using Observability.Logging;
+using Observability.Metrics;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the hour-keyed candidate-stock upsert (#1403) against a real Mongo
+/// Exercises the hour-keyed candidate-stock upsert against a real Mongo
 /// container: the unique <c>(hour, platform, status)</c> index and the upsert filter are
 /// server-side behaviour, so a mocked context could not cover either — and the index is
-/// what stops the two ingestor lanes (#1362) from splitting one hour into duplicate
+/// what stops the two ingestor lanes from splitting one hour into duplicate
 /// documents the read side would then sum.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidateStockSnapshotStoreIntegrationTests(MongoFixture mongo) : IAsyncLifetime
+public sealed class CandidateStockSnapshotStoreIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
     private static readonly DateTime Instant = new(2026, 8, 5, 9, 30, 0, DateTimeKind.Utc);
-
-    public async ValueTask InitializeAsync() => await mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task UpsertHourAsync_RefreshesTheHourInPlaceRatherThanAppending()
@@ -83,9 +79,8 @@ public sealed class CandidateStockSnapshotStoreIntegrationTests(MongoFixture mon
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            CandidateStockSnapshotsCollection = MongoFixture.CandidateStockSnapshotsCollection,
             Enabled = true
         }));
 }

@@ -8,16 +8,15 @@ using TrueMain.Requests.Internal;
 namespace TrueMain.Controllers.Internal;
 
 /// <summary>
-/// Where the public site's and the admin portal's servers report their own errors
-/// (#1556), so they land in the ops logs next to the API's. Outside <c>/ops</c> on
-/// purpose: the admin's ops proxy only ever forwards under <c>/ops</c>, and the public
-/// site's proxy refuses <c>/internal</c>, so this route is reachable only by a caller
-/// holding the ingest key, never through either frontend.
+/// Where the public site's and the admin portal's servers report their own errors, so they land
+/// in the ops logs next to the API's. Outside <c>/ops</c> on purpose: the admin's proxy only
+/// forwards <c>/ops</c> and the public proxy refuses <c>/internal</c>, so only a caller holding the
+/// ingest key reaches it.
 /// </summary>
 [ApiController]
 [Route("internal/logs")]
 [Authorize(AuthenticationSchemes = LogIngestAuthenticationDefaults.Scheme)]
-public sealed class LogIngestController(ILogIngestService logIngestService) : ControllerBase
+public sealed class LogIngestController(LogIngestService logIngestService) : ControllerBase
 {
     /// <summary>Fifty entries at their longest fit well below this; anything larger is not a log batch.</summary>
     public const long MaxBodyBytes = 1_048_576;

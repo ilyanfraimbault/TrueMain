@@ -1,19 +1,19 @@
 import type { ChampionScalingBucket, ChampionTrendPoint } from '#shared/contract/api'
-import type { ChampionStaticListItem, StaticItemData } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem, StaticItemData } from '#shared/types/static-data'
 
 /**
  * Lazy-hydration snapshots for the champion detail page's below-the-fold
  * panels.
  *
  * Those charts/panels are `hydrate-on-visible` (their JS is heavy —
- * nuxt-charts — so it's kept out of the initial hydration pass, #820) but
+ * nuxt-charts — so it's kept out of the initial hydration pass) but
  * every value they render comes from client-only (`server: false`)
  * composables. SSR always renders their empty/loading state; without
  * freezing, a child's *deferred* hydration (on scroll, well after the
  * client-only fetches have resolved) would reconcile against that stale SSR
  * snapshot using already-loaded data — a hydration mismatch on every one of
  * them, forcing Vue to discard and rebuild each subtree exactly as it enters
- * the viewport (#834/#837 — that's what caused the reported scroll jank).
+ * the viewport, which shows as scroll jank.
  * `useLazyHydrationSnapshot` keeps each child's first (hydration) render
  * identical to SSR; `@vue:mounted="…Snapshot.reveal"` on the child then swaps
  * in the live, reactive value as a normal post-hydration update.

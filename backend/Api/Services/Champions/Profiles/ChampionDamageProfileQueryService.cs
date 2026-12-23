@@ -9,40 +9,30 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Profiles;
 
-public interface IChampionDamageProfileQueryService
-{
-    Task<ChampionDamageProfilesResponse> GetAsync(string? patch, CancellationToken ct);
-}
-
 /// <summary>
-/// Every champion's measured damage profile (#1905) — physical / magic / true shares, the
-/// per-game weight a team bar needs, and the split by build archetype — for the desktop
-/// draft's team damage bars.
+/// Every champion's measured damage profile (physical / magic / true shares, the per-game weight a
+/// team bar needs, and the split by build archetype) for the desktop draft's team damage bars.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The fold's snapshot, exactly.</b> Profiles are resolved through
-/// <see cref="ChampionProfileSnapshotRules"/>, the rule the item-context fold and the
-/// next-item read use: same lookback, same games floor, same best-covered-position fallback.
-/// A bar the player sees and the axis that drives the build advice cannot disagree.
+/// <b>The fold's snapshot, exactly.</b> Profiles resolve through
+/// <see cref="ChampionProfileSnapshotRules"/>, the rule of the item-context fold and the next-item
+/// read, so a bar the player sees and the axis that drives the build advice cannot disagree.
 /// </para>
 /// <para>
-/// <b>Order of preference</b>: measured at the position → measured at the champion's
-/// best-covered position (the champion-wide entry) → a static Data Dragon class with no
-/// shares → nothing. A fallback never carries a percentage: Data Dragon's ratings are
-/// hand-authored and old, good for a class, not for a number.
+/// <b>Order of preference</b>: measured at the position, then at the champion's best-covered
+/// position, then a static Data Dragon class with no shares, then nothing. A fallback never carries
+/// a percentage: Data Dragon's ratings are hand-authored and old, good for a class, not a number.
 /// </para>
 /// <para>
-/// <b>Cache.</b> One entry per requested patch through <see cref="IChampionReadCache"/>:
-/// keyed by the aggregation version, so it lives until the ingestor publishes new numbers,
-/// bounded by the read cache's 30-minute backstop. The payload is every champion of a
-/// patch, hence its size.
+/// <b>Cache.</b> One entry per patch through <see cref="IChampionReadCache"/>, keyed by the
+/// aggregation version. The payload is every champion of a patch, hence its size.
 /// </para>
 /// </remarks>
 public sealed class ChampionDamageProfileQueryService(
     TrueMainDbContext db,
     IChampionReadCache cache,
-    IChampionStaticsProvider statics) : IChampionDamageProfileQueryService
+    IChampionStaticsProvider statics)
 {
     public Task<ChampionDamageProfilesResponse> GetAsync(string? patch, CancellationToken ct)
     {

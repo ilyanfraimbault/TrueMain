@@ -11,12 +11,12 @@ public interface IRiotPlatformClient
     Task<RiotSummonerDto> GetSummonerAsync(PlatformRoute platform, string summonerId, CancellationToken ct);
     Task<RiotSummonerDto> GetSummonerByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct);
     Task<List<RiotChampionMasteryDto>> GetChampionMasteriesAsync(PlatformRoute platform, string puuid, CancellationToken ct);
-    Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct);
+    Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct);
 
     /// <summary>
     /// One page of the ranked ladder for a (tier, division) below Master. Riot pages this
     /// endpoint 1-based and answers a page past the end with an empty array, which is the
-    /// sweep's end-of-division signal (#1312).
+    /// sweep's end-of-division signal.
     /// </summary>
     Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesAsync(
         PlatformRoute platform,

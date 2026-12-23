@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, type Ref } from 'vue'
+import { ref } from 'vue'
+import { flush, stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * The composables inside the app, against a stand-in for the shell's IPC:
@@ -19,26 +20,19 @@ vi.mock('@tauri-apps/api/event', () => ({
   }),
 }))
 
-let states: Map<string, Ref<unknown>>
 let toasts: { title: string, description?: string }[]
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0))
 const called = () => ipc.invoke.mock.calls.map(([name, args]) => [name, args])
 
 beforeEach(() => {
   vi.resetModules()
-  states = new Map()
   toasts = []
   ipc.invoke.mockReset()
   ipc.listeners.clear()
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('onMounted', (run: () => unknown) => void run())
   vi.stubGlobal('onScopeDispose', () => {})
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('insideTauri', () => true)
   vi.stubGlobal('useToast', () => ({ add: (toast: { title: string }) => toasts.push(toast) }))
   vi.stubGlobal('useRouter', () => ({ currentRoute: ref({ path: '/' }), push: vi.fn() }))
@@ -175,6 +169,36 @@ describe('the recordings library', () => {
   })
 })
 
+describe('the recordings\' failures', () => {
+  it('say in a toast what could not be done, the shell\'s words beneath', async () => {
+    ipc.invoke.mockImplementation(async (name: string) => {
+      if (name === 'recording_library') return { games: [], clips: [], usedBytes: 0, budgetBytes: 1, folder: '/r' }
+      if (name === 'recording_settings') return { settings: { quality: 'high' } }
+      if (name === 'clip_delete' && ipc.invoke.mock.calls.filter(([called]) => called === 'clip_delete').length === 1) return null
+      throw 'denied'
+    })
+    vi.stubGlobal('onMounted', () => {})
+    const { useRecordings } = await import('~/composables/useRecordings')
+    const recordings = useRecordings()
+
+    const clip = (id: string) => ({ kind: 'clip' as const, id })
+    expect(await recordings.deleteItems([clip('a'), clip('b')])).toEqual([clip('b')])
+    await recordings.pinItems([clip('c')], true)
+    await recordings.reveal('/r/a.mp4')
+    await recordings.saveSettings({ quality: 'low' } as never)
+    await recordings.requestPermission()
+
+    expect(toasts.map(toast => [toast.title, toast.description])).toEqual([
+      ['1 of 2 could not be deleted', 'denied'],
+      ['Nothing could be updated', 'denied'],
+      ['The file could not be shown', 'denied'],
+      ['The settings could not be saved', 'denied'],
+      ['Screen Recording could not be requested', 'denied'],
+    ])
+    expect(recordings.settings.value).toEqual({ settings: { quality: 'high' } })
+  })
+})
+
 describe('the live game', () => {
   it('reads the game after listening, and applies the updates in order', async () => {
     const game = { revision: 1, gameTime: 60, players: [] }
@@ -208,6 +232,45 @@ describe('the shell\'s reads of TrueMain', () => {
   })
 })
 
+describe('a read given up', () => {
+  it('rejects once its signal aborts, and never reaches the shell when aborted before', async () => {
+    let answer: (value: unknown) => void = () => {}
+    ipc.invoke.mockImplementation(() => new Promise(resolve => (answer = resolve)))
+    const { apiPost, apiGet } = await import('~/composables/useApi')
+    const controller = new AbortController()
+
+    const read = apiPost('/champions/draft', {}, {}, { background: true, signal: controller.signal })
+    controller.abort(new Error('superseded'))
+    answer({ late: true })
+    await expect(read).rejects.toThrow('superseded')
+
+    await expect(apiGet('/truemains', {}, { background: true, signal: controller.signal })).rejects.toThrow('superseded')
+    expect(called().map(([name]) => name)).toEqual(['api_post'])
+  })
+
+  it('is given up through the shared pages\' fetcher too', async () => {
+    vi.stubGlobal('trackLoad', (work: Promise<unknown>) => work)
+    ipc.invoke.mockImplementation(() => new Promise(() => {}))
+    const { useApiFetch } = await import('~/composables/useApi')
+    const apiFetch = useApiFetch()
+    const controller = new AbortController()
+
+    const read = apiFetch('/champions/7/composition-build', { method: 'POST', body: {}, signal: controller.signal })
+    controller.abort(new Error('superseded'))
+    await expect(read).rejects.toThrow('superseded')
+
+    await expect(apiFetch('/truemains', { signal: controller.signal })).rejects.toThrow('superseded')
+    expect(called().map(([name]) => name)).toEqual(['api_post'])
+  })
+
+  it('answers as usual while its signal holds', async () => {
+    ipc.invoke.mockResolvedValue({ ok: true })
+    const { apiPost } = await import('~/composables/useApi')
+
+    expect(await apiPost('/champions/draft', {}, {}, { background: true, signal: new AbortController().signal })).toEqual({ ok: true })
+  })
+})
+
 describe('the rune import', () => {
   it('writes the page through the shell, and says a full book', async () => {
     vi.stubGlobal('useLcuState', () => ({ state: ref({ connected: true }) }))
@@ -225,7 +288,7 @@ describe('the rune import', () => {
 describe('the app state', () => {
   it('follows the shell from mount', async () => {
     ipc.invoke.mockResolvedValue({ connected: true, phase: 'Lobby', riotId: 'A#B', profileIconId: 1, summonerLevel: 30, championPool: [], draft: null })
-    // `useLcuState` is where `insideTauri` lives: it reads the shell's own marker.
+    // The shell's own marker (`insideTauri`, `utils/shell.ts`).
     Object.assign(window, { __TAURI_INTERNALS__: {} })
     const { useLcuState } = await import('~/composables/useLcuState')
     const lcu = useLcuState()

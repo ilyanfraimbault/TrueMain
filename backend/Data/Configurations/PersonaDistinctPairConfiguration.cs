@@ -14,7 +14,6 @@ public sealed class PersonaDistinctPairConfiguration : IEntityTypeConfiguration<
         entity.HasKey(e => new { e.PersonaId, e.OtherPersonaId });
 
         entity.Property(e => e.CreatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BuildRunePageReadModel } from '#shared/contract/api'
-import type { RuneTreeResponse } from '~~/shared/types/static-data'
-import { variationOptions } from '~~/shared/utils/build'
+import type { RuneTreeResponse } from '#shared/types/static-data'
+import { variationOptions } from '#shared/utils/build'
 
 const props = defineProps<{
   runePages: BuildRunePageReadModel[]
@@ -10,7 +10,7 @@ const props = defineProps<{
   pending?: boolean
 }>()
 
-// Same rule as the other variation panels (#1466): the floor, the cap, and
+// Same rule as the other variation panels: the floor, the cap, and
 // nothing at all when a single page dominates — the core block already draws
 // that page, in full, above.
 const visiblePages = computed(() => variationOptions(props.runePages))

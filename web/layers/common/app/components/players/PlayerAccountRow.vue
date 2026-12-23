@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { PersonaAccountReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { truemainNameTag } from '#shared/utils/truemain-path'
 import { formatRank } from '#shared/utils/ranks'
-import { formatRelativeTime } from '#common/utils/relativeTime'
+import { formatRelativeTime } from '#common/utils/relative-time'
 
-// One account of a known player (#2016): when it last played, then the account
+// One account of a known player: when it last played, then the account
 // the way the leaderboard draws a truemain — identity linking to its profile,
 // rank, mains linking to the player's champion pages. Only tracked accounts
 // reach this row; the page lists no account it could not open.
@@ -96,7 +96,7 @@ const lastPlayedTitle = computed(() => (props.account.lastPlayedAtUtc
 
     <!-- Left empty (not a dash) when the account has no stored ranked game: the
          cell only holds the column, and a lone dash is what a search engine
-         ended up quoting from the page (#2263). -->
+         ended up quoting from the page. -->
     <span
       class="w-24 text-right text-xs text-muted tabular-nums"
       :title="lastPlayedTitle"

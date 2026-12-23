@@ -33,13 +33,13 @@ public sealed class DataSession : IDataSession
     public IMatchRepository Matches { get; }
     public IMatchParticipantRepository MatchParticipants { get; }
     public IMatchParticipantTimelineSnapshotRepository MatchParticipantTimelineSnapshots { get; }
-    public IMatchBanRepository MatchBans { get; }
+    public MatchBanRepository MatchBans { get; }
     public IRankSnapshotRepository RankSnapshots => _rankSnapshots;
     public IDiscoveryCursorRepository DiscoveryCursors { get; }
     public ILadderSyncCursorRepository LadderSyncCursors { get; }
     public IApexCutoffSnapshotRepository ApexCutoffSnapshots { get; }
     public IPaceBenchmarkStatRepository PaceBenchmarkStats { get; }
-    public IPaceSampledMatchRepository PaceSampledMatches { get; }
+    public PaceSampledMatchRepository PaceSampledMatches { get; }
     public IFormBenchmarkStatRepository FormBenchmarkStats { get; }
 
     public async Task<int> SaveChangesAsync(CancellationToken ct)

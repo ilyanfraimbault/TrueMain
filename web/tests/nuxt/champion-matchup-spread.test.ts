@@ -4,11 +4,11 @@ import { getQuery } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
 import { ChampionMatchupSpread, UApp } from '#components'
 import type { ChampionMatchupEntry, ChampionMatchupsResponse } from '#shared/contract/api'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 import type { ChampionPosition } from '#shared/utils/positions'
 
 /**
- * The champion page's matchup spread (#2094), mounted against a mocked matchups
+ * The champion page's matchup spread, mounted against a mocked matchups
  * endpoint: what it places, what it leaves off, and that it follows the page's
  * lane with no role picker of its own.
  */
@@ -104,6 +104,24 @@ describe('champion matchup spread', () => {
 
     await tap(wrapper, 'Ryze', 'touch')
     expect(wrapper.find('p[aria-live]').text()).toBe('Lane WR 57% (at 15 minutes)')
+  })
+
+  it('is one Tab stop whose arrows walk the opponents in axis order', async () => {
+    const wrapper = await mountSpread(1, 'MIDDLE')
+    const stops = () => wrapper.findAll('[data-opponent-id]').map(mark => mark.attributes('tabindex'))
+
+    expect(stops()).toEqual(['0', '-1', '-1'])
+    const first = wrapper.find('[data-opponent-id]')
+    await first.trigger('keydown', { key: 'ArrowRight' })
+    expect(stops()).toEqual(['-1', '0', '-1'])
+    await first.trigger('keydown', { key: 'End' })
+    expect(stops()).toEqual(['-1', '-1', '0'])
+    await first.trigger('keydown', { key: 'Tab' })
+    expect(stops()).toEqual(['-1', '-1', '0'])
+    await first.trigger('keydown', { key: 'ArrowLeft', altKey: true })
+    expect(stops()).toEqual(['-1', '-1', '0'])
+    await wrapper.findAll('[data-opponent-id]')[0]!.trigger('focus')
+    expect(stops()).toEqual(['0', '-1', '-1'])
   })
 
   it('leaves a mouse click to the link', async () => {

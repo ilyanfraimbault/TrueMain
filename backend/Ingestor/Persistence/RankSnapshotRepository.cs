@@ -20,7 +20,7 @@ public sealed class RankSnapshotRepository(TrueMainDbContext db) : IRankSnapshot
     /// </summary>
     /// <remarks>
     /// Discovery, LadderSync and AccountRefresh each decide insert-or-update against a latest
-    /// snapshot they preloaded earlier, so another writer can fill the day in between (#2587).
+    /// snapshot they preloaded earlier, so another writer can fill the day in between.
     /// A plain insert then broke <c>IX_rank_snapshots_account_day</c> and failed the whole save
     /// slice; here the newest reading of the day wins, whichever writer holds it.
     /// </remarks>
@@ -82,13 +82,6 @@ public sealed class RankSnapshotRepository(TrueMainDbContext db) : IRankSnapshot
     public void Update(RankSnapshot snapshot)
         => db.RankSnapshots.Update(snapshot);
 
-    public Task<RankSnapshot?> GetLatestAsync(Guid riotAccountId, CancellationToken ct)
-        => db.RankSnapshots
-            .AsNoTracking()
-            .Where(s => s.RiotAccountId == riotAccountId)
-            .OrderByDescending(s => s.CapturedAtUtc)
-            .FirstOrDefaultAsync(ct);
-
     public async Task<Dictionary<Guid, RankSnapshot>> GetLatestForAccountsAsync(
         IReadOnlyCollection<Guid> riotAccountIds,
         CancellationToken ct)
@@ -133,17 +126,4 @@ public sealed class RankSnapshotRepository(TrueMainDbContext db) : IRankSnapshot
                 group => group.Key,
                 group => group.Select(capture => (capture.CapturedAtUtc, (string?)capture.Tier.ToRiotName())).ToList());
     }
-
-    public Task<List<RankSnapshot>> GetHistoryAsync(
-        Guid riotAccountId,
-        DateTime fromUtc,
-        DateTime toUtc,
-        CancellationToken ct)
-        => db.RankSnapshots
-            .AsNoTracking()
-            .Where(s => s.RiotAccountId == riotAccountId
-                        && s.CapturedAtUtc >= fromUtc
-                        && s.CapturedAtUtc <= toUtc)
-            .OrderBy(s => s.CapturedAtUtc)
-            .ToListAsync(ct);
 }

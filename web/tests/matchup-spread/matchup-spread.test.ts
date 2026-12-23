@@ -3,11 +3,13 @@ import type { ChampionMatchupEntry } from '#shared/contract/api'
 import {
   beeswarmRows,
   buildMatchupSpread,
+  COMPACT_SPREAD_WIDTH,
+  matchupSpreadMetrics,
   matchupSpreadPosition,
-} from '~~/shared/utils/matchup-spread'
+} from '#shared/utils/matchup-spread'
 
 /**
- * The champion page's matchup spread (#2094): opponents on the lane win rate at
+ * The champion page's matchup spread: opponents on the lane win rate at
  * 15 min around 50%. What it must never do: place an opponent whose lane rate is
  * unmeasured (it would read as "dead even"), or let two icons overlap.
  */
@@ -74,5 +76,19 @@ describe('beeswarmRows', () => {
         if (rows[i] === rows[j]) expect(Math.abs(xs[i]! - xs[j]!)).toBeGreaterThanOrEqual(0.08 - 1e-9)
       }
     }
+  })
+})
+
+describe('matchupSpreadMetrics', () => {
+  it('draws the full-size icons on a desktop column, and before the strip is measured', () => {
+    expect(matchupSpreadMetrics(758)).toEqual({ icon: 28, gap: 4, row: 32 })
+    expect(matchupSpreadMetrics(COMPACT_SPREAD_WIDTH)).toEqual({ icon: 28, gap: 4, row: 32 })
+    expect(matchupSpreadMetrics(0)).toEqual({ icon: 28, gap: 4, row: 32 })
+  })
+
+  it('draws smaller icons on shorter rows on a phone, never overlapping', () => {
+    const compact = matchupSpreadMetrics(332)
+    expect(compact).toEqual({ icon: 22, gap: 2, row: 24 })
+    expect(compact.row).toBeGreaterThanOrEqual(compact.icon)
   })
 })

@@ -18,7 +18,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The matchup-scoped champion page (#923). The unit tests pin the fold; these pin the
+/// The matchup-scoped champion page. The unit tests pin the fold; these pin the
 /// selection, which is the half that cannot be checked without Postgres: a self-join
 /// deciding which games count as "faced this opponent".
 ///
@@ -30,19 +30,13 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 157;
     private const int Opponent = 122;
     private const int OtherOpponent = 86;
     private const string Position = "MIDDLE";
     private const string KnownVersion = "16.4.521.123";
-
-    private readonly PostgresFixture _fixture = fixture;
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetAsync_FoldsOnlyTheGamesAgainstThatOpponent()
@@ -150,10 +144,10 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
     [Fact]
     public async Task GetAsync_ReadsAMatchupRetentionKeptTruncated()
     {
-        // #2368: a patch that left the full-match window only lives on as truncated seats.
+        // A patch that left the full-match window only lives on as truncated seats.
         // The matchup is still answered from them, on that patch, and an opponent of the same
         // team or in another lane still does not count.
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.TruncatedMatchSeats.AddRange(
                 Seat("TR_1", 1, 100, Champion, Position, win: true, buildItems: [3031, 3153]),
@@ -218,12 +212,12 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
 
     private ChampionMatchupBuildsQueryService CreateService()
     {
-        var db = _fixture.CreateDbContext();
+        var db = Postgres.CreateDbContext();
         return new ChampionMatchupBuildsQueryService(
             db,
             new ParticipantBuildFactsLoader(
                 db,
-                new FakeItemMetadataProvider()),
+                new StaticItemMetadataProvider(KnownItems)),
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions()),
             TestChampionReadCache.PassThrough(),
             NullLogger<ChampionMatchupBuildsQueryService>.Instance);
@@ -239,22 +233,16 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
         string gameVersion = KnownVersion,
         string eloBracket = "")
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
-        db.Matches.Add(new Match
-        {
-            Id = matchId,
-            PlatformId = "EUW1",
-            QueueId = (int)LolQueueId.RankedSoloDuo,
-            MapId = (int)LolMapId.SummonersRift,
-            GameMode = "CLASSIC",
-            GameType = "MATCHED_GAME",
-            GameStartTimeUtc = DateTime.UtcNow.AddDays(-1),
-            GameDurationSeconds = 1800,
-            GameVersion = gameVersion,
-            CreatedAtUtc = DateTime.UtcNow,
-            TimelineIngested = true,
-        });
+        db.Matches.Add(new MatchBuilder()
+            .WithId(matchId)
+            .WithPlatformId("EUW1")
+            .WithGameStartTimeUtc(DateTime.UtcNow.AddDays(-1))
+            .WithGameVersion(gameVersion)
+            .WithCreatedAtUtc(DateTime.UtcNow)
+            .WithTimelineIngested()
+            .Build());
 
         var itemEvents = new List<ItemEvent> { Purchase(10_000, 1055), Purchase(600_000, 3006) };
         for (var index = 0; index < buildOrder.Length; index++)
@@ -288,49 +276,32 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
         bool win,
         string eloBracket,
         int[] finalItems,
-        List<ItemEvent> itemEvents) => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
-            Puuid = $"puuid-{matchId}-{participantId}",
-            SummonerName = $"seed-{participantId}",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 4,
-            Assists = 6,
-            GoldEarned = 12_000,
-            TotalMinionsKilled = 180,
-            ChampLevel = 16,
-            Item0 = finalItems[0],
-            Item1 = finalItems[1],
-            Item2 = finalItems[2],
-            Item3 = finalItems[3],
-            Item4 = finalItems[4],
-            Item5 = finalItems[5],
-            Item6 = finalItems[6],
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 12,
-            Summoner2Id = 4,
-            EloBracket = eloBracket,
-            ItemEvents = itemEvents,
-            SkillEvents =
-            [
+        List<ItemEvent> itemEvents)
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
+            .WithPuuid($"puuid-{matchId}-{participantId}")
+            .WithSummonerName($"seed-{participantId}")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithKda(5, 4, 6)
+            .WithGoldEarned(12_000)
+            .WithTotalMinionsKilled(180)
+            .WithChampLevel(16)
+            .WithItems(finalItems[0], finalItems[1], finalItems[2], finalItems[3], finalItems[4], finalItems[5])
+            .WithItem6(finalItems[6])
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(12, 4)
+            .WithEloBracket(eloBracket)
+            .WithItemEvents(itemEvents)
+            .WithSkillEvents([
                 Skill(60_000, 1), Skill(120_000, 2), Skill(180_000, 1),
                 Skill(240_000, 2), Skill(300_000, 3), Skill(360_000, 3),
-            ],
-        };
+            ])
+            .Build();
 
     private static ItemEvent Purchase(int timestampMs, int itemId)
         => new() { TimestampMs = timestampMs, EventType = "ITEM_PURCHASED", ItemId = itemId };
@@ -339,25 +310,17 @@ public sealed class ChampionMatchupBuildsIntegrationTests(PostgresFixture fixtur
         => new() { TimestampMs = timestampMs, SkillSlot = slot };
 
     /// <summary>
-    /// Item metadata for <see cref="KnownVersion"/> only, so a game on another patch
-    /// exercises the loader's degrade-to-item-less path rather than reaching the network.
+    /// Item metadata served for every patch, so no test reaches the network.
     /// </summary>
-    private sealed class FakeItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Items =
-            new Dictionary<int, ItemMetadata>
-            {
-                [1055] = new(1055, 450, true, false, false, false, true, false) { IsStarterClassItem = true },
-                [2003] = new(2003, 50, true, true, false, false, true, false),
-                [3006] = new(3006, 1100, true, false, true, false, true, true),
-                [3363] = new(3363, 0, true, false, false, false, false, false),
-                [3031] = new(3031, 3400, true, false, false, false, true, false),
-                [3153] = new(3153, 3200, true, false, false, false, true, false),
-                [3072] = new(3072, 3300, true, false, false, false, true, false),
-                [3026] = new(3026, 3100, true, false, false, false, true, false),
-            };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Items));
-    }
+        [1055] = new(1055, 450, true, false, false, false, true, false) { IsStarterClassItem = true },
+        [2003] = new(2003, 50, true, true, false, false, true, false),
+        [3006] = new(3006, 1100, true, false, true, false, true, true),
+        [3363] = new(3363, 0, true, false, false, false, false, false),
+        [3031] = new(3031, 3400, true, false, false, false, true, false),
+        [3153] = new(3153, 3200, true, false, false, false, true, false),
+        [3072] = new(3072, 3300, true, false, false, false, true, false),
+        [3026] = new(3026, 3100, true, false, false, false, true, false),
+    };
 }

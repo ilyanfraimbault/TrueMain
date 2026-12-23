@@ -1,12 +1,11 @@
 import type { MaybeRefOrGetter } from 'vue'
-import type { IngestionTimeGranularity, MatchTimeGranularity } from '~~/shared/types/ops/stats'
 import type { BodyOf, GetPath, GetQuery, GetResponse, Method, PathOf, PathParamsOf, QueryOf, ResponseOf } from '#site-shared/contract/routes'
 import { fillPath } from '#site-shared/contract/routes'
 
-// The ops-API fetch wrapper, plus the stats and database reads. The other areas
-// live next to it, one file each: `useOpsPipeline.ts` (process runs, logs, crashes,
-// Riot usage, health, configuration), `useOpsDataQuality.ts` and `useOpsAccounts.ts`
-// (seed requests, candidates, account explorer).
+// The ops-API client: `useOps(path, query)` for a watched read and `opsCall` for a
+// one-off request, both called with their path where they are used, no per-route
+// wrapper. The few named calls left (`useOpsAccounts.ts`, `useOpsPersonas.ts`) are
+// the writes several components send.
 
 /** An ops route as the browser asks for it, under `/api/ops` (backend `/ops/...`). */
 export type OpsPath = GetPath extends infer P ? P extends `/ops${infer Rest}` ? Rest : never : never
@@ -17,7 +16,9 @@ export type OpsResponse<P extends OpsPath> = GetResponse<`/ops${P}`>
 /** The query a `GET` on the ops route `P` accepts. */
 export type OpsQueryOf<P extends OpsPath> = GetQuery<`/ops${P}`>
 
-type LooseQuery = Record<string, string | number | boolean | undefined>
+type LooseQuery = Record<string, string | number | boolean | undefined | null>
+
+export type OpsQuery = Record<string, string | number | boolean>
 
 /**
  * Thin wrapper around `useFetch('/api/ops' + path)` — the browser-facing,
@@ -27,21 +28,24 @@ type LooseQuery = Record<string, string | number | boolean | undefined>
  * The path is checked against the API's contract (`#site-shared/contract`), which
  * also types the query and the payload.
  *
- * Stale-while-revalidate across navigations (#2306, `utils/ops-cache.ts`): a
- * panel returning to a key fetched in the last few minutes starts from the stored
- * payload and revalidates behind it. Hence the one departure from `useFetch`:
+ * Stale-while-revalidate across navigations, on Nuxt's own data cache: each read is
+ * keyed by (path, query), and `data` is the payload Nuxt keeps under the current key
+ * (`nuxtApp.payload.data`, retained after unmount by `experimental.purgeCachedData:
+ * false`) rather than `useFetch`'s own `data`. A panel returning to a key draws it at
+ * once while the request runs, a failed request leaves it in place, and a filter switch
+ * draws the new key's payload or nothing — `useFetch` would carry the previous key's
+ * data over to a key it holds no entry for until the new request lands. Hence the one
+ * departure from `useFetch`:
  * **`pending` means "nothing to draw yet"** — a request in flight with no payload
  * on screen, the skeleton's condition — while `refreshing` is any request in
- * flight, what a refresh button's spinner shows. A panel that writes
- * `v-if="pending"` for its skeleton therefore keeps the cached content instead of
- * blanking it on every visit.
+ * flight, what a refresh button's spinner shows.
+ *
+ * `lastGood` is `data` as a panel that must never blank draws it: `null` when nothing
+ * was ever measured for this key, never another key's payload.
  *
  * `query` may be a getter/ref so callers can pass reactive filters; `useFetch`
- * watches it and re-fetches when it changes. Every ops fetch runs client-side:
- * the whole app is `ssr: false` (`nuxt.config.ts`) because the dashboard is
- * gated behind an operator session and the data is operational, not
- * SEO-relevant. That is an application-level decision, so no per-request
- * `server` option is needed here.
+ * watches it and re-fetches when it changes. No per-request `server` option: the
+ * whole app is `ssr: false` (`nuxt.config.ts`), so every ops fetch runs client-side.
  */
 export function useOps<P extends OpsPath>(path: P, query?: MaybeRefOrGetter<OpsQueryOf<P>>) {
   return opsFetch<OpsResponse<P>>(path, query)
@@ -76,117 +80,56 @@ export function opsCall<M extends Method, const P extends OpsRoute<M>>(
   }) as Promise<ResponseOf<Backend<P, M>, M>>
 }
 
+/**
+ * Strip `undefined`, `null`, and empty-string values from a query object so an unset
+ * filter is omitted from the request entirely (the backend treats an absent param as
+ * "no filter"). Numbers — including `0` — are preserved.
+ */
+export function cleanQuery(filters: LooseQuery): OpsQuery {
+  const out: OpsQuery = {}
+  for (const [key, value] of Object.entries(filters)) {
+    if (value === undefined || value === null || value === '') {
+      continue
+    }
+    out[key] = value
+  }
+  return out
+}
+
+/**
+ * The data key of one ops read. Distinct per (path, query) so concurrent panels
+ * hitting the same path with different filters never share an entry: the Overview's
+ * unfiltered `/stats/champions` and the Champions panel's region-filtered one would
+ * otherwise clobber each other's data.
+ */
+export function opsDataKey(path: string, query?: OpsQuery): string {
+  return query ? `ops:${path}:${JSON.stringify(query)}` : `ops:${path}`
+}
+
 function opsFetch<T>(path: string, query?: MaybeRefOrGetter<LooseQuery>) {
   const queryParams = query
     ? computed(() => cleanQuery(toValue(query)))
     : undefined
-  // Distinct per (path, query), see `opsCacheKey`.
   const key = queryParams
-    ? computed(() => opsCacheKey(path, queryParams.value))
-    : opsCacheKey(path)
-  const { loggedIn } = useUserSession()
-  const cacheOptions = opsCacheFetchOptions(key, () => loggedIn.value)
+    ? computed(() => opsDataKey(path, queryParams.value))
+    : opsDataKey(path)
+  const nuxtApp = useNuxtApp()
   const fetched = useFetch<T>(`/api/ops${path}`, {
     query: queryParams,
     key,
-    onRequest: cacheOptions.onRequest,
-    onResponse: cacheOptions.onResponse,
-    // Both cast: `useFetch`'s overloads resolve its data type through conditional
-    // types a generic `T` cannot satisfy, and a typed `default` would widen `data`
-    // past `T | undefined`. At runtime each returns a payload stored for this key.
-    default: cacheOptions.default as () => undefined,
-    getCachedData: cacheOptions.getCachedData as never,
+    // Two panels mounting one key share the request in flight instead of
+    // cancelling it; an explicit refresh still sends its own (below).
+    dedupe: 'defer',
   })
-  trackOpsCacheShown(key)
+  // A refresh button or a live tick asks for figures newer than any request already
+  // in flight, so it replaces that request rather than joining it.
+  const refresh: typeof fetched.refresh = options => fetched.refresh({ dedupe: 'cancel', ...options })
 
+  const data = computed(() => nuxtApp.payload.data[toValue(key)] as T | undefined)
   const refreshing = computed(() => fetched.status.value === 'pending')
   const pending = computed(() =>
-    refreshing.value && (fetched.data.value === undefined || fetched.data.value === null),
+    refreshing.value && (data.value === undefined || data.value === null),
   )
-  return { ...fetched, pending, refreshing }
-}
-
-/** `GET /api/ops/stats/overview` — site-wide totals for the Overview panel. */
-export function useOverviewStats() {
-  return useOps('/stats/overview')
-}
-
-/**
- * `GET /api/ops/stats/champions` — per-champion games/mains/otps, optionally
- * filtered. Pass a reactive getter so the table/charts re-fetch on filter
- * change.
- */
-export function useChampionStats(
-  filters?: MaybeRefOrGetter<OpsQueryOf<'/stats/champions'>>,
-) {
-  return useOps(
-    '/stats/champions',
-    filters,
-  )
-}
-
-/**
- * `GET /api/ops/stats/matches-over-time` — match counts bucketed by game date at
- * the given granularity (day/week/month/year/patch), returned chronologically. Pass a
- * reactive ref/getter so the chart re-fetches when the granularity changes.
- */
-export function useMatchesOverTime(
-  granularity: MaybeRefOrGetter<MatchTimeGranularity>,
-) {
-  return useOps(
-    '/stats/matches-over-time',
-    () => ({ granularity: toValue(granularity) }),
-  )
-}
-
-/**
- * Ingestion throughput (#1025) — how many matches the pipeline ingested per
- * period. Deliberately a separate call from `useMatchesOverTime`: the two answer
- * different questions and must never be mistaken for two views of one series.
- */
-export function useMatchesIngested(
-  granularity: MaybeRefOrGetter<IngestionTimeGranularity>,
-  windowDays: MaybeRefOrGetter<number>,
-) {
-  return useOps(
-    '/stats/matches-ingested',
-    () => ({ granularity: toValue(granularity), windowDays: toValue(windowDays) }),
-  )
-}
-
-/** `GET /api/ops/db/tables` — table sizes/row estimates, sorted by total bytes. */
-export function useDbTables() {
-  return useOps('/db/tables')
-}
-
-/**
- * `GET /api/ops/db/history` — daily storage snapshots, per-table growth and the
- * disk forecast (#925). `windowDays` is reactive so the panel's window selector
- * refetches, matching the riot-usage panel's shape.
- */
-export function useDbStorageHistory(windowDays: MaybeRefOrGetter<number>) {
-  return useOps('/db/history', () => ({ windowDays: toValue(windowDays) }))
-}
-
-/**
- * `GET /api/ops/stats/aggregations` — per-family aggregate coverage (exact row
- * counts, champions/patches, freshness, latest run) plus the ingestion backlogs
- * that should read zero when the pipeline is caught up.
- */
-export function useAggregations() {
-  return useOps('/stats/aggregations')
-}
-
-/**
- * `GET /api/ops/patch-coverage` — whether the patches the public reads are
- * actually servable (#1033).
- *
- * A page-load `useFetch` rather than an on-demand `$fetch` because it *is* the
- * page: the whole route exists to answer one question, so there is nothing to
- * show before it resolves. It is still a set of grouped scans over tables with no
- * index on their patch column, which is why it lives on its own route instead of
- * as a card on `/aggregation`.
- */
-export function usePatchCoverage() {
-  return useOps('/patch-coverage')
+  const lastGood = computed(() => data.value ?? null)
+  return { ...fetched, data, refresh, execute: refresh, pending, refreshing, lastGood }
 }

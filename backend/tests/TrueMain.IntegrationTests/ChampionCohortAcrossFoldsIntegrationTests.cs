@@ -15,14 +15,13 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The acceptance test of #1365: one corpus, four folds, one denominator.
+/// One corpus, four folds, one denominator.
 ///
 /// <para>
 /// A champion page stacks a header, a matchups panel and a synergies panel, and a reader compares their game counts by eye. They are written by
-/// different processes, and every time one of them restated the cohort in its own words
-/// they diverged while still looking comparable — 3.2x on production when the matchup
-/// folds gated on "an account we know" instead of "a main of this champion" (#1087),
-/// and the same defect survived on synergies until #1365.
+/// different processes, and a fold that restates the cohort in its own words — gating on
+/// "an account we know" instead of "a main of this champion" — diverges from the others
+/// while still looking comparable.
 /// </para>
 ///
 /// <para>
@@ -33,7 +32,7 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
+public sealed class ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const string Platform = "KR";
@@ -62,17 +61,6 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
         (122, "TOP"), (60, "JUNGLE"), (Opponent, Position), (222, "BOTTOM"), (412, "UTILITY")
     ];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionCohortAcrossFoldsIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task EveryPanelOnTheChampionPageCountsTheSameGames()
     {
@@ -80,7 +68,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
         await RunEveryFoldAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The header: champion_aggregate_scopes, the truemains population the page
         // opens on.
@@ -112,7 +100,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
                 && row.Patch == Patch)
             .SumAsync(row => row.Games);
 
-        // The scaling chart (#1368): every duration bucket, summed back to the games.
+        // The scaling chart: every duration bucket, summed back to the games.
         var scalingGames = await db.ChampionScalingStats
             .AsNoTracking()
             .Where(row => row.ChampionId == Champion && row.TeamPosition == Position && row.Patch == Patch)
@@ -121,7 +109,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
         headerGames.Should().Be(MainGames, "the corpus holds exactly this many games by a main of the champion");
         matchupGames.Should().Be(MainGames);
         laneGames.Should().Be(MainGames);
-        synergyGames.Should().Be(MainGames, "before #1365 this counted the tracked non-main's games too");
+        synergyGames.Should().Be(MainGames, "the tracked non-main's games are not the cohort's");
         scalingGames.Should().Be(MainGames);
     }
 
@@ -132,7 +120,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
         await RunEveryFoldAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // Every remade game was still flagged as folded, or the folds would re-read
         // them on every cycle for ever.
@@ -140,6 +128,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
             .Should().Be(RemakeGames);
         (await db.Matches.CountAsync(m => m.Id.StartsWith("KR_REMAKE")
             && m.SynergyAggregated
+            && m.OpponentAggregated
             && m.MatchupLeadAggregated
             && m.ScalingAggregated))
             .Should().Be(RemakeGames, "an unproductive match is still flagged, or it is re-read forever");
@@ -156,24 +145,21 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
     private async Task RunEveryFoldAsync()
     {
-        var factory = new TestDbContextFactory(_fixture);
+        var factory = new TestDbContextFactory(Postgres);
 
         await new ChampionMatchupLeadAggregationProcess(
-            NullLogger<ChampionMatchupLeadAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
             Microsoft.Extensions.Options.Options.Create(new MatchupLeadAggregationOptions()),
             factory,
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await new ChampionSynergyAggregationProcess(
-            NullLogger<ChampionSynergyAggregationProcess>.Instance,
+        await new ChampionPairAggregationProcess(
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
-            Microsoft.Extensions.Options.Options.Create(new SynergyAggregationOptions()),
+            Microsoft.Extensions.Options.Options.Create(new PairAggregationOptions()),
             factory,
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
         await new ChampionScalingAggregationProcess(
-            NullLogger<ChampionScalingAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(AnalysisOptions()),
             Microsoft.Extensions.Options.Options.Create(new ScalingAggregationOptions()),
             factory,
@@ -185,7 +171,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
             Microsoft.Extensions.Options.Options.Create(new MatchDataRetentionOptions()),
             Microsoft.Extensions.Options.Options.Create(new PatternAggregationOptions()),
             new ChampionPatternSourceRowReader(factory),
-            new ChampionPatternAggregateBuilder(new CohortItemMetadataProvider()),
+            new ChampionPatternAggregateBuilder(new StaticItemMetadataProvider(KnownItems)),
             new ChampionPatternAggregatePersister(factory, new ChampionDimensionResolver(factory)),
             TimeProvider.System).RunCoreAsync(RunInput.Whole, CancellationToken.None);
     }
@@ -195,7 +181,7 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
 
     private async Task SeedCorpusAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var main = new RiotAccountBuilder()
             .WithPlatformId(Platform).WithPuuid(MainPuuid)
@@ -298,63 +284,39 @@ public sealed class ChampionCohortAcrossFoldsIntegrationTests : IAsyncLifetime
     private static MatchParticipant Participant(
         string matchId, int participantId, int championId, string position, int teamId, bool win,
         string? puuid = null, Guid? riotAccountId = null)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            MatchId = matchId,
-            ParticipantId = participantId,
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
             // The cohort join is on (platform, puuid, champion), so the tracked seats
             // carry their account's own puuid.
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 3,
-            Assists = 7,
-            GoldEarned = 12_000,
-            TotalMinionsKilled = 180,
-            NeutralMinionsKilled = 0,
-            ChampLevel = 16,
-            Item0 = 6672,
-            Item1 = 3006,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 7,
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithKda(5, 3, 7)
+            .WithGoldEarned(12_000)
+            .WithTotalMinionsKilled(180)
+            .WithChampLevel(16)
+            .WithPerkStyles(8000, 8100)
             // The header's own floor: a scope is only folded from a game with a
             // correlated timeline (purchases and at least three skill level-ups).
-            ItemEvents =
-            [
+            .WithItemEvents([
                 new ItemEvent { TimestampMs = 60_000, ItemId = 3006, EventType = "ITEM_PURCHASED" },
                 new ItemEvent { TimestampMs = 600_000, ItemId = 6672, EventType = "ITEM_PURCHASED" }
-            ],
-            SkillEvents =
-            [
+            ])
+            .WithSkillEvents([
                 new SkillEvent { TimestampMs = 60_000, SkillSlot = 1, LevelUpType = "NORMAL" },
                 new SkillEvent { TimestampMs = 120_000, SkillSlot = 2, LevelUpType = "NORMAL" },
                 new SkillEvent { TimestampMs = 180_000, SkillSlot = 3, LevelUpType = "NORMAL" }
-            ]
-        };
+            ])
+            .Build();
 
-    private sealed class CohortItemMetadataProvider : IItemMetadataProvider
+    private static readonly IReadOnlyDictionary<int, ItemMetadata> KnownItems = new Dictionary<int, ItemMetadata>
     {
-        private static readonly IReadOnlyDictionary<int, ItemMetadata> Metadata = new Dictionary<int, ItemMetadata>
-        {
-            [3006] = new(3006, 1100, true, false, true, false, true, true),
-            [6672] = new(6672, 3000, true, false, false, false, true, false)
-        };
-
-        public Task<StaticData<IReadOnlyDictionary<int, ItemMetadata>>> GetItemsAsync(string gameVersion, CancellationToken ct)
-            => Task.FromResult(StaticData<IReadOnlyDictionary<int, ItemMetadata>>.Available(Metadata));
-    }
+        [3006] = new(3006, 1100, true, false, true, false, true, true),
+        [6672] = new(6672, 3000, true, false, false, false, true, false)
+    };
 }

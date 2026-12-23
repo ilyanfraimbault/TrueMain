@@ -7,11 +7,12 @@ using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #2448: a counter upsert holds its rows until the account's transaction commits. One upsert
+/// A counter upsert holds its rows until the account's transaction commits. One upsert
 /// per save batch meant a transaction locked the hot rows in several passes and kept them
 /// through the rest of the account's writes, so ordering each statement could not make two
 /// transactions agree on an order. The whole plan folds once, last.
@@ -24,6 +25,7 @@ public sealed class TimelineIngestionServiceCounterFoldTests
         var session = BuildSession();
         var service = new TimelineIngestionService(
             Substitute.For<IRiotMatchClient>(),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var plan = await PrepareAsync(session, "KR_1", "KR_2", "KR_3");
@@ -55,7 +57,7 @@ public sealed class TimelineIngestionServiceCounterFoldTests
             .GetTimelineAsync(Arg.Any<string>(), Arg.Any<RegionalRoute>(), Arg.Any<CancellationToken>())
             .Returns(new MatchTimelineDto());
 
-        var preparing = new TimelineIngestionService(client, NullLogger<TimelineIngestionService>.Instance);
+        var preparing = new TimelineIngestionService(client, TimeProvider.System, NullLogger<TimelineIngestionService>.Instance);
         return await preparing.PrepareAsync(session, RegionalRoute.Asia, [], matchIds, CancellationToken.None);
     }
 
@@ -76,16 +78,13 @@ public sealed class TimelineIngestionServiceCounterFoldTests
             .GetByMatchIdAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => new List<MatchParticipant>
             {
-                new()
-                {
-                    MatchId = call.Arg<string>(),
-                    ParticipantId = 1,
-                    Puuid = "puuid",
-                    TeamPosition = "TOP",
-                    IndividualPosition = "TOP",
-                    ItemEvents = [],
-                    SkillEvents = []
-                }
+                new MatchParticipantBuilder()
+                    .WithMatchId(call.Arg<string>())
+                    .WithParticipantId(1)
+                    .WithPuuid("puuid")
+                    .WithTeamPosition("TOP")
+                    .WithIndividualPosition("TOP")
+                    .Build()
             });
 
         var session = Substitute.For<IDataSession>();

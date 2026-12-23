@@ -1,20 +1,17 @@
 <script setup lang="ts">
-// The Scrapers tab of the Processes page (#2119): the ops scripts kept outside the repo
+// The Scrapers tab of the Processes page: the ops scripts kept outside the repo
 // (persona scraper, OTP seeder) report their runs to the ops API, and this tab shows each
 // one's latest run — the phase in flight, every phase's counters — and its history. It
 // owns its fetches and exposes `refresh`/`pending` so the page's navbar button drives it,
 // like the Riot API tab.
 import type { ProcessRunReadModel } from '#site-shared/contract/api'
-import { SCRAPER_PROCESSES } from '~~/shared/utils/scraper-runs'
-import { useLastGoodPayload } from '~/composables/useLastGoodPayload'
-import { liveRun } from '~/utils/process-chain'
 
 const HISTORY = 8
 
 const feeds = SCRAPER_PROCESSES.map((scraper) => {
-  const feed = useProcessRuns({ processName: scraper.name, page: 1, pageSize: HISTORY + 1 })
-  // A failed 30 s refresh keeps the runs on screen with a note, never an alert alone (#2471).
-  return { scraper, ...feed, shown: useLastGoodPayload(feed.data, scraper.name) }
+  const feed = useOps('/process-runs', { processName: scraper.name, page: 1, pageSize: HISTORY + 1 })
+  // A failed 30 s refresh keeps the runs on screen with a note, never an alert alone.
+  return { scraper, ...feed, shown: feed.lastGood }
 })
 
 // Long runs (hours) are watched while they work: refresh every 30 s while visible.
@@ -22,8 +19,8 @@ const { lastUpdatedAt, paused, toggle, refreshNow } = useLiveRefresh(feeds.map(f
 
 const pending = computed(() => feeds.some(feed => feed.pending.value))
 
-// The slide-over keeps the clicked run's id and reads the run from the live feeds
-// (#2471): a Running run settles in it with the next refresh instead of staying the
+// The slide-over keeps the clicked run's id and reads the run from the live feeds:
+// a Running run settles in it with the next refresh instead of staying the
 // snapshot of the click. The snapshot is only the fallback for a run that left them.
 // The selection outlives the close so the panel does not blank while it slides out.
 const selected = ref<ProcessRunReadModel | null>(null)

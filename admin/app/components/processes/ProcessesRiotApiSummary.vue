@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // Summary tiles of the Processes page's Riot API tab. Takes the whole payload and
 // nothing optional: the parent only mounts it once a reading exists, so no tile
-// ever falls back to a zero standing in for "not measured" (#1426).
+// ever falls back to a zero standing in for "not measured".
 import type { RiotApiUsageReadModel } from '#site-shared/contract/api'
-import { formatElapsed, formatNumber, formatPercent } from '~~/shared/utils/format'
 
 const props = defineProps<{ usage: RiotApiUsageReadModel }>()
 
@@ -25,8 +24,7 @@ const errorRatePct = computed(() => formatPercent(props.usage.errorRate, 1))
         Error rate
       </p>
       <p
-        class="mt-1 text-2xl font-semibold tabular-nums"
-        :class="usage.errorRate > 0 ? 'text-error' : 'text-highlighted'"
+        class="mt-1 text-2xl font-semibold tabular-nums text-highlighted"
       >
         {{ errorRatePct }}
       </p>

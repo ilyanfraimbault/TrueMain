@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LeaderboardTopChampionReadModel } from '#shared/contract/api'
 import type { StaticItemData, StaticPerkData, StaticPerkStyleData } from '#shared/types/static-data'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 
 // The "this is what they main" cluster used on the truemains leaderboard and
 // the homepage teaser: champion icon + play rate + the player's keystone (with
@@ -92,7 +92,7 @@ const showPlayRateSlot = computed(() => playRatePct.value !== null || props.rese
     :to="championHref"
     :aria-label="nameTag ? `${name} — view ${name} build` : undefined"
     class="flex items-center gap-2 rounded-lg"
-    :class="nameTag ? 'surface-hover -mx-1 px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary' : ''"
+    :class="nameTag ? 'surface-hover -mx-1 px-1 py-0.5' : ''"
   >
     <SkeletonImage
       :src="iconUrl"
@@ -104,8 +104,9 @@ const showPlayRateSlot = computed(() => playRatePct.value !== null || props.rese
       class="shrink-0 rounded-md ring-1 ring-default/40"
     />
 
-    <!-- Play rate with a "PR" label, mirroring the "WR" label under the row's
-         win rate so the two percentages read as a matched pair. -->
+    <!-- Play rate with a "Play" label, under the figure like the "WR" label under
+         the row's win rate, so the two percentages read as a matched pair. Not
+         "PR": the directory and the home panels use that for pick rate. -->
     <div
       v-if="showPlayRateSlot"
       class="flex flex-col leading-none"
@@ -116,7 +117,7 @@ const showPlayRateSlot = computed(() => playRatePct.value !== null || props.rese
           class="font-semibold tabular-nums"
           :class="compact ? 'text-xs' : 'text-sm'"
         >{{ playRatePct }}</span>
-        <span class="stat-label mt-0.5">PR</span>
+        <span class="stat-label mt-0.5">Play</span>
       </template>
     </div>
 

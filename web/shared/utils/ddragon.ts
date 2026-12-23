@@ -1,39 +1,9 @@
 /**
  * Data Dragon URLs and the rules every app must agree on: what a champion id and
  * a patch string are. The site, the desktop app (`#shared`, `web/layers/common`)
- * and the admin portal (`#site-shared`, beside `web/layers/nitro`) all read this one
- * copy. It used to exist twice, and the copies drifted apart in both directions
- * (#1226) — each app ended up carrying a fix the other was missing.
+ * and the admin portal (`#site-shared`, beside `web/layers/nitro`) all read this
+ * one copy, so the apps cannot drift apart.
  */
-
-/** A 0..1 ratio as a percentage string, at a fixed precision. */
-export function formatPercentage(value: number, digits = 0): string {
-  return `${(value * 100).toFixed(digits)}%`
-}
-
-/**
- * A 0..1 ratio as a percentage, with one extra decimal for the values the fixed
- * precision would flatten: under 1%, a whole-number percentage rounds to `0%`,
- * which reads as "never picked" rather than "rarely picked". Used where the long
- * tail is meaningful — the item tooltip's slot popularity, where a 0.4% item is
- * a real, if fringe, choice.
- *
- * `digits` is the precision above the threshold; below it, `digits + 1`.
- */
-export function formatPercentageAdaptive(value: number, digits = 0): string {
-  return value * 100 >= 1 ? formatPercentage(value, digits) : formatPercentage(value, digits + 1)
-}
-
-/**
- * Percentage of a stat the backend may not know, rendered as an em dash when it
- * is null. Ban rate (#920) is the first of these: it is null for every patch
- * older than ban ingestion, and `formatPercentage(null)` would print `NaN%`.
- * "Not observed" and "observed at 0%" are genuinely different answers here, so
- * the dash is the honest rendering of the first.
- */
-export function formatPercentageOrDash(value: number | null | undefined, digits = 0): string {
-  return value === null || value === undefined ? '—' : formatPercentage(value, digits)
-}
 
 export function normalizeDataDragonPatch(patch?: string | null): string | null {
   if (!patch) {
@@ -62,12 +32,10 @@ export const PATCH_PATTERN = /^\d+\.\d+\.\d+$/
 
 /**
  * Data Dragon lists one entry per playable champion *kit*, not per champion.
- * Patch 16.15 ("League classique") added 60 legacy kits reusing the original
- * champion's display name — `Jade_Ahri` with key `60103` next to Ahri's `103`.
- * The ingestor only aggregates queue 420, so those ids never carry a single
- * stat: left in, they duplicate every champion row with a dead end, and on the
- * public site they doubled every search hit and put 60 empty pages in the
- * sitemap (#966).
+ * Alternate-mode kits reuse the original champion's display name — `Jade_Ahri`
+ * with key `60103` next to Ahri's `103`. The ingestor only aggregates queue
+ * 420, so those ids never carry a single stat: left in, they duplicate every
+ * champion row, search hit and sitemap entry with a dead end.
  *
  * Real Riot champion keys are still well under this floor (Naafiri, the
  * highest, is 950) and every alternate-mode kit so far sits at
@@ -81,7 +49,7 @@ export function isLiveChampionId(championId: number): boolean {
 }
 
 /**
- * DDragon's champion key (`Ahri`, `MasterYi`, `Nunu`) as the URL slug (#1124).
+ * DDragon's champion key (`Ahri`, `MasterYi`, `Nunu`) as the URL slug.
  *
  * Lower-casing is the whole transform, on purpose. It is tempting to derive the
  * slug from the *display* name instead, which is what a reader sees — but that
@@ -92,6 +60,18 @@ export function isLiveChampionId(championId: number): boolean {
  */
 export function toChampionSlug(ddragonId: string): string {
   return ddragonId.toLowerCase()
+}
+
+const DDRAGON_CDN = 'https://ddragon.leagueoflegends.com/cdn'
+
+/** A Data Dragon data file of a published version (`item.json` of `16.5.1`). */
+export function ddragonDataUrl(version: string, file: string): string {
+  return `${DDRAGON_CDN}/${version}/data/en_US/${file}`
+}
+
+/** A Data Dragon image of a published version, by its folder and file (`item`, `3157.png`). */
+export function ddragonImageUrl(version: string, folder: string, file: string): string {
+  return `${DDRAGON_CDN}/${version}/img/${folder}/${file}`
 }
 
 export function getSummonerSpellImageUrl(imageFileName: string, patch?: string | null): string | null {

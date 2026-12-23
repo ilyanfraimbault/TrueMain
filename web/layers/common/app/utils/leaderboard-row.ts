@@ -1,6 +1,7 @@
 import type { LeaderboardPositionsReadModel, LeaderboardStatsReadModel, LeaderboardTopChampionReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
-import { formatPercentage, getPositionIconUrl } from '#shared/utils/ddragon'
+import { getPositionIconUrl } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatCount } from '#shared/utils/counts'
 import { championDisplayName } from '#shared/utils/champion-name'
 import { formatKdaRatio } from '#shared/utils/kda'
@@ -8,7 +9,7 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
 
 // What a truemains leaderboard row shows beside the player, derived once for
 // both rows that draw it: the site's `/truemains` table (`TruemainsTable`) and
-// the champion page's truemains (`LeaderboardRow`) (#2028).
+// the champion page's truemains (`LeaderboardRow`).
 
 export interface LeaderboardLane {
   position: string

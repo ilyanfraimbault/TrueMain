@@ -14,7 +14,7 @@ using TrueMain.Services.Champions.Synergies;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1368: every champion read has to go through <see cref="IChampionReadCache"/> — the
+/// Every champion read has to go through <see cref="IChampionReadCache"/> — the
 /// one place that caches <em>and</em> single-flights, with a sized entry and an
 /// aggregation-versioned key. The rule is worth a test because forgetting it is
 /// invisible: a service that quietly injects <c>IMemoryCache</c> still returns the
@@ -26,7 +26,7 @@ namespace TrueMain.UnitTests;
 /// of services the API resolves to answer a <c>/champions</c> request — and it is what a new
 /// endpoint has to be added to. Discovered by namespace rather than named one by one, so a
 /// controller added to that prefix is covered without anyone remembering to come here
-/// (#1520).</para>
+///.</para>
 /// </summary>
 public sealed class ChampionReadCacheRegistrationTests
 {
@@ -66,8 +66,8 @@ public sealed class ChampionReadCacheRegistrationTests
     [Fact]
     public void TheControllersReallyDoExposeTheChampionReads()
     {
-        // Guards the guard: if the controllers stopped taking their reads by interface —
-        // resolving them from IServiceProvider, say — or if the namespace scan below stopped
+        // Guards the guard: if the controllers stopped taking their reads in their
+        // constructors — resolving them from IServiceProvider, say — or if the namespace scan below stopped
         // matching anything, the two theories above would quietly shrink to nothing and pass
         // for ever.
         ChampionQueryServiceImplementations().Should().HaveCountGreaterThan(10);
@@ -79,8 +79,7 @@ public sealed class ChampionReadCacheRegistrationTests
 
     /// <summary>
     /// Every concrete controller serving the <c>/champions</c> prefix. Found by namespace so
-    /// the guard follows the split (#1520) instead of naming one controller that used to hold
-    /// all of it.
+    /// the guard follows any split instead of naming one controller.
     /// </summary>
     private static IReadOnlyList<Type> ChampionControllers()
         => typeof(ChampionsControllerBase).Assembly
@@ -91,8 +90,8 @@ public sealed class ChampionReadCacheRegistrationTests
 
     /// <summary>
     /// The concrete champion query services those controllers depend on, found through their
-    /// constructors: every interface under <c>TrueMain.Services.Champions</c> they ask for,
-    /// mapped to the single implementation of it in that namespace tree.
+    /// constructors: every service under <c>TrueMain.Services.Champions</c> they ask for, an
+    /// interface mapped to the single implementation of it in that namespace tree.
     /// </summary>
     private static IReadOnlyList<Type> ChampionQueryServiceImplementations()
     {
@@ -108,11 +107,11 @@ public sealed class ChampionReadCacheRegistrationTests
         return ChampionControllers()
             .SelectMany(controller => controller.GetConstructors().Single().GetParameters())
             .Select(parameter => parameter.ParameterType)
-            .Where(type => type.IsInterface
-                && IsUnder(type, championsRoot)
-                && type != typeof(IChampionReadCache))
+            .Where(type => IsUnder(type, championsRoot) && type != typeof(IChampionReadCache))
             .Distinct()
-            .Select(contract => candidates.Single(candidate => contract.IsAssignableFrom(candidate)))
+            .Select(dependency => dependency.IsInterface
+                ? candidates.Single(candidate => dependency.IsAssignableFrom(candidate))
+                : dependency)
             .ToList();
     }
 

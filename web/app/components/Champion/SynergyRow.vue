@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { formatCount } from '~~/shared/utils/counts'
-import { formatPointDelta } from '~~/shared/utils/deltas'
-import { championDisplayName } from '~~/shared/utils/champion-name'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { formatCount } from '#shared/utils/counts'
+import { formatPointDelta } from '#shared/utils/deltas'
+import { championDisplayName } from '#shared/utils/champion-name'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
+import { formatPercentage } from '#shared/utils/percentages'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 
 const props = withDefaults(defineProps<{
@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
   /** Renders as a button that reports clicks, for the partner list. */
   selectable?: boolean
   selected?: boolean
-}>(), { selectable: false, selected: false })
+}>(), { selectable: false, selected: false, playRate: undefined })
 
 const emit = defineEmits<{ select: [] }>()
 
@@ -36,7 +36,7 @@ const positionOption = computed(() => POSITION_BY_VALUE.get(props.position) ?? n
 const NEUTRAL_BAND = 0.01
 const synergyClass = computed(() => {
   if (Math.abs(props.synergy) < NEUTRAL_BAND) return 'text-muted'
-  return props.synergy > 0 ? 'text-data-good' : 'text-data-bad'
+  return props.synergy > 0 ? 'text-data-good' : 'text-dimmed'
 })
 const gamesTooltip = computed(() =>
   `${formatCount(props.games)} game(s) together — `

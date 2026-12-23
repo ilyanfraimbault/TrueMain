@@ -17,22 +17,11 @@ namespace TrueMain.IntegrationTests;
 /// aggregation that recomputes the band every cycle.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests : IAsyncLifetime
+public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Champion = 157; // Yone
     private const string Position = "MIDDLE";
-
-    private readonly PostgresFixture _fixture;
-
-    public MatchParticipantEloBracketEnrichmentProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunAsync_StampsEachTrackedRow_WithNearestSnapshotBand()
@@ -106,7 +95,7 @@ public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests 
 
     private async Task<RiotAccount> SeedAccountAsync(string gameName, string puuid)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var account = new RiotAccountBuilder()
             .WithGameName(gameName)
             .WithTagLine("KR1")
@@ -120,35 +109,23 @@ public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests 
     private async Task<string> AddGameAsync(
         string matchId, DateTime gameStart, Guid? riotAccountId, string? eloBracket = null)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.Matches.Add(new MatchBuilder()
             .WithId(matchId)
             .WithQueueId(QueueId)
             .WithGameStartTimeUtc(gameStart)
             .Build());
 
-        db.MatchParticipants.Add(new MatchParticipant
-        {
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = $"puuid-{matchId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = Champion,
-            TeamId = 100,
-            TeamPosition = Position,
-            IndividualPosition = Position,
-            Lane = Position,
-            Role = "SOLO",
-            Win = true,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            EloBracket = eloBracket ?? string.Empty,
-            ItemEvents = [],
-            SkillEvents = []
-        });
+        db.MatchParticipants.Add(new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithPuuid($"puuid-{matchId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(Champion)
+            .WithPosition(Position)
+            .WithChampLevel(16)
+            .WithEloBracket(eloBracket ?? string.Empty)
+            .Build());
 
         await db.SaveChangesAsync();
         return matchId;
@@ -156,7 +133,7 @@ public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests 
 
     private async Task SeedSnapshotsAsync(params (Guid AccountId, DateTime CapturedAtUtc, string Tier)[] snapshots)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RankSnapshots.AddRange(snapshots.Select(snapshot => new RankSnapshot
         {
             RiotAccountId = snapshot.AccountId,
@@ -170,7 +147,7 @@ public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests 
 
     private async Task<Dictionary<string, string>> BandsByMatchAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await db.MatchParticipants
             .AsNoTracking()
             .ToDictionaryAsync(participant => participant.MatchId, participant => participant.EloBracket);
@@ -179,8 +156,7 @@ public sealed class MatchParticipantEloBracketEnrichmentProcessIntegrationTests 
     private async Task RunEnrichmentAsync()
     {
         var process = new MatchParticipantEloBracketEnrichmentProcess(
-            NullLogger<MatchParticipantEloBracketEnrichmentProcess>.Instance,
-            new TestDbContextFactory(_fixture));
+            new TestDbContextFactory(Postgres));
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
     }
 }

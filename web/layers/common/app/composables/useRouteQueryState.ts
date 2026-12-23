@@ -59,33 +59,28 @@ export function useRouteQueryPosition() {
   })
 }
 
-/**
- * Setter for a single query-string filter on a paginated list page. Setting
- * or clearing a filter always drops `?page=` — staying on, say, page 5 after
- * narrowing the filter risks landing past the new total. Pass `null` (or an
- * empty value) to clear the param.
- */
-export function useRouteFilterSetter() {
-  const setQueryFilters = useRouteFiltersSetter()
-  return (name: string, value: string | null) => setQueryFilters({ [name]: value })
-}
+/** A query-string patch: a value sets its param, `null` or `''` clears it, `undefined` leaves it alone. */
+export type RouteQueryPatch = Record<string, string | null | undefined>
 
 /**
- * Several query-string filters in one `router.replace` — a table's sort is a
- * column *and* a direction, and setting them one at a time would push two
- * history states and fire two requests. Drops `?page=` like the single setter.
+ * Patches the current URL's query in one `router.replace`: built from the query
+ * as it stands, so whatever else the URL carries (`utm_source`, another filter)
+ * survives, and several params change together — a table's sort is a column
+ * *and* a direction, and setting them one at a time would push two history
+ * states and fire two requests.
+ *
+ * `resetPage` drops `?page=`, as every filter of a paginated list must: staying
+ * on, say, page 5 after narrowing the filter risks landing past the new total.
  */
-export function useRouteFiltersSetter() {
+export function usePatchRouteQuery() {
   const route = useRoute()
   const router = useRouter()
 
-  return async function setQueryFilters(values: Record<string, string | null>) {
-    const nextQuery = { ...route.query }
-    for (const [name, value] of Object.entries(values)) {
-      if (value) nextQuery[name] = value
-      else delete nextQuery[name]
-    }
-    delete nextQuery.page
-    await router.replace({ query: nextQuery })
+  return async function patchRouteQuery(updates: RouteQueryPatch, options: { resetPage?: boolean } = {}) {
+    const patched = Object.entries(updates).filter(([, value]) => value !== undefined)
+    const cleared = new Set(patched.filter(([, value]) => !value).map(([name]) => name))
+    if (options.resetPage) cleared.add('page')
+    const kept = Object.entries(route.query).filter(([name]) => !cleared.has(name))
+    await router.replace({ query: Object.fromEntries([...kept, ...patched.filter(([, value]) => value)]) })
   }
 }

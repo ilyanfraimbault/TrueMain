@@ -1,7 +1,6 @@
 using System.Reflection;
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
@@ -9,11 +8,12 @@ using Ingestor.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The cadence guard (#487, #1149) is applied once, by the recording decorator, to every
+/// The cadence guard is applied once, by the recording decorator, to every
 /// <see cref="ICadencedProcess"/>: measured from the last run that did its work, and the
 /// declined pass recorded Skipped without the step being called.
 /// </summary>

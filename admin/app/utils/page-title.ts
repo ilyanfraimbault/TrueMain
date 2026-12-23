@@ -1,7 +1,7 @@
 import type { DetectorStatus } from '#site-shared/contract/api'
 import { GROUPS, type NavigationGroup } from './navigation'
 
-// Browser-tab titles (#2296), read off the same table as the sidebar and the ⌘K
+// Browser-tab titles, read off the same table as the sidebar and the ⌘K
 // palette (`navigation.json`), so a page or a tab added there is named in the tab
 // strip for free and the three never disagree on what a destination is called.
 
@@ -56,7 +56,7 @@ export function verdictTitle(title: string, status: string | null | undefined): 
 
 /**
  * How often a background `/health` or Overview tab re-reads the verdict its
- * title shows: every other panel stops in a hidden tab (#1411), but a title that
+ * title shows: every other panel stops in a hidden tab, but a title that
  * never updates there would defeat the point. One small payload a minute.
  */
 export const HIDDEN_VERDICT_REFRESH_MS = 60_000

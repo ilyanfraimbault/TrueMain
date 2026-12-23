@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Pipeline tab of the Accounts hub (#1410) — the read-only view over
+// Pipeline tab of the Accounts hub — the read-only view over
 // `main_candidates`: New → Scored → Queued → Processing → Validated, on top
 // of the throughput charts that say whether the funnel is
 // moving at all. Searchable by Riot ID / PUUID / champion id, filterable by
@@ -7,11 +7,9 @@
 // pipeline stage, timestamps, ingested match count and the linked manual seed
 // request (if one brought the account in).
 //
-// The seed-request queue used to be rendered here too, identically to the one on
-// the seed page; it now lives once, on the "Add mains" tab (#1410).
 // Read-only — no write actions (use "Add mains" to queue a request).
 //
-// Each card is its own component since #1436 — <AccountsPipelineThroughput>,
+// Each card is its own component — <AccountsPipelineThroughput>,
 // <AccountsPipelineCandidates> and the <AccountsCandidateDetail> slide-over — and
 // each card owns its fetches; this one wires them to the hub.
 import type { CandidateDetailReadModel } from '#site-shared/contract/api'
@@ -45,7 +43,7 @@ const {
   openDetail,
 } = useDeepLinkedDetail<CandidateDetailReadModel>({
   queryKey: 'candidate',
-  fetch: getCandidateDetail,
+  fetch: id => opsCall('get', '/candidates/{id}', { path: { id } }),
   notFoundMessage: id => `No candidate found with id "${id}".`,
   loadErrorMessage: 'Failed to load candidate detail.',
 })

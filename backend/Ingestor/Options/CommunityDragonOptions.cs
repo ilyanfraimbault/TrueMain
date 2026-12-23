@@ -7,9 +7,11 @@ namespace Ingestor.Options;
 /// community-run mirror of Riot's game data: it is flakier than the Riot API itself and
 /// regularly lags behind on patch day, so its fetches run behind a resilience pipeline.
 /// </summary>
-public class CommunityDragonOptions
+public class CommunityDragonOptions : IIngestorOptions
 {
     public const string SectionName = "CommunityDragon";
+
+    static string IIngestorOptions.Section => SectionName;
 
     /// <summary>
     /// Number of retries the resilience handler performs on a transient failure. The

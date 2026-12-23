@@ -7,7 +7,7 @@
  * server proxies `/api` to the site's public entry point instead (nuxt.config).
  */
 import { answerStaticEndpoint } from '~/utils/static-endpoints'
-import { apiAnswer, shell } from '~/utils/shell'
+import { shell } from '~/utils/shell'
 import { asFetchError } from '~/utils/shell-error'
 
 type QueryValue = string | number | boolean | null | undefined
@@ -22,13 +22,11 @@ function pairs(query: Query): [string, string][] {
     .map(([key, value]) => [key, String(value)])
 }
 
-/** How a read is sent: a signal, and whether the window's loading bar ignores it. */
+/** How a read is sent: whether the window's loading bar ignores it, and what may replace it. */
 export interface ReadOptions {
-  /** Reaches the request in `npm run dev` only: the shell's commands cannot be cancelled. */
-  signal?: AbortSignal
   /**
    * A read no click asked for — the in-game next item, re-asked as the game
-   * moves. Every other read runs the loading bar while it is out (#1788).
+   * moves. Every other read runs the loading bar while it is out.
    */
   background?: boolean
   /**
@@ -37,10 +35,34 @@ export interface ReadOptions {
    * (`isSuperseded`) — champion select moves faster than the API answers.
    */
   replaces?: string
+  /**
+   * Gives the read up: it rejects with the signal's reason, and an aborted
+   * signal keeps it from reaching the shell at all. The shell cannot stop a
+   * read already sent (only `replaces` does), so its answer is dropped instead.
+   */
+  signal?: AbortSignal
 }
 
-/** A read counted by the loading bar, unless it runs in the background. */
-function tracked<T>(work: Promise<T>, options: ReadOptions): Promise<T> {
+/** `work`, or the signal's reason as soon as it aborts. */
+function abortable<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (!signal) return work
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+  })
+}
+
+/**
+ * The shell's answer as the caller's type — it passes the API's JSON through
+ * untouched, so its shape is the API's contract — or its refusal as the app's
+ * callers read one; counted by the loading bar unless it runs in the background.
+ */
+function answer<T>(send: () => Promise<unknown>, options: ReadOptions): Promise<T> {
+  if (options.signal?.aborted) return Promise.reject(options.signal.reason)
+  const work = abortable(send().then(body => body as T, (error: unknown) => {
+    throw asFetchError(error)
+  }), options.signal)
   return options.background ? work : trackLoad(work)
 }
 
@@ -49,11 +71,7 @@ function tracked<T>(work: Promise<T>, options: ReadOptions): Promise<T> {
  * (`src-tauri/api-routes.json`) — it is not a general proxy onto the API.
  */
 export function apiGet<T>(path: string, query: Query = {}, options: ReadOptions = {}): Promise<T> {
-  return tracked((async () => {
-    return await apiAnswer<T>(shell.apiGet(path, pairs(query)).catch((error: unknown) => {
-      throw asFetchError(error)
-    }))
-  })(), options)
+  return answer<T>(() => shell.apiGet(path, pairs(query)), options)
 }
 
 /**
@@ -61,11 +79,7 @@ export function apiGet<T>(path: string, query: Query = {}, options: ReadOptions 
  * only the routes the shell lists are reachable.
  */
 export function apiPost<T>(path: string, body: unknown, query: Query = {}, options: ReadOptions = {}): Promise<T> {
-  return tracked((async () => {
-    return await apiAnswer<T>(shell.apiPost(path, pairs(query), body, options.replaces ?? null).catch((error: unknown) => {
-      throw asFetchError(error)
-    }))
-  })(), options)
+  return answer<T>(() => shell.apiPost(path, pairs(query), body, options.replaces ?? null), options)
 }
 
 /**
@@ -82,6 +96,7 @@ export interface ApiFetchOptions {
   query?: Query
   method?: 'GET' | 'POST'
   body?: unknown
+  /** Gives the read up, as `ReadOptions.signal` does. */
   signal?: AbortSignal
   /** As on the site: an HTTP error status resolves `null` instead of throwing (a 404 read as "not found"). */
   ignoreResponseError?: boolean
@@ -111,10 +126,11 @@ export function useApiFetch() {
       const local = await answerStaticEndpoint(path, query)
       if (local !== undefined) return local as T
     }
+    const read = { signal: options.signal }
     try {
       return options.method === 'POST'
-        ? await apiPost<T>(path, options.body, query, { signal: options.signal })
-        : await apiGet<T>(path, query, { signal: options.signal })
+        ? await apiPost<T>(path, options.body, query, read)
+        : await apiGet<T>(path, query, read)
     }
     catch (error) {
       if (options.ignoreResponseError && isResponseError(error)) return null as T

@@ -11,18 +11,11 @@ public sealed class ParticipantPerkSelectionConfiguration : IEntityTypeConfigura
         entity.ToTable("participant_perk_selections");
 
         // One row per rune selection of a participant: the natural key is the primary key —
-        // the lookup key and the dedup guard for re-ingestion (#124).
+        // the lookup key and the dedup guard for re-ingestion.
         entity.HasKey(e => new { e.MatchId, e.ParticipantId, e.PerkSelectionCatalogId });
 
         entity.Property(e => e.MatchId)
-            .IsRequired()
             .HasMaxLength(32);
-
-        entity.Property(e => e.ParticipantId)
-            .IsRequired();
-
-        entity.Property(e => e.PerkSelectionCatalogId)
-            .IsRequired();
 
         entity.HasOne(e => e.Catalog)
             .WithMany()

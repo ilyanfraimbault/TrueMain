@@ -5,9 +5,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Backend calls go through `useApi` / `useApiFetch` (#1619), which forward the
- * visitor during SSR (#1557) and normalise errors. A bare `$fetch('/api/…')` is the
- * exact shape of the #1557 bug, so a new one fails here instead of in review.
+ * Backend calls go through `useApiRead` / `useApiFetch`, which forward the
+ * visitor during SSR and normalise errors. A bare `$fetch('/api/…')` skips
+ * both, so a new one fails here instead of in review. "Backend" is anything
+ * under `/api`, the site's own Nitro routes included (`/api/desktop/release`):
+ * the caller cannot tell them from the proxied ones, and needs neither to.
  *
  * `LEGACY` lists the files that still carry one. It may only shrink: migrate a file,
  * delete its line. A file that has to stay (a hand-rolled fetcher, a server-only OG
@@ -18,15 +20,17 @@ const LEGACY = new Set([
   'components/OgImage/Champion.satori.vue',
   'components/OgImage/Truemain.satori.vue',
   // Reads a Nitro static route, not the backend, and is being reworked for the
-  // prerendered pages (#1617) — migrate it once that lands.
+  // prerendered pages — migrate it once that lands.
   'plugins/champion-slugs.ts',
 ])
 
 const APP_DIR = fileURLToPath(new URL('../../app', import.meta.url))
-// The layer shared with the desktop app (#1732): a bare `/api` fetch there is
+// The layer shared with the desktop app: a bare `/api` fetch there is
 // also a call the app cannot make, since it has no `/api` to reach.
 const LAYER_DIR = fileURLToPath(new URL('../../layers/common/app', import.meta.url))
-const BARE_API_FETCH = /\$fetch\s*(?:<[^()]*>)?\(\s*[`'"]\/api\//
+// `useFetch` / `useLazyFetch` too: they forward the visitor, but skip the normalised
+// errors and the edge-maintenance reload `useApiFetch` adds.
+const BARE_API_FETCH = /(?:\$fetch|\buse(?:Lazy)?Fetch)\s*(?:<[^()]*>)?\(\s*[`'"]\/api\//
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -46,11 +50,11 @@ function withoutComments(source: string): string {
 const offenders = [APP_DIR, LAYER_DIR]
   .flatMap(dir => sourceFiles(dir)
     .filter(path => BARE_API_FETCH.test(withoutComments(readFileSync(path, 'utf8'))))
-    .map(path => `${dir === LAYER_DIR ? 'layers/common/' : ''}${relative(dir, path).split('\\').join('/')}`))
+    .map(path => `${dir === LAYER_DIR ? 'layers/common/app/' : ''}${relative(dir, path).split('\\').join('/')}`))
   .sort()
 
 describe('backend calls', () => {
-  it('go through useApi / useApiFetch outside the recorded exceptions', () => {
+  it('go through useApiRead / useApiFetch outside the recorded exceptions', () => {
     expect(offenders.filter(path => !LEGACY.has(path))).toEqual([])
   })
 

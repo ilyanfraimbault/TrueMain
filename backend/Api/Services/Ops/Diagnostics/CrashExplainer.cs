@@ -1,20 +1,18 @@
 using System.Globalization;
-using Data.Logging.Crash;
+using Observability.Logging.Crash;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
-/// Derives a plain-language explanation for a crash report (#722): what kind of
-/// death the source implies, refined by the exception chain and — for unclean
-/// shutdowns — the dead run's memory snapshot. Purely heuristic display text for
-/// the admin Crashes panel; it never replaces the raw report, it fronts it.
+/// Derives a plain-language explanation for a crash report: what kind of death the source implies,
+/// refined by the exception chain and, for unclean shutdowns, the dead run's memory snapshot.
+/// Heuristic display text for the admin Crashes panel; it fronts the raw report, never replaces it.
 /// </summary>
 public static class CrashExplainer
 {
     /// <summary>
-    /// Working-set floor above which an unclean shutdown reads as a probable
-    /// OOM kill. Conservative: the prod containers run in the low hundreds of
-    /// MB, and every observed OOM death (#600) was well past this mark.
+    /// Working-set floor above which an unclean shutdown reads as a probable OOM kill. Deliberately far
+    /// above a healthy container's working set, so only a real runaway crosses it.
     /// </summary>
     private const long OomWorkingSetBytes = 2L * 1024 * 1024 * 1024;
 

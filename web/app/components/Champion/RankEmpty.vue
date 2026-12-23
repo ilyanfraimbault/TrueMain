@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { championDisplayName } from '~~/shared/utils/champion-name'
+import { championDisplayName } from '#shared/utils/champion-name'
 import { ELO_BRACKET_ALL, eloBracketLabel } from '#shared/utils/elo-brackets'
 
 // The champion page's no-data-for-this-rank state: the picked rank has no games

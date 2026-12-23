@@ -3,7 +3,7 @@ import { championDisplayName } from '#shared/utils/champion-name'
 import type { RouteLocationRaw } from 'vue-router'
 import type { ProfileMainChampionReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem } from '#shared/types/static-data'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { retiredSampleTooltip } from '#common/utils/retired-sample'
 
 // The champions a player plays, most played first. On a profile each row reads
@@ -37,10 +37,10 @@ function championName(championId: number): string {
   return championDisplayName(championId, championsById.value.get(championId))
 }
 
-// Mains whose games have aged out of retention (#1216). The numbers stay — they
+// Mains whose games have aged out of retention. The numbers stay — they
 // are a real past measurement, and hiding them would drop the player off their
-// own profile — but they get a marker, because an unqualified figure here is what
-// let this card promise "10 games on Graves" over a champion page holding
+// own profile — but they get a marker, because an unqualified figure here would
+// promise "10 games on Graves" over a champion page holding
 // nothing. The qualifier is the warning dot and its tooltip only.
 function retiredNote(main: ProfileMainChampionReadModel): string | null {
   return main.isSampleRetired ? retiredSampleTooltip(main.measuredAtUtc) : null
@@ -61,10 +61,9 @@ function championLink(main: ProfileMainChampionReadModel): RouteLocationRaw {
     <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
       {{ title }}
     </h2>
-    <!-- The surface and the clip used to need separate elements: `glass` mixed
-         `backdrop-filter` with `overflow-hidden` into a WebKit bug that bled the
-         blur past the rounded corners. `surface` is opaque, so both can sit on
-         the list itself and the wrapper is gone. -->
+    <!-- `surface` is opaque, so the surface and the clip sit on the list
+         itself: there is no `backdrop-filter` for `overflow-hidden` to bleed
+         past the rounded corners in WebKit. -->
     <ul class="surface flex flex-col divide-y divide-default/40 overflow-hidden rounded-lg">
       <li
         v-for="main in mains"

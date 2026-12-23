@@ -1,34 +1,15 @@
 import type { WinProbabilitySwingKind } from '#shared/types/win-probability'
 import type { MomentKind, RecordingWinProbability } from '~/types/recordings'
 import { buildWinProbability } from '#common/utils/win-probability-timeline'
-import { describeSwing, forTeam, SWINGS_SHOWN, type DescribedSwing } from '#common/utils/win-probability-swing'
+import { describeSwing, forTeam, SWINGS_SHOWN } from '#common/utils/win-probability-swing'
+import type { RecapWinProbability } from '#common/utils/recording-curve'
 
 /**
- * A recorded game's win-probability curve and turning points (#1911), placed
+ * A recorded game's win-probability curve and turning points, placed
  * on its video: the shared model (`buildWinProbability`) run on the timeline
  * the recording kept, read for the player's side, every game time moved onto
  * the video the way the shell places the moments.
  */
-
-/** A point of the curve on the video: the player's side's chance, 0..1. */
-export interface RecapCurvePoint {
-  videoMs: number
-  p: number
-}
-
-/** A turning point, from the player's side, on the video. */
-export interface RecapTurningPoint extends DescribedSwing {
-  gameMs: number
-  videoMs: number
-  /** Its glyph, from the moments' set. */
-  icon: MomentKind
-}
-
-export interface RecapWinProbability {
-  curve: RecapCurvePoint[]
-  /** The largest swings, largest first. */
-  turningPoints: RecapTurningPoint[]
-}
 
 const ICONS: Record<WinProbabilitySwingKind, MomentKind> = {
   kill: 'kill',
@@ -77,16 +58,4 @@ export function recapWinProbability(
       icon: ICONS[swing.kind],
     })),
   }
-}
-
-/** The curve's value at `videoMs`: linear between its points, the nearest outside them. */
-export function curveAt(curve: RecapCurvePoint[], videoMs: number): number {
-  if (!curve.length) return 0.5
-  if (videoMs <= curve[0]!.videoMs) return curve[0]!.p
-  const upper = curve.findIndex(point => point.videoMs >= videoMs)
-  if (upper === -1) return curve[curve.length - 1]!.p
-  const from = curve[upper - 1]!
-  const to = curve[upper]!
-  const span = to.videoMs - from.videoMs
-  return span > 0 ? from.p + (to.p - from.p) * (videoMs - from.videoMs) / span : to.p
 }

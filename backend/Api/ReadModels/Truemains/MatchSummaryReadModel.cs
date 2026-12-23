@@ -1,10 +1,8 @@
 namespace TrueMain.ReadModels.Truemains;
 
 /// <summary>
-/// One match row in the truemain match history feed
-/// (<c>GET /truemains/{nameTag}/matches</c>) — the data needed to render the
-/// collapsed accordion header. Team objective counts are intentionally absent:
-/// they require ingestion changes (see #159) and will be added once those land.
+/// One match row in the truemain match history feed: the data needed to render the collapsed
+/// accordion header.
 /// </summary>
 public sealed record MatchSummaryReadModel
 {
@@ -19,25 +17,23 @@ public sealed record MatchSummaryReadModel
     public int GameDurationSeconds { get; init; }
 
     /// <summary>
-    /// True for a game past match retention, read from its truncated seats (#2358): it has no
-    /// detail to open, and its CS, kill participation, LP and grade were not kept.
+    /// True for a game past match retention, read from its truncated seats: it has no detail to open,
+    /// and its CS, kill participation, LP and grade were not kept.
     /// </summary>
     public bool IsTruncated { get; init; }
 
     public MatchSummarySelfReadModel Self { get; init; } = new();
 
     /// <summary>
-    /// All 10 participants in row order (teamId 100 then teamId 200) so the
-    /// frontend can render the versus thumbnails without re-sorting. Includes
-    /// the self participant — the UI dedupes by puuid/championId as needed.
+    /// Every participant in row order (teamId 100 then 200), self included, so the frontend renders
+    /// the versus thumbnails without re-sorting.
     /// </summary>
     public IReadOnlyList<MatchSummaryParticipantReadModel> Participants { get; init; }
         = Array.Empty<MatchSummaryParticipantReadModel>();
 }
 
 /// <summary>
-/// The viewing player's slice of the match: championship pick, build,
-/// summoner spells, keystone, KDA / CS, win/loss, and the MVP/ACE flag.
+/// The viewing player's slice of the match.
 /// </summary>
 public sealed record MatchSummarySelfReadModel
 {
@@ -56,9 +52,8 @@ public sealed record MatchSummarySelfReadModel
     public int SubStyleId { get; init; }
 
     /// <summary>
-    /// The actual keystone perk id (slot 0 of the primary tree). Zero when
-    /// the perk page failed to ingest cleanly — the frontend falls back to
-    /// the tree icon.
+    /// The keystone perk id (slot 0 of the primary tree). Zero when the perk page failed to ingest;
+    /// the frontend falls back to the tree icon.
     /// </summary>
     public int KeystoneId { get; init; }
 
@@ -89,29 +84,22 @@ public sealed record MatchSummarySelfReadModel
     public int TeamId { get; init; }
 
     /// <summary>
-    /// The viewing player's Riot team position (TOP/JUNGLE/MIDDLE/BOTTOM/
-    /// UTILITY), resolved from the PUUID-matched self participant. Null when
-    /// Riot assigned none (non-SR modes, remakes). Exposed here so the frontend
-    /// badges the role without re-identifying self by (team, champion) — which
-    /// is ambiguous in queues that allow duplicate champions.
+    /// The viewing player's Riot team position, from the PUUID-matched self participant. Null when
+    /// Riot assigned none. Exposed so the frontend need not re-identify self by (team, champion),
+    /// which is ambiguous in queues allowing duplicate champions.
     /// </summary>
     public string? Position { get; init; }
 
     public bool Win { get; init; }
 
     /// <summary>
-    /// LP gained or lost on this match. Null when the rank snapshots around
-    /// the game's window are missing or span a tier/division transition.
-    /// Always null in this iteration — derivation lands in a follow-up.
+    /// LP gained or lost on this match. Not derived yet: always null.
     /// </summary>
     public int? LpDelta { get; init; }
 
     /// <summary>
-    /// TrueMain performance score for this game, 0–100 — the role-aware blend of
-    /// end-of-game stats and the timeline lead curve described in
-    /// <c>Core.Lol.Performance.PerformanceScore</c>. Computed with the same
-    /// scorer and the same inputs as the match detail payload, so the collapsed
-    /// row and the expanded panel always agree.
+    /// TrueMain performance score for this game, 0–100, computed with the same scorer and inputs as
+    /// the match detail payload so the row and the expanded panel agree.
     /// </summary>
     public int PerformanceScore { get; init; }
 
@@ -135,9 +123,8 @@ public sealed record MatchSummaryParticipantReadModel
     public int TeamId { get; init; }
 
     /// <summary>
-    /// Riot team position (TOP/JUNGLE/MIDDLE/BOTTOM/UTILITY). Null when Riot
-    /// did not assign one (non-SR modes, remakes) — the frontend then falls
-    /// back to raw participant order for the composition columns.
+    /// Riot team position. Null when Riot did not assign one; the frontend then falls back to raw
+    /// participant order.
     /// </summary>
     public string? Position { get; init; }
 
@@ -149,21 +136,19 @@ public sealed record MatchSummaryParticipantReadModel
 }
 
 /// <summary>
-/// Paged response shape. <see cref="Total"/> is the count of matches
-/// available for the player across all pages — the frontend uses it to
-/// drive a classic page-number pagination control instead of a cursor.
+/// Paged response. <see cref="Total"/> counts the player's matches across all pages, for a
+/// page-number pagination control.
 /// </summary>
 public sealed record MatchSummariesResponse
 {
     public IReadOnlyList<MatchSummaryReadModel> Matches { get; init; }
         = Array.Empty<MatchSummaryReadModel>();
 
-    /// <summary>1-indexed current page.</summary>
     public int Page { get; init; }
 
-    /// <summary>Number of matches per page (the value the service clamped to).</summary>
+    /// <summary>Matches per page, as clamped by the service.</summary>
     public int PageSize { get; init; }
 
     /// <summary>Total matches for the player across all pages.</summary>
-    public int Total { get; init; }
+    public long Total { get; init; }
 }

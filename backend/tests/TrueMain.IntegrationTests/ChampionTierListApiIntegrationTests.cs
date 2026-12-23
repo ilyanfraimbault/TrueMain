@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Data.Entities;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Champions;
@@ -9,20 +8,9 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionTierListApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly string[] ValidTiers = ["S", "A", "B", "C", "D"];
-
-    private readonly PostgresFixture _fixture;
-
-    public ChampionTierListApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetTierList_GroupsEveryRowIntoOrderedTiersForActivePatch()
@@ -30,10 +18,7 @@ public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/tierlist");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -81,10 +66,7 @@ public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/tierlist?position=MIDDLE");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -103,7 +85,7 @@ public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetTierList_TierMatchesTheDirectoryForEveryRow()
     {
-        // #971 / #1240: the tier is computed once, by ChampionSummariesQueryService,
+        // The tier is computed once, by ChampionSummariesQueryService,
         // and GET /champions/tierlist only regroups the rows it already stamped.
         // A row's Tier must therefore be identical on both endpoints. The blended
         // score is not serialized on ChampionTierEntryReadModel, so it is checked
@@ -112,10 +94,7 @@ public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var directoryResponse = await client.GetAsync("/champions");
         directoryResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -163,15 +142,12 @@ public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
     {
         // The position filter drops whole lanes, never rows inside a kept lane,
         // and the tier is lane-relative — so scoping to MIDDLE cannot move a
-        // MIDDLE row to another tier. This is the invariant that let #1240
-        // delete the tier list's own re-tiering pass.
+        // MIDDLE row to another tier. This invariant is why the tier list needs
+        // no re-tiering pass of its own.
         await SeedManyChampionsAsync();
 
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var allResponse = await client.GetAsync("/champions/tierlist");
         allResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -203,36 +179,26 @@ public sealed class ChampionTierListApiIntegrationTests : IAsyncLifetime
     public async Task GetTierList_RejectsAnUnknownPosition()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/tierlist?position=not-a-lane");
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, minSampleGames: 0);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres, minSampleGames: 0);
 
     private async Task SeedManyChampionsAsync()
     {
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-        await using var db = _fixture.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = "tierlist-puuid-1",
-            GameName = "tierlist-one",
-            SummonerId = "tierlist-one-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        await using var db = Postgres.CreateDbContext();
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid("tierlist-puuid-1")
+            .WithGameName("tierlist-one")
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();

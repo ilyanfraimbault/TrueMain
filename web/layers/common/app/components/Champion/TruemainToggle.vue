@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Population toggle (#1346). On — the default — the numbers beside it are folded
+// Population toggle. On — the default — the numbers beside it are folded
 // only from *mains* of the champion: accounts that play it often enough to clear
 // the main-analysis threshold. Off widens to every tracked player who has games
 // on it.
@@ -9,8 +9,8 @@
 // mark is never the whole control: the label sits next to it, so the button
 // still reads without knowing the brand.
 //
-// Rendered only where the wider population is aggregated (`populationToggle`,
-// #2352): without the non-main rows, "off" would claim a population it does not
+// Rendered only where the wider population is aggregated (`populationToggle`):
+// without the non-main rows, "off" would claim a population it does not
 // count.
 const props = withDefaults(defineProps<{
   modelValue: boolean
@@ -29,8 +29,7 @@ const emit = defineEmits<{
 }>()
 
 // Two-part tooltip — a title naming the population currently shown, then one
-// line saying what it is and what flipping does. The same shape the thin-sample
-// alert used before it became a header tooltip: the title is the state, the body
+// line saying what it is and what flipping does: the title is the state, the body
 // is the consequence, and a reader who only takes the title still learns which
 // games they are looking at.
 const tooltip = computed<{ title: string, description: string }>(() => {
@@ -81,30 +80,14 @@ function toggle() {
       :aria-pressed="modelValue"
       class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm ring ring-inset transition-colors
              disabled:cursor-not-allowed disabled:opacity-75
-             focus-visible:outline-3 focus-visible:outline-primary/25 focus-visible:ring-primary"
+             focus-ring"
       :class="modelValue
         ? 'bg-primary/10 text-highlighted ring-primary/40 hover:bg-primary/15'
         : 'bg-default text-muted ring-accented hover:bg-elevated'"
       @click="toggle"
     >
-      <!-- The M-check mark from AppLogo, drawn at icon size. `currentColor`
-           rather than the wordmark's rose-gold ramp: off, the control has to
-           read as off, and a gradient that stays lit would keep saying "on".
-           Its own gradient would also collide with AppLogo's shared id. -->
-      <svg
-        viewBox="0 0 64 64"
-        class="size-4 shrink-0"
-        aria-hidden="true"
-      >
-        <path
-          d="M13 47V21l15 17L51 15"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
+      <!-- Monochrome: off, the control has to read as off. -->
+      <AppMark monochrome class="size-4 shrink-0" />
       Truemains
     </button>
   </UTooltip>

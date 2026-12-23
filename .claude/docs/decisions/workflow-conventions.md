@@ -32,6 +32,27 @@ Part of the [decision log](../decisions.md). Format: **Decision** — why — `s
   overloading was dropped because it silently competed with the real iteration field the board was already
   using. No milestones.
 
+## Source files have a hard size limit (2026-12-17)
+
+**Decision:** `.github/scripts/check-file-size.sh` fails CI when a source file is over its limit — 500 lines
+for backend `.cs` and the desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`, 300 for frontend `.ts` and
+the Nitro layer's server code (`web/layers/nitro/server`). There is no exception list: a file that would cross
+its limit is split in the same PR — #1430, #2863, #2895.
+
+- **A plain limit, no baseline** (owner's call, 2026-12-17): the guardrail started as a ratchet (2026-12-14),
+  because 41 files were over the limit when it landed and a plain threshold would have been red from the first
+  run and switched off; a baseline listed them and could only shrink. Once the splits had emptied it, the
+  baseline, its `--update` and the growth comparison went: they had nothing left to track.
+- **Generated code and tests are out of scope**: a long test file costs far less to read than a long
+  production file. Rust keeps its unit tests in the file they test, so a `.rs` file is counted without its
+  inline `#[cfg(test)] mod … { }` block (column 0, the layout rustfmt gives); integration tests (`tests/`)
+  and `target/` are skipped whole. A test-only file declared with `#[cfg(test)] mod x;` is still counted:
+  over-counting is the safe direction.
+- **The Rust and Nitro scopes landed with no file over the limit** (owner's call, 2026-12-14): the desktop
+  Rust files over it were split along their module seams in the same PR rather than recorded.
+- The CI job also runs on a `desktop/**` change, so the desktop app's Rust and Nuxt app are checked on the
+  PRs that touch them.
+
 ## The frontends lint with ESLint, with a severity ratchet (2026-10-06)
 
 **Decision:** `web/` (shared layer included), `admin/` and `desktop/app` run ESLint through `@nuxt/eslint` —
@@ -40,7 +61,7 @@ each app's job — #1440.
 
 - **Severities are a ratchet**, the reasoning of the file-size guardrail (#1430): a rule clean when the linter
   landed is an error; each rule already broken sits in its app's `ratchet` list as a warning until its last
-  violation is fixed, then leaves the list. A wall of red on the first run would have got the linter switched off.
+  violation is fixed, then leaves the list (an app whose list empties drops it: the admin and the desktop app). A wall of red on the first run would have got the linter switched off.
 - **Accessibility rules are all warnings first**, an owner's call (2026-10-05): the plugin is the noisiest of
   the set, and the repo's a11y work (#1402) is the reason to have it at all.
 - Fixing the existing warnings is follow-up work, sized by the first run's per-rule counts in the PR.

@@ -9,7 +9,7 @@ import {
 } from '~/utils/analytics-visitor-id'
 
 /**
- * The anonymous visitor id (#2149). The CNIL exemption's bounds are what is
+ * The anonymous visitor id. The CNIL exemption's bounds are what is
  * pinned here: 13 months from creation, never extended by a later visit, gone
  * on opt-out, and no id at all rather than a fresh one per page load.
  */

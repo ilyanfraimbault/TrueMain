@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import type { DesktopPlatform } from '~~/shared/types/desktop'
+import type { DesktopPlatform } from '#shared/types/desktop'
 
 /**
  * User agents that follow a link without anyone downloading anything: crawlers,
@@ -14,7 +14,7 @@ export function isAutomatedClient(userAgent: string | null | undefined): boolean
 }
 
 /**
- * Counts one installer download in the admin portal (#1805), through the API's
+ * Counts one installer download in the admin portal, through the API's
  * `POST /internal/desktop/downloads` — the key this server already holds for its
  * logs (`NUXT_LOG_INGEST_KEY`), off without it.
  *

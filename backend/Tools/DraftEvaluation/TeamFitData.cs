@@ -24,10 +24,10 @@ internal sealed class TeamFitData
     public static TeamFitData Load(string totals, string profiles)
     {
         var data = new TeamFitData();
-        foreach (var r in Csv.Rows(totals))
+        foreach (var r in CsvRows.DataRecords(totals))
         {
-            data._totals[(Csv.Int(r[0]), r[1], Enum.Parse<ItemContextAxis>(r[2]), Enum.Parse<ItemContextBucket>(r[3]))] =
-                (Csv.Int(r[4]), Csv.Int(r[5]));
+            data._totals[(CsvRows.Int(r[0]), r[1], Enum.Parse<ItemContextAxis>(r[2]), Enum.Parse<ItemContextBucket>(r[3]))] =
+                (CsvRows.Int(r[4]), CsvRows.Int(r[5]));
         }
 
         // The newest training patch, reaching back like the API's snapshot does.

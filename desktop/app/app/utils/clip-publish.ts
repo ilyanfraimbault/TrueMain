@@ -2,13 +2,13 @@ import type { Clip } from '~/types/recordings'
 import { getQueueLabel } from '#shared/utils/queues'
 
 /**
- * What a clip's publish dialog hands to YouTube's upload form (#1815): the
+ * What a clip's publish dialog hands to YouTube's upload form: the
  * title, a description built from what the app knows about the game, and the
  * tags. The player reviews and copies each one; nothing is sent from here.
  */
 
 /** YouTube's own limits: a title of 100 characters, a description of 5,000. */
-export const YOUTUBE_TITLE_MAX = 100
+const YOUTUBE_TITLE_MAX = 100
 export const YOUTUBE_DESCRIPTION_MAX = 5_000
 
 /**

@@ -16,7 +16,7 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The permanent match-fetch workers (#1457): one per regional routing value, each claiming
+/// The permanent match-fetch workers: one per regional routing value, each claiming
 /// only its own platforms, looping until the host stops, surviving a failed batch, and
 /// leaving no claim behind when a shutdown cuts a batch short.
 /// </summary>
@@ -126,7 +126,7 @@ public sealed class MatchFetchWorkerPoolTests
     [Fact]
     public async Task RunAsync_UnderBackpressure_FinishesTheBatchInFlightAndHoldsTheNextClaimUntilRelease()
     {
-        // #1459: the brake degrades throughput, never correctness. A batch already claimed is
+        // The brake degrades throughput, never correctness. A batch already claimed is
         // fetched and written to the end, and only the next claim waits for the resource.
         var time = new FakeTimeProvider();
         var probe = Substitute.For<IHostResourceProbe>();
@@ -229,7 +229,7 @@ public sealed class MatchFetchWorkerPoolTests
         return new MatchFetchWorkerPool(
             scopeFactory,
             iterations,
-            new ProcessRunner(scopeFactory, callers, TestIngestorMetrics.Create(), NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, callers, TestIngestorMetrics.Create()),
             limiter,
             backpressure ?? Unpressured(),
             Microsoft.Extensions.Options.Options.Create(new MatchIngestionOptions { Platforms = platforms, BatchSize = laneBatchSize }),
@@ -257,12 +257,12 @@ public sealed class MatchFetchWorkerPoolTests
     {
         private readonly ConcurrentQueue<Batch> _batches = new();
         private int _next;
-        private IIterationContext? _iterations;
+        private IterationContext? _iterations;
         private ICallerContext? _callers;
 
         public IReadOnlyCollection<Batch> Batches => _batches;
 
-        public void Bind(IIterationContext iterations, ICallerContext callers)
+        public void Bind(IterationContext iterations, ICallerContext callers)
         {
             _iterations = iterations;
             _callers = callers;

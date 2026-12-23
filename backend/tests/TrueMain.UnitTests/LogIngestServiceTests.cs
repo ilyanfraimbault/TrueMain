@@ -1,14 +1,13 @@
-using Data.Logging;
-using Data.Logging.Mongo;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+using Observability.Logging;
 using TrueMain.LogIngest;
 using TrueMain.Requests.Internal;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// What a frontend's report becomes in the ops logs (#1556), and what it cannot become.
+/// What a frontend's report becomes in the ops logs, and what it cannot become.
 /// </summary>
 public class LogIngestServiceTests
 {

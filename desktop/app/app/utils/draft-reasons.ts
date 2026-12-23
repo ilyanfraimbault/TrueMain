@@ -1,11 +1,11 @@
 import type { DraftReasonReadModel } from '#shared/contract/api'
 import { formatCount } from '#shared/utils/counts'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatPointDelta } from '#shared/utils/deltas'
 import { positionLabel } from '#shared/utils/positions'
 
 /**
- * How a draft suggestion's reasons read (#1906). The endpoint returns them as
+ * How a draft suggestion's reasons read. The endpoint returns them as
  * data — kind, champion, delta, games — and this is the one place that turns
  * them into words, so every number on a card is a field of the answer and
  * none is computed here.
@@ -32,7 +32,7 @@ function signed(delta: number): string {
   return formatPointDelta(delta, { unit: false })
 }
 
-/** A rate, as a whole percentage like every other on the site (#2552). */
+/** A rate, as a whole percentage like every other on the site. */
 export function draftPercent(rate: number): string {
   return formatPercentage(rate)
 }

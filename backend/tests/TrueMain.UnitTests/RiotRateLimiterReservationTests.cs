@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The per-caller half of the limiter (#1457). A permanent match-fetch worker runs on the
+/// The per-caller half of the limiter. A permanent match-fetch worker runs on the
 /// regional routes all the time, and the cadenced processes that also need them —
 /// AccountRefresh, ManualSeed — must keep completing their calls beside it: their reserved
 /// share is held back from everyone else while they are active, handed back as soon as they
@@ -201,7 +201,6 @@ public sealed class RiotRateLimiterReservationTests
         {
             AppLimits = appLimits,
             SafetyHeadroom = 0,
-            EnforceMethodLimits = false,
             ReservedShares = new Dictionary<string, double>(StringComparer.Ordinal) { [Refresh] = reservedShare },
             ReservationLingerSeconds = 5
         };

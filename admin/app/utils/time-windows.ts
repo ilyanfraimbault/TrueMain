@@ -1,3 +1,5 @@
+import type { MaybeRefOrGetter, Ref } from 'vue'
+import { ref, toValue, watch } from 'vue'
 import { ALL } from './filters'
 
 // Relative time-window filtering shared by the logs/processes/crashes panels:
@@ -32,4 +34,18 @@ export const SINCE_ITEMS: { label: string, value: SinceWindow }[] = [
 // ISO `since` lower bound for a relative (non-'all') window key.
 export function sinceToIso(windowKey: TimeWindowKey): string {
   return new Date(Date.now() - WINDOW_MS[windowKey]).toISOString()
+}
+
+/**
+ * The ISO `since` for a "Since" select, sampled once each time the window changes.
+ * Calling `sinceToIso` inside a computed would re-sample `Date.now()` on every
+ * recompute, so each page click would slide the window forward and become a new
+ * data key.
+ */
+export function frozenSince(window: MaybeRefOrGetter<SinceWindow>): Readonly<Ref<string | undefined>> {
+  const since = ref<string | undefined>()
+  watch(() => toValue(window), (value) => {
+    since.value = value === ALL ? undefined : sinceToIso(value)
+  }, { immediate: true, flush: 'sync' })
+  return since
 }

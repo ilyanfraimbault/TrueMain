@@ -1,20 +1,14 @@
-using Data.Configuration;
-using Data.Ops.Mongo;
+using Observability.Configuration;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Configuration;
 
-public interface IEffectiveConfigurationQueryService
-{
-    Task<EffectiveConfigurationOverviewReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
-/// Serves the admin configuration page (#1034) by combining two different kinds of
-/// snapshot: the Api's own, built live from its container on every request, and the
-/// Ingestor's, published to Mongo at its own boot because the Api cannot introspect a
-/// container it does not run in. The Api's sections are the ones its features registered with
-/// their options, shown by title.
+/// Serves the admin configuration page from two kinds of snapshot: the Api's own, built live from
+/// its container on every request, and the Ingestor's, published to Mongo at its boot because the
+/// Api cannot introspect a container it does not run in. The Api's sections are those its features
+/// registered with their options, shown by title.
 /// </summary>
 public sealed class EffectiveConfigurationQueryService(
     IEnumerable<EffectiveConfigurationSectionDescriptor> sections,
@@ -22,7 +16,7 @@ public sealed class EffectiveConfigurationQueryService(
     IConfiguration configuration,
     IHostEnvironment environment,
     IEffectiveConfigurationStore store,
-    TimeProvider timeProvider) : IEffectiveConfigurationQueryService
+    TimeProvider timeProvider)
 {
     public async Task<EffectiveConfigurationOverviewReadModel> GetAsync(CancellationToken ct)
     {

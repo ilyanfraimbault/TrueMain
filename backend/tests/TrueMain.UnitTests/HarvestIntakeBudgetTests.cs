@@ -1,17 +1,17 @@
 using AwesomeAssertions;
-using Data.Ops.Mongo;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.Coverage;
 using Ingestor.Processes.Components.Discovery;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The harvest budget the run actually spends (#1361): its refresh half is bounded by what
+/// The harvest budget the run actually spends: its refresh half is bounded by what
 /// the claim can absorb, its discovery half is not. Asserted on the <see cref="HarvestOptions"/>
 /// handed to the service, because that re-sized instance — a smaller budget plus a larger
 /// <c>NewCandidateShare</c> — is the whole mechanism.

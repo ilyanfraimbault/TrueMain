@@ -4,6 +4,7 @@ using System.Net;
 using System.Text;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace TrueMain.UnitTests;
 
@@ -334,7 +335,7 @@ public sealed class CommunityDragonItemMetadataProviderTests
     public async Task GetItemsAsync_ShouldFallBackToLatestWhenThePatchBranchIsNotPublishedYet()
     {
         // Patch day: Riot has shipped 16.16 and games are already flowing, but
-        // CommunityDragon has not mirrored that branch yet (#1107).
+        // CommunityDragon has not mirrored that branch yet.
         using var handler = new RoutingHttpMessageHandler(branch =>
             branch == "16.16" ? null : OneItemPayload);
         var provider = CreateProvider(handler);
@@ -352,7 +353,7 @@ public sealed class CommunityDragonItemMetadataProviderTests
         var published = false;
         using var handler = new RoutingHttpMessageHandler(branch =>
             branch == "16.16" && !published ? null : OneItemPayload);
-        var clock = new StubTimeProvider(new DateTimeOffset(2026, 8, 12, 3, 0, 0, TimeSpan.Zero));
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 8, 12, 3, 0, 0, TimeSpan.Zero));
         var provider = CreateProvider(handler, clock);
 
         await provider.GetItemsAsync("16.16.804.9184", CancellationToken.None);
@@ -419,7 +420,7 @@ public sealed class CommunityDragonItemMetadataProviderTests
     [Fact]
     public async Task GetItemsAsync_ShouldServeAPatchFromCache_UntilTooManyPatchesHaveBeenAsked()
     {
-        // The Api holds one provider for its whole life (#2212), and the patch comes from the
+        // The Api holds one provider for its whole life, and the patch comes from the
         // request: the cache answers a repeated patch, but cannot grow with every patch named.
         using var handler = new RoutingHttpMessageHandler(_ => OneItemPayload);
         var provider = CreateProvider(handler);
@@ -487,14 +488,5 @@ public sealed class CommunityDragonItemMetadataProviderTests
                     Content = new StringContent(payload, Encoding.UTF8, "application/json")
                 });
         }
-    }
-
-    private sealed class StubTimeProvider(DateTimeOffset now) : TimeProvider
-    {
-        private DateTimeOffset _now = now;
-
-        public void Advance(TimeSpan delta) => _now += delta;
-
-        public override DateTimeOffset GetUtcNow() => _now;
     }
 }

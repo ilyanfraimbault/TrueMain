@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The routes of the Performance tab (#2307), slowest p95 first as the API orders them. A
-// route above the slow threshold is tinted and badged so the epic's (#2300) offenders stand
-// out at the top until they are fixed.
+// The routes of the Performance tab, slowest p95 first as the API orders them. A route
+// above the slow threshold is tinted and badged so the offenders stand out at the top.
 import type { RequestLatencyReadModel } from '#site-shared/contract/api'
-import { computed } from 'vue'
-import { formatNumber } from '~~/shared/utils/format'
-import { formatLatency, isSlowRoute } from '~~/shared/utils/request-latency'
 
 const props = defineProps<{ latency: RequestLatencyReadModel }>()
 

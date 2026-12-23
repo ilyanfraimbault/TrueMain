@@ -16,14 +16,13 @@ interface UseChampionDirectoryOptions {
 }
 
 /**
- * One page of the champion directory (`GET /champions/directory`, #1734): the
+ * One page of the champion directory (`GET /champions/directory`): the
  * API filters by lane and champion, orders and pages, so the listing never
  * downloads the whole directory. Refetches whenever a filter, the order or the
  * page changes.
  *
- * Client-only (`server: false`) like the page's static lookups — the #149
- * rationale on `pages/champions/index.vue`: the page renders its table in
- * `<ClientOnly>` with a skeleton fallback, so no fetch may race the SSR render.
+ * Server-rendered: the directory prints its rows, and their champion links,
+ * in the first HTML.
  * Only non-default parameters are sent, so the resting request is the bare
  * `/champions/directory?pageSize=50` and shares one cache entry upstream.
  */
@@ -48,24 +47,21 @@ export function useChampionDirectory(options: UseChampionDirectoryOptions) {
     return query
   })
 
-  const apiFetch = useApiFetch()
-  const directoryFetch = useAsyncData<ChampionDirectoryPageReadModel>(
-    () => `champion-directory-${Object.entries(query.value).map(([key, value]) => `${key}=${value}`).join('&')}`,
-    (_nuxtApp, { signal }) => apiFetch<ChampionDirectoryPageReadModel>('/champions/directory', { query: query.value, signal }),
-    {
-      watch: [query],
-      default: (): ChampionDirectoryPageReadModel => ({
-        rows: [],
-        page: 1,
-        pageSize: options.pageSize,
-        total: 0,
-        patchVersion: '',
-      }),
-    },
-  )
+  const directoryFetch = useApiRead((apiFetch, signal) => apiFetch<ChampionDirectoryPageReadModel>('/champions/directory', { query: query.value, signal }), {
+    key: () => apiQueryKey('champion-directory', query.value),
+    lazy: false,
+    server: true,
+    default: (): ChampionDirectoryPageReadModel => ({
+      rows: [],
+      page: 1,
+      pageSize: options.pageSize,
+      total: 0,
+      patchVersion: '',
+    }),
+  })
   const { status, refresh } = directoryFetch
   // A failed filter, sort or page click keeps the previous page of rows on
-  // screen and answers the click with a toast (#1668); only a failed first
+  // screen and answers the click with a toast; only a failed first
   // load is the page's inline alert.
   const actionToast = useActionToast()
   const { data, error, staleError } = useRefetchFallback(directoryFetch, {
@@ -103,7 +99,7 @@ export function useChampionDirectory(options: UseChampionDirectoryOptions) {
     error,
     staleError,
     refresh,
-    // A client-side navigation waits under the loading bar for the first page (#1689).
+    // A client-side navigation waits under the loading bar for the first page.
     ready: directoryFetch.then(() => undefined),
   }
 }

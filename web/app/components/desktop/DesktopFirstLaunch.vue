@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { DesktopPlatform } from '~~/shared/types/desktop'
+import type { DesktopPlatform } from '#shared/types/desktop'
 
-// The one-time trust prompt of an unsigned beta (#1719), both platforms side by
+// The one-time trust prompt of an unsigned beta, both platforms side by
 // side as numbered steps. The visitor's own platform, once the page has read it,
 // comes first; until then — or on a phone — macOS leads.
 const props = defineProps<{

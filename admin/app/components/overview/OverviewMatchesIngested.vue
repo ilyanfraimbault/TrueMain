@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// Overview card: matches ingested (#1025), from `GET /api/ops/stats/matches-ingested`.
+// Overview card: matches ingested, from `GET /api/ops/stats/matches-ingested`.
 // The pipeline's own throughput, bucketed by RUN date — a different question from
 // the matches-over-time card, which buckets by game date and therefore barely moves
 // when ingestion stalls. Kept as its own card and its own request so the two can
-// never be read as two views of one series. Bars, not an area (#1218): a stall has
+// never be read as two views of one series. Bars, not an area: a stall has
 // to read as a bucket that dropped to the floor, which is what this card exists for,
 // and a filled area slopes into the gap instead.
 import type { IngestionTimeGranularity } from '~~/shared/types/ops/stats'
-import { formatNumber } from '~~/shared/utils/format'
 
 const ingestedGranularityItems: { label: string, value: IngestionTimeGranularity }[] = [
   { label: 'Day', value: 'day' },
@@ -27,7 +26,7 @@ const {
   data: ingested,
   pending: ingestedPending,
   error: ingestedError,
-} = useMatchesIngested(ingestedGranularity, ingestedWindowDays)
+} = useOps('/stats/matches-ingested', () => ({ granularity: ingestedGranularity.value, windowDays: ingestedWindowDays.value }))
 
 const ingestedChartData = computed(() =>
   (ingested.value?.buckets ?? []).map(b => ({
@@ -35,7 +34,7 @@ const ingestedChartData = computed(() =>
     inserted: b.matchesInserted,
   })),
 )
-// Deploy markers (#2297): did a drop start with a release?
+// Deploy markers: did a drop start with a release?
 const ingestedMarkers = useDeployMarkers(() => (ingested.value?.buckets ?? []).map(b => b.bucket))
 const ingestedChartCategories = {
   inserted: { name: 'Inserted', color: CHART_PRIMARY },
@@ -116,34 +115,31 @@ const ingestedBoundNote = computed(() => {
       :error="ingestedError"
       title="Failed to load ingestion throughput"
     />
-    <USkeleton v-else-if="ingestedPending" class="h-[260px] w-full" />
-    <div
-      v-else-if="ingestedChartData.length === 0"
-      class="h-[260px] flex items-center justify-center text-sm text-muted"
-    >
-      No ingestion runs on record in this window.
-    </div>
     <template v-else>
       <ChartsBarChart
         :data="ingestedChartData"
         :height="260"
+        :loading="ingestedPending"
+        empty-message="No ingestion runs on record in this window."
         :categories="ingestedChartCategories"
         :y-axis="['inserted']"
         :x-num-ticks="Math.min(ingestedChartData.length, 8)"
         :x-formatter="ingestedXFormatter"
-        :y-formatter="formatCount"
+        :y-formatter="formatNumber"
         :tooltip-title-formatter="labelTooltipTitle"
         :markers="ingestedMarkers"
         v-bind="timeBarProps()"
       />
-      <p class="mt-3 text-xs text-dimmed tabular-nums">
-        {{ formatNumber(ingestedTotals.runs) }} runs ·
-        {{ formatNumber(ingestedTotals.skipped) }} skipped ·
-        {{ formatNumber(ingestedTotals.timelines) }} timelines updated
-      </p>
-      <p v-if="ingestedBoundNote" class="mt-1 text-xs text-dimmed">
-        {{ ingestedBoundNote }}
-      </p>
+      <template v-if="!ingestedPending && ingestedChartData.length">
+        <p class="mt-3 text-xs text-dimmed tabular-nums">
+          {{ formatNumber(ingestedTotals.runs) }} runs ·
+          {{ formatNumber(ingestedTotals.skipped) }} skipped ·
+          {{ formatNumber(ingestedTotals.timelines) }} timelines updated
+        </p>
+        <p v-if="ingestedBoundNote" class="mt-1 text-xs text-dimmed">
+          {{ ingestedBoundNote }}
+        </p>
+      </template>
     </template>
   </UCard>
 </template>

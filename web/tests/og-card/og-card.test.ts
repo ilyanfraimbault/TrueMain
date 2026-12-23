@@ -3,10 +3,10 @@ import type { ChampionSummaryReadModel, ProfileMainChampionReadModel } from '#sh
 import {
   selectChampionSummaryRow,
   selectSignatureMain,
-} from '~~/shared/utils/og-card'
+} from '#shared/utils/og-card'
 
 /**
- * The share cards (#926) are rendered server-side, away from the page, and read
+ * The share cards are rendered server-side, away from the page, and read
  * as a screenshot of it. The failure mode that matters is therefore not a crash
  * but a *plausible wrong number* — a real measurement printed under the wrong
  * lane, or a placeholder that reads like a measurement. These tests pin the two

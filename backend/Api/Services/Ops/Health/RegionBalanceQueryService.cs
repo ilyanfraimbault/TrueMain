@@ -1,39 +1,33 @@
 using Core.Options;
 using Data;
-using Data.Ops.Mongo;
 using Data.Queries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Health;
 
-public interface IRegionBalanceQueryService
-{
-    Task<RegionBalanceReadModel> GetAsync(DateTime nowUtc, CancellationToken ct);
-}
-
 /// <summary>
-/// Measures the region-balance panel of the health cockpit (#1153). Four grouped reads —
-/// accounts, active-main accounts, active mains per (platform, champion), matches ingested
-/// per platform per day — plus the Ingestor's published coverage configuration, handed to
-/// <see cref="RegionBalanceCalculator"/>.
+/// Measures the health cockpit's region-balance panel. Four grouped reads (accounts, active-main
+/// accounts, active mains per (platform, champion), matches ingested per platform per day) plus the
+/// Ingestor's published coverage configuration, handed to <see cref="RegionBalanceCalculator"/>.
 /// </summary>
 public sealed class RegionBalanceQueryService(
     TrueMainDbContext db,
     IEffectiveConfigurationStore configurationStore,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     IOptions<PipelineHealthOptions> pipelineHealthOptions,
-    IMemoryCache cache) : IRegionBalanceQueryService
+    IMemoryCache cache)
 {
     private const string CacheKey = "ops:region-balance";
 
     /// <summary>
-    /// The cockpit re-evaluates every 30 s while it is open (#1411), and the distinct-account
-    /// count alone takes seconds on a corpus the size of prod's. The balance moves on a pipeline
-    /// cadence measured in hours, so five minutes of staleness costs nothing a reader could act on.
+    /// The cockpit re-evaluates on a short refresh while open, and the distinct-account count alone is
+    /// slow on a full corpus. The balance moves on a cadence of hours, so five minutes of staleness costs
+    /// nothing a reader could act on.
     /// </summary>
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
 

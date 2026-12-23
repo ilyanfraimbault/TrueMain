@@ -3,17 +3,17 @@ using Data.ItemContext;
 namespace Data.Entities;
 
 /// <summary>
-/// The answer the page reads (#1450): for one step of one build — one edge of the build
+/// The answer the page reads: for one step of one build — one edge of the build
 /// tree — whether the item is core, situational or a preference, and — when situational —
 /// the situations that measurably move it, each with its rates and its sample.
 ///
 /// <para>
-/// <b>One branch, one decision (#1496).</b> A verdict is scoped to the games that reached
+/// <b>One branch, one decision.</b> A verdict is scoped to the games that reached
 /// <see cref="ParentItemId"/> and went on to complete something, so the siblings of a branch
 /// share one denominator and a class is a statement about a <em>choice</em>. A branch whose
 /// games only ever continue into one item has no choice in it, and every item on it is
 /// <see cref="ItemContextClass.Core"/> whatever its rate: an item with no alternative cannot
-/// be explained by a situation, and saying otherwise is what the flat grain used to do.
+/// be explained by a situation.
 /// </para>
 ///
 /// <para>
@@ -39,7 +39,7 @@ public class ChampionItemContextVerdict
     public ItemContextSlot Slot { get; set; }
 
     /// <summary>
-    /// The branch of the build tree this verdict answers for (#1496): the item the decision
+    /// The branch of the build tree this verdict answers for: the item the decision
     /// was made after, 0 for the branch every game starts on. A verdict is about an
     /// <em>edge</em>, never about an item on its own — the same item is a different decision
     /// after a different parent, and a reader hovering it in the tree is asking about the

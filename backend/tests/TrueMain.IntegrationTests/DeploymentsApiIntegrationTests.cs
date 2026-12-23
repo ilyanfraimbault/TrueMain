@@ -1,50 +1,27 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Contract cover for the deploy markers' backend (#2297): the Api appends its own boot at
+/// Contract cover for the deploy markers' backend: the Api appends its own boot at
 /// startup, classified against the previous one, and <c>GET /ops/deployments</c> lists only the
 /// boots that changed the version.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
+public sealed class DeploymentsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
-    private readonly PostgresFixture _postgres;
-    private readonly MongoFixture _mongo;
-
-    public DeploymentsApiIntegrationTests(PostgresFixture postgres, MongoFixture mongo)
-    {
-        _postgres = postgres;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _postgres.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     private IMongoCollection<ProcessBootDocument> Boots =>
-        _mongo.GetCollection<ProcessBootDocument>(MongoFixture.ProcessBootsCollection);
+        Mongo.GetCollection<ProcessBootDocument>(MongoFixture.ProcessBootsCollection);
 
     [Fact]
     public async Task RequiresTheOpsApiKey()
     {
         await using var factory = CreateFactory(version: null);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/deployments");
 
@@ -65,7 +42,7 @@ public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
         });
 
         await using var factory = CreateFactory(version: "2.0.0");
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<DeploymentsTestContract>("/ops/deployments", ApiJson.Options);
 
@@ -89,7 +66,7 @@ public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
             .Should().Be(3, "every boot is appended, restarts included");
 
         await using var factory = CreateFactory(version: "2.0.0");
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         var payload = await client.GetFromJsonAsync<DeploymentsTestContract>("/ops/deployments", ApiJson.Options);
 
         payload!.Deployments.Should().ContainSingle().Which.Version.Should().Be("2.0.0");
@@ -107,7 +84,7 @@ public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
         ]);
 
         await using var factory = CreateFactory(version: null);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         var from = now.AddDays(-15).ToString("O");
         var to = now.AddDays(-5).ToString("O");
 
@@ -123,7 +100,7 @@ public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
     public async Task RejectsAWindowThatEndsBeforeItStarts()
     {
         await using var factory = CreateFactory(version: null);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/deployments?from=2026-10-20T00:00:00Z&to=2026-10-01T00:00:00Z");
 
@@ -135,7 +112,7 @@ public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
     {
         var before = await Boots.CountDocumentsAsync(FilterDefinition<ProcessBootDocument>.Empty);
         await using var factory = CreateFactory(version);
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         (await client.GetAsync("/ops/deployments")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await Boots.CountDocumentsAsync(FilterDefinition<ProcessBootDocument>.Empty)).Should().Be(before + 1);
     }
@@ -154,26 +131,13 @@ public sealed class DeploymentsApiIntegrationTests : IAsyncLifetime
     {
         var settings = new List<KeyValuePair<string, string?>>
         {
-            new("MongoLogging:ConnectionString", _mongo.ConnectionString),
+            new("MongoLogging:ConnectionString", Mongo.ConnectionString),
             new("MongoLogging:Database", MongoFixture.DatabaseName),
-            new("MongoLogging:LogsCollection", MongoFixture.LogsCollection),
-            new("MongoLogging:AuditCollection", MongoFixture.AuditCollection),
-            new("MongoLogging:ProcessBootsCollection", MongoFixture.ProcessBootsCollection),
             new("MongoLogging:MinimumLevel", "None"),
             new("AppVersion", version)
         };
 
-        return new TrueMainWebApplicationFactory<Program>(_postgres, settings);
-    }
-
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
+        return new TrueMainWebApplicationFactory<Program>(Postgres, settings);
     }
 
     private sealed class DeploymentsTestContract

@@ -1,33 +1,26 @@
 using Core.Lol.Identifiers;
-using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
+using Observability.Logging;
+using Observability.Ops;
 using TrueMain.RequestLogging;
 
 namespace TrueMain.Services.Ops.Accounts;
 
 /// <summary>
-/// Write path for the "seed by Riot ID" intake (#409). Validates the request and
-/// records (or de-duplicates) a <c>SeedRequest</c> row at <c>Pending</c>. The API
-/// deliberately does no Riot work here — only the row insert — so the request
-/// stays cheap and the heavy account-v1 + mastery resolution happens later in the
-/// Ingestor's ManualSeedProcess. The shared backbone for the admin "add a main"
-/// panel (#410) and bulk OTP import (#411).
+/// Write path for the "seed by Riot ID" intake, shared by the admin "add a main" panel and bulk
+/// imports: validates the request and records, or de-duplicates, a <c>Pending</c> seed request.
 /// </summary>
 public interface ISeedRequestService
 {
-    Task<SeedRequestCreateResult> CreateAsync(SeedRequestInput input, CancellationToken ct);
+    Task<CommandOutcome<SeedRequestCreateResult>> CreateAsync(SeedRequestInput input, CancellationToken ct);
 }
 
 /// <summary>Raw request body for <c>POST /ops/accounts/seed</c>.</summary>
 public sealed record SeedRequestInput(string? GameName, string? TagLine, string? PlatformId);
 
 /// <summary>
-/// Outcome of recording a seed request. <see cref="Id"/>/<see cref="Status"/>
-/// form the 202 body. <see cref="ValidationError"/> is non-null only when the
-/// input was rejected (the controller maps it to a 400); <see cref="Created"/>
-/// is false when an existing unprocessed request was returned instead of a new
-/// row (idempotency), which the controller surfaces verbatim — still a 202.
+/// A recorded seed request. <see cref="Id"/>/<see cref="Status"/> form the 202 body;
+/// <see cref="Created"/> is false when an existing unprocessed request was returned instead
+/// of a new row (idempotency), which the controller surfaces verbatim — still a 202.
 /// </summary>
 public sealed record SeedRequestCreateResult
 {
@@ -36,35 +29,22 @@ public sealed record SeedRequestCreateResult
     public SeedRequestStatus Status { get; init; }
 
     public bool Created { get; init; }
-
-    public string? ValidationError { get; init; }
-
-    public bool IsValid => ValidationError is null;
-
-    public static SeedRequestCreateResult Invalid(string error) => new() { ValidationError = error };
 }
 
 /// <summary>
-/// Records a seed request for the "seed by Riot ID" intake (#409).
-/// <para>
-/// The API intentionally does only the document insert here — it never calls
-/// Riot. Resolving the PUUID, upserting the account and building its main
-/// candidates is the Ingestor's job (ManualSeedProcess), which keeps this
-/// endpoint thin and fast and avoids putting rate-limited Riot calls on a
-/// request thread. The queue lives in the Mongo admin store; the idempotency
-/// lookup is a collation-backed case-insensitive match, replacing the escaped
-/// ILIKE the Postgres implementation needed.
-/// </para>
+/// Records a seed request. The API never calls Riot here: resolving the PUUID, upserting the
+/// account and building its candidates is the Ingestor's ManualSeedProcess, which keeps
+/// rate-limited Riot calls off a request thread. The idempotency lookup is a collation-backed
+/// case-insensitive match in the Mongo admin store.
 /// </summary>
 public sealed class SeedRequestService(
     ISeedRequestStore store,
     IAuditLog auditLog,
-    ILogger<SeedRequestService> logger) : ISeedRequestService
+    ILogger<SeedRequestService> logger,
+    TimeProvider clock) : ISeedRequestService
 {
-    // The platforms the pipeline actively tracks (mirrors Discovery's default
-    // platform set). Requests outside this set are still accepted — Riot can
-    // resolve them — but logged so an operator can spot a likely typo or an
-    // account we don't otherwise crawl.
+    // The platforms the pipeline tracks (Discovery's default set). Requests elsewhere are still
+    // accepted, since Riot can resolve them, but logged so an operator can spot a likely typo.
     private static readonly HashSet<string> TrackedPlatforms =
         new(StringComparer.Ordinal) { "EUW1", "KR", "NA1" };
 
@@ -74,7 +54,7 @@ public sealed class SeedRequestService(
     /// </summary>
     internal static bool IsTrackedPlatform(string platform) => TrackedPlatforms.Contains(platform);
 
-    public async Task<SeedRequestCreateResult> CreateAsync(SeedRequestInput input, CancellationToken ct)
+    public async Task<CommandOutcome<SeedRequestCreateResult>> CreateAsync(SeedRequestInput input, CancellationToken ct)
     {
         var gameName = input.GameName?.Trim();
         var tagLine = input.TagLine?.Trim()?.TrimStart('#');
@@ -82,19 +62,18 @@ public sealed class SeedRequestService(
 
         if (string.IsNullOrWhiteSpace(gameName))
         {
-            return SeedRequestCreateResult.Invalid("gameName is required.");
+            return CommandOutcome.Invalid("gameName is required.");
         }
 
         if (string.IsNullOrWhiteSpace(tagLine))
         {
-            return SeedRequestCreateResult.Invalid("tagLine is required.");
+            return CommandOutcome.Invalid("tagLine is required.");
         }
 
-        // Validate the platform against the real PlatformRoute set so a bad shard
-        // never reaches the Ingestor (which would otherwise throw on ToRegional()).
+        // A bad shard must never reach the Ingestor, which would throw on ToRegional().
         if (!PlatformId.TryParse(platformRaw, out var platformId))
         {
-            return SeedRequestCreateResult.Invalid(
+            return CommandOutcome.Invalid(
                 $"platformId '{input.PlatformId}' is not a known platform route (e.g. EUW1, KR, NA1).");
         }
 
@@ -108,20 +87,18 @@ public sealed class SeedRequestService(
                 platform);
         }
 
-        // Idempotency: if an unprocessed request (Pending or Resolving) for the
-        // same Riot ID on the same platform already exists, return it instead of
-        // queuing a duplicate. Matching is case-insensitive on name/tag since
-        // Riot IDs are case-insensitive; the platform name is canonical.
+        // An unprocessed request (Pending or Resolving) for the same Riot ID and platform is returned
+        // rather than duplicated; name and tag match case-insensitively, as Riot IDs do.
         var existing = await store.FindUnprocessedByRiotIdAsync(gameName, tagLine, platform, ct);
 
         if (existing is not null)
         {
-            return new SeedRequestCreateResult
+            return CommandOutcome.Ok(new SeedRequestCreateResult
             {
                 Id = existing.Id,
                 Status = existing.Status,
                 Created = false
-            };
+            });
         }
 
         var seedRequest = new SeedRequestDocument
@@ -131,24 +108,14 @@ public sealed class SeedRequestService(
             TagLine = tagLine,
             PlatformId = platform,
             Status = SeedRequestStatus.Pending,
-            RequestedAtUtc = DateTime.UtcNow
+            RequestedAtUtc = clock.GetUtcNow().UtcDateTime
         };
 
         await store.InsertAsync(seedRequest, ct);
 
-        // Operator-action audit: record the intentional "seed a main" action
-        // against the audit trail. Only for a freshly-created request — an
-        // idempotent return above is not a new operator action. The audit writer
-        // is synchronous and never routes through the diagnostic-log channel.
-        //
-        // Best-effort by design: the SeedRequest above is the primary action and
-        // is already persisted. The audit write runs AFTER the insert so an audit
-        // failure can never block seeding; if it throws we log a Warning and let
-        // the operation succeed rather than 500-ing on a request whose document is
-        // already persisted (which a retry would only return idempotently, never
-        // re-auditing). "Lossless" here means the audit channel is synchronous and
-        // unbatched vs the lossy batched diagnostic channel — it is not a
-        // guarantee against a Mongo outage.
+        // Audited only for a new request: an idempotent return is not a new operator action. Best effort,
+        // after the insert: the seed request is the primary action and already persisted, so an audit
+        // failure logs a Warning instead of failing a request a retry would only return idempotently.
         await auditLog.TryRecordAsync(
             new AuditEntry(
                 AuditActions.SeedAccount,
@@ -164,11 +131,11 @@ public sealed class SeedRequestService(
             logger,
             ct);
 
-        return new SeedRequestCreateResult
+        return CommandOutcome.Ok(new SeedRequestCreateResult
         {
             Id = seedRequest.Id,
             Status = seedRequest.Status,
             Created = true
-        };
+        });
     }
 }

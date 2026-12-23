@@ -8,33 +8,23 @@ using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchIngestionProcessIntegrationTests : IAsyncLifetime
+public sealed class MatchIngestionProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public MatchIngestionProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_ShouldPersistRawMatchesForClaimedAccounts()
     {
         var validationService = new FakeAccountValidationService();
         var process = new MatchIngestionProcess(
             NullLogger<MatchIngestionProcess>.Instance,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new FakeMatchClaimService(),
             new MatchSnapshotWriter(new FakeRiotMatchClient(), TimeProvider.System, Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }), Microsoft.Extensions.Options.Options.Create(new MainActivityOptions())),
-            new TimelineIngestionService(new FakeRiotMatchClient(), NullLogger<TimelineIngestionService>.Instance),
+            new TimelineIngestionService(new FakeRiotMatchClient(), TimeProvider.System, NullLogger<TimelineIngestionService>.Instance),
             validationService,
             Microsoft.Extensions.Options.Options.Create(new MatchIngestionOptions
             {
@@ -47,7 +37,7 @@ public sealed class MatchIngestionProcessIntegrationTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var match = verifyDb.Matches.Single(m => m.Id == "KR_200");
         var participants = verifyDb.MatchParticipants.Where(p => p.MatchId == "KR_200").OrderBy(p => p.ParticipantId).ToList();
 
@@ -57,7 +47,7 @@ public sealed class MatchIngestionProcessIntegrationTests : IAsyncLifetime
         participants[0].SkillEvents.Should().ContainSingle(e => e.SkillSlot == 1);
         participants[1].ItemEvents.Should().ContainSingle(e => e.ItemId == 1055 && e.EventType == "ITEM_PURCHASED");
         participants[1].SkillEvents.Should().ContainSingle(e => e.SkillSlot == 2);
-        // #1448 context fields: the values persist, and a participant the payload
+        // Context fields: the values persist, and a participant the payload
         // did not measure stays NULL rather than reading as zero.
         participants[0].PhysicalDamageDealtToChampions.Should().Be(18_200);
         participants[0].MagicDamageDealtToChampions.Should().Be(2_400);
@@ -145,7 +135,7 @@ public sealed class MatchIngestionProcessIntegrationTests : IAsyncLifetime
                 Info = new RiotMatchInfoDto
                 {
                     QueueId = (int)LolQueueId.RankedSoloDuo,
-                    MapId = (int)LolMapId.SummonersRift,
+                    MapId = MatchBuilder.SummonersRiftMapId,
                     GameMode = "CLASSIC",
                     GameType = "MATCHED_GAME",
                     GameStartTimestamp = new DateTimeOffset(2026, 3, 10, 21, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(),

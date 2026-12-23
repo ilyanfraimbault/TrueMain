@@ -4,24 +4,24 @@ using System.Globalization;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Options;
+using TrueMain.Options;
 using TrueMain.Services.Champions.Directory;
 using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Warmup;
 
 /// <summary>
-/// Fills the champion read cache before anyone asks (#2425): at boot, behind the maintenance
-/// page, and again after each aggregation run, behind the version visitors are still reading
-/// (see <see cref="ChampionReadVersion"/>).
-///
-/// <para>
-/// <b>It replays the site's own requests over loopback</b> (see
-/// <see cref="ChampionWarmCatalog"/>), so what it warms is what is read. Each pass reads the
-/// data as it is now under a version of its own, so an entry computed by a pass is never mixed
-/// with one computed before it. A request that fails only counts: it leaves that slice to be
-/// computed on demand, which is what would have happened without the warm-up.
-/// </para>
+/// Fills the champion read cache before anyone asks: at boot, behind the maintenance page, and
+/// after each aggregation run, behind the version visitors still read (see
+/// <see cref="ChampionReadVersion"/>).
 /// </summary>
+/// <remarks>
+/// It replays the site's own requests over loopback (<see cref="ChampionWarmCatalog"/>), so what it
+/// warms is what is read. Each pass reads under a version of its own, so its entries never mix with
+/// older ones; a pass that did not publish is retried on the version it started while the stamp
+/// holds, so the retry only computes what the failed attempt left cold. A failed request only
+/// leaves that slice to be computed on demand, as without the warm-up.
+/// </remarks>
 public sealed class ChampionCacheWarmer(
     IServiceScopeFactory scopeFactory,
     IServer server,
@@ -34,14 +34,15 @@ public sealed class ChampionCacheWarmer(
 {
     internal const string ClientName = nameof(ChampionCacheWarmer);
 
-    // Past the longest read behind a request: the directory's patterns read has 180 s, and the
-    // first slices of a patch wait for it.
+    // Past the longest read behind a request: the directory's patterns read, which the first slices of
+    // a patch wait for.
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(200);
 
     // A pass with more than a tenth of its requests failed is not published.
     private const int MaxFailureShareDivisor = 10;
 
     private long _passNumber;
+    private UnpublishedPass? _unpublished;
     private string? _lastStamp;
     private DateTimeOffset? _lastPassEndedAt;
 
@@ -130,11 +131,17 @@ public sealed class ChampionCacheWarmer(
 
     private async Task RunPassAsync(string stamp, CancellationToken ct)
     {
-        var pass = $"{stamp}.{++_passNumber}";
+        var now = clock.GetUtcNow();
+        if (!CanResume(_unpublished, stamp, now, options.Value))
+        {
+            _unpublished = new UnpublishedPass(stamp, $"{stamp}.{++_passNumber}", now);
+        }
+
+        var pass = _unpublished!.Pass;
         var sw = Stopwatch.StartNew();
 
         // The in-process reads below and every request of this pass share one version.
-        version.EnterPass(pass);
+        version.BeginPass(pass);
 
         using var client = httpClientFactory.CreateClient(ClientName);
         client.BaseAddress = LoopbackAddress();
@@ -167,9 +174,9 @@ public sealed class ChampionCacheWarmer(
         var total = directory.Count + leaderboard.Count + pages.Count;
         if (!IsWorthPublishing(failures.Count, total))
         {
-            // Postgres went away, typically. Publishing would move every reader to a version
-            // nothing is cached under, where keeping them put costs them nothing. A site that
-            // has never published retries at the next poll; otherwise the interval applies.
+            // Postgres went away, typically. Publishing would move every reader to a version nothing is cached
+            // under, while keeping them put costs nothing. A site that never published retries at the next
+            // poll; otherwise the interval applies.
             _lastPassEndedAt = version.HasPublished ? clock.GetUtcNow() : null;
             logger.LogError(
                 "Champion warm pass {Pass} not published: {Failures} of {Total} requests failed (first: {FirstFailure})",
@@ -178,6 +185,7 @@ public sealed class ChampionCacheWarmer(
         }
 
         version.Publish(pass);
+        _unpublished = null;
         _lastStamp = stamp;
         _lastPassEndedAt = clock.GetUtcNow();
 
@@ -188,6 +196,16 @@ public sealed class ChampionCacheWarmer(
             pass, directory.Count, (long)directoryElapsed.TotalSeconds, pages.Count, lines.Count,
             failures.Count, failures.FirstOrDefault(), (long)sw.Elapsed.TotalSeconds);
     }
+
+    /// <summary>
+    /// Whether a pass on <paramref name="stamp"/> fills the version a pass that did not publish
+    /// started: same stamp, and younger than the age at which a published version is refreshed.
+    /// </summary>
+    internal static bool CanResume(
+        UnpublishedPass? unpublished, string stamp, DateTimeOffset now, ChampionWarmupOptions options)
+        => unpublished is { } pending
+            && string.Equals(pending.Stamp, stamp, StringComparison.Ordinal)
+            && now - pending.StartedAt < TimeSpan.FromMinutes(options.MaxPassAgeMinutes);
 
     /// <summary>
     /// Whether a pass filled enough to move readers onto it. A failed request only leaves that
@@ -241,6 +259,9 @@ public sealed class ChampionCacheWarmer(
         var port = address[(address.LastIndexOf(':') + 1)..].TrimEnd('/');
         return new Uri($"http://127.0.0.1:{port}");
     }
+
+    /// <summary>A pass that started filling <see cref="Pass"/> and has not published it.</summary>
+    internal sealed record UnpublishedPass(string Stamp, string Pass, DateTimeOffset StartedAt);
 
     private sealed record ChampionLineDto(int ChampionId, string Position);
 }

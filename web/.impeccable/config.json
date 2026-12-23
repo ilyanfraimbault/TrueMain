@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [
+      "gradient-text",
+      "nested-cards"
+    ],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-14T02:21:15.184Z",
+        "reason": "Inter is the site's settled type: decisions/design-system.md"
+      }
+    ]
+  }
+}

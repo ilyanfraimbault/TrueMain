@@ -8,7 +8,7 @@ import { resolveItemContext } from '#shared/utils/item-context'
 const props = defineProps<{
   starter: BuildItemSetReadModel | null
   itemsMap: Record<number, StaticItemData>
-  /** Situational verdicts (#1451), keyed by slot + item. Absent where the surface has no slice for them. */
+  /** Situational verdicts, keyed by slot + item. Absent where the surface has no slice for them. */
   itemContext?: Map<string, ItemContextCard>
 }>()
 
@@ -18,8 +18,8 @@ function contextFor(itemId: number): ItemContextCard | undefined {
 }
 
 // One slot per id in the build, resolved or not — see `itemSlots`. Keying the
-// no-data state off the resolved list instead made a loaded build claim it had
-// no starter for as long as the item map was in flight.
+// no-data state off the resolved list would make a loaded build claim it had
+// no starter for as long as the item map is in flight.
 const items = computed(() => itemSlots(props.starter?.itemIds, props.itemsMap))
 </script>
 
@@ -37,6 +37,7 @@ const items = computed(() => itemSlots(props.starter?.itemIds, props.itemsMap))
       <GameTooltipItemIcon
         v-for="(slot, index) in items"
         :key="`starter-${slot.id}-${index}`"
+        focusable
         :item="slot.item"
         :context="contextFor(slot.id)"
         :width="36"

@@ -1,9 +1,8 @@
-import type { ChampionSlugMap } from '~~/shared/types/static-data'
+import type { ChampionSlugMap } from '#shared/types/static-data'
 import { CHAMPION_SLUGS_STATE_KEY } from '~/composables/useChampionSlugs'
 
 /**
- * Loads the `championId → slug` map into app-wide state before the first render
- * (#1124).
+ * Loads the `championId → slug` map into app-wide state before the first render.
  *
  * Universal, not `.client`, and awaited on purpose: every page builds champion
  * links, and `/champions/{slug}` has to resolve its own param during SSR. A
@@ -11,8 +10,8 @@ import { CHAMPION_SLUGS_STATE_KEY } from '~/composables/useChampionSlugs'
  * the client then rewrote to `/champions/ahri` — a hydration mismatch on almost
  * every page of the site.
  *
- * The cost is one Nitro-cached call per SSR render and ~2.5 kB of payload on
- * every page. That is the price of the slug scheme, and it is why this endpoint
+ * The cost is one Nitro-cached call per SSR render and the map in every page's
+ * payload. That is the price of the slug scheme, and it is why this endpoint
  * carries ids and slugs *only* — see `layers/nitro/server/api/static/champion-slugs.get.ts`.
  *
  * `useState` rather than the payload-cache trick `static-prefetch.client.ts`

@@ -2,39 +2,25 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The queue-latency snapshot (#1024). Percentiles are computed in Postgres, so these
+/// The queue-latency snapshot. Percentiles are computed in Postgres, so these
 /// facts run against the real database rather than a fake: the point is that
 /// <c>percentile_cont</c> and the per-leg <c>FILTER</c> clauses actually keep each leg
 /// to the rows that carry both of its ends.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidateQueueLatencyApiIntegrationTests : IAsyncLifetime
+public sealed class CandidateQueueLatencyApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
-    private readonly PostgresFixture _fixture;
-
-    public CandidateQueueLatencyApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetQueueLatency_MeasuresEachLegOverTheRowsThatCarryBothOfItsEnds()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.MainCandidates.AddRange(
                 // Scored after 1h, validated 2h later.
@@ -49,8 +35,8 @@ public sealed class CandidateQueueLatencyApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateQueueLatencyReadModel>(
             "/ops/candidates/queue-latency", ApiJson.Options);
@@ -74,8 +60,8 @@ public sealed class CandidateQueueLatencyApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetQueueLatency_ReportsNoSamplesRatherThanZeroLatency_WhenNothingHasMoved()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateQueueLatencyReadModel>(
             "/ops/candidates/queue-latency", ApiJson.Options);
@@ -90,24 +76,11 @@ public sealed class CandidateQueueLatencyApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetQueueLatency_ShouldRequireOpsApiKey()
     {
-        await using var factory = new TrueMainWebApplicationFactory<Program>(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new TrueMainWebApplicationFactory<Program>(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/candidates/queue-latency");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    private static HttpClient CreateClient(TrueMainWebApplicationFactory<Program> factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 
     private static MainCandidate Candidate(

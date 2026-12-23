@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The truemains leaderboard, as the site and the desktop app both render it
-// (#1732): each app's route file wraps this with its own head tags and nothing
+// The truemains leaderboard, as the site and the desktop app both render it:
+// each app's route file wraps this with its own head tags and nothing
 // else.
 import type { LeaderboardSort, RegionSlug } from '#shared/types/leaderboard'
 import type { ChampionPosition } from '#shared/utils/positions'
@@ -42,8 +42,9 @@ const sort = computed<LeaderboardSort>(() => {
 })
 
 // Any filter change drops `?page=` — staying on page 5 after narrowing the
-// filter set risks landing past the new total (see useRouteFilterSetter).
-const setQueryFilter = useRouteFilterSetter()
+// filter set risks landing past the new total.
+const patchRouteQuery = usePatchRouteQuery()
+const setQueryFilter = (name: string, value: string | null) => patchRouteQuery({ [name]: value }, { resetPage: true })
 
 async function setRegion(next: RegionSlug | null) {
   await setQueryFilter('region', next)
@@ -85,7 +86,7 @@ const {
   ready: leaderboardReady,
 } = useTruemainsLeaderboard(currentPage, {
   pageSize: LEADERBOARD_PAGE_SIZE,
-  // A failed filter, sort or page click keeps the previous rows (#1668).
+  // A failed filter, sort or page click keeps the previous rows.
   refetchFailureTitle: 'Could not update the leaderboard',
   region: filterRegion,
   position: filterPosition,
@@ -110,7 +111,7 @@ const { runeTree, itemsMap } = useBuildAssets(latestPatch)
 const championsById = useChampionsById(champions)
 
 // A client-side navigation keeps the outgoing page under the loading bar until
-// the leaderboard is in (#1689); the static lookups keep their skeleton.
+// the leaderboard is in; the static lookups keep their skeleton.
 await leaderboardReady
 </script>
 
@@ -172,6 +173,7 @@ await leaderboardReady
 
     <div v-if="!leaderboardInitialLoading && total > pageSize" class="flex justify-center pt-2">
       <UPagination
+        aria-label="Leaderboard pages"
         :page="currentPage"
         :total="total"
         :items-per-page="pageSize"

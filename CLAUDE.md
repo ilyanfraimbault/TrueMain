@@ -4,7 +4,7 @@ TrueMain is a League of Legends analytics site: champion/player stats computed f
 
 ## Repo map
 
-- `backend/` — .NET solution (`TrueMain.sln`): `Api` (REST), `Ingestor` (Riot data pipeline), `Data` (EF Core → PostgreSQL, plus Mongo for metrics), `Core`, `tests/`.
+- `backend/` — .NET solution (`TrueMain.sln`): `Api` (REST), `Ingestor` (Riot data pipeline), `Data` (EF Core → PostgreSQL), `Observability` (Mongo: logs, crashes, audit, metrics, ops stores), `Core`, `tests/`.
 - `web/` — public Nuxt + Nuxt UI frontend. `web/layers/common` is the Nuxt layer the site and the desktop app (`desktop/app`) both extend: the pages they share, their components, the design system (#1732, its `README.md` lists what each app provides). `web/layers/nitro` is the one the site and the admin both extend: the server code they share (#1625, same `README.md` convention).
 - `admin/` — standalone Nuxt admin portal (separate app, not a `/admin` route).
 - `desktop/` — Tauri desktop companion (`src-tauri` Rust shell, `app` Nuxt UI extending `web/layers/common`). Its own version (`desktop/src-tauri/tauri.conf.json`) and release cycle, never the site's: every app change merged to `develop` builds a `desktop-vX.Y.Z-beta.N` pre-release that preprod serves; a version bump also builds the production one, served on truemain.lol by itself once the site release in production runs what it reads — the `desktop-release` skill, #1772, #1799.
@@ -41,6 +41,13 @@ infra details stay out of public GitHub artifacts too.
 
 - Talk to the user in French.
 - Everything committed or published — code, comments, commit messages, issues, PR titles/bodies — is in English.
+
+## Comments
+
+A comment says **why**: a non-obvious reason, an invariant, a constraint the code cannot express. It does not
+narrate history (what the code used to do, which incident or PR changed it — that is git, and `decisions/` for a
+settled decision), restate the code, or quote production figures. An issue reference only points at an open issue
+the code is waiting on. Class summaries stay a few lines.
 
 ## Git & PR workflow
 
@@ -89,9 +96,9 @@ Every issue goes on GitHub Project #2 ("TrueMain"). No milestones. Three fields,
 - Frontends: `nuxt typecheck` can pass on stale `.nuxt` types while CI's `nuxt build` fails — verify type-level changes with a fresh build.
 - `web/package-lock.json`: regenerate with `npx npm@11.13.0` — the version CI pins for the frontend jobs (`ci.yml`, "Pin npm"); older npm omits sharp optional deps. Bump both sides together.
 - CI only runs the jobs the diff can break (a `changes` job gates them on paths, see `docs/ci.md`); pushes to `develop`/`master` always run everything. Docs-only PRs get no CI run.
-- **File size is a ratchet, not a style rule.** `.github/scripts/check-file-size.sh` fails CI when a file crosses its limit (500 lines for backend `.cs`, 400 for `.vue`, 300 for frontend `.ts`) or when an already-oversized one grows. The files that were over the limit when the guardrail landed are recorded in `.github/file-size-baseline.txt` and may only shrink — after a split, refresh it with `check-file-size.sh --update` and commit it. Generated code, tests and the dev API mock are out of scope; the exclusion list lives in the script.
+- **File size is a hard limit.** `.github/scripts/check-file-size.sh` fails CI when a file is over its limit (500 lines for backend `.cs` and desktop `.rs`, 400 for `.vue`, 300 for frontend and Nitro-layer server `.ts`). A file that would cross it is split along its seams in the same PR; there is no exception list. Generated code, tests (a Rust file's inline `#[cfg(test)] mod` block included) and the dev API mock are out of scope; the exclusion list lives in the script.
 - Startup migrations must stay fast — a heavy `CREATE INDEX CONCURRENTLY` in a startup migration blows the command timeout and crash-loops the API.
-- API reads are **purpose-built query services** returning read-models, living in `Api/Services/<area>` next to the endpoints they serve, injecting `TrueMainDbContext` and projecting with `AsNoTracking`. **No generic `IRepository<T>` for reads** — every read path is shaped by the question it answers. `Data` owns the schema (entities, configurations, migrations, the compiled model), the Mongo-side query objects, and SQL that must not diverge between two consumers (e.g. `Data/DataQuality/ChampionDimensionCanonicalKeys.cs`, shared by the dimension tables' identity and the admin detector).
+- API reads are **purpose-built query services** returning read-models, living in `Api/Services/<area>` next to the endpoints they serve, injecting `TrueMainDbContext` and projecting with `AsNoTracking`. **No generic `IRepository<T>` for reads** — every read path is shaped by the question it answers. `Data` owns the schema (entities, configurations, migrations, the compiled model) and SQL that must not diverge between two consumers (e.g. `Data/DataQuality/ChampionDimensionCanonicalKeys.cs`, shared by the dimension tables' identity and the admin detector). The Mongo-side stores and query objects live in `Observability`.
   - `AsNoTracking` goes on **every** `DbSet` a read touches, joined sides included, even when the final projection is anonymous and nothing would be tracked anyway — it is the explicit mark that this is a read. Query services that go through `Database.SqlQuery<T>` are tracking-free by nature and take no such call; that is the rule, not an oversight to "fix" file by file.
   - Champion reads take a `ChampionScope` (canonical lane, patch, bracket — `PatchFilter` holds the patch rule), and every cached read goes through `ApiCache.GetOrComputeAsync` (key, lifetime, single flight, size, backoff) — the shared cache runs with a `SizeLimit`, so an entry written without a `Size` is silently dropped.
 

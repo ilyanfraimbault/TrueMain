@@ -1,4 +1,4 @@
-//! Automatic clips (#1766): the plays worth keeping, cut from the full game as
+//! Automatic clips: the plays worth keeping, cut from the full game as
 //! clips of their own once it is finalised — "Pentakill on Ahri", "Triple
 //! kill into Baron", "Elder Dragon stolen", "Teamfight 3/0/1".
 //!
@@ -7,7 +7,7 @@
 //! the recording's anchor; windows that overlap become one clip, titled after
 //! its most telling play. A title only says what the events show, plus one
 //! input of the player's own: a press of the key the game binds to their
-//! Flash, read like the mark key (#2382). The mechanics on screen are read
+//! Flash, read like the mark key. The mechanics on screen are read
 //! neither from the video nor from the game's memory.
 
 use serde::{Deserialize, Serialize};
@@ -29,7 +29,7 @@ const TAIL_MS: i64 = 5_000;
 const COMBO_WINDOW_MS: i64 = 45_000;
 /// An ace is the player's play when they killed or assisted this soon before it.
 const ACE_INVOLVEMENT_MS: i64 = 30_000;
-/// A multi-kill is clipped from a double kill (#2382).
+/// A multi-kill is clipped from a double kill.
 const MIN_MULTIKILL: u8 = 2;
 /// A kill of the player's this soon after they pressed Flash is a Flash play.
 const FLASH_KILL_MS: i64 = 6_000;
@@ -73,7 +73,7 @@ impl AutoClipKind {
     ];
 
     /// On until the player chooses: the double kills and up, and the Flash
-    /// plays — every kind on clipped too much of a game (#2382).
+    /// plays — every kind on clipped too much of a game.
     pub const DEFAULT: [Self; 2] = [Self::MultiKill, Self::FlashKill];
 }
 
@@ -184,6 +184,8 @@ fn taken(
     taken
 }
 
+/// Every play of the game worth a clip, of every kind, before the player's
+/// choice of kinds and the merge.
 fn candidates(meta: &RecordingMeta) -> Vec<Candidate> {
     let champion = meta
         .champion_name
@@ -194,19 +196,35 @@ fn candidates(meta: &RecordingMeta) -> Vec<Candidate> {
         .iter()
         .filter(|highlight| highlight.kind == HighlightKind::Kill)
         .collect();
-    let mut found = Vec::new();
+    let mut found = multi_kills(&kills, champion);
+    found.extend(flash_kills(meta, &kills, champion));
+    found.extend(combos(meta, &kills));
+    found.extend(plays(meta, champion));
+    found.extend(teamfights(meta));
+    found
+}
 
-    for kill in kills.iter().filter(|kill| kill.kills >= MIN_MULTIKILL) {
-        found.push(Candidate {
+fn multi_kills(kills: &[&Highlight], champion: Option<&str>) -> Vec<Candidate> {
+    kills
+        .iter()
+        .filter(|kill| kill.kills >= MIN_MULTIKILL)
+        .map(|kill| Candidate {
             kind: AutoClipKind::MultiKill,
             title: on_champion(multi_kill(kill.kills), champion),
             rank: 40 + u32::from(kill.kills),
             start_ms: kill.game_time_ms - LEAD_MS,
             end_ms: kill.end_game_time_ms + TAIL_MS,
             moment_ms: kill.end_game_time_ms,
-        });
-    }
+        })
+        .collect()
+}
 
+/// A kill shortly after the player's Flash, from the Flash on.
+fn flash_kills(
+    meta: &RecordingMeta,
+    kills: &[&Highlight],
+    champion: Option<&str>,
+) -> Vec<Candidate> {
     // The Flash presses, on the game's clock: they were noted on the video's.
     let flashes: Vec<i64> = meta
         .anchor
@@ -218,41 +236,47 @@ fn candidates(meta: &RecordingMeta) -> Vec<Candidate> {
                 .collect()
         })
         .unwrap_or_default();
-    for kill in &kills {
-        let Some(flash) = flashes
-            .iter()
-            .copied()
-            .filter(|at| *at <= kill.game_time_ms && kill.game_time_ms - at <= FLASH_KILL_MS)
-            .min()
-        else {
-            continue;
-        };
-        found.push(Candidate {
-            kind: AutoClipKind::FlashKill,
-            title: on_champion(
-                &format!("Flash {}", multi_kill(kill.kills).to_lowercase()),
-                champion,
-            ),
-            // Above the same multi-kill without the Flash, below a bigger one.
-            rank: 41 + u32::from(kill.kills),
-            start_ms: flash - LEAD_MS,
-            end_ms: kill.end_game_time_ms + TAIL_MS,
-            moment_ms: kill.game_time_ms,
-        });
-    }
-
-    let taken = taken(&meta.objectives, &meta.plays);
-    for kill in kills.iter().filter(|kill| kill.kills >= 2) {
-        let after =
-            |at: i64| at >= kill.end_game_time_ms && at - kill.end_game_time_ms <= COMBO_WINDOW_MS;
-        let objective = COMBO_OBJECTIVES.iter().find_map(|wanted| {
-            taken
+    kills
+        .iter()
+        .filter_map(|kill| {
+            let flash = flashes
                 .iter()
-                .filter(|(at, kind, _)| kind == wanted && after(*at))
-                .min_by_key(|(at, _, _)| *at)
-        });
-        if let Some((at, kind, dragon)) = objective {
-            found.push(Candidate {
+                .copied()
+                .filter(|at| *at <= kill.game_time_ms && kill.game_time_ms - at <= FLASH_KILL_MS)
+                .min()?;
+            Some(Candidate {
+                kind: AutoClipKind::FlashKill,
+                title: on_champion(
+                    &format!("Flash {}", multi_kill(kill.kills).to_lowercase()),
+                    champion,
+                ),
+                // Above the same multi-kill without the Flash, below a bigger one.
+                rank: 41 + u32::from(kill.kills),
+                start_ms: flash - LEAD_MS,
+                end_ms: kill.end_game_time_ms + TAIL_MS,
+                moment_ms: kill.game_time_ms,
+            })
+        })
+        .collect()
+}
+
+/// A multi-kill into an objective the player's side took right after.
+fn combos(meta: &RecordingMeta, kills: &[&Highlight]) -> Vec<Candidate> {
+    let taken = taken(&meta.objectives, &meta.plays);
+    kills
+        .iter()
+        .filter(|kill| kill.kills >= 2)
+        .filter_map(|kill| {
+            let after = |at: i64| {
+                at >= kill.end_game_time_ms && at - kill.end_game_time_ms <= COMBO_WINDOW_MS
+            };
+            let (at, kind, dragon) = COMBO_OBJECTIVES.iter().find_map(|wanted| {
+                taken
+                    .iter()
+                    .filter(|(at, kind, _)| kind == wanted && after(*at))
+                    .min_by_key(|(at, _, _)| *at)
+            })?;
+            Some(Candidate {
                 kind: AutoClipKind::Combo,
                 title: format!(
                     "{} into {}",
@@ -263,52 +287,61 @@ fn candidates(meta: &RecordingMeta) -> Vec<Candidate> {
                 start_ms: kill.game_time_ms - LEAD_MS,
                 end_ms: at + TAIL_MS,
                 moment_ms: *at,
-            });
-        }
-    }
+            })
+        })
+        .collect()
+}
 
-    for play in &meta.plays {
-        let at = play.game_time_ms;
-        let candidate = match play.kind {
-            PlayKind::Steal if play.ally => play.objective.map(|objective| Candidate {
-                kind: AutoClipKind::Steal,
-                title: format!("{} stolen", objective_name(objective, play.dragon)),
-                rank: 50,
-                start_ms: at - LONG_LEAD_MS,
-                end_ms: at + TAIL_MS,
-                moment_ms: at,
-            }),
-            PlayKind::Ace if play.ally => {
-                // The player's own kill or assist in the fight it ended.
-                let involved = meta.highlights.iter().any(|highlight| {
-                    matches!(highlight.kind, HighlightKind::Kill | HighlightKind::Assist)
-                        && highlight.end_game_time_ms <= at
-                        && at - highlight.end_game_time_ms <= ACE_INVOLVEMENT_MS
-                });
-                involved.then(|| Candidate {
-                    kind: AutoClipKind::Ace,
-                    title: "Ace".to_string(),
-                    rank: 35,
+/// The live feed's plays: a steal by the player's side, an ace the player
+/// took part in, the player's first blood.
+fn plays(meta: &RecordingMeta, champion: Option<&str>) -> Vec<Candidate> {
+    meta.plays
+        .iter()
+        .filter_map(|play| {
+            let at = play.game_time_ms;
+            match play.kind {
+                PlayKind::Steal if play.ally => play.objective.map(|objective| Candidate {
+                    kind: AutoClipKind::Steal,
+                    title: format!("{} stolen", objective_name(objective, play.dragon)),
+                    rank: 50,
                     start_ms: at - LONG_LEAD_MS,
                     end_ms: at + TAIL_MS,
                     moment_ms: at,
-                })
+                }),
+                PlayKind::Ace if play.ally => {
+                    // The player's own kill or assist in the fight it ended.
+                    let involved = meta.highlights.iter().any(|highlight| {
+                        matches!(highlight.kind, HighlightKind::Kill | HighlightKind::Assist)
+                            && highlight.end_game_time_ms <= at
+                            && at - highlight.end_game_time_ms <= ACE_INVOLVEMENT_MS
+                    });
+                    involved.then(|| Candidate {
+                        kind: AutoClipKind::Ace,
+                        title: "Ace".to_string(),
+                        rank: 35,
+                        start_ms: at - LONG_LEAD_MS,
+                        end_ms: at + TAIL_MS,
+                        moment_ms: at,
+                    })
+                }
+                PlayKind::FirstBlood if play.by_me => Some(Candidate {
+                    kind: AutoClipKind::FirstBlood,
+                    title: on_champion("First blood", champion),
+                    rank: 20,
+                    start_ms: at - LEAD_MS,
+                    end_ms: at + TAIL_MS,
+                    moment_ms: at,
+                }),
+                _ => None,
             }
-            PlayKind::FirstBlood if play.by_me => Some(Candidate {
-                kind: AutoClipKind::FirstBlood,
-                title: on_champion("First blood", champion),
-                rank: 20,
-                start_ms: at - LEAD_MS,
-                end_ms: at + TAIL_MS,
-                moment_ms: at,
-            }),
-            _ => None,
-        };
-        found.extend(candidate);
-    }
+        })
+        .collect()
+}
 
-    for fight in &meta.teamfights {
-        found.push(Candidate {
+fn teamfights(meta: &RecordingMeta) -> Vec<Candidate> {
+    meta.teamfights
+        .iter()
+        .map(|fight| Candidate {
             kind: AutoClipKind::Teamfight,
             title: format!(
                 "Teamfight {}/{}/{}",
@@ -318,9 +351,8 @@ fn candidates(meta: &RecordingMeta) -> Vec<Candidate> {
             start_ms: fight.game_time_ms - LEAD_MS,
             end_ms: fight.end_game_time_ms + TAIL_MS,
             moment_ms: fight.end_game_time_ms,
-        });
-    }
-    found
+        })
+        .collect()
 }
 
 /// The clips to cut from a finalised recording, for the kinds of play the

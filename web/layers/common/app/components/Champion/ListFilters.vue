@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The filter row of the champion lists — the /champions directory and the tier
-// list (#2032): lane, champion search, rank, population and patch, all read
+// list: lane, champion search, rank, population and patch, all read
 // from and written to the URL through `useChampionFilters`, so moving between
 // the two pages keeps every control in place.
 import type { ChampionStaticListItem } from '#shared/types/static-data'
@@ -47,10 +47,13 @@ function onPatchChange(value: unknown) {
   <!-- Position anchored left, champion search dead-center, rank + patch
        grouped right as compact secondary filters. The 1fr side columns keep
        the search centered regardless of how wide the flanks are; below md
-       everything stacks. -->
+       everything stacks. On a phone each line fills the width — the lanes
+       spread across it, the search runs full width, the rank select takes what
+       the patch leaves — so the block ends on one right edge. -->
   <div class="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
     <RolePicker
       class="justify-self-start"
+      fill
       :position="selectedPosition"
       @update:position="value => update({ position: value })"
     />
@@ -58,8 +61,9 @@ function onPatchChange(value: unknown) {
     <ChampionPicker
       :champions="champions"
       :champion-id="filterChampionId"
+      label="Champion"
       placeholder="Search for a champion"
-      trigger-class="w-56"
+      trigger-class="w-full sm:w-56"
       @update:champion-id="value => update({ championId: value })"
     />
 
@@ -69,6 +73,7 @@ function onPatchChange(value: unknown) {
            unselectable. -->
       <ChampionEloFilter
         size="sm"
+        class="max-sm:min-w-0 max-sm:flex-1"
         :model-value="selectedEloBracket"
         @update:model-value="value => update({ eloBracket: value })"
       />
@@ -82,6 +87,7 @@ function onPatchChange(value: unknown) {
         :model-value="selectedPatch || undefined"
         :items="patchOptions"
         placeholder="Patch"
+        aria-label="Patch"
         size="sm"
         class="w-20"
         @update:model-value="onPatchChange"

@@ -2,27 +2,23 @@
 //! when each panel shows, and where.
 //!
 //! The overlay is a few independent panels, each its own window placed on its
-//! own (#1671's choice over one HUD): the next item, the win probability, the
+//! own rather than one HUD: the next item, the win probability, the
 //! player's own pace, the item value, which by default shows only while the
-//! scoreboard (TAB) is held, the neutral objectives' timers (#2078), and the
-//! lane-gold plates down the scoreboard's middle (#2186), held with TAB too and
+//! scoreboard (TAB) is held, the neutral objectives' timers, and the
+//! lane-gold plates down the scoreboard's middle, held with TAB too and
 //! placed by the scoreboard rather than by the player. Each panel shows always, while a chord is held,
-//! or toggled by one (#1915, chords in `keys`). The windows are the shell's (`src-tauri/src/overlay`), macOS-only and
+//! or toggled by one (chords in `keys`). The windows are the shell's (`src-tauri/src/overlay`), macOS-only and
 //! impossible to build on the Linux CI box; the decisions they apply live here
 //! so they are tested anywhere. The settings file is read the way the
 //! recording settings are: a value this build does not know, or one out of
 //! range, falls back to its own default rather than failing the file.
 
-use std::fs;
-use std::io;
-use std::path::Path;
+mod file;
+mod triggers;
 
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
-use crate::keys::{Chord, KeysDown};
-use crate::scoreboard::MAX_NUDGE;
+pub use triggers::{PanelFlags, PanelKeys, PanelTrigger};
 
 /// The settings file's format version, written into it so a later format can
 /// migrate rather than guess. Version 2 reads a dragged place against the
@@ -139,63 +135,6 @@ impl OverlayPanel {
     }
 }
 
-/// What brings a panel on screen during a game, on top of its own moment
-/// (the next item's `OverlayShow`) and the global hide shortcut.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum PanelTrigger {
-    /// For the whole game.
-    Always,
-    /// Only while the chord is held.
-    WhileHeld { chord: Chord },
-    /// Each press of the chord shows or hides the panel, for this game: each
-    /// game starts from `start_shown`.
-    Toggle {
-        chord: Chord,
-        #[serde(rename = "startShown")]
-        start_shown: bool,
-    },
-}
-
-impl PanelTrigger {
-    /// Before triggers existed, the item value showed while TAB was held and
-    /// the others always: each panel's default is that. The lane gold sits on
-    /// the scoreboard, so it is there exactly while TAB is.
-    pub fn default_for(panel: OverlayPanel) -> Self {
-        if panel.with_scoreboard() {
-            PanelTrigger::WhileHeld { chord: Chord::TAB }
-        } else {
-            PanelTrigger::Always
-        }
-    }
-
-    /// TAB alone, held: the scoreboard's own moment.
-    pub fn is_scoreboard(&self) -> bool {
-        *self == PanelTrigger::WhileHeld { chord: Chord::TAB }
-    }
-
-    pub fn chord(&self) -> Option<Chord> {
-        match self {
-            PanelTrigger::Always => None,
-            PanelTrigger::WhileHeld { chord } | PanelTrigger::Toggle { chord, .. } => Some(*chord),
-        }
-    }
-}
-
-/// One flag per panel.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct PanelFlags([bool; 6]);
-
-impl PanelFlags {
-    pub fn get(&self, panel: OverlayPanel) -> bool {
-        self.0[panel.index()]
-    }
-
-    pub fn set(&mut self, panel: OverlayPanel, on: bool) {
-        self.0[panel.index()] = on;
-    }
-}
-
 /// When the next item shows during a game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -303,7 +242,7 @@ impl Default for OverlaySettings {
 /// the panels anchored to the top, above the champion.
 const CONFIRMATION_DOWN: f64 = 0.2;
 
-/// Where the confirmation of a kept mark goes (#1767): centred across the
+/// Where the confirmation of a kept mark goes: centred across the
 /// game's screen, a fifth of the way down, in whole points.
 pub fn confirmation_origin(screen: Rect, size: (f64, f64)) -> (f64, f64) {
     let (width, height) = size;
@@ -337,6 +276,9 @@ pub struct OverlayInputs {
     pub in_game: bool,
     /// The player's champion is dead.
     pub dead: bool,
+    /// The game has neutral objectives' timers: Summoner's Rift's standard
+    /// rules. Off them the objectives' panel has nothing to say and stays off.
+    pub objective_timers: bool,
     /// The player hid the overlay with the shortcut during this game.
     pub hidden_by_player: bool,
     /// The panels whose chord is held (`PanelKeys`).
@@ -393,6 +335,7 @@ impl OverlaySettings {
                 OverlayShow::Always => true,
                 OverlayShow::WhileDead => inputs.dead,
             },
+            OverlayPanel::Objectives => inputs.objective_timers,
             _ => true,
         };
         let triggered = match self.panel(panel).trigger {
@@ -408,96 +351,7 @@ impl OverlaySettings {
             && triggered
     }
 
-    /// Why `trigger` cannot be `panel`'s: a chord refused on its own
-    /// (`Chord::refusal`), or one another panel already uses — except TAB
-    /// held, which the scoreboard's two panels share.
-    pub fn refusal(&self, panel: OverlayPanel, trigger: &PanelTrigger) -> Option<String> {
-        let chord = trigger.chord()?;
-        let tab_alone =
-            panel.with_scoreboard() && matches!(trigger, PanelTrigger::WhileHeld { .. });
-        if let Some(reason) = chord.refusal(tab_alone) {
-            return Some(reason.to_string());
-        }
-        OverlayPanel::ALL
-            .into_iter()
-            .filter(|other| *other != panel)
-            .filter(|other| self.panel(*other).trigger.chord() == Some(chord))
-            .find(|other| {
-                let shared = other.with_scoreboard()
-                    && trigger.is_scoreboard()
-                    && self.panel(*other).trigger.is_scoreboard();
-                !shared
-            })
-            .map(|other| format!("Already the shortcut of {}.", other.name()))
-    }
-
-    /// The panel `chord` brings on screen, if one does: the mark key (#2079)
-    /// may not be a panel's chord too.
-    /// Why `trigger` cannot be `panel`'s, the recording's mark key
-    /// (`mark_key`) counted: no panel may share it.
-    pub fn refusal_beside(
-        &self,
-        panel: OverlayPanel,
-        trigger: &PanelTrigger,
-        mark_key: Option<Chord>,
-    ) -> Option<String> {
-        self.refusal(panel, trigger).or_else(|| {
-            let marks = trigger.chord().is_some() && trigger.chord() == mark_key;
-            marks.then(|| "Already the key that marks a moment while a game records.".to_string())
-        })
-    }
-
-    /// Why `chord` cannot be the recording's mark key: refused on its own,
-    /// like a panel's, or a panel's chord already.
-    pub fn mark_key_refusal(&self, chord: &Chord) -> Option<String> {
-        if let Some(reason) = chord.refusal(false) {
-            return Some(reason.to_string());
-        }
-        self.panel_on(chord)
-            .map(|panel| format!("Already the shortcut of {}.", panel.name()))
-    }
-
-    pub fn panel_on(&self, chord: &Chord) -> Option<OverlayPanel> {
-        OverlayPanel::ALL
-            .into_iter()
-            .find(|panel| self.panel(*panel).trigger.chord().as_ref() == Some(chord))
-    }
-
-    /// The settings with every panel on `chord` back to its default trigger:
-    /// the chord is the mark key's.
-    pub fn freeing(mut self, chord: &Chord) -> Self {
-        while let Some(panel) = self.panel_on(chord) {
-            self.panel_mut(panel).trigger = PanelTrigger::default_for(panel);
-            if self.panel(panel).trigger.chord().as_ref() == Some(chord) {
-                self.panel_mut(panel).trigger = PanelTrigger::Always;
-            }
-        }
-        self
-    }
-
-    /// The keys the panels' chords name, for the shell to read and no other.
-    pub fn chord_keys(&self) -> Vec<crate::keys::KeyCode> {
-        let mut keys: Vec<_> = OverlayPanel::ALL
-            .into_iter()
-            .filter_map(|panel| self.panel(panel).trigger.chord()?.key)
-            .collect();
-        keys.sort_unstable();
-        keys.dedup();
-        keys
-    }
-
-    /// The panels whose trigger starts shown, a game's first toggle state.
-    pub fn toggles_at_start(&self) -> PanelFlags {
-        let mut flags = PanelFlags::default();
-        for panel in OverlayPanel::ALL {
-            if let PanelTrigger::Toggle { start_shown, .. } = self.panel(panel).trigger {
-                flags.set(panel, start_shown);
-            }
-        }
-        flags
-    }
-
-    /// Whether `panel` has a window at all (#1916). Each one is a webview
+    /// Whether `panel` has a window at all. Each one is a webview
     /// running the whole app bundle, so only the panels switched on get one,
     /// and only while it can be shown: for the preview, or from the game's
     /// loading screen — which leaves the page time to load before the panel
@@ -552,200 +406,6 @@ impl OverlaySettings {
             y: fraction(screen.y, screen.height, origin.1, size.1),
         }
     }
-
-    /// Read the settings file. A missing or unreadable file is the defaults.
-    pub fn load(path: &Path) -> Self {
-        fs::read_to_string(path)
-            .map(|body| Self::from_json(&body))
-            .unwrap_or_default()
-    }
-
-    /// Parse the settings file leniently: each field that does not parse, or
-    /// is out of range, is that field's default.
-    pub fn from_json(body: &str) -> Self {
-        let Ok(Value::Object(fields)) = serde_json::from_str::<Value>(body) else {
-            return Self::default();
-        };
-        // Before version 2 a dragged place was the panel's centre: read as
-        // version 2 it would land elsewhere, so the panel goes back to its spot.
-        let version = parse::<u32>(fields.get("version")).unwrap_or(1);
-        let mut settings = Self::from_fields(&fields, version >= 2);
-        // Before version 4 there were no plates: they follow the item value,
-        // on only if the scoreboard's numbers were.
-        if version < 4 {
-            settings.lane_gold.enabled = settings.item_value.enabled;
-        }
-        settings
-    }
-
-    /// Parse settings the app sends, as leniently as the file. They are
-    /// always this build's format: the app holds what the shell gave it, which
-    /// carries no version — only the file does.
-    pub fn from_app(body: &str) -> Self {
-        let Ok(Value::Object(fields)) = serde_json::from_str::<Value>(body) else {
-            return Self::default();
-        };
-        Self::from_fields(&fields, true)
-    }
-
-    fn from_fields(fields: &serde_json::Map<String, Value>, current: bool) -> Self {
-        let defaults = Self::default();
-        let in_range = |min: f64, max: f64| move |value: &f64| (min..=max).contains(value);
-        let panel = |key: &str, fallback: PanelSettings| {
-            let field = fields.get(key);
-            PanelSettings {
-                trigger: parse(field.and_then(|f| f.get("trigger"))).unwrap_or(fallback.trigger),
-                enabled: parse(field.and_then(|f| f.get("enabled"))).unwrap_or(fallback.enabled),
-                anchor: parse(field.and_then(|f| f.get("anchor"))).unwrap_or(fallback.anchor),
-                custom: parse::<OverlayPoint>(field.and_then(|f| f.get("custom"))).filter(
-                    |point| {
-                        current && (0.0..=1.0).contains(&point.x) && (0.0..=1.0).contains(&point.y)
-                    },
-                ),
-            }
-        };
-
-        Self {
-            enabled: parse(fields.get("enabled")).unwrap_or(defaults.enabled),
-            show: parse(fields.get("show")).unwrap_or(defaults.show),
-            scale: parse(fields.get("scale"))
-                .filter(in_range(MIN_SCALE, MAX_SCALE))
-                .unwrap_or(defaults.scale),
-            opacity: parse(fields.get("opacity"))
-                .filter(in_range(MIN_OPACITY, MAX_OPACITY))
-                .unwrap_or(defaults.opacity),
-            next_item: panel("nextItem", defaults.next_item),
-            win_probability: panel("winProbability", defaults.win_probability),
-            item_value: panel("itemValue", defaults.item_value),
-            stats: panel("stats", defaults.stats),
-            objectives: panel("objectives", defaults.objectives),
-            lane_gold: panel("laneGold", defaults.lane_gold),
-            scoreboard_nudge: parse(fields.get("scoreboardNudge"))
-                .filter(in_range(-MAX_NUDGE, MAX_NUDGE))
-                .unwrap_or(defaults.scoreboard_nudge),
-        }
-        .with_new_panels_placed(|panel| fields.contains_key(panel.field()))
-        .with_valid_triggers()
-    }
-
-    /// Each panel the file does not know — it predates the panel — on its
-    /// default spot, unless a panel the file places already holds that spot:
-    /// then on the first one no panel holds. The objectives' default is the
-    /// item value's former one (#2184), which a file from before the
-    /// objectives still gives the item value.
-    fn with_new_panels_placed(mut self, known: impl Fn(OverlayPanel) -> bool) -> Self {
-        // The lane gold sits on the scoreboard, never on an anchor: it holds no spot.
-        let anchored = |panel: OverlayPanel| panel != OverlayPanel::LaneGold;
-        for panel in OverlayPanel::ALL
-            .into_iter()
-            .filter(|panel| anchored(*panel) && !known(*panel))
-        {
-            let held = |anchor: OverlayAnchor| {
-                OverlayPanel::ALL
-                    .into_iter()
-                    .filter(|p| anchored(*p))
-                    .any(|other| {
-                        let settings = self.panel(other);
-                        other != panel && settings.custom.is_none() && settings.anchor == anchor
-                    })
-            };
-            if !held(self.panel(panel).anchor) {
-                continue;
-            }
-            if let Some(free) = OverlayAnchor::ALL.into_iter().find(|anchor| !held(*anchor)) {
-                self.panel_mut(panel).anchor = free;
-            }
-        }
-        self
-    }
-
-    /// Each refused trigger back to its panel's default, in panel order: of
-    /// two panels on one chord, the first keeps it.
-    fn with_valid_triggers(mut self) -> Self {
-        for panel in OverlayPanel::ALL {
-            let trigger = self.panel(panel).trigger;
-            let mut earlier = self;
-            for later in OverlayPanel::ALL
-                .into_iter()
-                .skip_while(|p| *p != panel)
-                .skip(1)
-            {
-                earlier.panel_mut(later).trigger = PanelTrigger::Always;
-            }
-            if earlier.refusal(panel, &trigger).is_some() {
-                self.panel_mut(panel).trigger = PanelTrigger::default_for(panel);
-            }
-        }
-        self
-    }
-
-    /// Write the settings, versioned, through a temporary file so a crash
-    /// mid-write never leaves half a file behind.
-    pub fn save(&self, path: &Path) -> io::Result<()> {
-        let mut value = serde_json::to_value(self).map_err(io::Error::other)?;
-        value["version"] = SETTINGS_VERSION.into();
-        let body = serde_json::to_string_pretty(&value).map_err(io::Error::other)?;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let temporary = path.with_extension("json.tmp");
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, path)
-    }
-}
-
-fn parse<T: DeserializeOwned>(value: Option<&Value>) -> Option<T> {
-    value.and_then(|value| serde_json::from_value(value.clone()).ok())
-}
-
-/// The panels' chords as the keyboard holds them, read on every tick of the
-/// shell's watch: which are held, and what each toggle's presses left.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct PanelKeys {
-    held: PanelFlags,
-    /// `None` until a toggle is pressed this game: each starts from its default.
-    toggled: Option<PanelFlags>,
-}
-
-impl PanelKeys {
-    /// One read of the keyboard — empty while the game is not frontmost, so
-    /// nothing reacts there. True when a panel's visibility may have changed.
-    pub fn read(&mut self, settings: &OverlaySettings, keys: &KeysDown) -> bool {
-        let mut held = PanelFlags::default();
-        let mut changed = false;
-        for panel in OverlayPanel::ALL {
-            let trigger = settings.panel(panel).trigger;
-            let down = trigger.chord().is_some_and(|chord| chord.is_down(keys));
-            held.set(panel, down);
-            match trigger {
-                PanelTrigger::Always => {}
-                PanelTrigger::WhileHeld { .. } => changed |= down != self.held.get(panel),
-                PanelTrigger::Toggle { .. } => {
-                    if down && !self.held.get(panel) {
-                        let mut toggled = self.toggled(settings);
-                        toggled.set(panel, !toggled.get(panel));
-                        self.toggled = Some(toggled);
-                        changed = true;
-                    }
-                }
-            }
-        }
-        self.held = held;
-        changed
-    }
-
-    pub fn held(&self) -> PanelFlags {
-        self.held
-    }
-
-    pub fn toggled(&self, settings: &OverlaySettings) -> PanelFlags {
-        self.toggled.unwrap_or_else(|| settings.toggles_at_start())
-    }
-
-    /// The game ended: the next starts from each toggle's default.
-    pub fn reset_toggles(&mut self) {
-        self.toggled = None;
-    }
 }
 
 /// Keep a span of `extent` starting at `at` inside `[start, start + length]`.
@@ -756,7 +416,10 @@ fn clamp_into(at: f64, start: f64, length: f64, extent: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
+    use crate::keys::{Chord, KeysDown};
 
     #[test]
     fn the_confirmation_of_a_mark_shows_centred_over_the_game_alone() {
@@ -854,6 +517,23 @@ mod tests {
             ..in_game()
         };
         assert!(!settings.shows(NextItem, &loading));
+    }
+
+    #[test]
+    fn the_objectives_show_only_where_the_game_has_their_timers() {
+        let settings = OverlaySettings::default();
+        assert!(!settings.shows(Objectives, &in_game()));
+        let rift = OverlayInputs {
+            objective_timers: true,
+            ..in_game()
+        };
+        assert!(settings.shows(Objectives, &rift));
+        // The preview places it all the same.
+        let preview = OverlayInputs {
+            preview: true,
+            ..OverlayInputs::default()
+        };
+        assert!(settings.shows(Objectives, &preview));
     }
 
     fn holding(settings: &OverlaySettings, keys: &KeysDown) -> OverlayInputs {
@@ -1368,7 +1048,11 @@ mod tests {
             .map(|panel| OverlaySettings::default().panel(panel).anchor)
             .collect();
         assert!(!taken.contains(&settings.objectives.anchor));
-        assert!(settings.shows(Objectives, &in_game()));
+        let rift = OverlayInputs {
+            objective_timers: true,
+            ..in_game()
+        };
+        assert!(settings.shows(Objectives, &rift));
     }
 
     #[test]

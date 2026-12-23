@@ -2,12 +2,13 @@ using AwesomeAssertions;
 using Data.Entities;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Accounts;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The account explorer's verdict ladder and pruning detection (#1032, split out in
-/// #1526), exercised from hand-built rows — no database involved.
+/// The account explorer's verdict ladder and pruning detection, exercised from
+/// hand-built rows — no database involved.
 /// </summary>
 public sealed class AccountExplorerVerdictTests
 {
@@ -16,7 +17,7 @@ public sealed class AccountExplorerVerdictTests
     [Fact]
     public void ResolveState_InvalidAccount_WinsOverAnActiveMain()
     {
-        var account = Account(RiotAccountStatus.Invalid);
+        var account = new RiotAccountBuilder().WithStatus(RiotAccountStatus.Invalid).Build();
 
         var state = AccountExplorerVerdict.ResolveState(account, [MainRow(isMain: true, isActive: true)], []);
 
@@ -27,7 +28,7 @@ public sealed class AccountExplorerVerdictTests
     public void ResolveState_QueuedCandidateAlone_IsTracked()
     {
         var state = AccountExplorerVerdict.ResolveState(
-            Account(), [], [Candidate(MainCandidateStatus.Queued)]);
+            new RiotAccountBuilder().Build(), [], [Candidate(MainCandidateStatus.Queued)]);
 
         state.Should().Be(AccountPipelineState.Tracked);
     }
@@ -35,9 +36,9 @@ public sealed class AccountExplorerVerdictTests
     [Fact]
     public void ResolveState_QueuedCandidateOnAnIngestedAccount_IsNotTracked()
     {
-        // #1535: breadth only claims never-ingested accounts, so a leftover Queued row on an
+        // Breadth only claims never-ingested accounts, so a leftover Queued row on an
         // ingested account without an active main puts it in neither arm.
-        var account = Account();
+        var account = new RiotAccountBuilder().Build();
         account.LastMatchIngestAtUtc = Now.AddDays(-2);
 
         var state = AccountExplorerVerdict.ResolveState(account, [], [Candidate(MainCandidateStatus.Queued)]);
@@ -48,8 +49,8 @@ public sealed class AccountExplorerVerdictTests
     [Fact]
     public void IsInNewCandidateArm_RequiresAQueuedCandidateAndNoIngestHistory()
     {
-        var fresh = Account();
-        var ingested = Account();
+        var fresh = new RiotAccountBuilder().Build();
+        var ingested = new RiotAccountBuilder().Build();
         ingested.LastMatchIngestAtUtc = Now.AddDays(-2);
         List<AccountExplorerCandidateReadModel> queued = [Candidate(MainCandidateStatus.Queued)];
 
@@ -62,7 +63,7 @@ public sealed class AccountExplorerVerdictTests
     [Fact]
     public void ResolveState_IngestedAccountWithAnActiveMain_StaysTrackedThroughDepth()
     {
-        var account = Account();
+        var account = new RiotAccountBuilder().Build();
         account.LastMatchIngestAtUtc = Now.AddDays(-2);
 
         var state = AccountExplorerVerdict.ResolveState(
@@ -75,7 +76,7 @@ public sealed class AccountExplorerVerdictTests
     public void ResolveState_OnlyInactiveMainRows_IsRetired()
     {
         var state = AccountExplorerVerdict.ResolveState(
-            Account(), [MainRow(isMain: true, isActive: false)], []);
+            new RiotAccountBuilder().Build(), [MainRow(isMain: true, isActive: false)], []);
 
         state.Should().Be(AccountPipelineState.Retired);
     }
@@ -84,7 +85,7 @@ public sealed class AccountExplorerVerdictTests
     public void ResolveState_AnalysedButNoMain_IsNotAMain()
     {
         var state = AccountExplorerVerdict.ResolveState(
-            Account(), [MainRow(isMain: false, isActive: true)], [Candidate(MainCandidateStatus.Validated)]);
+            new RiotAccountBuilder().Build(), [MainRow(isMain: false, isActive: true)], [Candidate(MainCandidateStatus.Validated)]);
 
         state.Should().Be(AccountPipelineState.NotAMain);
     }
@@ -92,9 +93,9 @@ public sealed class AccountExplorerVerdictTests
     [Fact]
     public void ResolveState_CandidatesWithoutRows_IsCandidateOnly_AndNothingIsDiscovered()
     {
-        AccountExplorerVerdict.ResolveState(Account(), [], [Candidate(MainCandidateStatus.Scored)])
+        AccountExplorerVerdict.ResolveState(new RiotAccountBuilder().Build(), [], [Candidate(MainCandidateStatus.Scored)])
             .Should().Be(AccountPipelineState.CandidateOnly);
-        AccountExplorerVerdict.ResolveState(Account(), [], [])
+        AccountExplorerVerdict.ResolveState(new RiotAccountBuilder().Build(), [], [])
             .Should().Be(AccountPipelineState.Discovered);
     }
 
@@ -109,7 +110,7 @@ public sealed class AccountExplorerVerdictTests
         };
 
         var detail = AccountExplorerVerdict.DescribeState(
-            AccountPipelineState.CandidateOnly, Account(), candidates, [], new AccountExplorerMatchesIngestedReadModel());
+            AccountPipelineState.CandidateOnly, new RiotAccountBuilder().Build(), candidates, [], new AccountExplorerMatchesIngestedReadModel());
 
         detail.Should().Contain("(3 row(s), status Scored, Processing)");
         detail.Should().EndWith("MainAnalysis has never run on this account.");
@@ -142,9 +143,6 @@ public sealed class AccountExplorerVerdictTests
         pruned.Should().BeFalse();
         note.Should().Contain("A negative here is not proof");
     }
-
-    private static RiotAccount Account(RiotAccountStatus status = RiotAccountStatus.Active)
-        => new() { Puuid = "puuid", PlatformId = "EUW1", Status = status };
 
     private static AccountExplorerMainRowReadModel MainRow(bool isMain, bool isActive)
         => new() { ChampionId = 1, IsMain = isMain, IsActive = isActive };

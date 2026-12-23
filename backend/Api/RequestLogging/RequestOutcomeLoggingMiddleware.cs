@@ -1,28 +1,25 @@
 using System.Diagnostics;
-using Data.Logging;
+using Observability.Logging;
 
 namespace TrueMain.RequestLogging;
 
 /// <summary>
-/// Logs the requests that went wrong — a 5xx answer, or a client that gave up
-/// before the answer — with the method, path, status, duration and traceId an
-/// operator needs to find them (#1555).
+/// Logs the requests that went wrong (a 5xx answer, or a client that gave up) with the method,
+/// path, status, duration and traceId an operator needs to find them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Registered as the outermost middleware, ahead of the exception handler, so it
-/// sees the final status of every request, including the 500 that handler writes
-/// for an unhandled exception. The handler's own log line carries the exception;
-/// this row carries the request, and the traceId ties the two together.
+/// The outermost middleware, ahead of the exception handler, so it sees the final status, including
+/// the 500 that handler writes. The handler's log line carries the exception; this row carries the
+/// request, and the traceId ties the two.
 /// </para>
 /// <para>
-/// Successful and 4xx requests are not logged: full request logging was left out
-/// on purpose (the ops logs are signal-only), and a 429 is reported by the
-/// rate-limit recorder, which rolls the flood up per visitor.
+/// Successful and 4xx requests are not logged: the ops logs are signal-only, and 429s are rolled up
+/// per visitor by the rate-limit recorder.
 /// </para>
 /// <para>
-/// The traceId is <c>HttpContext.TraceIdentifier</c>, the value ProblemDetails
-/// returns to the client, not the W3C activity id.
+/// The traceId is <c>HttpContext.TraceIdentifier</c>, the value ProblemDetails returns to the
+/// client, not the W3C activity id.
 /// </para>
 /// </remarks>
 public sealed class RequestOutcomeLoggingMiddleware(
@@ -78,8 +75,8 @@ public sealed class RequestOutcomeLoggingMiddleware(
             return;
         }
 
-        // Web asks every couple of seconds and reports a failure itself, as the visitor sees
-        // it. A 503 here is also the normal answer while the first warm pass runs (#2425).
+        // Web polls readiness and reports a failure itself, as the visitor sees it. A 503 here is also
+        // the normal answer while the first warm pass runs.
         if (request.Path.Equals(ReadinessPath, StringComparison.OrdinalIgnoreCase))
         {
             return;

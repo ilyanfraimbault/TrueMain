@@ -1,7 +1,8 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
 using NSubstitute;
+using Observability.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Ops.Candidates;
 using TrueMain.Services.Ops.Configuration;
@@ -16,9 +17,9 @@ using TrueMain.Services.Ops.Stats;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The paged seed-request list (#1166). What is worth pinning here is the
+/// The paged seed-request list. What is worth pinning here is the
 /// translation from a 1-based page to a skip/take, and the clamps around it: the
-/// queue is fed in bulk by the weekly OTP seeder, so this list is now the only way
+/// queue is fed in bulk by the weekly OTP seeder, so this list is the only way
 /// to see past its newest rows and an off-by-one page would silently hide or repeat
 /// a whole page of it.
 /// </summary>
@@ -31,7 +32,7 @@ public sealed class SeedRequestQueryServiceTests
     [InlineData(3, 25, 50, 25)]
     [InlineData(0, 25, 0, 25)]           // page 0 and negatives clamp up to page 1
     [InlineData(-4, 25, 0, 25)]
-    [InlineData(2, 0, 1, 1)]             // pageSize clamps up to 1
+    [InlineData(2, 0, 25, 25)]           // a non-positive pageSize takes the default
     [InlineData(2, 5000, 100, 100)]      // and down to 100
     public async Task GetPageAsync_TranslatesPageToSkipAndTake(
         int? page, int? pageSize, int expectedSkip, int expectedTake)
@@ -39,7 +40,7 @@ public sealed class SeedRequestQueryServiceTests
         var store = EmptyStore();
 
         await CreateService(store).GetPageAsync(
-            status: null, search: null, region: null, page, pageSize, CancellationToken.None);
+            status: null, search: null, region: null, new PageRequest(page, pageSize), CancellationToken.None);
 
         await store.Received(1).GetPageAsync(
             Arg.Any<SeedRequestStatus?>(),
@@ -59,7 +60,7 @@ public sealed class SeedRequestQueryServiceTests
         var store = EmptyStore();
 
         var result = await CreateService(store).GetPageAsync(
-            status: null, search: null, region: null, page: -4, pageSize: 5000, CancellationToken.None);
+            status: null, search: null, region: null, new PageRequest(-4, 5000), CancellationToken.None);
 
         result.Page.Should().Be(1);
         result.PageSize.Should().Be(100);
@@ -75,7 +76,7 @@ public sealed class SeedRequestQueryServiceTests
             .Returns(new SeedRequestPage([Document("Faker", "KR1", "KR")], Total: 11_565));
 
         var result = await CreateService(store).GetPageAsync(
-            status: "pending", search: "fak", region: "KR", page: 1, pageSize: 25,
+            status: "pending", search: "fak", region: "KR", new PageRequest(1, 25),
             CancellationToken.None);
 
         // Total is the count across all pages, not the page's own length — that is the
@@ -95,7 +96,7 @@ public sealed class SeedRequestQueryServiceTests
         var store = EmptyStore();
 
         await CreateService(store).GetPageAsync(
-            status: "not-a-status", search: null, region: null, page: 1, pageSize: 25,
+            status: "not-a-status", search: null, region: null, new PageRequest(1, 25),
             CancellationToken.None);
 
         await store.Received(1).GetPageAsync(

@@ -5,6 +5,7 @@ COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
 COPY ["Ingestor/Ingestor.csproj", "Ingestor/"]
 COPY ["Core/Core.csproj", "Core/"]
 COPY ["Data/Data.csproj", "Data/"]
+COPY ["Observability/Observability.csproj", "Observability/"]
 RUN dotnet restore "Ingestor/Ingestor.csproj"
 
 COPY . .

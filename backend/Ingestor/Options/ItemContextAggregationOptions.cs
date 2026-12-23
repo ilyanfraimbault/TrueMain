@@ -4,49 +4,42 @@ using Data.ItemContext;
 namespace Ingestor.Options;
 
 /// <summary>
-/// Batch sizing, floors and verdict rules for <c>ChampionItemContextAggregationProcess</c>
-/// (#1450) — the fold behind the situational build context.
+/// Batch sizing, floors and verdict rules for <c>ChampionItemContextAggregationProcess</c>, the
+/// fold behind the situational build context.
 /// </summary>
-public class ItemContextAggregationOptions
+public class ItemContextAggregationOptions : MatchFoldOptions, IIngestorOptions
 {
     public const string SectionName = "ItemContextAggregation";
 
+    static string IIngestorOptions.Section => SectionName;
+
     /// <summary>
-    /// Pending matches folded per transaction. Each one loads ten slim participant rows plus the
-    /// item timelines of its cohort members and, since the in-game axes (#1750), of the five
-    /// enemies each of them faced — five timelines more per match with a member on one side.
+    /// A smaller batch than its siblings': each match loads ten slim participant rows plus the item
+    /// timelines of its cohort members and of the five enemies each of them faced.
     /// </summary>
     /// <remarks>
-    /// Unchanged by #1750 pending a measurement: re-size it from the fold duration and memory a
-    /// preprod re-fold records, not from an estimate.
+    /// Re-size it from a measured fold duration and memory, not from an estimate.
     /// </remarks>
-    [Range(1, int.MaxValue)]
-    public int MatchBatchSize { get; set; } = 300;
-
-    /// <summary>Upper bound on matches folded in one run; 0 means no cap.</summary>
-    [Range(0, int.MaxValue)]
-    public int MaxMatchesPerRun { get; set; } = 20000;
+    public ItemContextAggregationOptions()
+    {
+        MatchBatchSize = 300;
+    }
 
     /// <summary>The bands each draft axis is cut into.</summary>
     public DraftAxisThresholds Axes { get; set; } = new();
 
-    /// <summary>The bands of the in-game axes of what the enemies have built (#1750).</summary>
+    /// <summary>The bands of the in-game axes of what the enemies have built.</summary>
     public BuiltAxisThresholds BuiltAxes { get; set; } = new();
 
     /// <summary>
-    /// Games a champion profile must hold before a draft may be qualified against it.
-    /// Below this the classification is noise, and a wrong classification does not make a
-    /// weaker axis — it makes a wrong one.
+    /// Games a champion profile must hold before a draft may be qualified against it. Below this the
+    /// classification is noise, and a wrong classification does not make a weaker axis, it makes a
+    /// wrong one.
     /// </summary>
     /// <remarks>
-    /// Measured rather than guessed. On production, patch 16.16 held 858
-    /// <c>(champion, position)</c> lines, of which 544 clear 100 games and 459 clear 200 —
-    /// and the lines below the floor are overwhelmingly off-role noise a champion's own
-    /// fallback position covers anyway. On preprod, whose whole corpus is ~140x smaller,
-    /// only 34 of 1 002 lines clear 100 and 7 clear 200: a floor of 200 leaves the feature
-    /// dark on the environment ingestor changes are verified on. 100 is where both hold —
-    /// a damage share, a sustain rate or a CC rate is stable well before it, since the
-    /// floor's real job is excluding the three-game line, not sharpening a mean.
+    /// The floor's real job is excluding the three-game line, not sharpening a mean: a damage share or
+    /// a CC rate is stable well before it. A higher floor leaves the feature dark on preprod's much
+    /// smaller corpus, where ingestor changes are verified.
     /// </remarks>
     [Range(1, int.MaxValue)]
     public int MinProfileGames { get; set; } = ChampionProfileSnapshotRules.MinGames;
@@ -75,15 +68,13 @@ public class ItemContextAggregationOptions
     public double MinPickRate { get; set; } = 0.05;
 
     /// <summary>
-    /// Share of the branch a sibling must hold to count as a real alternative (#1496). An
-    /// item nothing else on its branch competes with is <c>Core</c> whatever its own rate:
-    /// there was no decision to explain, and the flat grain this replaced is precisely what
-    /// made a forced step look situational.
+    /// Share of the branch a sibling must hold to count as a real alternative. An item nothing else on
+    /// its branch competes with is <c>Core</c> whatever its own rate: there was no decision to explain.
     /// </summary>
     /// <remarks>
     /// The same 10% the build tree prunes its children at
-    /// (<c>ChampionBuildPathAnalyzer.BuildTreeMinPickRate</c>), so "the branch offers a
-    /// choice" means the same thing in the verdict as in the picture the reader is hovering.
+    /// (<c>ChampionBuildPathAnalyzer.BuildTreeMinPickRate</c>), so "the branch offers a choice" means
+    /// the same thing in the verdict as in the picture the reader is hovering.
     /// </remarks>
     public double MinAlternativeShare { get; set; } = 0.10;
 
@@ -119,17 +110,15 @@ public class ItemContextAggregationOptions
     [Range(0, int.MaxValue)]
     public int MaxPatchLookback { get; set; } = 2;
 
-    /// <summary>Most findings kept on one verdict, draft-time situations first and strongest lift within them. Three is what a hover card can carry without becoming a table.</summary>
+    /// <summary>Most findings kept on one verdict, draft-time situations first and strongest lift within them. Three is what a hover card can carry.</summary>
     [Range(1, int.MaxValue)]
     public int MaxAxesPerVerdict { get; set; } = 3;
 
-    /// <summary>The next-item model's terms (#1749), rebuilt beside the verdicts.</summary>
+    /// <summary>The next-item model's terms, rebuilt beside the verdicts.</summary>
     public NextItemModelOptions NextItem { get; set; } = new();
 }
 
-/// <summary>
-/// How the next-item terms (#1749) are derived from the item-context counters.
-/// </summary>
+/// <summary>How the next-item terms are derived from the item-context counters.</summary>
 public class NextItemModelOptions
 {
     /// <summary>

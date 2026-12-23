@@ -1,5 +1,6 @@
 import type { OverlayPanel, OverlaySettings, OverlayView, PanelTrigger, TriggerCheck } from '~/types/overlay'
-import { follow, shell, shellEvents } from '~/utils/shell'
+import { useShellValue } from '~/composables/useShellValue'
+import { shell, shellEvents } from '~/utils/shell'
 
 /**
  * The in-game overlay's settings and preview, as the shell holds them
@@ -8,15 +9,7 @@ import { follow, shell, shellEvents } from '~/utils/shell'
  * event keeps them in step.
  */
 export function useGameOverlay() {
-  const view = useState<OverlayView | null>('overlay-view', () => null)
-  const subscribed = useState<boolean>('overlay-subscribed', () => false)
-
-  if (!subscribed.value) {
-    subscribed.value = true
-    onMounted(async () => {
-      onScopeDispose(await follow(shellEvents.overlayView, shell.overlayView, next => (view.value = next)))
-    })
-  }
+  const { value: view } = useShellValue<OverlayView | null>('overlay-view', shellEvents.overlayView, shell.overlayView, () => null)
 
   /** Save one change on top of the current settings; the shell's answer is what then shows. */
   async function save(change: Partial<OverlaySettings>) {

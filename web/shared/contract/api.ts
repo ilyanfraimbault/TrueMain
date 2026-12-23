@@ -12,11 +12,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Which players of one game are true mains of the champion they are on —
-         *     the desktop app's mark on its loading screen and Game page (#1910). One
-         *     call per game: up to ten `player=Name#TAG:championId` pairs and the
-         *     game's platformId. Only the true mains come back; a
-         *     player who is not one, or whom TrueMain does not track, is absent.
+         * Which players of one game are true mains of the champion they are on: the desktop app's mark
+         *     on its loading screen and Game page. One call per game, up to ten
+         *     `player=Name#TAG:championId` pairs. Only the true mains come back; anyone else is absent.
          */
         get: {
             parameters: {
@@ -47,7 +45,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -77,23 +75,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Name/tag lookup for the search box: returns a short, ranked list of
-         *     truemains whose Riot id matches q (case-insensitive
-         *     substring on the game name; a `Name#TAG` query also narrows by
-         *     tag). Always 200 with a (possibly empty) list — a too-short or no-match
-         *     query is a normal empty result, not an error.
+         * Name/tag lookup for the search box: a short, ranked list of truemains whose Riot id matches
+         *     q (case-insensitive substring on the game name; a `Name#TAG` query
+         *     also narrows by tag). Always 200: a too-short or no-match query is an empty result.
          */
         get: {
             parameters: {
                 query?: {
                     /** @description The search term: a partial game name, or a full `Name#TAG` Riot id. */
                     q?: string;
-                    /**
-                     * @description Maximum results to return. Omitted or `0` means "use the default":
-                     *     the service treats `limit &lt;= 0` as its default page size — the
-                     *     same 0-as-sentinel convention `GET /truemains` uses for
-                     *     `pageSize` — and clamps values above its cap down to it.
-                     */
+                    /** @description Maximum results to return. Omitted or `0` means the default; values above the cap are clamped. */
                     limit?: number;
                 };
                 header?: never;
@@ -260,12 +251,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Player-scoped champion page: the same ChampionResponse
-         *     contract as `GET /champions/{championId}`, but every aggregate is
-         *     computed only from this player's games on the champion. 404 when the
-         *     account is unknown or the player has no aggregated games on the champion;
-         *     a thin sample still renders (`ChampionsListOptions.MinPlayerBuildGames`
-         *     only steers which patch is picked).
+         * Player-scoped champion page: the ChampionResponse contract of
+         *     `GET /champions/{championId}`, computed only from this player's games on the champion.
+         *     404 when the account is unknown or has no aggregated games on the champion; a thin sample
+         *     still renders (`ChampionsListOptions.MinPlayerBuildGames` only steers the patch pick).
          */
         get: {
             parameters: {
@@ -297,7 +286,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Not Found */
@@ -336,15 +325,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Player-scoped lane matchups: the same ChampionMatchupsResponse
-         *     contract as `GET /champions/{championId}/matchups`, but every line is
-         *     computed only from this player's games on the champion, and with no games floor:
-         *     every opponent the player faced is listed, from one game up. position
-         *     is required — a role opponent is only meaningful within a position — but may be
-         *     `ALL`, which pairs each game with the opponent of the position the player
-         *     held in it and merges the lines by opponent champion. A missing or unrecognised
-         *     one is a 400; 404 when the account is unknown. opponent
-         *     narrows to a single head-to-head.
+         * Player-scoped lane matchups: the ChampionMatchupsResponse contract of
+         *     `GET /champions/{championId}/matchups`, computed only from this player's games, with no
+         *     games floor. position is required (a role opponent only means something
+         *     within a position) but may be `ALL`, which pairs each game with the opponent of the
+         *     position held in it. A missing or unrecognised one is a 400; 404 when the account is unknown.
+         *     opponent narrows to a single head-to-head.
          */
         get: {
             parameters: {
@@ -377,7 +363,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Not Found */
@@ -416,12 +402,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Player-scoped performance: TrueMain's per-match performance score
-         *     aggregated over this player's most recent ranked games on the champion,
-         *     with the per-component breakdown behind it. 400 for an unrecognised
-         *     position; 404 when the name tag is malformed or the account is unknown.
-         *     A known player with too thin a sample is a 200 carrying the counts and no
-         *     averages, so the page renders an honest "not enough games yet".
+         * Player-scoped performance: TrueMain's per-match performance score aggregated over this
+         *     player's most recent ranked games on the champion, with its per-component breakdown. 400 for
+         *     an unrecognised position; 404 when the name tag is malformed or the account is unknown. A thin
+         *     sample is a 200 carrying the counts and no averages.
          */
         get: {
             parameters: {
@@ -457,7 +441,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Not Found */
@@ -553,16 +537,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Activity grid under the profile's LP curve (#927, reshaped in #1473): the
-         *     player's ranked games drawn one square per UTC day, in three windows — every
-         *     day of the current patch, the last seven days, and today's games one square
-         *     each. 404 only when the name tag is malformed or the account is unknown.
-         * @description The three windows ship in one response because they are foldings of the same
-         *     participant rows, read once: switching window is a client-side toggle, which
-         *     is what keeps two of them from disagreeing about the same afternoon. Every
-         *     day inside a calendar window is emitted, played or not — an idle day carries
-         *     `games: 0` and a <b>null</b> win rate, which is the wire-level
-         *     difference between "did not queue" and "lost everything".
+         * Activity grid under the profile's LP curve: the player's ranked games one square per UTC day,
+         *     over the current patch, the last seven days, and today's games one square each. 404 only when
+         *     the name tag is malformed or the account is unknown.
+         * @description The windows ship in one response, folded from the same rows read once, so two of them cannot
+         *     disagree about the same afternoon. An idle day carries `games: 0` and a null win rate:
+         *     "did not queue" is not "lost everything".
          */
         get: {
             parameters: {
@@ -680,12 +660,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Full detail payload for a single match the player took part in: all 10
-         *     participants with their build order, skill order, rune page and the
-         *     timeline-derived laning stats. nameTag scopes the
-         *     route (the account must have played the match) but the response covers
-         *     every participant. 404 when the name tag is malformed, the account is
-         *     unknown, or the match id is not one this account played in.
+         * Full detail for a single match the player took part in: every participant with build order,
+         *     skill order, rune page and laning stats. nameTag scopes the route, but the
+         *     response covers every participant. 404 when the name tag is malformed, the account is unknown,
+         *     or the account did not play the match.
          */
         get: {
             parameters: {
@@ -743,7 +721,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every known player with a tracked account, slug and last update — the sitemap's source (#2018). */
+        /** Every known player with a tracked account, slug and last update: the sitemap's source. */
         get: {
             parameters: {
                 query?: never;
@@ -847,16 +825,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Bulk counterpart to `GET accounts/{nameTag}`: for each Riot ID, whether we already
-         *         track it, whether it is still usable, and when we last ingested it. Nothing else.
-         *         A POST because the input is a list, not because it writes — this is a read. It exists
-         *     so a batch caller stops looping the account explorer: that endpoint traces one Riot ID
-         *     through the entire pipeline, which is right for an operator and ruinous a few thousand
-         *     times in a row (the OTP seeder's first run drove it into 30-second timeouts on the live
-         *     site). Capped at int AccountFreshnessRequest.BatchLimit entries per request so
-         *     the query stays bounded; a caller with more sends several batches.
-         *         400 for an entry missing a gameName/platformId, an unknown platform route, or a batch
-         *         over the limit.
+         * Bulk counterpart to `GET accounts/{nameTag}`: for each Riot ID, whether we track it,
+         *         whether it is still usable, and when we last ingested it.
+         *         A POST because the input is a list; it is a read. It spares batch callers the account
+         *     explorer, which traces one Riot ID through the whole pipeline and is far too heavy to loop.
+         *     Capped at int AccountFreshnessRequest.BatchLimit entries per request so the query
+         *     stays bounded.
+         *         400 for an entry missing a gameName/platformId, an unknown platform route, or a batch over the limit.
          */
         post: {
             parameters: {
@@ -886,7 +861,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -923,14 +898,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Manual seed ("add a main") requests, newest-first, paged (#1166).
-         *     status is an exact `SeedRequestStatus` name
-         *     (case-insensitive; unknown values are ignored) and search is a
-         *     case-insensitive substring match on the Riot ID (gameName/tagLine).
-         * @description Paged rather than capped at a "recent" limit because the queue is no longer
-         *     operator-sized: one weekly OTP seeder run adds tens of thousands of requests, and a
-         *     list that can only show its newest page cannot answer how much is left to drain.
-         *     The response carries the filtered total for exactly that.
+         * Manual seed ("add a main") requests, newest first, paged.
+         *     status is an exact `SeedRequestStatus` name (case-insensitive; unknown
+         *     values are ignored) and search a case-insensitive substring of the Riot ID.
+         * @description Paged rather than capped because bulk seeding fills the queue beyond one page, and the
+         *     filtered total says how much is left to drain.
          */
         get: {
             parameters: {
@@ -970,7 +942,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -995,14 +967,11 @@ export interface paths {
         };
         put?: never;
         /**
-         * Seeds a single account into the pipeline by its Riot ID (gameName +
-         *     tagLine + platformId), instead of waiting for the ladder Discovery to
-         *     surface it. Records a `SeedRequest` at `Pending` and returns 202;
-         *     the Ingestor's ManualSeedProcess does the actual Riot resolution + account
-         *     upsert later. Idempotent: an existing unprocessed (Pending/Resolving)
-         *     request for the same Riot ID on the same platform is returned as-is rather
-         *     than duplicated (still a 202). 400 for a missing name/tag or an unknown
-         *     platform route.
+         * Seeds a single account into the pipeline by its Riot ID instead of waiting for ladder
+         *     Discovery. Records a `SeedRequest` at `Pending` and returns 202; the Ingestor's
+         *     ManualSeedProcess resolves it later. Idempotent: an existing unprocessed request for the same
+         *     Riot ID on the same platform is returned as-is (still a 202). 400 for a missing name/tag or an
+         *     unknown platform route.
          */
         post: {
             parameters: {
@@ -1032,7 +1001,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1133,32 +1102,28 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Traces one Riot ID through the whole pipeline (#1032): identity and refresh
-         *         state, the match-ingestion lease, the candidate funnel, the analysed main
-         *         champions and the rank history, in one read-model. Read-only, and
-         *         database-only — the API holds no Riot client, so this never resolves a Riot
-         *         ID that the pipeline has not already recorded.
-         *         Declared after the literal accounts/seed routes; literal segments
-         *     outrank the {nameTag} parameter, so those keep resolving to the seed
-         *     endpoints.
+         * Traces one Riot ID through the whole pipeline: identity and refresh state, the
+         *         match-ingestion lease, the candidate funnel, the analysed mains and the rank history.
+         *         Database-only: the API holds no Riot client, so this never resolves a Riot ID the pipeline has
+         *         not recorded.
+         *         Declared after the literal accounts/seed routes; literal segments outrank the
+         *     {nameTag} parameter, so those keep resolving to the seed endpoints.
          */
         get: {
             parameters: {
                 query?: {
                     /**
-                     * @description Restrict the search to one platform (e.g. "EUW1"). Omit to search every
-                     *     region — a Riot ID is only unique within a routing region, so the read-model
-                     *     lists any other account carrying it. 400 on an unknown platform, because
-                     *     silently answering "never discovered" for a typo would be a lie.
+                     * @description Restrict the search to one platform (e.g. "EUW1"). Omit to search every region: a Riot ID is
+                     *     only unique within a routing region. 400 on an unknown platform rather than a false
+                     *     "never discovered".
                      */
                     region?: string;
                 };
                 header?: never;
                 path: {
                     /**
-                     * @description The Riot ID, either as typed (`Name#TAG`, percent-encoded) or in the
-                     *     hyphen slug form the public routes use (`Name-TAG`). 400 when it parses
-                     *     as neither.
+                     * @description The Riot ID, as typed (`Name#TAG`, percent-encoded) or in the public routes' slug form
+                     *     (`Name-TAG`). 400 when it parses as neither.
                      */
                     nameTag: string;
                 };
@@ -1181,7 +1146,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1220,11 +1185,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lists main candidates (the ingestion pipeline: New → Scored → Queued →
-         *     Processing → Validated), most-relevant first, paged. Filterable
-         *     by status and region (PlatformId), and
-         *     searchable by search over the joined Riot ID
-         *     (gameName/tagLine), PUUID, or — when numeric — champion id. Read-only.
+         * Lists main candidates, most relevant first, paged. Filterable by status and
+         *     region, and searchable by search over the joined Riot ID,
+         *     PUUID, or (when numeric) champion id.
          */
         get: {
             parameters: {
@@ -1294,13 +1257,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Candidate funnel throughput per period (#1024): intake split by source, scored,
-         *     promoted, validated and demoted, from the recorded run summaries.
-         * @description Deliberately not derived from `main_candidates` row counts: retention prunes
-         *     stale candidates, so counting rows by status per past period under-reports every
-         *     bucket and increasingly so the further back it looks. Bounded by the
-         *     `process_runs` TTL, which the response reports. The validated series is
-         *     forward-only and reads null before the counter existed — never zero.
+         * Candidate funnel throughput per period: intake split by source, scored, promoted, validated
+         *     and demoted, from the recorded run summaries.
+         * @description Not derived from `main_candidates` row counts: retention prunes stale candidates, so
+         *     counting rows per past period under-reports. Bounded by the `process_runs` TTL, which the
+         *     response reports. The validated series reads null before the counter existed, never zero.
          */
         get: {
             parameters: {
@@ -1329,7 +1290,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1368,13 +1329,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The candidate funnel's level per period (#1403): how many candidates sat in each
-         *     status at the end of each period, from the hourly snapshots.
-         * @description The companion of `candidates/funnel`, which measures the same funnel's flow.
-         *     Forward-only and never backfilled: periods before the first snapshot are absent
-         *     from the series, never zero, because the level then was unmeasured rather than
-         *     empty — and unlike a counter, it cannot be reconstructed afterwards
-         *     (`main_candidates` has no `QueuedAtUtc`, and pruning deletes rows).
+         * The candidate funnel's level per period: how many candidates sat in each status at the end of
+         *     each period, from the hourly snapshots.
+         * @description The companion of `candidates/funnel`, which measures flow. Periods before the first
+         *     snapshot are absent, never zero: the level then was unmeasured and cannot be reconstructed.
          */
         get: {
             parameters: {
@@ -1403,7 +1361,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1442,11 +1400,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Queue latency for the candidates currently retained (#1024): median and p90 of
-         *     discovery → scoring and scoring → validated.
-         * @description A snapshot over the rows that exist right now, not a historical average, and it
-         *     takes no window for that reason — pruned candidates are simply not in it. The
-         *     companion of `candidates/funnel`, which is the historical half.
+         * Queue latency for the candidates currently retained: median and p90 of discovery → scoring and
+         *     scoring → validated.
+         * @description A snapshot over the rows that exist now, so it takes no window.
          */
         get: {
             parameters: {
@@ -1502,10 +1458,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Detail for one candidate: its pipeline fields + timestamps, the joined
-         *     account identity, the count of ingested matches for its PUUID, and the
-         *     linked manual seed request (matched on ResolvedPuuid + platform) when one
-         *     exists. 404 if no such candidate.
+         * Detail for one candidate: its pipeline fields, the joined account identity, the count of
+         *     ingested matches for its PUUID, and the linked manual seed request. 404 if no such candidate.
          */
         get: {
             parameters: {
@@ -1572,10 +1526,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What every host is actually running with (#1034): the Api's own options, read live
-         *     from its container, plus the Ingestor's — published to Mongo at its own boot, since
-         *     the Api cannot introspect a process it does not run in. Read-only; no secret-bearing
-         *     section is ever included (see EffectiveConfigurationCatalog).
+         * What every host is running with: the Api's own options, read live, plus the Ingestor's,
+         *     published to Mongo at its boot since the Api cannot introspect another process. No
+         *     secret-bearing section is ever included (see EffectiveConfigurationCatalog).
          */
         get: {
             parameters: {
@@ -1684,10 +1637,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Storage growth over the last windowDays days plus the
-         *     disk-exhaustion forecast (#925), read entirely from the daily snapshots — this
-         *     endpoint never scans `pg_catalog` itself, unlike `db/tables` above.
-         *     Returns an empty model (not 404) before the snapshot step has ever run.
+         * Storage growth over the last windowDays days plus the disk-exhaustion
+         *     forecast, read entirely from the daily snapshots, unlike `db/tables`, which scans
+         *     `pg_catalog`. An empty model (not 404) before the first snapshot.
          */
         get: {
             parameters: {
@@ -1745,10 +1697,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The automated anomaly detectors (#924): one card per detector with its
-         *     green/amber/red verdict, headline number, drill-down rows and the configured
-         *     thresholds it judged against. A detector that cannot measure reports
-         *     `unknown` — never green — rather than failing the panel.
+         * The automated anomaly detectors: one card per detector with its verdict, headline number,
+         *     drill-down rows and thresholds. A detector that cannot measure reports `unknown`, never
+         *     green, rather than failing the panel.
          */
         get: {
             parameters: {
@@ -1804,10 +1755,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Per-champion aggregate freshness on the newest patches, stalest first. Split off
-         *     the detector payload because it is the one measurement needing a grouped scan of
-         *     `champion_aggregate_scopes` — affordable on an explicit click, not on every
-         *     page view.
+         * Per-champion aggregate freshness on the newest patches, stalest first. Split off the detectors
+         *     because its grouped scan of `champion_aggregate_scopes` is affordable on a click, not on
+         *     every page view.
          */
         get: {
             parameters: {
@@ -1863,9 +1813,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lists matches flagged by the data-quality checks, grouped by issue type and
-         *     paged. Each check is queue-scoped so non-applicable rules (e.g. lanes on
-         *     ARAM) don't flood the panel. Read-only diagnostics — no repair.
+         * Matches flagged by the data-quality checks, grouped by issue type and paged. Each check is
+         *     queue-scoped, so non-applicable rules (lanes on ARAM) do not flood the panel.
          */
         get: {
             parameters: {
@@ -2100,7 +2049,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2271,13 +2220,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One page of recorded process crashes, newest-first. Each row carries the full
-         *     report (exception chain, environment + memory/GC snapshot, and the last log
-         *     lines before the crash), so the admin Crashes panel needs no separate detail
-         *     call. process ("Api"/"Ingestor") and source
-         *     (a `CrashSource` name, case-insensitive) are exact filters;
-         *     search matches message/stack-trace case-insensitively;
-         *     since is a lower bound on the crash time.
+         * One page of recorded process crashes, newest first. Each row carries the full report, so the
+         *     panel needs no detail call. process and source (a
+         *     `CrashSource` name, case-insensitive) are exact filters; search matches
+         *     message/stack trace case-insensitively; since bounds the crash time.
          */
         get: {
             parameters: {
@@ -2340,7 +2286,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One page of the operator-action trail (#2288), newest-first. action,
+         * One page of the operator-action trail, newest first. action,
          *     targetType, targetId and actor are
          *     exact filters; since (inclusive) and until (exclusive)
          *     bound the time; search matches any metadata value case-insensitively.
@@ -2420,17 +2366,10 @@ export interface paths {
                     /** @description A `ProcessRunStatus` name (case-insensitive). Omit for all. */
                     status?: string;
                     /**
-                     * @description Lower bound on `StartedAtUtc`; also the rollup's in-window cutoff. Omit
-                     *     for no time floor, in which case the rollup's in-window counts are true
-                     *     all-time totals (no hidden default window).
+                     * @description Lower bound on `StartedAtUtc`; also the rollup's in-window cutoff. Omit for no time
+                     *     floor: the rollup's in-window counts are then all-time totals.
                      */
                     since?: string;
-                    /**
-                     * @description Legacy page size, kept for backward compatibility: honoured as
-                     *     pageSize when that param is absent, superseded by it
-                     *     otherwise. Prefer pageSize.
-                     */
-                    limit?: number;
                     /** @description 1-based page index (backend clamps to ≥ 1). */
                     page?: number;
                     /** @description Rows per page (backend clamps to [1, 500], default 100). */
@@ -2501,7 +2440,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2571,7 +2510,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2659,7 +2598,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2930,15 +2869,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Whether the patches the public surfaces read are actually servable (#1033): per
-         *          patch, matches and participants ingested by game date, how many
-         *          `(champion, lane)` lines have an aggregate at all and how many clear the
-         *          games floor the champion directory reads with, which lines are still below it, and
-         *          each fold's coverage and freshness on that patch.
-         *
-         *          Its own endpoint rather than a card on the aggregation panel because it is a set of
-         *     grouped scans over tables that carry no index on their patch column — affordable
-         *     behind an explicit navigation, not on a page that loads on login.
+         * Whether the patches the public surfaces read are servable: per patch, matches and participants
+         *     ingested by game date, how many `(champion, lane)` lines have an aggregate and how many
+         *     clear the directory's games floor, which lines are below it, and each fold's coverage and
+         *     freshness. Its own endpoint because the grouped scans hit tables with no index on their patch
+         *     column: affordable behind an explicit navigation, not on a page that loads on login.
          */
         get: {
             parameters: {
@@ -3085,7 +3020,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3158,7 +3093,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3230,7 +3165,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3286,7 +3221,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3480,7 +3415,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3563,7 +3498,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3997,7 +3932,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4073,7 +4008,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4153,7 +4088,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4230,7 +4165,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4371,7 +4306,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4546,11 +4481,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Recent pipeline iterations for the admin chain view: one full pass of the
-         *     ingestor pipeline per iteration, newest first, each carrying its ordered
-         *     process runs (status / duration / summary). Only iteration-stamped runs are
-         *     grouped; historical un-grouped rows are surfaced through
-         *     `GET /ops/process-runs` instead.
+         * Recent pipeline iterations for the admin chain view, newest first, each with its ordered
+         *     process runs. Only iteration-stamped runs are grouped; the others are served by
+         *     `GET /ops/process-runs`.
          */
         get: {
             parameters: {
@@ -4796,14 +4729,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Matches-over-time histogram, bucketed by <em>game date</em>
-         *     (`Match.GameStartTimeUtc`) at the requested granularity
-         *     and returned chronologically. For day/week/month/year each bucket key is the
-         *     ISO-8601 UTC timestamp of the truncated period start; for patch it is the
-         *     normalised "MAJOR.MINOR" version (ordered by the earliest game per patch, so
-         *     it sorts chronologically rather than lexically). region is
-         *     an optional `PlatformId` filter. 400 if granularity is missing or not one
-         *     of day|week|month|year|patch.
+         * Matches-over-time histogram, bucketed by game date (`Match.GameStartTimeUtc`) at the
+         *     requested granularity, chronological. For day/week/month/year each key is
+         *     the ISO-8601 UTC period start; for patch it is the normalised "MAJOR.MINOR" version, ordered by
+         *     the earliest game per patch. region is an optional `PlatformId` filter.
+         *     400 if granularity is missing or not one of day|week|month|year|patch.
          */
         get: {
             parameters: {
@@ -4832,7 +4762,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4871,13 +4801,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Match ingestion throughput: how many matches the pipeline actually ingested
-         *     per period, from the recorded `MatchIngestion` run summaries (#1025).
-         * @description Not a variant of `stats/matches-over-time`, which buckets games by when
-         *     they were <em>played</em> and barely moves when ingestion stalls. This one
-         *     answers whether the pipeline kept up. Bounded by the `process_runs` TTL,
-         *     which the response reports so the caller can state the bound rather than
-         *     drawing the tail beyond it as zero ingestion.
+         * Match ingestion throughput: how many matches the pipeline ingested per period, from the
+         *     recorded `MatchIngestion` run summaries.
+         * @description Unlike `stats/matches-over-time`, which buckets games by when they were played, this
+         *     answers whether the pipeline kept up. Bounded by the `process_runs` TTL, which the
+         *     response reports.
          */
         get: {
             parameters: {
@@ -4906,7 +4834,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4945,11 +4873,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Aggregation pipelines snapshot for the admin Aggregation panel: per family
-         *     (builds patterns, matchups, synergies, mains) the planner's row estimates
-         *     of its tables, its champion coverage and the latest recorded run, plus the
-         *     ingestion backlogs that should read zero when aggregations are caught up.
-         *     Served from a two-minute cache (#2303).
+         * Aggregation pipelines snapshot: per family the planner's row estimates, champion coverage and
+         *     latest recorded run, plus the ingestion backlogs that read zero when caught up. Served from a
+         *     short cache.
          */
         get: {
             parameters: {
@@ -5005,9 +4931,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Riot API usage metrics for the admin panel (#93): call counts per endpoint,
-         *     status-code breakdown, a bucketed call-volume series and the latest
-         *     rate-limit header snapshot, over a relative window.
+         * Riot API usage: call counts per endpoint, status-code breakdown, a call-volume series and the
+         *     latest rate-limit header snapshot, over a relative window.
          */
         get: {
             parameters: {
@@ -5068,9 +4993,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Riot quota utilisation per routing host (#1458): each host's measured call rate
-         *     against the app limit it advertised, its 429 rate and the caller × endpoint pairs
-         *     spending it, plus the duty cycle of each ingestor lane over the same window.
+         * Riot quota utilisation per routing host: each host's call rate against the app limit it
+         *     advertised, its 429 rate and who spent it, plus the duty cycle of each ingestor lane.
          */
         get: {
             parameters: {
@@ -5129,9 +5053,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Ingestor's own meter (#1636): run failures, Riot rate-limit waits and 429s, each
-         *     instrument split by tag set and summed over the window from the per-minute rollups its
-         *     meter exporter writes.
+         * The Ingestor's own meter: run failures, Riot rate-limit waits and 429s, each instrument split
+         *     by tag set and summed over the window.
          */
         get: {
             parameters: {
@@ -5190,9 +5113,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The region's Grandmaster and Challenger thresholds, one entry per measured UTC day
-         *     (#2174): the lowest LP in each league that day, which the ranked card's LP curve draws
-         *     as the line where those tiers begin. Days before the first measurement are absent.
+         * The region's Grandmaster and Challenger thresholds, one entry per measured UTC day: the lowest
+         *     LP in each league that day, which the ranked card's LP curve draws as the line where those
+         *     tiers begin. Days before the first measurement are absent.
          */
         get: {
             parameters: {
@@ -5224,7 +5147,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -5281,7 +5204,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -5527,7 +5450,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Not Found */
@@ -5568,14 +5491,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Build recommendation for a (possibly partial) draft: the player's
-         *     champion (route) and position plus the known ally/enemy picks. The
-         *     composition ranks historical games, it never hard-filters — a sparse
-         *     draft degrades to the champion's recent games at the position and the
-         *     confidence block says so. POST because the input — up to nine
-         *     champion/position slots — is too rich for query parameters. With a
-         *     `player`, only that player's games are sampled; 404 when we hold no
-         *     such account.
+         * Build recommendation for a (possibly partial) draft: the player's champion (route) and
+         *     position plus the known ally/enemy picks. The composition ranks historical games, never
+         *     hard-filters: a sparse draft degrades to the champion's recent games at the position and the
+         *     confidence block says so. With a `player`, only that player's games are sampled; 404 when
+         *     we hold no such account.
          */
         post: {
             parameters: {
@@ -5646,13 +5566,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * The games the recommendation for that same draft was computed from, one
-         *     page at a time, in the selection's own order (mains first, then
-         *     similarity, recency breaking ties). Same body as the recommendation
-         *     itself — the draft is the identity of the selection — so the two always
-         *     answer about the same sample; a separate route because the matchup page
-         *     refetches the build on every draft edit and must not pay for hydrating
-         *     match rows nobody opened (#940).
+         * The games the recommendation for the same draft was computed from, one page at a time, in
+         *     selection order. Same body as the recommendation, since the draft identifies the selection; a
+         *     separate route because the matchup page refetches the build on every draft edit.
          */
         post: {
             parameters: {
@@ -5802,7 +5718,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -5832,15 +5748,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One page of the directory (#1734): the same `(champion, position)` lines as
-         *     `GET /champions`, narrowed to a lane and/or a champion, ordered by
-         *     query's `sort`/`order` (pick rate, descending, by
-         *     default) and paged, with the filtered total and the resolved patch. The listing page
-         *     reads this so it never downloads the whole directory; the bare array above stays for
-         *     the consumers that do want every line (the OG card, the sitemap). A bad patch-free
-         *     filter (lane, elo) is a 400 as elsewhere; an unknown sort or order falls back to the
-         *     default rather than failing. "directory" is not an int, so the route never collides
-         *     with `{championId:int}`.
+         * One page of the directory: the `(champion, position)` lines of `GET /champions`,
+         *     narrowed to a lane and/or a champion, sorted (pick rate descending by default) and paged, with
+         *     the filtered total and the resolved patch. The bare array stays for consumers that want every
+         *     line. A bad lane or elo is a 400; an unknown sort or order falls back to the default.
          */
         get: {
             parameters: {
@@ -5879,7 +5790,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -5909,14 +5820,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Champion meta / tier-list for a patch: `(champion, position)` rows
-         *     bucketed into S/A/B/C/D by a winRate + pickRate blend, tiered
-         *     independently per position. patch defaults to the
-         *     active patch; position narrows to a single lane when
-         *     set (an unrecognised position is a 400). Always 200 with a (possibly
-         *     empty) set of tier groups, all metrics derived from the same aggregates
-         *     the directory reads. The static route segment never collides with the
-         *     `{championId:int}` route below — "tierlist" is not an int.
+         * Tier list for a patch: `(champion, position)` rows bucketed into S to D, tiered per
+         *     position. patch defaults to the active patch; position
+         *     narrows to a single lane (an unrecognised one is a 400). Always 200, possibly with no groups.
          */
         get: {
             parameters: {
@@ -5947,7 +5853,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -5977,15 +5883,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Homepage-sized snapshot (#972): the active patch's true "games analyzed"
-         *     total (every aggregated game, not just the rows the ranked directory
-         *     keeps) plus a short, pre-sorted slice of its strongest rows. Always the
-         *     active patch, unfiltered — the homepage has no patch or elo picker of
-         *     its own. limit is clamped to `[1, 20]`, default
-         *     8. Reads the same cached entry as an unqualified `GET /champions`,
-         *     so the two never disagree and the homepage never pays for a second
-         *     aggregate computation. The static route segment never collides with the
-         *     `{championId:int}` route below — "overview" is not an int.
+         * Homepage-sized snapshot: the games-analyzed total plus a short, pre-sorted slice of the active
+         *     patch's strongest rows, unfiltered. limit is clamped to `[1, 20]`,
+         *     default 8. Reads the cached entry of an unqualified `GET /champions`, so the two never
+         *     disagree and the homepage costs no second aggregate computation.
          */
         get: {
             parameters: {
@@ -6034,14 +5935,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Winrate / pickrate evolution across the last five patches for a champion
-         *     on a single position. Intentionally cross-patch — it takes no patch
-         *     filter, so the directory's active patch never scopes the series. Read from
-         *     the light per-patch record (#1957), which honours the optional
-         *     eloBracket filter (a bad one is a 400 as elsewhere). Always
-         *     200 with a (possibly empty) series so the chart can render its own "not
-         *     enough data" state — a champion the directory never observed simply
-         *     yields no points.
+         * Win-rate and pick-rate evolution across the last five patches for a champion on a single
+         *     position. Cross-patch: it takes no patch filter. Read from the light per-patch record, which
+         *     honours the optional eloBracket (a bad one is a 400). Always 200, possibly
+         *     with an empty series, so the chart renders its own "not enough data" state.
          */
         get: {
             parameters: {
@@ -6073,7 +5970,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6133,7 +6030,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6163,8 +6060,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Suggest the bans for one draft: the threats to the player's declared pick,
-         *     or to their pool, never a champion an ally is playing (#1906).
+         * Suggest the bans for one draft: the threats to the player's declared pick, or to their pool,
+         *     never a champion an ally is playing.
          */
         post: {
             parameters: {
@@ -6194,7 +6091,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6222,23 +6119,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The situational build context of a champion at a position (#1450): for every item
-         *          its builds reach, whether it is core, situational or a preference, and — when
-         *          situational — the draft situations that measurably move it, each with its rates and
-         *          its sample.
-         *
-         *          Deliberately narrower than its neighbours. There is no eloBracket and no
-         *     truemainsOnly: the verdicts carry no rank dimension (a situation is far rarer
-         *     than a champion, and splitting the games eleven ways starves the buckets the whole
-         *     feature rests on), so either parameter would be a filter that silently does nothing.
-         *     The response carries allRanks so the client can say so instead. There is no
-         *     opponentChampionId either: a matchup answers a different question from a
-         *     situation, and the verdicts are not folded per opponent.
-         *
-         *          patch is optional — omitted, the newest patch this champion has
-         *     verdicts for is served, so a page whose patch filter has not settled still gets an
-         *     answer. A slice with no verdicts yet returns an empty list, not a 404: nothing
-         *     measured is a state, not an error.
+         * The situational build context of a champion at a position: for every item its builds reach,
+         *         whether it is core, situational or a preference, and the draft situations that measurably move
+         *         a situational one, each with its rates and sample.
+         *         No eloBracket or truemainsOnly: the verdicts carry no rank dimension (splitting
+         *     by rank starves the situation buckets), so either would silently do nothing; the response
+         *     carries allRanks instead. No opponentChampionId either: the verdicts are not
+         *     folded per opponent.
+         *         patch is optional: omitted, the newest patch with verdicts is served. A
+         *     slice with no verdicts returns an empty list, not a 404.
          */
         get: {
             parameters: {
@@ -6269,7 +6158,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6299,27 +6188,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Head-to-head between a Riot account and this champion's mains (issue
-         *          #528): win rate, KDA, CS/min and gold side by side over the same queue,
-         *          patch and lane scope. account is the Riot ID as a
-         *          player types it (`Name#TAG`; the `Name-TAG` slug is accepted
-         *          too) and is required. main narrows the right-hand
-         *          column to a single tracked account; omitted, it aggregates every tracked
-         *          main of the champion.
-         *
-         *          Two distinct failure modes, deliberately kept apart:
-         *          * A Riot ID that isn't well-formed — missing, blank, no separator,
-         *          an empty half, over-long — is a 400. It is malformed input, not
-         *          an answer about a player.
-         *     * A well-formed Riot ID we have no row for is a 200 carrying
-         *          UNKNOWN_ACCOUNT (or UNKNOWN_TARGET for
-         *          ). The comparison only covers accounts already in
-         *          our database — there is no on-demand Riot fetch — so "we don't hold this
-         *          player" is a normal answer for this endpoint, not a failure.
-         *
-         *          A sample below the configured floor comes back as
-         *          `INSUFFICIENT_SAMPLE` with both columns still populated so the
-         *          caller can say which side is thin.
+         * Head-to-head between a Riot account and this champion's mains: win rate, KDA, CS/min and gold
+         *         over the same queue, patch and lane scope. account is the required Riot ID
+         *         as typed (`Name#TAG`, or the `Name-TAG` slug). main narrows the
+         *         right-hand column to one tracked account; omitted, it aggregates every tracked main.
+         *         * A malformed Riot ID is a 400: bad input, not an answer about a player.
+         *     * A well-formed Riot ID we hold no row for is a 200 carrying UNKNOWN_ACCOUNT
+         *         (or UNKNOWN_TARGET for ): there is no on-demand Riot fetch, so
+         *         this is a normal answer.
+         *         A sample below the floor comes back as `INSUFFICIENT_SAMPLE` with both columns populated.
          */
         get: {
             parameters: {
@@ -6382,15 +6259,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lane matchups for a champion at a position: every lane opponent it met
-         *     (above the configured minimum-games floor) with its head-to-head game
-         *     count, win count and win rate, computed live from
-         *     `match_participants`. position is the required
-         *     Riot team position; an unrecognised position is a 400. Always 200 with a
-         *     (possibly empty) list — a champion with no opponent above the floor just
-         *     yields no entries. With opponent set, only that single
-         *     head-to-head is returned and the floor drops to one game (a deliberate
-         *     lookup); otherwise the frontend slices the best / worst from the list.
+         * Lane matchups for a champion at a position: every lane opponent above the minimum-games floor,
+         *     with its head-to-head games, wins and win rate. position is required; an
+         *     unrecognised one is a 400. Always 200, possibly with an empty list. With
+         *     opponent set, only that head-to-head is returned and the floor drops to one
+         *     game; otherwise the frontend slices the best / worst from the list.
          */
         get: {
             parameters: {
@@ -6423,7 +6296,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6488,7 +6361,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6516,12 +6389,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * How a champion's win rate scales with game length at a position: win rate
-         *     bucketed by game duration plus a single scaling index (long-game win rate
-         *     minus short-game win rate; positive = scales late), computed live from
-         *     match participants. position is the required Riot team
-         *     position; an unrecognised position is a 400. Always 200 with a (possibly
-         *     empty) bucket list — buckets below the sample floor are dropped.
+         * How a champion's win rate scales with game length at a position: win rate by duration bucket
+         *     plus a scaling index (long-game minus short-game win rate; positive = scales late).
+         *     position is required; an unrecognised one is a 400. Always 200; buckets
+         *     below the sample floor are dropped.
          */
         get: {
             parameters: {
@@ -6553,7 +6424,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6583,15 +6454,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Best duo partners for a champion at a position: for every teammate it has
-         *     been paired with often enough, the shared game count, the pair's win rate
-         *     and — the value the list is ranked by — the synergy, i.e. how far that win
-         *     rate lands above or below what the two champions' individual win rates
-         *     already predicted. position is the required Riot team
-         *     position and partnerPosition an optional narrowing to a
-         *     single partner lane; an unrecognised value for either is a 400. Always 200
-         *     with a (possibly empty) list — a champion whose own sample is too thin for
-         *     an expected win rate returns no entries rather than invented ones, and the
+         * Best duo partners for a champion at a position, ranked by synergy: how far the pair's win rate
+         *     lands from what the two individual win rates predicted. position is
+         *     required, partnerPosition narrows to one partner lane; an unrecognised value
+         *     is a 400. Always 200: a champion too thin for an expected win rate returns no entries, and the
          *     echoed `minGames` / `championGames` say why.
          */
         get: {
@@ -6625,7 +6491,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6655,14 +6521,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Third picks for an already-chosen duo: restricted to the games this champion
-         *     and partner actually played together, the teammates whose
-         *     trio over- or under-performed what all three individual win rates predicted.
-         *     position, partner and
-         *     partnerPosition are all required; an unrecognised position
-         *     is a 400. Always 200 — an empty completion list is the normal answer for a
-         *     duo too rarely played to split a third way, and the response carries the
-         *     duo's own game count so the caller can say exactly that.
+         * Third picks for an already-chosen duo, over the games this champion and
+         *     partner played together: the teammates whose trio over- or under-performed
+         *     all three individual win rates. All three parameters are required; an unrecognised position is
+         *     a 400. Always 200: an empty list is the normal answer for a rarely played duo, and the duo's
+         *     own game count says so.
          */
         get: {
             parameters: {
@@ -6696,7 +6559,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6756,7 +6619,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6817,7 +6680,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Too Many Requests */
@@ -6865,9 +6728,8 @@ export interface components {
             /** @description The `MainCandidateStatus` name. */
             status: components["schemas"]["MainCandidateStatus"];
             /**
-             * @description The `MainCandidateSource` name. Note that `ManualSeed` is never
-             *     assigned in production — `ManualSeedProcess` reuses the ladder
-             *     upsert, so a manually seeded candidate reads `Ladder`. Read
+             * @description The `MainCandidateSource` name. `ManualSeed` is never assigned: the manual seed
+             *     reuses the ladder upsert, so a manually seeded candidate reads `Ladder`. Read
              *     SeedRequestReadModel? AccountExplorerReadModel.SeedRequest for the manual trail.
              */
             source: components["schemas"]["MainCandidateSource"];
@@ -6877,11 +6739,8 @@ export interface components {
              */
             score: number;
             /**
-             * @description The persisted inputs the score was computed from.
-             *     <strong>The score's components are not stored</strong> — only the final
-             *     blend is — so they cannot be shown. Recomputing them here would mix
-             *     today's champion-scarcity snapshot into a number produced against an older
-             *     one, and would silently disagree with double AccountExplorerCandidateReadModel.Score.
+             * @description The persisted inputs the score was computed from. The score's components are not stored,
+             *     and recomputing them would mix today's champion-scarcity snapshot into an older score.
              */
             scoreInputs: components["schemas"]["AccountExplorerCandidateScoreInputsReadModel"];
             /** Format: date-time */
@@ -6923,23 +6782,15 @@ export interface components {
              */
             observedWins: number;
         };
-        /**
-         * @description What is knowable about a deactivated main row — which is less than one would
-         *     like, and this record says so rather than guessing.
-         */
+        /** @description What is knowable about a deactivated main row, which is less than one would like. */
         AccountExplorerDeactivationReadModel: {
             /**
              * Format: date-time
-             * @description The account's last successful mastery check. Deactivation is only
-             *     trustworthy alongside this: a failed lookup leaves both the flag and the
-             *     stamp untouched, so a null here means the retirement was never confirmed
-             *     by a completed check.
+             * @description The account's last successful mastery check. A failed lookup leaves both the flag and the
+             *     stamp untouched, so null means the retirement was never confirmed by a completed check.
              */
             confirmedByActivityCheckAtUtc: null | string;
-            /**
-             * @description Always false: there is no retirement-reason column.
-             *     `MainActivityProcess` writes the boolean and nothing else.
-             */
+            /** @description Always false: there is no retirement-reason column. */
             reasonKnown: boolean;
             /** @description The two causes the boolean collapses together, spelled out. */
             reasonNote: string;
@@ -6972,8 +6823,8 @@ export interface components {
             lastProfileSyncAtUtc: null | string;
             /**
              * Format: date-time
-             * @description Last successful league-v4 read. Stamped even when the rank was unchanged
-             *     (no snapshot row written), so it is a freshness stamp, not a change log.
+             * @description Last successful league-v4 read. Stamped even when the rank was unchanged, so it is a
+             *     freshness stamp, not a change log.
              */
             lastRankSyncAtUtc: null | string;
             /**
@@ -6985,9 +6836,8 @@ export interface components {
             lastMainCalcAtUtc: null | string;
             /**
              * Format: date-time
-             * @description Last <em>successful</em> champion-mastery check by `MainActivity`. A
-             *     failed lookup leaves this untouched on purpose, which is what makes it a
-             *     usable "the retirement below was confirmed" marker.
+             * @description Last successful champion-mastery check by `MainActivity`. A failed lookup leaves it
+             *     untouched, which makes it a "the retirement was confirmed" marker.
              */
             lastActivityCheckAtUtc: null | string;
             /**
@@ -6997,8 +6847,7 @@ export interface components {
             lastMatchIngestAtUtc: null | string;
             /**
              * Format: int32
-             * @description Denormalised rank sort key (tier/division/LP) from the latest snapshot.
-             *     Null when the account has never been seen ranked — not zero.
+             * @description Denormalised rank sort key from the latest snapshot. Null, not zero, when never seen ranked.
              */
             rankScore: null | number;
         };
@@ -7017,10 +6866,7 @@ export interface components {
             playRate: number;
             isMain: boolean;
             isOtp: boolean;
-            /**
-             * @description A main only thanks to the coverage-relaxed floor: its play rate sits below
-             *     the base threshold (#407).
-             */
+            /** @description A main only thanks to the coverage-relaxed floor: its play rate sits below the base threshold. */
             isExtendedSample: boolean;
             isActive: boolean;
             primaryPosition: string;
@@ -7028,9 +6874,8 @@ export interface components {
             /** Format: date-time */
             calculatedAtUtc: string;
             /**
-             * @description True when the account's last `MainAnalysis` run is newer than this
-             *     row's own `CalculatedAtUtc`: the process looked at the account and
-             *     declined to overwrite — the thin-sample guard (#825). Not a stale-data bug.
+             * @description True when the account's last `MainAnalysis` run is newer than this row's
+             *     `CalculatedAtUtc`: the thin-sample guard declined to overwrite. Not a stale-data bug.
              */
             analysisSkipped: boolean;
             deactivation: null | components["schemas"]["AccountExplorerDeactivationReadModel"];
@@ -7048,49 +6893,44 @@ export interface components {
         AccountExplorerMainThresholdsReadModel: {
             /**
              * Format: double
-             * @description Base play rate required to be a main for a well-covered champion (0.20).
+             * @description Base play rate required to be a main for a well-covered champion.
              */
             playRateThreshold: number;
             /**
              * Format: double
-             * @description Lowest the adaptive threshold can drop to, for a maximally under-covered
-             *     champion (0.12, #407).
+             * @description Lowest the adaptive threshold can drop to, for a maximally under-covered champion.
              */
             playRateFloor: number;
             /** Format: double */
             otpPlayRateThreshold: number;
             /**
              * Format: int32
-             * @description Below this many analysed matches, `MainAnalysis` refuses to overwrite
-             *     an account that already has an established main (#825).
+             * @description Below this many analysed matches, `MainAnalysis` refuses to overwrite an account that
+             *     already has an established main.
              */
             minMatchesToEvaluate: number;
             /**
-             * @description Why only a band is given: the effective per-champion threshold interpolates
-             *     between the floor and the base threshold according to a live
-             *     champion-coverage snapshot that is computed inside the Ingestor and never
-             *     persisted. Naming an exact number here would be an invention.
+             * @description Why only a band is given: the effective per-champion threshold depends on a champion-coverage
+             *     snapshot computed inside the Ingestor and never persisted.
              */
             effectiveThresholdNote: string;
         };
         /**
-         * @description How many games the pipeline holds for this account. Three different numbers
-         *     exist and they are not interchangeable — each is reported with the population
-         *     it counts, because presenting any one of them as "games" is how the
-         *     retention-asymmetry trap (#927) gets sprung.
+         * @description How many games the pipeline holds for this account. The three counts are not
+         *     interchangeable (retention bounds one, the aggregates cover only main champions), so each
+         *     is reported with the population it counts.
          */
         AccountExplorerMatchesIngestedReadModel: {
             /**
              * Format: int64
-             * @description Live `match_participants` rows for the PUUID: every champion, every
-             *     queue, but <strong>bounded by retention</strong> (matches outside the
-             *     retained patch window are hard-deleted).
+             * @description Live `match_participants` rows for the PUUID: every champion and queue, but bounded by
+             *     retention.
              */
             liveParticipantCount: number;
             /**
              * Format: date-time
-             * @description Start of the surviving window, measured off the rows themselves rather
-             *     than derived from the retention config. Null when nothing survives.
+             * @description Start of the surviving window, measured off the rows rather than the retention config.
+             *     Null when nothing survives.
              */
             oldestRetainedGameStartUtc: null | string;
             /**
@@ -7100,10 +6940,8 @@ export interface components {
             newestRetainedGameStartUtc: null | string;
             /**
              * Format: int64
-             * @description Career games summed from the frozen `champion_aggregate_scopes`,
-             *     which retention never deletes — but the aggregation only ever folded
-             *     <strong>main champions</strong>, so this is not the account's whole
-             *     history either.
+             * @description Career games summed from the frozen `champion_aggregate_scopes`, which retention never
+             *     deletes, but which only fold main champions.
              */
             careerGamesFromAggregates: number;
             /**
@@ -7113,22 +6951,19 @@ export interface components {
             aggregatedPatchCount: number;
             /**
              * Format: date-time
-             * @description Oldest `LastGameStartTimeUtc` across the scopes — a lower bound on how
-             *     far the frozen history reaches, since a scope records only its most recent
-             *     game, not its first.
+             * @description Oldest `LastGameStartTimeUtc` across the scopes: a lower bound on how far the frozen
+             *     history reaches, since a scope records only its most recent game.
              */
             oldestAggregatedGameStartUtc: null | string;
             /**
              * Format: int32
              * @description Sample size of the most recent `MainAnalysis` pass, capped by
-             *     `MainAnalysis:MatchesToConsider` (50). A ceiling, not a total.
+             *     `MainAnalysis:MatchesToConsider`. A ceiling, not a total.
              */
             lastAnalysisSampleSize: null | number;
             /**
-             * @description True when the frozen aggregates prove games existed that the live
-             *     participant rows no longer hold. <strong>False does not mean nothing was
-             *     pruned</strong> — the aggregates only cover main champions, so off-main
-             *     games can be deleted without leaving any trace to detect.
+             * @description True when the frozen aggregates prove games existed that the live rows no longer hold.
+             *     False does not mean nothing was pruned: off-main games leave no trace to detect.
              */
             pruned: boolean;
             /** @description The sentence explaining bool AccountExplorerMatchesIngestedReadModel.Pruned either way. */
@@ -7166,76 +7001,57 @@ export interface components {
             losses: null | number;
         };
         /**
-         * @description Everything the pipeline knows about one Riot ID, for the admin account
-         *         explorer (#1032): identity, tracking/lease state, the candidate funnel, the
-         *         main-champion rows and the rank history, in one read.
-         *         The endpoint answers "why does this player not show up on the site?", so its
-         *     contract is that no state is ever inferred from an absent row without
-         *     saying so. An unknown Riot ID is a 200 with AccountPipelineState AccountExplorerReadModel.State =
-         *     NeverDiscovered, never a 404 — "we have never seen this account" is an
-         *     answer, not an error. Counts each carry the population they count, and the
-         *     retention-bounded ones carry the window they were measured over.
-         *         Read-only, and deliberately database-only: the API holds no Riot client, so
-         *     this read cannot (and does not claim to) tell "never discovered" apart from
-         *     "this Riot ID does not exist at Riot".
+         * @description Everything the pipeline knows about one Riot ID, for the admin account explorer: identity,
+         *         tracking/lease state, the candidate funnel, the main-champion rows and the rank history.
+         *         It answers "why does this player not show up on the site?", so no state is inferred from
+         *     an absent row without saying so. An unknown Riot ID is a 200 with AccountPipelineState AccountExplorerReadModel.State =
+         *     NeverDiscovered, never a 404. Retention-bounded counts carry their window.
+         *         Database-only: the API holds no Riot client, so this cannot tell "never discovered" from
+         *     "does not exist at Riot".
          */
         AccountExplorerReadModel: {
             /** @description The Riot ID and region the answer was resolved for, echoed back. */
             query: components["schemas"]["AccountExplorerQueryReadModel"];
             /**
-             * @description One-word verdict, resolved first-match-wins so a player always lands in
-             *     exactly one state. See AccountPipelineState for the ladder
-             *     and what each value means. The booleans behind it stay exposed in the
-             *     sections below — the state is a headline, not the source of truth.
+             * @description One-word verdict, resolved first-match-wins (see AccountPipelineState). The
+             *     booleans behind it stay exposed below: the state is a headline, not the source of truth.
              */
             state: components["schemas"]["AccountPipelineState"];
-            /**
-             * @description The state in a sentence, built server-side so every consumer explains a
-             *     given state identically.
-             */
+            /** @description The state in a sentence, built server-side so every consumer explains it identically. */
             stateDetail: string;
             identity: null | components["schemas"]["AccountExplorerIdentityReadModel"];
             /**
-             * @description The other accounts carrying the same Riot ID. `(GameName, TagLine,
-             *     PlatformId)` is deliberately <em>not</em> unique — Riot IDs are
-             *     recyclable and can collide across regions — so the resolver picks the
-             *     most recently active row and lists the rest here rather than arbitrating
-             *     in silence. Empty in the normal single-account case.
+             * @description The other accounts carrying the same Riot ID. `(GameName, TagLine, PlatformId)` is not
+             *     unique (Riot IDs are recyclable), so the resolver picks the most recently active row and
+             *     lists the rest here.
              */
             otherAccountsWithSameRiotId: components["schemas"]["AccountExplorerAccountRefReadModel"][];
             tracking: null | components["schemas"]["AccountExplorerTrackingReadModel"];
             matchesIngested: null | components["schemas"]["AccountExplorerMatchesIngestedReadModel"];
             /**
-             * @description The account's `main_candidates` rows, highest score first. Always
-             *     empty when AccountExplorerIdentityReadModel? AccountExplorerReadModel.Identity is null: candidates are keyed on
-             *     `(PlatformId, Puuid)` and carry no Riot ID of their own, so a
-             *     candidate whose account has not been upserted yet is unreachable from a
-             *     Riot ID search.
+             * @description The account's `main_candidates` rows, highest score first. Always empty when
+             *     AccountExplorerIdentityReadModel? AccountExplorerReadModel.Identity is null: candidates are keyed on `(PlatformId, Puuid)` and carry
+             *     no Riot ID, so one whose account is not upserted yet is unreachable from a Riot ID search.
              */
             candidates: components["schemas"]["AccountExplorerCandidateReadModel"][];
             seedRequest: null | components["schemas"]["SeedRequestReadModel"];
             /** @description The `main_champion_stats` rows plus the thresholds that judged them. */
             mains: components["schemas"]["AccountExplorerMainsReadModel"];
             /**
-             * @description Rank snapshots, most recent first, capped at
-             *     `AccountExplorerPanelReads.RankSnapshotCap`. At most one row per
-             *     UTC day, solo queue only, and never pruned by retention — so this is the
-             *     one series whose gaps really are gaps in play, not in storage.
+             * @description Rank snapshots, most recent first, capped at `AccountExplorerPanelReads.RankSnapshotCap`.
+             *     At most one row per UTC day, solo queue only, never pruned by retention: gaps here are gaps
+             *     in play, not in storage.
              */
             rankSnapshots: components["schemas"]["AccountExplorerRankSnapshotReadModel"][];
         };
         /**
-         * @description Whether the account is in the match-ingestion population, and where its lease
-         *         currently stands.
-         *         Every threshold that would turn these numbers into a verdict — the claim
-         *     lease, the inactivity window, the retained patch count — is Ingestor
-         *     configuration the API cannot see. So this section reports timestamps and ages
-         *     and stops there; it never claims a lease is "stale".
+         * @description Whether the account is in the match-ingestion population, and where its lease stands.
+         *     Every threshold that would turn these into a verdict is Ingestor configuration the API
+         *     cannot see, so this reports timestamps and ages and never calls a lease stale.
          */
         AccountExplorerTrackingReadModel: {
             /**
-             * @description True when the account satisfies either membership arm of the ingest claim.
-             *     There is no `IsTracked` column — this is derived, exactly as
+             * @description True when the account satisfies either membership arm of the ingest claim, derived the way
              *     `ClaimAccountsForMatchIngestAtomicallyAsync` derives it.
              */
             isTracked: boolean;
@@ -7243,8 +7059,8 @@ export interface components {
             /** @description True when an `IsMain` + `IsActive` row exists. */
             hasActiveMain: boolean;
             /**
-             * @description True when a candidate sits at `Queued`. It is the claim's new-candidate arm only
-             *     while the account was never ingested (#1535) — AccountTrackingArm? AccountExplorerTrackingReadModel.TrackedVia applies that rule.
+             * @description True when a candidate sits at `Queued`. It is the claim's new-candidate arm only while
+             *     the account was never ingested; AccountTrackingArm? AccountExplorerTrackingReadModel.TrackedVia applies that rule.
              */
             hasQueuedCandidate: boolean;
             /** @description The `MatchIngestStatus` name: "Idle" or "Processing". */
@@ -7257,28 +7073,21 @@ export interface components {
             /**
              * Format: double
              * @description Age of the current claim. Compare against the Ingestor's
-             *     `MatchIngestion:ClaimLeaseMinutes` (30 by default) to judge whether a
-             *     run died holding the lease — the API does not make that call for you.
+             *     `MatchIngestion:ClaimLeaseMinutes` to judge whether a run died holding the lease.
              */
             claimAgeSeconds: null | number;
             /** Format: date-time */
             lastMatchIngestAtUtc: null | string;
             /**
-             * @description True when DateTime? AccountExplorerTrackingReadModel.LastMatchIngestAtUtc is null: the account has been
-             *     claimable but its lease has never come up. Never-ingested accounts sort
-             *     first in the claim query, so this plus a tracked flag means the queue has
-             *     not drained that far yet.
+             * @description True when DateTime? AccountExplorerTrackingReadModel.LastMatchIngestAtUtc is null. Never-ingested accounts sort first in
+             *     the claim query, so this plus a tracked flag means the queue has not drained that far yet.
              */
             neverIngested: boolean;
         };
         /**
-         * @description One Riot ID's intake state, for callers deciding whether an account is worth seeding.
-         *
-         *          Deliberately tiny next to AccountExplorerReadModel. That one traces a Riot ID
-         *     through the whole pipeline — identity, lease, candidate funnel, mains, rank history — which
-         *     is what an operator inspecting one player wants, and far too much to ask thousands of times
-         *     in a row. A bulk caller only needs three facts: do we have it, is it still usable, and when
-         *     did we last ingest it.
+         * @description One Riot ID's intake state, for bulk callers deciding whether an account is worth seeding:
+         *     do we have it, is it still usable, and when did we last ingest it.
+         *     AccountExplorerReadModel is the full trace, too heavy to ask in bulk.
          */
         AccountFreshnessReadModel: {
             /** @description The Riot ID as the caller spelled it, so a response can be matched back. */
@@ -7288,16 +7097,14 @@ export interface components {
             /** @description False when no account carries this Riot ID on this platform. */
             known: boolean;
             /**
-             * @description `Active` or `Invalid` — the latter meaning account-v1 already 404'd on the
-             *     stored puuid and we recorded it. Null when bool AccountFreshnessReadModel.Known is false.
+             * @description `Active` or `Invalid` (account-v1 already 404'd on the stored puuid). Null when
+             *     bool AccountFreshnessReadModel.Known is false.
              */
             status: null | string;
             /**
              * Format: date-time
-             * @description When match ingestion last ran for this account. Null both when the account is unknown
-             *     and when it is tracked but its claim has never come up — the caller separates those
-             *     with bool AccountFreshnessReadModel.Known. That second case is the one worth acting on: the account is
-             *     in the population and has still never been fetched.
+             * @description When match ingestion last ran for this account. Null both when unknown and when tracked but
+             *     never claimed; bool AccountFreshnessReadModel.Known separates them, and the second is the one worth acting on.
              */
             lastMatchIngestAtUtc: null | string;
         };
@@ -7316,8 +7123,7 @@ export interface components {
             accounts: components["schemas"]["AccountFreshnessReadModel"][];
         };
         /**
-         * @description The verdict ladder, resolved in declaration order — the first matching state
-         *     wins. Serialized as its name.
+         * @description The verdict ladder, resolved in declaration order: the first matching state wins.
          * @enum {unknown}
          */
         AccountPipelineState: "NeverDiscovered" | "SeedRequestedOnly" | "Invalidated" | "Tracked" | "Retired" | "NotAMain" | "CandidateOnly" | "Discovered";
@@ -7329,11 +7135,9 @@ export interface components {
          */
         ActivityMode: "month" | "patch" | "week" | "day";
         /**
-         * @description The on-demand per-champion aggregate-freshness breakdown
-         *     (`GET /ops/data-quality/aggregate-freshness`). Split off the detector payload
-         *     because it is the one measurement that needs a grouped scan of
-         *     `champion_aggregate_scopes` — affordable on an explicit click, not on every page
-         *     view.
+         * @description The on-demand per-champion aggregate-freshness breakdown. Split off the detector payload
+         *     because it needs a grouped scan of `champion_aggregate_scopes`, affordable on a click
+         *     but not on every page view.
          */
         AggregateFreshnessReadModel: {
             /** @description Patches covered, newest first. */
@@ -7371,20 +7175,15 @@ export interface components {
         AggregationBacklogReadModel: {
             /**
              * Format: int64
-             * @description Queue-scoped matches not yet folded into the synergy aggregates (#922).
-             *     It has no timeline prerequisite, and it
-             *     starts at the full retained match count: the fold flag ships false for every
-             *     pre-existing row on purpose, so this reads as a large backlog on the first
-             *     deploy and drains over the following runs.
+             * @description Queue-scoped matches not yet folded into the synergy aggregates. No timeline prerequisite.
              */
             pendingSynergyMatches: number;
             /**
              * Format: int64
-             * @description Tracked participants still missing their elo bracket stamp — rows the
-             *     rank-scoped aggregations cannot bucket yet. Served by the partial index
-             *     `IX_match_participants_elo_bracket_pending` (#2303). It does not drain to
-             *     zero on its own: rows of accounts without a rank snapshot stay pending until
-             *     the account's first snapshot arrives.
+             * @description Tracked participants still missing their elo bracket stamp, which the rank-scoped
+             *     aggregations cannot bucket yet. Served by the partial index
+             *     `IX_match_participants_elo_bracket_pending`. Does not drain to zero on its own: rows
+             *     of accounts without a rank snapshot stay pending until the first snapshot arrives.
              */
             pendingEloBracketParticipants: number;
         };
@@ -7394,9 +7193,8 @@ export interface components {
          */
         AggregationFamilyKey: "builds" | "matchups" | "synergies" | "mains";
         /**
-         * @description One aggregation family (builds patterns, matchups, synergies, mains):
-         *     the tables it owns with their planner row estimates, its champion coverage,
-         *     and the latest run of the process producing it.
+         * @description One aggregation family: the tables it owns with their planner row estimates, its champion
+         *     coverage, and the latest run of the process producing it.
          */
         AggregationFamilyReadModel: {
             /** @description Which family this is. */
@@ -7406,7 +7204,7 @@ export interface components {
             tables: components["schemas"]["AggregationTableCountReadModel"][];
             /**
              * Format: int64
-             * @description Sum of the tables' planner estimates — approximate, like each of them.
+             * @description Sum of the tables' planner estimates, approximate like each of them.
              */
             totalRowEstimate: number;
             /**
@@ -7418,10 +7216,9 @@ export interface components {
             lastRun: null | components["schemas"]["AggregationRunReadModel"];
         };
         /**
-         * @description Rollup of the producing process's `process_runs` rows: the latest run's
-         *     outcome plus the last time it succeeded (they differ when the latest run
-         *     failed). JsonElement? AggregationRunReadModel.LastSuccessSummary is the JSONB payload the process
-         *     returned on its last success (e.g. per-run row/champion counts).
+         * @description Rollup of the producing process's `process_runs` rows: the latest run's outcome plus
+         *     the last success (they differ when the latest run failed). JsonElement? AggregationRunReadModel.LastSuccessSummary
+         *     is the JSONB payload the process returned on its last success.
          */
         AggregationRunReadModel: {
             status: components["schemas"]["ProcessRunStatus"];
@@ -7436,14 +7233,11 @@ export interface components {
             lastSuccessSummary: null | components["schemas"]["JsonElement"];
         };
         /**
-         * @description Health and coverage snapshot of every aggregation pipeline for the admin
-         *          Aggregation panel: per-family row estimates, champion coverage, the latest
-         *          recorded run, and the ingestion backlogs that should sit at zero when the
-         *          pipeline is caught up.
-         *
-         *          Every figure is a catalog lookup or an index probe (#2303): exact counts,
-         *     DISTINCTs and max()s over the fold tables were full scans that
-         *     took the page past a minute on a cold cache.
+         * @description Health and coverage snapshot of every aggregation pipeline for the admin Aggregation panel:
+         *     per-family row estimates, champion coverage, the latest recorded run, and the ingestion
+         *     backlogs that sit at zero when the pipeline is caught up.
+         *     Every figure is a catalog lookup or an index probe: exact counts and `max()`s over the
+         *     fold tables are full scans.
          */
         AggregationsReadModel: {
             /**
@@ -7455,7 +7249,7 @@ export interface components {
             backlog: components["schemas"]["AggregationBacklogReadModel"];
             /**
              * Format: date-time
-             * @description When this payload was measured — it is served from a short cache.
+             * @description When this payload was measured: it is served from a short cache.
              */
             measuredAtUtc: string;
         };
@@ -7463,9 +7257,9 @@ export interface components {
             table: string;
             /**
              * Format: int64
-             * @description The planner's live-row estimate (`pg_stat_user_tables.n_live_tup`, the figure
-             *     `/database` prints), falling back to `pg_class.reltuples` when the statistics
-             *     view has no count yet.
+             * @description The planner's row estimate: `pg_class.reltuples` scaled to the table's current
+             *     size, falling back to `pg_stat_user_tables.n_live_tup` before the table's first
+             *     VACUUM or ANALYZE.
              */
             rowEstimate: number;
         };
@@ -7484,10 +7278,7 @@ export interface components {
             /** Format: int32 */
             challengerMinLp: null | number;
         };
-        /**
-         * @description Payload behind `GET /ladder/{platformId}/apex-cutoffs` (#2174): the region's
-         *     Grandmaster and Challenger thresholds, one entry per measured UTC day, oldest first.
-         */
+        /** @description The region's Grandmaster and Challenger thresholds, one entry per measured UTC day, oldest first. */
         ApexCutoffsReadModel: {
             entries: components["schemas"]["ApexCutoffReadModel"][];
         };
@@ -7511,8 +7302,8 @@ export interface components {
             };
         };
         /**
-         * @description One page of the operator-action trail for the admin Audit page and the known-player History
-         *     (#2288), newest first. The catalogs ride on every page so the filters need no extra call.
+         * @description One page of the operator-action trail, newest first. The catalogs ride on every page so the
+         *     filters need no extra call.
          */
         AuditEventsReadModel: {
             entries: components["schemas"]["AuditEventReadModel"][];
@@ -7530,11 +7321,9 @@ export interface components {
             targetTypes: string[];
         };
         /**
-         * @description Dominant single choice per dimension within a build slice — the "core"
-         *     view at the top of a tab. Each entry mirrors the equivalent top-1
-         *     alternative in BuildVariationsReadModel; the duplication is
-         *     deliberate so the frontend can render the prominent header and the full
-         *     list independently.
+         * @description Dominant single choice per dimension within a build slice. Each entry duplicates the top
+         *     alternative in BuildVariationsReadModel on purpose, so the header and the full
+         *     list render independently.
          */
         BuildCoreReadModel: {
             itemPath: null | components["schemas"]["BuildItemPathReadModel"];
@@ -7622,18 +7411,15 @@ export interface components {
             wins: number;
             /**
              * Format: double
-             * @description Pick rate relative to the parent node — for a root child, this is
-             *     `games / firstItem games`; for a deeper child, it is
-             *     `games / parent.games`. Sums to ≤ 1 across siblings.
+             * @description Pick rate relative to the parent node (`games / parent.games`; the first item for a
+             *     root child). Sums to ≤ 1 across siblings.
              */
             pickRate: number;
             children: components["schemas"]["BuildTreeNodeReadModel"][];
         };
         /**
-         * @description Top-N variations per dimension within the slice, including the dominant
-         *     (which also appears in BuildCoreReadModel). Rune pages are
-         *     exposed at the build level via IReadOnlyList&lt;BuildRunePageReadModel&gt; ChampionBuildReadModel.RunePages,
-         *     not here.
+         * @description Top-N variations per dimension within the slice, the dominant one included. Rune pages
+         *     live on IReadOnlyList&lt;BuildRunePageReadModel&gt; ChampionBuildReadModel.RunePages.
          */
         BuildVariationsReadModel: {
             boots: components["schemas"]["BuildItemSetReadModel"][];
@@ -7642,12 +7428,9 @@ export interface components {
             skillOrder: components["schemas"]["BuildSkillOrderReadModel"][];
         };
         /**
-         * @description Full detail for one main-candidate: the candidate's own pipeline fields plus
-         *     the joined account identity, the count of match-participant rows already
-         *     ingested for the account's PUUID, and the linked `SeedRequest` when the
-         *     candidate's account was brought in by a manual "add a main" request (matched on
-         *     `ResolvedPuuid` + `PlatformId`). All three of the linked pieces are
-         *     optional: an organically-discovered, not-yet-ingested candidate carries none.
+         * @description Full detail for one main-candidate: its pipeline fields plus the joined account identity,
+         *     the count of participant rows already ingested for its PUUID, and the linked manual
+         *     `SeedRequest`. All three linked pieces are optional.
          */
         CandidateDetailReadModel: {
             /** Format: uuid */
@@ -7675,17 +7458,15 @@ export interface components {
             lastPlayTimeUtc: string;
             /**
              * Format: int64
-             * @description Number of `MatchParticipant` rows recorded for this candidate's PUUID,
-             *     i.e. how many of the account's games have already been ingested. Zero before
-             *     the Ingestor has processed the account.
+             * @description `MatchParticipant` rows recorded for this candidate's PUUID: how many of the account's
+             *     games have been ingested.
              */
             ingestedMatchCount: number;
             seedRequest: null | components["schemas"]["SeedRequestReadModel"];
         };
         /**
-         * @description One period of the funnel. Intake is split by the process that produced it because the
-         *     three sources fail independently: ladder discovery drying up and the orphan harvest
-         *     drying up are different incidents with the same total.
+         * @description One period of the funnel. Intake is split by producing process because the sources fail
+         *     independently.
          */
         CandidateFunnelBucket: {
             /** @description Period start, ISO-8601 UTC. */
@@ -7702,9 +7483,8 @@ export interface components {
             intakeHarvest: number;
             /**
              * Format: int64
-             * @description Candidates queued by an operator's manual seed (`ManualSeed`). Queued, not
-             *     inserted: a manual seed promotes rows that discovery may already have created, so it
-             *     is intake into the <em>queue</em> rather than into the table.
+             * @description Candidates queued by an operator's manual seed (`ManualSeed`). Queued, not inserted:
+             *     a manual seed promotes rows discovery may already have created.
              */
             intakeManual: number;
             /**
@@ -7714,43 +7494,39 @@ export interface components {
             scored: number;
             /**
              * Format: int64
-             * @description Candidates `Scoring` queued for ingestion — the per-platform top-N. The gap
-             *     against Scored is the competitive cut, not a failure.
+             * @description Candidates `Scoring` queued for ingestion (the per-platform top-N). The gap against
+             *     Scored is the competitive cut, not a failure.
              */
             promoted: number;
             /**
              * Format: int64
-             * @description Accounts whose candidates cleared ingestion (`MatchIngestion`). Null — not zero —
-             *     for periods before the counter existed; see
+             * @description Accounts whose candidates cleared ingestion (`MatchIngestion`). Null, not zero, for
+             *     periods before the counter existed; see
              *     DateTime? CandidateFunnelReadModel.ValidatedFirstMeasuredAtUtc.
              */
             validated: null | number;
             /**
              * Format: int64
-             * @description Accounts `MainAnalysis` demoted back out of Validated on a critical play rate.
-             *     This is the funnel's only negative outcome: a candidate is in the pipeline, demoted back
-             *     into the pool, or pruned — there is no rejection verdict (#1029).
+             * @description Accounts `MainAnalysis` demoted back out of Validated on a critical play rate: the
+             *     funnel's only negative outcome, since there is no rejection verdict.
              */
             demoted: number;
             /**
              * Format: int32
-             * @description Runs of any of the six contributing processes that started in this period. Zero
-             *     separates "the pipeline did not run" from "it ran and moved nothing" — the whole point
-             *     of the panel.
+             * @description Runs of any contributing process that started in this period. Zero separates "the pipeline
+             *     did not run" from "it ran and moved nothing".
              */
             runs: number;
         };
         /**
-         * @description Candidate-pipeline throughput over time (#1024): how many candidates entered, were
-         *     promoted, cleared ingestion and were demoted per period — as opposed to the
-         *     instantaneous status counts the rest of `/candidates` shows. A funnel can be
-         *     full and completely stalled, and the two look identical on a status list.
+         * @description Candidate-pipeline throughput over time: how many candidates entered, were promoted, cleared
+         *     ingestion and were demoted per period. A funnel can be full and stalled, which a status list
+         *     cannot show.
          */
         CandidateFunnelReadModel: {
             /**
-             * @description The series, oldest bucket first, contiguous from the oldest run on record to the
-             *     current period. Quiet periods inside that range are real zeros: runs happened,
-             *     they just moved no candidate.
+             * @description The series, oldest first, contiguous from the oldest run on record to the current period.
+             *     Quiet periods inside that range are real zeros.
              */
             buckets: components["schemas"]["CandidateFunnelBucket"][];
             /**
@@ -7760,32 +7536,27 @@ export interface components {
             windowDays: number;
             /**
              * Format: int32
-             * @description How long `process_runs` keeps a run. A int CandidateFunnelReadModel.WindowDays larger than
-             *     this cannot be answered — the panel states the bound rather than drawing the
-             *     missing tail as zero throughput.
+             * @description How long `process_runs` keeps a run. A larger int CandidateFunnelReadModel.WindowDays cannot be
+             *     answered, and the panel states the bound rather than drawing zero throughput.
              */
             retentionDays: number;
             /**
              * Format: date-time
-             * @description Start of the oldest run in the window, i.e. the earliest period this series can
-             *     speak for. Null when no run survives in the window at all — an empty range, not a
-             *     range of zeros.
+             * @description Start of the oldest run in the window: the earliest period this series can speak for. Null
+             *     when no run survives in the window, an empty range rather than a range of zeros.
              */
             earliestRunAtUtc: null | string;
             /**
              * Format: date-time
-             * @description Start of the first run whose summary carried the validated counter, which the
-             *     ingestor only began recording with #1024. Buckets entirely before it have a null
-             *     long? CandidateFunnelBucket.Validated: the pipeline was validating
-             *     accounts then, nothing was counting them, and a health panel may not pass off what
-             *     it did not measure as a measured zero (#924). Null when no run measured it yet.
+             * @description Start of the first run whose summary carried the validated counter. Buckets entirely before
+             *     it have a null long? CandidateFunnelBucket.Validated: unmeasured is not a measured
+             *     zero. Null when no run measured it yet.
              */
             validatedFirstMeasuredAtUtc: null | string;
         };
         /**
          * @description One leg of the queue, as a median and a p90 in seconds. Both are null when
-         *     Samples is 0: no row carried both timestamps, which is not a
-         *     latency of zero.
+         *     Samples is 0, which is not a latency of zero.
          */
         CandidateLatencyLeg: {
             /**
@@ -7800,14 +7571,13 @@ export interface components {
             medianSeconds: null | number;
             /**
              * Format: double
-             * @description The slow tail. Reported alongside the median because the two diverging is the shape a
-             *     backed-up queue has, and a median alone hides it.
+             * @description The slow tail: a backed-up queue shows as the two diverging, which a median alone hides.
              */
             p90Seconds: null | number;
         };
         /**
-         * @description How long candidates currently in `main_candidates` took to move through the
-         *     queue (#1024): discovery → scoring, then scoring → validated.
+         * @description How long candidates currently in `main_candidates` took to move through the queue:
+         *     discovery to scoring, then scoring to validated.
          */
         CandidateQueueLatencyReadModel: {
             /**
@@ -7816,14 +7586,14 @@ export interface components {
              */
             discoveredToScored: components["schemas"]["CandidateLatencyLeg"];
             /**
-             * @description Scoring to clearing ingestion, over candidates that have been validated. Measured
-             *     from `ScoredAtUtc` to `ValidatedAtUtc`.
+             * @description Scoring to clearing ingestion, over candidates that have been validated. Measured from
+             *     `ScoredAtUtc` to `ValidatedAtUtc`. An empty leg means "not measured yet", which
+             *     is why long CandidateLatencyLeg.Samples is reported beside the percentiles.
              */
             scoredToValidated: components["schemas"]["CandidateLatencyLeg"];
             /**
              * Format: int64
-             * @description Candidate rows currently retained — the population every leg above is drawn from,
-             *     so a reader can see how much of it each leg actually covers.
+             * @description Candidate rows currently retained: the population every leg above is drawn from.
              */
             retainedCandidates: number;
             /**
@@ -7833,12 +7603,9 @@ export interface components {
             asOfUtc: string;
         };
         /**
-         * @description A single `MainCandidate` as surfaced to the list. MainCandidateStatus CandidateRowReadModel.Status is
-         *     the `MainCandidateStatus` name ("New"/"Scored"/"Queued"/"Processing"/
-         *     "Validated"). The Riot ID fields (string? CandidateRowReadModel.GameName,
-         *     string? CandidateRowReadModel.TagLine) are populated from the joined `RiotAccount` when one
-         *     exists for the candidate's PUUID; null when the account hasn't been resolved
-         *     yet (a candidate is discovered from mastery before its account is upserted).
+         * @description A single `MainCandidate` in the list. The Riot ID fields come from the joined
+         *     `RiotAccount`, null while the account is not resolved yet (a candidate is discovered
+         *     from mastery before its account is upserted).
          */
         CandidateRowReadModel: {
             /** Format: uuid */
@@ -7868,20 +7635,15 @@ export interface components {
             lastPlayTimeUtc: string;
         };
         /**
-         * @description A page of main-candidate rows for the admin Candidates panel. Rows are
-         *     newest/most-relevant first. long CandidatesReadModel.Total is the count of the rows
-         *     matching the active filters (before paging) so the panel can render a pager,
-         *     counted up to a cap (#2304): past it, long CandidatesReadModel.Total is the cap and
-         *     bool CandidatesReadModel.TotalCapped is true.
+         * @description A page of main-candidate rows for the admin Candidates panel, most relevant first.
+         *     long CandidatesReadModel.Total counts the rows matching the active filters up to a cap: past it,
+         *     long CandidatesReadModel.Total is the cap and bool CandidatesReadModel.TotalCapped is true.
          */
         CandidatesReadModel: {
             candidates: components["schemas"]["CandidateRowReadModel"][];
             /** Format: int64 */
             total: number;
-            /**
-             * @description True when more rows match than the count reads: long CandidatesReadModel.Total is then
-             *     a lower bound ("10,000+"), not the exact figure.
-             */
+            /** @description True when more rows match than the count reads: long CandidatesReadModel.Total is then a lower bound. */
             totalCapped: boolean;
             /** Format: int32 */
             page: number;
@@ -7889,11 +7651,9 @@ export interface components {
             pageSize: number;
         };
         /**
-         * @description The same reading as its CandidateStockBucket, counted in distinct
-         *     accounts — `(PlatformId, Puuid)` — instead of rows (#1534). Null on the bucket
-         *     when its reading predates the accounts figure: unmeasured, never 0. The statuses are
-         *     not disjoint in this unit — an account with one champion Validated and another Queued
-         *     counts in both — so they must not be added up into a total.
+         * @description The same reading counted in distinct accounts, `(PlatformId, Puuid)`. Null on a bucket
+         *     whose reading predates the figure. The statuses overlap in this unit (one account can have a
+         *     Validated and a Queued champion), so they must not be added up into a total.
          */
         CandidateStockAccounts: {
             /** Format: int64 */
@@ -7909,22 +7669,13 @@ export interface components {
         };
         /**
          * @description One period's level, summed across platforms.
-         *
-         *          Sampled, never summed across time. A period holding several hourly readings
-         *     reports its last one: a stock is a level, and adding two readings of the
-         *     same 419,000 queued candidates would report 838,000 of them. Across platforms within
-         *     that one reading the counts are summed — those are disjoint populations at a
-         *     single instant.
-         *
-         *          Every status is present on every bucket, including the ones that read 0. A recorded
-         *     zero is a measurement — New at 0 means scoring drained its backlog, which is
-         *     the healthy state — and the read side must be able to tell it from an unmeasured
-         *     period, which is absent from IReadOnlyList&lt;CandidateStockBucket&gt; CandidateStockReadModel.Buckets entirely.
-         *
-         *          Two units (#1534). The status counts are candidate rows — one per
-         *     (account, champion) — so they move whenever the number of rows per account does, not
-         *     only when throughput does. CandidateStockAccounts? CandidateStockBucket.Accounts carries the same reading in distinct
-         *     accounts.
+         *         Sampled, never summed across time: a period holding several hourly readings reports its
+         *     last one, since a stock is a level. Across platforms within one reading the counts are
+         *     summed, as disjoint populations at one instant.
+         *         Every status is present on every bucket, zeros included: a recorded zero is a measurement,
+         *     while an unmeasured period is absent from IReadOnlyList&lt;CandidateStockBucket&gt; CandidateStockReadModel.Buckets.
+         *         The status counts are candidate rows, one per (account, champion), so they also move with
+         *     the rows per account; CandidateStockAccounts? CandidateStockBucket.Accounts carries the same reading in distinct accounts.
          */
         CandidateStockBucket: {
             bucket: string;
@@ -7943,23 +7694,13 @@ export interface components {
             accounts: null | components["schemas"]["CandidateStockAccounts"];
         };
         /**
-         * @description The candidate funnel's <em>level</em> over time (#1403): how many rows sat in each
-         *          `MainCandidateStatus` at the end of each period, from the hourly snapshots the
-         *          ingestor records.
-         *
-         *          The companion of CandidateFunnelReadModel, which measures the same
-         *     funnel's flow. Neither can be derived from the other: a period that scored
-         *     5,000 candidates and promoted 5,000 out of the pool leaves the level flat, and a
-         *     flat level is exactly what a stalled pipeline also produces. Flow says how much
-         *     moved, stock says how much is waiting.
-         *
-         *          Forward-only, and never backfilled. The series starts at the first recorded
-         *     snapshot (DateTime? CandidateStockReadModel.EarliestSnapshotAtUtc) and nothing before it is filled with
-         *     zeros — the level then was not zero, it was unmeasured (#924). Reconstructing it
-         *     afterwards is impossible in principle, not merely unimplemented: main_candidates
-         *     has no QueuedAtUtc, so Scored and Queued cannot be told apart in the past, and
-         *     pruning and demotion delete rows, so every past level would be understated by
-         *     whatever has since been removed.
+         * @description The candidate funnel's level over time: how many rows sat in each
+         *         `MainCandidateStatus` at the end of each period, from the hourly snapshots the ingestor
+         *         records. The companion of CandidateFunnelReadModel, which measures flow:
+         *         neither derives from the other, and a flat level is also what a stalled pipeline produces.
+         *         Forward-only, never backfilled: nothing before DateTime? CandidateStockReadModel.EarliestSnapshotAtUtc is
+         *     filled with zeros. Reconstruction is impossible: main_candidates has no
+         *     QueuedAtUtc, and pruning and demotion delete rows.
          */
         CandidateStockReadModel: {
             /** @description One point per period, oldest first, empty before the first snapshot. */
@@ -7971,14 +7712,12 @@ export interface components {
             windowDays: number;
             /**
              * Format: int32
-             * @description The snapshot collection's TTL in days, so the panel can say why a 90-day window
-             *     came back holding less than 90 days of curve.
+             * @description The snapshot collection's TTL in days, so the panel can say why a window came back shorter.
              */
             retentionDays: number;
             /**
              * Format: date-time
-             * @description The oldest snapshot in the window, or null when there is none. The series
-             *     genuinely begins here rather than at the window's left edge.
+             * @description The oldest snapshot in the window, or null when there is none: where the series begins.
              */
             earliestSnapshotAtUtc: null | string;
             /**
@@ -7989,11 +7728,8 @@ export interface components {
             latestSnapshotAtUtc: null | string;
         };
         /**
-         * @description One tab on the champion page. Categorised by the combination of first
-         *     completed build item and primary keystone — both are required to be
-         *     non-zero. The tab body groups the slice's data into four sections:
-         *     BuildCoreReadModel ChampionBuildReadModel.Core, BuildVariationsReadModel ChampionBuildReadModel.Variations, IReadOnlyList&lt;BuildTreeNodeReadModel&gt; ChampionBuildReadModel.BuildTree,
-         *     and IReadOnlyList&lt;BuildRunePageReadModel&gt; ChampionBuildReadModel.RunePages.
+         * @description One tab on the champion page, keyed by first completed build item and primary keystone,
+         *     both non-zero.
          */
         ChampionBuildReadModel: {
             /** Format: int32 */
@@ -8009,16 +7745,11 @@ export interface components {
             core: components["schemas"]["BuildCoreReadModel"];
             variations: components["schemas"]["BuildVariationsReadModel"];
             /**
-             * @description Item tree rooted at int ChampionBuildReadModel.FirstItemId. The root itself is
-             *     implicit (the tab already identifies it) — this is the list of its
-             *     direct children, each recursively carrying its own children.
+             * @description Item tree rooted at int ChampionBuildReadModel.FirstItemId. The root itself is implicit (the tab
+             *     identifies it): this lists its direct children.
              */
             buildTree: components["schemas"]["BuildTreeNodeReadModel"][];
-            /**
-             * @description Top rune pages within this slice. All entries share the tab's
-             *     int ChampionBuildReadModel.PrimaryKeystoneId; variations live on the perks,
-             *     secondary tree, and stats.
-             */
+            /** @description Top rune pages within this slice. All share the tab's int ChampionBuildReadModel.PrimaryKeystoneId. */
             runePages: components["schemas"]["BuildRunePageReadModel"][];
         };
         /**
@@ -8059,15 +7790,14 @@ export interface components {
             assists: number;
             /**
              * Format: double
-             * @description `(kills + assists) / deaths`, falling back to `(kills + assists) / games`
-             *     on a deathless sample so it stays on the same per-game scale as the metrics beside
-             *     it — the same convention the truemains leaderboard uses.
+             * @description `(kills + assists) / deaths`, falling back to `(kills + assists) / games` on a
+             *     deathless sample so it stays on a per-game scale.
              */
             kda: number;
             /**
              * Format: double
-             * @description Minions + neutral monsters per minute of game time, computed over the
-             *     summed durations so long games weigh proportionally.
+             * @description Minions + neutral monsters per minute, over the summed durations so long games weigh
+             *     proportionally.
              */
             csPerMin: number;
             /**
@@ -8119,7 +7849,7 @@ export interface components {
             profilePosition: null | string;
             /** @description `measured` (folded from games) or `fallback` (a static classification, no shares). */
             source: components["schemas"]["ChampionDamageProfileSource"];
-            /** @description The patch the profile was folded on — may be older than the response's, by design of the snapshot. */
+            /** @description The patch the profile was folded on; may be older than the response's. */
             patch: null | string;
             /** Format: int32 */
             games: null | number;
@@ -8150,9 +7880,8 @@ export interface components {
          */
         ChampionDamageProfileSource: "measured" | "fallback";
         /**
-         * @description How every profiled champion splits its damage to champions by type (#1905) — one payload,
-         *     identical for every caller, so the desktop draft builds its team bars locally instead of
-         *     asking once per pick.
+         * @description How every profiled champion splits its damage to champions by type. One payload,
+         *     identical for every caller, so the desktop draft builds its team bars locally.
          */
         ChampionDamageProfilesResponse: {
             /**
@@ -8162,17 +7891,14 @@ export interface components {
             patch: null | string;
             /**
              * @description Per-position entries, then one champion-wide entry (`position: null`) per champion
-             *     for a pick at a position it has no entry for — the same resolution the item-context
-             *     fold applies — and the static fallbacks.
+             *     for a pick at a position it has no entry for, and the static fallbacks.
              */
             profiles: components["schemas"]["ChampionDamageProfileReadModel"][];
         };
         /**
-         * @description One page of the champion directory (`GET /champions/directory`, #1734): the
-         *     `(champion, position)` lines the filters keep, in the requested order, with the
-         *     filtered total for the pager. Same envelope as `LeaderboardResponse`, plus the
-         *     patch the directory was resolved to — carried even on an empty page, so a page that
-         *     lists nothing still tells the patch picker which patch it is showing.
+         * @description One page of the champion directory: the `(champion, position)` lines the filters
+         *     keep, in the requested order, with the filtered total for the pager. The resolved patch
+         *     is carried even on an empty page, so the patch picker still knows what it shows.
          */
         ChampionDirectoryPageReadModel: {
             rows: components["schemas"]["ChampionSummaryReadModel"][];
@@ -8181,13 +7907,10 @@ export interface components {
              * @description 1-indexed current page.
              */
             page: number;
-            /**
-             * Format: int32
-             * @description Rows per page.
-             */
+            /** Format: int32 */
             pageSize: number;
             /**
-             * Format: int32
+             * Format: int64
              * @description Lines the filters keep, across every page.
              */
             total: number;
@@ -8225,12 +7948,11 @@ export interface components {
         ChampionItemContextAxisReadModel: {
             /** @description The situation, e.g. `EnemyMagicDamage`. The client owns the wording. */
             axis: components["schemas"]["ItemContextAxis"];
-            /** @description `High` or `Low` — the end of the axis where the item is picked more. */
+            /** @description `High` or `Low`: the end of the axis where the item is picked more. */
             bucket: components["schemas"]["ItemContextBucket"];
             /**
              * @description Whether a draft alone determines this situation. False for the gold-lead axis, which
-             *     a reader can only act on once the game is under way — the card has to say which kind
-             *     of advice it is giving.
+             *     can only be acted on once the game is under way.
              */
             draftTime: boolean;
             /** Format: int32 */
@@ -8258,19 +7980,18 @@ export interface components {
             lift: number;
             /**
              * Format: int32
-             * @description Patches folded into this finding — 1 when the served patch was deep enough alone.
+             * @description Patches folded into this finding; 1 when the served patch was deep enough alone.
              */
             patchWindow: number;
         };
-        /** @description One step's verdict — one edge of the build tree (#1496). */
+        /** @description One step's verdict: one edge of the build tree. */
         ChampionItemContextItemReadModel: {
             /** @description The decision this verdict is about. */
             slot: components["schemas"]["ItemContextSlot"];
             /**
              * Format: int32
-             * @description The item this step followed, 0 on the branch every build starts from (and on every
-             *     boots and starter verdict, which are decided before any item exists). A client looks a
-             *     verdict up by slot <em>and</em> parent <em>and</em> item: the same item after a
+             * @description The item this step followed, 0 on the branch every build starts from (and on every boots
+             *     and starter verdict). A verdict is keyed by slot, parent and item: the same item after a
              *     different parent is a different decision.
              */
             parentItemId: number;
@@ -8296,18 +8017,17 @@ export interface components {
             winRate: null | number;
             /**
              * Format: int32
-             * @description Widest patch window behind the findings below: 1 when the served patch carried them
-             *     on its own. The card prints it, because "over the last three patches" is a different
-             *     claim from "this patch".
+             * @description Widest patch window behind the findings below: 1 when the served patch carried them alone.
              */
             patchWindow: number;
             /** @description Qualifying situations, strongest first. Empty for `Core` and `Preference`. */
             axes: components["schemas"]["ChampionItemContextAxisReadModel"][];
         };
         /**
-         * @description The situational build context of one champion slice (#1450, read surface #1451): for
-         *     each step the slice's builds actually take, whether the item is core, situational or a
-         *     preference, and — when situational — the draft situations that measurably move it.
+         * @description The situational build context of one champion slice: for each step the slice's builds
+         *     take, whether the item is core, situational or a preference, and the draft situations
+         *     that measurably move a situational one. A projection of the fold's verdicts, with no
+         *     statistics of its own.
          */
         ChampionItemContextResponse: {
             /** Format: int32 */
@@ -8315,17 +8035,13 @@ export interface components {
             position: string;
             /** @description The patch the verdicts describe, resolved when the caller sent none. */
             patch: null | string;
-            /** @description Always true today — see the remarks. Present so the client never has to assume it. */
+            /** @description Always true: see the remarks. Present so the client never has to assume it. */
             allRanks: boolean;
             items: components["schemas"]["ChampionItemContextItemReadModel"][];
-            /**
-             * @description The build path of every build item and boots above (#2183): its components in the order
-             *     the mains buy them. Served for the site to show later; the desktop app reads the same
-             *     order on the next-item answer.
-             */
+            /** @description The build path of every build item and boots: its components in the order the mains buy them. */
             routes: components["schemas"]["ChampionItemRouteReadModel"][];
         };
-        /** @description An item and the order its components are bought in — the champion page's form of the build path. */
+        /** @description An item and the order its components are bought in. */
         ChampionItemRouteReadModel: {
             /** Format: int32 */
             itemId: number;
@@ -8338,19 +8054,10 @@ export interface components {
             steps: components["schemas"]["ItemRouteStepReadModel"][];
         };
         /**
-         * @description Head-to-head read model returned by
-         *     `GET /champions/{championId}/mains-comparison` (issue #528): one Riot
-         *     account's numbers on a champion set against the champion's mains — either
-         *     the whole main pool (ProfileIdentityReadModel? ChampionComparisonSideReadModel.Identity
-         *     null) or a single named main.
-         *
-         *     Both sides are computed from the same population, queue, patch and lane
-         *     scope, so the two columns are directly comparable. Build / skill order and
-         *     early-game leads are deliberately out of scope here (a separate issue
-         *     covers them).
-         *
-         *     The endpoint never reaches out to Riot: the account must already exist in
-         *     our database, and an unknown Riot ID resolves to
+         * @description One Riot account's numbers on a champion set against the champion's mains: the whole
+         *     main pool (ProfileIdentityReadModel? ChampionComparisonSideReadModel.Identity null) or a single
+         *     named main. Both sides share the population, queue, patch and lane scope, so the
+         *     columns are directly comparable. Never calls Riot: an unknown Riot ID resolves to
          *     ChampionComparisonStatus.UnknownAccount rather than an error.
          */
         ChampionMainsComparisonResponse: {
@@ -8369,12 +8076,10 @@ export interface components {
             position: null | string;
             /**
              * Format: int32
-             * @description Games each side needs before the comparison is considered meaningful
-             *     (`ChampionsList:MinComparisonGames`). Exposed so the caller can say
-             *     how far a thin sample is from the bar instead of just hiding the panel.
+             * @description Games each side needs before the comparison is meaningful
+             *     (`ChampionsList:MinComparisonGames`), so the caller can say how far a thin sample is.
              */
             minGames: number;
-            /** @description Outcome of the lookup — see ChampionComparisonStatus. */
             status: components["schemas"]["ChampionComparisonStatus"];
             player: null | components["schemas"]["ChampionComparisonSideReadModel"];
             mains: null | components["schemas"]["ChampionComparisonSideReadModel"];
@@ -8399,131 +8104,77 @@ export interface components {
             /**
              * Format: double
              * @description Share this opponent holds of the champion's total matchup games in the same
-             *     scope — int ChampionMatchupEntry.Games over the games summed across every opponent, before
-             *     any floor. The quantity the leaderboard's floor is expressed in
-             *     (double ChampionsListOptions.MinMatchupPlayRate), returned
-             *     so a client can say "you meet this opponent in 4% of your games" rather than
-             *     leaving a bare game count to mean whatever the reader assumes. The
-             *     single-opponent search reads one row, so it takes its denominator from a second
-             *     aggregate over the same scope rather than from the row itself.
-             *
-             *     Zero only on the player-scoped route, whose live join is narrowed to the one
-             *     opponent and holds no such total.
+             *     scope, before any floor: the quantity
+             *     double ChampionsListOptions.MinMatchupPlayRate is expressed in.
+             *     Zero on the player-scoped route, whose live join is narrowed to the one opponent.
              */
             playRate: number;
             /**
              * Format: double
-             * @description Lower bound of the 95% Wilson interval around double ChampionMatchupEntry.WinRate — "at worst,
-             *     this matchup is this good". <b>This is what the best-matchups list is ranked
-             *     by</b>, not double ChampionMatchupEntry.WinRate: ranking the raw rate makes the leaderboard a
-             *     small-sample detector, because on a wide enough field the most extreme rate is
-             *     always the thinnest sample. A 62% over 96 games bounds at 53%, a 53% over 995
-             *     games bounds at 50%, and a 82% over 11 games bounds at 52% — which is the whole
-             *     point, since eleven games cannot establish an 82% matchup.
+             * @description Lower bound of the 95% Wilson interval around double ChampionMatchupEntry.WinRate, and the key the
+             *     best-matchups list is ranked by: ranking the raw rate would surface the thinnest samples.
              */
             winRateLowerBound: number;
             /**
              * Format: double
-             * @description Upper bound of the same interval — "at best, this matchup is only this good" —
-             *     and the key the *worst*-matchups list is ranked by, ascending. Deliberately not
-             *     the mirror of the lower bound: a bad matchup is one whose ceiling is low, and
-             *     using the lower bound at both ends would rank the worst list by which sample is
-             *     thinnest, reintroducing at the bottom exactly what the top was fixed for.
+             * @description Upper bound of the same interval, and the key the worst-matchups list is ranked by,
+             *     ascending: a bad matchup is one whose ceiling is low.
              */
             winRateUpperBound: number;
             /**
              * Format: double
-             * @description Share of *decided* lanes the champion won against this opponent — ahead by
-             *          more than the configured gold threshold at 15 minutes (#919).
-             *
-             *          The denominator is int ChampionMatchupEntry.DecidedLaneGames, not int ChampionMatchupEntry.Games: a
-             *     match with no ingested timeline, or one that ended before 15 minutes, cannot
-             *     be judged, and a lane inside the threshold band was neither won nor lost.
-             *     Dividing by games played would understate every figure here.
-             *
-             *          `null` when nothing can be said: fewer decided lanes than
-             *     int ChampionsListOptions.MinDecidedLaneGames (which
-             *     includes none at all). Every global slice carries it, search included — both
-             *     halves of that row come from the same aggregate rows, so the lane sample can no
-             *     longer exceed the games it sits beside. A player-scoped slice judges its
-             *     lanes live from the player's own 15-minute snapshots (never the population-wide
-             *     aggregate) and has no floor: one decided lane is a rate, like one game is a row.
-             *     Never a substitute zero.
+             * @description Share of decided lanes the champion won against this opponent: ahead by more than
+             *     the configured gold threshold at 15 minutes. The denominator is
+             *     int ChampionMatchupEntry.DecidedLaneGames, since a game without a timeline, one that ended before
+             *     15 minutes, or a lane inside the threshold band cannot be judged.
+             *     `null` below int ChampionsListOptions.MinDecidedLaneGames
+             *     on global slices; a player-scoped slice has no floor. Never a substitute zero.
              */
             laneWinRate: null | number;
             /**
              * Format: int32
-             * @description Lanes actually decided — won or lost past the threshold — and so the sample
-             *     double? ChampionMatchupEntry.LaneWinRate rests on. Always smaller than int ChampionMatchupEntry.Games,
-             *     often much smaller early on, which is why it is returned rather than left for
-             *     the client to guess.
+             * @description Lanes actually decided, the sample double? ChampionMatchupEntry.LaneWinRate rests on.
              */
             decidedLaneGames: number;
             /**
              * Format: double
-             * @description Mean gold gap over the lane opponent at 15 minutes, in gold, signed from the
-             *          champion's point of view (#976). This is the *magnitude*
-             *          double? ChampionMatchupEntry.LaneWinRate cannot carry: a lane won 60% of the time by 120 gold
-             *          and one won 60% of the time by 1200 are the same rate and a different matchup.
-             *
-             *          Averaged over int ChampionMatchupEntry.GoldDiffLaneGames — the lanes the gap was actually
-             *     summed over, which for rows folded before #976 is fewer than
-             *     int ChampionMatchupEntry.DecidedLaneGames and often zero. `null` then,
-             *     never 0: "we have not measured this gap" and "the lane is dead even" are the
-             *     opposite of interchangeable here, since 0 is the most decisive-looking value
-             *     the number can take.
+             * @description Mean gold gap over the lane opponent at 15 minutes, signed from the champion's
+             *     point of view, averaged over int ChampionMatchupEntry.GoldDiffLaneGames.
+             *     `null` when unmeasured, never 0: 0 would read as a dead-even lane.
              */
             averageGoldDiffAt15: null | number;
             /**
              * Format: int32
-             * @description Lanes double? ChampionMatchupEntry.AverageGoldDiffAt15 is averaged over. Returned so the client
-             *     can withhold a verdict on a sample too small to band, rather than turning three
-             *     lanes into a confident label.
+             * @description Lanes double? ChampionMatchupEntry.AverageGoldDiffAt15 is averaged over, so the client can withhold
+             *     a verdict on a small sample.
              */
             goldDiffLaneGames: number;
             /**
              * Format: double
-             * @description Mean experience gap over the lane opponent at 15 minutes, signed from the
-             *          champion's point of view (#1111) — the second half of "who is ahead", and not
-             *          a restatement of double? ChampionMatchupEntry.AverageGoldDiffAt15. Gold is who bought more,
-             *          XP is who is bigger; a lane won on kills while losing waves shows a gold lead
-             *          over an XP deficit, which is a lead the next all-in reverses.
-             *
-             *          `null` when the gap was never measured over this scope, never
-             *     0 — same rule as the gold gap, and for the same reason: 0 is the most
-             *     decisive-looking value the number can take.
+             * @description Mean experience gap over the lane opponent at 15 minutes, signed from the champion's
+             *     point of view. `null` when unmeasured, never 0.
              */
             averageXpDiffAt15: null | number;
             /**
              * Format: int32
-             * @description Lanes double? ChampionMatchupEntry.AverageXpDiffAt15 is averaged over. Its own counter rather
-             *     than a reuse of int ChampionMatchupEntry.GoldDiffLaneGames: rows folded before #1111 carry
-             *     gold and no XP, and borrowing the gold denominator would report those as a
-             *     dead-even lane out of data that does not exist.
+             * @description Lanes double? ChampionMatchupEntry.AverageXpDiffAt15 is averaged over. Its own counter, since some
+             *     rows carry a gold gap and no XP gap.
              */
             xpDiffLaneGames: number;
         };
         /**
-         * @description Lane-matchups read model returned by the champion matchup endpoints. Lists
-         *     how a champion performed at a position against every lane opponent (same
-         *     `TeamPosition`, opposite `TeamId`) it met over the scoped games.
+         * @description How a champion performed at a position against every lane opponent (same
+         *     `TeamPosition`, opposite `TeamId`) over the scoped games.
          *
-         *     Served from the pre-aggregated `champion_matchup_stats` (#606) for every
-         *     global slice — leaderboard and single-opponent search alike. Only the
-         *     player-scoped route is computed live from `match_participants`, because
-         *     the aggregate carries no account dimension. (The rows are stored floor-free,
-         *     so the search reading them keeps its "answer from one game up" contract; the
-         *     earlier claim that an aggregate "built at floor 10" could not serve it was
-         *     never true of the storage, only of the read.)
+         *     Global slices read the pre-aggregated `champion_matchup_stats`; the player-scoped
+         *     route is computed live from `match_participants`, because the aggregate has no
+         *     account dimension.
          *
          *     The leaderboard drops opponents below the larger of
          *     int ChampionsListOptions.MinMatchupGames and
          *     double ChampionsListOptions.MinMatchupPlayRate × the
          *     champion's total matchup games in the same scope; the search applies neither.
-         *
-         *     IReadOnlyList&lt;ChampionMatchupEntry&gt; ChampionMatchupsResponse.Matchups is ordered by double ChampionMatchupEntry.WinRate
-         *     descending, but the best / worst slicing is *not* that order — see
-         *     double ChampionMatchupEntry.WinRateLowerBound.
+         *     The best / worst slicing ranks by the Wilson bounds, not by double ChampionMatchupEntry.WinRate.
          */
         ChampionMatchupsResponse: {
             /** Format: int32 */
@@ -8542,9 +8193,9 @@ export interface components {
             matchups: components["schemas"]["ChampionMatchupEntry"][];
         };
         /**
-         * @description What to complete next in one live game (#1749): for each open slot, the items the
-         *     champion's mains continue into from where this game stands, ranked by the share the
-         *     model predicts for a game in this one's situation.
+         * @description What to complete next in one live game: for each open slot, the items the champion's
+         *     mains continue into from where this game stands, ranked by the share the model predicts
+         *     for a game in this situation.
          */
         ChampionNextItemResponse: {
             /** Format: int32 */
@@ -8555,8 +8206,8 @@ export interface components {
             build: null | components["schemas"]["NextItemSlotReadModel"];
             boots: null | components["schemas"]["NextItemSlotReadModel"];
             /**
-             * @description The build as one row (#2101): what is completed, the next step — the boots when they
-             *     are due — then the likely rest, the boots at the step the mains complete them at.
+             * @description The build as one row: what is completed, the next step (the boots when they are due),
+             *     then the likely rest, the boots at the step the mains complete them at.
              *     Empty when the champion has no model at this position.
              */
             order: components["schemas"]["NextItemOrderStepReadModel"][];
@@ -8568,29 +8219,22 @@ export interface components {
             enemyLanes: components["schemas"]["NextItemEnemyLaneReadModel"][];
         };
         /**
-         * @description Homepage-sized snapshot of the champion directory (`GET /champions/overview`,
-         *     #972): the all-time "games analyzed" total plus a short, pre-sorted slice of the
-         *     strongest rows, so the homepage never has to fetch and sort the full ~500-row
-         *     directory just to render a stat chip and an 8-row teaser. The teaser is scoped to
-         *     the active patch, no elo bracket filter — the homepage has none of its own.
+         * @description Homepage-sized snapshot of the champion directory: the all-time games-analyzed total plus
+         *     a short, pre-sorted slice of the strongest rows, so the homepage never fetches and sorts
+         *     the full directory. The slice is scoped to the active patch, with no elo bracket filter.
          */
         ChampionOverviewReadModel: {
             /**
-             * @description Canonical `major.minor` patch IReadOnlyList&lt;ChampionOverviewRowReadModel&gt; ChampionOverviewReadModel.TopRows was computed for —
-             *     the patch the site serves. Not necessarily the newest patch with data: a patch
-             *     too thin to fill a directory is skipped (#1109). Says nothing about
-             *     long ChampionOverviewReadModel.GamesAnalyzed, which spans the whole aggregate history.
+             * @description Canonical `major.minor` patch IReadOnlyList&lt;ChampionOverviewRowReadModel&gt; ChampionOverviewReadModel.TopRows was computed for: the patch the
+             *     site serves, which skips a patch too thin to fill a directory.
+             *     Says nothing about long ChampionOverviewReadModel.GamesAnalyzed.
              */
             patchVersion: string;
             /**
              * Format: int64
-             * @description Every game the aggregate table holds for the tracked queue, all patches
-             *     summed — the site's lifetime volume, not this patch's. Deliberately not
-             *     patch-scoped: a figure the homepage prints without a qualifier must not fall
-             *     every time a patch rolls over, and "how much has TrueMain measured" is the
-             *     question the chip actually answers. Counts below-floor and position-less
-             *     scopes too, like long ChampionSummariesResult.TotalGames does per
-             *     patch; not the sum of IReadOnlyList&lt;ChampionOverviewRowReadModel&gt; ChampionOverviewReadModel.TopRows (a short slice).
+             * @description Every game the aggregate table holds for the tracked queue, all patches summed. Not
+             *     patch-scoped on purpose: a figure printed without a qualifier must not drop every time a
+             *     patch rolls over. Counts below-floor and position-less scopes too.
              */
             gamesAnalyzed: number;
             /**
@@ -8599,12 +8243,12 @@ export interface components {
              */
             topRows: components["schemas"]["ChampionOverviewRowReadModel"][];
         };
-        /** @description One row of IReadOnlyList&lt;ChampionOverviewRowReadModel&gt; ChampionOverviewReadModel.TopRows — the homepage teaser's shape, not the full directory row. */
+        /** @description One row of IReadOnlyList&lt;ChampionOverviewRowReadModel&gt; ChampionOverviewReadModel.TopRows: the homepage teaser's shape, not the full directory row. */
         ChampionOverviewRowReadModel: {
             /** Format: int32 */
             championId: number;
             position: string;
-            /** @description OPGG-style performance tier — see string ChampionSummaryReadModel.Tier. */
+            /** @description See string ChampionSummaryReadModel.Tier. */
             tier: string;
             /** Format: int32 */
             games: number;
@@ -8614,15 +8258,13 @@ export interface components {
             pickRate: number;
             /**
              * Format: double
-             * @description Share of observed matches that banned this champion; null before #920's ban data. See double? ChampionSummaryReadModel.BanRate.
+             * @description See double? ChampionSummaryReadModel.BanRate.
              */
             banRate: null | number;
         };
         /**
-         * @description Top-level read model returned by `GET /champions/{id}`. Lists the
-         *     dominant ChampionBuildReadModel tabs for a champion at a
-         *     given patch + position, each tab keyed by (first completed item, primary
-         *     keystone).
+         * @description The dominant ChampionBuildReadModel tabs for a champion at a given patch and
+         *     position, each tab keyed by (first completed item, primary keystone).
          */
         ChampionResponse: {
             /** Format: int32 */
@@ -8630,40 +8272,28 @@ export interface components {
             patch: string;
             position: string;
             /**
-             * @description Elo filter this slice was computed for — `ALL`, a bare tier
-             *     (e.g. `GOLD` — that tier only) or a `TIER_PLUS` form
-             *     (e.g. `GOLD_PLUS` — that tier and above), per
-             *     `Core.Lol.Ranking.EloBracket`. The builds, skill orders and win
-             *     rates below are scoped to it. `ALL` by default.
+             * @description Elo filter this slice was computed for: `ALL`, a bare tier (that tier only) or a
+             *     `TIER_PLUS` form (that tier and above), per `Core.Lol.Ranking.EloBracket`.
              */
             eloBracket: string;
             /**
              * Format: double
-             * @description Games in the selected bracket as a fraction of all games on this
-             *     champion at the resolved patch + position (across every bracket). Lets
-             *     the page show how representative a high-bracket slice is. Always
-             *     `1.0` for the `ALL` bracket.
+             * @description Games in the selected bracket as a fraction of all games on this champion at the resolved
+             *     patch and position. Always `1.0` for `ALL`.
              */
             eloCoverage: number;
             /**
-             * @description False when int ChampionResponse.TotalGames is below the minimum-sample floor
-             *     for a trustworthy build (tiny high-bracket slices). The page still
-             *     renders the data but flags it as low-confidence.
+             * @description False when int ChampionResponse.TotalGames is below the minimum-sample floor for a trustworthy
+             *     build; the page still renders the data, flagged as low-confidence.
              */
             minSampleMet: boolean;
             /**
              * Format: int32
-             * @description Total games across the scope, including patterns that are excluded
-             *     from IReadOnlyList&lt;ChampionBuildReadModel&gt; ChampionResponse.Builds (no first item, pick-rate below the floor,
-             *     or beyond the top-N cap). Used as the denominator for
-             *     double ChampionBuildReadModel.PickRate.
+             * @description Total games across the scope, including patterns excluded from IReadOnlyList&lt;ChampionBuildReadModel&gt; ChampionResponse.Builds.
+             *     The denominator of double ChampionBuildReadModel.PickRate.
              */
             totalGames: number;
-            /**
-             * Format: int32
-             * @description Total wins across the same scope as int ChampionResponse.TotalGames. Frontend
-             *     derives the champion-wide win rate from `TotalWins / TotalGames`.
-             */
+            /** Format: int32 */
             totalWins: number;
             builds: components["schemas"]["ChampionBuildReadModel"][];
         };
@@ -8680,10 +8310,9 @@ export interface components {
             winRate: number;
         };
         /**
-         * @description How a champion's win rate changes with game length, at a position. Win rate
-         *     is bucketed by game duration; double? ChampionScalingResponse.ScalingIndex is the win-rate gap
-         *     between the longest and shortest qualifying bucket (positive = scales into
-         *     the late game). Read from the `champion_scaling_stats` aggregate (#1368).
+         * @description How a champion's win rate changes with game length, at a position. double? ChampionScalingResponse.ScalingIndex
+         *     is the win-rate gap between the longest and shortest qualifying duration bucket
+         *     (positive = scales into the late game).
          */
         ChampionScalingResponse: {
             /** Format: int32 */
@@ -8695,13 +8324,9 @@ export interface components {
             scalingIndex: null | number;
         };
         /**
-         * @description Per-champion corpus row for the admin champions panel. long ChampionStatRow.Games is
-         *     the raw participation count over `match_participants` (honouring the
-         *     region/patch/position/queue filters); the main/otp/extended-sample counts come
-         *     from `main_champion_stats` and are scoped by region only — patch, position
-         *     and queue do not apply to that table (it is computed per account-champion, not
-         *     per match). Champion names are intentionally omitted: the frontend resolves them
-         *     via DDragon.
+         * @description Per-champion corpus row for the admin champions panel. long ChampionStatRow.Games counts
+         *     `match_participants` under every filter; the main/otp/extended-sample counts come from
+         *     `main_champion_stats`, computed per account-champion, so only the region filter applies.
          */
         ChampionStatRow: {
             /** Format: int32 */
@@ -8716,10 +8341,8 @@ export interface components {
             extendedSamples: number;
         };
         /**
-         * @description One row of the champion directory (`GET /champions`) — one entry per
-         *     `(champion, position)` pair, computed against a single patch (the
-         *     requested one, or the global latest if unspecified). A champion played in
-         *     multiple lanes therefore surfaces once per lane.
+         * @description One `(champion, position)` row of the champion directory, computed against a single
+         *     patch. A champion played in several lanes surfaces once per lane.
          */
         ChampionSummaryReadModel: {
             /** Format: int32 */
@@ -8732,60 +8355,47 @@ export interface components {
             winRate: number;
             /**
              * Format: double
-             * @description Share of TrueMain games on this position taken by this champion —
-             *     a main-population pickrate, derived from the same
-             *     `champion_aggregate_scopes` rows as int ChampionSummaryReadModel.Games /
-             *     int ChampionSummaryReadModel.Wins / double ChampionSummaryReadModel.LanePlayRate. Not a meta-wide
-             *     ratio: the denominator is the sum of scoped games for this position
-             *     on the patch, not every observed game on the patch.
+             * @description The win rate pulled toward its lane's overall win rate in proportion to how few games it
+             *     rests on, `(wins + K * prior) / (games + K)`: the value the tier calculator scores.
+             *     The win-rate column sorts and colours on it so a thin sample neither tops the column nor
+             *     takes the decisive colour; the raw win rate stays the figure shown.
+             */
+            shrunkWinRate: number;
+            /**
+             * Format: double
+             * @description Share of TrueMain games on this position taken by this champion: a main-population pick
+             *     rate, whose denominator is the scoped games for this position on the patch, not every
+             *     observed game.
              */
             pickRate: number;
             /**
              * Format: double
-             * @description Share of this champion's own games played on this position — i.e. the
-             *     champion's role distribution. A champion played 60% mid / 40% top has
-             *     `LanePlayRate = 0.6` on its mid row and `0.4` on its top row.
+             * @description Share of this champion's own games played on this position: its role distribution.
              */
             lanePlayRate: number;
             /** Format: int32 */
             trueMainCount: number;
             /**
              * Format: double
-             * @description Share of the observed matches on this patch that banned the champion (#920).
-             *          Lane-independent — a ban happens before roles exist — so every row of a
-             *          champion carries the same value.
-             *
-             *          `null` means "not observed", not "never banned": bans are
-             *     read from champion_ban_stats, which only has rows for matches ingested
-             *     since the feature shipped, and Riot payloads are not retained so older patches
-             *     could not be backfilled. Clients must render the gap rather than a 0%.
-             *
-             *          Its denominator is every observed match, unlike double ChampionSummaryReadModel.PickRate, whose
-             *     denominator is tracked mains' games at this lane. The two are therefore not
-             *     addable — which is why no pick+ban "presence" figure is offered.
+             * @description Share of the observed matches on this patch that banned the champion. Lane-independent,
+             *     so every row of a champion carries the same value.
+             *     `null` means "not observed", not "never banned": patches older than ban
+             *     ingestion cannot be backfilled, and clients render the gap rather than 0%.
+             *     Its denominator is every observed match, unlike double ChampionSummaryReadModel.PickRate, so the two are
+             *     not addable into a presence figure.
              */
             banRate: null | number;
             /**
-             * @description OPGG-style performance tier (`S` / `A` / `B` / `C` /
-             *     `D`) for this `(champion, position)` on the active patch.
-             *     Computed by ChampionTierCalculator from
-             *     a pick-rate + ban-rate + win-rate blend (#971 — presence-first, weighted
-             *     toward pick and ban rate over a sample-shrunk win rate), then bucketed by
-             *     percentile <b>within this row's own position</b> — not against the whole
-             *     patch mixing every lane — so a thin lane can't out-rank a much larger,
-             *     genuinely competitive one just for having few peers to beat. Defaults to
-             *     string string.Empty until assigned.
+             * @description Performance tier (`S` to `D`), computed by
+             *     ChampionTierCalculator from a pick-rate,
+             *     ban-rate and shrunk win-rate blend, then bucketed by percentile within this row's own
+             *     position, so a thin lane cannot out-rank a much larger one for having few peers.
              */
             tier: string;
             /**
              * Format: double
-             * @description The blended score (#971) that placed this row in string ChampionSummaryReadModel.Tier,
-             *     scoped to this row's own position (see string ChampionSummaryReadModel.Tier). Matches the
-             *     score `GET /champions/tierlist` computes for the same
-             *     `(champion, position)` row given the same `(patch, eloBracket)`
-             *     — both endpoints tier one lane at a time. Useful for ordering this
-             *     endpoint's own rows (e.g. the homepage teaser) by tier strength without
-             *     re-deriving an ad-hoc sort.
+             * @description The blended score that placed this row in string ChampionSummaryReadModel.Tier, within its own position.
+             *     Matches the score `GET /champions/tierlist` computes for the same row and scope.
              */
             tierScore: number;
             position: string;
@@ -8795,17 +8405,11 @@ export interface components {
             topBuild: null | components["schemas"]["TopBuildReadModel"];
         };
         /**
-         * @description Champion synergies read model (#922) — "you play this champion at this lane,
-         *     who should your friends play?". Lists the teammates a tracked player on this
-         *     champion actually won more (or less) with than their individual win rates
-         *     predicted, read from the pre-aggregated `champion_synergy_stats` table.
-         *
-         *     The ranking value is double ChampionSynergyEntry.Synergy, not
-         *     double ChampionSynergyEntry.WinRate: a raw pair win rate mostly restates
-         *     how strong the two champions are on their own, which is what the tier list is
-         *     for. Every entry carries its own int ChampionSynergyEntry.Games so a
-         *     caller can show what a number is built on, and only pairs above the
-         *     int ChampionSynergiesResponse.MinGames floor are returned at all.
+         * @description The teammates a tracked player on this champion won more (or less) with than their
+         *     individual win rates predicted, read from `champion_synergy_stats`.
+         *     Ranked by double ChampionSynergyEntry.Synergy, not
+         *     double ChampionSynergyEntry.WinRate: a raw pair win rate mostly restates how
+         *     strong the two champions are on their own.
          */
         ChampionSynergiesResponse: {
             /** Format: int32 */
@@ -8824,15 +8428,14 @@ export interface components {
             partnerPosition: null | string;
             /**
              * Format: int32
-             * @description Minimum games a pair needed to appear in IReadOnlyList&lt;ChampionSynergyEntry&gt; ChampionSynergiesResponse.Partners. Echoed so
-             *     the caller can explain an empty list instead of implying "no synergy".
+             * @description Minimum games a pair needed to appear in IReadOnlyList&lt;ChampionSynergyEntry&gt; ChampionSynergiesResponse.Partners, so the caller can explain
+             *     an empty list.
              */
             minGames: number;
             /**
              * Format: int32
-             * @description Games behind double ChampionSynergiesResponse.ChampionWinRate — the tracked-player sample this
-             *     champion's own baseline rests on. Zero means the champion has no recorded
-             *     games in the scope, so IReadOnlyList&lt;ChampionSynergyEntry&gt; ChampionSynergiesResponse.Partners is necessarily empty.
+             * @description Games behind double ChampionSynergiesResponse.ChampionWinRate. Zero means IReadOnlyList&lt;ChampionSynergyEntry&gt; ChampionSynergiesResponse.Partners is
+             *     necessarily empty.
              */
             championGames: number;
             /**
@@ -8843,10 +8446,8 @@ export interface components {
             championWinRate: number;
             /**
              * Format: double
-             * @description Win rate of the whole tracked cohort in the scope — the reference point ally
-             *     win rates are measured against. Published rather than hidden because it is
-             *     what makes the expected values reproducible: a partner sitting exactly here
-             *     contributes nothing to the expectation.
+             * @description Win rate of the whole tracked cohort in the scope: the reference point ally win rates are
+             *     measured against, published so the expected values are reproducible.
              */
             cohortWinRate: number;
             /**
@@ -8859,7 +8460,7 @@ export interface components {
         ChampionSynergyEntry: {
             /** Format: int32 */
             partnerChampionId: number;
-            /** @description Lane the partner played — always different from the champion's. */
+            /** @description Lane the partner played, always different from the champion's. */
             partnerPosition: string;
             /**
              * Format: int32
@@ -8870,32 +8471,27 @@ export interface components {
             wins: number;
             /**
              * Format: double
-             * @description int ChampionSynergyEntry.Wins / int ChampionSynergyEntry.Games. int ChampionSynergyEntry.Games is always at
-             *     least the response's `minGames` floor, so this never divides by zero.
+             * @description int ChampionSynergyEntry.Wins / int ChampionSynergyEntry.Games; int ChampionSynergyEntry.Games is at least the
+             *     `minGames` floor.
              */
             winRate: number;
             /**
              * Format: double
-             * @description Share of the champion's own games this partner was on the team for — the
-             *     quantity double ChampionsListOptions.MinSynergyPlayRate
-             *     floors, returned so a caller can say "you have this teammate in 3% of your
-             *     games" instead of leaving a bare count to mean whatever the reader assumes.
+             * @description Share of the champion's own games this partner was on the team for: the quantity
+             *     double ChampionsListOptions.MinSynergyPlayRate floors.
              */
             playRate: number;
             /**
              * Format: int32
-             * @description Games behind double ChampionSynergyEntry.PartnerBaselineWinRate — always at least
-             *     int ChampionSynergyEntry.Games, since it counts every game this champion was a tracked
-             *     player's teammate, not only the ones alongside the queried champion.
+             * @description Games behind double ChampionSynergyEntry.PartnerBaselineWinRate: every game this champion was a tracked
+             *     player's teammate, so at least int ChampionSynergyEntry.Games.
              */
             partnerBaselineGames: number;
             /**
              * Format: double
-             * @description The partner's marginal win rate: how often a tracked player's team won with
-             *     this champion at this lane on it, across all its partners. This is
-             *     deliberately not the partner's own solo win rate as a tracked main — that
-             *     population is a specialist on their champion, while a partner is whoever
-             *     showed up, and mixing the two biases every expectation upward.
+             * @description The partner's marginal win rate: how often a tracked player's team won with this champion
+             *     at this lane on it. Not the partner's solo win rate as a tracked main: that population
+             *     specializes in the champion, and mixing the two biases every expectation upward.
              */
             partnerBaselineWinRate: number;
             /**
@@ -8911,11 +8507,7 @@ export interface components {
              */
             synergy: number;
         };
-        /**
-         * @description A single `(champion, position)` row of the tier list. Mirrors the
-         *     directory's metrics so the page can render winrate / pickrate and link
-         *     straight to the champion page.
-         */
+        /** @description A single `(champion, position)` row of the tier list. */
         ChampionTierEntryReadModel: {
             /** Format: int32 */
             championId: number;
@@ -8926,20 +8518,14 @@ export interface components {
             winRate: number;
             /**
              * Format: double
-             * @description Share of TrueMain games on this position taken by this champion — the
-             *     same main-population pickrate as double ChampionSummaryReadModel.PickRate.
+             * @description The same main-population pick rate as double ChampionSummaryReadModel.PickRate.
              */
             pickRate: number;
             /**
              * Format: double
-             * @description Share of observed matches that banned this champion, or `null`
-             *     when the patch predates ban ingestion — see
-             *     double? ChampionSummaryReadModel.BanRate, which this is copied from.
-             *     Feeds the tier score (#971, second-highest weight after pick rate) whenever
-             *     this field's patch has ban data at all; on a patch with none, the ban term
-             *     is dropped from the blend and its weight folds into pick rate and win rate
-             *     so tiers stay comparable across ban-data and no-ban-data patches — see
-             *     ChampionTierCalculator.
+             * @description See double? ChampionSummaryReadModel.BanRate. On a patch with no ban data the ban
+             *     term drops out of the tier blend and its weight folds into pick and win rate, so tiers
+             *     stay comparable across patches.
              */
             banRate: null | number;
         };
@@ -8947,51 +8533,30 @@ export interface components {
         ChampionTierGroupReadModel: {
             /** @description Tier letter: `S` / `A` / `B` / `C` / `D`. */
             tier: string;
-            /**
-             * @description Rows in this tier, ordered strongest-first by the same blended score
-             *     that placed them in the bucket (see
-             *     ChampionTierCalculator).
-             */
+            /** @description Rows in this tier, strongest first by the blended score that placed them. */
             entries: components["schemas"]["ChampionTierEntryReadModel"][];
         };
         /**
-         * @description The champion meta / tier-list view (`GET /champions/tierlist`) for a
-         *          single patch, optionally narrowed to one position. Champions are grouped
-         *          into S / A / B / C / D tiers by a pickRate + banRate + winRate blend
-         *          (#971 — presence-first: pick and ban rate outweigh a sample-shrunk win
-         *          rate), with the tiering computed <b>per position</b> — an S-tier mid
-         *          laner is S among mid laners, not against the whole patch — so the page
-         *          reads as a meta ranking for the role the user is filtering on.
-         *
-         *          Every metric is derived from the same champion_aggregate_scopes rows
-         *     the champion directory reads (see ChampionSummaryReadModel);
-         *     nothing here is synthesised. The tier thresholds are documented on
+         * @description The tier-list view for a single patch, optionally narrowed to one position. Champions are
+         *     grouped into S to D tiers by a pick-rate, ban-rate and shrunk win-rate blend, tiered per
+         *     position: an S-tier mid laner is S among mid laners. Thresholds are documented on
          *     ChampionTierCalculator.
          */
         ChampionTierListReadModel: {
             /** @description Canonical `major.minor` patch the tiers were computed for. */
             patchVersion: string;
             /**
-             * @description The position the list is scoped to (`TOP` / `JUNGLE` /
-             *     `MIDDLE` / `BOTTOM` / `UTILITY`), or `null` when the
-             *     caller asked for every position at once. When null, tiering is still
-             *     computed independently within each position.
+             * @description The position the list is scoped to, or `null` for every position; tiering is
+             *     computed within each position either way.
              */
             position: null | string;
-            /**
-             * @description Tier groups in descending strength (S first), each carrying its ranked
-             *     champion rows. Empty tiers are omitted, so a sparse patch may surface
-             *     fewer than five groups.
-             */
+            /** @description Tier groups, S first. Empty tiers are omitted. */
             tiers: components["schemas"]["ChampionTierGroupReadModel"][];
         };
         /**
-         * @description A single patch's aggregated rates for the champion trend series. Every
-         *     rate is a fraction in `[0, 1]`, derived from the light per-patch record
-         *     (`champion_patch_stats` + the ban pair, #1957) — the scopes the directory
-         *     and detail endpoints read, summed per patch, and still there once a patch's
-         *     full aggregates are purged; never synthesised. int ChampionTrendPoint.Games is surfaced
-         *     so the frontend can flag thin patches.
+         * @description A single patch's rates, each a fraction in `[0, 1]`, read from the light per-patch
+         *     record (`champion_patch_stats` and the ban pair), which outlives a patch's full
+         *     aggregates. int ChampionTrendPoint.Games is surfaced so the frontend can flag thin patches.
          */
         ChampionTrendPoint: {
             patch: string;
@@ -8999,66 +8564,40 @@ export interface components {
             winRate: number;
             /**
              * Format: double
-             * @description Share of TrueMain games on this position taken by this champion on the
-             *     patch — the same main-population pickrate definition used by
-             *     double ChampionSummaryReadModel.PickRate.
+             * @description The main-population pick rate of double ChampionSummaryReadModel.PickRate, on this patch.
              */
             pickRate: number;
             /**
              * Format: double
-             * @description Share of the patch's observed matches that banned this champion, across all
-             *     elo bands unless the request carries a rank filter. `null`
-             *     on any patch older than ban ingestion (#920) — see
-             *     double? ChampionSummaryReadModel.BanRate. Early on, most of the series
-             *     is null, so consumers must handle a partly-null series rather than assume the
-             *     column is present on every point.
+             * @description Share of the patch's observed matches that banned this champion, across all elo bands
+             *     unless the request carries a rank filter. `null` on patches older than ban
+             *     ingestion, so consumers must handle a partly-null series.
              */
             banRate: null | number;
             /** Format: int32 */
             games: number;
         };
         /**
-         * @description Winrate / pickrate evolution for a single champion across recent patches
-         *     (`GET /champions/{id}/trend`). Powers the trend chart on the champion
-         *     detail page so users can see whether a champion is climbing or sliding.
-         *     The series is pinned to one position — the requested one, or the
-         *     champion's dominant lane on the latest patch when unspecified — so every
-         *     point in IReadOnlyList&lt;ChampionTrendPoint&gt; ChampionTrendReadModel.Points is comparable.
+         * @description Win-rate and pick-rate evolution for a single champion across recent patches. The series
+         *     is pinned to one position (the requested one, or the champion's dominant lane on the latest
+         *     patch) so every point is comparable.
          */
         ChampionTrendReadModel: {
             /** Format: int32 */
             championId: number;
-            /**
-             * @description Position every point is computed for. Empty string when the champion
-             *     has no positioned rows in the record (the series is then empty too).
-             */
+            /** @description Position every point is computed for; empty when the champion has no positioned rows. */
             position: string;
-            /**
-             * @description One entry per patch that has data for this `(champion, position)`,
-             *     ordered oldest → newest so the chart's X axis reads left-to-right in
-             *     release order.
-             */
+            /** @description One entry per patch with data for this `(champion, position)`, oldest first. */
             points: components["schemas"]["ChampionTrendPoint"][];
         };
         /**
-         * @description Trio completions for an already-chosen duo (#922): "you play this champion,
-         *     your friend plays that one — what should the third pick?".
-         *
-         *     Unlike the duo slice this is NOT pre-aggregated. The pair space is bounded by
-         *     (champion × lane × partner × lane), but the triple space multiplies that by a
-         *     third champion and lane, which is both far larger and almost entirely empty —
-         *     most triples are never played, and the few that are carry single-digit samples.
-         *     Storing it would cost orders of magnitude more rows than it could ever answer,
-         *     so a trio is computed on demand from `match_participants`, narrowed first
-         *     to the games where the chosen pair actually played together. That keeps the
-         *     query bounded by the pair's own game count rather than by the champion's.
-         *
-         *     The consequence is a scope difference worth surfacing: the pair figures here are
-         *     counted over the currently-retained matches, while the duo endpoint reads an
-         *     aggregate that also holds frozen older patches. The two therefore describe the
-         *     same pairing over different windows and their game counts will not match — which
-         *     is why int ChampionTrioSynergiesResponse.PairGames is returned explicitly instead of being taken
-         *     from the duo response.
+         * @description Trio completions for an already-chosen duo: what should the third pick be?
+         *     Computed on demand from `match_participants`, narrowed first to the games the pair
+         *     played together, rather than pre-aggregated: the triple space is far larger than the pair
+         *     space and almost entirely empty.
+         *     The pair figures are therefore counted over the retained matches, while the duo endpoint
+         *     also reads frozen older patches; int ChampionTrioSynergiesResponse.PairGames is returned so the two windows are
+         *     not confused.
          */
         ChampionTrioSynergiesResponse: {
             /** Format: int32 */
@@ -9074,16 +8613,13 @@ export interface components {
             patch: null | string;
             /**
              * Format: int32
-             * @description Minimum games a trio needed to appear in IReadOnlyList&lt;ChampionTrioSynergyEntry&gt; ChampionTrioSynergiesResponse.Completions. Echoed
-             *     so a caller can say "no third pick has been played with this duo often
-             *     enough yet" rather than "this duo has no good third".
+             * @description Minimum games a trio needed to appear in IReadOnlyList&lt;ChampionTrioSynergyEntry&gt; ChampionTrioSynergiesResponse.Completions, so a caller can tell
+             *     "not played often enough" from "no good third".
              */
             minGames: number;
             /**
              * Format: int32
-             * @description Games the duo itself played together in the live window. This is the ceiling
-             *     every completion's sample is drawn from: a duo with 30 games can never offer
-             *     a third pick with more than 30.
+             * @description Games the duo played together in the live window: the ceiling of every completion's sample.
              */
             pairGames: number;
             /** Format: int32 */
@@ -9095,9 +8631,8 @@ export interface components {
              */
             pairWinRate: number;
             /**
-             * @description One entry per third pick above the floor, ordered by
-             *     double ChampionTrioSynergyEntry.Synergy descending. Empty whenever the
-             *     duo is too rare to support a third dimension — the expected case, not an error.
+             * @description One entry per third pick above the floor, by double ChampionTrioSynergyEntry.Synergy
+             *     descending. Empty whenever the duo is too rare, which is expected, not an error.
              */
             completions: components["schemas"]["ChampionTrioSynergyEntry"][];
         };
@@ -9117,9 +8652,8 @@ export interface components {
             winRate: number;
             /**
              * Format: int32
-             * @description Games behind the third pick's marginal win rate — read from the same
-             *     baseline table the duo slice uses, so a trio and a duo judge a champion
-             *     against the same reference.
+             * @description Games behind the third pick's marginal win rate, read from the duo slice's baseline table
+             *     so both judge a champion against the same reference.
              */
             baselineGames: number;
             /** Format: double */
@@ -9138,12 +8672,9 @@ export interface components {
             synergy: number;
         };
         /**
-         * @description Response of `POST /champions/{id}/composition-build/games`: the games
-         *     the recommendation was actually computed from, in selection order, one page
-         *     at a time (#940). Separate from the recommendation payload on purpose — the
-         *     matchup page refetches the build on every draft edit, and hydrating a
-         *     hundred match rows on each keystroke for a panel most visits never open
-         *     would be paid by everyone.
+         * @description The games a composition recommendation was computed from, in selection order, one page at
+         *     a time. Separate from the recommendation because the matchup page refetches the build on
+         *     every draft edit, and most visits never open this panel.
          */
         CompositionBuildGamesResponse: {
             /** Format: int32 */
@@ -9162,22 +8693,21 @@ export interface components {
              */
             pageSize: number;
             /**
-             * Format: int32
+             * Format: int64
              * @description Selected games across all pages — the recommendation's sample.
              */
             total: number;
             /**
              * Format: int32
-             * @description Selected games past match retention (#2368): they count in the recommendation but keep
-             *     nothing to list, so they are outside int CompositionBuildGamesResponse.Total and the pages.
+             * @description Selected games past match retention: they count in the recommendation but keep nothing to
+             *     list, so they are outside long CompositionBuildGamesResponse.Total and the pages.
              */
             truncatedGames: number;
             /**
              * Format: int32
-             * @description Score a game reproducing every requested slot would reach; the
-             *     denominator of each game's int CompositionGameReadModel.Score.
-             *     Zero when the draft carried no composition slot — every game then
-             *     scores 0 and the ratio is undefined rather than 0%.
+             * @description Score a game reproducing every requested slot would reach; the denominator of each game's
+             *     int CompositionGameReadModel.Score. Zero when the draft carried no composition
+             *     slot: the ratio is then undefined rather than 0%.
              */
             maxPossibleScore: number;
             /**
@@ -9187,12 +8717,9 @@ export interface components {
             games: components["schemas"]["CompositionGameReadModel"][];
         };
         /**
-         * @description Build recommendation aggregated from the top-K most similar games of the
-         *     composition recommender (#563), win-weighted. Reuses the champion-page
-         *     build vocabulary (BuildRunePageReadModel and friends) so the
-         *     frontend renders both from the same components. Every dimension is
-         *     nullable: a sparse top-K (missing timeline data, no rune selections) drops
-         *     the dimension instead of fabricating one.
+         * @description Build recommendation aggregated from the top-K most similar games, win-weighted, in the
+         *     champion page's build vocabulary. Every dimension is nullable: a sparse top-K drops the
+         *     dimension instead of fabricating one.
          */
         CompositionBuildRecommendation: {
             /**
@@ -9214,17 +8741,12 @@ export interface components {
              *     0 when no core path was resolved.
              */
             firstItemId: number;
-            /**
-             * @description Pruned item-progression tree of the sampled games that opened with
-             *     int CompositionBuildRecommendation.FirstItemId — same shape the champion page renders.
-             */
+            /** @description Pruned item-progression tree of the sampled games that opened with int CompositionBuildRecommendation.FirstItemId. */
             buildTree: components["schemas"]["BuildTreeNodeReadModel"][];
         };
         /**
-         * @description Request body for `POST /champions/{id}/composition-build`. POST
-         *     because the input — up to nine champion/position slots across both teams —
-         *     is too rich for query parameters. Both slot lists are optional and may be
-         *     partial: the composition is a ranking signal, never a hard filter.
+         * @description Request body for `POST /champions/{id}/composition-build`. Both slot lists are optional and
+         *     may be partial: the composition is a ranking signal, never a hard filter.
          */
         CompositionBuildRequest: {
             /** @description Position the player queues for. Required. */
@@ -9234,26 +8756,23 @@ export interface components {
             /** @description Optional elo filter (band or `_PLUS` cumulative form). */
             eloBracket?: null | string;
             /**
-             * @description Known allied picks, excluding the player's own champion (a slot at the
-             *     player's position is rejected — that slot is the route's champion).
-             *     Nullable so an explicit `"allies": null` reads as an empty draft
-             *     instead of tripping MVC's implicit-required validation.
+             * @description Known allied picks, excluding the player's own champion (a slot at the player's position is
+             *     rejected). Nullable so an explicit `"allies": null` reads as an empty draft instead of
+             *     tripping MVC's implicit-required validation.
              */
             allies?: null | components["schemas"]["CompositionSlotInput"][];
             /** @description Known enemy picks. Null reads as empty, like IReadOnlyList&lt;CompositionSlotInput&gt;? CompositionBuildRequest.Allies. */
             enemies?: null | components["schemas"]["CompositionSlotInput"][];
             /**
-             * @description Optional Riot ID (`Name#TAG` or the `Name-TAG` slug): only that player's
-             *     games are sampled — a truemain's own build against this draft (#1987). Unknown → 404.
+             * @description Optional Riot ID (`Name#TAG` or the `Name-TAG` slug): only that player's games are
+             *     sampled. Unknown → 404.
              */
             player?: null | string;
         };
         /**
-         * @description Response of `POST /champions/{id}/composition-build`: the win-weighted
-         *     build recommendation for the requested draft plus the confidence signals
-         *     the frontend surfaces — how much data backs it and how close the sample
-         *     actually got to the requested composition. Sparse data must read as
-         *     sparse, never as fabricated certainty.
+         * @description The win-weighted build recommendation for the requested draft plus its confidence signals:
+         *     how much data backs it and how close the sample got to the requested composition. Sparse
+         *     data must read as sparse.
          */
         CompositionBuildResponse: {
             /** Format: int32 */
@@ -9264,32 +8783,26 @@ export interface components {
             /** @description Resolved elo filter token (`ALL` when unfiltered). */
             eloBracket: string;
             /**
-             * @description True when the draft pinned the role opponent — the matchup is then a
-             *     hard requirement on the sampled games, not a ranking signal.
+             * @description True when the draft pinned the role opponent: the matchup is then a hard requirement on
+             *     the sampled games, not a ranking signal.
              */
             matchupRequested: boolean;
             /**
-             * @description False only when the role opponent was requested and no recorded game
-             *     has that matchup — the build is then empty and the client should fall
-             *     back to the champion's baseline build.
+             * @description False only when the role opponent was requested and no recorded game has that matchup;
+             *     the build is then empty and the client falls back to the champion's baseline build.
              */
             matchupFound: boolean;
             confidence: components["schemas"]["CompositionConfidenceReadModel"];
             /**
-             * @description How the lane went in the sampled games (#1117) — measured over exactly the games
-             *     CompositionConfidenceReadModel CompositionBuildResponse.Confidence counts, so the tool's stat line describes one population
-             *     throughout. It used to read the matchup aggregate instead, whose champion side is
-             *     mains-only (#1087), which showed "—" beside a sample of eight games whenever no
-             *     main had played the matchup.
+             * @description How the lane went over exactly the games CompositionConfidenceReadModel CompositionBuildResponse.Confidence counts, so the stat line
+             *     describes one population.
              */
             lane: components["schemas"]["CompositionLaneReadModel"];
             build: components["schemas"]["CompositionBuildRecommendation"];
         };
         /**
-         * @description Confidence signals of one recommendation: the sample that was aggregated,
-         *     the pool it was drawn from, and how similar the sample is to the requested
-         *     draft (0 when no composition slot was provided — the recommendation then
-         *     degrades to the champion's most recent games at the position).
+         * @description Confidence signals of one recommendation. Similarity is 0 when no composition slot was
+         *     provided: the recommendation then degrades to the champion's most recent games at the position.
          */
         CompositionConfidenceReadModel: {
             /**
@@ -9304,8 +8817,7 @@ export interface components {
             candidatePoolSize: number;
             /**
              * Format: int32
-             * @description How many of the aggregated games were piloted by a main of the champion
-             *     (mains are preferred in selection).
+             * @description How many of the aggregated games were piloted by a main of the champion.
              */
             truemainGameCount: number;
             /**
@@ -9329,10 +8841,7 @@ export interface components {
              */
             profileIconId: number;
         };
-        /**
-         * @description One sampled game: the collapsed match row, its similarity score, and who
-         *     piloted it — the two things the aggregation weighed it on.
-         */
+        /** @description One sampled game: the collapsed match row, its similarity score, and its pilot. */
         CompositionGameReadModel: {
             /**
              * Format: int32
@@ -9346,46 +8855,38 @@ export interface components {
             match: components["schemas"]["MatchSummaryReadModel"];
         };
         /**
-         * @description The lane at 15 minutes over a recommendation's own sample. Three denominators
-         *     because they are three different questions: how many of the sampled games could be
-         *     judged at all, how many of those were actually decided, and — for the gaps — the
-         *     judged ones again, evens included.
+         * @description The lane at 15 minutes over a recommendation's own sample. Three denominators for three
+         *     questions: games that could be judged, lanes actually decided, and the judged games again
+         *     (evens included) for the gaps.
          */
         CompositionLaneReadModel: {
             /**
              * Format: int32
-             * @description Sampled games where both lane sides had a 15-minute reading. Smaller than the
-             *     sample: a game that ended before the mark, or whose timeline was never ingested,
-             *     is a game but not a judgeable lane.
+             * @description Sampled games where both lane sides had a 15-minute reading: a game that ended before the
+             *     mark, or has no timeline, is not a judgeable lane.
              */
             measuredGames: number;
             /**
              * Format: int32
-             * @description Of int CompositionLaneReadModel.MeasuredGames, those settled past the gold threshold either
-             *     way. Lanes inside the band are decided by neither side and belong to neither —
-             *     which is why this is stored rather than derived from the measured count.
+             * @description Of int CompositionLaneReadModel.MeasuredGames, those settled past the gold threshold either way. Lanes
+             *     inside the band belong to neither side, so this cannot be derived from the measured count.
              */
             decidedGames: number;
             /**
              * Format: double
-             * @description Share of int CompositionLaneReadModel.DecidedGames the champion was ahead in.
-             *     `null` when none were decided — never 0, which would read as
-             *     "the lane is always lost".
+             * @description Share of int CompositionLaneReadModel.DecidedGames the champion was ahead in. `null` when
+             *     none were decided, never 0.
              */
             winRate: null | number;
             /**
              * Format: double
-             * @description Mean gold gap over the lane opponent at 15 minutes, across
-             *     int CompositionLaneReadModel.MeasuredGames — evens included, since an even lane is exactly what
-             *     the counters above cannot express. `null` when nothing was
-             *     measured.
+             * @description Mean gold gap over the lane opponent at 15 minutes, across int CompositionLaneReadModel.MeasuredGames,
+             *     evens included. `null` when nothing was measured.
              */
             averageGoldDiffAt15: null | number;
             /**
              * Format: double
-             * @description Mean experience gap over the same games. Beside the gold rather than derived
-             *     from it: gold is who bought more, XP is who is bigger, and a lane won on kills
-             *     while losing waves shows one ahead and the other behind.
+             * @description Mean experience gap over the same games.
              */
             averageXpDiffAt15: null | number;
         };
@@ -9396,11 +8897,9 @@ export interface components {
             position?: null | string;
         };
         /**
-         * @description A page of recorded process crashes for the admin Crashes panel. Entries are
-         *     newest-first. long CrashesReadModel.Total is the count of all rows matching the active
-         *     filters (before paging). IReadOnlyList&lt;string&gt; CrashesReadModel.Sources and IReadOnlyList&lt;string&gt; CrashesReadModel.Processes ride on
-         *     every response (static catalogs) so the panel can populate its filter selects
-         *     without a Mongo `distinct`.
+         * @description A page of recorded process crashes, newest first. IReadOnlyList&lt;string&gt; CrashesReadModel.Sources and
+         *     IReadOnlyList&lt;string&gt; CrashesReadModel.Processes are static catalogs carried on every response, so the filters need
+         *     no Mongo `distinct`.
          */
         CrashesReadModel: {
             entries: components["schemas"]["CrashReportReadModel"][];
@@ -9437,17 +8936,13 @@ export interface components {
          *     dead run's last-known snapshot (the OOM signal).
          */
         CrashReportReadModel: {
-            /** @description The crash document's identifier — a 24-char hex string (the Mongo ObjectId). */
+            /** @description The Mongo ObjectId, as a 24-char hex string. */
             id: string;
             /** Format: date-time */
             timestampUtc: string;
             processName: string;
             source: string;
-            /**
-             * @description Plain-language reading of the crash (#722), derived from the source, the
-             *     exception chain and — for unclean shutdowns — the memory snapshot and exit
-             *     code. Heuristic display text; the raw fields below remain authoritative.
-             */
+            /** @description Plain-language reading of the crash. Heuristic display text; the raw fields stay authoritative. */
             explanation: string;
             exceptionType: null | string;
             message: null | string;
@@ -9481,50 +8976,33 @@ export interface components {
             /** @description Short display title. */
             title: string;
             /**
-             * @description `green` | `amber` | `red` | `unknown`. Unknown means the
-             *     detector could not compute its answer — it is never used for "measured and fine".
+             * @description `green` | `amber` | `red` | `unknown`. Unknown means the detector could
+             *     not compute its answer, never "measured and fine".
              */
             status: components["schemas"]["DetectorStatus"];
             /**
              * Format: int64
-             * @description The card's headline number, or null when unknown. What it counts is stated by
-             *     string DataQualityDetectorReadModel.CountLabel and differs per detector (duplicate groups, stale
-             *     aggregations, orphan rows in the sample…).
+             * @description The card's headline number, or null when unknown; string DataQualityDetectorReadModel.CountLabel says what it counts.
              */
             count: null | number;
             /** @description What long? DataQualityDetectorReadModel.Count counts, as a noun phrase. */
             countLabel: string;
             /** @description One sentence answering "so what": the verdict in words, with the numbers in it. */
             headline: string;
-            /**
-             * @description Why the answer is unknown. Set if and only if DetectorStatus DataQualityDetectorReadModel.Status is
-             *     `unknown`, so the panel can always explain the state instead of showing a
-             *     blank card.
-             */
+            /** @description Why the answer is unknown. Set if and only if DetectorStatus DataQualityDetectorReadModel.Status is `unknown`. */
             unknownReason: null | string;
-            /**
-             * @description The detector's data source and cost, for the operator reading the panel: which
-             *     tables it looks at and why that is affordable on a page view.
-             */
+            /** @description Which tables the detector reads and why that is affordable on a page view. */
             sourceNote: string;
             /** @description The drill-down: one row per audited table / platform / family / patch. */
             rows: components["schemas"]["DataQualityDetectorRowReadModel"][];
-            /**
-             * @description The configured levels this detector judged against, echoed so the panel states the
-             *     line it drew rather than leaving the operator to guess it from a colour.
-             */
+            /** @description The configured levels this detector judged against, so the panel states the line it drew. */
             thresholds: components["schemas"]["DataQualityThresholdReadModel"][];
-            /**
-             * @description True when a heavier, on-demand endpoint can expand this detector (currently only
-             *     the per-champion freshness breakdown), so the panel knows whether to offer it.
-             */
+            /** @description True when a heavier, on-demand endpoint can expand this detector. */
             hasDrillDownEndpoint: boolean;
         };
         /**
-         * @description One drill-down row. Deliberately generic: a label, its own verdict, a number and a
-         *     pre-formatted qualifier, which covers "a dimension table with N duplicate groups",
-         *     "a platform whose newest match is 3 h old" and "a patch with 412 matches" without a
-         *     per-detector payload shape.
+         * @description One drill-down row: a label, its own verdict, a number and a pre-formatted qualifier, generic
+         *     enough to need no per-detector payload shape.
          */
         DataQualityDetectorRowReadModel: {
             /** @description Table, platform, process, patch or check name. */
@@ -9537,9 +9015,8 @@ export interface components {
              */
             value: null | number;
             /**
-             * @description The row's number as the panel should print it (with its unit), or null when
-             *     unmeasured. Formatted here so a percentage, a count and an age can share one row
-             *     type without the front end branching on the detector.
+             * @description The row's number as the panel prints it (with its unit), or null when unmeasured. Formatted
+             *     here so the front end never branches on the detector.
              */
             valueLabel: null | string;
             valueStatus: null | components["schemas"]["DetectorStatus"];
@@ -9547,15 +9024,10 @@ export interface components {
             note: null | string;
         };
         /**
-         * @description The automated anomaly detectors behind the admin data-quality panel (#924): one card
-         *          per detector, each carrying its own verdict, headline number and drill-down rows.
-         *
-         *          The shape is deliberately uniform — a detector is a status, a number and a list of
-         *     rows — so the panel renders any number of detectors with one component, and adding
-         *     the next detector is a backend-only change. The prose lives here rather than in the
-         *     front end because a threshold and the sentence explaining it have to move together;
-         *     this is an operator-only, English-only surface (no i18n), so there is nothing to be
-         *     gained by splitting them across two repositories' worth of files.
+         * @description The automated anomaly detectors behind the admin data-quality panel: one card per detector,
+         *     each with its verdict, headline number and drill-down rows. The shape is uniform so the
+         *     panel renders any detector with one component. The prose lives here, next to the threshold
+         *     it explains, since this operator-only surface is English-only.
          */
         DataQualityDetectorsReadModel: {
             /** @description One entry per detector, in a stable presentation order. */
@@ -9602,11 +9074,8 @@ export interface components {
             /** @description Unit of the two levels. */
             unit: components["schemas"]["DetectorThresholdUnit"];
             /**
-             * @description Which side of the level is the bad one: `above` (a count, an age or a share
-             *     that has to stay low) or `below` (a floor — a patch whose match volume has to
-             *     stay near the median). The panel cannot infer this from the number, and without it
-             *     a printed level is ambiguous: "warning at 40%" reads as a ceiling when it is a
-             *     floor.
+             * @description Which side of the level is the bad one: `above` (a count, age or share that must stay
+             *     low) or `below` (a floor). Without it a printed level is ambiguous.
              */
             direction: components["schemas"]["DetectorThresholdDirection"];
         };
@@ -9616,24 +9085,20 @@ export interface components {
             dateUtc: string;
             /**
              * Format: int64
-             * @description What actually occupies the volume that day: measured `pg_database_size`
-             *     (catalogs included) plus Mongo's own on-disk size, summed because both engines
-             *     share one volume (#1023). This, not long DbStorageDailyPoint.TotalBytes, is what the
-             *     forecast projects.
+             * @description What occupies the volume that day: measured `pg_database_size` (catalogs included)
+             *     plus Mongo's on-disk size, summed because both engines share one volume. This, not
+             *     long DbStorageDailyPoint.TotalBytes, is what the forecast projects.
              */
             databaseBytes: number;
             /**
              * Format: int64
-             * @description The Postgres half of long DbStorageDailyPoint.DatabaseBytes, so the panel can show the
-             *     split instead of asserting one opaque total. 0 when the day has no Postgres
-             *     reading.
+             * @description The Postgres half of long DbStorageDailyPoint.DatabaseBytes; 0 when the day has no Postgres reading.
              */
             postgresBytes: number;
             /**
              * Format: int64
-             * @description The Mongo half of long DbStorageDailyPoint.DatabaseBytes. 0 for every day before #1023
-             *     shipped and in environments where Mongo is unconfigured — which is why the
-             *     forecast only fits days measuring the same engines as the latest one.
+             * @description The Mongo half of long DbStorageDailyPoint.DatabaseBytes; 0 on days Mongo was not measured, which is
+             *     why the forecast only fits days measuring the same engines as the latest one.
              */
             mongoBytes: number;
             /**
@@ -9665,37 +9130,28 @@ export interface components {
         /** @enum {unknown} */
         DbStorageForecastAbsence: "NoSnapshots" | "EnginesChanged" | "TooFewDays" | "NoCapacityConfigured" | "NotGrowing" | null;
         /**
-         * @description Storage growth over a window, plus the disk-exhaustion forecast (#925). Read
-         *     entirely from the daily snapshot collection — the page never runs a
-         *     `pg_catalog` scan of its own, which is the point of snapshotting.
+         * @description Storage growth over a window, plus the disk-exhaustion forecast. Read entirely from the
+         *     daily snapshot collection, so the page never runs a `pg_catalog` scan of its own.
          */
         DbStorageHistoryReadModel: {
             /** @description Days covered, oldest first. Empty until the snapshot step has run. */
             daily: components["schemas"]["DbStorageDailyPoint"][];
             /**
-             * @description The largest tables, each with its own series. Capped by
-             *     `StorageHistory:TopTables`; smaller tables still count towards
-             *     long DbStorageDailyPoint.TotalBytes, they just are not charted.
+             * @description The largest tables, each with its own series, capped by `StorageHistory:TopTables`;
+             *     smaller tables still count towards long DbStorageDailyPoint.TotalBytes.
              */
             tables: components["schemas"]["DbStorageTableSeries"][];
             /**
-             * @description The storage engines the window actually contains readings for — `postgres`,
-             *     `mongo`, or both (#1023). The panel states it rather than implying the
-             *     figures are the whole disk: before the first Mongo snapshot lands, and in any
-             *     environment where Mongo is unconfigured, the totals cover Postgres only.
+             * @description The storage engines the window holds readings for: `postgres`, `mongo`, or both.
+             *     Where Mongo is unconfigured the totals cover Postgres only, and the panel says so.
              */
             engines: string[];
             /**
              * Format: int32
-             * @description How many of the most recent days the forecast is actually allowed to fit: the
-             *          trailing run of days measuring the same engines as the latest one. Equal to
-             *          IReadOnlyList&lt;DbStorageDailyPoint&gt; DbStorageHistoryReadModel.Daily's length in the steady state, and smaller only just after
-             *          an engine started or stopped being measured — the day Mongo first appears adds
-             *          its footprint in one step, and a step is not a growth rate (#1023).
-             *
-             *          Exposed rather than left implicit so the panel can name the real reason a
-             *     forecast is missing instead of re-deriving the rule with its own heuristic and
-             *     drifting from this one.
+             * @description How many of the most recent days the forecast may fit: the trailing run of days measuring
+             *     the same engines as the latest one. An engine appearing adds its footprint in one step,
+             *     and a step is not a growth rate. Exposed so the panel names the reason a forecast is
+             *     missing rather than re-deriving the rule.
              */
             comparableDays: number;
             forecast: null | components["schemas"]["DbStorageForecast"];
@@ -9739,9 +9195,8 @@ export interface components {
             rowsPerDay: number;
             /**
              * Format: double
-             * @description Growth over the window as a fraction of the starting size (0.25 = +25%). Null
-             *     when the table started the window at zero bytes — the growth is then undefined
-             *     rather than infinite, and the absolute figures already say what happened.
+             * @description Growth over the window as a fraction of the starting size (0.25 = +25%). Null when the
+             *     table started at zero bytes: undefined rather than infinite.
              */
             growthRate: null | number;
         };
@@ -9756,9 +9211,8 @@ export interface components {
             thresholdBytes: number;
             /**
              * Format: date-time
-             * @description Projected crossing date. Null when it lands more than a century away in either
-             *     direction — no meaningful date at this rate, rather than a spurious one. A date
-             *     in the past means the level is already breached.
+             * @description Projected crossing date. Null when it lands more than a century away in either direction.
+             *     A date in the past means the level is already breached.
              */
             projectedAtUtc: null | string;
         };
@@ -9777,18 +9231,15 @@ export interface components {
             points: number;
             /**
              * Format: double
-             * @description Score points this part can contribute at most — its weight × 100.
+             * @description Score points this part can contribute at most: its weight × 100.
              */
             maxPoints: number;
         };
         /**
-         * @description TrueMain's signature metric for a player's signature champion — shown as the
-         *     <em>Truemain score</em>; the wire name stays `dedication` so existing
-         *     links (`?sort=dedication`) keep working (#1701). Ships the raw facts and
-         *     each part's contribution in score points, so the UI explains the number with
-         *     figures that add up instead of asserting it — the formula lives in
-         *     DedicationScore and is documented in
-         *     `docs/dedication-score.md`.
+         * @description The Truemain score of a player's signature champion; the wire name stays `dedication` so
+         *     `?sort=dedication` links keep working. Ships the raw facts and each part's contribution
+         *     in score points, so the UI explains the number with figures that add up. The formula lives in
+         *     DedicationScore and `docs/dedication-score.md`.
          */
         DedicationReadModel: {
             /**
@@ -9802,9 +9253,8 @@ export interface components {
              */
             championId: number;
             /**
-             * @description The verdict: true when the player is a one-trick on int DedicationReadModel.ChampionId.
-             *     The same `main_champion_stats.IsOtp` flag the OTP badge and the
-             *     `otpOnly` filter read, so the three can never disagree.
+             * @description True when the player is a one-trick on int DedicationReadModel.ChampionId: the same
+             *     `main_champion_stats.IsOtp` flag the OTP badge and the `otpOnly` filter read.
              */
             isOtp: boolean;
             /**
@@ -9856,8 +9306,8 @@ export interface components {
             deployedAtUtc: string;
         };
         /**
-         * @description The version changes of every backend process over a window (#2297), drawn by the admin
-         *     time-series charts as deploy markers. A restart on the same version is not in it.
+         * @description The version changes of every backend process over a window, drawn by the admin time-series
+         *     charts as deploy markers. A restart on the same version is not in it.
          */
         DeploymentsReadModel: {
             /** Format: date-time */
@@ -9876,8 +9326,8 @@ export interface components {
             last30Days: number;
         };
         /**
-         * @description Request body for `POST /internal/desktop/downloads` (#1805): one installer the site's
-         *     download route just redirected a visitor to.
+         * @description Request body for `POST /internal/desktop/downloads`: one installer the site's download
+         *     route just redirected a visitor to.
          */
         DesktopDownloadRequest: {
             /** @description The site's own platform names (`/api/desktop/download/{platform}`). */
@@ -9909,9 +9359,8 @@ export interface components {
             installs: number;
         };
         /**
-         * @description Request body for `POST /desktop/telemetry` (#1805): what one install of the desktop app
-         *     counted since its previous batch. Counters, not events — the app adds them up between two
-         *     sends, and the API adds the batch to the install's day.
+         * @description Request body for `POST /desktop/telemetry`: what one install of the desktop app counted
+         *     since its previous batch. Counters, not events: the API adds the batch to the install's day.
          */
         DesktopTelemetryRequest: {
             /**
@@ -9957,12 +9406,9 @@ export interface components {
             downloadsWindows: number;
         };
         /**
-         * @description The admin portal's view of the desktop app (#1805): installers downloaded from the site and
-         *          what the installed apps did, over a chosen window of UTC days ending today.
-         *
-         *          Measured from the first day anything was recorded, never before. The series starts at
-         *     DateTime? DesktopUsageReadModel.EarliestDayUtc: the app did not report anything before the version that sends
-         *     telemetry, and those days were unmeasured, not empty.
+         * @description The admin portal's view of the desktop app: installers downloaded from the site and what
+         *     the installed apps did, over a window of UTC days ending today. The series starts at
+         *     DateTime? DesktopUsageReadModel.EarliestDayUtc: days before telemetry existed were unmeasured, not empty.
          */
         DesktopUsageReadModel: {
             /**
@@ -10038,23 +9484,18 @@ export interface components {
          * @enum {unknown}
          */
         DetectorThresholdUnit: "count" | "percent" | "hours" | "ratio";
-        /** @description A champion worth banning, and why (#1906). */
+        /** @description A champion worth banning, and why. */
         DraftBanCandidateReadModel: {
             /** Format: int32 */
             championId: number;
             /**
              * Format: double
-             * @description The ranking key: how far behind our pick (or pool) is into this champion,
-             *     shrunk by its games, times how often it is played on our lane. Zero for a
-             *     suggestion from the ban-rate fallback. Not a win probability and not meant
-             *     to be displayed.
+             * @description The ranking key: how far behind our pick (or pool) is into this champion, shrunk by its
+             *     games, times how often it is played on our lane. Zero for a ban-rate fallback suggestion.
+             *     Not a win probability; not meant to be displayed.
              */
             score: number;
-            /**
-             * @description The facts behind the suggestion, strongest first: `laneThreat` (our
-             *     pick is behind into it) or `banRate` (the fallback: how often it is
-             *     banned) — see DraftReasonKind.
-             */
+            /** @description The facts behind the suggestion, strongest first; see DraftReasonKind. */
             reasons: components["schemas"]["DraftReasonReadModel"][];
         };
         /** @description The champion-select state the ban suggestions need, as posted by the client. */
@@ -10114,23 +9555,19 @@ export interface components {
             likelyOpponents: number;
         };
         /**
-         * @description A pick we could make, and why it ranks where it does.
-         *
-         *     The components stay separate all the way to the client on purpose: the
-         *     panel has to be able to say a pick is good *because the lane is favourable*,
-         *     *because it is safe blind* or *because it fits the team*, which a single total
-         *     cannot express. Every figure is a measured win-rate difference in probability
-         *     points with the games behind it; none is a win probability.
+         * @description A pick we could make, and why it ranks where it does. The components stay separate up to
+         *     the client so the panel can say why a pick is good (favourable lane, blind-safe, team fit).
+         *     Every figure is a measured win-rate difference in probability points with the games behind
+         *     it; none is a win probability.
          */
         DraftCandidateReadModel: {
             /** Format: int32 */
             championId: number;
             /**
              * Format: double
-             * @description Win rate against the enemy in our lane minus this champion's win rate at
-             *     the lane overall, both from `champion_matchup_stats`. When the lane
-             *     guess is split between several enemies, each one's delta weighted by the
-             *     chance the solver gives it of being our opponent (#1906).
+             * @description Win rate against the enemy in our lane minus this champion's win rate at the lane overall,
+             *     both from `champion_matchup_stats`. With a split lane guess, each enemy's delta is
+             *     weighted by the solver's chance it is our opponent.
              */
             matchupDelta: number;
             /**
@@ -10139,16 +9576,13 @@ export interface components {
              */
             matchupGames: number;
             /**
-             * @description The expected matchup before the lane opponent is known: the deltas into
-             *     the opponents still available, weighted by how often each is played on the
-             *     lane, with how many of the most-played ones the pick is clearly behind
-             *     into (#1906).
+             * @description The expected matchup before the lane opponent is known: the deltas into the opponents still
+             *     available, weighted by play rate on the lane.
              */
             blind: components["schemas"]["DraftBlindReadModel"];
             /**
              * Format: double
-             * @description The champion's win rate at the lane minus the lane's average win rate —
-             *     how strong the pick is on its own, before any matchup.
+             * @description The champion's win rate at the lane minus the lane's average win rate: strength before any matchup.
              */
             strengthDelta: number;
             /**
@@ -10158,8 +9592,8 @@ export interface components {
             strengthGames: number;
             /**
              * Format: double
-             * @description Observed-minus-expected win rate against the enemies on the board beyond our
-             *     lane (#1713), each weighted by the chance it plays elsewhere than our lane.
+             * @description Observed-minus-expected win rate against the enemies beyond our lane, each weighted by the
+             *     chance it plays elsewhere than our lane.
              */
             enemyDelta: number;
             /**
@@ -10169,9 +9603,8 @@ export interface components {
             enemyGames: number;
             /**
              * Format: double
-             * @description Mean observed-minus-expected win rate with the allies on the board (locked,
-             *     and hovered at half weight), straight from the site's synergy figures —
-             *     a mean since #1906, so four allies do not outweigh one lane.
+             * @description Mean observed-minus-expected win rate with the allies on the board (hovered ones at half
+             *     weight). A mean, so four allies do not outweigh one lane.
              */
             synergyDelta: number;
             /**
@@ -10181,10 +9614,9 @@ export interface components {
             synergyGames: number;
             /**
              * Format: double
-             * @description Team composition (#1906): the mean, over the axes the board can place our team on
-             *     (allies' magic share, frontline count), of the candidate's win rate in that band
-             *     minus its win rate overall. Zero until three allies are on the board. Weighed 0 in
-             *     double DraftCandidateReadModel.Score until the back-test sets it.
+             * @description Team composition: the mean, over the axes the board can place our team on (allies' magic
+             *     share, frontline count), of the candidate's win rate in that band minus its win rate overall.
+             *     Zero until three allies are on the board.
              */
             teamFitDelta: number;
             /**
@@ -10194,26 +9626,20 @@ export interface components {
             teamFitGames: number;
             /**
              * Format: double
-             * @description The ranking key: the lane term (the opponent where the board shows one,
-             *     the blind expectation for the rest), the champion's strength at the lane,
-             *     the enemy team, the team composition, then the ally term, each delta shrunk
-             *     towards zero by its games. Deliberately not called a win probability, and
-             *     not meant to be displayed.
+             * @description The ranking key: the lane term (the opponent where known, the blind expectation for the
+             *     rest), strength, enemy team, team composition and ally terms, each delta shrunk towards
+             *     zero by its games. Not a win probability; not meant to be displayed.
              */
             score: number;
             /**
-             * @description True when the lane reading in play and the synergy both rest on fewer
-             *     games than their floor. A display flag: the shrinkage already orders thin
-             *     candidates.
+             * @description True when the lane reading in play and the synergy both rest on fewer games than their
+             *     floor. A display flag only: the shrinkage already orders thin candidates.
              */
             thinSample: boolean;
-            /**
-             * @description The two or three facts that carry the pick, strongest first, as data: the
-             *     client writes the sentence, the numbers stay the endpoint's.
-             */
+            /** @description The facts that carry the pick, strongest first, as data: the client writes the sentence. */
             reasons: components["schemas"]["DraftReasonReadModel"][];
             /**
-             * @description The patch the matchup figures were read from — the current one, or
+             * @description The patch the matchup figures were read from: the current one, or
              *     `current+previous` when the current patch was too thin for this champion.
              */
             patch: null | string;
@@ -10226,9 +9652,8 @@ export interface components {
             position: string;
             /**
              * Format: double
-             * @description 0..1. Half means a coin flip between two readings, not "half right" —
-             *     the panel must render it as a guess, because the matchup, runes and build
-             *     underneath all rest on it.
+             * @description 0..1. Half means a coin flip between two readings, not "half right"; the panel renders it
+             *     as a guess because the matchup, runes and build underneath rest on it.
              */
             confidence: number;
             /** @description True when the user corrected this slot by hand. */
@@ -10257,12 +9682,12 @@ export interface components {
             games: number;
             /**
              * Format: double
-             * @description A plain rate (0..1) — a lane-phase win rate, a ban rate.
+             * @description A plain rate (0..1): a lane-phase win rate, a ban rate.
              */
             rate: null | number;
             /**
              * Format: double
-             * @description The solver's probability that an enemy is our lane opponent — a lane guess, not a chance to win.
+             * @description The solver's probability that an enemy is our lane opponent: a lane guess, not a chance to win.
              */
             probability: null | number;
             /**
@@ -10286,8 +9711,8 @@ export interface components {
             /** @description The current patch the answer reads. */
             patch: null | string;
             /**
-             * @description The patch added when the current one is too thin for a champion (#1906);
-             *     each candidate's `patch` says whether it was.
+             * @description The patch added when the current one is too thin for a champion; each candidate's
+             *     `patch` says whether it was.
              */
             previousPatch: null | string;
             eloBracket: string;
@@ -10295,21 +9720,18 @@ export interface components {
             enemyLanes: components["schemas"]["DraftEnemyLaneReadModel"][];
             /**
              * Format: int32
-             * @description The enemy the guesser put in our lane, or null while no enemy has been
-             *     placed there yet. Null is a normal early-draft state, not an error.
+             * @description The enemy the guesser put in our lane, or null while none is placed: a normal early-draft state.
              */
             laneOpponentChampionId: null | number;
             /**
              * Format: double
-             * @description How sure we are about the lane opponent specifically — the one number
-             *     the whole panel hangs on.
+             * @description How sure we are about the lane opponent specifically.
              */
             laneOpponentConfidence: number;
             /**
              * Format: double
-             * @description The solver's probability that our lane opponent is already on the board,
-             *     over every placement it weighs (#1906). Below 1, the blind figures carry the
-             *     rest of the lane term.
+             * @description The solver's probability that our lane opponent is already on the board. Below 1, the blind
+             *     figures carry the rest of the lane term.
              */
             laneOpponentProbability: number;
             /** @description Candidates, best first. */
@@ -10336,7 +9758,7 @@ export interface components {
             allies?: null | {
                 [key: string]: number;
             };
-            /** @description Allies hovering a champion they have not locked, keyed by lane (#1906). */
+            /** @description Allies hovering a champion they have not locked, keyed by lane. */
             hoveredAllies?: null | {
                 [key: string]: number;
             };
@@ -10347,9 +9769,8 @@ export interface components {
             eloBracket?: null | string;
         };
         /**
-         * @description What every host is actually running with (#1034): one entry per process, each grouped
-         *     into the allow-listed sections EffectiveConfigurationCatalog
-         *     declares for it.
+         * @description What every host is running with: one entry per process, grouped into the allow-listed
+         *     sections EffectiveConfigurationCatalog declares for it.
          */
         EffectiveConfigurationOverviewReadModel: {
             /** @description One entry per process, sorted by process name. */
@@ -10365,9 +9786,8 @@ export interface components {
             version: null | string;
             /**
              * Format: date-time
-             * @description When this snapshot was taken. For the Api this is always "now" — it is built live
-             *     on every request. For the Ingestor it is the boot time of its last run: still what
-             *     that process is running, even if older than the last deploy.
+             * @description When this snapshot was taken: "now" for the Api, built live on every request; the boot time
+             *     of its last run for the Ingestor.
              */
             capturedAtUtc: string;
             /** @description The allow-listed sections, in catalog order. */
@@ -10460,10 +9880,9 @@ export interface components {
             issues: components["schemas"]["DataQualityIssueType"][];
         };
         /**
-         * @description The form benchmark of one position (#2076): for every tier with data, how many laners'
-         *     games were sampled and the quartiles of the figures the desktop dashboard's form tiles
-         *     show. Like the pace benchmark, every tier is answered and the app picks the player's own
-         *     locally, so the rank it reads from the League client never leaves the machine.
+         * @description The form benchmark of one position: for every tier with data, the sample size and the
+         *     quartiles of the desktop dashboard's form tiles. Every tier is answered and the app picks
+         *     the player's own locally, so the rank it reads from the League client never leaves the machine.
          */
         FormBenchmarkResponse: {
             position: string;
@@ -10523,8 +9942,8 @@ export interface components {
             changes: components["schemas"]["HealthAlertChangeReadModel"][];
         };
         /**
-         * @description The `/health` page's alerts panel (#2292): whether the alerter is on, the rules it
-         *     applies, and the last alerts it sent.
+         * @description The `/health` page's alerts panel: whether the alerter is on, the rules it applies, and
+         *     the last alerts it sent.
          */
         HealthAlertsReadModel: {
             /** @description False when no channel is configured: the alerter is off and IReadOnlyList&lt;HealthAlertReadModel&gt; HealthAlertsReadModel.Alerts only holds history. */
@@ -10571,18 +9990,14 @@ export interface components {
             total: number;
             /**
              * Format: int32
-             * @description Matches with `TimelineIngested = false` are only flagged once older
-             *     than this many hours, so the normal recovery backlog isn't reported as
-             *     stuck. Echoed back so the panel can label the threshold it's seeing.
+             * @description Matches with `TimelineIngested = false` are only flagged once older than this many
+             *     hours, so the normal recovery backlog is not reported as stuck.
              */
             staleTimelineThresholdHours: number;
         };
         /**
-         * @description A page of flagged matches for the data-quality panel, grouped by issue type.
-         *     IReadOnlyList&lt;DataQualityIssueGroupReadModel&gt; IncompleteMatchesReadModel.Groups carries the (capped) sample of matches per issue plus
-         *     the full count, so the panel renders "N matches" headers without paging every
-         *     row. long IncompleteMatchesReadModel.Total is the distinct flagged-match count across the
-         *     active filters (a match flagged by several checks is counted once).
+         * @description A page of flagged matches, grouped by issue type: a capped sample per issue plus the full
+         *     count. long IncompleteMatchesReadModel.Total counts distinct flagged matches across the active filters.
          */
         IncompleteMatchesReadModel: {
             groups: components["schemas"]["DataQualityIssueGroupReadModel"][];
@@ -10597,9 +10012,8 @@ export interface components {
             pageSize: number;
             /**
              * Format: int32
-             * @description Matches with `TimelineIngested = false` are only flagged once older
-             *     than this many hours, so the normal recovery backlog isn't reported as
-             *     stuck. Echoed back so the panel can label the threshold it's seeing.
+             * @description Matches with `TimelineIngested = false` are only flagged once older than this many
+             *     hours, so the normal recovery backlog is not reported as stuck.
              */
             staleTimelineThresholdHours: number;
         };
@@ -10648,9 +10062,9 @@ export interface components {
             lastRecordedAtUtc: string;
         };
         /**
-         * @description The Ingestor's own meter over a window, for the admin Riot API tab (#1636): every
-         *     instrument it recorded, each split by tag set. Summed from the per-minute rollups its
-         *     meter exporter writes; an instrument that recorded nothing in the window is absent.
+         * @description The Ingestor's own meter over a window: every instrument it recorded, split by tag set,
+         *     summed from the per-minute rollups its meter exporter writes. An instrument that recorded
+         *     nothing in the window is absent.
          */
         IngestorMetricsReadModel: {
             /** @description The resolved window key: `1h` / `24h` / `7d` / `30d`. */
@@ -10666,22 +10080,21 @@ export interface components {
             retentionDays: null | number;
             /**
              * Format: date-time
-             * @description The oldest rollup still stored; null when none is, meaning nothing was ever recorded —
-             *     not a quiet window. Measuring started with #1636, so a window reaching further back
-             *     than this was only partly measured.
+             * @description The oldest rollup still stored; null when none is, meaning nothing was ever recorded rather
+             *     than a quiet window.
              */
             oldestRetainedUtc: null | string;
             /** @description Instruments by name. */
             instruments: components["schemas"]["IngestorInstrumentReadModel"][];
         };
         /**
-         * @description The item archetypes a champion's final inventory is classified into (#1449) — a
+         * @description The item archetypes a champion's final inventory is classified into — a
          *     bit set, since one item can belong to several and one inventory usually does.
          */
         ItemArchetype: string;
         /**
-         * @description The in-game shop's class of every item that has one — what the desktop kit editor's item
-         *     picker filters by, as the shop does: Fighter, Marksman, Assassin, Mage, Tank, Support.
+         * @description The in-game shop's class of every item that has one, which the desktop kit editor's item
+         *     picker filters by.
          */
         ItemClassesResponse: {
             /** @description The game data's `major.minor` patch, or `latest`. */
@@ -10701,21 +10114,20 @@ export interface components {
         /** @enum {unknown} */
         ItemContextBucket: "All" | "Low" | "Mid" | "High" | null;
         /**
-         * @description What a verdict says about an item (#1450).
+         * @description What a verdict says about an item.
          * @enum {unknown}
          */
         ItemContextClass: "Core" | "Situational" | "Preference";
         /**
-         * @description Which decision an item context row describes (#1450). The slots are read from
-         *     different resolvers and answer different questions, so a verdict never mixes them:
-         *     "which legendary do I complete", "which boots do I take", "what do I start with", and
-         *     "when do the boots come".
+         * @description Which decision an item context row describes. The slots come from different resolvers and answer
+         *     different questions, so a verdict never mixes them: "which legendary do I complete", "which boots
+         *     do I take", "what do I start with", and "when do the boots come".
          * @enum {unknown}
          */
         ItemContextSlot: "Build" | "Boots" | "Starter" | "BootsTiming";
         /**
-         * @description One component on the way to an item (#2183), at its place in the order the champion's
-         *     mains buy them — or, when too few games measured it, at its place in the recipe.
+         * @description One component on the way to an item, at its place in the order the champion's mains buy
+         *     them, or in the recipe when too few games measured it.
          */
         ItemRouteStepReadModel: {
             /** Format: int32 */
@@ -10745,7 +10157,7 @@ export interface components {
          *     expands to several (IReadOnlyList&lt;PipelineProcess&gt; PipelineCatalog.StepsOwnedBy(JobMode mode)).
          * @enum {unknown}
          */
-        JobMode: "Full" | "DiscoveryOnly" | "ManualSeedOnly" | "ScoringOnly" | "MatchIngestionOnly" | "MainAnalysisOnly" | "PatternAggregationOnly" | "AccountRefreshOnly" | "MatchDataRetentionOnly" | "HarvestOnly" | "MatchupLeadAggregationOnly" | "EloBracketEnrichmentOnly" | "MainActivityOnly" | "SynergyAggregationOnly" | "BanAggregationOnly" | "StorageSnapshotOnly" | "LadderSyncOnly" | "FetchLane" | "AggregateLane" | "CandidateStockSnapshotOnly" | "ChampionProfileAggregationOnly" | "ChampionItemContextAggregationOnly" | "PaceSamplingOnly" | "OpponentAggregationOnly" | "ChampionGameCountRefreshOnly" | "FetchWorkers" | "ScalingAggregationOnly";
+        JobMode: "Full" | "DiscoveryOnly" | "ManualSeedOnly" | "ScoringOnly" | "MatchIngestionOnly" | "MainAnalysisOnly" | "PatternAggregationOnly" | "AccountRefreshOnly" | "MatchDataRetentionOnly" | "HarvestOnly" | "MatchupLeadAggregationOnly" | "EloBracketEnrichmentOnly" | "MainActivityOnly" | "BanAggregationOnly" | "StorageSnapshotOnly" | "LadderSyncOnly" | "FetchLane" | "AggregateLane" | "CandidateStockSnapshotOnly" | "ChampionProfileAggregationOnly" | "ChampionItemContextAggregationOnly" | "PaceSamplingOnly" | "ChampionGameCountRefreshOnly" | "FetchWorkers" | "ScalingAggregationOnly" | "PairAggregationOnly";
         JsonElement: unknown;
         /**
          * @description The share of wall-clock time a lane (the job mode a host ran as) had at least one
@@ -10767,11 +10179,8 @@ export interface components {
             processes: components["schemas"]["ProcessDutyCycleReadModel"][];
         };
         /**
-         * @description Primary / secondary lane for a leaderboard row, derived from the
-         *     position-share distribution across the player's mains. string LeaderboardPositionsReadModel.Primary
-         *     is the highest-share lane; string? LeaderboardPositionsReadModel.Secondary is the next lane whose
-         *     share clears the noise floor (and is below the primary), null otherwise.
-         *     Positions are Riot uppercase strings (TOP/JUNGLE/MIDDLE/BOTTOM/UTILITY).
+         * @description Primary and secondary lane, from the position-share distribution across the player's mains.
+         *     string? LeaderboardPositionsReadModel.Secondary is the next lane whose share clears the noise floor, null otherwise.
          */
         LeaderboardPositionsReadModel: {
             primary: string;
@@ -10785,43 +10194,38 @@ export interface components {
             leaguePoints: number;
             /**
              * Format: int32
-             * @description The exact value used for ORDER BY in SQL — exposed so the UI can show the sort key alongside the raw tier/LP.
+             * @description The exact ORDER BY value, so the UI can show the sort key beside the raw tier/LP.
              */
             score: number;
         };
         /**
-         * @description Paged response shape for `GET /truemains`. Mirrors
-         *     MatchSummariesResponse so the frontend's pagination controls
-         *     behave identically across leaderboard and match-history pages.
+         * @description Paged response for `GET /truemains`, shaped like MatchSummariesResponse so
+         *     pagination behaves the same on both pages.
          */
         LeaderboardResponse: {
             rows: components["schemas"]["LeaderboardRowReadModel"][];
-            /**
-             * Format: int32
-             * @description 1-indexed current page.
-             */
+            /** Format: int32 */
             page: number;
             /**
              * Format: int32
-             * @description Number of rows per page (the value the service clamped to).
+             * @description Rows per page, as clamped by the service.
              */
             pageSize: number;
             /**
-             * Format: int32
-             * @description Total rows across all pages for the active filter — drives the page-count UI.
+             * Format: int64
+             * @description Total rows across all pages for the active filter.
              */
             total: number;
         };
         /**
-         * @description One row of the truemains leaderboard (`GET /truemains`). Identity comes
-         *     from `riot_accounts`, ranked from the latest `rank_snapshots` per
-         *     account, stats from a participant aggregate on the same page slice, and top
-         *     champions from `main_champion_stats` filtered to `IsMain=true`.
+         * @description One row of the truemains leaderboard. Identity comes from `riot_accounts`, rank from the
+         *     latest `rank_snapshots`, stats from a participant aggregate on the page slice, and top
+         *     champions from `main_champion_stats` mains.
          */
         LeaderboardRowReadModel: {
             /**
              * Format: int32
-             * @description 1-based position on the filtered leaderboard, computed server-side so the UI doesn't need to track `(page-1)*pageSize`.
+             * @description 1-based position on the filtered leaderboard.
              */
             rank: number;
             identity: components["schemas"]["ProfileIdentityReadModel"];
@@ -10838,7 +10242,7 @@ export interface components {
         LeaderboardStatsReadModel: {
             /**
              * Format: int32
-             * @description Games on the player's tracked main champions, summed from `champion_aggregate_scopes`. May be 0 while int? LeaderboardStatsReadModel.Wins/int? LeaderboardStatsReadModel.Losses are non-zero — those are the overall ranked totals, this counts only tracked mains.
+             * @description Games on the player's tracked main champions, from `champion_aggregate_scopes`. Can be 0 while int? LeaderboardStatsReadModel.Wins/int? LeaderboardStatsReadModel.Losses are not: those are the overall ranked totals.
              */
             games: number;
             /**
@@ -10853,14 +10257,14 @@ export interface components {
             losses: null | number;
             /**
              * Format: double
-             * @description `wins / (wins + losses)` over the overall ranked split (from the latest rank snapshot) when both are known, otherwise null — the frontend hides the cell instead of rendering 0% / NaN.
+             * @description `wins / (wins + losses)` over the ranked split, from the latest rank snapshot; null unless both are known.
              */
             winRate: null | number;
             /**
              * Format: double
              * @description `(kills + assists) / deaths` across attributed participant rows, falling back to
-             *     `(kills + assists) / games` on a deathless sample so the value stays on the same
-             *     per-game scale as the metrics beside it. Null when there are no attributed rows.
+             *     `(kills + assists) / games` on a deathless sample so it stays on a per-game scale.
+             *     Null when there are no attributed rows.
              */
             kda: null | number;
         };
@@ -10875,9 +10279,8 @@ export interface components {
              */
             playRate: number;
             /**
-             * @description True when the player is a one-trick pony on this champion — double LeaderboardTopChampionReadModel.PlayRate
-             *     clears the OTP threshold (`MainAnalysisOptions.OtpPlayRateThreshold`, 85%),
-             *     as flagged at ingest time by main analysis. Drives the "OTP" badge on the row.
+             * @description True when double LeaderboardTopChampionReadModel.PlayRate clears `MainAnalysisOptions.OtpPlayRateThreshold`, as
+             *     flagged by main analysis. Drives the OTP badge.
              */
             isOtp: boolean;
             /**
@@ -10898,17 +10301,11 @@ export interface components {
         };
         /**
          * @description A single persisted log line. string LogEntryReadModel.Level is the
-         *     `Microsoft.Extensions.Logging.LogLevel` name (e.g. "Warning", "Error");
-         *     string? LogEntryReadModel.Exception is the formatted exception when one was logged (else
-         *     null); string? LogEntryReadModel.ProcessName identifies the producing host ("Api" /
-         *     "Ingestor") when stamped.
+         *     `Microsoft.Extensions.Logging.LogLevel` name; string? LogEntryReadModel.Exception is the formatted
+         *     exception, if any; string? LogEntryReadModel.ProcessName is the producing host, when stamped.
          */
         LogEntryReadModel: {
-            /**
-             * @description The log document's identifier. A 24-char hex string (the Mongo ObjectId)
-             *     since logs moved off Postgres (#416). The admin viewer already accepts a
-             *     string or numeric id, so the response shape is unchanged.
-             */
+            /** @description The Mongo ObjectId, as a 24-char hex string. */
             id: string;
             /** Format: date-time */
             timestampUtc: string;
@@ -10919,28 +10316,27 @@ export interface components {
             processName: null | string;
             host: null | string;
             /**
-             * @description The registered ops-event name (e.g. `CandidateValidated`) when this
-             *     row is a named domain event (#444); null for plain diagnostics.
+             * @description The registered ops-event name (e.g. `CandidateValidated`) when this row is a named
+             *     domain event; null for plain diagnostics.
              */
             eventType: null | string;
             /**
-             * @description `HttpContext.TraceIdentifier` of the request the row was written during,
-             *     i.e. the `traceId` of the ProblemDetails the client received (#1555).
-             *     Null for rows written outside a request.
+             * @description `HttpContext.TraceIdentifier` of the request the row was written during: the
+             *     `traceId` of the ProblemDetails the client received. Null outside a request.
              */
             traceId: null | string;
-            /** @description HTTP method of the request the row belongs to (#1555). */
+            /** @description HTTP method of the request the row belongs to. */
             requestMethod: null | string;
-            /** @description Path of the request the row belongs to, with its query when the writer included it (#1555). */
+            /** @description Path of the request the row belongs to, with its query when the writer included it. */
             requestPath: null | string;
             /**
              * Format: int32
-             * @description Status code the request answered with, when known (#1555).
+             * @description Status code the request answered with, when known.
              */
             statusCode: null | number;
             /**
              * Format: int64
-             * @description Request duration in milliseconds, when measured (#1555).
+             * @description Request duration in milliseconds, when measured.
              */
             durationMs: null | number;
         };
@@ -10982,24 +10378,21 @@ export interface components {
             count?: null | number;
         };
         /**
-         * @description Request body for `POST /internal/logs` (#1556): a batch of errors one frontend
-         *     process observed. Every bound is enforced before anything is written, because the
-         *     endpoint turns a request body into rows an operator reads.
+         * @description Request body for `POST /internal/logs`: a batch of errors one frontend process observed.
+         *     Every bound is enforced before anything is written, because the body becomes rows an operator reads.
          */
         LogIngestRequest: {
             /**
-             * @description Only the two frontends may report, and the edge through the admin (#1580); `Api`
-             *     and `Ingestor` rows come from those hosts' own loggers and cannot be forged
-             *     through this endpoint.
+             * @description Only the two frontends and the edge may report; `Api` and `Ingestor` rows come from
+             *     those hosts' own loggers and cannot be forged through this endpoint.
              */
             process: null | string;
             host?: null | string;
             entries: null | components["schemas"]["LogIngestEntry"][];
         };
         /**
-         * @description A page of persisted application/process logs for the admin Logs panel.
-         *     Entries are newest-first. long LogsReadModel.Total is the count of all rows
-         *     matching the active filters (before paging), so the panel can render a pager.
+         * @description A page of persisted application and process logs, newest first. long LogsReadModel.Total counts
+         *     every row matching the active filters, for the pager.
          */
         LogsReadModel: {
             entries: components["schemas"]["LogEntryReadModel"][];
@@ -11010,15 +10403,11 @@ export interface components {
             /** Format: int32 */
             pageSize: number;
             /**
-             * @description Every known ops-event name (the static `OpsEvents` catalog, #444), so
-             *     the admin Logs panel can populate its event filter without a Mongo
-             *     `distinct` per load. Independent of the active filters.
+             * @description Every known ops-event name (the static `OpsEvents` catalog), so the event filter needs no
+             *     Mongo `distinct` per load. Independent of the active filters.
              */
             eventTypes: string[];
-            /**
-             * @description The producing processes ("Api", "Ingestor"), for the process filter —
-             *     static catalog, independent of the active filters.
-             */
+            /** @description The producing processes ("Api", "Ingestor"): a static catalog, independent of the filters. */
             processes: string[];
         };
         /**
@@ -11159,9 +10548,8 @@ export interface components {
             rank: null | components["schemas"]["MatchDetailRankReadModel"];
             /**
              * Format: double
-             * @description Kill participation — `(kills + assists) / teamKills`, 0 when the team
-             *     scored no kills. Usually 0..1 but can exceed 1 when a player's kills plus
-             *     assists outnumber the team's total kills (shared assists are double-counted).
+             * @description `(kills + assists) / teamKills`, 0 when the team scored no kills. Can exceed 1, since
+             *     shared assists are double-counted.
              */
             killParticipation: number;
             /**
@@ -11186,17 +10574,14 @@ export interface components {
             visionPerMin: number;
             /**
              * Format: int32
-             * @description TrueMain performance score, 0–100 — a weighted, role-aware blend of KDA,
-             *     kill participation, damage share, gold share, CS/min, vision/min and the
-             *     @15 laning leads. See `Core.Lol.Performance.PerformanceScore` for the
-             *     full model and its weights.
+             * @description TrueMain performance score, 0–100: a role-aware blend; see
+             *     `Core.Lol.Performance.PerformanceScore` for the model and its weights.
              */
             performanceScore: number;
             /**
              * Format: int32
-             * @description 1-based rank of this participant's int MatchDetailParticipantReadModel.PerformanceScore within the
-             *     match (1 = best of all 10). Ties break on takedowns, then deaths, then
-             *     participant id, so the placement is always a strict 1..N.
+             * @description 1-based rank of int MatchDetailParticipantReadModel.PerformanceScore within the match (1 = best). Ties break on
+             *     takedowns, then deaths, then participant id, so the placement is always a strict 1..N.
              */
             placement: number;
             /** @description True for the top-scoring participant of the winning side. */
@@ -11233,16 +10618,10 @@ export interface components {
             leaguePoints: number;
         };
         /**
-         * @description Full single-match detail payload backing
-         *     `GET /truemains/{nameTag}/matches/{matchId}`. Everything the three
-         *     detail tabs (General scoreboard / Details build+lane / Runes) need in one
-         *     round trip: the match header, all 10 participants with their build order,
-         *     skill order, rune page and timeline-derived laning stats.
-         *
-         *     Per the story's "Out of scope" list this carries no team-objective counters
-         *     and no ward counts — only data already in the DB. Derived per-minute rates,
-         *     laning diffs and the performance score / placement / MVP / ACE accolades
-         *     (#639) are computed server-side so the frontend renders them directly.
+         * @description Full single-match detail: everything the three detail tabs need in one round trip, the match
+         *     header and all participants with build order, skill order, rune page and laning stats.
+         *     Per-minute rates, laning diffs and the performance score, placement and MVP/ACE accolades are
+         *     computed server-side.
          */
         MatchDetailReadModel: {
             matchId: string;
@@ -11282,11 +10661,9 @@ export interface components {
         /** @description One period's ingestion counters, summed over every run that started in it. */
         MatchesIngestedBucket: {
             /**
-             * @description ISO-8601 UTC timestamp of the period start (`yyyy-MM-ddTHH:mm:ssZ`), matching
-             *     the key shape `/ops/stats/matches-over-time` emits so the admin formats both
-             *     series with one helper. Weeks start on <b>Monday</b>, like Postgres'
-             *     `date_trunc('week')` — Mongo's `$dateTrunc` would default to Sunday and
-             *     the two charts would disagree by a day.
+             * @description ISO-8601 UTC period start (`yyyy-MM-ddTHH:mm:ssZ`), the key shape
+             *     `/ops/stats/matches-over-time` emits. Weeks start on Monday, like Postgres'
+             *     `date_trunc('week')`; Mongo's `$dateTrunc` defaults to Sunday.
              */
             bucket: string;
             /**
@@ -11296,12 +10673,8 @@ export interface components {
             matchesInserted: number;
             /**
              * Format: int64
-             * @description Matches the pipeline saw and did not write. Since #1358 that means "already
-             *     ingested" only — the off-queue discards moved to their own summary key
-             *     (`matchesSkippedWrongQueue`), and with `queue` now sent on the ids call
-             *     there should be none. Carried because inserted-alone cannot distinguish "nothing to
-             *     do" from "working hard and storing nothing", and those are opposite operational
-             *     states.
+             * @description Matches the pipeline saw and did not write because they were already ingested. Inserted
+             *     alone cannot tell "nothing to do" from "working hard and storing nothing".
              */
             matchesSkipped: number;
             /**
@@ -11311,35 +10684,23 @@ export interface components {
             timelinesUpdated: number;
             /**
              * Format: int32
-             * @description How many ingestion runs started in the period, summary or not. A period with runs
-             *     but no inserts is a real signal; a period with no runs at all is a stopped
-             *     ingestor.
+             * @description Ingestion runs started in the period, summary or not. Runs without inserts is a signal; no
+             *     runs at all is a stopped ingestor.
              */
             runs: number;
         };
         /**
-         * @description Match ingestion throughput over time (#1025) — how many matches the pipeline
-         *          actually ingested per period.
-         *
-         *          Deliberately not the same question as /ops/stats/matches-over-time,
-         *     which buckets matches.GameStartTimeUtc and therefore describes when the
-         *     games were played: a property of the player population, which barely
-         *     moves when ingestion stalls and grows in the *past* when a backfill lands. This
-         *     one buckets the ingestor's own runs, so it answers "did the pipeline keep up this
-         *     week" — the signal the two retention crash-loops (#982, #988) needed and nothing
-         *     in the portal carried.
-         *
-         *          Sourced from the recorded run summaries in Mongo rather than from
-         *     matches.CreatedAtUtc. That column exists and looks tempting, but retention
-         *     deletes out-of-window and non-tracked-queue matches, so an old bucket shrinks over
-         *     time and the curve rewrites its own history. Deleting a match does not rewrite the
-         *     run that ingested it.
+         * @description Match ingestion throughput over time: how many matches the pipeline ingested per period.
+         *         Not the question /ops/stats/matches-over-time answers: that one buckets game start
+         *     times, which barely move when ingestion stalls. This one buckets the ingestor's own runs, so
+         *     it answers "did the pipeline keep up".
+         *         Sourced from the recorded run summaries in Mongo, not matches.CreatedAtUtc: retention
+         *     deletes matches, so an old bucket would shrink over time, while a run summary is never rewritten.
          */
         MatchesIngestedReadModel: {
             /**
-             * @description One bucket per period, oldest first. Periods inside the observed range with no
-             *     runs are present with zero counters — a stalled pipeline is exactly what this
-             *     chart is for, so its gaps have to be visible rather than absent.
+             * @description One bucket per period, oldest first. Periods inside the observed range with no runs are
+             *     present with zero counters, so a stall stays visible.
              */
             buckets: components["schemas"]["MatchesIngestedBucket"][];
             /**
@@ -11349,17 +10710,14 @@ export interface components {
             windowDays: number;
             /**
              * Format: int32
-             * @description How far back run history can possibly go: the `process_runs` TTL, in days
-             *     (180 by default). Reported so the panel can state the bound instead of drawing
-             *     the empty tail beyond it as if the pipeline had ingested nothing then.
+             * @description How far back run history can go: the `process_runs` TTL, in days, so the panel states
+             *     the bound instead of drawing an empty tail as zero ingestion.
              */
             retentionDays: number;
             /**
              * Format: date-time
-             * @description Start of the oldest run actually seen, or `null` when the
-             *     window holds none. Zero-filling starts here rather than at the window's edge:
-             *     a period older than the oldest surviving run was not measured, and painting it
-             *     as zero would claim an idle pipeline we have no record of.
+             * @description Start of the oldest run seen, or `null` when the window holds none.
+             *     Zero-filling starts here: an older period was not measured, not idle.
              */
             earliestRunAtUtc: null | string;
         };
@@ -11389,24 +10747,20 @@ export interface components {
             duplicateChampion: boolean;
         };
         /**
-         * @description Paged response shape. int MatchSummariesResponse.Total is the count of matches
-         *     available for the player across all pages — the frontend uses it to
-         *     drive a classic page-number pagination control instead of a cursor.
+         * @description Paged response. long MatchSummariesResponse.Total counts the player's matches across all pages, for a
+         *     page-number pagination control.
          */
         MatchSummariesResponse: {
             matches: components["schemas"]["MatchSummaryReadModel"][];
-            /**
-             * Format: int32
-             * @description 1-indexed current page.
-             */
+            /** Format: int32 */
             page: number;
             /**
              * Format: int32
-             * @description Number of matches per page (the value the service clamped to).
+             * @description Matches per page, as clamped by the service.
              */
             pageSize: number;
             /**
-             * Format: int32
+             * Format: int64
              * @description Total matches for the player across all pages.
              */
             total: number;
@@ -11417,9 +10771,8 @@ export interface components {
             /** Format: int32 */
             teamId: number;
             /**
-             * @description Riot team position (TOP/JUNGLE/MIDDLE/BOTTOM/UTILITY). Null when Riot
-             *     did not assign one (non-SR modes, remakes) — the frontend then falls
-             *     back to raw participant order for the composition columns.
+             * @description Riot team position. Null when Riot did not assign one; the frontend then falls back to raw
+             *     participant order.
              */
             position: null | string;
             /** @description Riot game name (Riot ID prefix). Null when the participant is not a tracked account. */
@@ -11428,10 +10781,8 @@ export interface components {
             tagLine: null | string;
         };
         /**
-         * @description One match row in the truemain match history feed
-         *     (`GET /truemains/{nameTag}/matches`) — the data needed to render the
-         *     collapsed accordion header. Team objective counts are intentionally absent:
-         *     they require ingestion changes (see #159) and will be added once those land.
+         * @description One match row in the truemain match history feed: the data needed to render the collapsed
+         *     accordion header.
          */
         MatchSummaryReadModel: {
             matchId: string;
@@ -11443,22 +10794,18 @@ export interface components {
             /** Format: int32 */
             gameDurationSeconds: number;
             /**
-             * @description True for a game past match retention, read from its truncated seats (#2358): it has no
-             *     detail to open, and its CS, kill participation, LP and grade were not kept.
+             * @description True for a game past match retention, read from its truncated seats: it has no detail to open,
+             *     and its CS, kill participation, LP and grade were not kept.
              */
             isTruncated: boolean;
             self: components["schemas"]["MatchSummarySelfReadModel"];
             /**
-             * @description All 10 participants in row order (teamId 100 then teamId 200) so the
-             *     frontend can render the versus thumbnails without re-sorting. Includes
-             *     the self participant — the UI dedupes by puuid/championId as needed.
+             * @description Every participant in row order (teamId 100 then 200), self included, so the frontend renders
+             *     the versus thumbnails without re-sorting.
              */
             participants: components["schemas"]["MatchSummaryParticipantReadModel"][];
         };
-        /**
-         * @description The viewing player's slice of the match: championship pick, build,
-         *     summoner spells, keystone, KDA / CS, win/loss, and the MVP/ACE flag.
-         */
+        /** @description The viewing player's slice of the match. */
         MatchSummarySelfReadModel: {
             /** Format: int32 */
             championId: number;
@@ -11480,9 +10827,8 @@ export interface components {
             subStyleId: number;
             /**
              * Format: int32
-             * @description The actual keystone perk id (slot 0 of the primary tree). Zero when
-             *     the perk page failed to ingest cleanly — the frontend falls back to
-             *     the tree icon.
+             * @description The keystone perk id (slot 0 of the primary tree). Zero when the perk page failed to ingest;
+             *     the frontend falls back to the tree icon.
              */
             keystoneId: number;
             /** Format: int32 */
@@ -11517,28 +10863,21 @@ export interface components {
              */
             teamId: number;
             /**
-             * @description The viewing player's Riot team position (TOP/JUNGLE/MIDDLE/BOTTOM/
-             *     UTILITY), resolved from the PUUID-matched self participant. Null when
-             *     Riot assigned none (non-SR modes, remakes). Exposed here so the frontend
-             *     badges the role without re-identifying self by (team, champion) — which
-             *     is ambiguous in queues that allow duplicate champions.
+             * @description The viewing player's Riot team position, from the PUUID-matched self participant. Null when
+             *     Riot assigned none. Exposed so the frontend need not re-identify self by (team, champion),
+             *     which is ambiguous in queues allowing duplicate champions.
              */
             position: null | string;
             win: boolean;
             /**
              * Format: int32
-             * @description LP gained or lost on this match. Null when the rank snapshots around
-             *     the game's window are missing or span a tier/division transition.
-             *     Always null in this iteration — derivation lands in a follow-up.
+             * @description LP gained or lost on this match. Not derived yet: always null.
              */
             lpDelta: null | number;
             /**
              * Format: int32
-             * @description TrueMain performance score for this game, 0–100 — the role-aware blend of
-             *     end-of-game stats and the timeline lead curve described in
-             *     `Core.Lol.Performance.PerformanceScore`. Computed with the same
-             *     scorer and the same inputs as the match detail payload, so the collapsed
-             *     row and the expanded panel always agree.
+             * @description TrueMain performance score for this game, 0–100, computed with the same scorer and inputs as
+             *     the match detail payload so the row and the expanded panel agree.
              */
             performanceScore: number;
             /**
@@ -11566,19 +10905,15 @@ export interface components {
             playerCount: number;
             /**
              * Format: int32
-             * @description Players a complete team should carry for this queue, or null when the
-             *     queue has no profile (or the team id isn't a standard one). Lets the UI
-             *     report "4/5 players" instead of inferring fullness from the slot list,
-             *     which also contains unfilled lane gaps and appended unplaced members.
+             * @description Players a complete team should carry for this queue, or null when the queue has no profile
+             *     or the team id is non-standard. The slot list cannot say this, since it also holds lane gaps
+             *     and unplaced members.
              */
             expectedPlayerCount: null | number;
             /**
              * Format: int32
-             * @description Members whose `TeamPosition` didn't map onto a canonical lane
-             *     (unknown/duplicate position) and were appended after the lane slots.
-             *     They exist — the team isn't short — so the UI must report them as
-             *     unplaced rather than implying a missing player. Always 0 for laneless
-             *     queues.
+             * @description Members whose `TeamPosition` mapped onto no canonical lane, appended after the lane
+             *     slots. They exist, so the UI reports them as unplaced, not missing. Always 0 for laneless queues.
              */
             unplacedCount: number;
             /** @description Team result, or null when the team has no ingested rows. */
@@ -11586,17 +10921,10 @@ export interface components {
             slots: components["schemas"]["MatchSlotReadModel"][];
         };
         /**
-         * @description One time bucket of the "matches over time" histogram (`GET
-         *     /ops/stats/matches-over-time`). Buckets are ordered chronologically and
-         *     counted by <em>game date</em> (`Match.GameStartTimeUtc`), not ingestion
-         *     date — game date spreads the distribution meaningfully, whereas
-         *     `CreatedAtUtc` clusters on the few days the ingestor actually ran.
-         *
-         *     string MatchTimeBucket.Bucket shape depends on the requested granularity:
-         *     for week/month/year it is the ISO-8601 timestamp of the truncated period
-         *     start (via date_trunc); for patch it is the normalised "MAJOR.MINOR"
-         *     form of GameVersion (e.g. 16.4). The frontend formats the
-         *     per-granularity label.
+         * @description One time bucket of the matches-over-time histogram, chronological, counted by game date
+         *     (`Match.GameStartTimeUtc`), not ingestion date, which clusters on the days the ingestor ran.
+         *     string MatchTimeBucket.Bucket is the ISO-8601 truncated period start for week/month/year, and
+         *     the normalised "MAJOR.MINOR" patch for the patch granularity.
          */
         MatchTimeBucket: {
             bucket: string;
@@ -11604,8 +10932,8 @@ export interface components {
             matches: number;
         };
         /**
-         * @description What the admin sidebar flags on its entries (#2294): the queues waiting for the operator and
-         *     the cockpit's verdict, so a pending triage or a red pipeline shows without opening each page.
+         * @description What the admin sidebar flags on its entries: the queues waiting for the operator and the
+         *     cockpit's verdict, so a pending triage or a red pipeline shows without opening each page.
          */
         NavSummaryReadModel: {
             /**
@@ -11624,15 +10952,14 @@ export interface components {
              */
             countedAtUtc: string;
             /**
-             * @description The cockpit verdict — `green` | `amber` | `red` | `unknown` — as the warm
-             *     pipeline-health payload holds it. `unknown` as well when no recent evaluation is held:
-             *     this read never runs one (see DateTime? NavSummaryReadModel.HealthEvaluatedAtUtc).
+             * @description The cockpit verdict as the warm pipeline-health payload holds it; `unknown` as well
+             *     when no recent evaluation is held, since this read never runs one.
              */
             healthStatus: components["schemas"]["DetectorStatus"];
             /**
              * Format: date-time
-             * @description When that verdict was evaluated; null when no evaluation recent enough is held, which tells an
-             *     `unknown` that was measured from one that was not.
+             * @description When that verdict was evaluated; null when no recent evaluation is held, which separates a
+             *     measured `unknown` from an unmeasured one.
              */
             healthEvaluatedAtUtc: null | string;
         };
@@ -11647,7 +10974,7 @@ export interface components {
             share: number;
             /**
              * Format: double
-             * @description Share of the branch whatever the game — what the build tree on the champion page shows.
+             * @description Share of the branch whatever the game: what the build tree on the champion page shows.
              */
             baseShare: number;
             /**
@@ -11657,15 +10984,15 @@ export interface components {
             games: number;
             /**
              * Format: int32
-             * @description Of which won — a measured fact, never the ranking key.
+             * @description Of which won: a measured fact, never the ranking key.
              */
             wins: number;
             /** @description The situations that moved this item most, largest shift first, at most three. */
             reasons: components["schemas"]["NextItemReasonReadModel"][];
             /**
-             * @description The item's components in the order the mains buy them (#2183) — each step's
-             *     `Measured` says whether that order was measured or is the recipe's. Empty for an
-             *     item with no recipe, or when the item metadata could not be read.
+             * @description The item's components in the order the mains buy them; each step's `Measured` says
+             *     whether that order was measured or is the recipe's. Empty for an item with no recipe, or
+             *     when the item metadata could not be read.
              */
             route: components["schemas"]["ItemRouteStepReadModel"][];
             /**
@@ -11700,7 +11027,7 @@ export interface components {
         NextItemReasonReadModel: {
             /** @description The axis, named as the item-context read names it, so the site's wording applies. */
             axis: components["schemas"]["ItemContextAxis"];
-            /** @description `Low` or `High` — the middle of an axis moves a share but has no wording, so it is never a reason. */
+            /** @description `Low` or `High`: the middle of an axis moves a share but has no wording, so it is never a reason. */
             bucket: components["schemas"]["ItemContextBucket"];
             /**
              * Format: double
@@ -11729,7 +11056,7 @@ export interface components {
             /** Format: int32 */
             championId?: number;
             position?: null | string;
-            /** @description The items it holds, as the live game reports them — sent for the enemies in game (#1750), never in champion select. */
+            /** @description The items it holds, as the live game reports them: sent for the enemies in game, never in champion select. */
             items?: null | number[];
         };
         /** @description One decision: the branch the game is on and its ranked candidates. */
@@ -11740,8 +11067,8 @@ export interface components {
              */
             parentItemId: number;
             /**
-             * @description False when the build left the mains' tree — it completed an item the mains never take
-             *     at that step — and the branch was re-anchored on its latest item that is one.
+             * @description False when the build left the mains' tree (it completed an item the mains never take at
+             *     that step) and the branch was re-anchored on its latest item that is on it.
              */
             onTree: boolean;
             /**
@@ -11757,17 +11084,12 @@ export interface components {
             candidates: components["schemas"]["NextItemCandidateReadModel"][];
         };
         /**
-         * @description High-level corpus counters for the admin dashboard landing panel. Nothing here is scoped
-         *          to a single queue or patch (use ChampionStatRow for filtered slices).
-         *
-         *          Exact and estimated figures (#2301). The match-side figures —
-         *     long? OverviewReadModel.TotalMatches, long? OverviewReadModel.TotalParticipants,
-         *     long? OverviewReadModel.MatchesLast7Days, long? OverviewReadModel.MatchesLast30Days — are the planner's
-         *     estimates, which the admin prints with ≈: exact counts are full scans of the two
-         *     largest tables and ran the endpoint into the API's statement timeout. They are null, with
+         * @description Corpus counters for the admin dashboard landing panel, unscoped by queue or patch.
+         *         The match-side figures are planner estimates, printed with ≈: exact counts are full
+         *     scans of the two largest tables and hit the API's statement timeout. They are null, with
          *     string? OverviewReadModel.EstimatesUnknownReason, when the estimates could not be read. Every other
-         *     figure is exact; int OverviewReadModel.DistinctChampionsWithGames is exact as of the ingestor's
-         *     last champion_game_counts recount.
+         *     figure is exact; int OverviewReadModel.DistinctChampionsWithGames as of the ingestor's last
+         *     champion_game_counts recount.
          */
         OverviewReadModel: {
             /** Format: int32 */
@@ -11783,9 +11105,8 @@ export interface components {
              */
             totalParticipants: null | number;
             /**
-             * @description Main-candidate counts keyed by their `MainCandidateStatus` name
-             *     (e.g. "New", "Scored", "Validated"). Every defined status is present, so
-             *     the map is stable for the frontend even when a status has zero rows.
+             * @description Main-candidate counts keyed by their `MainCandidateStatus` name. Every status is present,
+             *     zeros included, so the map is stable.
              */
             candidatesByStatus: {
                 [key: string]: number;
@@ -11812,7 +11133,7 @@ export interface components {
             estimatesUnknownReason: null | string;
             /**
              * Format: date-time
-             * @description When this payload was computed — it is served from a short cache.
+             * @description When this payload was computed: it is served from a short cache.
              */
             computedAtUtc: string;
         };
@@ -11828,10 +11149,9 @@ export interface components {
             goldEarned: null | components["schemas"]["PaceQuartilesReadModel"];
         };
         /**
-         * @description The pace benchmark of one position (#1912): for every tier with data, per whole minute,
-         *     how many laners were sampled and the quartiles of their cumulative CS and gold earned.
-         *     The desktop overlay picks the player's tier locally — the rank it reads from the League
-         *     client never leaves the machine — and divides by the minute to show a per-minute rate.
+         * @description The pace benchmark of one position: for every tier with data, per whole minute, the
+         *     sample size and the quartiles of cumulative CS and gold earned. The desktop overlay picks
+         *     the player's tier locally, so the rank it reads from the League client never leaves the machine.
          */
         PaceBenchmarkResponse: {
             position: string;
@@ -11869,15 +11189,9 @@ export interface components {
             participants: number;
         };
         /**
-         * @description Whether the patches the public surfaces read are actually servable (#1033).
-         *
-         *          Every public surface is patch-scoped — the champion directory, the tier list, the
-         *     trend charts, the patch diff — and until this view the only way to know that a new
-         *     patch was still thin was to browse those pages and eyeball the sample counts. The
-         *     question it answers is one sentence long: can the site serve this patch, and if
-         *     not, is that because nothing has aggregated it yet or because it genuinely has too
-         *     few games? Those two call for opposite reactions, which is why they are separate
-         *     verdicts rather than one low number.
+         * @description Whether the patches the public surfaces read are servable, and if not, whether nothing has
+         *     aggregated them yet or they genuinely have too few games. Those call for opposite reactions,
+         *     so they are separate verdicts.
          */
         PatchCoverageReadModel: {
             /**
@@ -11887,17 +11201,16 @@ export interface components {
             queueId: number;
             /**
              * Format: int32
-             * @description The games floor the public reads apply, echoed from
-             *     `ChampionsList:MinSampleGames` rather than re-declared, so this page can
-             *     never judge against a bar the site does not enforce.
+             * @description The games floor the public reads apply, echoed from `ChampionsList:MinSampleGames` so
+             *     this page never judges against a bar the site does not enforce.
              */
             minSampleGames: number;
             /** @description The floor stated in words, so the verdict never rests on a bare number. */
             floorNote: string;
             /**
-             * @description The patch the public reads resolve to today — the newest one holding aggregate
-             *     rows, which is exactly how `ChampionAggregateScopeResolver` picks it. Null
-             *     when nothing has been aggregated at all.
+             * @description The patch the patch-less public reads serve today, as the champion directory resolves it: the
+             *     newest one clearing `ChampionsList:MinServablePatchLines`, so possibly older than the newest
+             *     aggregated one. Null when nothing has been aggregated.
              */
             currentPatch: null | string;
             /**
@@ -11910,21 +11223,19 @@ export interface components {
             /** @description The current patch's verdict in a sentence, with the floor in it. */
             headline: string;
             /**
-             * @description Why no verdict could be given, when one of the two measurements the page rests on
-             *     failed. Set if and only if PatchVerdict PatchCoverageReadModel.Verdict is `unknown` for that reason:
-             *     without the coverage rollup, "thin" and "not aggregated" are indistinguishable, and
-             *     guessing between them is worse than saying nothing.
+             * @description Why no verdict could be given, when a measurement the page rests on failed. Without the
+             *     coverage rollup, "thin" and "not aggregated" are indistinguishable, and guessing is worse
+             *     than saying nothing.
              */
             unknownReason: null | string;
             /** @description Covered patches, newest first. */
             patches: components["schemas"]["PatchCoverageRowReadModel"][];
             /**
-             * @description How the participant figures are obtained — derived from the match count, not counted
-             *     (#2302) — stated beside them so a derived number never reads as a measured one. Null
-             *     when no patch was measured.
+             * @description How the participant figures are obtained (derived from the match count, not counted), stated
+             *     beside them. Null when no patch was measured.
              */
             participantsNote: null | string;
-            /** @description Which tables were read and what that costs, on the panel rather than in a comment. */
+            /** @description Which tables were read and what that costs. */
             sourceNote: string;
             /**
              * Format: date-time
@@ -11940,12 +11251,10 @@ export interface components {
             isCurrent: boolean;
             /**
              * @description First-match-wins verdict:
-             *         * servable — enough lines clear the floor for the patch-scoped surfaces to mean something;
-             *     * notAggregated — matches were ingested but no aggregate row exists yet. Wait, or check the fold;
-             *     * thin — aggregated, and still short of the bar. The patch genuinely lacks games;
-             *     * unknown — nothing ingested and nothing aggregated, so there is no reading to give.
-             *         `notAggregated` and `thin` are kept apart on purpose: they are the two
-             *         causes of the same low number and they call for opposite reactions.
+             *         * servable: enough lines clear the floor for the patch-scoped surfaces to mean something;
+             *     * notAggregated: matches were ingested but no aggregate row exists yet (wait, or check the fold);
+             *     * thin: aggregated, and still short of the bar (the patch lacks games);
+             *     * unknown: nothing ingested and nothing aggregated.
              */
             verdict: components["schemas"]["PatchVerdict"];
             /** @description `green` | `amber` | `red` | `unknown`. */
@@ -11959,8 +11268,8 @@ export interface components {
             matches: number;
             /**
              * Format: int64
-             * @description Participants in those matches: the match count times the queue's roster size, derived
-             *     rather than counted (#2302) — see string? PatchCoverageReadModel.ParticipantsNote.
+             * @description The match count times the queue's roster size, derived rather than counted; see
+             *     string? PatchCoverageReadModel.ParticipantsNote.
              */
             participants: number;
             /**
@@ -11973,14 +11282,12 @@ export interface components {
              * @description Latest game start on the patch.
              */
             lastGameStartUtc: null | string;
-            /** @description Matches and participants by game date (UTC), oldest first — how the patch filled. */
+            /** @description Matches and participants by game date (UTC), oldest first. */
             daily: components["schemas"]["PatchCoverageDayReadModel"][];
             /**
              * Format: int64
-             * @description `(champion, lane)` pairs holding at least one aggregate row on this patch —
-             *     the same grain and the same queue filter the champion directory groups by, so the
-             *     two can never disagree. Lane-less scope rows are excluded exactly as the ranked
-             *     directory excludes them.
+             * @description `(champion, lane)` pairs holding at least one aggregate row on this patch, at the grain
+             *     and queue filter the champion directory groups by, lane-less rows excluded.
              */
             lines: number;
             /**
@@ -12005,33 +11312,27 @@ export interface components {
              *     `PatchCoverage:ServableLinesMinimum` when there is no comparable patch.
              */
             servableLinesBar: null | number;
-            /** @description Where that bar came from, in words — a number with no provenance is not an answer. */
+            /** @description Where that bar came from, in words. */
             servableLinesBarNote: null | string;
             /**
              * Format: int64
-             * @description Below-floor lines on their champion's <b>primary lane of this patch</b> — what
-             *     IReadOnlyList&lt;PatchThinLineReadModel&gt; PatchCoverageRowReadModel.BelowFloor is drawn from, whether or not they all fit in it (#1442).
-             *     Deliberately not every below-floor line: the off-role tail is short of games because
-             *     nobody plays the champion there, not because the patch is short of matches, and it is
-             *     the bulk of the population (all 146 and 194 below-floor lines on the two patches
-             *     production had filled). That tail is still in the coverage figures — it is
-             *     long PatchCoverageRowReadModel.Lines minus long PatchCoverageRowReadModel.LinesPastFloor minus this — so a reader can
-             *     reconcile the two without the list naming lines nobody can act on.
+             * @description Below-floor lines on their champion's primary lane of this patch, which
+             *     IReadOnlyList&lt;PatchThinLineReadModel&gt; PatchCoverageRowReadModel.BelowFloor is drawn from. The off-role tail is left out: it lacks games because
+             *     nobody plays the champion there, not because the patch lacks matches. It is
+             *     long PatchCoverageRowReadModel.Lines minus long PatchCoverageRowReadModel.LinesPastFloor minus this.
              */
             belowFloorCount: number;
             /**
-             * @description Those lines, <b>closest to the floor first</b>, capped by
-             *     `PatchCoverage:ThinLineLimit`. Ordered that way because the question a thin
-             *     patch raises is "how far off is it", and the lines about to clear answer it.
+             * @description Those lines, closest to the floor first, capped by `PatchCoverage:ThinLineLimit`: the
+             *     lines about to clear say how far off a thin patch is.
              */
             belowFloor: components["schemas"]["PatchThinLineReadModel"][];
             /** @description Per-fold coverage and freshness on this patch. */
             folds: components["schemas"]["PatchFoldCoverageReadModel"][];
         };
         /**
-         * @description One aggregation fold's state on one patch: how much it has produced, how fresh that
-         *     is, and — for the folds that cannot be backfilled — whether the patch is even in
-         *     scope for it.
+         * @description One aggregation fold's state on one patch: how much it has produced, how fresh that is, and,
+         *     for folds that cannot be backfilled, whether the patch is in scope for it.
          */
         PatchFoldCoverageReadModel: {
             /** @description Stable key (`builds`, `matchups`, `bans`, …). */
@@ -12039,12 +11340,9 @@ export interface components {
             /** @description Human label for the fold. */
             label: string;
             /**
-             * @description False when this patch predates the fold entirely. Raw match payloads are not kept,
-             *     so a fold that shipped mid-corpus can never be backfilled (#920 bans): its
-             *     rows on older patches are absent by construction,
-             *     not missing. A zero there would read as "the fold is broken", which is the one
-             *     thing it is not, so every count on such a row is null and
-             *     string? PatchFoldCoverageReadModel.NotMeasuredNote says so instead.
+             * @description False when this patch predates the fold. Raw match payloads are not kept, so a fold that
+             *     shipped mid-corpus can never be backfilled; a zero would read as a broken fold, so every
+             *     count on such a row is null and string? PatchFoldCoverageReadModel.NotMeasuredNote says why.
              */
             measured: boolean;
             /** @description The oldest patch the fold has any row on, or null when it has none at all. */
@@ -12075,10 +11373,8 @@ export interface components {
             status: components["schemas"]["DetectorStatus"];
             /**
              * Format: int64
-             * @description Matches on this patch the fold has not folded yet, from the per-match flag it
-             *     advances. Null for the folds that carry no such flag (builds and mains are
-             *     replace-by-scope per account, not per match), where a backlog is not expressible
-             *     as a match count.
+             * @description Matches on this patch the fold has not folded yet, from its per-match flag. Null for folds
+             *     with no such flag (builds and mains replace by scope per account).
              */
             pendingMatches: null | number;
             /** @description What this fold feeds and how to read its numbers. */
@@ -12105,7 +11401,7 @@ export interface components {
             gamesToFloor: number;
         };
         /**
-         * @description Whether the public reads can serve a patch (#1033).
+         * @description Whether the public reads can serve a patch.
          * @enum {unknown}
          */
         PatchVerdict: "unknown" | "servable" | "thin" | "notAggregated";
@@ -12143,7 +11439,7 @@ export interface components {
             losses: null | number;
         };
         PersonaAccountReadModel: {
-            /** @description The account's current Riot ID — it follows renames, unlike the one the source published. */
+            /** @description The account's current Riot ID: it follows renames, unlike the one the source published. */
             gameName: string;
             tagLine: string;
             platformId: string;
@@ -12166,13 +11462,13 @@ export interface components {
             tagLine: string;
             platformId: string;
             /**
-             * @description `linked` — resolved to a tracked account; `pending` — stored, not tracked yet;
-             *     `seeded` — stored and queued through the seed intake; `untracked` — stored, on a
-             *     platform the pipeline does not ingest, so never seeded; `conflict` — the Riot ID or
-             *     its account already belongs to another persona, left untouched and recorded for the admin's
-             *     conflict queue; `excluded` — an operator settled a conflict over it against this persona,
-             *     unlinked it from this persona, or took it down with a removed persona, so the claim is ignored; `invalid` — malformed, including a placeholder such as
-             *     `undefined` for a name or tag.
+             * @description `linked`: resolved to a tracked account; `pending`: stored, not tracked yet;
+             *     `seeded`: stored and queued through the seed intake; `untracked`: stored, on a
+             *     platform the pipeline does not ingest; `conflict`: the Riot ID or its account already
+             *     belongs to another persona, left untouched and recorded for the conflict queue;
+             *     `excluded`: an operator settled a conflict over it against this persona, unlinked it,
+             *     or took it down, so the claim is ignored; `invalid`: malformed, including a placeholder
+             *     such as `undefined` for a name or tag.
              */
             status: string;
         };
@@ -12215,8 +11511,8 @@ export interface components {
             lastSeenAtUtc: string;
         };
         /**
-         * @description One known player in full for the admin's edit panel (#2019): every account and link with its row
-         *     id and source, what the persona may no longer claim, and its open conflicts.
+         * @description One known player in full for the admin's edit panel: every account and link with its row id
+         *     and source, what the persona may no longer claim, and its open conflicts.
          */
         PersonaAdminDetailReadModel: {
             /** Format: uuid */
@@ -12266,7 +11562,7 @@ export interface components {
             /** Format: date-time */
             createdAtUtc: string;
         };
-        /** @description What `POST /ops/personas/conflicts/auto-merge` did (#2271). */
+        /** @description What `POST /ops/personas/conflicts/auto-merge` did. */
         PersonaAutoMergeResponse: {
             /**
              * Format: int32
@@ -12275,7 +11571,7 @@ export interface components {
             merged: number;
             /**
              * Format: int32
-             * @description Same-name personas sharing a social channel merged into their oldest (#2286).
+             * @description Same-name personas sharing a social channel merged into their oldest.
              */
             mergedByChannel: number;
             /**
@@ -12290,7 +11586,7 @@ export interface components {
              */
             skipped: number;
         };
-        /** @description Request body for `POST /ops/personas/batch` (#2016). */
+        /** @description Request body for `POST /ops/personas/batch`. */
         PersonaBatchRequest: {
             personas?: null | components["schemas"]["PersonaUpsertEntry"][];
         };
@@ -12307,8 +11603,8 @@ export interface components {
             sharedChannels: components["schemas"]["PersonaSharedChannelReadModel"][];
         };
         /**
-         * @description A page of channel conflicts (#2286): live known players listing the same social channel, the
-         *     most channels in common first. Derived from the links, so there is no history: settled ones leave.
+         * @description A page of channel conflicts: live known players listing the same social channel, the most
+         *     channels in common first. Derived from the links, so there is no history.
          */
         PersonaChannelConflictsReadModel: {
             conflicts: components["schemas"]["PersonaChannelConflictReadModel"][];
@@ -12361,10 +11657,10 @@ export interface components {
             resolution: null | components["schemas"]["PersonaConflictResolvedResponse"];
         };
         /**
-         * @description What `POST /ops/personas/conflicts/bulk-resolve` would settle at int PersonaConflictBulkPreviewReadModel.MinScore
-         *     (#2295): open conflicts whose two known players share a social channel and list no differing
-         *     one, most certain first. int PersonaConflictBulkPreviewReadModel.Eligible counts them all; IReadOnlyList&lt;PersonaConflictBulkCandidateReadModel&gt; PersonaConflictBulkPreviewReadModel.Conflicts holds at
-         *     most int PersonaConflictBulkPreviewReadModel.Limit, the batch the operator confirms.
+         * @description What `POST /ops/personas/conflicts/bulk-resolve` would settle at int PersonaConflictBulkPreviewReadModel.MinScore:
+         *     open conflicts whose two known players share a social channel and list no differing one, most
+         *     certain first. int PersonaConflictBulkPreviewReadModel.Eligible counts them all; IReadOnlyList&lt;PersonaConflictBulkCandidateReadModel&gt; PersonaConflictBulkPreviewReadModel.Conflicts holds at most
+         *     int PersonaConflictBulkPreviewReadModel.Limit, the batch the operator confirms.
          */
         PersonaConflictBulkPreviewReadModel: {
             /** Format: int32 */
@@ -12376,8 +11672,8 @@ export interface components {
             conflicts: components["schemas"]["PersonaConflictBulkCandidateReadModel"][];
         };
         /**
-         * @description Body of `POST /ops/personas/conflicts/bulk-resolve` (#2295): the conflicts the operator
-         *     previewed, never a query re-evaluated at click time. The server re-checks each one against
+         * @description Body of `POST /ops/personas/conflicts/bulk-resolve`: the conflicts the operator previewed,
+         *     never a query re-evaluated at click time. The server re-checks each against
          *     int? PersonaConflictBulkResolveRequest.MinScore before merging it.
          */
         PersonaConflictBulkResolveRequest: {
@@ -12404,8 +11700,8 @@ export interface components {
          */
         PersonaConflictBulkStatus: "resolved" | "skipped";
         /**
-         * @description One conflict with both personas in full — every account and link with its source — which is
-         *     what the operator reads to decide.
+         * @description One conflict with both personas in full, every account and link with its source: what the
+         *     operator reads to decide.
          */
         PersonaConflictDetailReadModel: {
             conflict: components["schemas"]["PersonaConflictReadModel"];
@@ -12413,7 +11709,7 @@ export interface components {
             owner: components["schemas"]["PersonaOpsReadModel"];
         };
         /**
-         * @description The links two personas of a conflict share (#2277). Link kinds are lowercase, as on the public page.
+         * @description The links two personas of a conflict share. Link kinds are lowercase, as on the public page.
          *     int PersonaConflictEvidenceReadModel.Score: 10 per shared social channel, 3 per shared reference page, −5 per social
          *     kind both list with different channels.
          */
@@ -12439,7 +11735,7 @@ export interface components {
             source: components["schemas"]["PersonaSource"];
             /**
              * Format: date-time
-             * @description When the persona was created: the older one is the one a bulk merge keeps (#2295).
+             * @description When the persona was created: the older one is the one a bulk merge keeps.
              */
             createdAtUtc: string;
             /** Format: int32 */
@@ -12472,7 +11768,7 @@ export interface components {
             claimant: components["schemas"]["PersonaConflictPersonaReadModel"];
             /** @description The persona holding the account. */
             owner: components["schemas"]["PersonaConflictPersonaReadModel"];
-            /** @description What the two personas' links say about the answer (#2277); the open queue is ordered by it. */
+            /** @description What the two personas' links say about the answer; the open queue is ordered by it. */
             evidence: components["schemas"]["PersonaConflictEvidenceReadModel"];
         };
         /** @enum {unknown} */
@@ -12493,7 +11789,7 @@ export interface components {
             alsoResolved: number;
         };
         /**
-         * @description Body of `POST /ops/personas/conflicts/{id}/resolve` (#2253). PersonaConflictAction? PersonaConflictResolveRequest.Action is one of
+         * @description Body of `POST /ops/personas/conflicts/{id}/resolve`. PersonaConflictAction? PersonaConflictResolveRequest.Action is one of
          *     `move` (the account goes to the claiming persona), `keep` (it stays with its holder),
          *     `detach` (it belongs to neither) or `merge` (the two personas are one person).
          */
@@ -12507,7 +11803,7 @@ export interface components {
          */
         PersonaConflictSide: "claimant" | "owner";
         /**
-         * @description A page of persona account conflicts for the admin queue (#2253), most recently seen first.
+         * @description A page of persona account conflicts for the admin queue, most recently seen first.
          *     long PersonaConflictsReadModel.Total counts the rows matching the filters before paging; long PersonaConflictsReadModel.Open and
          *     long PersonaConflictsReadModel.Resolved count the whole table, for the tab badges.
          */
@@ -12525,13 +11821,13 @@ export interface components {
             resolved: number;
         };
         /**
-         * @description Where a PersonaAccountConflict stands. Stored as text (#1251).
+         * @description Where a PersonaAccountConflict stands. Stored as text.
          * @enum {unknown}
          */
         PersonaConflictStatus: "Open" | "Resolved";
         /**
-         * @description Body of `POST /ops/personas` (#2019): a known player an operator adds by hand. Everything it
-         *     writes carries the source `manual`, and its name is the operator's from then on.
+         * @description Body of `POST /ops/personas`: a known player an operator adds by hand. Everything it writes
+         *     carries the source `manual`, and its name is the operator's from then on.
          */
         PersonaCreateRequest: {
             /** @description Lowercase kebab URL key, 1–64 characters of `[a-z0-9-]`, never used before. */
@@ -12544,15 +11840,15 @@ export interface components {
             slug: string;
             /**
              * Format: date-time
-             * @description The persona's last upsert — the sitemap's `lastmod`.
+             * @description The persona's last upsert: the sitemap's `lastmod`.
              */
             updatedAtUtc: string;
         };
-        /** @description The known players worth a sitemap entry (`GET /players`, #2018). */
+        /** @description The known players worth a sitemap entry (`GET /players`). */
         PersonaDirectoryResponse: {
             players: components["schemas"]["PersonaDirectoryEntryReadModel"][];
         };
-        /** @description What an admin edit of a known player did (#2019). */
+        /** @description What an admin edit of a known player did. */
         PersonaEditedResponse: {
             /** Format: uuid */
             id: string;
@@ -12565,7 +11861,7 @@ export interface components {
          * @enum {unknown}
          */
         PersonaExclusionReason: "conflict" | "unlinked" | "takedown";
-        /** @description Body of `POST /ops/personas/homonyms/distinct` (#2271): known players that are different people. */
+        /** @description Body of `POST /ops/personas/homonyms/distinct`: known players that are different people. */
         PersonaHomonymDistinctRequest: {
             /** @description Two or more personas; every pair among them is marked. */
             personaIds?: null | string[];
@@ -12584,14 +11880,14 @@ export interface components {
             /** @description Oldest first: the one a merge keeps by default. */
             personas: components["schemas"]["PersonaHomonymReadModel"][];
             /**
-             * @description Links two or more of the group list (#2273) — the same channel, the strongest hint of one person —
-             *     as their link key: lowercased, without the scheme, a `www.` or a trailing slash.
+             * @description Links two or more of the group list (the strongest hint of one person) as their link key:
+             *     lowercased, without the scheme, a `www.` or a trailing slash.
              */
             sharedLinks: string[];
             /** @description Pairs of the group already marked as different people, each as its two persona ids. */
             distinctPairs: string[][];
         };
-        /** @description Body of `POST /ops/personas/homonyms/merge` (#2271): known players that are one person. */
+        /** @description Body of `POST /ops/personas/homonyms/merge`: known players that are one person. */
         PersonaHomonymMergeRequest: {
             /**
              * Format: uuid
@@ -12626,8 +11922,8 @@ export interface components {
             links: components["schemas"]["PersonaOpsLinkReadModel"][];
         };
         /**
-         * @description A page of homonym groups (#2271): live known players sharing a name, grouped, in name order. A
-         *     group whose every pair an operator marked as different people is left out.
+         * @description A page of homonym groups: live known players sharing a name, grouped, in name order. A group
+         *     whose every pair an operator marked as different people is left out.
          */
         PersonaHomonymsReadModel: {
             groups: components["schemas"]["PersonaHomonymGroupReadModel"][];
@@ -12728,7 +12024,7 @@ export interface components {
             /** @description The tracked accounts only, the one played most recently first, then by rank. */
             accounts: components["schemas"]["PersonaAccountReadModel"][];
         };
-        /** @description Body of `PATCH /ops/personas/{id}` (#2019): the operator's name for the person. */
+        /** @description Body of `PATCH /ops/personas/{id}`: the operator's name for the person. */
         PersonaRenameRequest: {
             displayName?: null | string;
         };
@@ -12738,13 +12034,13 @@ export interface components {
         };
         /**
          * @description The public source that published a persona, one of its links or one of its accounts. Stored as
-         *     text: an operator reads it to judge — or take down — a link (enum persistence rule, #1251).
+         *     text: an operator reads it to judge (or take down) a link.
          * @enum {unknown}
          */
         PersonaSource: "Manual" | "Leaguepedia" | "LoLPros" | "TrackingThePros" | "Dpm" | "DeepLol";
         /**
-         * @description A page of known players for the admin (#2019), most recently updated first. long PersonasPageReadModel.Total
-         *     counts the rows matching the filters before paging.
+         * @description A page of known players for the admin, most recently updated first. long PersonasPageReadModel.Total counts
+         *     the rows matching the filters before paging.
          */
         PersonasPageReadModel: {
             personas: components["schemas"]["PersonaListRowReadModel"][];
@@ -12756,13 +12052,13 @@ export interface components {
             pageSize: number;
         };
         /**
-         * @description The persona a tracked account belongs to, as the leaderboard row and the profile carry it
-         *     (#2016): enough to show the person's name and picture and link to `/players/{slug}`.
+         * @description The persona a tracked account belongs to, as the leaderboard row and the profile carry it:
+         *     enough to show the person's name and picture and link to `/players/{slug}`.
          */
         PersonaTagReadModel: {
             slug: string;
             displayName: string;
-            /** @description The picture of the person's first channel that has one (#2446); null when none does. */
+            /** @description The picture of the person's first channel that has one; null when none does. */
             pictureUrl: null | string;
         };
         /**
@@ -12788,12 +12084,12 @@ export interface components {
             error: null | string;
             /**
              * @description The slug of the persona this entry fed instead, when an operator merged the requested one into
-             *     it (#2253); null otherwise.
+             *     it; null otherwise.
              */
             mergedInto: null | string;
             /**
-             * @description True when an operator removed this persona (#2019): the entry was ignored and nothing was
-             *     written. Not an error — the source still lists the person, the operator decided otherwise.
+             * @description True when an operator removed this persona: the entry was ignored and nothing was written.
+             *     Not an error: the operator overrode the source.
              */
             removed: boolean;
             accounts: components["schemas"]["PersonaAccountUpsertResult"][];
@@ -12814,55 +12110,35 @@ export interface components {
             /**
              * Format: double
              * @description Minutes between the newest scoped match and the newest `main_champion_stats`
-             *     computation. Null when either side has nothing to measure — notably when no scoped
-             *     match exists at all, which before #1031 produced a vast negative number because the
-             *     missing timestamp defaulted to `0001-01-01` instead of null.
+             *     computation. Null when either side has nothing to measure.
              */
             championDataLagMinutes: null | number;
         };
         /**
-         * @description The operator cockpit payload (#1031): one rolled-up verdict, one line per signal,
-         *          and the raw measurements behind them.
-         *
-         *          This is the "is the pipeline healthy right now?" answer in a single response. It
-         *     composes the signals that already have their own admin panels — the data-quality
-         *     detectors, the per-process run rollup, the disk forecast — rather than re-measuring
-         *     them, so a tile can never disagree with the page it links to. The verdict lives here
-         *     and not in the frontend because thresholds are a domain decision, and because a
-         *     second consumer (alerting) must be able to ask the same question and get the same
-         *     answer.
+         * @description The operator cockpit payload: one rolled-up verdict, one line per signal, and the raw
+         *     measurements behind them. It composes the signals that have their own admin panels rather
+         *     than re-measuring them, so a tile never disagrees with the page it links to. The verdict
+         *     lives server-side so alerting gets the same answer.
          */
         PipelineHealthReadModel: {
             /**
-             * @description The single verdict: `green` | `amber` | `red` | `unknown`. The
-             *     worst of IReadOnlyList&lt;PipelineHealthSignalReadModel&gt; PipelineHealthReadModel.Signals with precedence `red &gt; amber &gt; unknown &gt;
-             *     green` — the same vocabulary and the same precedence as the data-quality
-             *     detectors, so one dot means one thing across the whole portal.
+             * @description The worst of IReadOnlyList&lt;PipelineHealthSignalReadModel&gt; PipelineHealthReadModel.Signals, with precedence `red &gt; amber &gt; unknown &gt;
+             *     green`: the data-quality detectors' vocabulary and precedence.
              */
             status: components["schemas"]["DetectorStatus"];
-            /**
-             * @description The verdict as one sentence an operator can act on ("All 5 signals pass", "2
-             *     signals are failing"). Never blank.
-             */
+            /** @description The verdict as one sentence an operator can act on. Never blank. */
             headline: string;
             /**
              * Format: date-time
-             * @description When these signals were measured. Stated on the page because a cockpit that does
-             *     not say how old it is invites being read as live when it is a minute stale.
+             * @description When these signals were measured, stated so a stale cockpit is not read as live.
              */
             evaluatedAtUtc: string;
-            /**
-             * @description One line per signal, severity-ordered. Each carries the admin route that owns its
-             *     detail — this payload deliberately holds no depth of its own.
-             */
+            /** @description One line per signal, severity-ordered, each with the admin route that owns its detail. */
             signals: components["schemas"]["PipelineHealthSignalReadModel"][];
             processes: components["schemas"]["ProcessHealthReadModel"][];
             rawData: components["schemas"]["RawDataFreshnessReadModel"];
             gaps: components["schemas"]["PipelineGapReadModel"];
-            /**
-             * @description Per-platform balance (#1153). Informational: it feeds no signal and does not move the
-             *     verdict — where the balance becomes a problem is a threshold nobody has set yet.
-             */
+            /** @description Per-platform balance. Informational: it feeds no signal and does not move the verdict. */
             regionBalance: components["schemas"]["RegionBalanceReadModel"];
         };
         /** @description One cockpit signal reduced to a verdict, a sentence, and where to go for the detail. */
@@ -12878,9 +12154,8 @@ export interface components {
             /** @description The one sentence explaining this signal's current state. */
             headline: string;
             /**
-             * @description Why the signal could not be measured. Set <b>iff</b> DetectorStatus PipelineHealthSignalReadModel.Status is
-             *     `unknown` — the tile renders this in place instead of a zero that would look
-             *     healthy. A degraded sub-signal must explain itself, never fail the page.
+             * @description Why the signal could not be measured. Set iff DetectorStatus PipelineHealthSignalReadModel.Status is `unknown`, so the
+             *     tile never shows a healthy-looking zero.
              */
             unknownReason: null | string;
             /**
@@ -12912,9 +12187,8 @@ export interface components {
         PlatformBalanceReadModel: {
             platformId: string;
             /**
-             * @description Whether the claim allocates to this platform. False for a platform the corpus still holds
-             *     but the claim no longer covers (e.g. after narrowing `Platforms:Active`); null when
-             *     the claim's platform list is unknown.
+             * @description Whether the claim allocates to this platform. False for a platform the corpus still holds but
+             *     the claim no longer covers; null when the claim's platform list is unknown.
              */
             inClaim: null | boolean;
             /**
@@ -12974,19 +12248,17 @@ export interface components {
             latestPatchVersion: string;
         };
         /**
-         * @description One component of the score averaged over the sample. A component is only
-         *     averaged over the games it was actually available in — a game with no
-         *     timeline coverage is excluded from the laning average rather than counted as
-         *     a zero — so int PlayerChampionPerformanceComponent.Games can be lower than the response's total and is
-         *     reported alongside the value.
+         * @description One component of the score averaged over the sample, only over the games it was available in
+         *     (a game without timeline coverage is excluded from the laning average, not counted as zero),
+         *     so int PlayerChampionPerformanceComponent.Games can be lower than the response's total.
          */
         PlayerChampionPerformanceComponent: {
             kind: components["schemas"]["PerformanceComponentKind"];
             /**
              * Format: double
-             * @description The role profile's nominal weight for this component on the 0..100 scale,
-             *     averaged over the sample (a player who switched lanes mid-sample lands
-             *     between the two profiles). Zero means the role does not grade it at all.
+             * @description The role profile's nominal weight for this component on the 0..100 scale, averaged over the
+             *     sample (a lane switch mid-sample lands between two profiles). Zero means the role does not
+             *     grade it.
              */
             weight: number;
             /**
@@ -13001,15 +12273,10 @@ export interface components {
             games: number;
         };
         /**
-         * @description "How well does this player actually play this champion" — the aggregate of
-         *     TrueMain's per-match performance score over the player's recent games on it,
-         *     backing `GET /truemains/{nameTag}/champions/{championId}/performance`.
-         *
-         *     Always a 200 for a known account, even with no usable sample: the
-         *     counts are the payload, and a thin sample is reported honestly through
-         *     int PlayerChampionPerformanceResponse.Games versus int PlayerChampionPerformanceResponse.MinGames rather than hidden behind a
-         *     confident-looking average. Below the floor every score field is
-         *     null.
+         * @description How well a player plays a champion: the aggregate of TrueMain's per-match performance score
+         *     over their recent games on it. Always a 200 for a known account: a thin sample is reported
+         *     through int PlayerChampionPerformanceResponse.Games versus int PlayerChampionPerformanceResponse.MinGames, and below the floor every score
+         *     field is `null`.
          */
         PlayerChampionPerformanceResponse: {
             /** Format: int32 */
@@ -13025,15 +12292,14 @@ export interface components {
             games: number;
             /**
              * Format: int32
-             * @description Sample floor: below this many games the averages are suppressed. Exposed
-             *     so the frontend can word the empty state with the real number instead of
-             *     hardcoding one that drifts.
+             * @description Sample floor below which the averages are suppressed, exposed so the empty state names the
+             *     real number.
              */
             minGames: number;
             /**
              * Format: int32
-             * @description Most recent games the panel ever looks at. The score is a form metric,
-             *     not a career one — and the window bounds the read's cost.
+             * @description Most recent games the panel looks at: the score is a form metric, not a career one, and the
+             *     window bounds the read's cost.
              */
             window: number;
             /**
@@ -13105,8 +12371,8 @@ export interface components {
             lastFinishedAtUtc: null | string;
             /**
              * Format: date-time
-             * @description Last successful finish, all-time. Null when the process has never succeeded — which
-             *     is a different answer from "succeeded long ago" and must not collapse into one.
+             * @description Last successful finish, all-time. Null when the process has never succeeded, which differs
+             *     from "succeeded long ago".
              */
             lastSuccessAtUtc: null | string;
             /**
@@ -13133,32 +12399,24 @@ export interface components {
             startedAtUtc: string;
             /**
              * Format: date-time
-             * @description Latest run activity in the iteration: the max `FinishedAtUtc` across its
-             *     runs (a still-running run mirrors its start, so this advances as the chain does).
+             * @description The max `FinishedAtUtc` across the iteration's runs (a running run mirrors its start, so
+             *     this advances as the chain does).
              */
             lastActivityAtUtc: string;
-            /**
-             * @description True while any run in the iteration is still `Running` — i.e. this is the
-             *     pass the pipeline is currently in.
-             */
+            /** @description True while any run in the iteration is still `Running`: the pass in progress. */
             isRunning: boolean;
             /**
-             * @description The job mode this pass ran, taken from its runs, or null when none of them
-             *     recorded one (runs written before #1362 captured it). This is what tells a reader
-             *     which lane the pass covered, and therefore which chain it should be judged
-             *     against: an iteration that ran the fetch lane is complete, not half-finished.
+             * @description The job mode this pass ran, from its runs, or null when none recorded one. It says which lane
+             *     the pass covered: an iteration that ran the fetch lane is complete, not half-finished.
              */
             jobMode: null | string;
             /** @description The iteration's runs in pipeline order (by `StartedAtUtc`). */
             runs: components["schemas"]["ProcessRunReadModel"][];
         };
         /**
-         * @description One page of pipeline iterations for the admin chain view. Each iteration is
-         *     one full pass of the ingestor pipeline (all its processes, in order) grouped
-         *     under a shared iteration id, newest iteration first. Only runs stamped with an
-         *     iteration id are returned — historical, un-grouped rows have none and are
-         *     surfaced through the flat runs feed instead. long ProcessIterationsReadModel.Total is the total
-         *     number of iterations (across all pages) so the panel can render a pager.
+         * @description One page of pipeline iterations for the admin chain view, newest first. An iteration is one
+         *     full pass of the ingestor pipeline grouped under a shared iteration id; runs without one are
+         *     served by the flat runs feed instead. long ProcessIterationsReadModel.Total counts every iteration, for the pager.
          */
         ProcessIterationsReadModel: {
             iterations: components["schemas"]["ProcessIterationReadModel"][];
@@ -13184,10 +12442,9 @@ export interface components {
             };
         };
         /**
-         * @description One metric of a run against its recent median. double? ProcessRunMetricBaselineReadModel.Deviation is the
-         *     relative gap (`1.8` = 180 % above the median), null when the median is zero
-         *     and the value is not; bool ProcessRunMetricBaselineReadModel.Flagged says it crossed the policy thresholds,
-         *     so the admin never re-derives them.
+         * @description One metric of a run against its recent median. double? ProcessRunMetricBaselineReadModel.Deviation is the relative gap
+         *     (`1.8` = 180 % above the median), null when the median is zero and the value is not;
+         *     bool ProcessRunMetricBaselineReadModel.Flagged says it crossed the policy thresholds, so the admin never re-derives them.
          */
         ProcessRunMetricBaselineReadModel: {
             /** Format: double */
@@ -13197,11 +12454,9 @@ export interface components {
             flagged: boolean;
         };
         /**
-         * @description A single recorded process run. A
-         *     stale-heartbeat `Running` row is reported as "Abandoned" here even though
-         *     its stored status is still `Running`. string? ProcessRunReadModel.Error is the stored
-         *     failure text (may be null) and JsonElement? ProcessRunReadModel.Summary is the run's JSONB payload
-         *     surfaced verbatim, or null when none was recorded.
+         * @description A single recorded process run. A stale-heartbeat `Running` row reads "Abandoned" here
+         *     even though its stored status is still `Running`. JsonElement? ProcessRunReadModel.Summary is the run's
+         *     JSONB payload, verbatim.
          */
         ProcessRunReadModel: {
             /** Format: uuid */
@@ -13220,34 +12475,25 @@ export interface components {
             error: null | string;
             host: null | string;
             /**
-             * @description The job mode the pass was running (`Full`, `FetchLane`,
-             *     `AggregateLane`, or a single-process mode), or null for runs recorded before
-             *     #1362 captured it. Without it a complete fetch-lane pass is indistinguishable from
-             *     a full pass that stopped halfway, since the two differ only in which processes
-             *     were supposed to run.
+             * @description The job mode the pass was running (`Full`, `FetchLane`, `AggregateLane`, or a
+             *     single-process mode), or null for older runs. Without it a complete fetch-lane pass looks like
+             *     a full pass that stopped halfway.
              */
             jobMode: null | string;
             /**
              * Format: date-time
-             * @description Last liveness heartbeat of an in-flight run, or null for legacy rows / runs
-             *     that never beat. The frontend can surface how fresh a `Running` row is;
-             *     the API has already aged a stale one out to "Abandoned" in ProcessRunStatus ProcessRunReadModel.Status.
+             * @description Last liveness heartbeat of an in-flight run, or null for runs that never beat. A stale one is
+             *     already aged out to "Abandoned" in ProcessRunStatus ProcessRunReadModel.Status.
              */
             lastHeartbeatAtUtc: null | string;
             summary: null | components["schemas"]["JsonElement"];
             baseline: null | components["schemas"]["ProcessRunBaselineReadModel"];
         };
         /**
-         * @description Per-process summary over the rollup window. The window follows the caller's
-         *     `since`: when `since` is omitted the window is unbounded, so
-         *     int ProcessRunRollupReadModel.FailureCountInWindow is a true all-time total (≥ any narrower
-         *     window) rather than a hidden default. int ProcessRunRollupReadModel.FailureCountInWindow and
-         *     int ProcessRunRollupReadModel.RunCountInWindow count only runs whose `StartedAtUtc` falls
-         *     inside the window; double ProcessRunRollupReadModel.FailureRateInWindow is their ratio (0 when no
-         *     runs fall inside the window). ProcessRunStatus ProcessRunRollupReadModel.LastStatus /
-         *     DateTime ProcessRunRollupReadModel.LastRunAtUtc / DateTime? ProcessRunRollupReadModel.LastSuccessAtUtc are unbounded, so an
-         *     idle process still reports its real last state (DateTime? ProcessRunRollupReadModel.LastSuccessAtUtc is
-         *     null if the process has never succeeded).
+         * @description Per-process summary over the rollup window, which follows the caller's `since`
+         *     (unbounded when omitted, so the failure count is then an all-time total). The window counts
+         *     only runs starting inside it; ProcessRunStatus ProcessRunRollupReadModel.LastStatus, DateTime ProcessRunRollupReadModel.LastRunAtUtc and
+         *     DateTime? ProcessRunRollupReadModel.LastSuccessAtUtc are unbounded, so an idle process still reports its last state.
          */
         ProcessRunRollupReadModel: {
             processName: string;
@@ -13262,10 +12508,7 @@ export interface components {
             runCountInWindow: number;
             /**
              * Format: double
-             * @description Fraction of in-window runs that failed, in `[0, 1]`. 0 when no runs
-             *     fall inside the window. Derived from real run counts (not a fabricated
-             *     metric) so the admin can color failure volume by a meaningful rate rather
-             *     than an always-positive absolute count.
+             * @description Fraction of in-window runs that failed, in `[0, 1]`; 0 when no runs fall inside the window.
              */
             failureRateInWindow: number;
             /**
@@ -13275,10 +12518,8 @@ export interface components {
             health: components["schemas"]["DetectorStatus"];
         };
         /**
-         * @description Process-run feed for the admin Processes panel: one page of individual runs
-         *     (newest first). long ProcessRunsReadModel.Total is the count of all runs matching the active
-         *     filters (before paging), so the panel can render a pager. The per-process rollup
-         *     is its own read (`GET /ops/process-runs/rollup`).
+         * @description One page of individual process runs, newest first. long ProcessRunsReadModel.Total counts every run
+         *     matching the active filters, for the pager.
          */
         ProcessRunsReadModel: {
             runs: components["schemas"]["ProcessRunReadModel"][];
@@ -13311,12 +12552,9 @@ export interface components {
             games: number;
             /**
              * Format: int32
-             * @description How many recent ranked matches int ProfileMainChampionReadModel.Games was counted out of —
-             *     the main analysis reads a capped window per account
-             *     (`MainAnalysis:MatchesToConsider`), not the player's whole history.
-             *     Sent so the profile can name the denominator instead of printing a bare
-             *     count that contradicts the champion page's own, differently scoped one
-             *     (#1498).
+             * @description How many recent ranked matches int ProfileMainChampionReadModel.Games was counted out of: main analysis reads a
+             *     capped window per account (`MainAnalysis:MatchesToConsider`), so the profile names the
+             *     denominator rather than print a count that contradicts the champion page's.
              */
             sampleMatches: number;
             /**
@@ -13328,11 +12566,9 @@ export interface components {
             primaryPosition: string;
             isOtp: boolean;
             /**
-             * @description True when the matches these figures were computed from have aged out of
-             *     retention, so int ProfileMainChampionReadModel.Games and double ProfileMainChampionReadModel.PlayRate describe a
-             *     sample the site no longer holds (#1216). The row is kept on purpose — the
-             *     player stays on the leaderboard — but the UI must date it with
-             *     DateTime ProfileMainChampionReadModel.MeasuredAtUtc rather than present it as current.
+             * @description True when the matches these figures came from have aged out of retention. The row is kept so
+             *     the player stays on the leaderboard, but the UI dates it with DateTime ProfileMainChampionReadModel.MeasuredAtUtc
+             *     rather than present it as current.
              */
             isSampleRetired: boolean;
             /**
@@ -13369,18 +12605,12 @@ export interface components {
             /**
              * Format: double
              * @description `wins / (wins + losses)` when both are present, otherwise null.
-             *     The frontend hides the winrate label when null instead of rendering
-             *     0% or NaN.
              */
             winRate: null | number;
         };
         /**
-         * @description One truemain profile (`GET /truemains/{nameTag}/profile`) — the
-         *     payload behind the profile page. Composes identity (from
-         *     `RiotAccount`), latest ranked snapshot (from `RankSnapshot`),
-         *     the player's main champions (from `MainChampionStat` where
-         *     `IsMain=true`), and an aggregated position breakdown summed across
-         *     those mains.
+         * @description One truemain profile: identity, latest ranked snapshot, the player's main champions and a
+         *     position breakdown summed across those mains.
          */
         ProfileReadModel: {
             identity: components["schemas"]["ProfileIdentityReadModel"];
@@ -13388,20 +12618,16 @@ export interface components {
             mains: components["schemas"]["ProfileMainChampionReadModel"][];
             dedication: null | components["schemas"]["DedicationReadModel"];
             /**
-             * @description Account-level position distribution, summed across the player's main
-             *     champions. Each entry covers TOP / JUNGLE / MIDDLE / BOTTOM / UTILITY
-             *     (Riot strings, uppercase). Always present, possibly empty when the
-             *     player has no main champions tracked yet.
+             * @description Account-level position distribution, summed across the player's main champions. Possibly
+             *     empty, never null.
              */
             positions: components["schemas"]["ProfilePositionStatReadModel"][];
             persona: null | components["schemas"]["PersonaTagReadModel"];
         };
         /**
-         * @description One `RankSnapshot` row projected for the chart consumer. At most one
-         *     row exists per account per UTC calendar day (see `RankSnapshotWriter`),
-         *     so consecutive entries are never duplicates of each other and the gap
-         *     between two rows is at least a day, spanning however long the player held
-         *     the earlier rank.
+         * @description One `RankSnapshot` row. At most one exists per account per UTC day (see
+         *     `RankSnapshotWriter`), so the gap between two rows spans however long the player held the
+         *     earlier rank.
          */
         RankHistoryEntryReadModel: {
             /** Format: date-time */
@@ -13412,9 +12638,8 @@ export interface components {
             leaguePoints: number;
         };
         /**
-         * @description Rank-history payload behind `GET /truemains/{nameTag}/rank-history`.
-         *     Wraps the per-snapshot rows so the response shape can grow (totals,
-         *     pagination, queue scoping) without breaking the existing consumer.
+         * @description Rank-history payload, wrapping the per-snapshot rows so the shape can grow without breaking
+         *     the consumer.
          */
         RankHistoryReadModel: {
             entries: components["schemas"]["RankHistoryEntryReadModel"][];
@@ -13424,16 +12649,14 @@ export interface components {
             queueId: number;
             /**
              * Format: int64
-             * @description The planner's live-tuple estimate of `matches` (#2132), not an exact count —
-             *     the figure the `/database` panel prints. Null when it could not be read, with
-             *     string? RawDataFreshnessReadModel.CountsUnknownReason saying why.
+             * @description The planner's live-tuple estimate of `matches`, not an exact count. Null when it could
+             *     not be read, with string? RawDataFreshnessReadModel.CountsUnknownReason saying why.
              */
             rawMatchCount: null | number;
             /**
              * Format: int64
-             * @description The planner's live-tuple estimate of `matches` (#2132), not an exact count —
-             *     the figure the `/database` panel prints. Null when it could not be read, with
-             *     string? RawDataFreshnessReadModel.CountsUnknownReason saying why.
+             * @description The planner's live-tuple estimate of `matches`, not an exact count. Null when it could
+             *     not be read, with string? RawDataFreshnessReadModel.CountsUnknownReason saying why.
              */
             rawParticipantCount: null | number;
             /**
@@ -13444,21 +12667,17 @@ export interface components {
             platforms: components["schemas"]["PlatformRawDataFreshnessReadModel"][];
         };
         /**
-         * @description Per-platform balance on the health cockpit (#1153): is ingestion spread across the regions
-         *          the way the claim allocator (#1150) means it to be?
-         *
-         *          The 82/14/4 imbalance behind #1150 took a manual investigation to find, because the only
-         *     per-region view was one run summary's byPlatform split. This answers the question
-         *     from one payload: what each region holds, what it ingested over a window and how that
-         *     moved day by day, and the coverage deficit the allocator weighs each region's share of the
-         *     claim by — computed with the same arithmetic (Core.Coverage.CoverageDeficit) over
-         *     the same counts (Data.Queries.ActiveMainCoverageQuery).
+         * @description Per-platform balance on the health cockpit: is ingestion spread across the regions the way the
+         *     claim allocator means it to be? What each region holds, what it ingested over a window and how
+         *     that moved day by day, and the coverage deficit the allocator weighs each region by, computed
+         *     with the same arithmetic (`Core.Coverage.CoverageDeficit`) over the same counts
+         *     (`Data.Queries.ActiveMainCoverageQuery`).
          */
         RegionBalanceReadModel: {
             /**
              * Format: date-time
-             * @description When these figures were measured. Up to five minutes older than the cockpit's own
-             *     evaluation time: the panel is cached, and says so rather than borrowing that timestamp.
+             * @description When these figures were measured. The panel is cached, so this can be older than the
+             *     cockpit's own evaluation time.
              */
             measuredAtUtc: string;
             /**
@@ -13473,10 +12692,9 @@ export interface components {
             windowStartUtc: string;
             /**
              * Format: int32
-             * @description `Coverage:TargetMainsPerChampion` as the Ingestor published it at its last boot.
-             *     Null when it has not published one; every deficit is then null too, with
-             *     string? RegionBalanceReadModel.CoverageUnknownReason saying why — a deficit computed against a guessed
-             *     target would be one the allocator never used.
+             * @description `Coverage:TargetMainsPerChampion` as the Ingestor published it at its last boot. Null
+             *     when it has not published one; every deficit is then null too, since a deficit against a
+             *     guessed target is not one the allocator used.
              */
             targetMainsPerChampion: null | number;
             /**
@@ -13494,8 +12712,8 @@ export interface components {
             coverageUnknownReason: null | string;
             /**
              * Format: int32
-             * @description Champions with an active main on any platform — the denominator of every deficit and
-             *     of every below-target share. 0 on a cold start, where the allocator splits evenly.
+             * @description Champions with an active main on any platform: the denominator of every deficit and
+             *     below-target share. 0 on a cold start, where the allocator splits evenly.
              */
             championUniverse: number;
             /** @description One row per platform the claim covers or the corpus holds, claim platforms first. */
@@ -13505,16 +12723,12 @@ export interface components {
              *     time). A day a platform ingested nothing has no row; the client fills the zero.
              */
             dailyMatches: components["schemas"]["PlatformDailyMatchesReadModel"][];
-            /**
-             * @description Set when the panel could not be measured at all; everything else is then empty. The
-             *     cockpit renders the reason in place rather than an empty table that reads as "no regions".
-             */
+            /** @description Set when the panel could not be measured at all; everything else is then empty. */
             unknownReason: null | string;
         };
         /**
-         * @description How long the Api took to answer each ops route over a window (#2307), for the admin
-         *     Processes → Performance tab. Measured server-side, from the request reaching the Api to its
-         *     answer; the admin proxy's own hop is not in it.
+         * @description How long the Api took to answer each ops route over a window, measured server-side from the
+         *     request reaching the Api to its answer; the admin proxy's own hop is not in it.
          */
         RequestLatencyReadModel: {
             /** @description The resolved window key: `24h` or `7d`. */
@@ -13540,8 +12754,8 @@ export interface components {
             retentionDays: null | number;
             /**
              * Format: date-time
-             * @description The oldest rollup still stored; null when none is, meaning nothing was ever recorded —
-             *     not a quiet window. A window reaching further back was only partly measured.
+             * @description The oldest rollup still stored; null when none is, meaning nothing was ever recorded rather
+             *     than a quiet window.
              */
             oldestRetainedUtc: null | string;
             /**
@@ -13556,9 +12770,8 @@ export interface components {
         /** @enum {unknown} */
         RiotAccountStatus: "Active" | "Invalid";
         /**
-         * @description The app rate-limit window with the smallest sustained-load daily ceiling among
-         *     the ones Riot returned (#1035) — the one that binds first under sustained
-         *     traffic, not necessarily the one with the highest current-instant usage ratio.
+         * @description The app rate-limit window with the smallest sustained-load daily ceiling among those Riot
+         *     returned: the one that binds first under sustained traffic.
          */
         RiotApiBindingLimitReadModel: {
             /** Format: int64 */
@@ -13568,7 +12781,7 @@ export interface components {
             /** Format: double */
             maxCallsPerDay: number;
         };
-        /** @description Calls attributed to one caller process (#1035). `"unknown"` when unattributed. */
+        /** @description Calls attributed to one caller process. `"unknown"` when unattributed. */
         RiotApiCallerUsageReadModel: {
             caller: string;
             /** Format: int64 */
@@ -13589,23 +12802,18 @@ export interface components {
             avgLatencyMs: number;
             /** Format: date-time */
             lastCalledAtUtc: string;
-            /** @description Freshest `X-Method-Rate-Limit` header seen for this endpoint, or null (#1035). */
+            /** @description Freshest `X-Method-Rate-Limit` header seen for this endpoint, or null. */
             methodRateLimit: null | string;
-            /** @description Freshest `X-Method-Rate-Limit-Count` header seen for this endpoint, or null (#1035). */
+            /** @description Freshest `X-Method-Rate-Limit-Count` header seen for this endpoint, or null. */
             methodRateLimitCount: null | string;
         };
         /**
-         * @description Budget-headroom estimate (#1035): "how many more tracked accounts fit". Always
-         *     computed over the last 7 days, independent of the panel's selected window, and per
-         *     routing host (#1894) — Riot meters each host separately, so each one in
-         *     IReadOnlyList&lt;RiotRouteHeadroomReadModel&gt; RiotApiHeadroomReadModel.Routes is measured against its own advertised limit and the one with the
-         *     fewest additional accounts, string? RiotApiHeadroomReadModel.BindingRoute, sets
-         *     long? RiotApiHeadroomReadModel.AdditionalAccountsHeadroom. bool RiotApiHeadroomReadModel.SufficientData is
-         *     `false` — with only double RiotApiHeadroomReadModel.ObservedWindowHours/
-         *     double RiotApiHeadroomReadModel.RequiredWindowHours/long RiotApiHeadroomReadModel.TrackedAccounts set — when the
-         *     route-keyed history is shorter than the required window, no accounts are tracked, or no
-         *     host returned a rate-limit header; the estimate deliberately renders that absent state
-         *     instead of extrapolating from a too-thin window.
+         * @description Budget-headroom estimate: how many more tracked accounts fit. Always computed over the last 7
+         *     days, per routing host, since Riot meters each host separately; the host with the fewest
+         *     additional accounts, string? RiotApiHeadroomReadModel.BindingRoute, sets long? RiotApiHeadroomReadModel.AdditionalAccountsHeadroom.
+         *     bool RiotApiHeadroomReadModel.SufficientData is false, with only the window and account fields set, when the
+         *     history is shorter than the required window, no account is tracked, or no host returned a
+         *     rate-limit header: the estimate is withheld rather than extrapolated.
          */
         RiotApiHeadroomReadModel: {
             sufficientData: boolean;
@@ -13629,10 +12837,8 @@ export interface components {
             routes: components["schemas"]["RiotRouteHeadroomReadModel"][];
         };
         /**
-         * @description The most recent rate-limit header snapshot in the window. The app/method
-         *     counts are Riot's point-in-time `X-*-Rate-Limit[-Count]` header strings
-         *     (e.g. limit `20:1,100:120` / count `3:1,57:120`), surfaced verbatim
-         *     for the panel to parse and display.
+         * @description The most recent rate-limit header snapshot in the window: Riot's `X-*-Rate-Limit[-Count]`
+         *     header strings (e.g. `20:1,100:120`), verbatim, for the panel to parse.
          */
         RiotApiRateLimitReadModel: {
             /** Format: date-time */
@@ -13662,16 +12868,14 @@ export interface components {
             errors: number;
             /**
              * Format: int64
-             * @description Subset of long RiotApiUsageBucketReadModel.Calls that landed a 429 (#1035).
+             * @description Subset of long RiotApiUsageBucketReadModel.Calls that landed a 429.
              */
             retries: number;
         };
         /**
-         * @description Riot API usage metrics over a relative window for the admin
-         *     `/ops/riot-usage` panel (#93): totals, a per-endpoint breakdown, a
-         *     status-code histogram, a bucketed call-volume series, and the most recent
-         *     rate-limit header snapshot. Sourced from the per-minute
-         *     `riot_api_call_rollups` Mongo collection.
+         * @description Riot API usage over a relative window: totals, a per-endpoint breakdown, a status-code
+         *     histogram, a call-volume series, and the latest rate-limit header snapshot. Sourced from the
+         *     per-minute `riot_api_call_rollups` Mongo collection.
          */
         RiotApiUsageReadModel: {
             /** @description The resolved window key echoed back: `1h` / `24h` / `7d` / `30d`. */
@@ -13707,16 +12911,15 @@ export interface components {
             statusCodes: components["schemas"]["RiotApiStatusCountReadModel"][];
             timeSeries: components["schemas"]["RiotApiUsageBucketReadModel"][];
             rateLimit: null | components["schemas"]["RiotApiRateLimitReadModel"];
-            /** @description Calls attributed to each caller process, ordered by `Calls` descending (#1035). */
+            /** @description Calls attributed to each caller process, ordered by `Calls` descending. */
             callerBreakdown: components["schemas"]["RiotApiCallerUsageReadModel"][];
-            /** @description Budget-headroom estimate, always computed over the last 7 days (#1035). */
+            /** @description Budget-headroom estimate, always computed over the last 7 days. */
             headroom: components["schemas"]["RiotApiHeadroomReadModel"];
         };
         /**
-         * @description Riot quota utilisation for the admin Riot API panel (#1458): one row per routing host
-         *     — Riot keeps one app budget per host — with its measured call rate against the limit
-         *     that host advertised, its 429 rate and who spent it, plus the duty cycle of each
-         *     ingestor lane over the same window.
+         * @description Riot quota utilisation: one row per routing host (Riot keeps one app budget per host) with its
+         *     measured call rate against the limit that host advertised, its 429 rate and who spent it, plus
+         *     the duty cycle of each ingestor lane over the same window.
          */
         RiotQuotaReadModel: {
             /** @description The resolved window key: `1h` / `24h` / `7d` / `30d`. */
@@ -13727,10 +12930,9 @@ export interface components {
             generatedAtUtc: string;
             /**
              * Format: date-time
-             * @description Where the rates are measured from: DateTime RiotQuotaReadModel.SinceUtc, or the oldest
-             *     route-keyed rollup when the retention or the #1458 cutover ends inside the window
-             *     (now, with double RiotQuotaReadModel.CoveredHours at zero, when there is none yet). Every
-             *     per-host rate divides by double RiotQuotaReadModel.CoveredHours, never by the nominal window.
+             * @description Where the rates are measured from: DateTime RiotQuotaReadModel.SinceUtc, or the oldest route-keyed rollup
+             *     when retention ends inside the window (now, with double RiotQuotaReadModel.CoveredHours at zero, when there
+             *     is none). Every per-host rate divides by double RiotQuotaReadModel.CoveredHours, never the nominal window.
              */
             coverageStartUtc: string;
             /** Format: double */
@@ -13762,11 +12964,9 @@ export interface components {
             share: number;
         };
         /**
-         * @description One routing host's headroom (#1894): its calls/day over the covered span, that cost per
-         *     tracked account, and what is left under the binding window of the limit it advertised.
-         *     RiotApiBindingLimitReadModel? RiotRouteHeadroomReadModel.BindingLimit, double? RiotRouteHeadroomReadModel.SpareCallsPerDay and
-         *     long? RiotRouteHeadroomReadModel.AdditionalAccountsHeadroom are null when the host returned no parseable
-         *     `X-App-Rate-Limit` header.
+         * @description One routing host's headroom: its calls/day over the covered span, that cost per tracked
+         *     account, and what is left under the binding window of the limit it advertised. The limit-based
+         *     fields are null when the host returned no parseable `X-App-Rate-Limit` header.
          */
         RiotRouteHeadroomReadModel: {
             route: string;
@@ -13792,18 +12992,16 @@ export interface components {
          */
         RiotRouteKind: "regional" | "platform" | "unknown";
         /**
-         * @description One routing host's budget. RiotRouteKind RiotRouteQuotaReadModel.Kind is `regional` (americas, europe,
-         *     asia, sea — account-v1 and match-v5), `platform` (euw1, na1, kr… — summoner,
-         *     league, mastery) or `unknown`. The utilisation fields are null when the host
-         *     returned no parseable `X-App-Rate-Limit` in the window: without the advertised
-         *     limit there is nothing to divide by.
+         * @description One routing host's budget. RiotRouteKind RiotRouteQuotaReadModel.Kind is `regional` (account-v1, match-v5),
+         *     `platform` (summoner, league, mastery) or `unknown`. The utilisation fields are null
+         *     when the host returned no parseable `X-App-Rate-Limit` in the window.
          */
         RiotRouteQuotaReadModel: {
             route: string;
             kind: components["schemas"]["RiotRouteKind"];
             /**
              * Format: int64
-             * @description Every physical attempt, 429s included — a rejected request still counted.
+             * @description Every physical attempt, 429s included.
              */
             calls: number;
             /** Format: int64 */
@@ -13833,8 +13031,8 @@ export interface components {
             utilisation: null | number;
             /**
              * Format: double
-             * @description The freshest `X-App-Rate-Limit-Count` on the binding window divided by its
-             *     limit — the instantaneous fill of the host's budget at DateTime? RiotRouteQuotaReadModel.ObservedAtUtc.
+             * @description The freshest `X-App-Rate-Limit-Count` on the binding window divided by its limit: the
+             *     instantaneous fill of the host's budget at DateTime? RiotRouteQuotaReadModel.ObservedAtUtc.
              */
             currentUtilisation: null | number;
             appRateLimit: null | string;
@@ -13894,7 +13092,7 @@ export interface components {
             persona: components["schemas"]["PersonaTagReadModel"];
             /**
              * Format: int32
-             * @description The person's tracked accounts — the ones their page lists. Never 0: a person with none is not returned.
+             * @description The person's tracked accounts. Never 0: a person with none is not returned.
              */
             accountCount: number;
             /** @description The picture of the person's first channel that has one; null when none does. */
@@ -13913,17 +13111,14 @@ export interface components {
             leaguePoints: number;
         };
         /**
-         * @description Response for the truemain search endpoint (`GET /truemains/search`):
-         *     a short, ranked list of accounts whose `GameName` matches the query,
-         *     used to power the name/tag lookup that links straight to a profile page.
-         *     The population mirrors the leaderboard's (ranked mains on the exposed
-         *     regions) so search is a faster way into the same list, not a different one.
+         * @description A short, ranked list of accounts whose `GameName` matches the query. The population
+         *     mirrors the leaderboard's, so search is a faster way into the same list.
          */
         SearchResponse: {
             results: components["schemas"]["SearchResultReadModel"][];
             /**
-             * @description Known players whose name matches the term (#2018), best first, at most five. Empty when the
-             *     query carries a tag — a `Name#TAG` asks for one account, not a person.
+             * @description Known players whose name matches the term, best first, at most five. Empty when the query
+             *     carries a tag: a `Name#TAG` asks for one account, not a person.
              */
             players: components["schemas"]["SearchPlayerReadModel"][];
         };
@@ -13933,10 +13128,8 @@ export interface components {
             region: string;
             ranked: null | components["schemas"]["SearchRankedReadModel"];
             /**
-             * @description Up to 3 most-played champion ids (descending play rate), same slice
-             *     the leaderboard row shows, so the dropdown can render the player's
-             *     truemained champions at a glance. Empty when no main-champion analysis
-             *     has run yet.
+             * @description Up to 3 most-played champion ids, the leaderboard row's slice. Empty when no main-champion
+             *     analysis has run yet.
              */
             topChampionIds: number[];
             positions: null | components["schemas"]["LeaderboardPositionsReadModel"];
@@ -13948,10 +13141,8 @@ export interface components {
             platformId?: null | string;
         };
         /**
-         * @description 202 body for an accepted seed request: the row id, its current status, and whether it was
-         *     created by this call. bool SeedRequestAcceptedResponse.Created is `true` for a freshly-inserted request
-         *     and `false` when an existing unprocessed request was returned instead (idempotency) —
-         *     letting the caller tell a brand-new seed apart from an "already seeded" hit.
+         * @description 202 body for an accepted seed request. bool SeedRequestAcceptedResponse.Created is false when an existing
+         *     unprocessed request was returned instead (idempotency).
          */
         SeedRequestAcceptedResponse: {
             /** Format: uuid */
@@ -13960,14 +13151,9 @@ export interface components {
             created: boolean;
         };
         /**
-         * @description A single "seed by Riot ID" request as surfaced to the admin panel. The API
-         *     records the row at `Pending`; the Ingestor's ManualSeedProcess resolves
-         *     the Riot ID, upserts the account, and stamps the terminal state.
-         *     SeedRequestStatus SeedRequestReadModel.Status is the `SeedRequestStatus` name
-         *     ("Pending"/"Resolving"/"Ingested"/"Failed"). string? SeedRequestReadModel.Error carries the
-         *     failure detail when SeedRequestStatus SeedRequestReadModel.Status is "Failed" (else null);
-         *     string? SeedRequestReadModel.ResolvedPuuid and Guid? SeedRequestReadModel.ResolvedRiotAccountId are
-         *     populated once ingested.
+         * @description A single "seed by Riot ID" request. The API records it at `Pending`; the Ingestor's
+         *     ManualSeedProcess resolves the Riot ID, upserts the account and stamps the terminal state.
+         *     string? SeedRequestReadModel.Error is set when SeedRequestStatus SeedRequestReadModel.Status is "Failed"; the resolved ids once ingested.
          */
         SeedRequestReadModel: {
             /** Format: uuid */
@@ -13986,12 +13172,9 @@ export interface components {
             resolvedRiotAccountId: null | string;
         };
         /**
-         * @description A page of seed requests for the admin intake list, newest-first.
-         *         long SeedRequestsReadModel.Total counts every row matching the active filters, before
-         *         paging, so the panel can render a pager and say how much of the queue is left.
-         *         Shaped like CandidatesReadModel on purpose: the two lists sit on the
-         *     same page and answer the same kind of question, so they page identically
-         *     (#1166).
+         * @description A page of seed requests for the admin intake list, newest first. long SeedRequestsReadModel.Total counts
+         *     every row matching the active filters, before paging. Paged like `CandidatesReadModel`,
+         *     which shares the page.
          */
         SeedRequestsReadModel: {
             requests: components["schemas"]["SeedRequestReadModel"][];
@@ -14012,19 +13195,14 @@ export interface components {
          */
         SeedRequestStatus: "Pending" | "Resolving" | "Ingested" | "Failed";
         /**
-         * @description Physical storage footprint of a single table in the `public` schema,
-         *     sourced from `pg_catalog`. long TableStatRow.RowEstimate is the planner's
-         *     live-tuple estimate (`pg_stat_user_tables.n_live_tup`), not an exact count,
-         *     and can read 0 until the table is analysed/vacuumed. Byte figures are
-         *     `pg_total_relation_size` (total) = `pg_relation_size` (table heap) +
+         * @description Storage footprint of a single table in the `public` schema, from `pg_catalog`. Byte
+         *     figures are `pg_total_relation_size` (total) = `pg_relation_size` (heap) +
          *     `pg_indexes_size` (indexes) + TOAST.
          */
         TableStatRow: {
             /**
-             * @description Which engine the object belongs to: `postgres` or `mongo` (#1023). A
-             *     table and a collection are not the same kind of object, and two of them share a
-             *     name (`process_runs`, `seed_requests`), so the list says which is
-             *     which rather than merging them into one undifferentiated column.
+             * @description `postgres` or `mongo`. Some tables and collections share a name, so the list says
+             *     which is which.
              */
             engine: string;
             /** @description The Postgres table name, or the Mongo collection name. */
@@ -14043,10 +13221,8 @@ export interface components {
             indexBytes: number;
         };
         /**
-         * @description Summary of the most-played build for a `(champion, position)` pair on
-         *     the active patch. Surfaces just enough for the directory list to render
-         *     the keystone, secondary tree, and item sequence inline — full build /
-         *     runes / variations remain on `GET /champions/{id}`.
+         * @description The most-played build for a `(champion, position)` on the active patch, just enough
+         *     for the directory to render inline; the full build stays on `GET /champions/{id}`.
          */
         TopBuildReadModel: {
             /**
@@ -14062,33 +13238,26 @@ export interface components {
             primaryKeystoneId: number;
             /**
              * Format: int32
-             * @description Secondary tree (style) ID — frontend resolves the tree icon
-             *         via the shared rune-tree static payload.
+             * @description Secondary tree (style) ID.
              */
             secondaryStyleId: number;
             /**
-             * @description Raw item progression of the top `ChampionDimBuild`,
-             *         `BuildItem0`..`BuildItem6` stripped of zero slots. The most
-             *         common exact sequence rather than a probabilistic "consensus path" —
-             *         cheap to compute over the directory and still meaningful at a glance.
+             * @description Item progression of the top `ChampionDimBuild`,
+             *         `BuildItem0`..`BuildItem6` stripped of zero slots: the most common exact
+             *         sequence, cheap to compute over the directory.
              */
             itemPath: number[];
         };
-        /**
-         * @description One cell of the activity grid: a UTC day on the patch and week windows, a
-         *     single game on the day window.
-         */
+        /** @description One cell of the activity grid: a UTC day on a calendar window, a single game on the day window. */
         TruemainActivityBucketReadModel: {
             /**
-             * @description Stable cell identity: `yyyy-MM-dd` of the UTC day on a calendar
-             *     window, the match id on the day window. Unique within the series, so the
-             *     client can key on it.
+             * @description Stable cell identity, unique within the series: `yyyy-MM-dd` on a calendar window, the
+             *     match id on the day window.
              */
             key: string;
             /**
              * Format: date-time
-             * @description Start of what the cell covers: 00:00 UTC of its day, or the game's start
-             *     instant. Never null — every window this endpoint emits is dated.
+             * @description Start of what the cell covers: 00:00 UTC of its day, or the game's start instant.
              */
             startUtc: string;
             /**
@@ -14103,33 +13272,22 @@ export interface components {
             wins: number;
             /**
              * Format: double
-             * @description Win rate in the cell, or `null` when int TruemainActivityBucketReadModel.Games
-             *     is 0. This is the wire-level distinction between "played and lost
-             *     everything" (0) and "did not play" (null); the two must not render alike.
+             * @description Win rate in the cell, or `null` when int TruemainActivityBucketReadModel.Games is 0: "lost every game"
+             *     (0) and "did not play" (null) must not render alike.
              */
             winRate: null | number;
             /**
              * Format: int32
-             * @description Champion played, on the day window only — a per-game cell is one game, so
-             *     it has exactly one. `null` on a calendar cell, which can
+             * @description Champion played, on the day window only; `null` on a calendar cell, which can
              *     span several champions.
              */
             championId: null | number;
         };
-        /**
-         * @description Activity-grid payload behind `GET /truemains/{nameTag}/activity`
-         *     (#927, reshaped in #1473).
-         */
+        /** @description Activity-grid payload. */
         TruemainActivityReadModel: {
-            /**
-             * @description One cell per UTC day over the last thirty days, clamped to the oldest game
-             *     retention still holds.
-             */
+            /** @description One cell per UTC day over the last thirty days, clamped to the oldest game retention holds. */
             month: components["schemas"]["TruemainActivitySeriesReadModel"];
-            /**
-             * @description One cell per UTC day of the current patch, from the day the patch's first
-             *     game was played through today. The default view.
-             */
+            /** @description One cell per UTC day of the current patch, from its first game through today. The default view. */
             patch: components["schemas"]["TruemainActivitySeriesReadModel"];
             /** @description One cell per UTC day over the last seven days, today included. */
             week: components["schemas"]["TruemainActivitySeriesReadModel"];
@@ -14140,16 +13298,14 @@ export interface components {
         TruemainActivitySeriesReadModel: {
             mode: components["schemas"]["ActivityMode"];
             /**
-             * @description The `major.minor` patch the window covers, on the patch series only;
-             *     `null` elsewhere, and also on the patch series when no
-             *     tracked match has a parseable patch yet (a fresh database).
+             * @description The `major.minor` patch the window covers, on the patch series only; also
+             *     `null` there when no tracked match has a parseable patch yet.
              */
             patch: null | string;
             /**
              * Format: date-time
-             * @description Start of the window the series speaks for, or `null` when
-             *     it holds no cell at all. Read off the emitted cells rather than computed a
-             *     second time, so the claim and the squares behind it cannot drift.
+             * @description Start of the window the series speaks for, or `null` when it holds no cell.
+             *     Read off the emitted cells, so the claim and the squares cannot drift.
              */
             coverageFromUtc: null | string;
             /**
@@ -14158,10 +13314,8 @@ export interface components {
              */
             coverageToUtc: null | string;
             /**
-             * @description The cells, oldest first. The two calendar windows emit a cell for
-             *     <em>every</em> day they span, including the days with no games — an idle
-             *     day is a fact worth drawing, and the run of them between two sessions is
-             *     what makes a busy stretch legible.
+             * @description The cells, oldest first. Calendar windows emit a cell for every day they span, idle days
+             *     included.
              */
             buckets: components["schemas"]["TruemainActivityBucketReadModel"][];
             /**
@@ -14176,16 +13330,15 @@ export interface components {
             wins: number;
             /**
              * Format: double
-             * @description Win rate across the window, or `null` when
-             *     int TruemainActivitySeriesReadModel.Games is 0. Never 0 for an empty window — "measured at 0%"
-             *     and "nothing measured" are different facts.
+             * @description Win rate across the window, or `null` when int TruemainActivitySeriesReadModel.Games is 0, never 0:
+             *     "measured at 0%" and "nothing measured" differ.
              */
             winRate: null | number;
         };
         /**
-         * @description One player found to be a true main of the champion they were asked with:
-         *     the figures the desktop app's mark explains itself with, all read off the
-         *     same `main_champion_stats` row the leaderboard admits them on.
+         * @description A player found to be a true main of the champion they were asked with: the figures the desktop
+         *     app's mark explains itself with, read off the `main_champion_stats` row the leaderboard
+         *     admits them on.
          */
         TruemainLookupEntryReadModel: {
             /** @description The Riot ID as TrueMain stores it, `Name#TAG`; match it case-insensitively. */
@@ -14226,9 +13379,8 @@ export interface components {
             dedication: number;
         };
         /**
-         * @description Answer of `GET /truemains/lookup` (#1910): of the players asked about,
-         *     the ones who are true mains of the champion they were asked with. A player
-         *     who is not is simply absent, so the response says nothing about anyone else.
+         * @description Of the players asked about, the ones who are true mains of the champion they were asked with.
+         *     Anyone else is simply absent.
          */
         TruemainLookupResponse: {
             players: components["schemas"]["TruemainLookupEntryReadModel"][];
@@ -14624,7 +13776,7 @@ export const draftReasonKindValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const healthAlertChangeKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HealthAlertChangeKind"]> = ["failing", "recovered"];
 export const itemContextClassValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ItemContextClass"]> = ["Core", "Situational", "Preference"];
 export const itemContextSlotValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ItemContextSlot"]> = ["Build", "Boots", "Starter", "BootsTiming"];
-export const jobModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobMode"]> = ["Full", "DiscoveryOnly", "ManualSeedOnly", "ScoringOnly", "MatchIngestionOnly", "MainAnalysisOnly", "PatternAggregationOnly", "AccountRefreshOnly", "MatchDataRetentionOnly", "HarvestOnly", "MatchupLeadAggregationOnly", "EloBracketEnrichmentOnly", "MainActivityOnly", "SynergyAggregationOnly", "BanAggregationOnly", "StorageSnapshotOnly", "LadderSyncOnly", "FetchLane", "AggregateLane", "CandidateStockSnapshotOnly", "ChampionProfileAggregationOnly", "ChampionItemContextAggregationOnly", "PaceSamplingOnly", "OpponentAggregationOnly", "ChampionGameCountRefreshOnly", "FetchWorkers", "ScalingAggregationOnly"];
+export const jobModeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["JobMode"]> = ["Full", "DiscoveryOnly", "ManualSeedOnly", "ScoringOnly", "MatchIngestionOnly", "MainAnalysisOnly", "PatternAggregationOnly", "AccountRefreshOnly", "MatchDataRetentionOnly", "HarvestOnly", "MatchupLeadAggregationOnly", "EloBracketEnrichmentOnly", "MainActivityOnly", "BanAggregationOnly", "StorageSnapshotOnly", "LadderSyncOnly", "FetchLane", "AggregateLane", "CandidateStockSnapshotOnly", "ChampionProfileAggregationOnly", "ChampionItemContextAggregationOnly", "PaceSamplingOnly", "ChampionGameCountRefreshOnly", "FetchWorkers", "ScalingAggregationOnly", "PairAggregationOnly"];
 export const mainCandidateSourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MainCandidateSource"]> = ["Ladder", "ManualSeed", "Harvest"];
 export const mainCandidateStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MainCandidateStatus"]> = ["New", "Scored", "Queued", "Processing", "Validated"];
 export const matchIngestStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["MatchIngestStatus"]> = ["Idle", "Processing"];

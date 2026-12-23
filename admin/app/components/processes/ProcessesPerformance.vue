@@ -1,14 +1,11 @@
 <script setup lang="ts">
-// Performance tab of the Processes page (#2307): how long the Api took to answer each ops
+// Performance tab of the Processes page: how long the Api took to answer each ops
 // route — the reads behind every admin panel — from `GET /api/ops/request-latency`, over
 // 24 h or 7 d. Measured server-side by the Api's middleware and rolled up per minute in
 // Mongo (`request_latency_rollups`), so a slow panel shows up here rather than being timed
 // by hand. Owns its fetch and exposes `refresh`/`pending` for the page's navbar button,
 // like the Riot API and Scrapers tabs.
 import type { RequestLatencyWindow } from '~~/shared/types/ops/request-latency'
-import { computed, ref } from 'vue'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
-import { countSlowRoutes, formatLatency } from '~~/shared/utils/request-latency'
 
 const WINDOW_ITEMS: { label: string, value: RequestLatencyWindow }[] = [
   { label: 'Last 24h', value: '24h' },
@@ -16,10 +13,9 @@ const WINDOW_ITEMS: { label: string, value: RequestLatencyWindow }[] = [
 ]
 
 const selectedWindow = ref<RequestLatencyWindow>('24h')
-const { data, pending, refreshing, error, refresh } = useRequestLatency(selectedWindow)
-// The last good payload for this window when a re-fetch failed (#1426): a failed read must
-// not blank the table into a quiet-looking one.
-const latency = useLastGoodPayload(data, () => selectedWindow.value)
+// `lastGood`: the last good payload for this window when a re-fetch failed — a
+// failed read must not blank the table into a quiet-looking one.
+const { lastGood: latency, pending, refreshing, error, refresh } = useOps('/request-latency', () => ({ window: selectedWindow.value }))
 
 const slowCount = computed(() =>
   latency.value ? countSlowRoutes(latency.value.routes, latency.value.slowThresholdMs) : 0,
@@ -30,25 +26,24 @@ const measuredSince = computed(() => {
   return oldest && latency.value && Date.parse(oldest) > Date.parse(latency.value.sinceUtc) ? oldest : null
 })
 
-// `pending` is "nothing to draw yet" (#2319) and gates the skeleton; the navbar spinner
+// `pending` is "nothing to draw yet" and gates the skeleton; the navbar spinner
 // follows any request in flight.
 defineExpose({ refresh, pending: refreshing })
 </script>
 
 <template>
   <div class="flex flex-wrap items-center gap-2 mb-6">
-    <USelect v-model="selectedWindow" :items="WINDOW_ITEMS" class="w-40" />
+    <USelect v-model="selectedWindow" aria-label="Window" :items="WINDOW_ITEMS" class="w-40" />
     <div class="flex-1" />
     <UBadge
       v-if="latency && slowCount > 0"
       color="error"
       variant="subtle"
-      :label="`${slowCount} route${slowCount === 1 ? '' : 's'} with p95 over ${formatLatency(latency.slowThresholdMs)}`"
+      :label="`${formatCountOf(slowCount, 'route')} with p95 over ${formatLatency(latency.slowThresholdMs)}`"
     />
   </div>
 
   <FetchErrorAlert
-    v-if="error"
     :error="error"
     title="Failed to load ops request latency"
     class="mb-6"

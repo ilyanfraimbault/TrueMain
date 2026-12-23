@@ -27,6 +27,9 @@ internal static class DetectorCards
     /// platform that simply drops out of a GROUP BY reads as "nothing to report", which
     /// is indistinguishable from "healthy" on a card — and it is the opposite.
     /// </summary>
+    /// <summary>What a tracked platform with no ranked match prints in place of a value.</summary>
+    public const string NoMatchYetLabel = "no match yet";
+
     public static IEnumerable<DataQualityDetectorRowReadModel> MissingPlatformRows(
         IEnumerable<string> trackedPlatforms,
         IEnumerable<string> measuredPlatforms,
@@ -41,6 +44,9 @@ internal static class DetectorCards
             {
                 Label = platform,
                 Status = DetectorStatus.Unknown,
+                // Zero matches is a measured finding, not a missing measurement: without a label the panel prints
+                // its "not measured" fallback, kept for rows nothing could read.
+                ValueLabel = NoMatchYetLabel,
                 Note = note
             });
     }

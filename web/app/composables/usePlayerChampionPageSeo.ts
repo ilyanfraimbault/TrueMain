@@ -1,4 +1,4 @@
-import { championDisplayName } from '~~/shared/utils/champion-name'
+import { championDisplayName } from '#shared/utils/champion-name'
 /**
  * Everything the player-scoped champion page says *about itself*: `<head>`
  * meta, schema.org and the visible breadcrumb (Truemains > {player} >

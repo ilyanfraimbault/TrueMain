@@ -1,19 +1,18 @@
 import type { ActivityMode, TruemainActivityBucketReadModel, TruemainActivitySeriesReadModel } from '#shared/contract/api'
-import { formatPercentage } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 
 /**
- * The activity heatmap's presentation rules (#927, reshaped in #1473). Pure
+ * The activity heatmap's presentation rules. Pure
  * functions, kept out of the component so the colour steps and the empty-vs-zero
  * split are testable without mounting anything.
  */
 
 /**
- * How many populated steps the scale has. Four, and *discrete*: the first
- * version of this grid faded a continuous alpha between 0.32 and 0.8 over a
- * blend of two quantities at once, which is exactly the recipe for a card where
- * every cell is a slightly different smudge and none of them means anything at a
- * glance. A short ladder of named steps is what makes a contribution grid
- * readable — the eye compares tiles to each other, not to a gradient.
+ * How many populated steps the scale has. Four, and *discrete*: a continuous
+ * alpha over a blend of two quantities makes a card where every cell is a
+ * slightly different smudge and none of them means anything at a glance. A
+ * short ladder of named steps is what makes a contribution grid readable —
+ * the eye compares tiles to each other, not to a gradient.
  */
 export const ACTIVITY_LEVELS = 4
 
@@ -32,7 +31,7 @@ export interface ActivityCell {
  * calmly as GitHub's does.
  *
  * Neutral and unmistakably grey, because the ramp runs light-to-dark and the
- * idle tile can therefore no longer be told apart by lightness alone — it is the
+ * idle tile cannot be told apart by lightness alone — it is the
  * *absence of hue* that marks it. Painted clearly above the card surface, too:
  * an idle day that fades into the background reads as a hole in the grid, and a
  * grid with holes in it has no shape to compare against.
@@ -44,8 +43,8 @@ export const ACTIVITY_EMPTY_FILL = '#33333b'
  * quietest day, `ACTIVITY_RAMP[3]` the busiest.
  *
  * It runs **light to dark**: a day with one game is a pale rose, a day the
- * player queued all evening is a deep one. That is the reading the product owner
- * has of it — density is weight, and weight is dark — and it is the opposite of
+ * player queued all evening is a deep one — density is weight, and weight is
+ * dark — and it is the opposite of
  * GitHub's, which climbs towards a bright green. Worth stating plainly, because
  * the reflex when extending this is to sort the stops the other way.
  *
@@ -53,12 +52,12 @@ export const ACTIVITY_EMPTY_FILL = '#33333b'
  * palette; the ends deliberately overshoot it, one above `rosegold-400` and one
  * below `rosegold-900`, because a contribution grid lives on the distance
  * between its quietest and its loudest tile. Held inside the palette's own range
- * the four steps were four shades of brick and the grid read as one flat block.
+ * the four steps would be four shades of brick and the grid would read as one flat block.
  *
  * One hue, and no grey: what the squares answer is *did this player queue, and
- * how much* — not how the games went. An earlier version split the grid over two
- * ramps (rose for a winning period, neutral for a losing one), which spent the
- * loudest channel on the win rate and left half the card looking switched off.
+ * how much* — not how the games went. Splitting the grid over two ramps (rose
+ * for a winning period, neutral for a losing one) would spend the loudest
+ * channel on the win rate and leave half the card looking switched off.
  * The result of a day is still one hover away, and the card's own summary line
  * carries the total; the squares are about presence.
  */
@@ -150,10 +149,9 @@ export function activityBucketLabel(bucket: TruemainActivityBucketReadModel, mod
 
 /**
  * Result line for a cell's tooltip: always wins over games played, whatever the
- * window. A single game used to print "Victory" / "Defeat", which made the
- * tooltip change shape between two neighbouring squares and forced the reader to
- * re-parse it; `1/1 · 100%` says the same thing in the format every other cell
- * already uses.
+ * window, `1/1 · 100%` for a single game too rather than "Victory" /
+ * "Defeat", so the tooltip keeps one shape between two neighbouring squares
+ * and the reader never has to re-parse it.
  *
  * An empty day says so in words instead of printing "0/0 · 0%" — a fabricated
  * rate is exactly what the empty state exists to avoid.

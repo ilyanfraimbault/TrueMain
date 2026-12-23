@@ -7,14 +7,13 @@ using TrueMain.Services.Champions.NextItem;
 namespace TrueMain.Controllers.Champions;
 
 /// <summary>
-/// The next item to complete in a live game (#1749), read by the desktop app's in-game panel.
+/// The next item to complete in a live game, read by the desktop app's in-game panel.
 /// </summary>
 /// <remarks>
-/// A POST for the same reason as the draft endpoint: the request is a whole game state — ten
-/// champions, their lanes, the items held — which does not fit a query string and changes on
-/// every purchase.
+/// A POST because the request is a whole game state, which does not fit a query string and changes
+/// on every purchase.
 /// </remarks>
-public sealed class ChampionNextItemController(INextItemQueryService nextItem) : ChampionsControllerBase
+public sealed class ChampionNextItemController(NextItemQueryService nextItem) : ChampionsControllerBase
 {
     /// <summary>
     /// Rank the items this game's champion could complete next, from where its build stands
@@ -22,7 +21,7 @@ public sealed class ChampionNextItemController(INextItemQueryService nextItem) :
     /// </summary>
     [HttpPost("{championId:int}/next-item")]
     [ProducesResponseType(typeof(ChampionNextItemResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionNextItemResponse>> PostAsync(
         int championId,
         [FromBody] NextItemRequest request,

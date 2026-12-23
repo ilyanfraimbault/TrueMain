@@ -11,8 +11,8 @@ namespace Data;
 /// host (API, Ingestor), the test fixture, and the design-time factory. Building
 /// the <see cref="NpgsqlDataSource"/> here — with <c>EnableDynamicJson</c> so the
 /// jsonb columns (item/skill events, breakdowns, summaries, starter items) map
-/// the same way everywhere — keeps a single source of truth instead of the
-/// previously duplicated <see cref="NpgsqlDataSourceBuilder"/> setup.
+/// the same way everywhere — keeps one <see cref="NpgsqlDataSourceBuilder"/> setup
+/// for all of them.
 /// </summary>
 public static class DataServiceCollectionExtensions
 {
@@ -29,8 +29,7 @@ public static class DataServiceCollectionExtensions
     /// <param name="configuration">The host configuration holding <c>ConnectionStrings:TrueMain</c>.</param>
     /// <param name="retryTransientFailures">When true, the context runs with
     /// <see cref="TransientConnectionRetryStrategy"/>. Only the API opts in: a retrying
-    /// strategy rejects unwrapped user-initiated transactions, which the Ingestor relies on
-    /// (#1634).</param>
+    /// strategy rejects unwrapped user-initiated transactions, which the Ingestor relies on.</param>
     public static IServiceCollection AddTrueMainData(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -80,7 +79,7 @@ public static class DataServiceCollectionExtensions
     /// <param name="connectionString">The Npgsql connection string.</param>
     /// <param name="loggerFactory">When given, Npgsql's own diagnostics (connection
     /// failures, pool exhaustion, protocol errors) go through the host's logging
-    /// pipeline — and so reach the ops logs — instead of nowhere (#1555). EF Core
+    /// pipeline — and so reach the ops logs — instead of nowhere. EF Core
     /// already logs failed commands; these are the failures below it.</param>
     public static NpgsqlDataSource BuildDataSource(string connectionString, ILoggerFactory? loggerFactory = null)
     {

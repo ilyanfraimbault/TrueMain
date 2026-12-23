@@ -4,15 +4,14 @@
 // empty page just because a sibling group has more rows — each group paginates
 // independently against its own match count.
 //
-// Rendered inside the accordion item that names the group (#992), so it carries
+// Rendered inside the accordion item that names the group, so it carries
 // no header of its own: the summary lives on the always-visible trigger, and the
 // accordion mounts this component only once its group is opened — which is what
-// makes the fetch lazy, one table's worth of rows instead of five on arrival.
+// makes the fetch lazy, one table's worth of rows instead of one per group on arrival.
 import type { OpsQueryOf } from '~/composables/useOps'
 import type { TableColumn } from '@nuxt/ui'
 import type { IssueMeta } from '~/utils/data-quality'
 import type { DataQualityIssueType, FlaggedMatchReadModel } from '#site-shared/contract/api'
-import { formatDateTime } from '~~/shared/utils/format'
 
 const props = defineProps<{
   issueType: DataQualityIssueType
@@ -27,23 +26,14 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: [matchId: string] }>()
 
-// This card's own page; reset to 1 whenever the shared filters change so a
-// narrower filter can't strand the card on a now-out-of-range page.
-const page = ref(1)
-watch(
-  () => props.baseFilters,
-  () => { page.value = 1 },
-  { deep: true },
-)
-
-const filters = computed<OpsQueryOf<'/data-quality/incomplete-matches'>>(() => ({
-  ...props.baseFilters,
-  issue: props.issueType,
-  page: page.value,
+// This card's own page, back to 1 whenever the shared filters change so a narrower
+// filter can't strand the card on a now-out-of-range page.
+const { page, data, pending } = usePagedList({
+  defaults: {},
   pageSize: props.pageSize,
-}))
-
-const { data, pending } = useIncompleteMatches(filters)
+  external: () => ({ ...props.baseFilters, issue: props.issueType }),
+  fetch: query => useOps('/data-quality/incomplete-matches', query),
+})
 
 // The single-issue response carries exactly this group (or none, if a filter
 // pushed the count to zero between the overview fetch and this one).
@@ -125,24 +115,12 @@ const columns: TableColumn<FlaggedMatchReadModel>[] = [
       </template>
 
       <template #empty>
-        <div class="py-8 text-center text-sm text-muted">
-          No matches on this page.
-        </div>
+        <UEmpty description="No matches on this page." />
       </template>
     </UTable>
 
     <!-- Independent paginator: only shown when this group spans >1 page, so a
          group that fits on one page never offers an empty second page. -->
-    <div v-if="liveCount > pageSize" class="flex items-center justify-end pt-3">
-      <UPagination
-        v-model:page="page"
-        :total="liveCount"
-        :items-per-page="pageSize"
-        :sibling-count="1"
-        active-color="primary"
-        variant="subtle"
-        :disabled="pending"
-      />
-    </div>
+    <ServerPagination v-model:page="page" :total="liveCount" :page-size="pageSize" :pending="pending" class="pt-3" />
   </div>
 </template>

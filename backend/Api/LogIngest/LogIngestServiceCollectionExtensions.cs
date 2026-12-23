@@ -8,9 +8,9 @@ namespace TrueMain.LogIngest;
 public static class LogIngestServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <c>POST /internal/logs</c>'s key, its authentication scheme and the
-    /// service behind it (#1556). The key is optional: unset turns ingestion off
-    /// rather than failing the boot, see <see cref="LogIngestOptions"/>.
+    /// Registers <c>POST /internal/logs</c>'s key, its authentication scheme and the service behind it.
+    /// The key is optional: unset turns ingestion off rather than failing the boot, see
+    /// <see cref="LogIngestOptions"/>.
     /// </summary>
     public static IServiceCollection AddTrueMainLogIngest(this IServiceCollection services)
     {
@@ -19,7 +19,7 @@ public static class LogIngestServiceCollectionExtensions
             .AddScheme<AuthenticationSchemeOptions, LogIngestAuthenticationHandler>(
                 LogIngestAuthenticationDefaults.Scheme,
                 _ => { });
-        services.AddScoped<ILogIngestService, LogIngestService>();
+        services.AddScoped<LogIngestService>();
         return services;
     }
 }

@@ -1,35 +1,25 @@
 using AwesomeAssertions;
 using Data.Entities;
 using Ingestor.Persistence;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Per-platform allocation in the match-ingest claim (#1150).
+/// Per-platform allocation in the match-ingest claim.
 ///
 /// <para>
-/// The claim used to be one cross-platform ordering by <c>LastMatchIngestAtUtc</c>, nulls
-/// first. That is the right priority <em>within</em> a region — a never-ingested account
-/// before an already-ingested one — but across regions it made the batch a mirror of the
-/// account pool, and the pool was ~82% one region because the previous batch had just fed it.
+/// Ordering by <c>LastMatchIngestAtUtc</c>, nulls first, is the right priority
+/// <em>within</em> a region — a never-ingested account before an already-ingested one — but
+/// one cross-platform ordering makes the batch a mirror of the account pool, and the pool
+/// leans towards whichever region the previous batch just fed.
 /// These tests seed exactly that shape: one region with far more claimable accounts than the
 /// others, all never-ingested, so a claim without quotas takes essentially only that region.
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotAccountClaimPlatformQuotaIntegrationTests : IAsyncLifetime
+public sealed class RiotAccountClaimPlatformQuotaIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public RiotAccountClaimPlatformQuotaIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task ClaimAsync_RespectsPerPlatformQuotas_WhenOneRegionDominatesThePool()
     {
@@ -87,7 +77,7 @@ public sealed class RiotAccountClaimPlatformQuotaIntegrationTests : IAsyncLifeti
         var now = DateTime.UtcNow;
 
         // Two KR accounts with a Queued candidate: one already ingested an hour ago, one never
-        // ingested. Breadth is for unseen players only (#1535) — the ingested one, without an
+        // ingested. Breadth is for unseen players only — the ingested one, without an
         // active main, is in neither class, even with a free slot left in the batch.
         await SeedQueuedAccountsAsync("KR", 1, now, puuidPrefix: "old", lastIngestAtUtc: now.AddHours(-1));
         await SeedQueuedAccountsAsync("KR", 1, now, puuidPrefix: "new");
@@ -125,11 +115,11 @@ public sealed class RiotAccountClaimPlatformQuotaIntegrationTests : IAsyncLifeti
         int batchSize,
         DateTime nowUtc)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var repo = new RiotAccountRepository(db);
 
         // establishedMainShare 0 keeps these tests on the queued-candidate arm only: the
-        // platform split is what is under test, not the class split (#900 covers that).
+        // platform split is what is under test, not the class split.
         return await repo.ClaimAccountsForMatchIngestAtomicallyAsync(
             quotas,
             batchSize,
@@ -147,28 +137,26 @@ public sealed class RiotAccountClaimPlatformQuotaIntegrationTests : IAsyncLifeti
         DateTime? lastIngestAtUtc = null,
         DateTime? claimedAtUtc = null)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         for (var i = 1; i <= count; i++)
         {
             var puuid = $"{puuidPrefix}-{platformId}-{i}";
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Puuid = puuid,
-                PlatformId = platformId,
-                GameName = $"player-{platformId}-{i}",
-                TagLine = "TAG",
-                SummonerId = $"sum-{platformId}-{i}",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                CreatedAtUtc = now,
-                UpdatedAtUtc = now,
-                LastMatchIngestAtUtc = lastIngestAtUtc,
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPuuid(puuid)
+                .WithPlatformId(platformId)
+                .WithGameName($"player-{platformId}-{i}")
+                .WithTagLine("TAG")
+                .WithSummonerId($"sum-{platformId}-{i}")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(100)
+                .WithTimestamps(now)
+                .WithLastMatchIngestAtUtc(lastIngestAtUtc)
                 // A live lease makes the row unclaimable, which is how this simulates losing
                 // the race without needing two concurrent workers.
-                MatchIngestStatus = claimedAtUtc is null ? MatchIngestStatus.Idle : MatchIngestStatus.Processing,
-                MatchIngestClaimedAtUtc = claimedAtUtc
-            });
+                .WithMatchIngestStatus(claimedAtUtc is null ? MatchIngestStatus.Idle : MatchIngestStatus.Processing)
+                .WithMatchIngestClaimedAtUtc(claimedAtUtc)
+                .Build());
 
             db.MainCandidates.Add(new MainCandidate
             {

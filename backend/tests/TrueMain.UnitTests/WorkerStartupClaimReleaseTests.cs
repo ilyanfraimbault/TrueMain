@@ -15,7 +15,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// Claims held at boot belong to the incarnation that just died, and the worker frees them
-/// before its first pass (#1513).
+/// before its first pass.
 ///
 /// <para>
 /// Only the lease could settle them before: an account a redeploy interrupted stayed
@@ -104,7 +104,7 @@ public sealed class WorkerStartupClaimReleaseTests
             scopeFactory,
             jobOptions,
             new IterationContext(),
-            new ProcessRunner(scopeFactory, new CallerContext(), TestIngestorMetrics.Create(), NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), TestIngestorMetrics.Create()),
             Substitute.For<IHostApplicationLifetime>(),
             TestIngestorMetrics.Create(),
             TimeProvider.System,

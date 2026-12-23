@@ -5,7 +5,7 @@ namespace TrueMain.TestKit;
 
 /// <summary>
 /// An <see cref="IItemMetadataProvider"/> that knows no item, for processes that take one but
-/// whose test does not exercise item data (match retention's truncation, #2368).
+/// whose test does not exercise item data (match retention's truncation).
 /// </summary>
 public sealed class NoItemMetadataProvider : IItemMetadataProvider
 {

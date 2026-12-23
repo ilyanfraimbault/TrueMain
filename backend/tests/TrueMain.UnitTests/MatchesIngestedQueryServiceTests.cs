@@ -1,7 +1,8 @@
 using AwesomeAssertions;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
+using Observability.Logging;
+using Observability.Ops;
 using TrueMain.Services.Ops.Accounts;
 using TrueMain.Services.Ops.Candidates;
 using TrueMain.Services.Ops.Configuration;
@@ -143,7 +144,7 @@ public sealed class MatchesIngestedQueryServiceTests
             {
                 ProcessRunsRetention = TimeSpan.FromDays(180)
             }),
-            new FixedTimeProvider(Now));
+            new FakeTimeProvider(new DateTimeOffset(Now, TimeSpan.Zero)));
 
     // Shaped exactly like MatchIngestionSummary serializes (camelCase, locked by
     // ProcessRunSummaryJsonTests) — the parsing under test reads those keys.
@@ -158,9 +159,4 @@ public sealed class MatchesIngestedQueryServiceTests
             $$"""
               {"accountsProcessed":1,"matchesInserted":{{inserted}},"matchesSkipped":{{skipped}},"timelinesUpdated":{{timelines}},"errors":0,"accountsValidated":1,"byPlatform":[]}
               """);
-
-    private sealed class FixedTimeProvider(DateTime utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(utcNow, TimeSpan.Zero);
-    }
 }

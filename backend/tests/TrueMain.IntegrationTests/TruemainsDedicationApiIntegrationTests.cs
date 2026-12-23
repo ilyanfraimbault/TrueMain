@@ -6,11 +6,12 @@ using Core.Truemains;
 using Data.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for the truemain score (#530, reworked in #1701). The scoring
+/// End-to-end cover for the truemain score. The scoring
 /// maths itself is unit-tested (<c>DedicationScoreTests</c>); what needs a real
 /// Postgres is the query behind it — the <c>DISTINCT ON</c> that picks the
 /// signature champion and reads its play rate and mastery off the same
@@ -18,26 +19,15 @@ namespace TrueMain.IntegrationTests;
 /// <c>?sort=dedication</c> path pages on.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsDedicationApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsDedicationApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Profile_ScoresTheSignatureChampionFromItsPlayRateAndMastery()
     {
         var now = DateTime.UtcNow;
 
         var account = Account("devoted-puuid", "Devoted", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "I", 40, now));
@@ -56,7 +46,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var profile = await client.GetFromJsonAsync<ProfileReadModel>("/truemains/Devoted-EUW1/profile", ApiJson.Options);
 
@@ -94,7 +84,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("fresh-puuid", "Fresh", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "IV", 10, now));
@@ -103,7 +93,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var profile = await client.GetFromJsonAsync<ProfileReadModel>("/truemains/Fresh-EUW1/profile", ApiJson.Options);
 
@@ -127,7 +117,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         var apexDabbler = Account("apex-puuid", "ApexDabbler", "EUW1");
         var lowerOneTrick = Account("otp-puuid", "LowerOneTrick", "EUW1");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(apexDabbler, lowerOneTrick);
             db.RankSnapshots.AddRange(
@@ -142,7 +132,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var byRank = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         byRank!.Rows.Select(r => r.Identity.GameName)
@@ -173,7 +163,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("flex-puuid", "Flex", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "I", 40, now));
@@ -184,7 +174,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var unfiltered = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         unfiltered!.Rows.Single().Dedication!.ChampionId.Should().Be(157);
@@ -216,7 +206,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         // the account is eligible under ?position=MIDDLE — but the champion that
         // gets scored must stay the TOP one, which is what the profile shows.
         var account = Account("lanes-puuid", "TwoLanes", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "I", 40, now));
@@ -227,7 +217,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var byRank = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=MIDDLE", ApiJson.Options);
         var byDedication = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=MIDDLE&sort=dedication", ApiJson.Options);
@@ -272,7 +262,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         var second = Account("second-puuid", "SecondMain", "EUW1");
         var third = Account("third-puuid", "ThirdMain", "EUW1");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(first, second, third);
             db.RankSnapshots.AddRange(
@@ -287,7 +277,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page1 = await client.GetFromJsonAsync<LeaderboardResponse>(
             "/truemains?sort=dedication&pageSize=2&page=1", ApiJson.Options);
@@ -299,7 +289,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         // page requests. Page 2 has its own response-cache key, so it cannot come
         // from the response cache — if it ignores this account, the ranking
         // itself was reused.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var latecomer = Account("late-puuid", "Latecomer", "EUW1");
             db.RiotAccounts.Add(latecomer);
@@ -327,7 +317,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
 
         var top = Account("top-puuid", "TopRank", "EUW1");
         var bottom = Account("bottom-puuid", "BottomRank", "EUW1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(top, bottom);
             db.RankSnapshots.AddRange(
@@ -340,7 +330,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // A stale bookmark or a typo must render the leaderboard, not a 400.
         var response = await client.GetAsync("/truemains?sort=whatever");
@@ -352,19 +342,15 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
     }
 
     private static RiotAccount Account(string puuid, string gameName, string platformId)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = platformId,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(platformId)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     private static RankSnapshot Snapshot(RiotAccount account, string tier, string division, int leaguePoints, DateTime now)
     {
@@ -414,13 +400,7 @@ public sealed class TruemainsDedicationApiIntegrationTests : IAsyncLifetime
             CalculatedAtUtc = now,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

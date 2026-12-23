@@ -10,19 +10,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidatePruningIntegrationTests : IAsyncLifetime
+public sealed class CandidatePruningIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public CandidatePruningIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_PrunesOnlyStaleNeverPromotedCandidates()
     {
@@ -30,7 +19,7 @@ public sealed class CandidatePruningIntegrationTests : IAsyncLifetime
         var stale = now.AddDays(-60);
         var fresh = now.AddDays(-1);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.MainCandidates.AddRange(
                 Candidate("stale-new", 1, MainCandidateStatus.New, stale),
@@ -43,7 +32,7 @@ public sealed class CandidatePruningIntegrationTests : IAsyncLifetime
 
         await BuildProcess(pruneAfterDays: 30).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var remaining = await verifyDb.MainCandidates.AsNoTracking()
             .Select(c => c.Puuid)
             .OrderBy(p => p)
@@ -59,7 +48,7 @@ public sealed class CandidatePruningIntegrationTests : IAsyncLifetime
     {
         var stale = DateTime.UtcNow.AddDays(-60);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.MainCandidates.Add(Candidate("stale-new", 1, MainCandidateStatus.New, stale));
             await db.SaveChangesAsync();
@@ -67,7 +56,7 @@ public sealed class CandidatePruningIntegrationTests : IAsyncLifetime
 
         await BuildProcess(pruneAfterDays: 30, enabled: false).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         (await verifyDb.MainCandidates.AsNoTracking().CountAsync()).Should().Be(1);
     }
 
@@ -76,7 +65,7 @@ public sealed class CandidatePruningIntegrationTests : IAsyncLifetime
     {
         var fresh = DateTime.UtcNow.AddDays(-1);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Four queued candidates against a cap of 2: the two lowest-scored ones are the
             // excess. The KR row is on another platform, whose own queue is within the cap —
@@ -100,7 +89,7 @@ public sealed class CandidatePruningIntegrationTests : IAsyncLifetime
                 })
             .RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var byPuuid = await verifyDb.MainCandidates.AsNoTracking()
             .ToDictionaryAsync(c => c.Puuid, c => c.Status);
 
@@ -118,8 +107,8 @@ public sealed class CandidatePruningIntegrationTests : IAsyncLifetime
         bool enabled = true,
         IntakeOptions? intake = null) => new(
         NullLogger<MatchDataRetentionProcess>.Instance,
-        new TrueMain.TestKit.TestDbContextFactory(_fixture),
-        _fixture.CreateSessionFactory(),
+        new TrueMain.TestKit.TestDbContextFactory(Postgres),
+        Postgres.CreateSessionFactory(),
         TimeProvider.System,
         Microsoft.Extensions.Options.Options.Create(new MatchDataRetentionOptions { RetainedPatchCount = 2 }),
         Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),

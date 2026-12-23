@@ -1,16 +1,16 @@
 <script setup lang="ts">
-// One ops script on the Scrapers tab (#2119): its latest run — status, timing, host, the
+// One ops script on the Scrapers tab: its latest run — status, timing, host, the
 // phase in flight with its progress, every phase's counters — then its recent history.
 import type { ProcessRunReadModel, ProcessRunsReadModel } from '#site-shared/contract/api'
 import type { ScraperProcess } from '~~/shared/utils/scraper-runs'
 import { formatDateTime, formatElapsed, formatTimeAgo } from '~~/shared/utils/format'
-import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
+import { processStatusColor, processStatusIcon, processStatusMeta } from '~~/shared/utils/pipeline-health'
 import { formatRunArg, parseScraperSummary } from '~~/shared/utils/scraper-runs'
 import { humanizeKey } from '~~/shared/utils/process-summary'
-import { useIntervalFn } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { useTimestamp } from '@vueuse/core'
+import { computed } from 'vue'
 import { statusBadgeUi } from '~/utils/process-chain'
-import { panelPhase } from '~/composables/useLastGoodPayload'
+import { panelPhase } from '~/utils/panel-phase'
 
 const props = defineProps<{
   scraper: ScraperProcess
@@ -21,7 +21,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ openRun: [run: ProcessRunReadModel] }>()
 
-// `data` is the last good payload (#2471): a failed refresh keeps the runs drawn, with a note.
+// `data` is the last good payload: a failed refresh keeps the runs drawn, with a note.
 const phase = computed(() => panelPhase({ hasData: props.data != null, pending: props.pending, error: props.error }))
 const runs = computed(() => props.data?.runs ?? [])
 const latest = computed(() => runs.value[0] ?? null)
@@ -42,10 +42,7 @@ const ICON_CLASS: Record<string, string> = {
   neutral: 'text-muted',
 }
 
-const now = ref(Date.now())
-useIntervalFn(() => {
-  now.value = Date.now()
-}, 1000)
+const now = useTimestamp({ interval: 1000 })
 
 function runDuration(run: ProcessRunReadModel): string {
   if (run.status !== 'Running') {
@@ -69,8 +66,7 @@ function runDuration(run: ProcessRunReadModel): string {
         </div>
         <UBadge
           v-if="latest"
-          :color="processStatusColor(latest.status)"
-          :icon="processStatusIcon(latest.status)"
+          v-bind="processStatusMeta(latest.status)"
           :ui="statusBadgeUi(latest.status)"
           variant="subtle"
           :label="latest.status"

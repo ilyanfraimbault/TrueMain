@@ -1,4 +1,4 @@
-using Data.Logging.Crash;
+using Observability.Logging.Crash;
 using Scalar.AspNetCore;
 using TrueMain.Authentication;
 using TrueMain.Configuration;
@@ -51,7 +51,7 @@ var app = builder.Build();
 app.Services.UseProcessCrashCapture();
 
 // Outermost, ahead of the exception handler: logs 5xx answers and client aborts with their path
-// and traceId (#1555); then the ops-route timer (#2307).
+// and traceId; then the ops-route timer.
 app.UseRequestOutcomeLogging();
 app.UseOpsRequestLatency();
 

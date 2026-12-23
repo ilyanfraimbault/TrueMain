@@ -5,29 +5,19 @@ using Data.Entities;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsSearchApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsSearchApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Search_MatchesGameNameSubstringCaseInsensitivelyAndRanksExactFirst()
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var phantasm = Account("phantasm", "Phantasm", "EUW1");
             var phantomLord = Account("phantom", "PhantomLord", "EUW1");
@@ -47,7 +37,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Lowercase substring "phant" matches both Phantasm and PhantomLord but
         // not Garen — case-insensitive, served by the trigram index. Neither is
@@ -72,7 +62,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
 
         // Same game name on two regions → two distinct Riot ids. The tag in the
         // query (Name#TAG) must pick exactly one.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var euw = Account("twin-euw", "Twin", "EUW1", tagLine: "EUW");
             var na = Account("twin-na", "Twin", "NA1", tagLine: "NA1");
@@ -89,7 +79,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var bare = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Twin", ApiJson.Options);
         bare!.Results.Should().HaveCount(2);
@@ -106,7 +96,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var realMain = Account("real", "Searchy", "EUW1");
             var noMain = Account("nomain", "SearchyTwo", "EUW1");
@@ -126,7 +116,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Searchy", ApiJson.Options);
         response!.Results.Should().ContainSingle();
@@ -140,7 +130,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = Account("hydra", "Hydrate", "EUW1");
             db.RiotAccounts.Add(account);
@@ -161,7 +151,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Hydrate", ApiJson.Options);
         response!.Results.Should().ContainSingle();
@@ -184,7 +174,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
     public async Task Search_ReturnsEmpty200ForTooShortOrMissingQuery(string url)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -199,7 +189,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         // A query far longer than any real Riot id is rejected before it reaches
         // EscapeLike / the ILIKE — a normal empty 200, never a 500.
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var longQuery = new string('a', 100);
         var response = await client.GetAsync($"/truemains/search?q={longQuery}");
@@ -219,7 +209,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         // only the first — if the '%' leaked through unescaped it would act as a
         // wildcard and pull in the decoy too, so the decoy is what makes this
         // assertion meaningful rather than a single-row tautology.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var literal = Account("literal", "100%Real", "EUW1");
             var decoy = Account("decoy", "RealDeal", "EUW1");
@@ -236,7 +226,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=%25Real", ApiJson.Options);
         response!.Results.Should().ContainSingle("the literal '%' must not widen the match to the decoy");
@@ -252,7 +242,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         // '_'; "100XReal" is a decoy where the 'X' would be caught by an
         // unescaped '_' (LIKE's single-char wildcard). A "100_Real" query must
         // match only the literal one — the decoy is what makes this bite.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var literal = Account("underscore", "100_Real", "EUW1");
             var decoy = Account("wildcard", "100XReal", "EUW1");
@@ -269,7 +259,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=100_Real", ApiJson.Options);
         response!.Results.Should().ContainSingle("a literal '_' must not act as a single-char wildcard");
@@ -285,7 +275,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         // no tag line is literally "%". If the tag were fed to a LIKE without
         // escaping, '%' would act as a wildcard and pull in both, so the second
         // account is what makes this assertion bite.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var euw = Account("zed-euw", "Zed", "EUW1", tagLine: "EUW");
             var na = Account("zed-na", "Zed", "NA1", tagLine: "NA1");
@@ -302,7 +292,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Wildcard tag must not widen the filter…
         var wildcard = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Zed%23%25", ApiJson.Options);
@@ -321,7 +311,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
 
         // 30 eligible accounts that all share the "Clamp" substring — enough to
         // exercise both the explicit-limit cap and the MaxLimit ceiling.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             for (var i = 0; i < 30; i++)
             {
@@ -336,7 +326,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Explicit small limit caps the slice.
         var three = await client.GetFromJsonAsync<SearchResponse>("/truemains/search?q=Clamp&limit=3", ApiJson.Options);
@@ -352,19 +342,15 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
     }
 
     private static RiotAccount Account(string puuid, string gameName, string platformId, string? tagLine = null)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine ?? platformId,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine ?? platformId)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     private static RankSnapshot Snapshot(RiotAccount account, string tier, string division, int leaguePoints, DateTime now)
     {
@@ -408,13 +394,7 @@ public sealed class TruemainsSearchApiIntegrationTests : IAsyncLifetime
             CalculatedAtUtc = DateTime.UtcNow,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

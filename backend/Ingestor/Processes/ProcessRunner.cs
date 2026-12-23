@@ -11,23 +11,22 @@ namespace Ingestor.Processes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each run gets a fresh DI scope — its own DbContext, nothing cached from the previous step
-/// (#256) — and the process is resolved from that scope by its <see cref="JobMode"/>. While it
-/// runs, the ambient caller context names it, so every Riot call it makes is attributed and
-/// budgeted to it (#1035). The run itself is recorded by <see cref="RecordedProcess{TInner}"/>.
+/// Each run gets a fresh DI scope (its own DbContext, nothing cached from the previous step), and the
+/// process is resolved from that scope by its <see cref="JobMode"/>. While it runs, the ambient caller
+/// context names it, so every Riot call it makes is attributed and budgeted to it. The run itself is
+/// recorded by <see cref="RecordedProcess{TInner}"/>.
 /// </para>
 /// <para>
-/// A failure is logged and counted (#260) and returned as <see cref="StepRun.Failed"/>: one
-/// failing step must not stop the steps after it (#443) nor end a worker. A shutdown is not a
-/// failure (#255) and propagates untouched. A step with no registered process is a wiring
+/// A failure is counted (<see cref="RecordedProcess{TInner}"/> logs it) and returned as
+/// <see cref="StepRun.Failed"/>: one failing step must not stop the steps after it nor end a worker. A
+/// shutdown is not a failure and propagates untouched. A step with no registered process is a wiring
 /// fault, thrown before anything runs.
 /// </para>
 /// </remarks>
 public sealed class ProcessRunner(
     IServiceScopeFactory scopeFactory,
     ICallerContext callerContext,
-    IngestorMetrics metrics,
-    ILogger<ProcessRunner> logger)
+    IngestorMetrics metrics)
 {
     /// <summary>
     /// Runs <paramref name="step"/> over <paramref name="input"/> for a host running
@@ -39,9 +38,9 @@ public sealed class ProcessRunner(
     {
         await using var scope = scopeFactory.CreateAsyncScope();
 
-        // Resolve from THIS scope's provider (never the root one, #256), so the process and
-        // its scoped dependencies die with the scope. GetRequiredKeyedService names only the
-        // key type in its message, hence the lenient resolve and a throw naming the step.
+        // Resolve from this scope's provider (never the root one), so the process and its scoped dependencies
+        // die with the scope. GetRequiredKeyedService names only the key type in its message, hence the lenient
+        // resolve and a throw naming the step.
         var process = scope.ServiceProvider.GetKeyedService<IIngestorProcess>(step.Mode)
             ?? throw new InvalidOperationException(
                 $"No IIngestorProcess is registered for {nameof(JobMode)}.{step.Mode} "
@@ -61,10 +60,8 @@ public sealed class ProcessRunner(
         }
         catch (Exception ex)
         {
-            // The decorator has already recorded the Failed run. A log line alone is not
-            // alertable, so the failure is counted too — per step, which is where a dead Riot
-            // key or schema drift surfaces (#260).
-            logger.LogError(ex, "Process {ProcessName} failed (Job:Mode {Mode}).", step.Name, hostMode);
+            // The decorator has already recorded and logged the Failed run. A log line alone is not alertable, so the
+            // failure is counted too, per step, which is where a dead Riot key or schema drift surfaces.
             metrics.RecordRunFailure(step.Name, hostMode);
             return StepRun.Failed(ex);
         }

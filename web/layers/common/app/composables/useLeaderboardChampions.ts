@@ -24,7 +24,7 @@ export interface LeaderboardMainBuild {
 /**
  * The champion lookups a truemains leaderboard row draws with — names, icons
  * and the signature champion's build cluster — shared by the `/truemains`
- * table and the champion page's rows (#2028).
+ * table and the champion page's rows.
  */
 export function useLeaderboardChampions(
   championsById: MaybeRefOrGetter<Map<number, ChampionStaticListItem>>,

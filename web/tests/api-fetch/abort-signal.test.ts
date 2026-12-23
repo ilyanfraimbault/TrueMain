@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * A backend request that nobody is waiting for any more must be cancelled, not
- * left to run (#1712). Nuxt aborts the `signal` it hands a `useAsyncData`
+ * left to run. Nuxt aborts the `signal` it hands a `useAsyncData`
  * handler on unmount, on a key change and on a superseding refresh, but the
  * HTTP request only stops if the handler forwards that signal to its fetcher;
  * otherwise every page left mid-load keeps its requests — and the backend reads
@@ -17,6 +17,8 @@ import { describe, expect, it } from 'vitest'
  * that forgets the signal fails here instead of on a fast-clicking visitor.
  */
 const APP_DIR = fileURLToPath(new URL('../../app', import.meta.url))
+// The layer shared with the desktop app holds most of the site's reads.
+const LAYER_DIR = fileURLToPath(new URL('../../layers/common/app', import.meta.url))
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -46,8 +48,11 @@ const EXEMPT = new Set([
   'plugins/static-prefetch.client.ts',
 ])
 
-const offenders = sourceFiles(APP_DIR)
-  .map(path => ({ path: relative(APP_DIR, path).split('\\').join('/'), source: withoutComments(readFileSync(path, 'utf8')) }))
+const offenders = [APP_DIR, LAYER_DIR]
+  .flatMap(dir => sourceFiles(dir).map(path => ({
+    path: `${dir === LAYER_DIR ? 'layers/common/app/' : ''}${relative(dir, path).split('\\').join('/')}`,
+    source: withoutComments(readFileSync(path, 'utf8')),
+  })))
   // Dev-only fixture pages, never reachable in production.
   .filter(({ path }) => !path.startsWith('pages/dev/') && !EXEMPT.has(path))
   .filter(({ source }) => BACKEND_CALL.test(source) && !FORWARDS_SIGNAL.test(source))

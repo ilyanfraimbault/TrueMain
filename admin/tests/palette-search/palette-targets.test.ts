@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import AccountsSeedSingle from '~~/app/components/accounts/AccountsSeedSingle.vue'
 import AccountsTrace from '~~/app/components/accounts/AccountsTrace.vue'
+import { opsCall } from '~~/app/composables/useOps'
 import { queryString, useQueryValue } from '~~/app/composables/useQueryValue'
 import { useDeepLinkedDetail } from '~~/app/composables/useDeepLinkedDetail'
 
-// The pages a ⌘K result lands on (#2290) read the value from the query string —
+// The pages a ⌘K result lands on read the value from the query string —
 // on arrival, and again when the palette jumps while the page is already open.
 
 const stub = (tag: string) => defineComponent({
@@ -37,6 +38,7 @@ beforeEach(() => {
   vi.stubGlobal('useRouter', () => ({ replace }))
   vi.stubGlobal('useQueryValue', useQueryValue)
   vi.stubGlobal('queryString', queryString)
+  vi.stubGlobal('opsCall', opsCall)
   vi.stubGlobal('ALL', 'all')
   vi.stubGlobal('REGION_ITEMS', [])
 })
@@ -56,28 +58,28 @@ describe('queryString', () => {
 
 describe('AccountsTrace', () => {
   it('traces the Riot ID it arrives with, then the next one the palette sends', async () => {
-    const getAccountExplorer = vi.fn().mockResolvedValue(null)
-    vi.stubGlobal('getAccountExplorer', getAccountExplorer)
+    const fetcher = vi.fn().mockResolvedValue(null)
+    vi.stubGlobal('$fetch', fetcher)
     query.value = { view: 'trace', riotId: 'Faker#KR1', region: 'KR' }
 
     mount(AccountsTrace, { global: { components: ui } })
     await flushPromises()
-    expect(getAccountExplorer).toHaveBeenCalledWith('Faker#KR1', 'KR')
+    expect(fetcher).toHaveBeenCalledWith('/api/ops/accounts/Faker%23KR1', expect.objectContaining({ method: 'GET', query: { region: 'KR' } }))
 
     query.value = { view: 'trace', riotId: 'Caps#EUW' }
     await flushPromises()
-    expect(getAccountExplorer).toHaveBeenLastCalledWith('Caps#EUW', undefined)
-    expect(getAccountExplorer).toHaveBeenCalledTimes(2)
+    expect(fetcher).toHaveBeenLastCalledWith('/api/ops/accounts/Caps%23EUW', expect.objectContaining({ method: 'GET', query: undefined }))
+    expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
   it('does not call the API for a malformed Riot ID', async () => {
-    const getAccountExplorer = vi.fn()
-    vi.stubGlobal('getAccountExplorer', getAccountExplorer)
+    const fetcher = vi.fn()
+    vi.stubGlobal('$fetch', fetcher)
     query.value = { riotId: 'nohash' }
 
     mount(AccountsTrace, { global: { components: ui } })
     await flushPromises()
-    expect(getAccountExplorer).not.toHaveBeenCalled()
+    expect(fetcher).not.toHaveBeenCalled()
   })
 })
 
@@ -89,8 +91,7 @@ describe('AccountsSeedSingle', () => {
       tracked: ref(null),
       submit: vi.fn(),
     }))
-    vi.stubGlobal('seedStatusColor', () => 'neutral')
-    vi.stubGlobal('seedStatusIcon', () => 'i-lucide-circle')
+    vi.stubGlobal('seedStatusMeta', () => ({ color: 'neutral', icon: 'i-lucide-circle' }))
     query.value = { view: 'seed', riotId: 'Faker#KR1' }
 
     const wrapper = mount(AccountsSeedSingle, { global: { components: ui } })

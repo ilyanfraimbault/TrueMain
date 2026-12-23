@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { describeFetchError, fetchErrorStatus } from '#common/utils/errors'
 
 // `useRequestFetch()` is what forwards the visitor's `X-Forwarded-For` when a call runs
-// during SSR (#1557) — on the server Nuxt hands back a fetcher bound to the incoming
+// during SSR — on the server Nuxt hands back a fetcher bound to the incoming
 // request, in the browser the plain `$fetch`. The rule these tests pin is therefore
 // "every backend call goes through it": swapping it for a spy makes a call that
-// bypasses it (a bare `$fetch('/api/…')`, the #1557 bug) fail the assertion rather
+// bypasses it (a bare `$fetch('/api/…')`) fail the assertion rather
 // than reach the real proxy.
 const { requestFetch } = vi.hoisted(() => ({ requestFetch: vi.fn() }))
 mockNuxtImport('useRequestFetch', () => () => requestFetch)
@@ -49,7 +49,7 @@ describe('useApiFetch', () => {
       baseURL: '/api',
       query: { position: 'TOP' },
       // Nuxt's cancellation signal reaches the request, so leaving the page
-      // aborts it instead of letting it run to completion (#1712).
+      // aborts it instead of letting it run to completion.
       signal: expect.any(AbortSignal),
     })
   })
@@ -145,29 +145,15 @@ describe('useApiFetch during maintenance (#2412)', () => {
   })
 })
 
-describe('useApi', () => {
-  it('goes through the same fetcher, and the base cannot be overridden', async () => {
-    requestFetch.mockResolvedValue({ totalGames: 1 })
-    const { component, result } = probe(() =>
-      useApi('/champions/overview', { key: 'use-api-base', baseURL: 'https://elsewhere.example' }))
-
-    await mountSuspended(component)
-    await vi.waitFor(() => expect(result().status.value).toBe('success'))
-
-    expect(requestFetch).toHaveBeenCalledTimes(1)
-    expect(requestFetch.mock.calls[0]![0]).toBe('/champions/overview')
-    expect(requestFetch.mock.calls[0]![1]).toMatchObject({ baseURL: '/api' })
-    expect(result().data.value).toEqual({ totalGames: 1 })
-  })
-
+describe('a keyed read', () => {
   it('surfaces an HTTP failure as its status and the app copy, never the URL or the body', async () => {
     requestFetch.mockRejectedValue(httpError(500, 'Internal Server Error'))
-    const { component, result } = probe(() =>
-      useApi('/champions/overview', { key: 'use-api-error' }))
+    const { component, result } = probe(() => useChampionOverview())
 
     await mountSuspended(component)
     await vi.waitFor(() => expect(result().status.value).toBe('error'))
 
+    expect(requestFetch.mock.calls[0]![1]).toMatchObject({ baseURL: '/api' })
     const error = result().error.value!
     expect(fetchErrorStatus(error)).toBe(500)
     expect(error.message).toBe(describeFetchError(httpError(500, 'Internal Server Error')))

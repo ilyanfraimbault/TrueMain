@@ -4,18 +4,17 @@ import type { PersonaListRowReadModel } from '#site-shared/contract/api'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { STATIC_CHAMPIONS_KEY } from '~/composables/useChampionStatic'
 import { buildSearchGroups } from '~/utils/navigation'
-import { opsCache } from '~/utils/ops-cache'
 import { entitySearchGroups, isEntityTerm, PERSONA_RESULT_LIMIT } from '~/utils/palette-search'
 
 /**
- * The ⌘K palette's groups for the typed term (#2290): the entity groups of
+ * The ⌘K palette's groups for the typed term: the entity groups of
  * `utils/palette-search.ts` above the pages of `utils/navigation.ts`.
  *
  * Riot IDs, match IDs and champions are recognised on every keystroke; the known
  * players need the ops API, so that call waits for the term to settle and is never
  * sent under `ENTITY_SEARCH_MIN_LENGTH` characters. The champion list is loaded on
- * the first such term rather than with the layout, through the cache entry
- * `useChampionStatic` shares.
+ * the first such term rather than with the layout, through the data key
+ * `useChampionStatic` reads.
  */
 export function usePaletteSearch(debounceMs = 250) {
   const term = ref('')
@@ -25,6 +24,7 @@ export function usePaletteSearch(debounceMs = 250) {
   const champions = shallowRef<readonly ChampionStaticListItem[]>([])
   const loading = ref(false)
   const pages = buildSearchGroups()
+  const storedChampions = useNuxtData<ChampionStaticListItem[]>(STATIC_CHAMPIONS_KEY).data
 
   let championsRequested = false
   async function loadChampions() {
@@ -32,14 +32,14 @@ export function usePaletteSearch(debounceMs = 250) {
       return
     }
     championsRequested = true
-    const cached = opsCache.get(STATIC_CHAMPIONS_KEY)?.value as ChampionStaticListItem[] | undefined
-    if (cached) {
-      champions.value = cached
+    if (storedChampions.value) {
+      champions.value = storedChampions.value
       return
     }
     try {
-      champions.value = await $fetch<ChampionStaticListItem[]>('/api/static/champions')
-      opsCache.set(STATIC_CHAMPIONS_KEY, champions.value)
+      const list = await $fetch<ChampionStaticListItem[]>('/api/static/champions')
+      storedChampions.value = list
+      champions.value = list
     }
     catch {
       // No champion group this time; the next term retries.
@@ -60,7 +60,9 @@ export function usePaletteSearch(debounceMs = 250) {
     void loadChampions()
     loading.value = true
     try {
-      const page = await searchPersonas(search, PERSONA_RESULT_LIMIT)
+      // A one-shot rather than `useOps`: it fires per settled term and its answer only
+      // lives while the palette is open, so it stays out of the data cache.
+      const page = await opsCall('get', '/personas', { query: { search, pageSize: PERSONA_RESULT_LIMIT } })
       if (request === latest) {
         personas.value = page.personas
         personasTerm.value = search

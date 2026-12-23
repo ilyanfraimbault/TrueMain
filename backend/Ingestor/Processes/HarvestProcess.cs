@@ -1,22 +1,20 @@
-using Data.Logging;
 using Data.Pipeline;
-using Ingestor.Persistence;
 using Ingestor.Options;
-using Ingestor.Processes.Common;
+using Ingestor.Persistence;
 using Ingestor.Processes.Components.Coverage;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Processes.Components.Intake;
 using Ingestor.Processes.Summaries;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
 
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Participant-sourced candidate generator (#485): aggregates orphan
-/// <c>match_participants</c> rows into <see cref="Data.Entities.MainCandidate"/>s
-/// at near-zero Riot API cost (no Riot calls at all). Runs after Discovery /
-/// ManualSeed and before Scoring, so harvested candidates compete in the same
-/// per-platform top-N and flow through the same MatchIngestion -> MainAnalysis pass.
+/// Participant-sourced candidate generator: aggregates orphan <c>match_participants</c> rows into
+/// <see cref="Data.Entities.MainCandidate"/>s without any Riot call. Runs after Discovery / ManualSeed and
+/// before Scoring, so harvested candidates compete in the same per-platform top-N and flow through the
+/// same MatchIngestion -> MainAnalysis pass.
 /// </summary>
 [PipelineStep(JobMode.HarvestOnly)]
 public sealed class HarvestProcess(
@@ -50,13 +48,13 @@ public sealed class HarvestProcess(
 
         await using var session = await sessionFactory.CreateAsync(ct);
 
-        // The same frozen coverage signal the claim and scoring read, so the harvest's
-        // per-platform budget split agrees with theirs within a cycle (#1150).
+        // The same frozen coverage signal the claim and scoring read, so the per-platform budget split agrees with
+        // theirs within a cycle.
         var championCoverage = await coverageProvider.GetSnapshotAsync(session, ct);
         if (options.MaxCandidatesPerRun != configured.MaxCandidatesPerRun)
         {
             logger.LogInformation(
-                "Harvest budget sized to the claim (#1361): configured {Configured} -> effective {Effective} "
+                "Harvest budget sized to the claim: configured {Configured} -> effective {Effective} "
                 + "(new pairs {NewPairs} unchanged, refresh {Refresh} = claim capacity x Intake:PromotionHeadroomFactor), "
                 + "newCandidateShare {ConfiguredShare} -> {EffectiveShare:0.###}.",
                 configured.MaxCandidatesPerRun,
@@ -68,10 +66,8 @@ public sealed class HarvestProcess(
         }
         var result = await harvestService.HarvestAsync(session, options, championCoverage, nowUtc, ct);
 
-        // Named ops event (#444): one per harvest run, so the operator can follow the
-        // participant-harvest arm from /ops/logs alongside ladder discovery. Coverage
-        // (#495) rides on it: how many (puuid, champion) pairs qualified versus how many
-        // the budget could take, split between new discovery and stat refresh.
+        // One ops event per harvest run, carrying the coverage: how many (puuid, champion) pairs qualified versus
+        // how many the budget could take, split between new discovery and stat refresh.
         var coverage = result.Coverage;
         logger.LogInformation(
             OpsEvents.HarvestCycleCompleted,
@@ -88,12 +84,10 @@ public sealed class HarvestProcess(
             coverage.EligibleKnown,
             coverage.SelectedKnown);
 
-        // The cap is a real bound on coverage, so it is never applied silently (#495): every
-        // truncated run says so, with the per-platform split that also exposes an imbalanced
-        // run (one region eating the cross-platform budget). Only droppedNew > 0 is a Warning —
-        // new discovery is being deferred, which is how the harvest starves. A run that only
-        // caps the known-account refresh is the intended bound from #1361 (#2135), so it stays
-        // at Information and reports how many runs a full refresh rotation takes instead.
+        // The cap bounds coverage, so it is never applied silently: every truncated run says so, with the
+        // per-platform split that exposes an imbalanced run. Only droppedNew > 0 is a Warning: new discovery being
+        // deferred is how the harvest starves. A capped known-account refresh is the intended bound, so it stays
+        // at Information and reports how many runs a full refresh rotation takes.
         if (coverage.IsBudgetBound)
         {
             logger.Log(
@@ -121,23 +115,20 @@ public sealed class HarvestProcess(
     }
 
     /// <summary>
-    /// Re-sizes the run's budget so the refresh half is bounded by what the claim can absorb
-    /// (#1361), leaving the discovery half exactly as configured.
+    /// Re-sizes the run's budget so the refresh half is bounded by what the claim can absorb, leaving the
+    /// discovery half exactly as configured.
     ///
     /// <para>
-    /// The harvest exhausted its flat 7 500-row budget on every production run, ~7 450 of
-    /// those rows being refreshes: re-reading observed stats for candidates that were already
-    /// promoted, to recompute scores the claim would not reach for years. Discovery — finding
-    /// (puuid, champion) pairs we have never seen — has no such dependency and keeps its full
+    /// Refreshes re-read observed stats for candidates already promoted, recomputing scores the claim may not
+    /// reach for a long time. Discovery (finding pairs never seen) has no such dependency and keeps its full
     /// share, so this shrinks the write volume without shrinking the pool.
     /// </para>
     ///
     /// <para>
-    /// Expressed as a smaller total plus a larger <c>NewCandidateShare</c> rather than as a
-    /// second budget knob, because the share is what
-    /// <c>ParticipantHarvestService.SelectWithinBudget</c> already reserves with — and its
-    /// floor-not-partition semantics are preserved: a run whose new pairs run out still spends
-    /// the remainder on refreshes.
+    /// Expressed as a smaller total plus a larger <c>NewCandidateShare</c> rather than a second budget knob,
+    /// because the share is what <c>ParticipantHarvestService.SelectWithinBudget</c> already reserves with, and
+    /// its floor-not-partition semantics hold: a run whose new pairs run out still spends the remainder on
+    /// refreshes.
     /// </para>
     /// </summary>
     private HarvestOptions ApplyIntakeBudget(HarvestOptions configured)

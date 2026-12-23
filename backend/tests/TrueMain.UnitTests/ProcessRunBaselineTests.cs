@@ -1,31 +1,20 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Microsoft.Extensions.Caching.Memory;
 using NSubstitute;
+using Observability.Ops;
 using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The maths a run is judged by on the Processes page (#2298): medians, relative gaps,
+/// The maths a run is judged by on the Processes page: medians, relative gaps,
 /// the thresholds, and the "too short a history says nothing" rule.
 /// </summary>
 public sealed class ProcessRunBaselineTests
 {
     private static readonly DateTime Now = new(2026, 10, 26, 12, 0, 0, DateTimeKind.Utc);
-
-    [Theory]
-    [InlineData(new double[] { 5 }, 5)]
-    [InlineData(new double[] { 3, 1, 2 }, 2)]
-    [InlineData(new double[] { 4, 1, 3, 2 }, 2.5)]
-    public void Median_TakesTheMiddleOrTheMeanOfTheTwoMiddles(double[] values, double expected)
-        => ProcessRunBaselineMath.Median(values).Should().Be(expected);
-
-    [Fact]
-    public void Median_OfNothingIsNull()
-        => ProcessRunBaselineMath.Median([]).Should().BeNull();
 
     [Theory]
     [InlineData(280, 100, 1.8)]

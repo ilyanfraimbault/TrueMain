@@ -3,7 +3,7 @@ import { isLoadingStatus } from '#common/utils/async-data'
 import { parseRouteParam } from '#common/utils/route-params'
 import type { ChampionScope } from '#common/utils/champion-scope'
 import { ALL_POSITIONS, type ChampionPosition, type PositionFilter } from '#shared/utils/positions'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 
 // Player-scoped mirror of pages/champions/[slug].vue: same static fetches,
 // loading bar and build tabs; the ONLY difference is that useChampion is given
@@ -12,7 +12,7 @@ import type { ChampionStaticListItem } from '~~/shared/types/static-data'
 // profile page keeps Nuxt's patch-keyed caches deduped across navigations.
 const route = useRoute()
 
-// Same slug scheme and the same guard as the global page (#1124).
+// Same slug scheme and the same guard as the global page.
 definePageMeta({
   middleware: to => championRouteGuard(to, 'player'),
 })
@@ -35,7 +35,7 @@ const {
 } = useChampion(championId, filters, scope)
 
 // A 404 is the "not enough games" empty state below, never an error. A failed
-// first load is inline only (#1661); a failed filter change keeps the slice (#1668).
+// first load is inline only; a failed filter change keeps the slice.
 
 // Identity for the banner and the breadcrumb. Cheap and client-cached — the
 // profile page primes the same request, so this rarely hits the network.
@@ -55,7 +55,7 @@ const playerName = computed(() => profile.value?.identity?.gameName ?? parseRiot
 const profilePath = computed(() => truemainProfilePath(nameTag.value))
 
 // A 404 for an unknown account, and the stored Riot ID's spelling as the
-// canonical — the route's slug is already canonical, its guard ran (#2335, #2336).
+// canonical — the route's slug is already canonical, its guard ran.
 const indexingReady = useTruemainPageIndexing(
   nameTag,
   tag => truemainPathFor(tag, championId.value),
@@ -86,7 +86,7 @@ const {
 
 const splashUrl = useChampionSplash(displayIconUrl)
 
-// "All positions" (#2158) is an explicit `?position=ALL`, distinct from no filter,
+// "All positions" is an explicit `?position=ALL`, distinct from no filter,
 // which the API resolves to the player's dominant position. `selectedPosition` has
 // no value for it, so the slice the page reads carries it on its own; the picker
 // lights its All button on `null`.
@@ -116,7 +116,7 @@ const { identity: heroIdentity } = useTruemainBanner(profile, staticList, player
 
 // Frozen prop bundle for the lazy (hydrate-on-visible) matchup spread: `staticList`
 // is client-only (`server: false`), so it stays out of the SSR markup until the
-// child actually mounts (#834/#837).
+// child actually mounts.
 const matchupsSnapshot = useLazyHydrationSnapshot(
   { champions: [] as ChampionStaticListItem[] },
   () => ({ champions: staticList.value ?? [] }),
@@ -147,7 +147,7 @@ const { activeFilterLabels, pickerPatch, clearFilters } = usePlayerChampionEmpty
 })
 
 // A client-side navigation keeps the outgoing page under the loading bar until
-// the API has answered, so this page opens on its data (#1689).
+// the API has answered, so this page opens on its data.
 await Promise.all([championReady, profileReady, rankHistoryReady, indexingReady])
 </script>
 
@@ -203,7 +203,7 @@ await Promise.all([championReady, profileReady, rankHistoryReady, indexingReady]
            player (`notEnoughData`) a soft notice replaces the build, and their
            games on the champion — a separate source — still render below. The
            build tabs skeleton until champion + statics land, so the games are
-           never shoved down when the client fetch completes (#834). -->
+           never shoved down when the client fetch completes. -->
       <template #history>
         <FetchErrorAlert
           v-if="championError"
@@ -236,10 +236,10 @@ await Promise.all([championReady, profileReady, rankHistoryReady, indexingReady]
             @clear="clearFilters"
           />
 
-          <!-- The player's own lanes on one axis (#2094's spread), in the main column
+          <!-- The player's own lanes on one axis, in the main column
                like the champion page's: the whole field at once needs its width.
                Cross-patch on purpose — one player meets an opponent a handful of times
-               in total — and `:champions` frozen until it mounts (#834/#837). -->
+               in total — and `:champions` frozen until it mounts. -->
           <LazyChampionMatchupSpread
             hydrate-on-visible
             :champion-id="championId"

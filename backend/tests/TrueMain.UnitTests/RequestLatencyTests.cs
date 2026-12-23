@@ -1,18 +1,18 @@
 using AwesomeAssertions;
-using Data.Metrics.Mongo;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Observability.Metrics;
 using TrueMain.RequestLatency;
 using TrueMain.Services.Ops.Diagnostics;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #2307: the ops request-latency measurement — the fixed histogram and the percentiles read
+/// The ops request-latency measurement — the fixed histogram and the percentiles read
 /// back from it, the bounded per-minute fold, what the middleware counts as an ops route, a
 /// timeout or a 5xx, and how the query orders routes and fills the sparkline grid.
 /// </summary>

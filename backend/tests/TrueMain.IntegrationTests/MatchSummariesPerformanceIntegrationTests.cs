@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Data.Entities;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.Services;
 using TrueMain.Services.Truemains.Identity;
 using TrueMain.Services.Truemains.Leaderboard;
 using TrueMain.Services.Truemains.Matches;
@@ -12,34 +13,23 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the scoring half of the match-history feed (#918): the timeline-mark
+/// Covers the scoring half of the match-history feed: the timeline-mark
 /// and kill-position bulk loads, and the performance score / placement /
 /// MVP / ACE the collapsed row is badged from.
 ///
 /// <para>The headline case is <see cref="GetAsync_AgreesWithTheMatchDetailServiceOnTheSameGame"/>
-/// plus <see cref="GetAsync_DeniesTheAccoladeToTheBestRawKdaOnTheWinningSide"/>: the feed used to
-/// derive MVP/ACE from a raw KDA proxy while the detail payload behind the very
-/// same row used the real scorer, so a row could badge a player MVP and the
-/// expanded panel disagree. Those two tests pin that both services now read the
+/// plus <see cref="GetAsync_DeniesTheAccoladeToTheBestRawKdaOnTheWinningSide"/>: if the feed
+/// derived MVP/ACE from a raw KDA proxy while the detail payload behind the very
+/// same row used the real scorer, a row could badge a player MVP and the
+/// expanded panel disagree. Those two tests pin that both services read the
 /// same ranking, after a real Postgres round trip.</para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
+public sealed class MatchSummariesPerformanceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string NameTag = "PerfFeed-KR1";
     private const string Puuid = "puuid-match-summaries-performance";
     private const string MatchId = "PERF_FEED_MATCH_1";
-
-    private readonly PostgresFixture _fixture;
-
-    public MatchSummariesPerformanceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetAsync_ScoresAndPlacesTheRowFromAFullMatch()
@@ -47,7 +37,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var self = await SelfRowAsync(db);
 
         // The queries the scoring path added (timeline marks, kill positions and
@@ -64,7 +54,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var self = await SelfRowAsync(db);
 
         var detail = await new MatchDetailQueryService(db, new TruemainAccountResolver(db))
@@ -86,7 +76,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync();
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var self = await SelfRowAsync(db);
 
         // The seeded player has the winning side's best raw KDA — 2/0/8 reads as
@@ -112,7 +102,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
         await SeedAccountAsync();
         await SeedMatchAsync(withTimeline: false);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var self = await SelfRowAsync(db);
 
         // No marks at all: the lead components drop and their weight is
@@ -134,7 +124,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
                 new TruemainAccountResolver(db),
                 new MatchSummaryHydrator(db, NullLogger<MatchSummaryHydrator>.Instance),
                 NullLogger<MatchSummariesQueryService>.Instance)
-            .GetAsync(NameTag, page: 1, pageSize: 20, position: null, championId: null, CancellationToken.None);
+            .GetAsync(NameTag, new PageRequest(1, 20), position: null, championId: null, CancellationToken.None);
 
         response.Should().NotBeNull();
         response!.Matches.Should().ContainSingle();
@@ -143,7 +133,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
 
     private async Task SeedAccountAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RiotAccounts.Add(new RiotAccountBuilder()
             .WithGameName("PerfFeed")
             .WithTagLine("KR1")
@@ -167,7 +157,7 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
     {
         var positions = new[] { "MIDDLE", "JUNGLE", "TOP", "BOTTOM", "UTILITY" };
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new MatchBuilder()
             .WithId(MatchId)
@@ -182,51 +172,32 @@ public sealed class MatchSummariesPerformanceIntegrationTests : IAsyncLifetime
             var isSelf = participantId == SelfParticipantId;
             var isCarry = participantId == CarryParticipantId;
 
-            db.MatchParticipants.Add(new MatchParticipant
-            {
-                MatchId = MatchId,
-                ParticipantId = participantId,
-                Puuid = isSelf ? Puuid : $"puuid-{MatchId}-{participantId}",
-                RiotAccountId = null,
-                SummonerName = isSelf ? "PerfFeed" : $"Player{participantId}",
-                SummonerLevel = 100,
-                ChampionId = 100 + participantId,
-                TeamId = teamId,
-                TeamPosition = position,
-                IndividualPosition = position,
-                Lane = position,
-                Role = "SOLO",
-                Win = teamId == 100,
+            db.MatchParticipants.Add(new MatchParticipantBuilder()
+                .WithMatchId(MatchId)
+                .WithParticipantId(participantId)
+                .WithPuuid(isSelf ? Puuid : $"puuid-{MatchId}-{participantId}")
+                .WithSummonerName(isSelf ? "PerfFeed" : $"Player{participantId}")
+                .WithChampionId(100 + participantId)
+                .WithTeamId(teamId)
+                .WithPosition(position)
+                .WithWin(teamId == 100)
                 // Self: a padded 2/0/8 — the best raw (k+a)/max(1,deaths) on the
                 // winning side at 10.0, against the carry's 5.5.
-                Kills = isSelf ? 2 : isCarry ? 12 : 1,
-                Deaths = isSelf ? 0 : isCarry ? 4 : 5,
-                Assists = isSelf ? 8 : isCarry ? 10 : 3,
-                TotalDamageDealtToChampions = isSelf ? 3_000 : isCarry ? 35_000 : 8_000,
-                VisionScore = isSelf ? 5 : isCarry ? 30 : 15,
-                GoldEarned = isSelf ? 6_000 : isCarry ? 18_000 : 9_000,
-                TotalMinionsKilled = isSelf ? 25 : isCarry ? 200 : 110,
-                NeutralMinionsKilled = isSelf ? 5 : isCarry ? 40 : 10,
-                ChampLevel = 16,
-                Item0 = 3153,
-                Item1 = 3006,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3363,
-                TrinketItemId = 3363,
-                PerksDefense = 5001,
-                PerksFlex = 5008,
-                PerksOffense = 5005,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8100,
-                Summoner1Id = 4,
-                Summoner2Id = 12,
-                EloBracket = string.Empty,
-                ItemEvents = [],
-                SkillEvents = [],
-            });
+                .WithKda(
+                    kills: isSelf ? 2 : isCarry ? 12 : 1,
+                    deaths: isSelf ? 0 : isCarry ? 4 : 5,
+                    assists: isSelf ? 8 : isCarry ? 10 : 3)
+                .WithTotalDamageDealtToChampions(isSelf ? 3_000 : isCarry ? 35_000 : 8_000)
+                .WithVisionScore(isSelf ? 5 : isCarry ? 30 : 15)
+                .WithGoldEarned(isSelf ? 6_000 : isCarry ? 18_000 : 9_000)
+                .WithTotalMinionsKilled(isSelf ? 25 : isCarry ? 200 : 110)
+                .WithNeutralMinionsKilled(isSelf ? 5 : isCarry ? 40 : 10)
+                .WithChampLevel(16)
+                .WithItems(3153, 3006)
+                .WithStatPerks(5001, 5008, 5005)
+                .WithPerkStyles(8000, 8100)
+                .WithSummonerSpells(4, 12)
+                .Build());
 
             if (!withTimeline)
             {

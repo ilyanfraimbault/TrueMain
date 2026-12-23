@@ -1,20 +1,19 @@
-import type { ChampionBuildSummary } from '~~/shared/types/champion-build-summary'
+import type { ChampionBuildSummary } from '#shared/types/champion-build-summary'
 import { championSliceQuery } from '#common/utils/champion-slice-query'
 
 type ChampionFilters = ReturnType<typeof useChampionFilters>['filters']
 
 /**
- * The build in words, server-rendered (#1123) — the one piece of build content
+ * The build in words, server-rendered — the one piece of build content
  * on the champion page that reaches the HTML before JS runs. Everything else on
- * that page is `server: false`, so a crawler used to receive a shell under a
- * title promising a build.
+ * that page is `server: false`, so without it a crawler would receive a shell
+ * under a title promising a build.
  *
- * Not a hydration risk, and specifically not #149's: that was a *client-only*
- * fetch racing SSR and winning, so the server rendered content while the
- * client's first render started in its loading state. This one is SSR-enabled
- * and its result travels in the Nuxt payload, so the client's hydration render
- * reads the same object the server rendered from — the two agree by
- * construction. The interactive panels stay client-only exactly as they were.
+ * Not a hydration risk: a *client-only* fetch can race SSR and win, so the
+ * server renders content while the client's first render starts in its
+ * loading state. This one is SSR-enabled and its result travels in the Nuxt
+ * payload, so the client's hydration render reads the same object the server
+ * rendered from — the two agree by construction.
  *
  * Keyed on the **URL** filters, not on `selectedPatch`/`selectedPosition`:
  * those reconcile to the aggregate's resolved values once the client-only
@@ -25,34 +24,32 @@ type ChampionFilters = ReturnType<typeof useChampionFilters>['filters']
  *
  * Returns the `useAsyncData` result un-awaited: the page awaits it together
  * with the champion fetch — for the HTML on the server, under the loading bar
- * on a client-side navigation (#1689). `useApiFetch` forwards the visitor
- * during SSR (#1557).
+ * on a client-side navigation. `useApiFetch` forwards the visitor
+ * during SSR.
  */
 export function useChampionBuildSummary(championId: ComputedRef<number>, filters: ChampionFilters) {
-  const apiFetch = useApiFetch()
-  return useAsyncData(
-    () => [
-      'champion-build-summary',
-      championId.value,
-      filters.value.patch ?? '',
-      filters.value.position ?? '',
-      filters.value.eloBracket ?? '',
-      filters.value.opponentChampionId ?? '',
-      // The population belongs in the key like every other slice dimension: the
-      // request below carries it, and two populations sharing one entry means one
-      // gets served under the other's filter. `watch: [championId, filters]` masks
-      // it in the live path (a fresh object every recompute forces a refetch), but
-      // the key is what SSR payload reuse keys on.
-      filters.value.truemainsOnly ? 'truemains' : 'everyone',
-    ].join('-'),
-    (_nuxtApp, { signal }) => apiFetch<ChampionBuildSummary>(`/champion-summary/${championId.value}`, {
+  return useApiRead(
+    (apiFetch, signal) => apiFetch<ChampionBuildSummary>(`/champion-summary/${championId.value}`, {
       // The whole slice, matchup and population included: without them the prose
-      // describes another build than the panels right above it (#923, #1346).
+      // describes another build than the panels right above it.
       query: championSliceQuery(filters.value),
       signal,
     }),
     {
-      watch: [championId, filters],
+      key: () => apiReadKey('champion-build-summary', [
+        championId.value,
+        filters.value.patch,
+        filters.value.position,
+        filters.value.eloBracket,
+        filters.value.opponentChampionId,
+        // The population belongs in the key like every other slice dimension: the
+        // request above carries it, and two populations sharing one entry means one
+        // gets served under the other's filter. The key is what SSR payload reuse
+        // keys on.
+        filters.value.truemainsOnly ? 'truemains' : 'everyone',
+      ]),
+      lazy: false,
+      server: true,
       // `default` rather than letting `data` start as `undefined`: "not fetched
       // yet", "the fetch failed" and "the slice has nothing to say" are one state
       // for this block — it renders nothing — so giving them one value keeps the

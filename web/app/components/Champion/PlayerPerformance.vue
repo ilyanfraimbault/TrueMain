@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PositionFilter } from '#shared/utils/positions'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { isLoadingStatus } from '#common/utils/async-data'
 
 const props = defineProps<{
@@ -153,7 +153,7 @@ const stats = computed(() => {
         </div>
       </div>
 
-      <!-- Container-relative, not viewport-relative (#967): this card lives in
+      <!-- Container-relative, not viewport-relative: this card lives in
            the narrow right rail on desktop and full-width on mobile, so the
            four figures only get their own column once the card itself is wide
            enough to keep each hint on two lines. -->
@@ -165,7 +165,7 @@ const stats = computed(() => {
         >
           <dt class="text-xs text-muted">{{ stat.label }}</dt>
           <dd class="text-lg font-semibold leading-none tabular-nums">{{ stat.value }}</dd>
-          <dd class="text-[11px] leading-snug text-dimmed">{{ stat.hint }}</dd>
+          <dd class="text-2xs leading-snug text-dimmed">{{ stat.hint }}</dd>
         </div>
       </dl>
     </div>

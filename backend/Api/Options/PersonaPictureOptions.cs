@@ -1,16 +1,15 @@
-using Data.Configuration;
+using Observability.Configuration;
 using TrueMain.Configuration;
 
 namespace TrueMain.Options;
 
 /// <summary>
-/// The credentials a known player's picture is read with (#2446), bound from <c>PersonaPictures:*</c>.
-///
+/// The credentials a known player's picture is read with, bound from <c>PersonaPictures:*</c>.
 /// <para>
 /// Off unless YouTube and Twitch are both configured: they head the priority, so a run missing one
-/// would give its players a lesser channel's picture and keep it until the next refresh. All three
-/// are credentials: they come from the stack's environment only, are never committed, never logged,
-/// and never shown on the configuration page, whose allow-list reads <see cref="Enabled"/> in their place.
+/// would give players a lesser channel's picture until the next refresh. All three are credentials:
+/// from the stack's environment only, never committed, logged or shown on the configuration page,
+/// which reads <see cref="Enabled"/> in their place.
 /// </para>
 /// </summary>
 public sealed class PersonaPictureOptions : IApiOptions

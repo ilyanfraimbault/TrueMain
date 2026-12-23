@@ -1,23 +1,23 @@
 <script setup lang="ts">
 import { getPositionIconUrl } from '#shared/utils/ddragon'
 import { isChampionPosition, positionLabel } from '#shared/utils/positions'
-import { formatDuration } from '#common/utils/relativeTime'
+import { formatDuration } from '#common/utils/durations'
 import type { GamePlayer, GameState, GameTeam } from '~/types/game'
 import type { LoadingPlayer, LoadingStatus } from '~/types/loading'
 import { laneRows, leftTeam } from '~/utils/item-value'
 import { loadingLineOf } from '~/utils/player-intel'
 
 /**
- * The running game, read through its own API (#1748): the ten players, lane
+ * The running game, read through its own API: the ten players, lane
  * by lane, ours on the left and theirs mirrored on the right, each with their
  * level and summoner spells, and who they are — standing, role, form on the
- * champion, streak — from what the loading screen read through the client
- * (#1828), and between them the side the lane favours (#1863). Items and
+ * champion, streak — from what the loading screen read through the client,
+ * and between them the side the lane favours. Items and
  * K/D/A are the game's own scoreboard's. The strip over it
  * carries the map, the kills of each side and the game clock.
  *
- * This is the frame the in-game panels of #1747 land in: over the board, the
- * next item to complete (#1751) when we are a player rather than spectating.
+ * This is the frame the in-game panels land in: over the board, the
+ * next item to complete when we are a player rather than spectating.
  */
 const props = defineProps<{
   game: GameState
@@ -54,13 +54,11 @@ const mapName = computed(() => MAPS[props.game.mapNumber] ?? 'Live game')
 const left = computed<GameTeam>(() => leftTeam(props.game))
 const right = computed<GameTeam>(() => (left.value === 'ORDER' ? 'CHAOS' : 'ORDER'))
 
-const { champions } = useChampionStatics()
-/** Data Dragon ids by alias, without case, as `GamePlayerSide` reads them. */
-const idOfAlias = computed(() => new Map([...champions.value.values()].map(champion => [champion.alias.toLowerCase(), champion.id])))
+const { idOfAlias } = useChampionStatics()
 const lineOf = (player: GamePlayer | null) =>
-  player ? loadingLineOf(player, props.lines ?? [], alias => idOfAlias.value.get(alias.toLowerCase())) : null
+  player ? loadingLineOf(player, props.lines ?? [], alias => idOfAlias(alias) ?? undefined) : null
 const reading = computed(() => props.loadingStatus === 'reading')
-/** Each lane's edge, by position (#1863). */
+/** Each lane's edge, by position. */
 const edges = useLaneEdges(() => props.lines ?? [])
 
 /** Lane by lane, so each row is a lane's face-off (`utils/item-value.ts`, shared with the overlay). */
@@ -111,7 +109,7 @@ const sideLabel = (team: GameTeam, ours: boolean) => {
 
     <GameNextItem v-if="game.myTeam" :game="game" />
 
-    <section class="surface overflow-hidden rounded-xl">
+    <section class="surface shrink-0 overflow-hidden rounded-xl">
       <div class="grid grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-center gap-3 border-b border-default px-4 py-2">
         <div class="flex items-center gap-2">
           <span class="h-3 w-0.5 rounded-full bg-ally/70" />

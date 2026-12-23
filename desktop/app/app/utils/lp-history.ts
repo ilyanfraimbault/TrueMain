@@ -30,7 +30,7 @@ export function readRankHistory(riotId: string): RankHistoryEntryReadModel[] {
 }
 
 /** The standing in the site's snapshot shape; apex tiers carry division `I`, as on the site. */
-export function toSnapshot(queue: RankedQueue, at: Date): RankHistoryEntryReadModel | null {
+function toSnapshot(queue: RankedQueue, at: Date): RankHistoryEntryReadModel | null {
   if (!queue.tier || queue.tier === 'NONE') return null
   const division = queue.division && queue.division !== 'NA' ? queue.division : 'I'
   return { capturedAtUtc: at.toISOString(), tier: queue.tier, division, leaguePoints: queue.leaguePoints }

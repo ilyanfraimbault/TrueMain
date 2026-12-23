@@ -1,13 +1,13 @@
 using System.Globalization;
-using Data.Logging;
 using Ingestor.Options;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
 
 namespace Ingestor.FetchWorkers;
 
 /// <summary>
-/// Holds the match-fetch workers' claims back while a host resource is below its threshold
-/// (#1459), and announces every activation and release as an ops event.
+/// Holds the match-fetch workers' claims back while a host resource is below its threshold,
+/// and announces every activation and release as an ops event.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -136,8 +136,8 @@ public sealed class IngestionBackpressure(
             _ => "disk"
         };
 
-        // A host that has the resource but failed to read it has lost a safety brake (#600,
-        // #680): an error, which the logs page and the alerts see, not a quiet warning (#2481, F27).
+        // A host that has the resource but failed to read it has lost a safety brake: an error, which the logs
+        // page and the alerts see, not a quiet warning.
         if (reading.Failure is { } failure)
         {
             logger.LogError(

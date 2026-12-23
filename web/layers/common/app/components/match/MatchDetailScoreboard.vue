@@ -56,7 +56,7 @@ const teamGold = computed(() => props.participants.reduce((sum, p) => sum + p.go
         </span>
         <span class="text-muted/50">·</span>
         <span class="inline-flex items-center gap-1">
-          <UIcon name="i-lucide-coins" class="size-3 text-amber-400/80" />
+          <UIcon name="i-lucide-coins" class="size-3 text-gold/80" />
           {{ formatKilo(teamGold) }}
         </span>
       </span>

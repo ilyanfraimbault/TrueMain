@@ -8,6 +8,10 @@ import type { Chord } from '~/types/overlay'
 import { RECORDING_SCHEME } from '~/generated/shell'
 import type { ShellAnswer, ShellCommand, ShellCommands } from '~/utils/shell'
 import { fakeShell, shell, shellEvents } from '~/utils/shell'
+import { oncePerWindow } from '~/composables/useShellValue'
+import type { LibraryRef } from '~/utils/recording-selection'
+import { runEach } from '~/utils/recording-selection'
+import { useActionToast } from '#common/composables/useActionToast'
 
 /** The shell's recording commands (`src-tauri/src/recording`). */
 export type RecordingCommand = Extract<ShellCommand,
@@ -15,7 +19,7 @@ export type RecordingCommand = Extract<ShellCommand,
   | 'setRecordingSettings' | 'requestCapturePermission' | 'revealRecordingFile' | 'openYoutubeUpload'>
 
 /**
- * Ask the shell to run one recording command (#1744).
+ * Ask the shell to run one recording command.
  */
 export async function recordingCall<K extends RecordingCommand>(command: K, ...args: Parameters<ShellCommands[K]>): Promise<ShellAnswer<K>> {
   return await (shell[command] as (...args: unknown[]) => Promise<ShellAnswer<K>>)(...args)
@@ -45,8 +49,7 @@ export function useRecordings() {
   const status = useState<RecordingStatus | null>('recordings-status', () => null)
   const loadState = useState<'idle' | 'pending' | 'ready' | 'error'>('recordings-load', () => 'idle')
   const fileApiReady = useState<boolean>('recordings-file-api', () => false)
-  const subscribed = useState<boolean>('recordings-subscribed', () => false)
-  const toast = useToast()
+  const toast = useActionToast()
   const router = useRouter()
 
   async function refreshLibrary() {
@@ -86,10 +89,7 @@ export function useRecordings() {
     if (path === '/' || path === '/game') void router.push(`/recordings/${encodeURIComponent(id)}`)
   }
 
-  if (!subscribed.value) {
-    subscribed.value = true
-    onMounted(subscribe)
-  }
+  oncePerWindow('recordings', subscribe)
 
   async function subscribe() {
     if (fakeShell) {
@@ -105,8 +105,6 @@ export function useRecordings() {
       fileApiReady.value = true
     }
 
-    // Subscribed once, from app.vue, for the app's lifetime: there is no
-    // scope to tie them to after the awaits above, and nothing to unsubscribe.
     await Promise.all([
       shellEvents.recordingStatus.listen(event => (status.value = event.payload)),
       shellEvents.recordingLibrary.listen(() => void refreshLibrary()),
@@ -122,7 +120,7 @@ export function useRecordings() {
 
   /**
    * A file of the library as a URL: the shell's `recording` scheme — not Tauri's
-   * asset protocol, whose short range answers lose a long game's picture (#1830) —
+   * asset protocol, whose short range answers lose a long game's picture —
    * or the dev server's stand-in.
    */
   function fileSrc(path: string | null): string | null {
@@ -143,7 +141,7 @@ export function useRecordings() {
       return answer
     }
     catch (error) {
-      toast.add({ title: failure, description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.failure(failure, String(error))
       return undefined
     }
   }
@@ -165,12 +163,32 @@ export function useRecordings() {
   const deleteClip = async (id: string) =>
     (await mutate(() => recordingCall('clipDelete', id), 'The clip could not be deleted')) !== undefined
 
+  /**
+   * Run `run` on several full games and clips, then read the library
+   * once. Failures — a game still being recorded — are told in
+   * one toast and come back, so the page can keep them selected.
+   */
+  async function eachItem<T extends LibraryRef>(items: T[], run: (item: T) => Promise<unknown>, done: string): Promise<T[]> {
+    const { failed, reason } = await runEach(items, run)
+    await refreshLibrary()
+    if (failed.length) {
+      const title = failed.length === items.length ? `Nothing could be ${done}` : `${failed.length} of ${items.length} could not be ${done}`
+      toast.failure(title, reason)
+    }
+    return failed
+  }
+  const deleteItems = <T extends LibraryRef>(items: T[]) => eachItem(items, item =>
+    item.kind === 'clip' ? recordingCall('clipDelete', item.id) : recordingCall('recordingDelete', item.id), 'deleted')
+  /** Favourite the clips and keep the full games, or the reverse. */
+  const pinItems = <T extends LibraryRef>(items: T[], pinned: boolean) => eachItem(items, item =>
+    item.kind === 'clip' ? recordingCall('clipUpdate', item.id, null, pinned) : recordingCall('recordingSetKept', item.id, pinned), 'updated')
+
   async function reveal(path: string) {
     try {
       await recordingCall('revealRecordingFile', path)
     }
     catch (error) {
-      toast.add({ title: 'The file could not be shown', description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.failure('The file could not be shown', String(error))
     }
   }
 
@@ -189,7 +207,7 @@ export function useRecordings() {
         await Promise.all([refreshLibrary(), refreshStatus()])
       }
       catch (error) {
-        toast.add({ title: 'The settings could not be saved', description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
+        toast.failure('The settings could not be saved', String(error))
         if (request === settingsRequest) settings.value = await recordingCall('recordingSettings').catch(() => settings.value)
       }
     })
@@ -201,7 +219,7 @@ export function useRecordings() {
       status.value = await recordingCall('requestCapturePermission')
     }
     catch (error) {
-      toast.add({ title: 'Screen Recording could not be requested', description: String(error), color: 'error', icon: 'i-lucide-circle-alert' })
+      toast.failure('Screen Recording could not be requested', String(error))
     }
   }
 
@@ -232,6 +250,8 @@ export function useRecordings() {
     checkMarkKey,
     updateClip,
     deleteClip,
+    deleteItems,
+    pinItems,
     reveal,
     saveSettings,
     requestPermission,

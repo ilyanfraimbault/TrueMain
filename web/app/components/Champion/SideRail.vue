@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import type { ChampionBuildSummary } from '~~/shared/types/champion-build-summary'
+import type { ChampionBuildSummary } from '#shared/types/champion-build-summary'
 import type {
   ChampionStaticData,
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 import type { ChampionPosition } from '#shared/utils/positions'
 import type { ChampionPanelSnapshots } from '~/composables/useChampionPanelSnapshots'
 
 // The champion page's right sidebar: the champion's truemains, the
 // account-vs-mains comparison and the build in words. Below xl it stacks
-// under the main column. The matchups moved to the main column's spread (#2094).
+// under the main column. The matchups are the main column's spread.
+//
+// Side by side (xl), the build column runs several viewports long, so the
+// rail follows the scroll under the floating header (the same offset as the
+// page's scroll-padding-top), but only while it fits in the viewport: a
+// taller rail scrolls with the page, so its end is never out of reach.
 defineProps<{
   championId: number
   position: ChampionPosition | null
@@ -22,10 +27,24 @@ defineProps<{
   runeTree: RuneTreeResponse | null | undefined
   snapshots: ChampionPanelSnapshots
 }>()
+
+// A function ref, set as the element hydrates: a string ref is set post-flush,
+// which the page's <Suspense> holds until every lazy panel below the fold has
+// hydrated, so the rail would not stick before a long scroll.
+const railElement = shallowRef<HTMLElement | null>(null)
+const sticky = useStickyWhenFits(railElement)
+
+function setRail(element: unknown) {
+  railElement.value = element instanceof HTMLElement ? element : null
+}
 </script>
 
 <template>
-  <aside class="min-w-0 space-y-6">
+  <aside
+    :ref="setRail"
+    class="min-w-0 space-y-6 xl:top-[calc(var(--ui-header-height)+1.5rem)]"
+    :class="sticky && 'xl:sticky'"
+  >
     <LazyChampionTruemains
       hydrate-on-visible
       :champion-id="championId"
@@ -35,7 +54,7 @@ defineProps<{
     />
 
     <!--
-      Account-vs-mains head-to-head (#528). Not lazily hydrated: it owns a
+      Account-vs-mains head-to-head. Not lazily hydrated: it owns a
       form the user types into, pulls no charting bundle, and takes no
       client-only props — so there is no SSR snapshot to freeze and
       nothing to defer.
@@ -46,8 +65,8 @@ defineProps<{
     />
 
     <!--
-      The build in words (#1123). Not lazy: being in the server HTML is the
-      point. Last and collapsed (#1466): at the top it read as the same
+      The build in words. Not lazy: being in the server HTML is the
+      point. Last and collapsed: at the top it would read as the same
       build said twice; here it is one click away for the prose reader.
     -->
     <ChampionBuildSummary

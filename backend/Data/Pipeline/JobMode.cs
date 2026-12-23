@@ -23,22 +23,23 @@ public enum JobMode
     MatchupLeadAggregationOnly = 10,
     EloBracketEnrichmentOnly = 11,
     // 12 was PowerspikeAggregationOnly (retired).
-    // 13 was TeamPositionCorrectionOnly (retired #2481).
+    // 13 was TeamPositionCorrectionOnly (retired).
     MainActivityOnly = 14,
-    SynergyAggregationOnly = 15,
+    // 15 was SynergyAggregationOnly, merged into PairAggregationOnly.
     BanAggregationOnly = 16,
     StorageSnapshotOnly = 17,
-    // 18 was RunePageDeduplicationOnly (#1418), 19 LaneOutcomeAggregationOnly (#1445), both retired.
+    // 18 was RunePageDeduplicationOnly, 19 LaneOutcomeAggregationOnly, both retired.
     LadderSyncOnly = 20,
     FetchLane = 21,
     AggregateLane = 22,
     CandidateStockSnapshotOnly = 23,
     ChampionProfileAggregationOnly = 24,
     ChampionItemContextAggregationOnly = 25,
-    // 26 was RoleBoundItemBackfillOnly (retired #2481).
+    // 26 was RoleBoundItemBackfillOnly (retired).
     PaceSamplingOnly = 27,
-    OpponentAggregationOnly = 28,
+    // 28 was OpponentAggregationOnly, merged into PairAggregationOnly.
     ChampionGameCountRefreshOnly = 29,
     FetchWorkers = 30,
-    ScalingAggregationOnly = 31
+    ScalingAggregationOnly = 31,
+    PairAggregationOnly = 32
 }

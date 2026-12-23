@@ -5,9 +5,9 @@ using TrueMain.ReadModels.Personas;
 namespace TrueMain.Services.Personas;
 
 /// <summary>
-/// The persona each of a set of tracked accounts belongs to — what the leaderboard row and the
-/// profile show in place of a bare Riot ID (#2016). One indexed lookup on
-/// <c>persona_accounts."RiotAccountId"</c>; an account with no persona is simply absent.
+/// The persona each of a set of tracked accounts belongs to, shown by the leaderboard row and the
+/// profile in place of a bare Riot ID. One indexed lookup on <c>persona_accounts."RiotAccountId"</c>;
+/// an account with no persona is absent.
 /// </summary>
 internal static class PersonaTags
 {

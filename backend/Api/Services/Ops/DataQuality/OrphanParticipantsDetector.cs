@@ -1,10 +1,10 @@
 using System.Globalization;
 using Core.Options;
 using Data;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
 
@@ -54,8 +54,8 @@ internal sealed class OrphanParticipantsDetector(
                 settings.OrphanRatioAmberPercent,
                 settings.OrphanRatioRedPercent);
 
-            // The trend votes only when there is one to read and the share is already
-            // high enough for a rise to mean a regression rather than noise (#1656).
+            // The trend votes only when there is one to read and the share is already high enough for a rise
+            // to mean a regression rather than noise.
             var riseStatus = DataQualityDetectorEvaluator.ClassifyOrphanRise(
                 reading,
                 settings.OrphanRatioRiseMinLevelPercent,
@@ -68,8 +68,7 @@ internal sealed class OrphanParticipantsDetector(
                 Status = DataQualityDetectorEvaluator.Worst([levelStatus, riseStatus]),
                 Value = reading.Percent,
                 ValueLabel = FormatPercent(reading.Percent),
-                // The printed number is the level, so it carries the level's verdict:
-                // a row amber on its trend used to colour the number that was fine.
+                // The printed number is the level, so it carries the level's verdict, not the trend's.
                 ValueStatus = levelStatus,
                 Note = FormatOrphanTrend(reading, sample)
             });

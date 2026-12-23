@@ -8,13 +8,13 @@ public interface IDataSession : IAsyncDisposable
     IMatchRepository Matches { get; }
     IMatchParticipantRepository MatchParticipants { get; }
     IMatchParticipantTimelineSnapshotRepository MatchParticipantTimelineSnapshots { get; }
-    IMatchBanRepository MatchBans { get; }
+    MatchBanRepository MatchBans { get; }
     IRankSnapshotRepository RankSnapshots { get; }
     IDiscoveryCursorRepository DiscoveryCursors { get; }
     ILadderSyncCursorRepository LadderSyncCursors { get; }
     IApexCutoffSnapshotRepository ApexCutoffSnapshots { get; }
     IPaceBenchmarkStatRepository PaceBenchmarkStats { get; }
-    IPaceSampledMatchRepository PaceSampledMatches { get; }
+    PaceSampledMatchRepository PaceSampledMatches { get; }
     IFormBenchmarkStatRepository FormBenchmarkStats { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
@@ -23,7 +23,7 @@ public interface IDataSession : IAsyncDisposable
     /// <summary>
     /// Detaches everything the change tracker holds, so a long batched loop stops
     /// re-running <c>DetectChanges</c> over every entity it has ever touched — a cost
-    /// that grows quadratically with the number of batches (#1229).
+    /// that grows quadratically with the number of batches.
     /// </summary>
     /// <remarks>
     /// Only call it right after a <see cref="SaveChangesAsync"/>, and only when nothing

@@ -1,4 +1,4 @@
-import type { DesktopRelease } from '~~/shared/types/desktop'
+import type { DesktopRelease } from '#shared/types/desktop'
 import type { GitHubRelease } from '~~/server/utils/desktop-release'
 import { DESKTOP_RELEASES_URL, findDesktopRelease, toDesktopChannel } from '~~/server/utils/desktop-release'
 

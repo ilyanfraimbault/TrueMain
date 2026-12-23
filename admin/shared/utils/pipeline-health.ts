@@ -1,11 +1,10 @@
 import type { ProcessRunStatus } from '#site-shared/contract/api'
-import type { BadgeColor } from '~~/shared/utils/badge-color'
+import type { BadgeColor, StatusMeta } from '~~/shared/utils/badge-color'
 import { formatElapsed } from '~~/shared/utils/format'
 
 /**
- * Presentation rules for the health cockpit (#1031) that need to be right rather than
- * merely to look right. Under `shared/` because the admin suite has no page-level
- * harness — logic left inline in the SFC could not be tested at all.
+ * Presentation rules for the health cockpit that need to be right rather than
+ * merely to look right. Under `shared/` so they are tested without the Nuxt runtime.
  *
  * The green/amber/red/unknown signal vocabulary lives in `detector-status.ts`; this file
  * covers the two things unique to the cockpit: run statuses and the signed pipeline gaps.
@@ -15,21 +14,13 @@ import { formatElapsed } from '~~/shared/utils/format'
 export type ProcessHealthStatus = ProcessRunStatus | 'Missing'
 
 /** One colour and one icon per run status — the status is dressed once. */
-export interface ProcessStatusMeta {
-  /** `UBadge`/`UIcon` colour for the status. */
-  color: BadgeColor
-  /** Lucide icon for the same status. */
-  icon: string
-}
+export type ProcessStatusMeta = Omit<StatusMeta, 'label'>
 
 /**
  * Colour *and* icon for a process's effective run status, in one table.
  *
- * Split across two private tables in `/processes` and `/health`, this had already
- * drifted: `Running` was `primary` on one page and `info` on the other, so
- * the same in-flight run was a different colour depending on where you looked at it.
- * `info` wins because `primary` is the portal's "this succeeded" colour and a run that is
- * still going has not succeeded yet.
+ * `Running` is `info`, not `primary`: `primary` is the portal's "this succeeded" colour
+ * and a run that is still going has not succeeded yet.
  *
  * `Missing` is neutral, not a warning: a process that has never recorded a run is
  * unmeasured, and on a fresh environment every one of them is. `Abandoned` is a warning
@@ -103,10 +94,10 @@ export function processStatusIcon(status: ProcessHealthStatus | string): string 
  * `"1h 30m"`. The sign carries meaning that differs per gap, so the caller words the
  * direction; this only sizes it.
  *
- * The tiers themselves are `formatElapsed`'s, not this function's: a private ladder here
- * is how a three-day span came to read `3d` on `/health` and `72h` on `/processes`, two
- * pages that cross-reference each other. Only the two things genuinely local to a gap
- * stay: the null wording and the minutes-to-ms conversion.
+ * The tiers themselves are `formatElapsed`'s, not this function's, so a span reads the
+ * same on `/health` and `/processes`, two pages that cross-reference each other. Only the
+ * two things genuinely local to a gap stay: the null wording and the minutes-to-ms
+ * conversion.
  *
  * `null` renders as an explicit "not measurable" rather than `0`: the backend returns null
  * when one side of the subtraction has nothing to measure, and printing that as a zero-

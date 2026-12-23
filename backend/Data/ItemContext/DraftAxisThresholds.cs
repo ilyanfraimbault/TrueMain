@@ -1,23 +1,19 @@
 namespace Data.ItemContext;
 
 /// <summary>
-/// Where each axis's Low / Mid / High bands sit (#1450). Bound from configuration, so a
-/// band can be moved without a deploy of anything but the ingestor's settings.
+/// Where each axis's Low / Mid / High bands sit. Bound from configuration, so a band can be moved
+/// without a deploy of anything but the ingestor's settings.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>These defaults are provisional.</b> They were chosen from the shape of each metric,
-/// not measured against the champion profiles — the profiles (#1449) only start filling
-/// on the first patch after their deploy, so no distribution existed to calibrate
-/// against when this shipped. Calibrating them is a follow-up, and the reason it is not a
-/// blocker is that a mis-centred band cannot invent a situation: it makes an axis less
-/// discriminating (a smaller lift, so fewer verdicts survive the floors), never more.
+/// Bands not calibrated against the measured profile distribution come from the shape of each metric. A
+/// mis-centred band cannot invent a situation: it makes an axis less discriminating (a smaller lift, so
+/// fewer verdicts survive the floors), never more.
 /// </para>
 /// <para>
-/// Two shapes only. <b>Shares and magnitudes</b> get a low edge and a high edge and band
-/// the value between them. <b>Counts</b> — how many enemies are melee, how many allies
-/// build like a frontline — get a "Low at most" and a "High at least", because the honest
-/// unit there is a number of champions, not a fraction.
+/// Two shapes only. <b>Shares and magnitudes</b> get a low edge and a high edge. <b>Counts</b> (how many
+/// enemies are melee, how many allies build like a frontline) get a "Low at most" and a "High at least",
+/// because the honest unit there is a number of champions, not a fraction.
 /// </para>
 /// </remarks>
 public sealed class DraftAxisThresholds
@@ -46,21 +42,16 @@ public sealed class DraftAxisThresholds
     /// champion, for the enemy-team count and for the lane-opponent flag alike.
     /// </summary>
     /// <remarks>
-    /// The upper quartile of the measured distribution: across the 173 champion profiles
-    /// clearing the games floor, healing+shielding per minute runs 262 at the median, 451 at
-    /// p75, 663 at p90 and 1 859 at the maximum. This shipped at 120 — <em>below the
-    /// median</em> — which made four enemies out of five a "sustain champion" and left the
-    /// axis unable to separate anything.
+    /// The upper quartile of the measured profile distribution. An edge below the median makes most enemies
+    /// "sustain champions" and leaves the axis unable to separate anything.
     /// </remarks>
     public double SustainChampionPerMinute { get; set; } = 450d;
 
     /// <summary>Seconds of crowd control per minute at or above which a champion counts as a CC champion.</summary>
     /// <remarks>
-    /// The upper quartile again: 0.81 at the median, 1.17 at p75, 1.50 at p90, 6.25 at the
-    /// maximum. This shipped at 2.5 — <em>above p90</em> — so barely any champion qualified,
-    /// every game fell into the Low bucket, and no item could ever be explained by enemy
-    /// crowd control. It is why Mercury's Treads was only ever explained by the enemy's
-    /// damage type and never by what its tenacity actually answers.
+    /// The upper quartile of the measured distribution. An edge above p90 lets barely any champion qualify,
+    /// so every game falls in the Low bucket and no item (tenacity included) can be explained by enemy crowd
+    /// control.
     /// </remarks>
     public double CrowdControlChampionPerMinute { get; set; } = 1.2d;
 
@@ -96,17 +87,13 @@ public sealed class DraftAxisThresholds
     public double OpponentLanePressureHigh { get; set; } = 150d;
 
     /// <summary>
-    /// The champion's own gold lead at 15 minutes — the one in-game axis, so the one whose
-    /// bands have to be the strictest: it is worth a sentence only when the lead is large
-    /// enough that it changes what the player should buy.
+    /// The champion's own gold lead at 15 minutes, in gold: the strictest bands, since the lead is worth a
+    /// sentence only when it changes what the player should buy.
     /// </summary>
     /// <remarks>
-    /// Measured, at the deciles of the real distribution: across 194 510 lanes at minute 15
-    /// on production the lead runs ±911 at the quartiles and ±1 847 at the deciles. This
-    /// shipped at ±300 — the lane-verdict edge — which called more than a third of all games
-    /// "ahead" and made the axis a proxy for "the game lasted long enough to buy things"
-    /// rather than for snowballing. At the deciles, <c>High</c> means the lane is genuinely
-    /// won, which is when the advice is worth reading (#1496).
+    /// Set at the deciles of the measured distribution, so <c>High</c> means the lane is genuinely won. An
+    /// edge at the lane-verdict threshold calls a large share of games "ahead" and turns the axis into a
+    /// proxy for "the game lasted long enough to buy things".
     /// </remarks>
     public double OwnGoldLeadLow { get; set; } = -1800d;
 

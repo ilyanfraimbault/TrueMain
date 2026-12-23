@@ -1,4 +1,4 @@
-//! The item set import button (#1908): the build's items pushed into the
+//! The item set import button: the build's items pushed into the
 //! client as the one TrueMain item set, on the player's click.
 //!
 //! The rules that keep this from touching the player's own sets — the whole
@@ -9,8 +9,8 @@
 use lcu::{BuildItems, Error, ItemSetDraft, NamedBlock};
 use serde::Serialize;
 
+use crate::client::SharedClient;
 use crate::contract::Refused;
-use crate::record::SharedClient;
 
 /// Why an import did not go as asked, told to the player by the frontend.
 #[derive(Debug, Serialize, specta::Type)]
@@ -42,7 +42,7 @@ pub async fn import_item_set(
 }
 
 /// Write a kit's tree into the client as the same TrueMain item set, one
-/// block per path after the starter and the boots (#2185). Only ever called
+/// block per path after the starter and the boots. Only ever called
 /// from the button, like `import_item_set`.
 #[tauri::command]
 #[specta::specta]
@@ -58,11 +58,7 @@ pub async fn import_kit_item_set(
 }
 
 async fn write(client: &SharedClient, draft: &ItemSetDraft) -> Answer {
-    let client = client
-        .read()
-        .expect("client lock poisoned")
-        .clone()
-        .ok_or(Refused::from("the League client is not running"))?;
+    let client = client.attached()?;
 
     match client.import_item_set(draft).await {
         Ok(()) => Ok(()),

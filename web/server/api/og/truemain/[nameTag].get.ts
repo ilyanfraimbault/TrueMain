@@ -1,17 +1,16 @@
-import type { TruemainOgCard } from '~~/shared/types/og-card'
+import type { TruemainOgCard } from '#shared/types/og-card'
 import type { ProfileReadModel } from '#shared/contract/api'
-import type { ChampionStaticData } from '~~/shared/types/static-data'
-import { selectSignatureMain } from '~~/shared/utils/og-card'
-import { riotIdLabel } from '~~/shared/utils/truemain-path'
-import { RIOT_ID_MAX_LENGTH } from '~~/shared/utils/riot-id'
+import type { ChampionStaticData } from '#shared/types/static-data'
+import { selectSignatureMain } from '#shared/utils/og-card'
+import { riotIdLabel } from '#shared/utils/truemain-path'
+import { RIOT_ID_MAX_LENGTH } from '#shared/utils/riot-id'
 import { defineCachedRead, readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
 
 /**
- * Card model for `/truemains/{nameTag}`'s share image (#926).
+ * Card model for `/truemains/{nameTag}`'s share image.
  *
- * Same reasoning as the champion card: the profile page fetches client-only by
- * design (`useTruemainFetch` — no SSR cross-pollination between viewers), so
- * the share image resolves its own data when a crawler renders it.
+ * Same reasoning as the champion card: the share image resolves its own data
+ * when a crawler renders it, rather than being handed it by the page.
  *
  * Note the asymmetry with the page: this route is a *public* rendering of a
  * public profile, exactly what the page shows to any visitor. Nothing here is
@@ -30,7 +29,7 @@ const EMPTY_CARD: TruemainOgCard = {
  * An unknown player is the branded card, cached like any answer — the page
  * itself renders "not found" for the same input, so inventing a profile-shaped
  * preview would be worse than a generic one. A failing upstream is never cached
- * (`server/utils/upstream.ts`, #1557): that one render gets the branded card.
+ * (`server/utils/upstream.ts`): that one render gets the branded card.
  */
 const loadTruemainOgCard = defineCachedRead<TruemainOgCard, [string, string?]>(
   async (nameTag: string, forwardedFor?: string): Promise<TruemainOgCard> => {
@@ -95,7 +94,8 @@ const loadTruemainOgCard = defineCachedRead<TruemainOgCard, [string, string?]>(
 
 export default defineEventHandler(async (event): Promise<TruemainOgCard> => {
   // Decoded once here and encoded once in the read: the raw param is already
-  // percent-encoded, so a name with a space used to reach the API encoded twice.
+  // percent-encoded, so decoding it keeps a name with a space from reaching the
+  // API encoded twice.
   // Bounded before it becomes a cache key or an upstream call.
   const nameTag = getRouterParam(event, 'nameTag', { decode: true })?.trim() ?? ''
   if (!nameTag || nameTag.length > RIOT_ID_MAX_LENGTH) {

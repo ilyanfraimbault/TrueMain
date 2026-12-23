@@ -24,7 +24,7 @@ export interface DiskCache<Header> {
 
 /**
  * What the workers share, on disk: they are separate processes, and only a file reaches all of
- * them without going through something else (#2425). The processed images use it to outlive a
+ * them without going through something else. The processed images use it to outlive a
  * deploy (`ipx-disk-store.ts`), the rendered pages to be rendered once (`html-cache.ts`).
  *
  * A failure here only costs a cache miss, so nothing throws: a full disk must not break a request.

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using TrueMain.Configuration;
+using TrueMain.Options;
 
 namespace TrueMain.Services.Champions.Warmup;
 
@@ -42,9 +43,8 @@ public static class ChampionWarmupServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Puts a warm pass's own requests on its version. Ahead of the rate limiter, which lets
-    /// them through: a pass is thousands of requests from one address, and every other request
-    /// goes on being limited as usual.
+    /// Puts a warm pass's own requests on its version, ahead of the rate limiter, which lets them
+    /// through: a pass is many requests from one address, and every other request stays limited.
     /// </summary>
     public static IApplicationBuilder UseChampionWarmupRequests(this IApplicationBuilder app)
         => app.Use(async (context, next) =>

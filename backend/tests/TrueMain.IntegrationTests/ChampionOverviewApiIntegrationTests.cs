@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Data.Entities;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Champions;
@@ -9,49 +8,31 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers <c>GET /champions/overview</c> (#972) — specifically the concern a
+/// Covers <c>GET /champions/overview</c> — specifically the concern a
 /// unit test can't: that <c>gamesAnalyzed</c> is a true SQL-level sum over
 /// every <c>champion_aggregate_scopes</c> row, on every patch — read from the light
-/// per-patch record they fold into (#1957) — including rows the
+/// per-patch record they fold into — including rows the
 /// ranked directory itself drops (below the sample floor, or with no
 /// <c>Position</c>). Ordering/limit/tier-fallback logic is covered by
 /// <c>ChampionOverviewQueryServiceTests</c> against a mocked summaries result.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionOverviewApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ChampionOverviewApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetOverviewAsync_SumsEveryAggregatedGame_IncludingBelowFloorAndPositionLessRows()
     {
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "overview-puuid-1",
-                GameName = "overview-one",
-                SummonerId = "overview-one-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("overview-puuid-1")
+                .WithGameName("overview-one")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -82,13 +63,10 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
             await seeder.SaveAsync(db);
         }
 
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, minSampleGames: 20);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 20);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/overview");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -109,21 +87,14 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("66666666-6666-6666-6666-666666666666");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "overview-puuid-2",
-                GameName = "overview-two",
-                SummonerId = "overview-two-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("overview-puuid-2")
+                .WithGameName("overview-two")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -140,13 +111,10 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
             await seeder.SaveAsync(db);
         }
 
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, minSampleGames: 0);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres, minSampleGames: 0);
+        using var client = factory.CreateHttpsClient();
 
         var defaultResponse = await client.GetAsync("/champions/overview");
         var defaultOverview = await defaultResponse.Content.ReadFromJsonAsync<ChampionOverviewReadModel>(ApiJson.Options);
@@ -164,18 +132,15 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetOverviewAsync_SkipsAPatchTooThinToRank_ButStillCountsItsGames()
     {
-        // The #1109 regression end to end. 16.16 exists and holds aggregate rows, but
-        // not one of its lines clears the sample floor: serving it printed an empty
+        // 16.16 exists and holds aggregate rows, but not one of its lines clears the
+        // sample floor: serving it would print an empty
         // directory, an empty tier list and a two-digit "games analyzed" on the
         // homepage while 16.15 sat beside it with a full patch of data.
         await SeedThinNewPatchAsync(Guid.Parse("77777777-7777-7777-7777-777777777777"), "overview-puuid-3");
 
         await using var factory = new ApiWebApplicationFactory(
-            _fixture, minSampleGames: 20, minServablePatchLines: 5);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+            Postgres, minSampleGames: 20, minServablePatchLines: 5);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/overview");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -202,21 +167,14 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("99999999-9999-9999-9999-999999999999");
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = accountId,
-                PlatformId = "KR",
-                Puuid = "overview-puuid-5",
-                GameName = "overview-five",
-                SummonerId = "overview-five-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(accountId)
+                .WithPlatformId("KR")
+                .WithPuuid("overview-puuid-5")
+                .WithGameName("overview-five")
+                .Build());
             await db.SaveChangesAsync();
 
             var seeder = new ChampionAggregateSeeder();
@@ -235,14 +193,11 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
             await seeder.SaveAsync(db);
         }
 
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
 
         await using var factory = new ApiWebApplicationFactory(
-            _fixture, minSampleGames: 20, minServablePatchLines: 5);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+            Postgres, minSampleGames: 20, minServablePatchLines: 5);
+        using var client = factory.CreateHttpsClient();
 
         var overview = await (await client.GetAsync("/champions/overview"))
             .Content.ReadFromJsonAsync<ChampionOverviewReadModel>(ApiJson.Options);
@@ -255,16 +210,13 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetOverviewAsync_WithTheBarDisabled_ServesTheNewestPatchAgain()
     {
-        // The documented off-switch: MinServablePatchLines = 0 restores the pre-#1109
-        // rule, newest patch with any row at all.
+        // The documented off-switch: MinServablePatchLines = 0 serves the newest patch
+        // with any row at all.
         await SeedThinNewPatchAsync(Guid.Parse("88888888-8888-8888-8888-888888888888"), "overview-puuid-4");
 
         await using var factory = new ApiWebApplicationFactory(
-            _fixture, minSampleGames: 20, minServablePatchLines: 0);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+            Postgres, minSampleGames: 20, minServablePatchLines: 0);
+        using var client = factory.CreateHttpsClient();
 
         var overview = await (await client.GetAsync("/champions/overview"))
             .Content.ReadFromJsonAsync<ChampionOverviewReadModel>(ApiJson.Options);
@@ -282,20 +234,13 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = puuid,
-            GameName = puuid,
-            SummonerId = puuid + "-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        await using var db = Postgres.CreateDbContext();
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid(puuid)
+            .WithGameName(puuid)
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();
@@ -319,7 +264,7 @@ public sealed class ChampionOverviewApiIntegrationTests : IAsyncLifetime
         }
 
         await seeder.SaveAsync(db);
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
     }
 
     private static void Add(

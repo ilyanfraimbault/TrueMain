@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Patch coverage (#1033) — "is the current patch servable?".
+// Patch coverage — "is the current patch servable?".
 //
 // Answer first: the page opens on one verdict sentence for the patch the site
 // actually serves, then the patches behind it. Every other admin page holds a
@@ -13,13 +13,11 @@
 // what the reader sees first, and a fold that predates the patch prints its
 // "not measured before" sentence instead of a zero.
 import type { DetectorStatus, PatchCoverageRowReadModel, PatchFoldCoverageReadModel, PatchVerdict } from '#site-shared/contract/api'
-// The green/amber/red/unknown dressing is `detector-status.ts`'s, extracted in #1031 —
+// The green/amber/red/unknown dressing is `detector-status.ts`'s —
 // including the literal neutral for `unknown`, whose reason is documented there. Only
 // the words differ on this page, so only the words are local.
-import { detectorStatusMeta } from '~~/shared/utils/detector-status'
-import { formatDateTime, formatNumber, formatPercent, formatTimeAgo } from '~~/shared/utils/format'
 
-const { data, pending, refreshing, error, refresh } = usePatchCoverage()
+const { data, pending, refreshing, error, refresh } = useOps('/patch-coverage')
 
 const patches = computed<PatchCoverageRowReadModel[]>(() => data.value?.patches ?? [])
 const current = computed<PatchCoverageRowReadModel | null>(
@@ -82,28 +80,9 @@ function dayScale(patch: PatchCoverageRowReadModel): number {
 </script>
 
 <template>
-  <UDashboardPanel id="patch-coverage">
-    <template #header>
-      <UDashboardNavbar title="Patch Coverage" icon="i-lucide-layers">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
+  <AdminPage id="patch-coverage" title="Patch Coverage" icon="i-lucide-layers" :refreshing="refreshing" @refresh="refresh()">
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load patch coverage"
         class="mb-6"
@@ -350,7 +329,7 @@ function dayScale(patch: PatchCoverageRowReadModel): number {
             </ul>
 
             <!-- The named cause of a thin patch — primary lanes only, off-role tail
-                 counted rather than listed, and only on the patch the site serves (#1442). -->
+                 counted rather than listed, and only on the patch the site serves. -->
             <PatchBelowFloorLines
               v-if="patch.isCurrent"
               :patch="patch"
@@ -364,5 +343,5 @@ function dayScale(patch: PatchCoverageRowReadModel): number {
         </p>
       </template>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

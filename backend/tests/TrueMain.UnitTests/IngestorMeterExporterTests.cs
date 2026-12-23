@@ -1,7 +1,5 @@
 using System.Diagnostics.Metrics;
 using AwesomeAssertions;
-using Data.Logging;
-using Data.Metrics.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Processes.Components.MatchIngestion;
@@ -11,12 +9,14 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.Services.Ops.Stats;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1636: the <c>TrueMain.Ingestor</c> meter was declared with nothing collecting it. Every
+/// The <c>TrueMain.Ingestor</c> meter was declared with nothing collecting it. Every
 /// instrument it publishes must reach the rollup store, folded per minute and tag set, and
 /// the read side must group them back per instrument.
 /// </summary>

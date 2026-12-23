@@ -1,4 +1,4 @@
-import { championDisplayName } from '~~/shared/utils/champion-name'
+import { championDisplayName } from '#shared/utils/champion-name'
 type ChampionFilters = ReturnType<typeof useChampionFilters>['filters']
 
 /**
@@ -40,9 +40,9 @@ export function useChampionPageSeo(options: {
       : 'Runes, items and skill orders from true main players.',
   )
 
-  // Dynamic share card (#926). Only *identifiers* are handed over — the champion
+  // Dynamic share card. Only *identifiers* are handed over — the champion
   // id plus whatever slice the shared URL pinned. Everything the page renders is
-  // fetched `server: false` (the #149 hydration fix), so at SSR — the moment this
+  // fetched `server: false`, so at SSR — the moment this
   // og:image URL is minted — there is not a single number available to pass. The
   // card therefore resolves its own slice through `/api/og/champion/{id}` when a
   // crawler renders it, which also keeps the extra query off the human page-view

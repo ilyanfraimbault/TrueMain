@@ -1,14 +1,12 @@
 <script setup lang="ts">
 // Aggregation panel — health and coverage of every aggregation pipeline from
 // `GET /api/ops/stats/aggregations`: per-family row estimates (≈, the planner's
-// figure, #2303), champion coverage, the latest recorded run (with its summary),
+// figure), champion coverage, the latest recorded run (with its summary),
 // and the ingestion backlogs that should sit at zero when the pipeline is
 // caught up.
 import type { AggregationFamilyKey, AggregationFamilyReadModel, AggregationRunReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed, formatNumber, formatTimeAgo } from '~~/shared/utils/format'
-import { processStatusColor } from '~~/shared/utils/pipeline-health'
 
-const { data, pending, refreshing, error, refresh } = useAggregations()
+const { data, pending, refreshing, error, refresh } = useOps('/stats/aggregations')
 
 const families = computed<AggregationFamilyReadModel[]>(() => data.value?.families ?? [])
 const backlog = computed(() => data.value?.backlog ?? null)
@@ -35,6 +33,15 @@ const FAMILY_META: Record<AggregationFamilyKey, { title: string, icon: string, h
     hint: 'Per-account champion play rates, main/OTP classification.',
   },
 }
+// A running run's duration is its elapsed time so far; the stored `durationMs` is
+// only written when the run finishes.
+function runDurationMs(run: AggregationRunReadModel | null | undefined): number | null | undefined {
+  if (run?.status === 'Running' && run.lastStartedAtUtc) {
+    return Math.max(0, Date.now() - Date.parse(run.lastStartedAtUtc))
+  }
+  return run?.durationMs
+}
+
 function familyMeta(key: AggregationFamilyKey) {
   return FAMILY_META[key] ?? { title: key, icon: 'i-lucide-combine', hint: '' }
 }
@@ -44,8 +51,8 @@ const totalAggregateRows = computed(() =>
 )
 
 // Newest successful run across every family — the "aggregation data is this
-// fresh" tile. A family writes its rows when its process succeeds, so this is
-// the freshness the per-row max() used to measure with a full scan (#2303).
+// fresh" tile. A family writes its rows when its process succeeds, so this
+// measures the data's freshness without a full scan.
 const latestSuccessAtUtc = computed<string | null>(() => {
   const timestamps = families.value
     .map(family => family.lastRun?.lastSuccessAtUtc)
@@ -57,7 +64,7 @@ const latestSuccessAtUtc = computed<string | null>(() => {
 })
 
 // The run summary is an arbitrary JSONB object of per-run counters (e.g.
-// { matchupRows: 22000, champions: 170 }). Render scalar entries as label:value
+// `matchupRows`, `champions`). Render scalar entries as label:value
 // chips and skip nested values — the raw payload lives on the Processes page.
 function summaryEntries(run: AggregationRunReadModel | null): { label: string, value: string }[] {
   const summary = run?.lastSuccessSummary
@@ -74,28 +81,9 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
 </script>
 
 <template>
-  <UDashboardPanel id="aggregation">
-    <template #header>
-      <UDashboardNavbar title="Aggregation" icon="i-lucide-combine">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
-    </template>
-
+  <AdminPage id="aggregation" title="Aggregation" icon="i-lucide-combine" :refreshing="refreshing" @refresh="refresh()">
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         title="Failed to load aggregation stats"
         class="mb-6"
@@ -104,7 +92,7 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
       <!-- Summary tiles -->
       <!-- Four stat cards: two by two up to xl so none of the two-line titles
            wrap, all four in one row from there. -->
-      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <UCard>
           <p class="text-xs text-muted uppercase">
             Aggregate rows
@@ -132,8 +120,7 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
             Pending synergy matches
           </p>
           <p
-            class="mt-1 text-2xl font-semibold tabular-nums"
-            :class="(backlog?.pendingSynergyMatches ?? 0) > 0 ? 'text-warning' : 'text-highlighted'"
+            class="mt-1 text-2xl font-semibold tabular-nums text-highlighted"
           >
             {{ formatNumber(backlog?.pendingSynergyMatches) }}
           </p>
@@ -146,8 +133,7 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
             Pending elo enrichment
           </p>
           <p
-            class="mt-1 text-2xl font-semibold tabular-nums"
-            :class="(backlog?.pendingEloBracketParticipants ?? 0) > 0 ? 'text-warning' : 'text-highlighted'"
+            class="mt-1 text-2xl font-semibold tabular-nums text-highlighted"
           >
             {{ formatNumber(backlog?.pendingEloBracketParticipants) }}
           </p>
@@ -224,11 +210,12 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
             <dd class="text-right tabular-nums text-highlighted" :title="formatDateTime(family.lastRun?.lastSuccessAtUtc)">
               {{ formatTimeAgo(family.lastRun?.lastSuccessAtUtc) }}
             </dd>
+            <!-- An unfinished run has no duration yet, which must not read as "0ms". -->
             <dt class="text-muted">
-              Duration
+              {{ family.lastRun?.status === 'Running' ? 'Running for' : 'Duration' }}
             </dt>
             <dd class="text-right tabular-nums text-highlighted">
-              {{ formatElapsed(family.lastRun?.durationMs) }}
+              {{ formatElapsed(runDurationMs(family.lastRun)) }}
             </dd>
           </dl>
 
@@ -247,5 +234,5 @@ function summaryEntries(run: AggregationRunReadModel | null): { label: string, v
         </UCard>
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

@@ -1,25 +1,17 @@
 namespace Core.Lol.Ranking;
 
 /// <summary>
-/// Per-tier elo buckets used to scope champion builds / win rate by rank
-/// instead of one blended average. A game is bucketed by the player's ranked
-/// tier <em>at game time</em> (nearest <c>rank_snapshots</c> capture to the
-/// match start). Games with no usable snapshot fall into <see cref="Unranked"/>.
-///
-/// One scope row is persisted per individual tier (<see cref="Ladder"/>) plus
-/// <see cref="Unranked"/> — the full ladder up to <see cref="Challenger"/>,
-/// with Master, Grandmaster and Challenger each their own bucket.
-///
-/// A read-time <em>filter</em> is one of:
-/// <list type="bullet">
-///   <item><see cref="All"/> — every bucket (the default, never stored).</item>
-///   <item>a bare tier (e.g. <c>GOLD</c>) — that tier only.</item>
-///   <item>a tier + <see cref="PlusSuffix"/> (e.g. <c>GOLD_PLUS</c>) — that tier
-///   and every tier above it on the <see cref="Ladder"/>.</item>
-/// </list>
-/// <see cref="TryResolveFilter"/> turns a filter into the concrete set of stored
-/// buckets to read, so a "rank and above" filter is a single <c>IN</c> query.
+/// Per-tier elo buckets that scope champion stats by rank. A game is bucketed by the player's
+/// tier at game time (the nearest <c>rank_snapshots</c> capture); no usable snapshot means
+/// <see cref="Unranked"/>. One scope row is stored per <see cref="Ladder"/> tier plus
+/// <see cref="Unranked"/>.
 /// </summary>
+/// <remarks>
+/// A read-time filter is <see cref="All"/> (never stored), a bare tier (<c>GOLD</c>, that tier
+/// only), or a tier plus <see cref="PlusSuffix"/> (<c>GOLD_PLUS</c>, that tier and above).
+/// <see cref="TryResolveFilter"/> turns a filter into the stored buckets, so "and above" is one
+/// <c>IN</c> query.
+/// </remarks>
 public static class EloBracket
 {
     public const string All = "ALL";
@@ -117,24 +109,15 @@ public static class EloBracket
     }
 
     /// <summary>
-    /// Resolves a filter to the set of stored buckets it covers, telling apart the
-    /// two cases a plain resolve collapses: <see langword="true"/> with
-    /// <paramref name="bands"/> null is "every bucket" (blank / <see cref="All"/>),
-    /// while <see langword="false"/> is "this is not a bracket at all".
-    ///
-    /// <para>
-    /// They must not read alike. Answering an unrecognised value with "no
-    /// restriction" serves the whole population under a rank label — <c>?elo=GOLDD</c>
-    /// comes back as every bracket's games with Gold written above them — which is a
-    /// fabricated number, not a lenient filter. The caller decides what to do with the
-    /// rejection: reject the request, or return its documented empty state.
-    /// </para>
-    ///
-    /// <para>
-    /// A bare tier yields a single-element set; a <c>TIER_PLUS</c> filter yields that
-    /// tier and everything above it on the <see cref="Ladder"/>.
-    /// </para>
+    /// Resolves a filter to the stored buckets it covers. <see langword="true"/> with
+    /// <paramref name="bands"/> null is "every bucket" (blank or <see cref="All"/>);
+    /// <see langword="false"/> is "not a bracket at all".
     /// </summary>
+    /// <remarks>
+    /// The two must not read alike: answering <c>?elo=GOLDD</c> with no restriction would serve
+    /// every bracket's games under a Gold label, a fabricated number. The caller decides whether to
+    /// reject the request or return its empty state.
+    /// </remarks>
     public static bool TryResolveFilter(string? filter, out IReadOnlyList<string>? bands)
     {
         bands = null;
@@ -162,33 +145,25 @@ public static class EloBracket
     }
 
     /// <summary>
-    /// The buckets a filter covers, with an unrecognised value degrading to the
-    /// <em>empty</em> set rather than to every bucket: no band matches, so the read
-    /// comes back empty instead of answering a rank question with the whole
-    /// population. <see langword="null"/> still means "no restriction", which only a
-    /// blank or <see cref="All"/> filter earns.
+    /// The buckets a filter covers, an unrecognised value degrading to the empty set rather than to
+    /// every bucket. <see langword="null"/>, "no restriction", is earned only by blank or
+    /// <see cref="All"/>.
     /// </summary>
     /// <remarks>
-    /// The safety net under the HTTP boundary, which rejects the same values with a
-    /// 400 (<c>ChampionQueryParameterNormalizer</c>). Query services are reachable
-    /// without MVC, and they are the layer that must never widen a scope it was not
-    /// asked to widen.
+    /// The safety net under the HTTP boundary, which rejects the same values with a 400: query
+    /// services are reachable without MVC and must never widen a scope.
     /// </remarks>
     public static IReadOnlyList<string>? ResolveFilterOrEmpty(string? filter)
         => TryResolveFilter(filter, out var bands) ? bands : [];
 
     /// <summary>
-    /// Cache-key token for a filter: the canonical <see cref="Normalize"/> form
-    /// (e.g. <c>GOLD_PLUS</c>), <c>"all"</c> for the every-bucket case (blank /
-    /// <see cref="All"/>), or <see cref="InvalidToken"/> for a value that is not a
-    /// bracket.
+    /// Cache-key token for a filter: the <see cref="Normalize"/> form, <c>"all"</c> for every bucket,
+    /// or <see cref="InvalidToken"/> for a value that is not a bracket.
     /// </summary>
     /// <remarks>
-    /// The rejected case gets its own token, and one token for all of them: it answers
-    /// empty where <c>"all"</c> answers with the whole population, so sharing an entry
-    /// with <c>"all"</c> would let a typo evict — or be served — the real answer. One
-    /// shared token rather than the raw value, so a stream of garbage filters cannot
-    /// mint an unbounded number of cache entries.
+    /// Rejected values answer empty where <c>"all"</c> answers the whole population, so they cannot
+    /// share its entry; and they share one token rather than the raw value, so garbage filters cannot
+    /// mint unbounded cache entries.
     /// </remarks>
     public static string ResolveToken(string? filter)
     {

@@ -5,10 +5,10 @@ import type {
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
-import { formatPercentage } from '~~/shared/utils/ddragon'
-import type { ItemContextCard } from '~~/shared/utils/item-context'
-import { indexItemContext } from '~~/shared/utils/item-context'
+} from '#shared/types/static-data'
+import { formatPercentage } from '#shared/utils/percentages'
+import type { ItemContextCard } from '#shared/utils/item-context'
+import { indexItemContext } from '#shared/utils/item-context'
 
 const props = defineProps<{
   builds: ChampionBuildReadModel[]
@@ -26,8 +26,8 @@ const props = defineProps<{
   position?: string | null
   patch?: string | null
   eloBracket?: string | null
-  // Lane opponent from the champion page's matchup filter (#957). The builds
-  // themselves are already re-sliced server-side when it is set (#923), so the
+  // Lane opponent from the champion page's matchup filter. The builds
+  // themselves are already re-sliced server-side when it is set, so the
   // tabs shown here belong to the matchup.
   opponentChampionId?: number | null
   /**
@@ -40,7 +40,7 @@ const props = defineProps<{
   pending?: boolean
 }>()
 
-// The situational build context (#1451), fetched once for the whole tab set rather than
+// The situational build context, fetched once for the whole tab set rather than
 // per panel: the verdicts are keyed on (champion, position, patch) and every tab renders
 // the same slice of them, so a per-tab fetch would repeat one request four times for one
 // answer. Not scoped by rank or by the matchup filter — the verdicts carry neither
@@ -65,9 +65,9 @@ const items = computed(() =>
   })),
 )
 
-// A panel is built the first time its tab is opened, then kept (#1585). Every panel
+// A panel is built the first time its tab is opened, then kept. Every panel
 // carries a few hundred components (icons, tooltips, the build tree), and building the
-// two hidden ones on load was main-thread time spent on tabs most visitors never open.
+// two hidden ones on load would spend main-thread time on tabs most visitors never open.
 // Once opened a panel stays mounted
 // (`unmount-on-hide="false"`), so switching back is instant and keeps its state.
 const activeTab = ref(items.value[0]?.value)
@@ -104,7 +104,7 @@ watch(buildSetKey, () => {
        a divider separating it from the panel content, which carries the
        card's own padding via the `content` slot. The active pill is a flat
        raised neutral surface instead of the theme's white `bg-inverted` — a
-       dark overlay disappeared into the glass card. -->
+       dark overlay would disappear into the glass card. -->
   <UCard
     v-if="items.length"
     :ui="{ body: 'p-0 sm:p-0' }"
@@ -129,7 +129,7 @@ watch(buildSetKey, () => {
           <!-- Rendered unconditionally, on the ids alone: the item and rune
                maps are separate (patch-pinned, deferred) static fetches that
                land after the builds, so gating the slots on a resolved lookup
-               made the whole tab bar reflow the moment they arrived.
+               would reflow the whole tab bar the moment they arrive.
                `SkeletonImage` already draws the loading box for a null icon. -->
           <GameTooltipItemIcon
             :item="itemsMap[item.build.firstItemId] ?? null"

@@ -7,12 +7,18 @@ using Npgsql;
 namespace Ingestor.Processes.Components.PatternAggregation;
 
 /// <summary>
+/// Get-or-create the 5 deduplicated dimension rows for a batch
+/// of patterns. Returns content → ID lookups so the persister can stamp
+/// FKs on each <see cref="ChampionAggregatePattern"/> row.
+///
+/// <para>
 /// Get-or-create for each dimension: load the existing rows that match any requested
 /// content, insert the missing ones, return content → ID dictionaries.
+/// </para>
 ///
 /// <para>
 /// The three dimensions whose identity the schema enforces canonically — rune pages,
-/// spell pairs, starter baskets (#1418) — insert with <c>ON CONFLICT DO NOTHING</c> and
+/// spell pairs, starter baskets — insert with <c>ON CONFLICT DO NOTHING</c> and
 /// then re-read, rather than trusting that the row this instance did not find is a row
 /// that does not exist. Their content types normalise on construction, so a lookup here
 /// and the database's UNIQUE index agree on what "the same row" means; the conflict
@@ -27,7 +33,7 @@ namespace Ingestor.Processes.Components.PatternAggregation;
 /// </para>
 /// </summary>
 public sealed class ChampionDimensionResolver(
-    IDbContextFactory<TrueMainDbContext> dbContextFactory) : IChampionDimensionResolver
+    IDbContextFactory<TrueMainDbContext> dbContextFactory)
 {
     public async Task<DimensionResolution> ResolveAsync(
         IReadOnlyCollection<PatternIntent> patterns,
@@ -281,7 +287,7 @@ public sealed class ChampionDimensionResolver(
     /// Resolves starter baskets by the key Postgres generates for them — item ids
     /// ascending — which <see cref="PatternIntent.StarterItemsKey"/> reproduces exactly.
     /// The stored <c>StarterItems</c> array keeps the analyser's display order, which is
-    /// price-dependent and therefore has no business carrying identity (#1418).
+    /// price-dependent and therefore has no business carrying identity.
     /// </summary>
     private static async Task<Dictionary<string, Guid>> ResolveStarterItemsAsync(
         TrueMainDbContext db,
@@ -337,3 +343,10 @@ public sealed class ChampionDimensionResolver(
     private static string ToJsonArray(IReadOnlyList<int> items)
         => "[" + string.Join(",", items.Select(item => item.ToString(CultureInfo.InvariantCulture))) + "]";
 }
+
+public sealed record DimensionResolution(
+    IReadOnlyDictionary<BuildDimensionContent, Guid> Builds,
+    IReadOnlyDictionary<RunePageDimensionContent, Guid> RunePages,
+    IReadOnlyDictionary<string, Guid> SkillOrders,
+    IReadOnlyDictionary<SpellPairDimensionContent, Guid> SpellPairs,
+    IReadOnlyDictionary<string, Guid> StarterItems);

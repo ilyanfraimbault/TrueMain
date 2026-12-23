@@ -4,7 +4,7 @@ using Core.Lol.ItemContext;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The two-proportion test behind a situational verdict (#1450).
+/// The two-proportion test behind a situational verdict.
 /// </summary>
 public sealed class ItemContextMathTests
 {
@@ -15,19 +15,22 @@ public sealed class ItemContextMathTests
         ItemContextMath.TwoProportionZ(210, 1000, 620, 1000).Should().BeNegative();
     }
 
+    /// <summary>The 95% two-sided edge, the |z| the verdict builder is configured with.</summary>
+    private const double NinetyFivePercentZ = 1.96;
+
     [Fact]
     public void ALargeGapOnALargeSampleIsSignificant()
-        => ItemContextMath.IsSignificant(620, 1000, 210, 1000, 1.96).Should().BeTrue();
+        => Math.Abs(ItemContextMath.TwoProportionZ(620, 1000, 210, 1000)).Should().BeGreaterThanOrEqualTo(NinetyFivePercentZ);
 
     [Fact]
     public void TheSameGapOnAHandfulOfGamesIsNot()
-        => ItemContextMath.IsSignificant(6, 10, 2, 10, 1.96).Should().BeFalse();
+        => Math.Abs(ItemContextMath.TwoProportionZ(6, 10, 2, 10)).Should().BeLessThan(NinetyFivePercentZ);
 
     [Fact]
     public void ATinyGapOnAHugeSampleIsSignificant_WhichIsWhyTheCallerAlsoHoldsAnAbsoluteFloor()
     {
         // 50.5% against 49.5% over 100k games each: real, and worth nothing to a reader.
-        ItemContextMath.IsSignificant(50_500, 100_000, 49_500, 100_000, 1.96).Should().BeTrue();
+        Math.Abs(ItemContextMath.TwoProportionZ(50_500, 100_000, 49_500, 100_000)).Should().BeGreaterThanOrEqualTo(NinetyFivePercentZ);
     }
 
     [Fact]

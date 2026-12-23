@@ -20,9 +20,8 @@ describe('iconPlaceholderClass', () => {
   })
 
   it('makes the two states differ by more than motion', () => {
-    // The regression this exists for: when the states differed only by
-    // `animate-pulse`, a page whose icons had all failed read as one still
-    // loading, which is how the 1.20.0 /_ipx outage presented.
+    // If the states differed only by `animate-pulse`, a page whose icons had
+    // all failed would read as one still loading.
     const loading = new Set(iconPlaceholderClass(false).split(' '))
     const failed = new Set(iconPlaceholderClass(true).split(' '))
     const distinguishing = [...failed].filter(c => !loading.has(c) && c !== 'animate-pulse')

@@ -1,14 +1,10 @@
-import { loadDDragonVersions } from '~~/layers/nitro/server/utils/ddragon-patch'
-
 /**
  * DDragon's version list, newest first (`["16.5.1", "16.4.1", …]`).
  *
- * Exists so the browser never talks to `ddragon.leagueoflegends.com` itself
- * (#1231). `useDDragonVersions` was the last front-end fetch pointing straight
- * at a third-party CDN, on nearly every page — no shared cache, one visitor's
- * fetch warming nothing for the next, and a DDragon outage surfacing as a
- * visitor-visible failure instead of a server-side cache miss. Behind this
- * handler it is one upstream call per TTL per instance, shared with every
+ * Exists so the browser never talks to `ddragon.leagueoflegends.com` itself: a
+ * direct fetch shares no cache between visitors, and turns a DDragon outage
+ * into a visitor-visible failure instead of a server-side cache miss. Behind
+ * this handler it is one upstream call per TTL per instance, shared with every
  * `/api/static/*` sibling.
  *
  * Not patch-scoped, obviously — this is the list the patch is picked *from*.

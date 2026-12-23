@@ -1,13 +1,13 @@
 using System.Reflection;
 using AwesomeAssertions;
-using Data.Configuration;
-using Ingestor.Configuration;
+using Ingestor.Options;
+using Observability.Configuration;
 using TrueMain.Configuration;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Guards the effective-configuration allow-list (#1034): every section either host's
+/// Guards the effective-configuration allow-list: every section either host's
 /// catalog declares is exposed on the admin configuration page, so the one thing that
 /// must never happen is a section quietly carrying a credential-shaped property.
 ///
@@ -89,7 +89,7 @@ public sealed class EffectiveConfigurationCatalogTests
 
     /// <summary>
     /// Every section the Api can show: the ones its options classes declare, and the shared ones
-    /// it lists for the Data layer's sections.
+    /// it lists from <see cref="SharedEffectiveConfigurationSections"/>.
     /// </summary>
     private static EffectiveConfigurationCatalog ApiCatalog()
     {

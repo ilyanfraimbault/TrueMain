@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PlatformBalanceReadModel, RegionBalanceReadModel } from '#site-shared/contract/api'
 import { chartedPlatforms, claimLabel, regionDailyRows, windowDays } from '~~/shared/utils/region-balance'
 
-// The region-balance chart (#1153) exists to make a drift visible as a trend. What could hide
+// The region-balance chart exists to make a drift visible as a trend. What could hide
 // one: a day nothing was ingested silently dropped from the axis, or a platform the claim no
 // longer covers vanishing from the chart while its last bars still sit in the window.
 

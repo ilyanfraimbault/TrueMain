@@ -1,17 +1,17 @@
 using AwesomeAssertions;
-using Data.Logging;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Processes.Summaries;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Observability.Logging;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// <c>MatchIngestionSummary.AccountsValidated</c> (#1024) is what the candidate
+/// <c>MatchIngestionSummary.AccountsValidated</c> is what the candidate
 /// funnel's validated series is built from, so the counter has to follow the
 /// per-account outcome rather than the batch size: an account that had nothing left
 /// to promote must not inflate it, and a failed one must not either.

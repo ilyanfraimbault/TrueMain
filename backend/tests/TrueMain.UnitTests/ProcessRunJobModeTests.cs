@@ -1,15 +1,15 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Services;
 using NSubstitute;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #1362 split the pipeline into two lanes, so a pass no longer covers every process.
+/// The pipeline runs in two lanes, so a pass does not cover every process.
 /// The mode is recorded on each run because the alternative — inferring the lane from the
 /// processes that happen to have run — cannot tell a pass that has reached only its first
 /// step from a deliberate single-process run.

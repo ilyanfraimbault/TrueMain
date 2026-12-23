@@ -11,7 +11,7 @@ function mountNote(games: number) {
 }
 
 /**
- * The matchup slice's sample line (#2355): the count is always visible, and a
+ * The matchup slice's sample line: the count is always visible, and a
  * slice under the 20-game floor carries the warning dot, its explanation in the
  * tooltip rather than written on the page.
  */

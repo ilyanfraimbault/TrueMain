@@ -1,9 +1,9 @@
-using Data.Logging;
+using Observability.Logging;
 
 namespace Ingestor.Processes.Components.MatchIngestion;
 
 /// <summary>
-/// Match ingestion's log lines, source-generated (#1636): most are written once per claimed
+/// Match ingestion's log lines, source-generated: most are written once per claimed
 /// account or per match, the pipeline's hottest loop. The two ops events keep their
 /// <see cref="OpsEvents"/> id and name, which is what the Mongo sink recognises them by.
 /// </summary>

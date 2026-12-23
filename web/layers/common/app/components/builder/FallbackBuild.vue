@@ -11,7 +11,7 @@ import { isLoadingStatus } from '#common/utils/async-data'
  *   the same top build the champion page shows (its default tab). A 404 means we
  *   hold no aggregate at all for the champion — the empty state says so instead
  *   of looking like a failure.
- * - the **first answer** (#2361), with `opponentChampionId` and `refining`: the
+ * - the **first answer**, with `opponentChampionId` and `refining`: the
  *   champion page's `?vs=` matchup slice, which sits behind the champion read
  *   cache, shown while the composition build refines it with the draft — a cold
  *   recommendation runs for tens of seconds, and champion select does not wait
@@ -28,36 +28,26 @@ const props = defineProps<{
    * never as prose, so the caveat never pushes the build down the page.
    */
   notice?: string | null
-  /** The matchup slice instead of the standard build (#2361). */
+  /** The matchup slice instead of the standard build. */
   opponentChampionId?: number | null
   opponentName?: string | null
   /** The composition build is still refining this answer with the draft. */
   refining?: boolean
 }>()
 
-const apiFetch = useApiFetch()
-
-const { data: champion, status, error } = useLazyAsyncData<ChampionResponse | null>(
-  () => `builder-fallback-${props.championId}-${props.position}-${props.opponentChampionId ?? ''}`,
-  async (_nuxtApp, { signal }) => {
-    try {
-      return await apiFetch<ChampionResponse>(`/champions/${props.championId}`, {
-        query: props.opponentChampionId
-          ? { position: props.position, opponentChampionId: props.opponentChampionId }
-          : { position: props.position },
-        signal,
-      })
-    }
-    catch (err) {
-      // 404 = no aggregate for this champion/position — an empty state,
-      // not a failure.
-      if (fetchErrorStatus(err) === 404) {
-        return null
-      }
-      throw err
-    }
+const { data: champion, status, error } = useApiRead(
+  (apiFetch, signal) => apiFetch<ChampionResponse>(`/champions/${props.championId}`, {
+    query: props.opponentChampionId
+      ? { position: props.position, opponentChampionId: props.opponentChampionId }
+      : { position: props.position },
+    signal,
+  }),
+  {
+    key: () => `builder-fallback-${props.championId}-${props.position}-${props.opponentChampionId ?? ''}`,
+    // 404 = no aggregate for this champion/position — an empty state, not a failure.
+    nullOn: [404],
+    server: true,
   },
-  { watch: [() => props.championId, () => props.position, () => props.opponentChampionId] },
 )
 
 const isMatchupSlice = computed(() => !!props.opponentChampionId)
@@ -86,7 +76,7 @@ const { data: championStatic } = useChampionStatic(
   () => assetsPatch.value,
 )
 
-// Same situational context as the recommendation panel (#1451). This fallback renders the
+// Same situational context as the recommendation panel. This fallback renders the
 // champion's standard build, so the cards describe exactly the scope it came from — which
 // is also why they are safe here: the fallback is shown precisely when the matchup has no
 // games, and a verdict measured on the champion at large is then the honest answer.
@@ -143,12 +133,7 @@ const itemContextIndex = computed(() => indexItemContext(itemContext.value?.item
     >
       <ChampionBuildPanelCore
         :item-context="itemContextIndex"
-        :summoner-spells="build.core.summonerSpells"
-        :starter-items="build.core.starterItems"
-        :skill-order="build.core.skillOrder"
-        :boots="build.core.boots"
-        :item-path="build.core.itemPath"
-        :rune-page="build.core.runePage"
+        :core="build.core"
         :champion-static="championStatic"
         :items-map="itemsMap"
         :summoners-map="summonersMap ?? {}"
@@ -156,8 +141,8 @@ const itemContextIndex = computed(() => indexItemContext(itemContext.value?.item
         :rune-tree="runeTree"
       />
       <ChampionBuildPanelBuildTree
-        :item-context="itemContextIndex"
         v-if="build.buildTree.length > 0"
+        :item-context="itemContextIndex"
         :tree="build.buildTree"
         :first-item-id="build.firstItemId"
         :item-path="build.core.itemPath?.itemIds ?? []"

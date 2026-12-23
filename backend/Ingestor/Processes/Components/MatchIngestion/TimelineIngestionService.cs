@@ -9,6 +9,7 @@ namespace Ingestor.Processes.Components.MatchIngestion;
 
 public sealed class TimelineIngestionService(
     IRiotMatchClient riotMatchClient,
+    TimeProvider timeProvider,
     ILogger<TimelineIngestionService> logger) : ITimelineIngestionService
 {
     /// <summary>
@@ -48,12 +49,10 @@ public sealed class TimelineIngestionService(
             {
                 timelineDto = await riotMatchClient.GetTimelineAsync(matchId, region, ct);
             }
-            // Riot occasionally cuts a timeline body short: the response is a 200 whose
-            // payload dies mid-stream. The resilience handler cannot retry it — it decides
-            // on the headers, and since #253 the body is deserialized off the still-flowing
-            // stream, outside the pipeline. Isolate the bad match instead of letting it
-            // abort the account: leaving TimelineIngested false hands it to the
-            // pending-timeline path, which re-fetches it on a later run.
+            // Riot occasionally cuts a timeline body short: a 200 whose payload dies mid-stream. The resilience
+            // handler cannot retry it (it decides on the headers, and the body is deserialized off the still-flowing
+            // stream, outside the pipeline). Isolate the bad match instead of aborting the account: leaving
+            // TimelineIngested false hands it to the pending-timeline path, which re-fetches it on a later run.
             catch (Exception ex) when (ex is JsonException or HttpRequestException or IOException
                                        && !ct.IsCancellationRequested)
             {
@@ -105,14 +104,10 @@ public sealed class TimelineIngestionService(
                 continue;
             }
 
-            // Replace any existing per-interval snapshots so re-ingesting a timeline is
-            // idempotent: the deletes run first as SQL (clearing the unique-index slots),
-            // then the fresh inserts staged above flush with the participant updates on the
-            // SaveChanges below. Set-based over the whole batch rather than per match
-            // (#1229): the batch is already assembled, so three statements do the work three
-            // per match used to. MatchIngestionProcess wraps this in a transaction, so the
-            // deletes and the reinserts commit together (or roll back together on failure) —
-            // no window where a match is left without snapshots.
+            // Replace any existing per-interval snapshots so re-ingesting a timeline is idempotent: the deletes run
+            // first as SQL (clearing the unique-index slots), then the fresh inserts staged above flush with the
+            // participant updates on the SaveChanges below. MatchIngestionProcess wraps this in a transaction, so the
+            // deletes and the reinserts commit or roll back together.
             await session.MatchParticipantTimelineSnapshots.DeleteByMatchIdsAsync(appliedMatchIds, ct);
 
             await session.Matches.SetTimelineIngestedAsync(appliedMatchIds, true, ct);
@@ -121,13 +116,12 @@ public sealed class TimelineIngestionService(
             timelineUpdated += appliedMatchIds.Count;
         }
 
-        // Once for the whole plan, after its last save (#2448). Every ingesting account upserts
-        // these same hot rows and holds them until the commit, so a transaction has to take them
-        // in one ordered statement, as late as it can: one upsert per batch took them in several
-        // passes, which no statement order can reconcile with another transaction's.
+        // Once for the whole plan, after its last save. Every ingesting account upserts these same hot rows and
+        // holds them until the commit, so a transaction has to take them in one ordered statement, as late as it
+        // can: several passes cannot be ordered consistently with another transaction's.
         if (timelineUpdated > 0)
         {
-            var aggregatedAtUtc = DateTime.UtcNow;
+            var aggregatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
             await session.PaceBenchmarkStats.AddCountsAsync(PaceBenchmarkBuilder.Count(paceKeys), aggregatedAtUtc, ct);
             await session.FormBenchmarkStats.AddCountsAsync(FormBenchmarkBuilder.Count(formKeys), aggregatedAtUtc, ct);
         }
@@ -136,9 +130,9 @@ public sealed class TimelineIngestionService(
     }
 
     /// <summary>
-    /// Reads the batch's timelines into pace benchmark keys (#1912) while they are still in
-    /// memory — the per-minute values are never written anywhere else — and the same games'
-    /// end-of-game lines into form benchmark keys (#2076), under the same claim.
+    /// Reads the batch's timelines into pace benchmark keys while they are still in memory (the per-minute
+    /// values are never written anywhere else) and the same games' end-of-game lines into form benchmark keys,
+    /// under the same claim.
     /// <see cref="WriteAsync"/> upserts them inside the caller's transaction, so the claim flag,
     /// the counters and the timeline commit together.
     /// </summary>

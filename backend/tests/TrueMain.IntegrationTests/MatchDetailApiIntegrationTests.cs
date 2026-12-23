@@ -5,31 +5,21 @@ using Core.Lol.Ranking;
 using Data.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
+public sealed class MatchDetailApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string MatchId = "EUW1_MATCH_DETAIL_1";
     private static readonly Guid MainAccountId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-
-    private readonly PostgresFixture _fixture;
-
-    public MatchDetailApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetMatchDetail_Returns404ForUnknownNameTag()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Unknown-NA1/matches/{MatchId}");
 
@@ -42,7 +32,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         await SeedFullMatchAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Phantasm-EUW1/matches/EUW1_DOES_NOT_EXIST");
 
@@ -55,24 +45,20 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         await SeedFullMatchAsync();
 
         // Add a second tracked account that is NOT a participant in the match.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = Guid.NewGuid(),
-                Puuid = "outsider-puuid",
-                GameName = "Outsider",
-                TagLine = "NA1",
-                PlatformId = "NA1",
-                CreatedAtUtc = DateTime.UtcNow,
-                UpdatedAtUtc = DateTime.UtcNow,
-                LastMatchIngestAtUtc = DateTime.UtcNow,
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithPuuid("outsider-puuid")
+                .WithGameName("Outsider")
+                .WithTagLine("NA1")
+                .WithPlatformId("NA1")
+                .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+                .Build());
             await db.SaveChangesAsync();
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Outsider-NA1/matches/{MatchId}");
 
@@ -85,7 +71,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         await SeedFullMatchAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/Phantasm-EUW1/matches/{MatchId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -175,7 +161,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         foe.Laning15.Should().NotBeNull();
         foe.Laning15!.CsDiff.Should().Be(-20);
 
-        // ── Performance score / placement / MVP / ACE (#639) ────────────────
+        // ── Performance score / placement / MVP / ACE ────────────────
         // The model itself is unit-tested (PerformanceScoreTests); here we only
         // assert the read path wires it up: every participant scored and placed,
         // one MVP on the winning side, one ACE on the losing side.
@@ -195,12 +181,11 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
             .BeGreaterThan(detail.Participants.Where(p => p.ParticipantId != 1).Max(p => p.PerformanceScore));
     }
 
-
     private async Task SeedFullMatchAsync()
     {
         var gameStart = new DateTime(2025, 6, 1, 18, 0, 0, DateTimeKind.Utc);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new Match
         {
@@ -234,19 +219,18 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
                 puuid = "phantasm-puuid";
                 summonerName = "Phantasm";
 
-                db.RiotAccounts.Add(new RiotAccount
-                {
-                    Id = MainAccountId,
-                    Puuid = puuid,
-                    GameName = "Phantasm",
-                    TagLine = "EUW1",
-                    PlatformId = "EUW1",
-                    ProfileIconId = 1,
-                    SummonerLevel = 300,
-                    CreatedAtUtc = gameStart.AddDays(-100),
-                    UpdatedAtUtc = gameStart,
-                    LastMatchIngestAtUtc = gameStart,
-                });
+                db.RiotAccounts.Add(new RiotAccountBuilder()
+                    .WithId(MainAccountId)
+                    .WithPuuid(puuid)
+                    .WithGameName("Phantasm")
+                    .WithTagLine("EUW1")
+                    .WithPlatformId("EUW1")
+                    .WithProfileIconId(1)
+                    .WithSummonerLevel(300)
+                    .WithCreatedAtUtc(gameStart.AddDays(-100))
+                    .WithUpdatedAtUtc(gameStart)
+                    .WithLastMatchIngestAtUtc(gameStart)
+                    .Build());
 
                 // Two snapshots: an older one and one captured close to game
                 // start. The nearest-by-time join must pick the close one.
@@ -275,60 +259,40 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
                 summonerName = $"Player{participantId}";
             }
 
-            var participant = new MatchParticipant
-            {
-                Id = Guid.NewGuid(),
-                MatchId = MatchId,
-                ParticipantId = participantId,
-                Puuid = puuid,
-                RiotAccountId = accountId,
-                SummonerName = summonerName,
-                SummonerLevel = 100,
-                ChampionId = 156 + participantId,
-                TeamId = teamId,
-                TeamPosition = position,
-                IndividualPosition = position,
-                Lane = position,
-                Role = "SOLO",
-                Win = teamId == 100,
-                Kills = isMain ? 10 : 0,
-                Deaths = isMain ? 2 : 4,
-                Assists = isMain ? 5 : 1,
-                TotalDamageDealtToChampions = isMain ? 30000 : 12000,
-                VisionScore = isMain ? 30 : 18,
-                GoldEarned = isMain ? 15000 : 11000,
-                TotalMinionsKilled = isMain ? 200 : 150,
-                NeutralMinionsKilled = isMain ? 20 : 10,
-                ChampLevel = 16,
-                Item0 = isMain ? 6692 : 3006,
-                Item1 = 3047,
-                Item2 = 0,
-                Item3 = 0,
-                Item4 = 0,
-                Item5 = 0,
-                Item6 = 3340,
-                TrinketItemId = 3340,
-                RoleBoundItemId = isMain ? 3006 : 0,
-                PerksOffense = 5005,
-                PerksFlex = 5008,
-                PerksDefense = 5001,
-                PrimaryStyleId = 8000,
-                SubStyleId = 8100,
-                Summoner1Id = 4,
-                Summoner2Id = 12,
-                ItemEvents =
-                [
+            var participant = new MatchParticipantBuilder()
+                .WithMatchId(MatchId)
+                .WithParticipantId(participantId)
+                .WithPuuid(puuid)
+                .WithRiotAccountId(accountId)
+                .WithSummonerName(summonerName)
+                .WithChampionId(156 + participantId)
+                .WithTeamId(teamId)
+                .WithPosition(position)
+                .WithWin(teamId == 100)
+                .WithKda(isMain ? 10 : 0, isMain ? 2 : 4, isMain ? 5 : 1)
+                .WithTotalDamageDealtToChampions(isMain ? 30000 : 12000)
+                .WithVisionScore(isMain ? 30 : 18)
+                .WithGoldEarned(isMain ? 15000 : 11000)
+                .WithTotalMinionsKilled(isMain ? 200 : 150)
+                .WithNeutralMinionsKilled(isMain ? 20 : 10)
+                .WithChampLevel(16)
+                .WithItems(isMain ? 6692 : 3006, 3047)
+                .WithTrinket(3340)
+                .WithRoleBoundItem(isMain ? 3006 : 0)
+                .WithStatPerks(5001, 5008, 5005)
+                .WithPerkStyles(8000, 8100)
+                .WithSummonerSpells(4, 12)
+                .WithItemEvents([
                     new ItemEvent { TimestampMs = 10_000, EventType = "ITEM_PURCHASED", ItemId = 1055 },
                     new ItemEvent { TimestampMs = 600_000, EventType = "ITEM_PURCHASED", ItemId = isMain ? 6692 : 3006 },
-                ],
+                ])
                 // Two skill events: the 2nd one marks reaching level 2. The main
                 // player gets there earlier than their lane opponent (id 6).
-                SkillEvents =
-                [
+                .WithSkillEvents([
                     new SkillEvent { TimestampMs = 60_000, SkillSlot = 1, LevelUpType = "NORMAL" },
                     new SkillEvent { TimestampMs = isMain ? 95_000 : 130_000, SkillSlot = 2, LevelUpType = "NORMAL" },
-                ],
-            };
+                ])
+                .Build();
             db.MatchParticipants.Add(participant);
 
             // @15 timeline snapshot — main leads their opposing TOP by 20 cs /
@@ -402,13 +366,7 @@ public sealed class MatchDetailApiIntegrationTests : IAsyncLifetime
         });
     }
 
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
-
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

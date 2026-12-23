@@ -13,17 +13,11 @@ public sealed class ChampionDimSpellPairConfiguration : IEntityTypeConfiguration
         // The UNIQUE index over that expression lives in the migration — EF cannot model
         // an expression index — and the CHECK is what keeps the stored order canonical,
         // so a writer regression fails on the spot instead of splitting the dimension
-        // silently (#911, #1418).
+        // silently.
         entity.ToTable(
             "champion_dim_spell_pairs",
             table => table.HasCheckConstraint(
                 ChampionDimensionCanonicalKeys.SpellPairCanonicalCheckName,
                 ChampionDimensionCanonicalKeys.SpellPairCanonicalCheck));
-
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.Spell1Id).IsRequired();
-        entity.Property(e => e.Spell2Id).IsRequired();
     }
 }

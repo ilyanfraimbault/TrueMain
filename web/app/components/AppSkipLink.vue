@@ -2,7 +2,7 @@
 import { MAIN_CONTENT_ID, focusMainContent } from '~/utils/route-focus'
 
 /**
- * "Skip to content" (#1616, WCAG 2.4.1): the first tab stop of every page, so
+ * "Skip to content" (WCAG 2.4.1): the first tab stop of every page, so
  * a keyboard reader does not tab through the whole header on every route.
  *
  * Off-screen until focused, then it drops in at the top-left corner, above the
@@ -22,7 +22,7 @@ function skip(event: MouseEvent) {
 <template>
   <a
     :href="`#${MAIN_CONTENT_ID}`"
-    class="fixed top-3 left-3 z-[100] -translate-y-[calc(100%+1rem)] rounded-md bg-primary px-3 py-2 text-sm font-medium text-inverted shadow-lg transition-transform duration-150 focus:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+    class="fixed top-3 left-3 z-[100] -translate-y-[calc(100%+1rem)] rounded-md bg-primary px-3 py-2 text-sm font-medium text-inverted shadow-lg transition-transform duration-150 focus:translate-y-0 focus-ring motion-reduce:transition-none"
     @click="skip"
   >
     Skip to content

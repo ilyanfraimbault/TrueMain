@@ -1,22 +1,16 @@
 using Data;
-using Data.Metrics.Mongo;
 using Microsoft.EntityFrameworkCore;
+using Observability.Metrics;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Database;
 
-public interface ITableStatsQueryService
-{
-    Task<IReadOnlyList<TableStatRow>> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
-/// The live "what is on disk right now" panel: every Postgres table and every Mongo
-/// collection, measured on request rather than read from the daily snapshots (#1023).
-/// Both engines share one volume, so a Postgres-only list understated the disk.
+/// The live "what is on disk right now" panel: every Postgres table and Mongo collection, measured
+/// on request rather than read from the daily snapshots. Both engines share one volume, so a
+/// Postgres-only list would understate the disk.
 /// </summary>
 public sealed class TableStatsQueryService(TrueMainDbContext db, IMongoStorageStatsReader mongoStats)
-    : ITableStatsQueryService
 {
     public async Task<IReadOnlyList<TableStatRow>> GetAsync(CancellationToken ct)
     {

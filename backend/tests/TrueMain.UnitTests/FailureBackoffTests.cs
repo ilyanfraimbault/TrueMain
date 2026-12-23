@@ -6,7 +6,7 @@ using TrueMain.Services;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The negative cache in front of the expensive ops reads (#2132). What it has to get right:
+/// The negative cache in front of the expensive ops reads. What it has to get right:
 /// a failure is not re-run within its window, the marker actually lands in the size-limited
 /// shared cache (a sizeless entry is silently dropped there, which would look exactly like no
 /// backoff at all), and a cancelled call opens no window.
@@ -28,10 +28,10 @@ public sealed class FailureBackoffTests
             throw timeout;
         }
 
-        await FluentActions.Awaiting(() => FailureBackoff.RunAsync(cache, "read", Window, Failing))
+        await FluentActions.Awaiting(() => FailureBackoff.RunAsync(cache, "read", Window, Failing, TimeProvider.System))
             .Should().ThrowAsync<InvalidOperationException>();
 
-        var backingOff = await FluentActions.Awaiting(() => FailureBackoff.RunAsync(cache, "read", Window, Failing))
+        var backingOff = await FluentActions.Awaiting(() => FailureBackoff.RunAsync(cache, "read", Window, Failing, TimeProvider.System))
             .Should().ThrowAsync<ReadBackoffException>();
 
         backingOff.Which.InnerException.Should().BeSameAs(timeout);
@@ -63,10 +63,10 @@ public sealed class FailureBackoffTests
         using var cache = SizeLimitedCache();
 
         await FluentActions.Awaiting(() => FailureBackoff.RunAsync<int>(
-                cache, "filtered", Window, () => throw new InvalidOperationException()))
+                cache, "filtered", Window, () => throw new InvalidOperationException(), TimeProvider.System))
             .Should().ThrowAsync<InvalidOperationException>();
 
-        (await FailureBackoff.RunAsync(cache, "unfiltered", Window, () => Task.FromResult(42)))
+        (await FailureBackoff.RunAsync(cache, "unfiltered", Window, () => Task.FromResult(42), TimeProvider.System))
             .Should().Be(42);
     }
 
@@ -76,10 +76,10 @@ public sealed class FailureBackoffTests
         using var cache = SizeLimitedCache();
 
         await FluentActions.Awaiting(() => FailureBackoff.RunAsync<int>(
-                cache, "read", Window, () => throw new OperationCanceledException()))
+                cache, "read", Window, () => throw new OperationCanceledException(), TimeProvider.System))
             .Should().ThrowAsync<OperationCanceledException>();
 
-        (await FailureBackoff.RunAsync(cache, "read", Window, () => Task.FromResult(7)))
+        (await FailureBackoff.RunAsync(cache, "read", Window, () => Task.FromResult(7), TimeProvider.System))
             .Should().Be(7);
     }
 

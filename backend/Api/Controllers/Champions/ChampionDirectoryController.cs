@@ -2,30 +2,32 @@ using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.ReadModels.Champions;
 using TrueMain.Requests.Champions;
+using TrueMain.Services;
 using TrueMain.Services.Champions.Directory;
+using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Controllers.Champions;
 
 /// <summary>
-/// The champion directory and the meta reads built on the same aggregates: the full listing,
-/// the tier list, the homepage overview and one champion's cross-patch trend. They share a
-/// population (every ranked aggregate row), a scope vocabulary (patch + elo bracket) and the
-/// cached entry underneath, which is why they answer together and never disagree.
+/// The champion directory and the meta reads built on the same aggregates: the listing, the tier
+/// list, the homepage overview and one champion's cross-patch trend. They share a population, a
+/// scope vocabulary and the cached entry underneath, so they never disagree.
 /// </summary>
 public sealed class ChampionDirectoryController(
     IChampionSummariesQueryService summariesQueryService,
-    IChampionTierListQueryService tierListQueryService,
-    IChampionOverviewQueryService overviewQueryService,
-    IChampionTrendQueryService trendQueryService,
-    IChampionDirectoryQueryService directoryQueryService) : ChampionsControllerBase
+    ChampionTierListQueryService tierListQueryService,
+    ChampionOverviewQueryService overviewQueryService,
+    ChampionTrendQueryService trendQueryService,
+    ChampionDirectoryQueryService directoryQueryService) : ChampionsControllerBase
 {
     private const int DefaultOverviewLimit = 8;
     private const int MaxOverviewLimit = 20;
     private const int DefaultDirectoryPageSize = 50;
+    private const int MaxDirectoryPageSize = 100;
 
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ChampionSummaryReadModel>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<ChampionSummaryReadModel>>> ListChampionsAsync(
         [FromQuery] string? patch,
         [FromQuery] string? eloBracket,
@@ -44,19 +46,14 @@ public sealed class ChampionDirectoryController(
     }
 
     /// <summary>
-    /// One page of the directory (#1734): the same <c>(champion, position)</c> lines as
-    /// <c>GET /champions</c>, narrowed to a lane and/or a champion, ordered by
-    /// <paramref name="query"/>'s <c>sort</c>/<c>order</c> (pick rate, descending, by
-    /// default) and paged, with the filtered total and the resolved patch. The listing page
-    /// reads this so it never downloads the whole directory; the bare array above stays for
-    /// the consumers that do want every line (the OG card, the sitemap). A bad patch-free
-    /// filter (lane, elo) is a 400 as elsewhere; an unknown sort or order falls back to the
-    /// default rather than failing. "directory" is not an int, so the route never collides
-    /// with <c>{championId:int}</c>.
+    /// One page of the directory: the <c>(champion, position)</c> lines of <c>GET /champions</c>,
+    /// narrowed to a lane and/or a champion, sorted (pick rate descending by default) and paged, with
+    /// the filtered total and the resolved patch. The bare array stays for consumers that want every
+    /// line. A bad lane or elo is a 400; an unknown sort or order falls back to the default.
     /// </summary>
     [HttpGet("directory")]
     [ProducesResponseType(typeof(ChampionDirectoryPageReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionDirectoryPageReadModel>> GetDirectoryPageAsync(
         [FromQuery] ChampionDirectoryQuery query,
         CancellationToken ct = default)
@@ -80,25 +77,19 @@ public sealed class ChampionDirectoryController(
             ChampionId: query.ChampionId,
             Sort: sort,
             Descending: ChampionDirectoryOrdering.IsDescending(query.Order),
-            Page: query.Page ?? 1,
-            PageSize: query.PageSize ?? DefaultDirectoryPageSize);
+            Paging: new PageRequest(query.Page, query.PageSize).Normalize(DefaultDirectoryPageSize, MaxDirectoryPageSize));
 
         return Ok(await directoryQueryService.GetPageAsync(request, ct));
     }
 
     /// <summary>
-    /// Champion meta / tier-list for a patch: <c>(champion, position)</c> rows
-    /// bucketed into S/A/B/C/D by a winRate + pickRate blend, tiered
-    /// independently per position. <paramref name="patch"/> defaults to the
-    /// active patch; <paramref name="position"/> narrows to a single lane when
-    /// set (an unrecognised position is a 400). Always 200 with a (possibly
-    /// empty) set of tier groups, all metrics derived from the same aggregates
-    /// the directory reads. The static route segment never collides with the
-    /// <c>{championId:int}</c> route below — "tierlist" is not an int.
+    /// Tier list for a patch: <c>(champion, position)</c> rows bucketed into S to D, tiered per
+    /// position. <paramref name="patch"/> defaults to the active patch; <paramref name="position"/>
+    /// narrows to a single lane (an unrecognised one is a 400). Always 200, possibly with no groups.
     /// </summary>
     [HttpGet("tierlist")]
     [ProducesResponseType(typeof(ChampionTierListReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionTierListReadModel>> GetTierListAsync(
         [FromQuery] string? patch,
         [FromQuery] string? position,
@@ -123,15 +114,10 @@ public sealed class ChampionDirectoryController(
     }
 
     /// <summary>
-    /// Homepage-sized snapshot (#972): the active patch's true "games analyzed"
-    /// total (every aggregated game, not just the rows the ranked directory
-    /// keeps) plus a short, pre-sorted slice of its strongest rows. Always the
-    /// active patch, unfiltered — the homepage has no patch or elo picker of
-    /// its own. <paramref name="limit"/> is clamped to <c>[1, 20]</c>, default
-    /// 8. Reads the same cached entry as an unqualified <c>GET /champions</c>,
-    /// so the two never disagree and the homepage never pays for a second
-    /// aggregate computation. The static route segment never collides with the
-    /// <c>{championId:int}</c> route below — "overview" is not an int.
+    /// Homepage-sized snapshot: the games-analyzed total plus a short, pre-sorted slice of the active
+    /// patch's strongest rows, unfiltered. <paramref name="limit"/> is clamped to <c>[1, 20]</c>,
+    /// default 8. Reads the cached entry of an unqualified <c>GET /champions</c>, so the two never
+    /// disagree and the homepage costs no second aggregate computation.
     /// </summary>
     [HttpGet("overview")]
     [ProducesResponseType(typeof(ChampionOverviewReadModel), StatusCodes.Status200OK)]
@@ -145,18 +131,14 @@ public sealed class ChampionDirectoryController(
     }
 
     /// <summary>
-    /// Winrate / pickrate evolution across the last five patches for a champion
-    /// on a single position. Intentionally cross-patch — it takes no patch
-    /// filter, so the directory's active patch never scopes the series. Read from
-    /// the light per-patch record (#1957), which honours the optional
-    /// <paramref name="eloBracket"/> filter (a bad one is a 400 as elsewhere). Always
-    /// 200 with a (possibly empty) series so the chart can render its own "not
-    /// enough data" state — a champion the directory never observed simply
-    /// yields no points.
+    /// Win-rate and pick-rate evolution across the last five patches for a champion on a single
+    /// position. Cross-patch: it takes no patch filter. Read from the light per-patch record, which
+    /// honours the optional <paramref name="eloBracket"/> (a bad one is a 400). Always 200, possibly
+    /// with an empty series, so the chart renders its own "not enough data" state.
     /// </summary>
     [HttpGet("{championId:int}/trend")]
     [ProducesResponseType(typeof(ChampionTrendReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionTrendReadModel>> GetChampionTrendAsync(
         int championId,
         [FromQuery] string? position,
@@ -164,17 +146,19 @@ public sealed class ChampionDirectoryController(
         [FromQuery] bool truemainsOnly = true,
         CancellationToken ct = default)
     {
-        if (!this.TryNormalizeOptionalPosition(position, out var normalizedPosition, out var problem))
+        if (!this.TryParseChampionScope(
+                championId,
+                position,
+                patch: null,
+                eloBracket,
+                PositionRule.DominantByDefault,
+                out var scope,
+                out var problem,
+                truemainsOnly ? ChampionPopulation.Truemains : ChampionPopulation.Everyone))
         {
             return problem;
         }
 
-        if (!this.TryNormalizeOptionalEloBracket(eloBracket, out var normalizedBracket, out var bracketProblem))
-        {
-            return bracketProblem;
-        }
-
-        var trend = await trendQueryService.GetTrendAsync(championId, normalizedPosition, normalizedBracket, truemainsOnly, ct);
-        return Ok(trend);
+        return Ok(await trendQueryService.GetTrendAsync(scope, ct));
     }
 }

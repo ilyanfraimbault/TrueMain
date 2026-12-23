@@ -33,8 +33,10 @@ jobs:
     outputs:
       backend: ${{ steps.plan.outputs.backend }}
       data: ${{ steps.plan.outputs.data }}
+      web: ${{ steps.plan.outputs.web }}
       compose: ${{ steps.plan.outputs.compose }}
       scripts: ${{ steps.plan.outputs.scripts }}
+      desktop: ${{ steps.plan.outputs.desktop }}
       frontend_apps: ${{ steps.plan.outputs.frontend_apps }}
       images: ${{ steps.plan.outputs.images }}
 
@@ -47,7 +49,9 @@ jobs:
           filters: |
             ci:
               - ".github/workflows/ci.yml"
-              - ".github/actions/**"
+              - ".github/actions/migration-script/**"
+              - ".github/actions/setup-dotnet/**"
+              - ".github/actions/setup-node-app/**"
             backend:
               - "backend/**"
               - "global.json"
@@ -62,26 +66,33 @@ jobs:
               - "web/layers/nitro/**"
               - "web/layers/common/tsconfig.json"
               - "web/shared/**"
+              - "web/layers/common/fonts.ts"
+              - "web/layers/common/public/fonts/**"
+              - "web/layers/common/app/assets/css/theme.css"
             compose:
               - "compose*.yaml"
               - ".env*.example"
+            desktop:
+              - "desktop/**"
             scripts:
               - ".github/scripts/**"
-              - ".github/file-size-baseline.txt"
               - "compose.preprod.yaml"
               - "compose.prod.yaml"
             backend_image:
+              - ".github/workflows/build-images.yml"
               - "backend/*/Dockerfile"
               - "backend/.dockerignore"
               - "backend/Directory.*.props"
               - "backend/**/*.csproj"
             web_image:
+              - ".github/workflows/build-images.yml"
               - "web/Dockerfile"
               - "web/.dockerignore"
               - "web/package.json"
               - "web/package-lock.json"
               - "web/**/nuxt.config.ts"
             admin_image:
+              - ".github/workflows/build-images.yml"
               - "admin/Dockerfile"
               - "admin/.dockerignore"
               - "admin/package.json"
@@ -91,6 +102,9 @@ jobs:
               - "web/layers/nitro/**"
               - "web/shared/**"
               - "web/layers/common/tsconfig.json"
+              - "web/layers/common/fonts.ts"
+              - "web/layers/common/public/fonts/**"
+              - "web/layers/common/app/assets/css/theme.css"
 
       - name: Plan the jobs
         id: plan
@@ -102,6 +116,7 @@ jobs:
           ADMIN: ${{ steps.filter.outputs.admin }}
           COMPOSE: ${{ steps.filter.outputs.compose }}
           SCRIPTS: ${{ steps.filter.outputs.scripts }}
+          DESKTOP: ${{ steps.filter.outputs.desktop }}
           BACKEND_IMAGE: ${{ steps.filter.outputs.backend_image }}
           WEB_IMAGE: ${{ steps.filter.outputs.web_image }}
           ADMIN_IMAGE: ${{ steps.filter.outputs.admin_image }}
@@ -114,26 +129,32 @@ jobs:
           admin="$(flag "$ADMIN")"
           compose="$(flag "$COMPOSE")"
           scripts="$(flag "$SCRIPTS")"
+          desktop="$(flag "$DESKTOP")"
 
           apps='[]'
           [ "$web" = true ] && apps="$(jq -c '. + ["web"]' <<< "$apps")"
           [ "$admin" = true ] && apps="$(jq -c '. + ["admin"]' <<< "$apps")"
 
           images='[]'
-          add_image() {
-            images="$(jq -c --arg n "$1" --arg c "$2" --arg f "$3" --arg s "$4" --arg b "${5:-}" \
-              '. + [{name: $n, context: $c, file: $f, scope: $s, build_contexts: $b}]' <<< "$images")"
+          add_images() {
+            if [ "$(flag "$1")" = true ]; then
+              shift
+              for image in "$@"; do images="$(jq -c --arg i "$image" '. + [$i]' <<< "$images")"; done
+            fi
           }
-          [ "$(flag "$BACKEND_IMAGE")" = true ] && add_image API ./backend backend/Api/Dockerfile api
-          [ "$(flag "$BACKEND_IMAGE")" = true ] && add_image Ingestor ./backend backend/Ingestor/Dockerfile ingestor
-          [ "$(flag "$WEB_IMAGE")" = true ] && add_image Web ./web web/Dockerfile web
-          [ "$(flag "$ADMIN_IMAGE")" = true ] && add_image Admin ./admin admin/Dockerfile admin web=./web
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            add_images "$BACKEND_IMAGE" api ingestor
+            add_images "$WEB_IMAGE" web
+            add_images "$ADMIN_IMAGE" admin
+          fi
 
           {
             echo "backend=$backend"
             echo "data=$data"
+            echo "web=$web"
             echo "compose=$compose"
             echo "scripts=$scripts"
+            echo "desktop=$desktop"
             echo "frontend_apps=$apps"
             echo "images=$images"
           } | tee -a "$GITHUB_OUTPUT"
@@ -154,17 +175,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/Directory.Packages.props') }}
-          restore-keys: |
-            nuget-${{ runner.os }}-
+        uses: ./.github/actions/setup-dotnet
 
       - name: Restore solution
         run: dotnet restore TrueMain.sln
@@ -254,14 +265,9 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: ./.github/actions/setup-node-app
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: ${{ matrix.app }}/package-lock.json
-
-      - name: Pin npm
-        run: npm install -g npm@11.13.0
+          app: ${{ matrix.app }}
 
       - name: Install dependencies
         run: npm ci
@@ -282,6 +288,50 @@ jobs:
       - name: Build Nuxt app
         run: npm run build
 
+  design-lint:
+    name: Design lint (web)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    continue-on-error: true
+
+    defaults:
+      run:
+        working-directory: web
+
+    env:
+      IMPECCABLE: npx --yes impeccable@4.13.2
+      DO_NOT_TRACK: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: ./.github/actions/setup-node-app
+        with:
+          app: web
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Start the site on the API mock
+        env:
+          NUXT_DEV_MOCK_API: "1"
+        run: |
+          nohup npx nuxt dev --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/nuxt-dev.log" 2>&1 &
+          if ! timeout 300 bash -c 'until curl -sf -o /dev/null http://127.0.0.1:3000/; do sleep 3; done'; then
+            cat "$RUNNER_TEMP/nuxt-dev.log"
+            echo "::error::The dev server did not answer within 5 minutes."
+            exit 1
+          fi
+
+      - name: Scan the pages
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: node scripts/design-lint.mjs http://127.0.0.1:3000
+
   deploy-scripts:
     name: Deploy scripts
     runs-on: ubuntu-24.04
@@ -293,38 +343,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Preprod version resolver
-        run: .github/scripts/resolve-preprod-version.test.sh
-
-      - name: Rollout verification
-        run: .github/scripts/verify-rollout.test.sh
-
-      - name: Migration over SSH
-        run: .github/scripts/apply-migration.test.sh
-
-      - name: Pre-pull over SSH
-        run: .github/scripts/prepull-images.test.sh
-
-      - name: VPS forced command
-        run: .github/scripts/vps/ci-ssh-command.test.sh
-
-      - name: Edge verification
-        run: .github/scripts/verify-edge.test.sh
-
-      - name: Edge drift
-        run: .github/scripts/edge-drift.test.sh
-
-      - name: Edge running check
-        run: .github/scripts/verify-edge-running.test.sh
-
-      - name: Ingestor job mode preflight
-        run: .github/scripts/check-job-mode.test.sh
-
-      - name: Desktop app versions
-        run: .github/scripts/desktop-version.test.sh
-
-      - name: Desktop app held builds
-        run: .github/scripts/desktop-held.test.sh
+      - name: Run every deploy script test
+        run: |
+          set -uo pipefail
+          mapfile -t tests < <(find .github/scripts -name '*.test.sh' ! -name check-file-size.test.sh | sort)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "::error::No deploy script test found under .github/scripts."
+            exit 1
+          fi
+          failed=""
+          for test in "${tests[@]}"; do
+            echo "::group::$test"
+            "$test" || failed="${failed} ${test}"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Failing deploy script tests:${failed}"
+            exit 1
+          fi
 
   file-size:
     name: File sizes
@@ -334,7 +370,8 @@ jobs:
     if: >-
       needs.changes.outputs.backend == 'true' ||
       needs.changes.outputs.frontend_apps != '[]' ||
-      needs.changes.outputs.scripts == 'true'
+      needs.changes.outputs.scripts == 'true' ||
+      needs.changes.outputs.desktop == 'true'
 
     steps:
       - name: Checkout
@@ -343,7 +380,7 @@ jobs:
       - name: Guardrail self-test
         run: .github/scripts/check-file-size.test.sh
 
-      - name: Check file sizes against the baseline
+      - name: Check file sizes
         run: .github/scripts/check-file-size.sh
 
   compose-config:
@@ -399,30 +436,10 @@ jobs:
           fi
 
   docker-build:
-    name: Docker build (${{ matrix.name }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    name: Docker build
     needs: changes
     if: needs.changes.outputs.images != '[]'
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.changes.outputs.images) }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
-
-      - name: Build ${{ matrix.name }} image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
-        with:
-          context: ${{ matrix.context }}
-          build-contexts: ${{ matrix.build_contexts }}
-          file: ${{ matrix.file }}
-          push: false
-          cache-from: type=gha,scope=${{ matrix.scope }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.scope }}
+    uses: ./.github/workflows/build-images.yml
+    with:
+      push: false
+      images: ${{ needs.changes.outputs.images }}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useElementSize } from '@vueuse/core'
 import type { ApexCutoffReadModel } from '#shared/contract/api'
 import type { RankChartPoint } from '#common/utils/rank-chart'
 import type { PlotFrame } from '#common/utils/rank-chart-geometry'
@@ -32,13 +33,7 @@ const AXIS = 18
 const PLOT = HEIGHT - AXIS
 
 const box = ref<HTMLElement | null>(null)
-const width = ref(0)
-let observer: ResizeObserver | null = null
-onMounted(() => {
-  observer = new ResizeObserver(([entry]) => (width.value = entry?.contentRect.width ?? 0))
-  if (box.value) observer.observe(box.value)
-})
-onBeforeUnmount(() => observer?.disconnect())
+const { width } = useElementSize(box)
 
 // One snapshot draws as a level line across the plot, not as a lone dot.
 const series = computed(() => (props.points.length === 1 ? [props.points[0]!, props.points[0]!] : props.points))
@@ -160,7 +155,7 @@ const hoveredDot = computed(() => {
           :x="tick.x"
           :y="HEIGHT - 4"
           :text-anchor="tick.x < 12 ? 'start' : tick.x > width - 12 ? 'end' : 'middle'"
-          class="fill-(--ui-text-dimmed) text-[10px]"
+          class="fill-(--ui-text-dimmed) text-2xs"
         >{{ tick.label }}</text>
       </svg>
 

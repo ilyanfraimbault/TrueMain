@@ -4,10 +4,10 @@ import type {
   ChampionStaticData,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
-import { itemSlots, variationOptions } from '~~/shared/utils/build'
-import type { ItemContextCard } from '~~/shared/utils/item-context'
-import { resolveItemContext } from '~~/shared/utils/item-context'
+} from '#shared/types/static-data'
+import { itemSlots, variationOptions } from '#shared/utils/build'
+import type { ItemContextCard } from '#shared/utils/item-context'
+import { resolveItemContext } from '#shared/utils/item-context'
 
 const props = defineProps<{
   variations: BuildVariationsReadModel
@@ -16,7 +16,7 @@ const props = defineProps<{
   summonersMap: Record<number, StaticSummonerSpellData>
   /** True while the summoner-spell static map is still loading — see `ChampionCoreSpells`. */
   summonersPending?: boolean
-  /** Situational verdicts (#1451), keyed by slot + item. Absent where the page has no slice for them. */
+  /** Situational verdicts, keyed by slot + item. Absent where the page has no slice for them. */
   itemContext?: Map<string, ItemContextCard>
   /** Scaffolding rather than data — see `ChampionBuildTabs`' own `pending`. */
   pending?: boolean
@@ -31,7 +31,7 @@ function contextFor(slot: 'Boots' | 'Starter', itemId: number): ItemContextCard 
   return resolveItemContext(props.itemContext, slot, itemId)
 }
 
-// Only the categories that carry an actual choice (#1466): `variationOptions`
+// Only the categories that carry an actual choice: `variationOptions`
 // drops the long tail below the pickrate floor, caps what is left, and returns
 // nothing at all when one option dominates — see its own comment for why a lone
 // alternative is worse than no card. Each card is then rendered on its list
@@ -42,8 +42,8 @@ const skillOrder = computed(() => variationOptions(props.variations.skillOrder))
 const boots = computed(() => variationOptions(props.variations.boots))
 const starterItems = computed(() => variationOptions(props.variations.starterItems))
 
-// Nothing to arbitrate anywhere: the section itself goes, rather than leaving a
-// gap in the panel's rhythm where four cards used to be.
+// Nothing to arbitrate anywhere: the section itself goes, rather than leaving
+// an empty gap in the panel's rhythm.
 const hasVariations = computed(() => Boolean(
   summonerSpells.value.length
   || skillOrder.value.length
@@ -52,8 +52,8 @@ const hasVariations = computed(() => Boolean(
 ))
 
 // Slots, not resolved items — see `itemSlots`: dropping the ids the map cannot
-// resolve yet emptied these rows down to their bare pickrate badge while the
-// item map was in flight.
+// resolve yet would empty these rows down to their bare pickrate badge while
+// the item map is in flight.
 function itemsByIds(ids: number[]) {
   return itemSlots(ids, props.itemsMap)
 }
@@ -64,16 +64,15 @@ function spellByKey(key: string) {
 </script>
 
 <template>
-  <!-- One row for every surviving category, not a two-column grid (#1469). The
-       grid paired them off, so three categories laid out 2 + 1 with Starter
-       alone underneath — and there was width for all three, once the badge
-       stopped spending it on the word "pick" and a second chip.
+  <!-- One row for every surviving category, not a two-column grid: a grid
+       pairs them off, so three categories would lay out 2 + 1 with Starter
+       alone underneath.
 
        `basis-64` is the width below which a card can no longer hold its icon
        row and its chip, so up to four categories share a row on a desktop
-       column and it wraps only when they genuinely no longer fit. `grow` keeps
-       the #1466 rule after a wrap: a card that ends up alone on a row fills it
-       rather than sitting stranded at a fraction of the width. `shrink` and
+       column and it wraps only when they genuinely no longer fit. `grow`
+       makes a card that ends up alone on a row after a wrap fill it rather
+       than sit stranded at a fraction of the width. `shrink` and
        `min-w-0` are what let the last row's cards give ground instead of
        overflowing the panel.
 
@@ -96,6 +95,7 @@ function spellByKey(key: string) {
           <GameTooltipSummonerSpellIcon
             v-for="spellId in [option.spell1Id, option.spell2Id]"
             :key="`sum-${option.spell1Id}-${option.spell2Id}-${spellId}`"
+            focusable
             :spell="summonersMap[spellId] ?? null"
             :pending="summonersPending"
             :settled="!summonersPending"
@@ -122,6 +122,7 @@ function spellByKey(key: string) {
           >
             <div class="relative size-8">
               <GameTooltipChampionSpellIcon
+                focusable
                 :spell="spellByKey(key)"
                 :pending="pending"
                 :settled="!pending"
@@ -153,6 +154,7 @@ function spellByKey(key: string) {
           <GameTooltipItemIcon
             v-for="(slot, index) in itemsByIds(option.itemIds)"
             :key="`boots-item-${optionIndex}-${slot.id}-${index}`"
+            focusable
             :item="slot.item"
             :context="contextFor('Boots', slot.id)"
             :width="32"
@@ -175,6 +177,7 @@ function spellByKey(key: string) {
           <GameTooltipItemIcon
             v-for="(slot, index) in itemsByIds(option.itemIds)"
             :key="`starter-item-${optionIndex}-${slot.id}-${index}`"
+            focusable
             :item="slot.item"
             :context="contextFor('Starter', slot.id)"
             :width="32"

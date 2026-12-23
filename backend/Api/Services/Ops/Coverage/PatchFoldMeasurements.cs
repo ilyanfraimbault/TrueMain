@@ -5,17 +5,15 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Ops.Coverage;
 
 /// <summary>
-/// The per-fold half of the patch-coverage reads (#1033): the catalogue of fold tables
-/// and one grouped rollup per table. Each fold is measured in isolation, so one slow or
-/// broken table yields <c>unknown</c> with the reason attached rather than blinding the
+/// The per-fold half of the patch-coverage reads: the fold tables and one grouped rollup per table,
+/// each measured in isolation so one slow or broken table reads <c>unknown</c> without blinding the
 /// others.
 /// </summary>
 internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<PatchCoverageQueryService> measurements)
 {
     /// <summary>
-    /// One grouped rollup per fold table, over every patch rather than only the covered
-    /// ones — the same scan then yields both the per-patch numbers and the oldest patch
-    /// the fold has ever written, which is what turns a zero into "not measured before".
+    /// One rollup per fold table over every patch, so the same scan yields the per-patch numbers and
+    /// the oldest patch the fold ever wrote, which turns a zero into "not measured before".
     /// </summary>
     public async Task<IReadOnlyList<FoldMeasurement>> LoadAsync(
         IReadOnlyDictionary<string, PatchCoverage> coverage,
@@ -23,8 +21,7 @@ internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<P
     {
         var folds = new List<FoldMeasurement>
         {
-            // Builds ride the coverage rollup that has already been read: it is the same
-            // table on the same filter, so re-scanning it would buy nothing.
+            // Builds ride the coverage rollup already read: same table, same filter.
             BuildsFold(coverage)
         };
 
@@ -50,15 +47,13 @@ internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<P
             entry => new FoldPatchRow(entry.Value.BuildRows, entry.Value.BuildChampions, entry.Value.BuildLastAggregatedAtUtc),
             StringComparer.Ordinal);
 
-        // No first-measured cutoff: scopes have existed for the whole corpus, so an empty
-        // patch here means the fold has not run, not that the patch is out of scope.
+        // Scopes exist for the whole corpus, so an empty patch means the fold has not run.
         return new FoldMeasurement(spec, byPatch, FirstMeasuredPatch: null, UnknownReason: null);
     }
 
     private async Task<FoldMeasurement> MeasureFoldAsync(DerivedFold fold, CancellationToken ct)
     {
-        // Same rule as the detector panel: one fold's broken or unaffordable rollup must not
-        // blind the other six, and must not read as an empty fold either.
+        // One fold's broken or unaffordable rollup must not blind the others, nor read as an empty fold.
         var measured = await measurements.TryAsync(
             $"Patch-coverage fold {fold.Spec.Key}", () => ReadFoldAsync(fold, ct), ct);
         return measured.IsMeasured
@@ -84,9 +79,8 @@ internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<P
                     group.Max(row => row.LastAggregatedAtUtc)),
                 StringComparer.Ordinal);
 
-        // Only patches the fold actually produced something on count as "measured":
-        // a row group with zero rows is what the FILTER variants (lane outcomes,
-        // per-opponent spikes) return for a patch the fold predates.
+        // Only patches the fold produced something on count as measured: the FILTER variants return a
+        // zero-row group for a patch the fold predates.
         var firstMeasured = byPatch
             .Where(entry => entry.Value.Rows > 0)
             .Select(entry => entry.Key)
@@ -114,8 +108,8 @@ internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<P
             new FoldSpec(
                 "laneOutcomes",
                 "Lane outcomes — champion_matchup_stats (LaneGames)",
-                "The 15-minute lane verdict folded onto the matchup rows (#919), in the same pass as the counts "
-                    + "above (#1445) — hence the same pending column. It still lags them, because a lane is only "
+                "The 15-minute lane verdict folded onto the matchup rows, in the same pass as the counts "
+                    + "above — hence the same pending column. It still lags them, because a lane is only "
                     + "judged when both participants have a timeline snapshot.",
                 ingestion => ingestion?.PendingMatchupLead),
             PerChampionRollup("champion_matchup_stats", rowFilter: "\"LaneGames\" > 0")),
@@ -123,7 +117,7 @@ internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<P
             new FoldSpec(
                 "bans",
                 "Bans — champion_ban_stats",
-                "Ban counts per patch and elo band (#920). One-shot: raw match payloads are not kept, so the matches "
+                "Ban counts per patch and elo band. One-shot: raw match payloads are not kept, so the matches "
                     + "that predate the fold were flagged as already folded and can never contribute.",
                 ingestion => ingestion?.PendingBans),
             PerChampionRollup("champion_ban_stats", rowFilter: null)),
@@ -138,16 +132,14 @@ internal sealed class PatchFoldMeasurements(TrueMainDbContext db, Measurements<P
     ];
 
     /// <summary>
-    /// Rows, champions and newest fold time per patch of one fold table, counting only the
-    /// rows <paramref name="rowFilter"/> admits (every row when null).
+    /// Rows, champions and newest fold time per patch of one fold table, counting the rows
+    /// <paramref name="rowFilter"/> admits (all when null).
     /// </summary>
     /// <remarks>
-    /// Grouped per (patch, champion) first and rolled up per patch second (#2302): the
-    /// one-level form's <c>count(DISTINCT "ChampionId")</c> sorts the whole table, which is
-    /// where most of each fold's time went; the two-level form hashes it and returns the
-    /// same figures. A patch whose rows the filter all rejects still yields a row, with zero
-    /// rows and champions — the "fold predates this patch" signal the caller reads. Both
-    /// arguments are compile-time constants from <see cref="DerivedFolds"/>, never input.
+    /// Grouped per (patch, champion) first and per patch second: a one-level
+    /// <c>count(DISTINCT "ChampionId")</c> sorts the whole table, the two-level form hashes it for the
+    /// same figures. A patch the filter fully rejects still yields a zero row, the "fold predates this
+    /// patch" signal. Both arguments are constants from <see cref="DerivedFolds"/>, never input.
     /// </remarks>
     private static string PerChampionRollup(string table, string? rowFilter)
     {

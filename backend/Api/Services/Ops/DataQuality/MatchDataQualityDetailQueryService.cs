@@ -6,25 +6,16 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.DataQuality;
 
 /// <summary>
-/// Read path for the admin data-quality panel's per-match drill-down. Read-only
-/// diagnostics — no repair.
+/// Lays one match's teams out by position and judges it with the same
+/// <see cref="MatchDataQualityRules"/> as the incomplete-matches list, so the
+/// drill-down and the list agree on what the match trips.
 /// </summary>
-public interface IMatchDataQualityDetailQueryService
+public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db, TimeProvider clock)
 {
     /// <summary>
     /// Per-match detail: both teams by position with the gaps identified, plus
     /// the issue types the match trips. Null when no such match exists.
     /// </summary>
-    Task<MatchDataQualityDetailReadModel?> GetMatchDetailAsync(string matchId, CancellationToken ct);
-}
-
-/// <summary>
-/// Lays one match's teams out by position and judges it with the same
-/// <see cref="MatchDataQualityRules"/> as the incomplete-matches list, so the
-/// drill-down and the list agree on what the match trips.
-/// </summary>
-public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : IMatchDataQualityDetailQueryService
-{
     public async Task<MatchDataQualityDetailReadModel?> GetMatchDetailAsync(string matchId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(matchId))
@@ -81,7 +72,7 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
             profile);
         var issues = MatchDataQualityRules.Evaluate(
             summary,
-            MatchDataQualityRules.StaleTimelineCutoff(DateTime.UtcNow));
+            MatchDataQualityRules.StaleTimelineCutoff(clock.GetUtcNow().UtcDateTime));
 
         var teams = BuildTeams(participants, profile);
 
@@ -110,11 +101,9 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
     {
         var presentTeamIds = participants.Select(p => p.TeamId).Distinct().ToList();
 
-        // For a known two-team queue (SR/ARAM) always surface BOTH standard team
-        // ids, even when a team has zero ingested rows — otherwise a half-missing
-        // match would hide its absent team entirely, and the operator couldn't see
-        // that team's missing lane slots. Any non-standard team ids actually
-        // present (odd data) are appended after.
+        // A known two-team queue always shows both standard team ids, even a team with no ingested rows:
+        // otherwise a half-missing match would hide its absent team and its missing slots. Non-standard
+        // team ids actually present are appended after.
         var includeBothStandardTeams = profile.IsKnown && profile.TeamCount == 2;
         var teamIds = (includeBothStandardTeams
                 ? QueueDataQualityProfile.StandardTeamIds
@@ -127,9 +116,7 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
             return [];
         }
 
-        // Per-team headcount expectation, only meaningful for a profiled queue's
-        // standard teams (a non-standard team id is an anomaly with no expected
-        // size of its own).
+        // Only a profiled queue's standard teams have an expected headcount.
         int? expectedPlayersPerTeam = profile.IsKnown && profile.TeamCount > 0
             ? profile.ExpectedParticipants / profile.TeamCount
             : null;
@@ -139,7 +126,6 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
         {
             var members = participants.Where(p => p.TeamId == teamId).ToList();
 
-            // Champions that appear more than once on this team (duplicate signal).
             var duplicateChampions = members
                 .GroupBy(m => m.ChampionId)
                 .Where(g => g.Count() > 1)
@@ -150,8 +136,6 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
             List<MatchSlotReadModel> slots;
             if (profile.HasLanes)
             {
-                // Lay the team across the five canonical lanes, flagging gaps and
-                // any participant whose champion repeats on the team.
                 slots = LanePositions.All
                     .Select(position =>
                     {
@@ -197,7 +181,6 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
             }
             else
             {
-                // Laneless queue: one slot per participant, in roster order.
                 slots = members
                     .Select(m => new MatchSlotReadModel
                     {
@@ -220,7 +203,7 @@ public sealed class MatchDataQualityDetailQueryService(TrueMainDbContext db) : I
                     ? expectedPlayersPerTeam
                     : null,
                 UnplacedCount = unplacedCount,
-                // All members of a team share the same result; null when empty.
+                // All members of a team share the result.
                 Win = members.Count > 0 ? members[0].Win : null,
                 Slots = slots
             });

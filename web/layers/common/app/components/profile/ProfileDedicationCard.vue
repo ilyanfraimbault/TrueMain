@@ -4,7 +4,7 @@ import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { championDisplayName } from '#shared/utils/champion-name'
 import { TRUEMAIN_SCORE_LABEL, dedicationParts, formatDedicationLastPlayed, formatDedicationScore } from '#common/utils/dedication'
 
-// TrueMain's signature metric — the Truemain score (#1701) — on the player's
+// TrueMain's signature metric — the Truemain score — on the player's
 // signature champion. Every figure on this card — the score, the verdict, the
 // parts and the facts behind them — comes from
 // `GET /truemains/{nameTag}/profile`; nothing is derived or estimated here, so
@@ -51,14 +51,14 @@ const scoreLabel = computed(() => formatDedicationScore(props.dedication.score))
             </span>
             <DedicationVerdict :dedication="dedication" />
           </div>
-          <span class="mt-1 text-[10px] uppercase tracking-wide text-muted">
+          <span class="mt-1 text-2xs uppercase tracking-wide text-muted">
             out of 100
           </span>
         </div>
 
         <NuxtLink
           :to="championHref"
-          class="surface-hover ml-auto flex min-w-0 items-center gap-2 rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          class="surface-hover ml-auto flex min-w-0 items-center gap-2 rounded-md px-2 py-1"
         >
           <SkeletonImage
             :src="champion?.iconUrl ?? null"
@@ -74,7 +74,7 @@ const scoreLabel = computed(() => formatDedicationScore(props.dedication.score))
            row's tooltip. -->
       <DedicationBreakdown :parts="parts" />
 
-      <p v-if="lastPlayed" class="text-[10px] leading-snug text-muted">
+      <p v-if="lastPlayed" class="text-xs leading-snug text-muted">
         {{ lastPlayed }}
       </p>
     </div>

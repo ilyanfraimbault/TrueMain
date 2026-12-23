@@ -9,16 +9,14 @@ import type { ViewedPick } from '~/composables/useDraftSubject'
  * what the draft is for right now — the picks worth making while ours is
  * open, the build to run once it is locked.
  */
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   draft: DraftState
-  /** What the strip says the draft is waiting for. */
-  label?: string
-}>(), { label: 'Champion select' })
+}>()
 
-// The lane we rank for: the client's, else the one chosen or left free by our allies (#2461).
+// The lane we rank for: the client's, else the one chosen or left free by our allies.
 const { draft, choosable: laneChoosable, choose: chooseLane } = useDraftLane(toRef(props, 'draft'))
 
-// Hover, lock and ban, on the player's click (#1909): one instance for every control under this screen.
+// Hover, lock and ban, on the player's click: one instance for every control under this screen.
 const { turnLabel } = provideChampSelectActions(draft)
 
 // ─── The pool, and the answer for it ────────────────────────────────────────
@@ -35,7 +33,7 @@ const { recommendation, pending: ranking, error: rankError } = useDraftRecommend
 
 /**
  * Bans are the question on our ban turn, and in the planning phase once the
- * player has declared a pick — the one the bans then protect (#1906).
+ * player has declared a pick — the one the bans then protect.
  */
 const banTime = computed(() => {
   const action = props.draft.myAction
@@ -71,7 +69,7 @@ const previewed = ref<number | null>(null)
 const { subject, shownView, duel } = useDraftSubject(draft, enemyLanes, viewed, previewed)
 const { build, pending: buildPending, error: buildError } = useDraftBuild(subject)
 
-// ─── The player's own kits (#2185, #2205) ───────────────────────────────────
+// ─── The player's own kits ───────────────────────────────────
 
 /** Our pick and lane, while our own build is the one on screen. */
 const ownPick = computed(() => {
@@ -141,17 +139,23 @@ function back() {
   showBuild.value = false
 }
 
-// ─── The damage mix (#1907) ─────────────────────────────────────────────────
+// ─── The damage mix ─────────────────────────────────────────────────
 
 const { allyDamagePicks, enemyDamagePicks, lockedAllies } = useDraftDamagePicks(draft, allyRows, enemyRows, previewed)
 
 const suggested = computed(() => (recommendation.value?.candidates ?? []).filter(candidate => !candidate.thinSample).map(candidate => candidate.championId))
+
+// ─── Names and portraits for the shared strip and duel ──────────────────────
+
+const { nameOf, portraitOf } = useChampionStatics()
+const face = (championId: number | null) => (championId === null ? null : { name: nameOf(championId), portrait: portraitOf(championId) })
+const laneWinRate = computed(() => (build.value && build.value.championId === duel.value.championId ? build.value.lane?.winRate ?? null : null))
 </script>
 
 <template>
   <div class="flex h-full flex-col gap-3 px-4 pb-4 pt-3">
-    <!-- No lock in the strip: our hover's card carries it (#2465). -->
-    <DraftTopStrip :ally-bans="draft.allyBans" :enemy-bans="draft.enemyBans" :seconds-left="draft.secondsLeft" :label="turnLabel ?? label" />
+    <!-- No lock in the strip: the commit button sits under the champions, as in the client. -->
+    <DraftTopStrip :ally-bans="draft.allyBans.map(face)" :enemy-bans="draft.enemyBans.map(face)" :seconds-left="draft.secondsLeft" :label="turnLabel ?? 'Champion select'" />
 
     <div class="grid grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] gap-3">
       <DraftTeamColumn
@@ -165,10 +169,10 @@ const suggested = computed(() => (recommendation.value?.candidates ?? []).filter
       />
 
       <DraftLaneDuel
-        :champion-id="duel.championId"
-        :opponent-id="duel.opponentId"
+        :champion="face(duel.championId)"
+        :opponent="face(duel.opponentId)"
         :position="duel.position"
-        :lane="build && build.championId === duel.championId ? build.lane : null"
+        :win-rate="laneWinRate"
         :pending="buildPending"
         class="pb-6"
       />

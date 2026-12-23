@@ -15,16 +15,15 @@ interface UseTruemainsLeaderboardOptions {
   sort?: MaybeRefOrGetter<LeaderboardSort | null | undefined>
   /**
    * Resolve the first page during SSR. Defaults to `true`: on `/truemains`, the
-   * homepage teaser and the champion page's Truemains card (since #2359, which
-   * reversed #1231 and #1570 so a crawler reads a champion's top truemains) the
-   * rows are content worth the backend round-trip.
+   * homepage teaser and the champion page's Truemains card (so a crawler reads
+   * a champion's top truemains) the rows are content worth the backend round-trip.
    *
    * Pass `false` for a panel whose rows are not content for a crawler, so its
    * skeleton is the server-rendered state and no SSR round-trip is spent on it.
    */
   server?: boolean
   /**
-   * Opt into keeping the previous rows on a failed refetch (#1668), with this
+   * Opt into keeping the previous rows on a failed refetch, with this
    * as the action toast's title. Only for a consumer whose filters or pager
    * the reader drives *and* that renders `staleError` — elsewhere a refetch is
    * a different subject (another champion's card), not an update of this one.
@@ -37,11 +36,11 @@ interface UseTruemainsLeaderboardOptions {
  * plus the total count so the caller can drive a <c>UPagination</c> control.
  * Refetches whenever the page or any filter ref changes.
  *
- * The initial render is server-side by default: this uses `useAsyncData` with
+ * The initial render is server-side by default: the read runs with
  * `server: true`, so the first page of rows is baked into the SSR'd HTML and
  * reused verbatim on hydration (Nuxt serializes the resolved payload, so the
  * server markup and the client's first render are identical — no `<!-- -->`
- * vs `<div>` mismatch). Subsequent filter / page changes only fire the watcher
+ * vs `<div>` mismatch). Subsequent filter / page changes only change the key
  * after hydration, so those refetches run client-side as required.
  * `options.server: false` opts a secondary panel out of that round-trip; the
  * skeleton then becomes the server-rendered state, which the `hasEverLoaded`
@@ -95,30 +94,23 @@ export function useTruemainsLeaderboard(
   const fallbackPageSize = options.pageSize ?? 25
   const serverFetch = options.server ?? true
 
-  // The initial render fetches on the server, where the visitor has to be forwarded
-  // or the API puts every visitor's SSR call in one rate-limit bucket (#1557) —
-  // `useApiFetch` does that.
-  const apiFetch = useApiFetch()
-
-  // `useAsyncData` (not `useFetch`) so the cache key is the page + filter
-  // signature rather than the request URL — keeps the key stable and explicit,
-  // and the watcher list below drives the refetch. The key is shared across
-  // the SSR payload and the client so hydration reuses the server's rows.
-  const leaderboardFetch = useAsyncData<LeaderboardResponse>(
-    () => {
-      const region = regionRef.value ?? 'all'
-      const position = positionRef.value ?? 'all'
-      const championId = championIdRef.value ?? 'all'
-      const otpOnly = otpOnlyRef.value ? 'otp' : 'all'
-      // pageSize is part of the key: the homepage teaser (pageSize 5) and the
-      // /truemains page (pageSize 25) both request page 1, and a shared key
-      // would hydrate the full leaderboard from the teaser's 5 cached rows.
-      return `truemains-leaderboard-${pageRef.value}-${fallbackPageSize}-${region}-${position}-${championId}-${otpOnly}-${sortRef.value}`
-    },
-    (_nuxtApp, { signal }) => apiFetch<LeaderboardResponse>('/truemains', { query: buildQuery(), signal }),
+  // The key is the page + filter signature rather than the request URL, shared
+  // across the SSR payload and the client so hydration reuses the server's rows.
+  const leaderboardFetch = useApiRead(
+    (apiFetch, signal) => apiFetch<LeaderboardResponse>('/truemains', { query: buildQuery(), signal }),
     {
+      key: () => {
+        const region = regionRef.value ?? 'all'
+        const position = positionRef.value ?? 'all'
+        const championId = championIdRef.value ?? 'all'
+        const otpOnly = otpOnlyRef.value ? 'otp' : 'all'
+        // pageSize is part of the key: the homepage teaser (pageSize 5) and the
+        // /truemains page (pageSize 25) both request page 1, and a shared key
+        // would hydrate the full leaderboard from the teaser's 5 cached rows.
+        return `truemains-leaderboard-${pageRef.value}-${fallbackPageSize}-${region}-${position}-${championId}-${otpOnly}-${sortRef.value}`
+      },
       server: serverFetch,
-      watch: [pageRef, regionRef, positionRef, championIdRef, otpOnlyRef, sortRef],
+      lazy: false,
       // Deterministic placeholder so `rows` is always an array (never
       // `undefined`) on both the server and the client's first render.
       default: (): LeaderboardResponse => ({
@@ -149,10 +141,10 @@ export function useTruemainsLeaderboard(
 
   // One-way latch: the skeleton shows only until the very first response
   // settles, then never again. Deriving this purely from `status` (e.g.
-  // `pending && rows.length === 0`) wrongly re-shows the full skeleton on a
+  // `pending && rows.length === 0`) would re-show the full skeleton on a
   // *later* refetch that starts from an empty result set — paging away from a
   // zero-match filter, say — because that refetch is `pending` with no current
-  // rows. Latching reproduces the old one-shot flag.
+  // rows.
   //
   // SSR-safe: on the server `server: true` resolves the payload (via Suspense)
   // before render, so the skeleton must never appear there — seed the latch
@@ -170,7 +162,7 @@ export function useTruemainsLeaderboard(
   // `idle` or `pending` at setup (there is no payload entry to hydrate from),
   // so it renders that same skeleton. Seeding `true` on the server would emit
   // the "no tracked truemains yet" empty state into the HTML against the
-  // client's skeleton — the mismatch this latch exists to avoid (#1231).
+  // client's skeleton — the mismatch this latch exists to avoid.
   const hasEverLoaded = ref(
     (import.meta.server && serverFetch) || status.value === 'success' || status.value === 'error',
   )
@@ -190,7 +182,7 @@ export function useTruemainsLeaderboard(
     refresh,
     // Settles once the first page has (at once on a hydration, which reuses the
     // SSR payload): a page awaiting it in setup keeps the outgoing page under
-    // the loading bar on a client-side navigation (#1689).
+    // the loading bar on a client-side navigation.
     ready: leaderboardFetch.then(() => undefined),
   }
 }

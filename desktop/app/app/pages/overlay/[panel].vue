@@ -6,8 +6,8 @@ import { PANEL_WIDTHS } from '~/utils/overlay-layout'
 import { sampleGame } from '~/utils/overlay-sample'
 
 /**
- * One panel of the in-game overlay (#1795) — `next-item`, `win-probability`,
- * `stats`, `objectives` (#2078), `item-value` or `lane-gold` (#2186) — loaded by that panel's own window (`src-tauri/src/overlay`),
+ * One panel of the in-game overlay — `next-item`, `win-probability`,
+ * `stats`, `objectives`, `item-value` or `lane-gold` — loaded by that panel's own window (`src-tauri/src/overlay`),
  * never by the app's window, and drawn outside the app's shell (`app.vue`).
  *
  * The lane gold is the exception to the rest: its window is see-through and
@@ -43,7 +43,7 @@ const PLACEHOLDERS: Record<OverlayPanel, string> = {
 
 const { game, syncedAt } = useLiveGame()
 const { view, fit } = useGameOverlay()
-/** The chord that brings this panel up in game, marked in the preview (#1915). */
+/** The chord that brings this panel up in game, marked in the preview. */
 const chord = computed(() => view.value?.chords[panel.value]?.label ?? null)
 
 const settings = computed(() => view.value?.settings ?? null)
@@ -112,7 +112,7 @@ useHead({
       <template v-if="playing">
         <OverlayNextItem v-if="panel === 'next-item'" :game="playing" />
         <OverlayWinProbability v-else-if="panel === 'win-probability'" :game="playing" :synced-at="syncedAt" />
-        <OverlayStats v-else-if="panel === 'stats'" :game="playing" :reference="paceReference" />
+        <OverlayStats v-else-if="panel === 'stats'" :samples="playing.pace.samples" :reference="paceReference" />
         <OverlayObjectives v-else-if="panel === 'objectives'" :game="playing" :synced-at="syncedAt" />
         <OverlayItemValue v-else :game="playing" :lanes="!settings?.laneGold.enabled" />
       </template>

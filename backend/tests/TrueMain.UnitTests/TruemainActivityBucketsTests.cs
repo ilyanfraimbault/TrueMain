@@ -8,7 +8,7 @@ using TrueMain.Services.Truemains.Profile;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The activity grid's bucketing (#927, reshaped in #1473). Everything asserted
+/// The activity grid's bucketing. Everything asserted
 /// here is the part of the endpoint that has no database in it: how games fold
 /// into cells, and — the point of the feature — which cells are allowed to exist
 /// at all.

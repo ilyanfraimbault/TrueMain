@@ -1,9 +1,7 @@
 using Core;
-using Core.Lol.Identifiers;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Processes;
-using Ingestor.Processes.Common;
 using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Processes.Summaries;
 using Ingestor.Riot.RateLimiting;
@@ -13,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace Ingestor.FetchWorkers;
 
 /// <summary>
-/// Runs match fetching as permanent workers, one per regional routing value (#1457).
+/// Runs match fetching as permanent workers, one per regional routing value.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,8 +24,8 @@ namespace Ingestor.FetchWorkers;
 /// maintenance pass.
 /// </para>
 /// <para>
-/// Throughput is set by the stage of <c>MatchFetchWorkers:RampStages</c> the workers run at
-/// (#1459), enforced by the rate limiter as a ceiling on the <c>MatchIngestion</c> caller, and
+/// Throughput is set by the stage of <c>MatchFetchWorkers:RampStages</c> the workers run at,
+/// enforced by the rate limiter as a ceiling on the <c>MatchIngestion</c> caller, and
 /// the shares the limiter reserves for the other regional callers keep the workers from
 /// starving them. Before each claim, <see cref="IngestionBackpressure"/> holds them back while
 /// the host's memory or disk is below its threshold.
@@ -40,7 +38,7 @@ namespace Ingestor.FetchWorkers;
 /// </remarks>
 public sealed class MatchFetchWorkerPool(
     IServiceScopeFactory scopeFactory,
-    IIterationContext iterationContext,
+    IterationContext iterationContext,
     ProcessRunner runner,
     IRiotRateLimiter rateLimiter,
     IngestionBackpressure backpressure,
@@ -57,28 +55,21 @@ public sealed class MatchFetchWorkerPool(
 
     /// <summary>
     /// The routing values the workers run on, each with the configured platforms it serves,
-    /// in a stable order. A platform that does not parse has no route and is left out — the
-    /// claim would never reach it anyway — with a warning naming it.
+    /// in a stable order.
     /// </summary>
     public IReadOnlyList<MatchFetchRoute> Routes()
     {
         var routes = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var platform in PlatformNormalizer.Normalize(matchOptions.Value.Platforms))
+        foreach (var platform in PlatformNormalizer.Resolve(matchOptions.Value.Platforms))
         {
-            if (!PlatformId.TryParse(platform, out var parsed))
-            {
-                logger.LogWarning("Platform {Platform} has no regional route; no fetch worker will claim it.", platform);
-                continue;
-            }
-
-            var routingValue = parsed.Route.ToRegional().ToRegionalHost();
+            var routingValue = platform.Route.ToRegional().ToRegionalHost();
             if (!routes.TryGetValue(routingValue, out var platforms))
             {
                 platforms = [];
                 routes[routingValue] = platforms;
             }
 
-            platforms.Add(platform);
+            platforms.Add(platform.Value);
         }
 
         return routes.Select(route => new MatchFetchRoute(route.Key, route.Value)).ToList();
@@ -137,7 +128,7 @@ public sealed class MatchFetchWorkerPool(
         while (!ct.IsCancellationRequested)
         {
             // In front of the claim and nowhere else: a batch already claimed always runs to
-            // its end, so the brake slows the claim rate and never strands a claim (#1459).
+            // its end, so the brake slows the claim rate and never strands a claim.
             await backpressure.WaitUntilClearAsync(ct);
 
             var outcome = await RunBatchAsync(route, batchSize, ct);

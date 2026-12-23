@@ -16,15 +16,15 @@ export interface BackendProxyOptions {
 }
 
 /**
- * Forward a request to the API — the site's `/api` and the admin's `/api/ops` (#1625).
+ * Forward a request to the API — the site's `/api` and the admin's `/api/ops`.
  *
  * - The path is read from the URL as the browser sent it: h3 decodes `event.path`, which
  *   turns the `%23` of an encoded `Name#TAG` into a `#` the forwarded request drops as a
- *   fragment (#2290).
+ *   fragment.
  * - A path that could leave the backend is a 400 (`isUnsafeProxyPath`), one that lands on
- *   the API's `/internal` surface a 404: that surface is for server-side callers (#1556).
- * - A 429 or 5xx answered by the API is reported to the ops logs, per API route (#1556).
- * - The call is cancelled when the browser leaves, and that is not a failure (#1569).
+ *   the API's `/internal` surface a 404: that surface is for server-side callers.
+ * - A 429 or 5xx answered by the API is reported to the ops logs, per API route.
+ * - The call is cancelled when the browser leaves, and that is not a failure.
  */
 export async function proxyToBackend(event: H3Event, options: BackendProxyOptions) {
   let base: URL

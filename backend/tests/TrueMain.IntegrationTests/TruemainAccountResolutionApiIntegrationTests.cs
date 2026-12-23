@@ -7,21 +7,21 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Champions;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Riot ID resolution across every route that takes one (#1230). Nine truemain
-/// routes used to compare the name tag with <c>==</c> under Postgres' default
-/// case-sensitive collation while the mains comparison lowered both halves, so
-/// <c>Name#tag</c> answered in the comparison and 404'd on
-/// <c>/truemains/Name-tag/profile</c>. Every route now goes through
+/// Riot ID resolution across every route that takes one. A route comparing the
+/// name tag with <c>==</c> under Postgres' default case-sensitive collation, while the
+/// mains comparison lowers both halves, would answer <c>Name#tag</c> in the comparison
+/// and 404 on <c>/truemains/Name-tag/profile</c>. Every route goes through
 /// <c>TruemainAccountResolver</c>, and the settled semantics are
 /// case-insensitive — this fixture is what keeps a future copy of the lookup
 /// from quietly reintroducing the split.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainAccountResolutionApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 157; // Yone
 
@@ -30,17 +30,6 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     private const string StoredTagLine = "EuW1";
 
     private static readonly Guid AccountId = Guid.Parse("aaaaaaaa-1230-4000-8000-000000000001");
-
-    private readonly PostgresFixture _fixture;
-
-    public TruemainAccountResolutionApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Theory]
     [InlineData("PhantasmMain-EuW1")] // exactly as stored
@@ -51,8 +40,8 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     {
         await SeedAccountAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var profileResponse = await client.GetAsync($"/truemains/{nameTag}/profile");
         profileResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -94,8 +83,8 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     {
         await SeedAccountAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var comparison = await client.GetFromJsonAsync<ChampionMainsComparisonResponse>(
             $"/champions/{Champion}/mains-comparison?account={Uri.EscapeDataString(riotId)}", ApiJson.Options);
@@ -119,39 +108,37 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
         // active row wins, exactly as it did when the comparison was on `==`.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = Guid.Parse("aaaaaaaa-1230-4000-8000-000000000002"),
-                Puuid = "stale-cased-puuid",
-                GameName = "Rivals",
-                TagLine = "KR1",
-                PlatformId = "KR",
-                ProfileIconId = 1,
-                SummonerLevel = 700,
-                CreatedAtUtc = now.AddYears(-2),
-                UpdatedAtUtc = now.AddDays(-40),
-                LastMatchIngestAtUtc = now.AddDays(-40),
-            });
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = Guid.Parse("aaaaaaaa-1230-4000-8000-000000000003"),
-                Puuid = "live-cased-puuid",
-                GameName = "rivals",
-                TagLine = "kr1",
-                PlatformId = "EUW1",
-                ProfileIconId = 2,
-                SummonerLevel = 50,
-                CreatedAtUtc = now.AddDays(-60),
-                UpdatedAtUtc = now.AddMinutes(-10),
-                LastMatchIngestAtUtc = now.AddMinutes(-10),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(Guid.Parse("aaaaaaaa-1230-4000-8000-000000000002"))
+                .WithPuuid("stale-cased-puuid")
+                .WithGameName("Rivals")
+                .WithTagLine("KR1")
+                .WithPlatformId("KR")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(700)
+                .WithCreatedAtUtc(now.AddYears(-2))
+                .WithUpdatedAtUtc(now.AddDays(-40))
+                .WithLastMatchIngestAtUtc(now.AddDays(-40))
+                .Build());
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(Guid.Parse("aaaaaaaa-1230-4000-8000-000000000003"))
+                .WithPuuid("live-cased-puuid")
+                .WithGameName("rivals")
+                .WithTagLine("kr1")
+                .WithPlatformId("EUW1")
+                .WithProfileIconId(2)
+                .WithSummonerLevel(50)
+                .WithCreatedAtUtc(now.AddDays(-60))
+                .WithUpdatedAtUtc(now.AddMinutes(-10))
+                .WithLastMatchIngestAtUtc(now.AddMinutes(-10))
+                .Build());
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var profile = await client.GetFromJsonAsync<ProfileReadModel>("/truemains/RIVALS-KR1/profile", ApiJson.Options);
 
@@ -168,8 +155,8 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
         // "we don't hold this account" into anything but a 404.
         await SeedAccountAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/phantasmmain-na1/profile");
 
@@ -179,10 +166,10 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     [Fact]
     public async Task TheLoweredRiotIdLookupHasItsFunctionalIndex()
     {
-        // The resolver's `lower(col) = @p` only seeks with this index (#1570). It is
+        // The resolver's `lower(col) = @p` only seeks with this index. It is
         // declared in a migration, not in the model, so nothing else would notice a
         // later migration dropping it and every name-tag route scanning riot_accounts again.
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var definitions = await db.Database
             .SqlQueryRaw<string>(
                 "SELECT indexdef AS \"Value\" FROM pg_indexes "
@@ -198,20 +185,19 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = AccountId,
-            Puuid = "resolution-puuid",
-            GameName = StoredGameName,
-            TagLine = StoredTagLine,
-            PlatformId = "EUW1",
-            ProfileIconId = 4567,
-            SummonerLevel = 312,
-            CreatedAtUtc = now.AddDays(-30),
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = now,
-        });
+        await using var db = Postgres.CreateDbContext();
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(AccountId)
+            .WithPuuid("resolution-puuid")
+            .WithGameName(StoredGameName)
+            .WithTagLine(StoredTagLine)
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(4567)
+            .WithSummonerLevel(312)
+            .WithCreatedAtUtc(now.AddDays(-30))
+            .WithUpdatedAtUtc(now)
+            .WithLastMatchIngestAtUtc(now)
+            .Build());
 
         db.RankSnapshots.Add(new RankSnapshot
         {
@@ -227,12 +213,6 @@ public sealed class TruemainAccountResolutionApiIntegrationTests : IAsyncLifetim
 
         await db.SaveChangesAsync();
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

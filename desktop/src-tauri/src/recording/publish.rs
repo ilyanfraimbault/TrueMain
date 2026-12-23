@@ -1,4 +1,4 @@
-//! Publishing a clip on YouTube (#1815) without YouTube's API: the app opens
+//! Publishing a clip on YouTube without YouTube's API: the app opens
 //! YouTube's own upload page in the player's browser, where they are already
 //! signed in, and lets them drag the clip's file straight onto it. No Google
 //! project, OAuth token or upload quota is involved — the API's quota is shared
@@ -6,7 +6,7 @@
 //! (`decisions/desktop.md`).
 //!
 //! The player gives the video's link back once it is up; the clip keeps it and
-//! shows as published. From then on its video file can go (#2005): the clip
+//! shows as published. From then on its video file can go: the clip
 //! stays listed, with its thumbnail, and plays from YouTube. So a link is only
 //! kept once YouTube's oEmbed endpoint — public, no key — answers for it with
 //! the clip's own title: it is the clip's video, and it can be played here.
@@ -17,6 +17,7 @@ use game_recording::{same_youtube_title, youtube_video_id, youtube_video_url};
 use serde::Deserialize;
 use tauri::{AppHandle, State, Window};
 
+use crate::contract::CommandError;
 use crate::telemetry::{self, Feature};
 
 use super::commands::{clip_view, find_clip};
@@ -37,22 +38,20 @@ const OEMBED_TIMEOUT: Duration = Duration::from_secs(10);
 /// enough not to hide the page it is dropped on.
 const DRAG_ICON: &[u8] = include_bytes!("../../icons/64x64.png");
 
-fn open(app: &AppHandle, url: &str) -> Result<(), String> {
+fn open(app: &AppHandle, url: &str) -> Result<(), CommandError> {
     use tauri_plugin_shell::ShellExt;
 
     // As in `open_on_site`: the shell plugin's opener is deprecated in favour
     // of `tauri-plugin-opener`, and the URL is the shell's own, never the
     // webview's.
     #[allow(deprecated)]
-    app.shell()
-        .open(url, None)
-        .map_err(|error| error.to_string())
+    Ok(app.shell().open(url, None)?)
 }
 
 /// Open YouTube's upload page in the player's browser.
 #[tauri::command]
 #[specta::specta]
-pub fn open_youtube_upload(app: AppHandle) -> Result<(), String> {
+pub fn open_youtube_upload(app: AppHandle) -> Result<(), CommandError> {
     open(&app, UPLOAD_URL)?;
     telemetry::feature(&app, Feature::YoutubeUploadOpened);
     Ok(())
@@ -65,7 +64,7 @@ pub fn clip_open_youtube(
     app: AppHandle,
     recorder: State<'_, SharedRecorder>,
     id: String,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     let url = find_clip(&recorder, &id)?
         .meta
         .youtube_url
@@ -82,7 +81,7 @@ pub fn clip_open_youtube(
 pub fn clip_youtube_embed(
     recorder: State<'_, SharedRecorder>,
     id: String,
-) -> Result<String, String> {
+) -> Result<String, CommandError> {
     let clip = find_clip(&recorder, &id)?;
     let video = clip
         .meta
@@ -90,7 +89,7 @@ pub fn clip_youtube_embed(
         .as_deref()
         .and_then(youtube_video_id)
         .ok_or("this clip has no YouTube link")?;
-    embed::page_url(video)
+    Ok(embed::page_url(video)?)
 }
 
 #[derive(Deserialize)]
@@ -139,7 +138,7 @@ pub async fn clip_set_youtube_url(
     recorder: State<'_, SharedRecorder>,
     id: String,
     url: String,
-) -> Result<ClipView, String> {
+) -> Result<ClipView, CommandError> {
     let clip = find_clip(&recorder, &id)?;
     let youtube_url = if url.trim().is_empty() {
         if !clip.dir.video_path().is_file() {
@@ -163,9 +162,7 @@ pub async fn clip_set_youtube_url(
     let newly_published = clip.meta.youtube_url.is_none() && youtube_url.is_some();
     let mut meta = clip.meta;
     meta.youtube_url = youtube_url;
-    clip.dir
-        .write_meta(&meta)
-        .map_err(|error| error.to_string())?;
+    clip.dir.write_meta(&meta)?;
     if newly_published {
         telemetry::feature(&app, Feature::ClipPublished);
     }
@@ -182,12 +179,12 @@ pub fn clip_delete_video(
     app: AppHandle,
     recorder: State<'_, SharedRecorder>,
     id: String,
-) -> Result<ClipView, String> {
+) -> Result<ClipView, CommandError> {
     let clip = find_clip(&recorder, &id)?;
     if clip.meta.youtube_url.is_none() {
         return Err("only a clip published on YouTube can leave this PC".into());
     }
-    clip.dir.delete_video().map_err(|error| error.to_string())?;
+    clip.dir.delete_video()?;
     telemetry::feature(&app, Feature::ClipVideoDeleted);
     emit_library(&app);
     clip_view(&recorder, &id)
@@ -204,7 +201,7 @@ pub async fn clip_start_drag(
     window: Window,
     recorder: State<'_, SharedRecorder>,
     id: String,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     let video = find_clip(&recorder, &id)?.dir.video_path();
     if !video.is_file() {
         return Err("this clip's video is no longer on disk".into());
@@ -219,7 +216,6 @@ pub async fn clip_start_drag(
             drag::Options::default(),
         );
         let _ = sender.send(started.map_err(|error| error.to_string()));
-    })
-    .map_err(|error| error.to_string())?;
-    receiver.await.map_err(|error| error.to_string())?
+    })?;
+    Ok(receiver.await??)
 }

@@ -1,4 +1,6 @@
+import { useTimeoutFn } from '@vueuse/core'
 import type { SearchPlayerReadModel, SearchResponse, SearchResultReadModel } from '#shared/contract/api'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 /**
  * Below this many characters the backend won't search, so neither do we.
@@ -37,9 +39,9 @@ type SearchStatus = 'idle' | 'pending' | 'success' | 'error'
 /**
  * Debounced truemain name/tag lookup. Watches a reactive search term, waits
  * for typing to settle, then hits `GET /truemains/search` through the host's
- * `useApiFetch` (the site's proxy, or the desktop app's shell). Stale responses
- * (a slow request that resolves after a newer keystroke) are dropped via a
- * monotonic request token so the list never flickers back to an old result.
+ * `useApiFetch` (the site's proxy, or the desktop app's shell). Responses go
+ * through `useLatestRequest`, so a slow request that resolves after a newer
+ * keystroke is dropped and the list never flickers back to an old result.
  *
  * Purely client-side — there's no SSR value to hydrate for a search box, and
  * the term only exists once the user starts typing.
@@ -50,8 +52,9 @@ type SearchStatus = 'idle' | 'pending' | 'success' | 'error'
  */
 export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { limit?: number } = {}) {
   const apiFetch = useApiFetch()
+  const latest = useLatestRequest()
   const results = ref<SearchResultReadModel[]>([])
-  // Known players the same term names (#2018), answered by the same request.
+  // Known players the same term names, answered by the same request.
   const players = ref<SearchPlayerReadModel[]>([])
   const status = ref<SearchStatus>('idle')
   const error = ref<unknown>(null)
@@ -65,53 +68,35 @@ export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { lim
   const namePart = computed(() => searchNamePart(normalized.value))
   const tooShort = computed(() => isQueryTooShort(normalized.value))
 
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null
-  let latestToken = 0
-  let controller: AbortController | null = null
-
-  async function run(query: string, token: number) {
-    controller = new AbortController()
-    const { signal } = controller
-    status.value = 'pending'
-    try {
-      const data = await apiFetch<SearchResponse>('/truemains/search', {
-        query: options.limit ? { q: query, limit: options.limit } : { q: query },
-        signal,
-      })
-      // Drop the response if a newer keystroke has since fired — only the
-      // most recent request is allowed to write the results.
-      if (token !== latestToken) return
-      results.value = data.results
-      players.value = data.players ?? []
+  async function search(query: string) {
+    const outcome = await latest.run(signal => apiFetch<SearchResponse>('/truemains/search', {
+      query: options.limit ? { q: query, limit: options.limit } : { q: query },
+      signal,
+    }))
+    if (!outcome.latest) return
+    if (outcome.ok) {
+      results.value = outcome.value.results
+      players.value = outcome.value.players ?? []
       error.value = null
       status.value = 'success'
+      return
     }
-    catch (caughtError) {
-      // A request superseded by a newer keystroke is already filtered by the
-      // token guard. The remaining abort case is scope disposal (the modal
-      // closed mid-flight), which keeps the current token — `signal.aborted`
-      // catches it regardless of how $fetch wraps the abort, so swallow it.
-      // Anything else is a real failure: surface it to the user and log it so
-      // prod network/parse errors aren't lost in a silent catch.
-      if (token !== latestToken || signal.aborted) return
-      console.error('[truemain-search] request failed', caughtError)
-      results.value = []
-      players.value = []
-      error.value = caughtError
-      status.value = 'error'
-    }
+    // Logged as well as surfaced, so prod network/parse errors aren't lost in a silent catch.
+    console.error('[truemain-search] request failed', outcome.error)
+    results.value = []
+    players.value = []
+    error.value = outcome.error
+    status.value = 'error'
   }
 
-  watch(normalized, (value) => {
-    if (debounceTimer) clearTimeout(debounceTimer)
+  // Stopped with the scope, so a search the modal closed on never fires.
+  const debounced = useTimeoutFn((query: string) => void search(query), SEARCH_DEBOUNCE_MS, { immediate: false })
 
-    // Invalidate any in-flight request and abort it: the token guard already
-    // ignores its response, but aborting also frees the wasted round trip so
-    // fast typing on a slow link doesn't pile up concurrent requests.
-    latestToken += 1
-    controller?.abort()
-    controller = null
-    const token = latestToken
+  watch(normalized, (value) => {
+    // Abort what is in flight, not only ignore its answer, so fast typing on a
+    // slow link doesn't pile up concurrent requests.
+    latest.cancel()
+    debounced.stop()
 
     if (namePart.value.length < SEARCH_MIN_LENGTH) {
       results.value = []
@@ -129,12 +114,7 @@ export function useTruemainSearch(term: MaybeRefOrGetter<string>, options: { lim
 
     // Send the full term (tag included) — the gate is on the name part, but
     // the backend still uses the tag to narrow.
-    debounceTimer = setTimeout(() => { void run(value, token) }, SEARCH_DEBOUNCE_MS)
-  })
-
-  onScopeDispose(() => {
-    if (debounceTimer) clearTimeout(debounceTimer)
-    controller?.abort()
+    debounced.start(value)
   })
 
   return { results, players, status, error, tooShort }

@@ -1,44 +1,42 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.DataQuality;
 
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// Whether the data we hold is trustworthy: the detector suite, aggregate freshness, matches
-/// that never completed, and the per-match drill-down those three lead to. Read as one surface
-/// because a detector firing is only actionable next to the row it fired on.
+/// Whether the data we hold is trustworthy: the detector suite, aggregate freshness, incomplete
+/// matches, and the per-match drill-down. One surface, since a detector firing is only actionable
+/// next to the row it fired on.
 /// </summary>
 public sealed class OpsDataQualityController(
-    IDataQualityDetectorsQueryService dataQualityDetectorsQueryService,
-    IIncompleteMatchesQueryService incompleteMatchesQueryService,
-    IMatchDataQualityDetailQueryService matchDataQualityDetailQueryService) : OpsControllerBase
+    WarmCachedRead<DataQualityDetectorsReadModel> dataQualityDetectors,
+    DataQualityDetectorsQueryService dataQualityDetectorsQueryService,
+    IncompleteMatchesQueryService incompleteMatchesQueryService,
+    MatchDataQualityDetailQueryService matchDataQualityDetailQueryService) : OpsControllerBase
 {
     /// <summary>
-    /// The automated anomaly detectors (#924): one card per detector with its
-    /// green/amber/red verdict, headline number, drill-down rows and the configured
-    /// thresholds it judged against. A detector that cannot measure reports
-    /// <c>unknown</c> — never green — rather than failing the panel.
+    /// The automated anomaly detectors: one card per detector with its verdict, headline number,
+    /// drill-down rows and thresholds. A detector that cannot measure reports <c>unknown</c>, never
+    /// green, rather than failing the panel.
     /// </summary>
     [HttpGet("data-quality/detectors")]
     [ProducesResponseType(typeof(DataQualityDetectorsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<DataQualityDetectorsReadModel>> GetDataQualityDetectorsAsync(
         CancellationToken ct = default)
     {
-        var readModel = await dataQualityDetectorsQueryService.GetDetectorsAsync(ct);
+        var readModel = await dataQualityDetectors.GetAsync(ct);
         return Ok(readModel);
     }
 
     /// <summary>
-    /// Per-champion aggregate freshness on the newest patches, stalest first. Split off
-    /// the detector payload because it is the one measurement needing a grouped scan of
-    /// <c>champion_aggregate_scopes</c> — affordable on an explicit click, not on every
-    /// page view.
+    /// Per-champion aggregate freshness on the newest patches, stalest first. Split off the detectors
+    /// because its grouped scan of <c>champion_aggregate_scopes</c> is affordable on a click, not on
+    /// every page view.
     /// </summary>
     [HttpGet("data-quality/aggregate-freshness")]
     [ProducesResponseType(typeof(AggregateFreshnessReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AggregateFreshnessReadModel>> GetAggregateFreshnessAsync(
         CancellationToken ct = default)
     {
@@ -47,9 +45,8 @@ public sealed class OpsDataQualityController(
     }
 
     /// <summary>
-    /// Lists matches flagged by the data-quality checks, grouped by issue type and
-    /// paged. Each check is queue-scoped so non-applicable rules (e.g. lanes on
-    /// ARAM) don't flood the panel. Read-only diagnostics — no repair.
+    /// Matches flagged by the data-quality checks, grouped by issue type and paged. Each check is
+    /// queue-scoped, so non-applicable rules (lanes on ARAM) do not flood the panel.
     /// </summary>
     /// <param name="issue">
     /// Restrict to a single check (case-insensitive name: missingTimeline,
@@ -63,7 +60,6 @@ public sealed class OpsDataQualityController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("data-quality/incomplete-matches")]
     [ProducesResponseType(typeof(IncompleteMatchesReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IncompleteMatchesReadModel>> GetIncompleteMatchesAsync(
         [FromQuery] string? issue,
         [FromQuery] int? queue,
@@ -73,7 +69,7 @@ public sealed class OpsDataQualityController(
         CancellationToken ct = default)
     {
         var readModel = await incompleteMatchesQueryService.GetIncompleteMatchesAsync(
-            issue, queue, minAgeHours, page, pageSize, ct);
+            issue, queue, minAgeHours, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 
@@ -87,7 +83,6 @@ public sealed class OpsDataQualityController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("data-quality/incomplete-matches/counts")]
     [ProducesResponseType(typeof(IncompleteMatchCountsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IncompleteMatchCountsReadModel>> GetIncompleteMatchCountsAsync(
         [FromQuery] string? issue,
         [FromQuery] int? queue,
@@ -101,7 +96,6 @@ public sealed class OpsDataQualityController(
     /// </summary>
     [HttpGet("data-quality/match/{id}")]
     [ProducesResponseType(typeof(MatchDataQualityDetailReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MatchDataQualityDetailReadModel>> GetMatchDataQualityAsync(
         string id,

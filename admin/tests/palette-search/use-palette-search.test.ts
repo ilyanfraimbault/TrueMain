@@ -1,11 +1,12 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import type { PersonaListRowReadModel } from '#site-shared/contract/api'
+import { opsCall } from '~/composables/useOps'
 import { usePaletteSearch } from '~/composables/usePaletteSearch'
 import { buildSearchGroups } from '~/utils/navigation'
-import { opsCache } from '~/utils/ops-cache'
 
-// The ⌘K palette's groups (#2290): pages always, instantly; the known-players
+// The ⌘K palette's groups: pages always, instantly; the known-players
 // request only for a settled term of two characters or more.
 
 const row = (id: string, displayName: string) => ({ id, slug: id, displayName, removedAtUtc: null }) as PersonaListRowReadModel
@@ -14,14 +15,18 @@ const PAGE_COUNT = buildSearchGroups().length
 let searchPersonas: ReturnType<typeof vi.fn>
 let fetchChampions: ReturnType<typeof vi.fn>
 
+const storedChampions = ref<unknown[] | undefined>()
+
 beforeEach(() => {
-  opsCache.clear()
-  searchPersonas = vi.fn(async (search: string) => ({ personas: [row(`id-${search}`, search)], total: 1, page: 1, pageSize: 6 }))
+  storedChampions.value = undefined
+  vi.stubGlobal('useNuxtData', () => ({ data: storedChampions }))
+  searchPersonas = vi.fn(async ({ search }: { search: string }) => ({ personas: [row(`id-${search}`, search)], total: 1, page: 1, pageSize: 6 }))
   fetchChampions = vi.fn(async () => [{ championId: 103, name: 'Ahri', iconUrl: 'https://cdn/ahri.png' }])
   // The debounce is VueUse's; here every change settles at once.
   vi.stubGlobal('refDebounced', (source: unknown) => source)
-  vi.stubGlobal('searchPersonas', searchPersonas)
-  vi.stubGlobal('$fetch', fetchChampions)
+  // The known-players search reaches `/api/ops/personas` through the real ops client.
+  vi.stubGlobal('opsCall', opsCall)
+  vi.stubGlobal('$fetch', (url: string, options?: { query?: unknown }) => url === '/api/ops/personas' ? searchPersonas(options?.query) : fetchChampions(url))
 })
 
 afterEach(() => {
@@ -47,7 +52,7 @@ describe('usePaletteSearch', () => {
     const { term, groups, loading } = usePaletteSearch()
     term.value = 'ahri'
     await flushPromises()
-    expect(searchPersonas).toHaveBeenCalledWith('ahri', 6)
+    expect(searchPersonas).toHaveBeenCalledWith({ search: 'ahri', pageSize: 6 })
     expect(loading.value).toBe(false)
     expect(ids(groups.value).slice(0, 2)).toEqual(['entity-known-players', 'entity-champions'])
     expect(groups.value).toHaveLength(PAGE_COUNT + 2)
@@ -62,12 +67,12 @@ describe('usePaletteSearch', () => {
 
     // The champion list is loaded once, and stored for `useChampionStatic`.
     expect(fetchChampions).toHaveBeenCalledTimes(1)
-    expect(opsCache.get('static:champions')?.value).toHaveLength(1)
+    expect(storedChampions.value).toHaveLength(1)
   })
 
   it('keeps only the answer for the latest term', async () => {
     const answers: Record<string, (value: unknown) => void> = {}
-    searchPersonas.mockImplementation((search: string) => new Promise((resolve) => {
+    searchPersonas.mockImplementation(({ search }: { search: string }) => new Promise((resolve) => {
       answers[search] = resolve
     }))
     const { term, groups, loading } = usePaletteSearch()

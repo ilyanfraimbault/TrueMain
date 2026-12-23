@@ -1,9 +1,10 @@
 import type { DraftCandidateReadModel, DraftRecommendationResponse } from '#shared/contract/api'
 import type { DraftState } from '~/types/lcu'
 import { apiPost } from '~/composables/useApi'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 /** Our allies' champions keyed by lane, locked ones or hovered ones. */
-export function alliesByLane(draft: DraftState | null, locked: boolean): Record<string, number> {
+function alliesByLane(draft: DraftState | null, locked: boolean): Record<string, number> {
   return Object.fromEntries((draft?.myTeam ?? [])
     .filter(slot => slot.locked === locked && !slot.isMe && slot.championId !== null && slot.position)
     .map(slot => [slot.position, slot.championId!]))
@@ -18,8 +19,8 @@ const CANDIDATES_PER_REQUEST = 40
 /**
  * The endpoint's own order, restated for answers merged from several requests:
  * the score, then the id. Each candidate's score depends on it alone, so
- * batches merge without distortion. Thin samples are not pushed back any more:
- * the score already discounts a delta by how few games it rests on (#1906).
+ * batches merge without distortion. Thin samples are not pushed back: the
+ * score already discounts a delta by how few games it rests on.
  */
 function byServerOrder(a: DraftCandidateReadModel, b: DraftCandidateReadModel) {
   return b.score - a.score || a.championId - b.championId
@@ -42,34 +43,15 @@ export function useDraftRecommendation(
   /** The player's bracket (`useDraftEloBracket`); null reads every bracket. */
   eloBracket: Ref<string | null> = ref(null),
 ) {
-  const recommendation = ref<DraftRecommendationResponse | null>(null)
-  const pending = ref(false)
-  const error = ref<string | null>(null)
-
   /** Allies locked in, keyed by the lane the client assigned them — the synergy's input. */
   const allies = computed(() => alliesByLane(draft.value, true))
 
-  /** Allies only hovering, keyed the same way: counted at half weight and never suggested to us (#1906). */
+  /** Allies only hovering, keyed the same way: counted at half weight and never suggested to us. */
   const hoveredAllies = computed(() => alliesByLane(draft.value, false))
 
-  /** Guards against an older answer landing after a newer one. */
-  let latestRequest = 0
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  async function ask(request: object): Promise<DraftRecommendationResponse> {
-    return await apiPost<DraftRecommendationResponse>('/champions/draft', request, {}, { background: true })
-  }
-
-  async function fetchRecommendation() {
+  async function fetchRecommendation(signal: AbortSignal): Promise<DraftRecommendationResponse | null> {
     const state = draft.value
-    if (!state || !state.myPosition) {
-      recommendation.value = null
-      return
-    }
-
-    const requestId = ++latestRequest
-    pending.value = true
-    error.value = null
+    if (!state || !state.myPosition) return null
 
     const base = {
       position: state.myPosition,
@@ -92,23 +74,15 @@ export function useDraftRecommendation(
     }
     if (!batches.length) batches.push([])
 
-    try {
-      const answers = await Promise.all(batches.map(batch => ask({ ...base, candidates: batch })))
-      const [first] = answers
-      // A stale answer must not overwrite a fresher one; champion select fires
-      // these faster than they come back.
-      if (first && requestId === latestRequest) {
-        recommendation.value = { ...first, candidates: answers.flatMap(answer => answer.candidates).sort(byServerOrder) }
-      }
-    }
-    catch (cause) {
-      if (requestId !== latestRequest) return
-      error.value = String(cause)
-    }
-    finally {
-      if (requestId === latestRequest) pending.value = false
-    }
+    const answers = await Promise.all(batches.map(batch =>
+      apiPost<DraftRecommendationResponse>('/champions/draft', { ...base, candidates: batch }, {}, { background: true, signal })))
+    const [first] = answers
+    return first ? { ...first, candidates: answers.flatMap(answer => answer.candidates).sort(byServerOrder) } : recommendation.value
   }
+
+  // Champion select fires these faster than they come back: a stale answer
+  // must not overwrite a fresher one.
+  const { data: recommendation, pending, error, run } = useLatestRead(fetchRecommendation, { debounce: DEBOUNCE_MS, keepOnError: true })
 
   // Watched as a string: the draft object is replaced on every client push,
   // the timer ticking included, and only a change in what is asked is a reason
@@ -125,12 +99,7 @@ export function useDraftRecommendation(
     eloBracket.value,
   ]))
 
-  watch(key, () => {
-    clearTimeout(timer)
-    timer = setTimeout(fetchRecommendation, DEBOUNCE_MS)
-  }, { immediate: true })
+  watch(key, () => void run(), { immediate: true })
 
-  onScopeDispose(() => clearTimeout(timer))
-
-  return { recommendation, pending, error }
+  return { recommendation, pending, error: computed(() => (error.value === null ? null : String(error.value))) }
 }

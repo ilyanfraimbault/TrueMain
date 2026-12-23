@@ -10,24 +10,16 @@ public sealed class ChampionMatchupStatConfiguration : IEntityTypeConfiguration<
     {
         entity.ToTable("champion_matchup_stats");
 
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.ChampionId).IsRequired();
-        entity.Property(e => e.TeamPosition).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.OpponentChampionId).IsRequired();
-        entity.Property(e => e.Patch).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.EloBracket).IsRequired().HasMaxLength(20).HasColumnName("elo_bracket").HasDefaultValue(string.Empty);
-        entity.Property(e => e.Games).IsRequired();
-        entity.Property(e => e.Wins).IsRequired();
-        entity.Property(e => e.LaneGames).IsRequired().HasDefaultValue(0);
-        entity.Property(e => e.LaneWins).IsRequired().HasDefaultValue(0);
-        entity.Property(e => e.LaneLosses).IsRequired().HasDefaultValue(0);
-        entity.Property(e => e.LaneGoldDiffSum).IsRequired().HasDefaultValue(0L);
-        entity.Property(e => e.LaneGoldDiffGames).IsRequired().HasDefaultValue(0);
-        entity.Property(e => e.LaneXpDiffSum).IsRequired().HasDefaultValue(0L);
-        entity.Property(e => e.LaneXpDiffGames).IsRequired().HasDefaultValue(0);
-        entity.Property(e => e.AggregatedAtUtc).IsRequired();
+        entity.Property(e => e.TeamPosition).IsLane();
+        entity.Property(e => e.Patch).IsPatch();
+        entity.Property(e => e.EloBracket).IsLegacyEloBracket().HasDefaultValue(string.Empty);
+        entity.Property(e => e.LaneGames).HasDefaultValue(0);
+        entity.Property(e => e.LaneWins).HasDefaultValue(0);
+        entity.Property(e => e.LaneLosses).HasDefaultValue(0);
+        entity.Property(e => e.LaneGoldDiffSum).HasDefaultValue(0L);
+        entity.Property(e => e.LaneGoldDiffGames).HasDefaultValue(0);
+        entity.Property(e => e.LaneXpDiffSum).HasDefaultValue(0L);
+        entity.Property(e => e.LaneXpDiffGames).HasDefaultValue(0);
 
         // Natural key on the aggregate grain (now split per elo band). Its leading
         // (ChampionId, TeamPosition) prefix is still the read seek: the matchups

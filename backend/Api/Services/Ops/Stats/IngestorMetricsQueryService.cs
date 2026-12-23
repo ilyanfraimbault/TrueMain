@@ -1,30 +1,24 @@
-using Data.Logging.Mongo;
-using Data.Metrics;
-using Data.Metrics.Mongo;
 using Microsoft.Extensions.Options;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Stats;
 
-public interface IIngestorMetricsQueryService
+/// <summary>
+/// Reads the Ingestor meter's rollups and groups them per instrument. The store sums each series
+/// over the window; the per-instrument totals and the means are made here.
+/// </summary>
+public sealed class IngestorMetricsQueryService(
+    IMeterRollupStore store,
+    TimeProvider timeProvider,
+    IOptions<MongoLoggingOptions> mongoOptions)
 {
     /// <summary>
     /// The Ingestor meter's instruments over the relative <paramref name="window"/>
     /// (<c>1h</c> / <c>24h</c> / <c>7d</c> / <c>30d</c>; anything else is 24h, like
     /// <c>/ops/riot-usage</c>).
     /// </summary>
-    Task<IngestorMetricsReadModel> GetAsync(string? window, CancellationToken ct);
-}
-
-/// <summary>
-/// Reads the Ingestor meter's rollups (#1636) and groups them per instrument. The store sums
-/// each series over the window; the per-instrument totals and the means are made here.
-/// </summary>
-public sealed class IngestorMetricsQueryService(
-    IMeterRollupStore store,
-    TimeProvider timeProvider,
-    IOptions<MongoLoggingOptions> mongoOptions) : IIngestorMetricsQueryService
-{
     public async Task<IngestorMetricsReadModel> GetAsync(string? window, CancellationToken ct)
     {
         var (resolved, key) = RiotApiUsageQueryService.ResolveWindow(window);

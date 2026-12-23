@@ -5,8 +5,8 @@ import type { LoadingPlayer } from '~/types/loading'
 
 /**
  * One player on the board: champion with its level and summoner spells, then
- * who they are — standing, role, form on the champion, streak (#1828,
- * `GamePlayerIntel`). The items and K/D/A are left to the game's own
+ * who they are — standing, role, form on the champion, streak
+ * (`GamePlayerIntel`). The items and K/D/A are left to the game's own
  * scoreboard, which shows them already. The right-hand team is drawn
  * mirrored, so each lane reads as a face-off across the middle. A dead
  * player's portrait goes grey under the seconds left before they are back,
@@ -23,19 +23,12 @@ const props = withDefaults(defineProps<{
   mirrored?: boolean
 }>(), { mirrored: false, line: null, reading: false })
 
-const { champions, portraitOf, patch } = useChampionStatics()
+const { idOfAlias, portraitOfAlias } = useChampionStatics()
 const { summoners, pending } = useStaticData()
 
-/** Data Dragon ids by alias, without case: the game writes `FiddleSticks` where Data Dragon has `Fiddlesticks`. */
-const byAlias = computed(() => new Map([...champions.value.values()].map(champion => [champion.alias.toLowerCase(), champion.id])))
+const championId = computed(() => (props.player ? idOfAlias(props.player.champion) : null))
 
-const championId = computed(() => (props.player ? byAlias.value.get(props.player.champion.toLowerCase()) ?? null : null))
-
-const portrait = computed(() => {
-  if (!props.player) return null
-  if (championId.value !== null) return portraitOf(championId.value)
-  return patch.value ? `https://ddragon.leagueoflegends.com/cdn/${patch.value}/img/champion/${props.player.champion}.png` : null
-})
+const portrait = computed(() => (props.player ? portraitOfAlias(props.player.champion) : null))
 
 /** Summoner spells by Data Dragon id, read off the icon file the static map keeps (`SummonerFlash.png`). */
 const spellsByKey = computed(() => {

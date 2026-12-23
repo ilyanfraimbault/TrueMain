@@ -1,40 +1,30 @@
 namespace Data.DataQuality;
 
 /// <summary>
-/// What makes two <c>champion_dim_*</c> rows the same thing, spelled as SQL — and, since
-/// #1418, spelled <em>once</em>: the schema objects that make a duplicate impossible are
-/// built from these same constants, so the constraint, the repair that no longer exists
-/// and the audit cannot disagree.
+/// What makes two <c>champion_dim_*</c> rows the same thing, spelled as SQL once: the schema
+/// objects that make a duplicate impossible are built from these constants, so the constraint and
+/// the audit cannot disagree.
 ///
 /// <para>
-/// A dimension row's UNIQUE index is over the columns <em>as stored</em>. That is a
-/// complete guard only when the stored order is itself the identity. Where a dimension
-/// holds an <b>order-insensitive</b> component, the index cannot see a permutation:
-/// <c>champion_dim_rune_pages</c> kept the two secondary perks in the player's click
-/// order, so one page existed as <c>(8451, 8444)</c> and <c>(8444, 8451)</c> and its
-/// games were split across both rows — 20 370 pairs, 48% of the dimension (#911).
-/// <c>champion_dim_starter_items</c> failed the same way one level up: its key was a
-/// string the application built by joining the basket in <em>price</em> order, so a
-/// re-priced starter — or an item whose metadata went missing, which prices it at 0 —
-/// re-keyed a basket it had already stored, and 17 baskets sat split in production.
+/// A UNIQUE index over the stored columns is a complete guard only when the stored order is the
+/// identity. Where a dimension holds an order-insensitive component, the index cannot see a
+/// permutation: a rune page stored as <c>(8451, 8444)</c> and <c>(8444, 8451)</c> would split its
+/// games across two rows. A key built by the application from patch-dependent prices re-keys a
+/// basket it already stored, with the same effect.
 /// </para>
 ///
 /// <para>
-/// <b>The fix is the schema, not a repair pass.</b> Each audited dimension now carries a
-/// UNIQUE index over its canonical expression, so a permutation is rejected at
-/// <c>INSERT</c>; the two column-order dimensions additionally carry a CHECK, so a writer
-/// that stops normalising fails loudly rather than quietly re-splitting the dimension;
-/// and the starter basket's key is a <b>stored generated column</b>, so no writer
-/// computes it at all. The detector below survives as a regression alarm — it should read
-/// zero for ever, and a non-zero means someone removed a constraint.
+/// <b>The guard is the schema, not a repair pass.</b> Each audited dimension carries a UNIQUE index
+/// over its canonical expression, so a permutation is rejected at <c>INSERT</c>; the two
+/// column-order dimensions also carry a CHECK, so a writer that stops normalising fails loudly; and
+/// the starter basket's key is a stored generated column no writer computes. The detector below is
+/// a regression alarm: a non-zero count means someone removed a constraint.
 /// </para>
 ///
 /// <para>
-/// <b>Deliberately not constrained beyond their column index:</b>
-/// <c>champion_dim_builds</c> and <c>champion_dim_skill_orders</c>. In both, the order
-/// <em>is</em> the datum — the build path and the levelling sequence — so two rows holding
-/// the same items in a different order are two different things. See
-/// <see cref="ExemptTables"/>.
+/// <b>Deliberately not constrained beyond their column index:</b> <c>champion_dim_builds</c> and
+/// <c>champion_dim_skill_orders</c>, where the order is the datum (the build path, the levelling
+/// sequence). See <see cref="ExemptTables"/>.
 /// </para>
 /// </summary>
 public static class ChampionDimensionCanonicalKeys
@@ -54,10 +44,9 @@ public static class ChampionDimensionCanonicalKeys
         """;
 
     /// <summary>
-    /// A rune page still holding its secondary perks in the player's order. Not a
-    /// duplicate on its own, which is why the UNIQUE index above does not catch it — but
-    /// the reader's canonical lookup would miss it and mint a second row, re-creating the
-    /// split (#911). Hence the CHECK, which makes the state unreachable.
+    /// A rune page still holding its secondary perks in the player's order. Not a duplicate on its own,
+    /// so the UNIQUE index does not catch it, but the reader's canonical lookup would miss it and mint a
+    /// second row. Hence the CHECK, which makes the state unreachable.
     /// </summary>
     public const string RunePageNonCanonical = """
         "SecondaryPerk1Id" > "SecondaryPerk2Id"
@@ -74,8 +63,8 @@ public static class ChampionDimensionCanonicalKeys
     public const string RunePageCanonicalIndexName = "IX_champion_dim_rune_pages_canonical";
 
     /// <summary>
-    /// The canonical-key expression list for <c>champion_dim_spell_pairs</c>. Flash+Ignite
-    /// and Ignite+Flash are one loadout: exactly the #911 shape, one dimension over.
+    /// The canonical-key expression list for <c>champion_dim_spell_pairs</c>: Flash+Ignite and
+    /// Ignite+Flash are one loadout.
     /// </summary>
     public const string SpellPairCanonicalKey = """
         LEAST("Spell1Id", "Spell2Id"), GREATEST("Spell1Id", "Spell2Id")
@@ -97,21 +86,18 @@ public static class ChampionDimensionCanonicalKeys
     public const string SpellPairCanonicalIndexName = "IX_champion_dim_spell_pairs_canonical";
 
     /// <summary>
-    /// The function behind <c>champion_dim_starter_items."CanonicalKey"</c>: the basket as
-    /// a sorted multiset, joined — which is what the row actually identifies.
+    /// The function behind <c>champion_dim_starter_items."CanonicalKey"</c>: the basket as a sorted
+    /// multiset, joined, which is what the row identifies.
     ///
     /// <para>
-    /// It has to be a function rather than an inline expression because a generated column
-    /// may not contain a subquery or an aggregate, and sorting a JSONB array in Postgres 17
-    /// needs both. <c>IMMUTABLE</c> is not a promise made lightly here — the result depends
-    /// on nothing but the argument, which is precisely what the old price-ordered key could
-    /// not claim, and why it drifted.
+    /// A function rather than an inline expression because a generated column may not contain a
+    /// subquery or an aggregate, and sorting a JSONB array needs both. <c>IMMUTABLE</c> holds: the
+    /// result depends on nothing but the argument.
     /// </para>
     ///
     /// <para>
-    /// <c>coalesce(..., '')</c> is load-bearing: an empty basket aggregates to NULL, and a
-    /// UNIQUE index lets any number of NULLs through, so without it the one row every
-    /// no-starter game points at could silently become many.
+    /// <c>coalesce(..., '')</c> is load-bearing: an empty basket aggregates to NULL, and a UNIQUE index
+    /// lets any number of NULLs through, so the one row every no-starter game points at could become many.
     /// </para>
     /// </summary>
     public const string StarterItemsCanonicalKeyFunction = """
@@ -150,9 +136,8 @@ public static class ChampionDimensionCanonicalKeys
     ];
 
     /// <summary>
-    /// Every dimension whose identity needs more than its raw columns. Each one is now
-    /// guarded by a constraint built from the same expression the audit groups on, so
-    /// these counts are a regression alarm rather than a work queue.
+    /// Every dimension whose identity needs more than its raw columns. Each is guarded by a constraint
+    /// built from the same expression the audit groups on, so these counts are a regression alarm.
     /// </summary>
     public static IReadOnlyList<ChampionDimensionAudit> AuditedTables { get; } =
     [
@@ -161,7 +146,7 @@ public static class ChampionDimensionCanonicalKeys
             "champion_dim_rune_pages",
             RunePageCanonicalKey,
             RunePageNonCanonical,
-            "The two secondary perks are a set, not a sequence (#911). A UNIQUE index over "
+            "The two secondary perks are a set, not a sequence. A UNIQUE index over "
             + "the sorted pair and a CHECK on the stored order make both states unreachable."),
         new(
             "champion_dim_spell_pairs",
@@ -174,12 +159,11 @@ public static class ChampionDimensionCanonicalKeys
             "champion_dim_starter_items",
             "champion_dim_starter_items",
             """ "CanonicalKey" """,
-            // No non-canonical predicate, and this time because the state cannot exist:
-            // Postgres computes the key from the basket, so no stored order carries
-            // identity and there is nothing for a row to be out of order about.
+            // No non-canonical predicate: Postgres computes the key from the basket, so no stored order
+            // carries identity.
             NonCanonicalPredicate: null,
             "A starter basket is a set. Postgres generates its key from the basket itself, "
-            + "so the application can no longer key the same basket two ways (#1418).")
+            + "so the application can no longer key the same basket two ways.")
     ];
 }
 

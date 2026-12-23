@@ -9,7 +9,7 @@ using TrueMain.Services.Ops;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The cockpit's warm cache (#2305): a read never waits on a value that exists, the refresher
+/// The cockpit's warm cache: a read never waits on a value that exists, the refresher
 /// recomputes only what was read recently and only shortly before it goes stale, one payload at
 /// a time, and a failed refresh keeps the last good value.
 /// </summary>

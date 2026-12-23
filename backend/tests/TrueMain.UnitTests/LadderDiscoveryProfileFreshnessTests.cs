@@ -9,9 +9,9 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The apex ladder entry has carried its PUUID since #1312, so summoner-v4 adds only
-/// profileIconId / summonerLevel / summonerId for an account we already store. #1358 stops
-/// paying for that on an entry we saw days ago — roughly two thirds of a saturated window.
+/// The apex ladder entry carries its PUUID, so summoner-v4 adds only profileIconId /
+/// summonerLevel / summonerId for an account we already store, and that call is not worth
+/// paying for on an entry we saw recently.
 /// </summary>
 public sealed class LadderDiscoveryProfileFreshnessTests
 {
@@ -49,7 +49,7 @@ public sealed class LadderDiscoveryProfileFreshnessTests
         var client = BuildClient();
         var service = new LadderDiscoveryService(client);
 
-        // Zero restores the pre-#1358 behaviour, and the probe must not even be consulted.
+        // Zero turns the gate off, and the probe must not even be consulted.
         var probeCalls = 0;
         var result = await service.DiscoverSummonersAsync(
             Platform,
@@ -97,7 +97,6 @@ public sealed class LadderDiscoveryProfileFreshnessTests
     {
         TierScope = ["Challenger"],
         MaxAccountsPerPlatformPerRun = 10,
-        SlidingWindowEnabled = true,
         ProfileSyncFreshness = profileSyncFreshness
     };
 }

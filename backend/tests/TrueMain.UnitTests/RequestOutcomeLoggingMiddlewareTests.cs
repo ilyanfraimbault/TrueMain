@@ -1,6 +1,6 @@
-using Data.Logging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Observability.Logging;
 using TrueMain.RequestLogging;
 using TrueMain.TestKit;
 
@@ -8,7 +8,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// The requests that went wrong must be findable in the ops logs by path, status
-/// and the traceId the client was given; the ones that did not must stay out (#1555).
+/// and the traceId the client was given; the ones that did not must stay out.
 /// </summary>
 public class RequestOutcomeLoggingMiddlewareTests
 {

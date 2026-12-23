@@ -3,50 +3,30 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
 using MongoDB.Driver;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end candidate funnel (#1024): seeds recorded runs of the six contributing
+/// End-to-end candidate funnel: seeds recorded runs of the six contributing
 /// processes in Mongo and asserts the endpoint splits their summaries into the right
 /// series. Postgres is needed only because the API host requires it — the series never
 /// reads <c>main_candidates</c>, which is the whole point: pruning a candidate must not
 /// rewrite the bucket that discovered it.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
+public sealed class CandidateFunnelApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     /// <summary>
     /// The host's clock, frozen at midday of the current UTC day. The runs are seeded and the
     /// buckets asserted relative to it, so a suite that straddles UTC midnight can no longer
-    /// seed one day and query the next (#1246); midday keeps every seeded run in its past,
+    /// seed one day and query the next; midday keeps every seeded run in its past,
     /// and the current day keeps them inside the run-retention TTL Mongo reaps by.
     /// </summary>
     private static readonly DateTimeOffset Now = new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
-
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public CandidateFunnelApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetCandidateFunnel_SplitsEachProcessIntoItsOwnSeries()
@@ -112,7 +92,7 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
         ]);
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/candidates/funnel?granularity=day&windowDays=7");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -140,7 +120,7 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
         var today = Now.UtcDateTime.Date;
         await Runs().InsertManyAsync(
         [
-            // The pre-#1024 shape: no accountsValidated key at all.
+            // An older summary shape: no accountsValidated key at all.
             Run("MatchIngestion", today.AddDays(-2).AddHours(4), new
             {
                 accountsProcessed = 9,
@@ -153,7 +133,7 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
         ]);
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateFunnelReadModel>(
             "/ops/candidates/funnel?granularity=day&windowDays=7", ApiJson.Options);
@@ -169,7 +149,7 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
     public async Task GetCandidateFunnel_ReturnsNoBucketsWhenNoRunSurvives()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var payload = await client.GetFromJsonAsync<CandidateFunnelReadModel>(
             "/ops/candidates/funnel?granularity=day", ApiJson.Options);
@@ -187,7 +167,7 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
     public async Task GetCandidateFunnel_InvalidGranularity_ShouldReturn400ProblemDetails(string url)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -198,30 +178,17 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
     public async Task GetCandidateFunnel_ShouldRequireOpsApiKey()
     {
         await using var factory = CreateFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/candidates/funnel?granularity=day");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    private ApiWebApplicationFactory CreateFactory()
-        => new(_fixture, _mongo) { TimeProvider = new FixedTimeProvider(Now) };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
+    private ApiFactory CreateFactory()
+        => new(Postgres, Mongo) { TimeProvider = new FixedTimeProvider(Now) };
 
     private IMongoCollection<ProcessRunDocument> Runs()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     // Summaries are handed in as anonymous objects shaped exactly like the records
     // serialize — camelCase, as locked by ProcessRunSummaryJsonTests.
@@ -237,16 +204,4 @@ public sealed class CandidateFunnelApiIntegrationTests : IAsyncLifetime
             Host = "test-host",
             SummaryJson = JsonSerializer.Serialize(summary)
         };
-
-    // Point the host at the test Mongo container (the series is read from the Mongo
-    // process-run store, not from Postgres) and mute the diagnostic sink so incidental
-    // host warnings never write extra documents.
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
 }

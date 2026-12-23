@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+using TrueMain.Options;
 using TrueMain.Services.Champions.Warmup;
 using TrueMain.TestKit;
 
@@ -12,8 +13,8 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// The warm-up holds <c>/readyz</c> on <see cref="HealthStatus.Degraded"/> for the whole first
 /// pass, and the probes ask several times a minute. The health check service logs every
-/// Degraded probe at Warning, which flooded the ops logs on every deploy (seen in
-/// production); the hold is logged once when it starts and once when it ends instead.
+/// Degraded probe at Warning, which would flood the ops logs on every deploy; the hold is
+/// logged once when it starts and once when it ends instead.
 /// </summary>
 public sealed class ChampionWarmupReadinessLoggingTests
 {

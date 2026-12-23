@@ -1,11 +1,8 @@
 using System.Net;
 using AwesomeAssertions;
 using Core.Lol.Identifiers;
-using Data.Logging;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Processes.Summaries;
@@ -14,12 +11,14 @@ using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
 /// A Riot ID that resolves on the regional cluster but has no summoner on the submitted
-/// platform is an expected outcome of a wrong platform, not an unexpected failure (#2133):
+/// platform is an expected outcome of a wrong platform, not an unexpected failure:
 /// a readable error on the request, no stack trace in the ops log, its own counter.
 /// </summary>
 public sealed class ManualSeedProcessWrongPlatformTests

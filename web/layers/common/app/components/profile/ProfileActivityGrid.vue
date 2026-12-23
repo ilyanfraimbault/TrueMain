@@ -37,7 +37,7 @@ const tooltipEl = useTemplateRef<HTMLElement>('tooltipEl')
 // The positioned ancestor the tooltip's `left`/`top` are relative to. Read
 // explicitly rather than off the cell's ancestors — the clamp measures against
 // this element, and an explicit ref does not rely on the markup between the two
-// staying the way it is today.
+// staying as it is.
 const gridWrapper = useTemplateRef<HTMLElement>('gridWrapper')
 
 // Bumped on every hover, so the clamp below can tell whether the pointer has

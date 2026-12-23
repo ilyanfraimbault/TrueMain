@@ -3,7 +3,7 @@ import { riotIdLabel, truemainSlugLabel } from '#shared/utils/truemain-path'
 
 /**
  * A player page's label, `gameName#tagLine`: the stored identity once the
- * profile has loaded, the route slug's own reading before (#948), so a server
+ * profile has loaded, the route slug's own reading before, so a server
  * render and a client navigation agree on what they print.
  */
 export function useTruemainPlayerLabel(

@@ -6,8 +6,16 @@ using TrueMain.Services.Truemains.Identity;
 
 namespace TrueMain.Services.Truemains.Profile;
 
-public interface IRankHistoryQueryService
+public sealed class RankHistoryQueryService(
+    TrueMainDbContext db,
+    TruemainAccountResolver resolver,
+    TimeProvider clock)
 {
+    // Hard ceiling on the requested window: snapshots are tiny, so this fits one response, and the cap
+    // stops a hostile caller from tipping the query into a sequential scan.
+    private const int MaxDays = 730;
+    private const int DefaultDays = 90;
+
     /// <summary>
     /// Returns the rank-history payload for <paramref name="nameTag"/>
     /// (<c>gameName-tagLine</c>) covering the last <paramref name="days"/>
@@ -16,21 +24,7 @@ public interface IRankHistoryQueryService
     /// list is a valid response when the account exists but has no
     /// snapshots in the window.
     /// </summary>
-    Task<RankHistoryReadModel?> GetAsync(string nameTag, int days, CancellationToken ct);
-}
-
-public sealed class RankHistoryQueryService(
-    TrueMainDbContext db,
-    TruemainAccountResolver resolver) : IRankHistoryQueryService
-{
-    // Hard ceiling on the requested window. A snapshot is a single row
-    // (~30 bytes), so even two years of dense ranked play comfortably
-    // fits in one response — but the cap stops a hostile caller from
-    // tipping the query into a sequential scan of the whole table.
-    private const int MaxDays = 730;
-    private const int DefaultDays = 90;
-
-    public async Task<RankHistoryReadModel?> GetAsync(string nameTag, int days, CancellationToken ct)
+    public async Task<RankHistoryReadModel?> GetAsync(string nameTag, int? days, CancellationToken ct)
     {
         var account = await resolver.ResolveAsync(nameTag, ct);
         if (account is null)
@@ -38,8 +32,8 @@ public sealed class RankHistoryQueryService(
             return null;
         }
 
-        var clamped = Math.Clamp(days <= 0 ? DefaultDays : days, 1, MaxDays);
-        var fromUtc = DateTime.UtcNow.AddDays(-clamped);
+        var clamped = WindowDays.Resolve(days, DefaultDays, MaxDays);
+        var fromUtc = clock.GetUtcNow().UtcDateTime.AddDays(-clamped);
 
         var entries = await db.RankSnapshots
             .AsNoTracking()

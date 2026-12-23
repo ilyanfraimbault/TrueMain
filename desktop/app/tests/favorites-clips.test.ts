@@ -1,11 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { Clip, RecordingLibrary } from '../app/types/recordings'
 import FavoritesClips from '../app/components/favorites/FavoritesClips.vue'
 import { favouriteClips } from '../app/utils/recording-library'
+import { stubReactivity } from './nuxt-stubs'
 
-// The favourite clips on the Favorites page (#2080): the library's own flag,
+// The favourite clips on the Favorites page: the library's own flag,
 // read as it is, one row per clip opening its player.
 const library = ref<RecordingLibrary | null>(null)
 const updateClip = vi.fn()
@@ -49,7 +50,7 @@ function clip(id: string, favorite: boolean, overrides: Partial<Clip> = {}): Cli
 const withClips = (clips: Clip[]): RecordingLibrary => ({ games: [], clips, usedBytes: 0, budgetBytes: 0, folder: '/clips' })
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('useRecordings', () => ({ library, updateClip }))
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))
   library.value = null

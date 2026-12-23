@@ -15,10 +15,10 @@ using NSubstitute;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Issue #260: the worker swallows every ingestion failure and only logs it, so a dead
+/// The worker swallows every ingestion failure and only logs it, so a dead
 /// Riot key or schema drift loops forever with nothing alertable. Each swallowed failure
 /// must also increment the "ingestor.run.failures" counter, tagged by process and mode —
-/// and a graceful shutdown must stay out of it (#255).
+/// and a graceful shutdown must stay out of it.
 /// </summary>
 public sealed class WorkerFailureMetricsTests
 {
@@ -176,7 +176,7 @@ public sealed class WorkerFailureMetricsTests
             scopeFactory,
             jobOptions,
             new IterationContext(),
-            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics, NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics),
             lifetime,
             workerMetrics,
             TimeProvider.System,

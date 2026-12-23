@@ -4,8 +4,7 @@ namespace TrueMain.Requests.Ops;
 public sealed record AccountFreshnessRequest
 {
     /// <summary>
-    /// Upper bound on one request. Keeps the scan bounded and the payload sane; a caller with
-    /// more Riot IDs sends several batches rather than one unbounded query.
+    /// Upper bound on one request, keeping the scan bounded; a caller with more Riot IDs sends several batches.
     /// </summary>
     public const int BatchLimit = 1000;
 

@@ -8,7 +8,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// The ingestor's range / required rules moved from <c>Validate(...)</c> lambdas to data-annotation
-/// attributes checked by <c>[OptionsValidator]</c> source-generated validators (#271). These run the
+/// attributes checked by <c>[OptionsValidator]</c> source-generated validators. These run the
 /// real <see cref="IStartupValidator"/> over the shipped appsettings, so they prove the boot still
 /// fails fast — naming the offending option — on every kind of attribute the migration introduced
 /// (int bounds, exclusive double bounds, TimeSpan ranges, required strings), that the rules kept as
@@ -48,10 +48,13 @@ public sealed class SourceGeneratedOptionsValidationTests
     [InlineData("LadderSync:ApexRefreshInterval", "-1.00:00:00", "LadderSyncOptions.ApexRefreshInterval must be between 00:00:00 and*")]
     // MainAnalysisOptions lives in Core; the ingestor's generated validator still covers it.
     [InlineData("MainAnalysis:MatchesToConsider", "0", "MainAnalysisOptions.MatchesToConsider must be between 1 and 2147483647.")]
-    // The fetch workers and their brake (#1457, #1459).
+    // The fetch workers and their brake.
     [InlineData("MatchFetchWorkers:RampStage", "0", "MatchFetchWorkersOptions.RampStage must be between 1 and 100.")]
     [InlineData("IngestionBackpressure:MinFreeDiskPercent", "100", "IngestionBackpressureOptions.MinFreeDiskPercent must be between 0 and 99.")]
     [InlineData("IngestionBackpressure:DiskPath", " ", "The IngestionBackpressureOptions.DiskPath field is required.")]
+    // The batch sizing every fold inherits from MatchFoldOptions is still checked per section.
+    [InlineData("ScalingAggregation:MatchBatchSize", "0", "MatchBatchSize must be between 1 and 2147483647.")]
+    [InlineData("BanAggregation:MaxMatchesPerRun", "-1", "MaxMatchesPerRun must be between 0 and 2147483647.")]
     public void Validate_RejectsAttributeViolations(string key, string value, string expectedMessage)
     {
         var validate = () => RunStartupValidation((key, value));
@@ -82,7 +85,7 @@ public sealed class SourceGeneratedOptionsValidationTests
     [InlineData("Scoring:ScarcityWeight", "5", "Scoring:ScarcityWeight must not exceed recency + rank + points*")]
     [InlineData("ItemContextAggregation:MinPickRate", "0.9", "ItemContextAggregation:MinPickRate must be below CoreRate.")]
     [InlineData("Job:Mode", "Nope", "Job:Mode must be one of:*")]
-    // The ramp (#1459): a stage past the list, and a list that does not climb.
+    // The ramp: a stage past the list, and a list that does not climb.
     [InlineData("MatchFetchWorkers:RampStage", "5", "MatchFetchWorkers:RampStage must name one of*")]
     [InlineData("RiotRateLimit:ReservedShares:AccountRefresh", "0.6", "RiotRateLimit:ReservedShares must each be between 0 and 0.5*")]
     public void Validate_KeepsTheCrossFieldRulesAsLambdas(string key, string value, string expectedMessage)
@@ -107,7 +110,7 @@ public sealed class SourceGeneratedOptionsValidationTests
     public void RampStages_Configured_ReplaceTheDefaultsRatherThanExtendingThem()
     {
         // The binder appends to a list that already holds items, so a production key's new
-        // ramp would have landed after the personal-key stages (#1459 review).
+        // ramp would land after the personal-key stages.
         RampStagesBoundFrom(("MatchFetchWorkers:RampStages:0", "100"), ("MatchFetchWorkers:RampStages:1", "200"))
             .Should().Equal(100, 200);
         RampStagesBoundFrom().Should().Equal(MatchFetchWorkersOptions.DefaultRampStages);
@@ -147,6 +150,25 @@ public sealed class SourceGeneratedOptionsValidationTests
         provider.GetServices<IValidateOptions<RiotOptions>>()
             .OfType<RiotOptionsValidator>()
             .Should().ContainSingle();
+    }
+
+    [Fact]
+    public void MatchFoldOptions_KeepEachFoldsDefaultsAndBindItsOwnSection()
+    {
+        var services = new ServiceCollection();
+        services.AddValidatedOptions(BuildConfiguration([("PairAggregation:MatchBatchSize", "42")]));
+
+        using var provider = services.BuildServiceProvider();
+
+        var scaling = provider.GetRequiredService<IOptions<ScalingAggregationOptions>>().Value;
+        var itemContext = provider.GetRequiredService<IOptions<ItemContextAggregationOptions>>().Value;
+        var pairs = provider.GetRequiredService<IOptions<PairAggregationOptions>>().Value;
+        var matchups = provider.GetRequiredService<IOptions<MatchupLeadAggregationOptions>>().Value;
+
+        (scaling.MatchBatchSize, scaling.MaxMatchesPerRun).Should().Be((1000, 100000));
+        (itemContext.MatchBatchSize, itemContext.MaxMatchesPerRun).Should().Be((300, 20000));
+        (pairs.MatchBatchSize, pairs.MaxMatchesPerRun).Should().Be((42, 20000));
+        (matchups.MatchBatchSize, matchups.MaxMatchesPerRun).Should().Be((500, 20000));
     }
 
     private static void RunStartupValidation(params (string Key, string Value)[] overrides)

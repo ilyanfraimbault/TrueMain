@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { riotIdLabel, truemainNameTag, truemainProfilePath, truemainSlugLabel } from '~~/shared/utils/truemain-path'
-import { parseRiotIdSlug } from '~~/shared/utils/riot-id'
-import { truemainChampionPath } from '~~/shared/utils/champion-slug'
+import { riotIdLabel, truemainNameTag, truemainProfilePath, truemainSlugLabel } from '#shared/utils/truemain-path'
+import { parseRiotIdSlug } from '#shared/utils/riot-id'
+import { truemainChampionPath } from '#shared/utils/champion-slug'
 import { favoriteNameTag } from '#common/utils/favorites'
 
 describe('truemainNameTag', () => {

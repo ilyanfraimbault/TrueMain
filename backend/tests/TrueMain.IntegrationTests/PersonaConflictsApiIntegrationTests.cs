@@ -2,45 +2,27 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Ops;
 using TrueMain.ReadModels.Personas;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The persona conflict queue (#2253): the intake records an account two personas claim, the admin
+/// The persona conflict queue: the intake records an account two personas claim, the admin
 /// settles it (move / keep / detach / merge), and the decision holds when the scrapers send the same
 /// batches again.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
+public sealed class PersonaConflictsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public PersonaConflictsApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Batch_RecordsTheConflict_WithBothPersonas_AndARepeatOnlyCountsIt()
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
 
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"), ("Caps Alt", "EUW"));
         var claim = await BatchAsync(client, "capsdpm", "dpm", ("g2 caps", "1323"));
@@ -72,7 +54,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"));
         await BatchAsync(client, "capsdpm", "dpm", ("G2 Caps", "1323"));
         var id = (await GetConflictsAsync(client, "")).Conflicts.Single().Id;
@@ -100,7 +82,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-caps", "G2 Caps", "1323");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "caps", "leaguepedia", ("G2 Caps", "1323"));
         await BatchAsync(client, "notcaps", "deeplol", ("g2 caps", "1323"), ("Not Caps", "EUW"));
         var id = (await GetConflictsAsync(client, "")).Conflicts.Single().Id;
@@ -119,7 +101,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrackedAsync("puuid-shared", "Shared Acc", "EUW");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "first", "leaguepedia", ("Shared Acc", "EUW"));
         await BatchAsync(client, "second", "dpm", ("Shared Acc", "EUW"));
         var id = (await GetConflictsAsync(client, "")).Conflicts.Single().Id;
@@ -128,7 +110,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
 
         (await BatchAsync(client, "first", "leaguepedia", ("Shared Acc", "EUW"))).Accounts.Single().Status.Should().Be("excluded");
         (await BatchAsync(client, "second", "dpm", ("Shared Acc", "EUW"))).Accounts.Single().Status.Should().Be("excluded");
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.PersonaAccounts.CountAsync()).Should().Be(0);
         (await db.PersonaAccountConflicts.CountAsync(c => c.Status == PersonaConflictStatus.Open)).Should().Be(0);
     }
@@ -139,7 +121,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
         await SeedTrackedAsync("puuid-peng", "twtv Peng04", "NMIXX");
         await SeedTrackedAsync("puuid-peng2", "Peng Smurf", "EUW");
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "peng", "leaguepedia", ("twtv Peng04", "NMIXX"));
         await BatchAsync(
             client, "peng-dpm", "dpm",
@@ -159,7 +141,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
         var again = await BatchAsync(client, "peng-dpm", "dpm", ("twtv Peng04", "NMIXX"), ("Peng Smurf", "EUW"), ("Peng New", "EUW"));
         again.MergedInto.Should().Be("peng");
         again.Accounts.Select(a => a.Status).Should().Equal("linked", "linked", "seeded");
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         (await db.Personas.CountAsync(p => p.MergedIntoPersonaId == null)).Should().Be(1);
         (await db.PersonaAccounts.CountAsync(a => a.Persona!.Slug == "peng")).Should().Be(3);
         (await db.PersonaAccountConflicts.CountAsync(c => c.Status == PersonaConflictStatus.Open)).Should().Be(0);
@@ -172,7 +154,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
     public async Task UntrackedRiotIds_ConflictByName_AndMoveRespectsTheRiotIdIndex()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "holder", "leaguepedia", ("Untracked One", "KR1"));
         (await BatchAsync(client, "claimer", "dpm", ("untracked one", "kr1"))).Accounts.Single().Status.Should().Be("conflict");
         var conflict = (await GetConflictsAsync(client, "")).Conflicts.Single();
@@ -180,7 +162,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
 
         await ResolveAsync(client, conflict.Id, new { action = "move" });
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var row = await db.PersonaAccounts.Include(a => a.Persona).SingleAsync();
         row.Persona!.Slug.Should().Be("claimer");
         row.Source.Should().Be(PersonaSource.Manual);
@@ -191,7 +173,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
     public async Task OpenQueue_ListsTheMostCertainConflictsFirst()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         object[] Link(string kind, string url) => [new { kind, url }];
         // Seen oldest first, so the last-seen order would be the reverse of the expected one.
         await BatchAsync(client, "holder-a", "leaguepedia", Link("twitch", "https://www.twitch.tv/same"), ("Account A", "EUW"));
@@ -217,7 +199,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
     public async Task Resolve_RejectsBadRequests_AndNeedsTheOpsKey()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateOpsClient();
         await BatchAsync(client, "holder", "leaguepedia", ("Someone", "EUW"));
         await BatchAsync(client, "claimer", "dpm", ("Someone", "EUW"));
         var id = (await GetConflictsAsync(client, "")).Conflicts.Single().Id;
@@ -230,7 +212,7 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await client.GetAsync($"/ops/personas/conflicts/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        using var anonymous = factory.CreateHttpsClient();
         (await anonymous.GetAsync("/ops/personas/conflicts")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.PostAsJsonAsync($"/ops/personas/conflicts/{id}/resolve", new { action = "keep" }))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -238,27 +220,23 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
 
     private async Task SeedTrackedAsync(string puuid, string gameName, string tagLine, string platformId = "EUW1")
     {
-        await using var db = _fixture.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        });
+        await using var db = Postgres.CreateDbContext();
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build());
         await db.SaveChangesAsync();
     }
 
     /// <summary>Both unique rules of persona_accounts: one row per tracked account, one per Riot ID.</summary>
     private async Task AssertOneRowPerAccountAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var rows = await db.PersonaAccounts.AsNoTracking().ToListAsync();
         rows.Where(r => r.RiotAccountId is not null).GroupBy(r => r.RiotAccountId).Should().OnlyContain(g => g.Count() == 1);
         rows.GroupBy(r => (r.PlatformId, r.GameName.ToLowerInvariant(), r.TagLine.ToLowerInvariant()))
@@ -304,21 +282,5 @@ public sealed class PersonaConflictsApiIntegrationTests : IAsyncLifetime
     private static async Task<PersonaReadModel> PlayerAsync(HttpClient client, string slug) =>
         (await client.GetFromJsonAsync<PersonaReadModel>($"/players/{slug}", ApiJson.Options))!;
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture, _mongo);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None"),
-            ]);
+    private ApiFactory CreateFactory() => new(Postgres, Mongo);
 }

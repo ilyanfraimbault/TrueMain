@@ -3,13 +3,13 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Observability.Ops;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the admin account explorer (<c>GET /ops/accounts/{nameTag}</c>, #1032).
+/// Covers the admin account explorer (<c>GET /ops/accounts/{nameTag}</c>).
 /// The endpoint's whole point is that every distinct pipeline state renders a
 /// distinct, self-explanatory answer, so each fact seeds exactly one state:
 /// tracked (an active main), candidate-only (no main row at all), retired (every
@@ -19,38 +19,20 @@ namespace TrueMain.IntegrationTests;
 /// deserve its own seed.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
+public sealed class AccountExplorerApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
     private const string TrackedPuuid = "puuid-tracked-euw";
     private const string CandidateOnlyPuuid = "puuid-candidate-only-euw";
     private const string RetiredPuuid = "puuid-retired-euw";
     private const string InvalidPuuid = "puuid-invalid-euw";
     private const string PrunedPuuid = "puuid-pruned-euw";
 
-    public AccountExplorerApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetAccountExplorer_TrackedAccount_ReturnsTrackedStateWithActiveMain()
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = BuildAccount(TrackedPuuid, "Phantasm", "EUW", "EUW1", now);
             db.RiotAccounts.Add(account);
@@ -72,8 +54,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Phantasm-EUW");
         using var document = JsonDocument.Parse(json);
@@ -94,7 +76,7 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(BuildAccount(CandidateOnlyPuuid, "Faker", "KR1", "KR", now));
             db.MainCandidates.Add(new MainCandidate
@@ -114,8 +96,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Faker%23KR1?region=KR");
         using var document = JsonDocument.Parse(json);
@@ -134,7 +116,7 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = BuildAccount(RetiredPuuid, "OldMain", "EUW", "EUW1", now);
             account.LastActivityCheckAtUtc = now.AddHours(-2);
@@ -157,8 +139,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/OldMain-EUW");
         using var document = JsonDocument.Parse(json);
@@ -178,7 +160,7 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = BuildAccount(InvalidPuuid, "Ghost", "EUW", "EUW1", now);
             account.Status = RiotAccountStatus.Invalid;
@@ -186,8 +168,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Ghost-EUW");
         using var document = JsonDocument.Parse(json);
@@ -209,7 +191,7 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         const string puuid = "puuid-invalid-with-stale-main-euw";
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = BuildAccount(puuid, "StaleGhost", "EUW", "EUW1", now);
             account.Status = RiotAccountStatus.Invalid;
@@ -231,8 +213,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/StaleGhost-EUW");
         using var document = JsonDocument.Parse(json);
@@ -253,7 +235,7 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await _mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection)
+        await Mongo.GetCollection<SeedRequestDocument>(MongoFixture.SeedRequestsCollection)
             .InsertOneAsync(new SeedRequestDocument
             {
                 Id = Guid.NewGuid(),
@@ -266,8 +248,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
                 ProcessedAtUtc = now.AddHours(-2)
             });
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/NotYetResolved-EUW");
         using var document = JsonDocument.Parse(json);
@@ -285,7 +267,7 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         const string puuid = "puuid-not-a-main-euw";
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(BuildAccount(puuid, "Casual", "EUW", "EUW1", now));
             db.MainChampionStats.Add(new MainChampionStat
@@ -305,8 +287,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Casual-EUW");
         using var document = JsonDocument.Parse(json);
@@ -322,14 +304,14 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(BuildAccount("puuid-discovered-only-euw", "JustHere", "EUW", "EUW1", now));
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/JustHere-EUW");
         using var document = JsonDocument.Parse(json);
@@ -345,7 +327,7 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // Same (GameName, TagLine) recycled across two regions — the index is
             // deliberately non-unique. The more recently active row (EUW1) must
@@ -360,8 +342,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Recycled-EUW");
         using var document = JsonDocument.Parse(json);
@@ -376,8 +358,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetAccountExplorer_UnknownRiotId_Returns200WithNeverDiscoveredState()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/accounts/NoOneHere-9999");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -395,7 +377,7 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = BuildAccount(PrunedPuuid, "Pruned", "EUW", "EUW1", now);
             db.RiotAccounts.Add(account);
@@ -422,42 +404,26 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
 
             // A single surviving participant row, much more recent than the
             // aggregate's history — retention has kept only the current window.
-            db.Matches.Add(new Match
-            {
-                Id = "EUW1_PRUNED_1",
-                PlatformId = "EUW1",
-                QueueId = 420,
-                MapId = 11,
-                GameMode = "CLASSIC",
-                GameType = "MATCHED_GAME",
-                GameStartTimeUtc = now.AddDays(-2),
-                GameDurationSeconds = 1800,
-                GameVersion = "16.4.1",
-                CreatedAtUtc = now.AddDays(-2),
-                TimelineIngested = true
-            });
-            db.MatchParticipants.Add(new MatchParticipant
-            {
-                Id = Guid.NewGuid(),
-                MatchId = "EUW1_PRUNED_1",
-                ParticipantId = 1,
-                Puuid = PrunedPuuid,
-                SummonerName = "Pruned",
-                SummonerLevel = 100,
-                ChampionId = 7,
-                TeamId = 100,
-                TeamPosition = "MIDDLE",
-                IndividualPosition = "MIDDLE",
-                Lane = "MIDDLE",
-                Role = "SOLO",
-                Win = true
-            });
+            db.Matches.Add(new MatchBuilder()
+                .WithId("EUW1_PRUNED_1")
+                .WithPlatformId("EUW1")
+                .WithGameStartTimeUtc(now.AddDays(-2))
+                .WithGameVersion("16.4.1")
+                .WithCreatedAtUtc(now.AddDays(-2))
+                .WithTimelineIngested()
+                .Build());
+            db.MatchParticipants.Add(new MatchParticipantBuilder()
+                .WithMatchId("EUW1_PRUNED_1")
+                .WithPuuid(PrunedPuuid)
+                .WithSummonerName("Pruned")
+                .WithChampionId(7)
+                .Build());
 
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var json = await client.GetStringAsync("/ops/accounts/Pruned-EUW");
         using var document = JsonDocument.Parse(json);
@@ -473,8 +439,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetAccountExplorer_MalformedRiotId_Returns400()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // No '#' and no '-' — cannot be split into a game name and a tag.
         var response = await client.GetAsync("/ops/accounts/NotARiotId");
@@ -485,8 +451,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetAccountExplorer_UnknownRegion_Returns400()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/accounts/Phantasm-EUW?region=NOT_A_PLATFORM");
 
@@ -496,13 +462,13 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task AccountsSeedLiteralRoute_StillResolvesToSeedList_NotAccountExplorer()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         // "seed" would parse as a one-segment nameTag if the literal route lost
         // to {nameTag} in routing precedence — assert it still lands on the
         // seed-request list endpoint. Both responses are objects since the list was
-        // paged (#1166), so the discriminator is the page envelope: the explorer
+        // paged, so the discriminator is the page envelope: the explorer
         // read-model has no `requests`/`total`.
         var response = await client.GetAsync("/ops/accounts/seed");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -517,11 +483,8 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetAccountExplorer_RequiresOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/accounts/Phantasm-EUW");
 
@@ -530,38 +493,15 @@ public sealed class AccountExplorerApiIntegrationTests : IAsyncLifetime
 
     private static RiotAccount BuildAccount(
         string puuid, string gameName, string tagLine, string platformId, DateTime now)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = now.AddDays(-30),
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = now.AddHours(-1)
-        };
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    // Disable the database logging sink in the test host so incidental host
-    // warnings never write log rows (kept consistent with the other ops API tests).
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithCreatedAtUtc(now.AddDays(-30))
+            .WithUpdatedAtUtc(now)
+            .WithLastMatchIngestAtUtc(now.AddHours(-1))
+            .Build();
 }

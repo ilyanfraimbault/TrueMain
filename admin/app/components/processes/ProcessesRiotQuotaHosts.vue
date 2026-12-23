@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// One budget family of the Riot quota view (#1458): the regional hosts or the platform
+// One budget family of the Riot quota view: the regional hosts or the platform
 // hosts. Riot keeps one app budget per routing host, so each host is its own row —
 // adding two hosts' figures would describe a pool that does not exist. A row expands
 // into the caller × endpoint pairs spending that host's budget.
 import type { RiotRouteQuotaReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber, formatPercent, formatPercentOrDash } from '~~/shared/utils/format'
 
 defineProps<{
   title: string
@@ -46,9 +45,7 @@ function limitLabel(route: RiotRouteQuotaReadModel): string {
       <PanelTitle :title="title" :info="info" />
     </template>
 
-    <div v-if="routes.length === 0" class="px-4 py-8 text-center text-sm text-muted">
-      No calls to these hosts in this window.
-    </div>
+    <UEmpty v-if="routes.length === 0" description="No calls to these hosts in this window." />
     <div v-else class="divide-y divide-default">
       <div class="hidden md:grid grid-cols-[7rem_1fr_5rem_6rem_6rem_6rem_2rem] gap-4 px-4 py-2 text-xs text-muted uppercase">
         <span>Host</span>
@@ -88,8 +85,7 @@ function limitLabel(route: RiotRouteQuotaReadModel): string {
           </span>
           <span class="text-right tabular-nums text-muted">{{ route.callsPerMinute.toFixed(1) }}</span>
           <span
-            class="text-right tabular-nums"
-            :class="route.rateLimited > 0 ? 'text-warning' : 'text-muted'"
+            class="text-right tabular-nums text-muted"
           >
             {{ formatPercentOrDash(route.rateLimitedRate, 2) }}
           </span>
@@ -135,8 +131,7 @@ function limitLabel(route: RiotRouteQuotaReadModel): string {
                 {{ formatPercent(consumer.share, 1) }}
               </td>
               <td
-                class="px-4 py-1 text-right tabular-nums"
-                :class="consumer.rateLimited > 0 ? 'text-warning' : 'text-muted'"
+                class="px-4 py-1 text-right tabular-nums text-muted"
               >
                 {{ formatNumber(consumer.rateLimited) }}
               </td>

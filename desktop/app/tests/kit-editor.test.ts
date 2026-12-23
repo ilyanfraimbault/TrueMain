@@ -1,14 +1,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, toRef, watch } from 'vue'
+import { ref } from 'vue'
 import type { Kit } from '~/types/kit'
 import KitEditor from '../app/components/kit/KitEditor.vue'
 import KitPanel from '../app/components/kit/KitPanel.vue'
 import KitBuild from '../app/components/kit/KitBuild.vue'
 import KitItemSlots from '../app/components/kit/KitItemSlots.vue'
 import KitDetail from '../app/components/kit/KitDetail.vue'
+import ClientImportButton from '../app/components/ClientImportButton.vue'
 import { useKitAction } from '../app/composables/useKitAction'
 import { item, kit, PAGE, RUNE_TREE } from './kit-fixtures'
+import { stubReactivity } from './nuxt-stubs'
 
 // The editor, the champion page's panel and the kit's view outside Nuxt: the
 // children that draw icons are plain elements, the item picker a stand-in the
@@ -23,7 +25,7 @@ const picker = {
 const tree = { props: ['tree', 'editable'], emits: ['pick', 'remove'], template: '<div class="tree" :data-roots="tree.map(n => n.itemId).join()"><button class="branch" @click="$emit(\'pick\', { at: [0], mode: \'child\' })" /><button class="replace" @click="$emit(\'pick\', { at: [0, 1], mode: \'replace\' })" /><button class="drop" @click="$emit(\'remove\', [0, 1])" /><button class="swap" @click="$emit(\'swap\', [0, 0], [0, 1])" /></div>' }
 const global = {
   // The starter and boots rows are drawn for real: the test clicks through them.
-  components: { KitItemSlots, KitDetail },
+  components: { KitItemSlots, KitDetail, ClientImportButton },
   stubs: {
     GameTooltipItemIcon: true,
     KitSpells: true,
@@ -67,10 +69,7 @@ beforeEach(() => {
   for (const fn of [kitsApi.kitsFor, kitsApi.activeIdFor, kitsApi.save, kitsApi.remove, kitsApi.duplicate, kitsApi.rename, kitsApi.setActive, kitImport.importItems, kitImport.importSpells]) fn.mockClear()
   kitsApi.kitsFor.mockReturnValue([])
   kitsApi.activeIdFor.mockReturnValue(null)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('watch', watch)
-  vi.stubGlobal('toRef', toRef)
+  stubReactivity()
   vi.stubGlobal('useStaticData', () => ({ items, summoners: ref({}), runeTree: ref(RUNE_TREE), pending: ref(false) }))
   vi.stubGlobal('useItemClasses', () => ({ classes: ref({}) }))
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))

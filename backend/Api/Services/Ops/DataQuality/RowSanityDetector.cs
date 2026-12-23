@@ -32,8 +32,8 @@ internal sealed class RowSanityDetector(TrueMainDbContext db, IOptions<MainAnaly
                 stat => stat.Wins > stat.Games
                     || stat.LaneGames > stat.Games
                     || stat.LaneWins + stat.LaneLosses > stat.LaneGames
-                    // The gold gap is summed over a subset of the judged lanes — behind
-                    // on rows folded before #976, never ahead of them.
+                    // The gold gap is summed over a subset of the judged lanes: behind on rows folded before it was
+                    // recorded, never ahead.
                     || stat.LaneGoldDiffGames > stat.LaneGames,
                 ct);
 
@@ -66,13 +66,13 @@ internal sealed class RowSanityDetector(TrueMainDbContext db, IOptions<MainAnaly
                 matchupsInconsistent,
                 settings.InconsistentAggregateRowsAmber,
                 settings.InconsistentAggregateRowsRed,
-                "Wins above games, lane games above games, or lane outcomes above lane games (#919)."),
+                "Wins above games, lane games above games, or lane outcomes above lane games."),
             SanityRow(
                 "champion_ban_stats — bans above their denominator",
                 bansInconsistent,
                 settings.InconsistentAggregateRowsAmber,
                 settings.InconsistentAggregateRowsRed,
-                "More bans than there were matches in the same patch and bracket (#920)."),
+                "More bans than there were matches in the same patch and bracket."),
             SanityRow(
                 "champion_aggregate_scopes — zero-sample rows",
                 zeroSampleScopes,

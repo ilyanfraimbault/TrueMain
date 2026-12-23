@@ -4,56 +4,38 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueMain.Services.Truemains.Leaderboard;
 
 /// <summary>
-/// The Games / KDA / win-rate figures of every account the leaderboard admits,
-/// read in one scan so the three stat sorts can order the whole board rather
-/// than one page (#1737). The numbers come from the same sources the page
-/// hydration shows — the main-champion aggregate scopes for games and KDA, the
-/// latest rank snapshot for the win rate — so a row's rank under a stat sort
-/// always agrees with the figure printed on it.
+/// The Games / KDA / win-rate figures of every account the leaderboard admits, read in one scan so
+/// the stat sorts order the whole board, not one page. The sources are those the page hydration
+/// shows (main-champion aggregate scopes, latest rank snapshot), so a row's rank under a stat sort
+/// agrees with the figure printed on it.
 /// </summary>
 internal static class LeaderboardStatLines
 {
     /// <summary>
-    /// One line per account <paramref name="filter"/> admits. The caller passes the
-    /// widest filter and narrows it through <see cref="LeaderboardPopulation"/>, so the
-    /// expensive part is paid once however many filters are read.
+    /// One line per account of <see cref="LeaderboardPopulation"/>: a scored account with an active
+    /// main. No filter applies here; the caller narrows the lines with the population's own
+    /// <see cref="LeaderboardPopulation.Select"/>, so one read serves every filter.
     /// </summary>
     public static async Task<List<Line>> FetchAsync(
         TrueMainDbContext ctx,
-        LeaderboardFilter filter,
         int queueId,
         CancellationToken ct)
     {
-        var (platforms, championFilter, position, minGames, otpOnly) = filter;
-        var minPositionShare = LeaderboardEligibility.MinPositionShare;
-
-        // Same sums as LeaderboardPageHydration.FetchStatsAsync (mains-only
-        // scopes of the ranked queue) and the same latest snapshot as
-        // LatestRankSnapshots, over the whole eligible set instead of a page.
-        // The latest snapshot is a LATERAL seek on
-        // (RiotAccountId, CapturedAtUtc) per account rather than a DISTINCT ON
-        // over the whole snapshots table, which holds many rows per account.
+        // Same sums as LeaderboardPageHydration.FetchStatsAsync and the same latest snapshot as
+        // LatestRankSnapshots. The account set is LeaderboardPopulation.LoadAsync's: a narrower one
+        // would drop rows the population admits. The latest snapshot is a LATERAL seek on
+        // (RiotAccountId, CapturedAtUtc) per account rather than a DISTINCT ON over the whole table.
         FormattableString sql = $"""
             WITH eligible AS (
                 SELECT a."Id", a."Score"
                 FROM riot_accounts a
-                WHERE a."PlatformId" = ANY ({platforms})
-                  AND a."Score" IS NOT NULL
+                WHERE a."Score" IS NOT NULL
                   AND EXISTS (
                       SELECT 1 FROM main_champion_stats m
                       WHERE m."PlatformId" = a."PlatformId"
                         AND m."Puuid" = a."Puuid"
                         AND m."IsMain" = true
                         AND m."IsActive" = true
-                        AND m."TotalMatches" >= {minGames}
-                        AND ({otpOnly}::bool = false OR m."IsOtp" = true)
-                        AND ({championFilter}::int IS NULL OR m."ChampionId" = {championFilter})
-                        AND ({position}::text IS NULL OR EXISTS (
-                            SELECT 1
-                            FROM jsonb_array_elements(m."PositionBreakdown") AS pos
-                            WHERE pos->>'Position' = {position}
-                              AND (pos->>'Rate')::float8 >= {minPositionShare}
-                        ))
                   )
             ),
             stats AS (
@@ -96,11 +78,9 @@ internal static class LeaderboardStatLines
     /// The board's account ids, best first, under one of the stat sorts.
     /// </summary>
     /// <remarks>
-    /// Descending on the figure the row prints; an account without one (no
-    /// aggregate games yet, or a snapshot without a W-L) sinks to the bottom
-    /// rather than ranking as a zero. Ties fall back to the default ranked
-    /// standing, then the account id, so paging a tied stretch never repeats
-    /// or skips a row.
+    /// Descending on the printed figure; an account without one sinks to the bottom rather than ranking
+    /// as a zero. Ties fall back to the default ranked standing, then the account id, so paging a tied
+    /// stretch never repeats or skips a row.
     /// </remarks>
     public static List<Guid> Order(IReadOnlyList<Line> lines, LeaderboardSort sort)
     {

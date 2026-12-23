@@ -7,10 +7,10 @@ import { formatKilo } from './match-detail-format'
 
 /**
  * The ten players' gold, experience and creep score over a finished game, and
- * the team lead under them (#2102) — the match detail's Timeline view, in the
+ * the team lead under them — the match detail's Timeline view, in the
  * desktop app only. Read from the same client timeline as the win probability
  * (`WinProbabilityTimeline`): one frame a minute, plus the last one at the end
- * of the game. The site stores timelines at a few marks only (#772), so it
+ * of the game. The site stores timelines at a few marks only, so it
  * never has these curves.
  */
 
@@ -58,7 +58,7 @@ function read(player: WinProbabilityTimelinePlayer | undefined, metric: CurveMet
 
 /**
  * Whether the timeline carries the curves: two frames at least, with gold on
- * them. A timeline kept before #2102 has none (a recording's), or zeros where
+ * them. A timeline kept by an older app build has none (a recording's), or zeros where
  * the shell defaulted the missing figure — never a flat curve at zero.
  */
 export function hasTimelineCurves(timeline: WinProbabilityTimeline | null | undefined): timeline is WinProbabilityTimeline {

@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// Database panel: growth history (#925) — disk size over time, rows added per day
+// Database panel: growth history — disk size over time, rows added per day
 // and the fastest-growing tables. Everything here reads the daily snapshot
 // collection (`GET /api/ops/db/history`, fetched by the page), never a live
 // pg_catalog scan, so widening the window costs nothing on the database.
 import type { DbStorageHistoryReadModel } from '#site-shared/contract/api'
-import { formatDayLabel, formatPercentOrDash, humanizeBytes, humanizeBytesDelta } from '~~/shared/utils/format'
 
 const props = defineProps<{
   history: DbStorageHistoryReadModel | null | undefined
@@ -33,11 +32,11 @@ const growthRows = computed(() =>
 )
 // One series, the summed on-disk size — the same number the forecast projects.
 // Stays an AREA: this is a stock, a level the volume actually sits at, which is
-// exactly what a filled line is for (#1218).
+// exactly what a filled line is for.
 // The per-engine split is stated in the forecast card rather than drawn as two
 // stacked series: the operator's question here is "is the volume filling up",
 // and that is one line.
-// Deploy markers (#2297) on both series: a retention or storage change ships with a release.
+// Deploy markers on both series: a retention or storage change ships with a release.
 const growthMarkers = useDeployMarkers(() => dailyPoints.value.map(point => point.dateUtc))
 const rowsPerDayMarkers = useDeployMarkers(() => dailyPoints.value.slice(1).map(point => point.dateUtc))
 const growthCategories = { databaseBytes: { name: 'Disk size (Postgres + Mongo)', color: CHART_PRIMARY } }
@@ -48,7 +47,7 @@ const growthLabelFormatter = computed(() =>
 
 // Rows created per day, derived from consecutive snapshots. The first day has no
 // predecessor, so the series is one point shorter than the size series.
-// BARS, unlike the disk-size chart above (#1218): this series is the day's delta,
+// BARS, unlike the disk-size chart above: this series is the day's delta,
 // a flow, while disk size is the level itself — the one place on this page where
 // the two forms sit next to each other and the difference is visible.
 const rowsPerDayRows = computed(() =>
@@ -59,7 +58,6 @@ const rowsPerDayRows = computed(() =>
 )
 const hasRowsPerDay = computed(() => rowsPerDayRows.value.length > 1)
 const rowsPerDayCategories = { rows: { name: 'Rows added', color: CHART_PRIMARY } }
-const rowsPerDayValueFormatter = (tick: number | Date) => formatCount(Number(tick))
 const rowsPerDayLabelFormatter = computed(() =>
   indexLabelFormatter(rowsPerDayRows.value, row => row.label),
 )
@@ -73,6 +71,7 @@ const rowsPerDayLabelFormatter = computed(() =>
         <PanelTitle variant="label" title="Database size over time" />
         <USelect
           v-model="windowDays"
+          aria-label="Growth window"
           :items="WINDOW_OPTIONS"
           value-key="value"
           size="xs"
@@ -103,22 +102,16 @@ const rowsPerDayLabelFormatter = computed(() =>
           series needs at least three days before it can be drawn."
       />
     </template>
-    <USkeleton v-if="pending" class="h-[220px] w-full" />
-    <div
-      v-else-if="!hasRowsPerDay"
-      class="flex h-[220px] items-center justify-center text-center text-sm text-muted"
-    >
-      Needs at least three days of snapshots — each point is the difference between two days.
-    </div>
     <ChartsBarChart
-      v-else
-      :data="rowsPerDayRows"
+      :data="hasRowsPerDay ? rowsPerDayRows : []"
       :height="220"
+      :loading="pending"
+      empty-message="Needs at least three days of snapshots — each point is the difference between two days."
       :categories="rowsPerDayCategories"
       :y-axis="['rows']"
       :x-num-ticks="Math.min(rowsPerDayRows.length, 8)"
       :x-formatter="rowsPerDayLabelFormatter"
-      :y-formatter="rowsPerDayValueFormatter"
+      :y-formatter="formatNumber"
       :tooltip-title-formatter="labelTooltipTitle"
       :markers="rowsPerDayMarkers"
       v-bind="timeBarProps()"
@@ -152,7 +145,7 @@ const rowsPerDayLabelFormatter = computed(() =>
             {{ humanizeBytesDelta(series.bytesPerDay, 1) }}/d
           </span>
           <span class="w-24 text-right text-muted">
-            {{ series.rowsPerDay >= 0 ? '+' : '' }}{{ formatCount(series.rowsPerDay) }} rows/d
+            {{ series.rowsPerDay >= 0 ? '+' : '' }}{{ formatNumber(series.rowsPerDay) }} rows/d
           </span>
           <span class="w-16 text-right text-muted">
             {{ formatPercentOrDash(series.growthRate, 0) }}

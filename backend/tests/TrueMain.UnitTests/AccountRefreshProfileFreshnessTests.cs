@@ -1,20 +1,20 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Ingestor.Persistence;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
 /// AccountRefresh spent ~15 k calls per three days rewriting game names that had not changed:
-/// reaching the head of the queue was the only condition (#1358). This is the profile mirror of
+/// reaching the head of the queue was the only condition. This is the profile mirror of
 /// the rank freshness gate the same process already had.
 /// </summary>
 public sealed class AccountRefreshProfileFreshnessTests
@@ -40,7 +40,7 @@ public sealed class AccountRefreshProfileFreshnessTests
     {
         // Every bucket of GetAccountsForRefreshAsync drains oldest-UpdatedAtUtc-first, so a
         // skip that leaves the stamp alone re-selects the same account on every cycle — the
-        // batch would then do nothing at all, for ever (#1223's failure mode, #1358's gate).
+        // batch would then do nothing at all, for ever.
         var account = NewAccount(lastProfileSyncAtUtc: NowUtc.AddDays(-1));
         account.UpdatedAtUtc = NowUtc.AddDays(-30);
 
@@ -59,7 +59,7 @@ public sealed class AccountRefreshProfileFreshnessTests
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(
                 Arg.Any<Core.Lol.Identifiers.PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>()));
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>()));
 
         await RunAsync(Substitute.For<IRiotAccountClient>(), platformClient, account);
 
@@ -103,17 +103,16 @@ public sealed class AccountRefreshProfileFreshnessTests
         account.GameName.Should().Be("Renamed");
     }
 
-    private static RiotAccount NewAccount(DateTime? lastProfileSyncAtUtc) => new()
-    {
-        Id = Guid.NewGuid(),
-        Puuid = "puuid-a",
-        PlatformId = "KR",
-        GameName = "Solo",
-        TagLine = "KR1",
-        CreatedAtUtc = NowUtc.AddDays(-30),
-        UpdatedAtUtc = NowUtc.AddDays(-1),
-        LastProfileSyncAtUtc = lastProfileSyncAtUtc
-    };
+    private static RiotAccount NewAccount(DateTime? lastProfileSyncAtUtc)
+        => new RiotAccountBuilder()
+            .WithPuuid("puuid-a")
+            .WithPlatformId("KR")
+            .WithGameName("Solo")
+            .WithTagLine("KR1")
+            .WithCreatedAtUtc(NowUtc.AddDays(-30))
+            .WithUpdatedAtUtc(NowUtc.AddDays(-1))
+            .WithLastProfileSyncAtUtc(lastProfileSyncAtUtc)
+            .Build();
 
     private static Task<AccountRefreshSummary> RunAsync(
         IRiotAccountClient accountClient,
@@ -122,7 +121,7 @@ public sealed class AccountRefreshProfileFreshnessTests
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(
                 Arg.Any<Core.Lol.Identifiers.PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>()));
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>()));
 
         return RunAsync(accountClient, platformClient, accounts);
     }

@@ -1,9 +1,9 @@
 namespace Ingestor.Processes.Components.PatternAggregation;
 
 /// <summary>
-/// Value-equality wrappers for the content of each Phase 6 dimension. Used
+/// Value-equality wrappers for the content of each pattern dimension. Used
 /// as dictionary keys and as the natural-key tuples that
-/// <see cref="IChampionDimensionResolver"/> resolves to dim row IDs.
+/// <see cref="ChampionDimensionResolver"/> resolves to dim row IDs.
 /// </summary>
 public sealed record BuildDimensionContent(
     int BootsItemId,
@@ -30,7 +30,7 @@ public sealed record RunePageDimensionContent(
 {
     /// <summary>
     /// The secondary pair, sorted — the same canonical form the dimension's UNIQUE index
-    /// and CHECK enforce (#911, #1418). Normalising in the content type rather than at the
+    /// and CHECK enforce. Normalising in the content type rather than at the
     /// call sites is what keeps the in-memory get-or-create key and the database's notion
     /// of identity the same thing: a caller that passes the player's click order gets the
     /// canonical row back instead of minting a second one the database would then reject.
@@ -61,7 +61,7 @@ public sealed record SpellPairDimensionContent(
 /// the aggregation pipeline from
 /// <see cref="ChampionPatternAggregateBuilder"/> to
 /// <see cref="ChampionPatternAggregatePersister"/>; the persister resolves
-/// dim contents to FK IDs via <see cref="IChampionDimensionResolver"/>
+/// dim contents to FK IDs via <see cref="ChampionDimensionResolver"/>
 /// before insertion.
 /// </summary>
 public sealed record PatternIntent(

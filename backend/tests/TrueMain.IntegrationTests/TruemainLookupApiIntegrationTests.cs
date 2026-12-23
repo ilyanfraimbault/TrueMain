@@ -5,32 +5,22 @@ using Core.Lol.Ranking;
 using Data.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>GET /truemains/lookup</c> (#1910): the desktop app's true-main mark. It
+/// <c>GET /truemains/lookup</c>: the desktop app's true-main mark. It
 /// must admit exactly the leaderboard's population, matched by Riot ID on the
 /// game's platform.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainLookupApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainLookupApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task FindsATrueMainOfTheChampionAndLeavesEveryoneElseOut()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var ahri = Ranked(Account("ahri", "AhriMain", "EUW1", "EUW"));
             var other = Ranked(Account("other", "ZedMain", "EUW1", "EUW"));
@@ -43,8 +33,8 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // ZedMain is on Ahri this game: a true main of another champion gets no mark.
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(
@@ -64,15 +54,15 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task MatchesTheRiotIdCaseInsensitively()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Ranked(Account("ahri", "AhriMain", "EUW1", "EUW")));
             db.MainChampionStats.Add(MainStat("ahri", "EUW1", 103));
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("euw1", "aHRImain#euw:103"), ApiJson.Options);
 
@@ -82,15 +72,15 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ARiotIdOnAnotherPlatformIsNotMatched()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Ranked(Account("kr", "Faker", "KR", "KR1")));
             db.MainChampionStats.Add(MainStat("kr", "KR", 7));
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var elsewhere = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("EUW1", "Faker#KR1:7"), ApiJson.Options);
         elsewhere!.Players.Should().BeEmpty();
@@ -102,7 +92,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task AnInactiveOrUnrankedMainIsNotMarked()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(
                 Ranked(Account("inactive", "Retired", "EUW1", "EUW")),
@@ -113,8 +103,8 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(
             Url("EUW1", "Retired#EUW:103", "Unranked#EUW:103"), ApiJson.Options);
@@ -126,7 +116,7 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     public async Task TheMostRecentlyActiveHolderOfARiotIdDecides()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // A recycled Riot ID: the stale row was a true main, the current holder is not.
             var stale = Ranked(Account("stale", "Recycled", "EUW1", "EUW"));
@@ -138,8 +128,8 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<TruemainLookupResponse>(Url("EUW1", "Recycled#EUW:103"), ApiJson.Options);
 
@@ -153,8 +143,8 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [InlineData("/truemains/lookup?platformId=EUW1&player=A%23EUW:0")]
     public async Task RejectsAMalformedRequest(string url)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(url);
 
@@ -164,8 +154,8 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RejectsMoreThanTenPlayers()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var players = Enumerable.Range(1, 11).Select(i => $"P{i}#EUW:{i}").ToArray();
         var response = await client.GetAsync(Url("EUW1", players));
@@ -178,19 +168,15 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
            + string.Concat(players.Select(player => $"&player={Uri.EscapeDataString(player)}"));
 
     private static RiotAccount Account(string puuid, string gameName, string platformId, string tagLine)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     // The denormalised rank Score is the leaderboard's is-ranked gate.
     private static RiotAccount Ranked(RiotAccount account)
@@ -225,12 +211,6 @@ public sealed class TruemainLookupApiIntegrationTests : IAsyncLifetime
             PositionBreakdown = [new PositionStat { Position = "MIDDLE", Games = 38, Rate = 1d }],
             CalculatedAtUtc = DateTime.UtcNow,
         };
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

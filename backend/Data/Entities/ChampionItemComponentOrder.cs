@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// The order a champion's mains buy one item's components in (#2183): for one recipe slot of
+/// The order a champion's mains buy one item's components in: for one recipe slot of
 /// one item, in how many games it was the component bought first, second, and so on. The
 /// desktop app's build path reads it to say which component to buy now, in the mains' order
 /// rather than the cheapest first.

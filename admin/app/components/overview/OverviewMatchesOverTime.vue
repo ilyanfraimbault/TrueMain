@@ -4,7 +4,6 @@
 // reactive refetch; the x-axis label format follows the granularity. Not part of
 // the navbar refresh: the series moves on a pipeline cadence measured in hours.
 import type { MatchTimeGranularity } from '~~/shared/types/ops/stats'
-import { formatNumber } from '~~/shared/utils/format'
 
 const granularityItems: { label: string, value: MatchTimeGranularity }[] = [
   { label: 'Day', value: 'day' },
@@ -19,11 +18,11 @@ const {
   data: matchesOverTime,
   pending: matchesPending,
   error: matchesError,
-} = useMatchesOverTime(granularity)
+} = useOps('/stats/matches-over-time', () => ({ granularity: granularity.value }))
 
 // Map buckets to (label, matches) pairs. Labels are formatted per granularity
 // from the ISO bucket (time) or used as-is (patch).
-// Drawn as BARS, not an area (#1218): games-per-bucket is a flow, and a `patch`
+// Drawn as BARS, not an area: games-per-bucket is a flow, and a `patch`
 // granularity makes the x-axis outright categorical rather than continuous.
 const matchesChartData = computed(() =>
   (matchesOverTime.value ?? []).map(b => ({
@@ -77,22 +76,17 @@ const matchesTotal = computed(() =>
       :error="matchesError"
       title="Failed to load matches over time"
     />
-    <USkeleton v-else-if="matchesPending" class="h-[260px] w-full" />
-    <div
-      v-else-if="matchesChartData.length === 0"
-      class="h-[260px] flex items-center justify-center text-sm text-muted"
-    >
-      No matches in range.
-    </div>
     <ChartsBarChart
       v-else
       :data="matchesChartData"
       :height="260"
+      :loading="matchesPending"
+      empty-message="No matches in range."
       :categories="matchesChartCategories"
       :y-axis="['matches']"
       :x-num-ticks="Math.min(matchesChartData.length, 8)"
       :x-formatter="matchesXFormatter"
-      :y-formatter="formatCount"
+      :y-formatter="formatNumber"
       :tooltip-title-formatter="labelTooltipTitle"
       v-bind="timeBarProps()"
     />

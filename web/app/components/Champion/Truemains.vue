@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '~~/shared/types/static-data'
+import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData } from '#shared/types/static-data'
 
 // Top truemains on this champion — the same rows as /truemains filtered by
 // championId, capped at the first page with a link through to the full
@@ -17,12 +17,12 @@ const props = defineProps<{
 
 const TOP_N = 10
 
-// Server-rendered (#2359, reversing #1231's `server: false`): the champion's top
-// truemains are what "{champion} otp" / "one trick" queries look for, and a
-// skeleton gave a crawler none of them. The read costs the champion page's SSR
-// one leaderboard round-trip, which #1231 had saved; it runs alongside the build
-// summary rather than after it. `hydrate-on-visible` only defers hydration, and
-// the rows ride the payload, so the deferred hydration finds the same markup.
+// Server-rendered: the champion's top truemains are what "{champion} otp" /
+// "one trick" queries look for, and a skeleton gives a crawler none of them.
+// The read costs the champion page's SSR one leaderboard round-trip; it runs
+// alongside the build summary rather than after it. `hydrate-on-visible` only
+// defers hydration, and the rows ride the payload, so the deferred hydration
+// finds the same markup.
 const { rows, isInitialLoading, error } = useTruemainsLeaderboard(1, {
   pageSize: TOP_N,
   championId: () => props.championId,
@@ -55,9 +55,9 @@ const viewAllHref = computed(() => `/truemains?championId=${props.championId}`)
         />
       </template>
 
-      <!-- An alert, not the muted line the empty state below uses: rendered in
-           the same grey, "this failed" and "there is nothing here" were the same
-           panel to a reader (#1661). -->
+      <!-- An alert, not the muted line the empty state below uses: in the
+           same grey, "this failed" and "there is nothing here" would be the
+           same panel to a reader. -->
       <FetchErrorAlert
         v-else-if="error"
         :error="error"

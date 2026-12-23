@@ -17,21 +17,10 @@ namespace TrueMain.IntegrationTests;
 /// requested player's games — proving the scope actually narrows.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
+public sealed class PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private static readonly Guid AccountOneId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static readonly Guid AccountTwoId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
-
-    private readonly PostgresFixture _fixture;
-
-    public PlayerChampionBuildsApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task GetPlayerChampion_ScopesAggregatesToTheRequestedPlayer()
@@ -39,7 +28,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Account one (Phantasm-EUW1): 8 games, all on first item 3153 + Lethal
         // Tempo (8008). Account two (Rival-EUW1): 6 games, all on first item
@@ -70,7 +59,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var scoped = await client.GetAsync("/truemains/Phantasm-EUW1/champions/157");
         scoped.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -98,7 +87,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Champion 103 has a single Phantasm game seeded — under the 5-game
         // preference floor. A champion the profile lists as a main must not
@@ -121,7 +110,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Nobody-EUW1/champions/157");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -133,7 +122,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // 9999 has no scope for any account — the player simply has no data.
         var response = await client.GetAsync("/truemains/Phantasm-EUW1/champions/9999");
@@ -144,7 +133,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
     public async Task GetPlayerChampion_WithNoPatchFallsBackToTheLatestPatchAboveTheFloor()
     {
         var now = DateTime.UtcNow;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(BuildAccount(AccountOneId, "EUW1", "phantasm-puuid", "Phantasm", "EUW1", now));
             await db.SaveChangesAsync();
@@ -166,7 +155,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // No patch requested: the latest patch (16.6) is below the floor, so a
         // player view falls back to the newest patch that clears it (16.5)
@@ -191,7 +180,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
                 games: 4, wins: 1, aggregatedAtUtc: DateTime.UtcNow.AddMinutes(-7)));
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // No position: still the dominant one, MIDDLE's 8 games alone.
         var dominant = await client.GetFromJsonAsync<ChampionResponse>("/truemains/Phantasm-EUW1/champions/157", ApiJson.Options);
@@ -214,7 +203,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
         await SeedAsync();
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // The score has no dominant-position default: ALL is every position, like
         // an absent value — accepted, and echoed back as no position filter.
@@ -234,7 +223,7 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.AddRange(
             BuildAccount(AccountOneId, "EUW1", "phantasm-puuid", "Phantasm", "EUW1", now),
@@ -267,29 +256,22 @@ public sealed class PlayerChampionBuildsApiIntegrationTests : IAsyncLifetime
 
     private static RiotAccount BuildAccount(
         Guid id, string platformId, string puuid, string gameName, string tagLine, DateTime now)
-        => new()
-        {
-            Id = id,
-            PlatformId = platformId,
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            SummonerId = $"{gameName}-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            LastMatchIngestAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1)
-        };
+        => new RiotAccountBuilder()
+            .WithId(id)
+            .WithPlatformId(platformId)
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithSummonerId($"{gameName}-summoner")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastProfileSyncAtUtc(now)
+            .WithLastMatchIngestAtUtc(now)
+            .WithCreatedAtUtc(now.AddDays(-10))
+            .WithUpdatedAtUtc(now.AddDays(-1))
+            .Build();
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

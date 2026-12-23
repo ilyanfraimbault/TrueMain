@@ -8,11 +8,12 @@ using Ingestor.Options;
 using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Riot;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// What the snapshot pass asks Riot for (#1358): the tracked queue rather than a literal, and a
+/// What the snapshot pass asks Riot for: the tracked queue rather than a literal, and a
 /// window bounded by the account's last ingest so a claim that comes round again does not re-list
 /// — and re-fetch — history it already stored.
 /// </summary>
@@ -139,15 +140,13 @@ public sealed class MatchSnapshotWriterQueryTests
     {
         var accounts = Substitute.For<IRiotAccountRepository>();
         accounts.GetByKeyAsync("KR", "puuid-a", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<RiotAccount?>(new RiotAccount
-            {
-                Id = Guid.NewGuid(),
-                Puuid = "puuid-a",
-                PlatformId = "KR",
-                LastMatchIngestAtUtc = lastIngestUtc,
-                LadderGames = ladderGames,
-                LadderGamesAtLastIngest = ladderGamesAtLastIngest
-            }));
+            .Returns(Task.FromResult<RiotAccount?>(new RiotAccountBuilder()
+                .WithPuuid("puuid-a")
+                .WithPlatformId("KR")
+                .WithLastMatchIngestAtUtc(lastIngestUtc)
+                .WithLadderGames(ladderGames)
+                .WithLadderGamesAtLastIngest(ladderGamesAtLastIngest)
+                .Build()));
         accounts.GetByKeysAsync(Arg.Any<IReadOnlyCollection<AccountKey>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Dictionary<AccountKey, RiotAccount>()));
 

@@ -1,22 +1,34 @@
 using System.ComponentModel.DataAnnotations;
+using Observability.Configuration;
 
 namespace Ingestor.Options;
 
 /// <summary>
-/// Resource backpressure on the match-fetch workers (#1459): host thresholds below which the
-/// workers stop claiming until the resource recovers. Ingestion volume has taken the stack
-/// down three times without warning — an OOM kill (#600), <c>/dev/shm</c> (#589, memory too)
-/// and a full disk (#680) — so the ramp brakes on its own before those walls.
+/// Resource backpressure on the match-fetch workers: host thresholds below which the workers stop claiming
+/// until the resource recovers, so the ingestion ramp brakes on its own before memory or disk run out.
 /// </summary>
 /// <remarks>
-/// Memory and disk only, the two resources behind the past outages; CPU is out of scope until a
-/// real CPU problem is observed (product decision on #1459, 2026-10-05). A threshold degrades
-/// throughput, never correctness: a batch already claimed is fetched and written to the end,
-/// and only the next claim waits.
+/// Memory and disk only; CPU is out of scope until a real CPU problem is observed. A threshold degrades
+/// throughput, never correctness: a batch already claimed is fetched and written to the end, and only the
+/// next claim waits.
 /// </remarks>
-public class IngestionBackpressureOptions
+public class IngestionBackpressureOptions : IIngestorOptions
 {
     public const string SectionName = "IngestionBackpressure";
+
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page.</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(IngestionBackpressureOptions),
+        Title = "Ingestion backpressure",
+        Description =
+            "The host memory and free-disk thresholds below which the match-fetch workers stop "
+            + "claiming until the resource recovers, the margin it must recover by, the disk "
+            + "watched and how often a held-back worker reads them again."
+    };
 
     /// <summary>Whether the workers check the host's resources before each claim.</summary>
     public bool Enabled { get; set; } = true;

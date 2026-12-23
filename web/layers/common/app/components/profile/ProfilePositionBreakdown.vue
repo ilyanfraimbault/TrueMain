@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ProfilePositionStatReadModel } from '#shared/contract/api'
-import { formatPercentage, getPositionIconUrl } from '#shared/utils/ddragon'
+import { getPositionIconUrl } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { positionLabel } from '#shared/utils/positions'
 
 // Each role's share of the player's games, main role first. The app's

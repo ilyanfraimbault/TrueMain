@@ -1,28 +1,30 @@
 <script setup lang="ts">
-import { formatPercentage } from '#shared/utils/ddragon'
+import { winRateTone } from '#common/utils/rate-tone'
+import { formatPercentage } from '#shared/utils/percentages'
 import { positionIndex } from '#shared/utils/positions'
+import { splitRiotId } from '#shared/utils/riot-id'
 import type { GameTeam } from '~/types/game'
 import type { LoadingPlayer, PlayerForm } from '~/types/loading'
 import type { LaneEdge } from '~/utils/lane-edge'
 
 /**
- * The loading screen (#1753): each player's games on the champion they are
+ * The loading screen: each player's games on the champion they are
  * on among their last twenty and their win rate on it, and their latest games
  * as bars — ours on the left, theirs on the right, lane against lane, and
- * between them, when given, the side each lane favours (#1863). Read
+ * between them, when given, the side each lane favours. Read
  * through the player's own client from the loading screen on, never before.
  * Counts only: no score made of them. A player who hides their name shows
  * as their champion, anonymous, with nothing read about them. A true main of
- * the champion they are on carries the TrueMain mark after their name (#1910).
+ * the champion they are on carries the TrueMain mark after their name.
  */
 const props = defineProps<{
   players: LoadingPlayer[]
-  /** Each lane's edge, by position (#1863): drawn between the two columns when given. */
+  /** Each lane's edge, by position: drawn between the two columns when given. */
   edges?: Map<string, LaneEdge>
 }>()
 
 const { portraitOf, nameOf } = useChampionStatics()
-/** The true-main mark (#1910), from the lookup the page asked. */
+/** The true-main mark, from the lookup the page asked. */
 const markOf = useTruemainMarkOf()
 
 const mine = computed<GameTeam>(() => props.players.find(player => player.isMe)?.team ?? 'ORDER')
@@ -42,7 +44,7 @@ const rows = computed(() => {
   })
 })
 
-const name = (riotId: string) => riotId.split('#')[0]
+const name = (riotId: string) => splitRiotId(riotId).gameName
 const rate = (form: PlayerForm) => form.championWins / form.championGames
 </script>
 
@@ -82,7 +84,7 @@ const rate = (form: PlayerForm) => form.championWins / form.championGames
               </p>
               <template v-if="player.form.state === 'ok'">
                 <p v-if="player.form.value.championGames > 0" class="text-[11px] tabular-nums text-muted">
-                  {{ player.form.value.championGames }} · <span :class="rate(player.form.value) >= 0.5 ? 'text-data-good' : 'text-data-bad'">{{ formatPercentage(rate(player.form.value), 0) }}</span>
+                  {{ player.form.value.championGames }} · <span :class="winRateTone(rate(player.form.value))">{{ formatPercentage(rate(player.form.value), 0) }}</span>
                 </p>
                 <p v-else class="text-[11px] text-dimmed">1st</p>
               </template>

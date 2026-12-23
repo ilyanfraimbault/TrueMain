@@ -3,13 +3,12 @@
 //
 // Only the current one: the list is a to-do, and the only patch anything can still be done
 // about is the one the site serves. On an abandoned patch every champion is a line or two
-// short, so the roll call turned into 51 names carrying one game each — and a reader who
-// had scrolled past the card's heading read them as the served patch's, which is how a
-// champion with 738 games on the live patch appeared to be nine short of the floor (#1442).
+// short, and a reader who had scrolled past the card's heading would read that roll call
+// as the served patch's.
 //
 // It exists to give a thin patch a **cause** — "four lines short, here is which ones" —
 // so it names only lines an operator can act on: `belowFloor` (and `belowFloorCount`)
-// carry the champions' PRIMARY lanes for that patch, never the off-role tail (#1442).
+// carry the champions' PRIMARY lanes for that patch, never the off-role tail.
 // An off-role line is below the floor because nobody plays the champion there, and no
 // amount of ingestion will move it.
 //
@@ -17,11 +16,10 @@
 // line, so the difference against `belowFloorCount` is the off-role remainder, and it is
 // printed as a sentence. When that remainder is the whole population — the normal state
 // of a healthy patch — the sentence carries the section on its own: an empty list under
-// "146 lines below the floor" reads as a bug, and "no champion is short of games on its
+// "N lines below the floor" reads as a bug, and "no champion is short of games on its
 // own lane" is the answer.
 import type { PatchCoverageRowReadModel } from '#site-shared/contract/api'
 import { POSITION_BY_VALUE } from '#site-shared/utils/positions'
-import { formatNumber } from '~~/shared/utils/format'
 
 const { patch, floor } = defineProps<{
   patch: PatchCoverageRowReadModel

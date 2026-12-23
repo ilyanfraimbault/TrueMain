@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The brand's own page (#1122). Two jobs, both SEO: it is the one place that
+// The brand's own page. Two jobs, both SEO: it is the one place that
 // states in prose what TrueMain is — the text a search engine reads to resolve
 // the brand name — and it is a hub linking every section of the site.
 //

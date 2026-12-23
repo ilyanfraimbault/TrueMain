@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { ChampionBuildSummary, ChampionBuildSummaryMatchups } from '~~/shared/types/champion-build-summary'
+import type { ChampionBuildSummary, ChampionBuildSummaryMatchups } from '#shared/types/champion-build-summary'
 import type { ChampionMatchupEntry } from '#shared/contract/api'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
-import { buildSummarySentenceText } from '~~/shared/utils/champion-build-summary'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
+import { buildSummarySentenceText } from '#shared/utils/champion-build-summary'
 import {
   championMatchupSentenceTokens,
   resolveSummaryMatchups,
   SUMMARY_MATCHUPS_PER_SIDE,
-} from '~~/shared/utils/champion-matchup-summary'
-import { rankMatchups } from '~~/shared/utils/matchup-ranking'
+} from '#shared/utils/champion-matchup-summary'
+import { rankMatchups } from '#shared/utils/matchup-ranking'
 
 /**
- * The matchup sentences of the champion page's server HTML (#1954). They replace
+ * The matchup sentences of the champion page's server HTML. They replace
  * the panel's client-only empty state for a crawler, so the claims they make are
  * the ones pinned here: the opponents are the panel's own first rows, each figure
  * is the measured one, and an opponent nobody can name is dropped, not labelled.

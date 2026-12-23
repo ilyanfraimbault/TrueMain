@@ -1,26 +1,17 @@
-using Data.Entities;
-using Data.Ops.Mongo;
 using Microsoft.Extensions.Caching.Memory;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Processes;
 
 /// <summary>
-/// Attaches a baseline to each successful run of a page (#2298): one bounded store
-/// lookup per distinct (process, mode) on the page — never one per row — each kept
-/// for <see cref="ProcessRunBaselinePolicy.CacheTtl"/> since the history moves with
-/// every new run.
+/// Attaches a baseline to each successful run of a page: one bounded store lookup per distinct
+/// (process, mode) on the page, never one per row, each kept for
+/// <see cref="ProcessRunBaselinePolicy.CacheTtl"/> since the history moves with every run.
 /// </summary>
-public interface IProcessRunBaselineService
+public sealed class ProcessRunBaselineService(IProcessRunStore store, IMemoryCache cache)
 {
     /// <summary>The read models of <paramref name="runs"/>, in order, with their baselines.</summary>
-    Task<IReadOnlyList<ProcessRunReadModel>> AttachAsync(
-        IReadOnlyList<ProcessRunDocument> runs, DateTime now, CancellationToken ct);
-}
-
-public sealed class ProcessRunBaselineService(IProcessRunStore store, IMemoryCache cache)
-    : IProcessRunBaselineService
-{
     public async Task<IReadOnlyList<ProcessRunReadModel>> AttachAsync(
         IReadOnlyList<ProcessRunDocument> runs, DateTime now, CancellationToken ct)
     {

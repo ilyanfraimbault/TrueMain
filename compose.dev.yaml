@@ -121,12 +121,21 @@ services:
             - Data.csproj
             - bin/
             - obj/
+        - action: sync
+          path: ./backend/Observability
+          target: /workspace/Observability
+          ignore:
+            - Observability.csproj
+            - bin/
+            - obj/
         - action: rebuild
           path: ./backend/Api/Api.csproj
         - action: rebuild
           path: ./backend/Core/Core.csproj
         - action: rebuild
           path: ./backend/Data/Data.csproj
+        - action: rebuild
+          path: ./backend/Observability/Observability.csproj
         - action: rebuild
           path: ./backend/Directory.Build.props
     networks:
@@ -192,6 +201,9 @@ services:
       - truemain_dev_admin_node_modules:/workspace/admin/node_modules
       - ./web/layers/nitro:/workspace/web/layers/nitro:ro
       - ./web/layers/common/tsconfig.json:/workspace/web/layers/common/tsconfig.json:ro
+      - ./web/layers/common/fonts.ts:/workspace/web/layers/common/fonts.ts:ro
+      - ./web/layers/common/public/fonts:/workspace/web/layers/common/public/fonts:ro
+      - ./web/layers/common/app/assets/css/theme.css:/workspace/web/layers/common/app/assets/css/theme.css:ro
       - ./web/shared:/workspace/web/shared:ro
     develop:
       watch:
@@ -249,12 +261,21 @@ services:
             - Data.csproj
             - bin/
             - obj/
+        - action: sync
+          path: ./backend/Observability
+          target: /workspace/Observability
+          ignore:
+            - Observability.csproj
+            - bin/
+            - obj/
         - action: rebuild
           path: ./backend/Ingestor/Ingestor.csproj
         - action: rebuild
           path: ./backend/Core/Core.csproj
         - action: rebuild
           path: ./backend/Data/Data.csproj
+        - action: rebuild
+          path: ./backend/Observability/Observability.csproj
         - action: rebuild
           path: ./backend/Directory.Build.props
     networks:

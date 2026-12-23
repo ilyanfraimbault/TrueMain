@@ -1,4 +1,4 @@
-import type { ChampionStaticData } from '~~/shared/types/static-data'
+import type { ChampionStaticData } from '#shared/types/static-data'
 
 /**
  * SSR-safe champion display name for `<head>`, shared by the global champion
@@ -16,16 +16,11 @@ import type { ChampionStaticData } from '~~/shared/types/static-data'
  *
  * Awaited server-side only — hence the `async` signature. A client-side
  * navigation holds the outgoing page under the loading bar only for the data
- * the page renders (#1689); a `<head>`-only value is no reason to lengthen it.
+ * the page renders; a `<head>`-only value is no reason to lengthen it.
  *
- * The patch travels as a **reactive** query, not a value read once at setup.
- * `selectedPatch` starts empty and resolves a tick later; unwrapping it into a
- * plain object literal would freeze the request on the unpatched slice while
- * the key — which carries the patch — still flipped, so a
- * `champion-seo-name-103-16.15` entry would hold the `none`-patch response.
- * Nuxt unwraps refs inside `query` and watches them, so a `ComputedRef` is the
- * form that actually re-issues the request (a bare getter is neither unwrapped
- * nor tracked, and would be serialised into the URL as-is).
+ * The key carries the patch, so the read asks again once `selectedPatch`
+ * resolves (it starts empty and lands a tick later) rather than holding the
+ * unpatched answer under the patched key.
  */
 export async function useChampionSeoName(
   championId: MaybeRefOrGetter<number>,
@@ -35,11 +30,15 @@ export async function useChampionSeoName(
   const championIdRef = computed(() => toValue(championId))
   const patchRef = computed(() => toValue(patch) || undefined)
 
-  const seoStaticFetch = useApi<ChampionStaticData>(
-    () => `/static/${championIdRef.value}`,
+  const seoStaticFetch = useApiRead(
+    (apiFetch, signal) => apiFetch<ChampionStaticData>(
+      `/static/${championIdRef.value}`,
+      { query: { patch: patchRef.value }, signal },
+    ),
     {
       key: () => `champion-seo-name-${championIdRef.value}-${patchRef.value ?? 'none'}`,
-      query: computed(() => ({ patch: patchRef.value })),
+      server: true,
+      lazy: false,
     },
   )
   if (import.meta.server) await seoStaticFetch

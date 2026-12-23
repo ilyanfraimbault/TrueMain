@@ -1,7 +1,7 @@
 namespace Data.Entities;
 
 /// <summary>
-/// How many ranked games an account has played since its matches were last ingested (#1360):
+/// How many ranked games an account has played since its matches were last ingested:
 /// the ladder's game count minus the value that count held at the last ingest.
 /// </summary>
 /// <remarks>
@@ -24,12 +24,12 @@ public static class LadderGamesOwed
     /// baseline as zero would read the player's <em>entire season</em> as owed, which after a
     /// deploy is every tracked account at once — the ordering would sort by career volume
     /// instead of by recent activity until each account had been visited once. The next ladder
-    /// reading fills it in (#2447), so this case only lasts for an account with no reading.
+    /// reading fills it in, so this case only lasts for an account with no reading.
     /// </para>
     /// <para>
     /// <b>A negative difference.</b> A Riot season reset restarts wins and losses from the
     /// bottom, so the subtraction goes negative for every account simultaneously. Floored, such
-    /// an account simply owes nothing until the next ladder reading restarts its baseline (#2447).
+    /// an account simply owes nothing until the next ladder reading restarts its baseline.
     /// </para>
     /// </remarks>
     public static int From(int? ladderGames, int? ladderGamesAtLastIngest)

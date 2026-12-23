@@ -6,7 +6,7 @@ import { resolveTags } from 'unhead/utils'
 import { computed, defineComponent, h } from 'vue'
 
 // Paths, not URLs: the test runtime has no site URL of its own.
-// The canonical a truemain page declares (#2335): the stored Riot ID's slug, the
+// The canonical a truemain page declares: the stored Riot ID's slug, the
 // route's own slug while the lookup has no verdict, none for an unknown account.
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }))

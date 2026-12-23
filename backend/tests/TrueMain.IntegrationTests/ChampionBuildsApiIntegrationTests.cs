@@ -11,29 +11,15 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionBuildsApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public ChampionBuildsApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetChampionAsync_ReturnsTabbedBuildsForTheLatestPatch()
     {
         await SeedChampionBuildsAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/157");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -102,11 +88,8 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetChampionAsync_ReturnsNotFoundForUnknownChampion()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/champions/9999");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -117,11 +100,8 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMultiTierAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // No eloBracket query → the synthetic ALL union across every tier.
         var payload = await client.GetFromJsonAsync<ChampionResponse>("/champions/777", ApiJson.Options);
@@ -143,11 +123,8 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMultiTierAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // A bare tier reads that tier only — Diamond's 30 games and its lone tab.
         var payload = await client.GetFromJsonAsync<ChampionResponse>(
@@ -164,11 +141,8 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMultiTierAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // "Diamond and above" unions Diamond (30) + Master (20); Silver is below
         // it and drops out.
@@ -186,11 +160,8 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMultiTierAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // No Iron games were seeded, so a bare Iron filter has an empty slice → 404.
         var response = await client.GetAsync("/champions/777?eloBracket=IRON");
@@ -201,9 +172,9 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     public async Task GetChampionAsync_NeverServesAPatchWhoseBuildsWerePurged()
     {
         await SeedMultiTierAggregatesAsync();
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            // A patch keeps its account-level scopes once its builds are purged (#1958). Both
+            // A patch keeps its account-level scopes once its builds are purged. Both
             // sides of 16.5 are purged here: the older one a reader can still ask for, and a
             // newer one that would otherwise win the default resolution.
             // Seeded as the purge leaves them: the scope and the marker, no pattern.
@@ -231,11 +202,8 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var latest = await client.GetFromJsonAsync<ChampionResponse>("/champions/777", ApiJson.Options);
         latest!.Patch.Should().Be("16.5", "the newest patch with builds left is served, not a purged one");
@@ -250,14 +218,11 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedThinNewestPatchAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // 16.6 holds 30 games, under both MinDefaultPatchGames (500) and half of 16.5's
-        // 600: the page opens on 16.5, the patch that can fill it (#2249).
+        // 600: the page opens on 16.5, the patch that can fill it.
         var byDefault = await client.GetFromJsonAsync<ChampionResponse>("/champions/779?position=BOTTOM", ApiJson.Options);
         byDefault!.Patch.Should().Be("16.5");
         byDefault.TotalGames.Should().Be(600);
@@ -274,15 +239,12 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMixedPopulationAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Default: the main's 40 games alone. The non-main account's 10 are in the
-        // same slice and must not be counted — that default is what keeps every
-        // pre-#1346 caller returning the numbers it always did.
+        // same slice and must not be counted — that default keeps every caller that
+        // does not ask for the wider population on mains-only numbers.
         var truemains = await client.GetFromJsonAsync<ChampionResponse>("/champions/778", ApiJson.Options);
         truemains.Should().NotBeNull();
         truemains!.TotalGames.Should().Be(40);
@@ -299,11 +261,8 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
     {
         await SeedMixedPopulationAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // The matchup aggregate's champion side is mains-only, so "everyone" is not
         // an answer it can give — rejected rather than silently served as mains.
@@ -317,9 +276,13 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("eeee5555-5555-5555-5555-555555555555");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(BuildAccount(accountId, "KR", "thin-patch-puuid", "thin-patch", now));
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPuuid("thin-patch-puuid")
+            .WithGameName("thin-patch")
+            .Build());
         await db.SaveChangesAsync();
 
         // A settled patch and the one released after it, still filling.
@@ -343,10 +306,18 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
         var mainId = Guid.Parse("cccc3333-3333-3333-3333-333333333333");
         var nonMainId = Guid.Parse("dddd4444-4444-4444-4444-444444444444");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(BuildAccount(mainId, "KR", "population-puuid-main", "population-main", now));
-        db.RiotAccounts.Add(BuildAccount(nonMainId, "KR", "population-puuid-other", "population-other", now));
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(mainId)
+            .WithPuuid("population-puuid-main")
+            .WithGameName("population-main")
+            .Build());
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(nonMainId)
+            .WithPuuid("population-puuid-other")
+            .WithGameName("population-other")
+            .Build());
         await db.SaveChangesAsync();
 
         // One champion, one patch, one lane, one bracket — the two scopes differ
@@ -373,9 +344,13 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("aaaa1111-1111-1111-1111-111111111111");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(BuildAccount(accountId, "KR", "bracket-puuid-1", "bracket-one", now));
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPuuid("bracket-puuid-1")
+            .WithGameName("bracket-one")
+            .Build());
         await db.SaveChangesAsync();
 
         // Champion 777, patch 16.5, MIDDLE, queue 420. Three per-tier scopes for
@@ -412,11 +387,11 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
         var account1Id = Guid.Parse("11111111-1111-1111-1111-111111111111");
         var account2Id = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.AddRange(
-            BuildAccount(account1Id, "KR", "builds-puuid-1", "builds-one", now),
-            BuildAccount(account2Id, "KR", "builds-puuid-2", "builds-two", now));
+            new RiotAccountBuilder().WithId(account1Id).WithPuuid("builds-puuid-1").WithGameName("builds-one").Build(),
+            new RiotAccountBuilder().WithId(account2Id).WithPuuid("builds-puuid-2").WithGameName("builds-two").Build());
         await db.SaveChangesAsync();
 
         // Champion 157 (Yone), patch 16.5, MIDDLE, queue 420 (matches MainAnalysisOptions test override)
@@ -456,21 +431,6 @@ public sealed class ChampionBuildsApiIntegrationTests : IAsyncLifetime
                 games: 10, wins: 4, aggregatedAtUtc: now.AddDays(-2))
             .SaveAsync(db);
     }
-
-    private static RiotAccount BuildAccount(Guid id, string platformId, string puuid, string gameName, DateTime now)
-        => new()
-        {
-            Id = id,
-            PlatformId = platformId,
-            Puuid = puuid,
-            GameName = gameName,
-            SummonerId = $"{gameName}-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1)
-        };
 
     private static void AssertObjectArrayElementsHaveProperties(JsonElement arrayElement, params string[] expectedPropertyNames)
     {

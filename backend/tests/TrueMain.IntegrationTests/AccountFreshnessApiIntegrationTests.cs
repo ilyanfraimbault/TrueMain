@@ -2,12 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Covers the bulk account-freshness lookup (<c>POST /ops/accounts/freshness</c>, #1154).
+/// Covers the bulk account-freshness lookup (<c>POST /ops/accounts/freshness</c>).
 ///
 /// <para>
 /// The endpoint exists so a batch caller stops looping the per-Riot-ID explorer, so the facts
@@ -17,32 +17,14 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
+public sealed class AccountFreshnessApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-    private readonly MongoFixture _mongo;
-
-    public AccountFreshnessApiIntegrationTests(PostgresFixture fixture, MongoFixture mongo)
-    {
-        _fixture = fixture;
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync()
-    {
-        await _fixture.ResetDatabaseAsync();
-        await _mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task PostFreshness_ReportsKnownUnknownInvalidAndNeverIngested_InOneCall()
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Account("puuid-fresh", "Ingested", "KR1", "KR", now, now.AddDays(-2)));
             db.RiotAccounts.Add(Account("puuid-stale", "Forgotten", "KR1", "KR", now, now.AddDays(-90)));
@@ -55,8 +37,8 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
         {
@@ -98,14 +80,14 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Account("puuid-kr", "Aileri", "KR1", "KR", now, now.AddDays(-90)));
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
         {
@@ -130,8 +112,8 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostFreshness_RejectsAnOversizedBatchAndAnUnknownPlatform()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var oversized = await client.PostAsJsonAsync("/ops/accounts/freshness", new
         {
@@ -158,7 +140,7 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
         // name coexist until AccountRefresh resolves them. Ranking the never-ingested row below
         // any ever-ingested one would let the stale row mask the live one — and "tracked but its
         // claim has never come up" is the case this endpoint exists to surface.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var abandoned = Account("puuid-abandoned", "Twice", "KR1", "KR", now, now.AddDays(-200));
             abandoned.UpdatedAtUtc = now.AddDays(-200);
@@ -170,8 +152,8 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new
         {
@@ -187,8 +169,8 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task PostFreshness_ReturnsEmpty_ForAnEmptyBatch()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture, _mongo);
-        using var client = CreateAuthedClient(factory);
+        await using var factory = new ApiFactory(Postgres, Mongo);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.PostAsJsonAsync("/ops/accounts/freshness", new { accounts = Array.Empty<object>() });
 
@@ -199,38 +181,17 @@ public sealed class AccountFreshnessApiIntegrationTests : IAsyncLifetime
     private static RiotAccount Account(
         string puuid, string gameName, string tagLine, string platformId,
         DateTime now, DateTime? lastIngest)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = now.AddDays(-30),
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = lastIngest
-        };
-
-    private static HttpClient CreateAuthedClient(ApiWebApplicationFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
-    }
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture, MongoFixture mongo)
-        : TrueMainWebApplicationFactory<Program>(
-            fixture,
-            [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
-                new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:MinimumLevel", "None")
-            ]);
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithCreatedAtUtc(now.AddDays(-30))
+            .WithUpdatedAtUtc(now)
+            .WithLastMatchIngestAtUtc(lastIngest)
+            .Build();
 
     private sealed record FreshnessResponse(IReadOnlyList<FreshnessRow> Accounts);
 

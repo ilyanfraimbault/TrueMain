@@ -13,7 +13,7 @@ namespace TrueMain.UnitTests;
 /// is never restated in <c>appsettings.json</c>.
 ///
 /// <para>
-/// The rule is not cosmetic. The admin /configuration page (#1034) tags every value as a default
+/// The rule is not cosmetic. The admin /configuration page tags every value as a default
 /// or as an override with the provider it came from, so a key that merely repeats its class
 /// default reads as a deliberate override and makes the distinction useless — and, worse, buries
 /// the keys that genuinely do override something. That is exactly how <c>Discovery:MaxAccountsPerPlatformPerRun</c>
@@ -26,7 +26,7 @@ namespace TrueMain.UnitTests;
 /// (<c>Logging</c>), that are documentation-only empty objects (<c>Riot</c>,
 /// <c>CommunityDragon</c>, <c>Job</c>) and list-valued properties are out of scope — a list
 /// default deliberately stays empty in the class and ships its real value in JSON, because the
-/// configuration binder <em>appends</em> to a non-empty list instead of replacing it (#860).
+/// configuration binder <em>appends</em> to a non-empty list instead of replacing it.
 /// </para>
 /// </summary>
 public sealed class IngestorAppSettingsNoDefaultsTests
@@ -46,8 +46,7 @@ public sealed class IngestorAppSettingsNoDefaultsTests
         (CandidatePruningOptions.SectionName, typeof(CandidatePruningOptions)),
         (IntakeOptions.SectionName, typeof(IntakeOptions)),
         (MatchupLeadAggregationOptions.SectionName, typeof(MatchupLeadAggregationOptions)),
-        (SynergyAggregationOptions.SectionName, typeof(SynergyAggregationOptions)),
-        (OpponentAggregationOptions.SectionName, typeof(OpponentAggregationOptions)),
+        (PairAggregationOptions.SectionName, typeof(PairAggregationOptions)),
         (ScalingAggregationOptions.SectionName, typeof(ScalingAggregationOptions)),
         (BanAggregationOptions.SectionName, typeof(BanAggregationOptions)),
         (ChampionProfileAggregationOptions.SectionName, typeof(ChampionProfileAggregationOptions)),

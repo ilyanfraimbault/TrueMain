@@ -1,4 +1,4 @@
-//! Hover, lock and ban from the draft screen (#1909) — the commands the
+//! Hover, lock and ban from the draft screen — the commands the
 //! buttons call, and only the buttons.
 //!
 //! The frontend names a kind (`pick` or `ban`) and a champion, never an action
@@ -22,8 +22,8 @@ use lcu::{ActionKind, ChampSelectSession, Error, LcuClient, Refusal, SpellSelect
 use serde::Serialize;
 use tauri::AppHandle;
 
-use crate::contract::Refused;
-use crate::record::SharedClient;
+use crate::client::SharedClient;
+use crate::contract::{CommandError, Refused};
 use crate::supervisor::Origin;
 use crate::telemetry::{self, Feature};
 
@@ -92,9 +92,9 @@ impl ChampSelectWriter {
 
     fn target(&self) -> Result<Arc<dyn ChampSelectPort>, String> {
         match self {
-            Self::Live(client) => {
-                crate::record::attached(client).map(|client| client as Arc<dyn ChampSelectPort>)
-            }
+            Self::Live(client) => client
+                .attached()
+                .map(|client| client as Arc<dyn ChampSelectPort>),
             Self::Port(port) => Ok(port.clone()),
             Self::ReadOnly => Err("a replay cannot be written to".to_string()),
         }
@@ -177,7 +177,7 @@ pub async fn champ_select_lock(
     Ok(())
 }
 
-/// Set a kit's two summoner spells in the player's champion select (#2185),
+/// Set a kit's two summoner spells in the player's champion select,
 /// from its import button only. The session is read first: outside champion
 /// select there is nothing to write to. The simulator does not model spells,
 /// and a replay is read-only.
@@ -214,7 +214,7 @@ pub struct Choices {
 #[specta::specta]
 pub async fn champ_select_choices(
     writer: tauri::State<'_, ChampSelectWriter>,
-) -> Result<Choices, String> {
+) -> Result<Choices, CommandError> {
     let Ok(target) = writer.target() else {
         return Ok(Choices {
             writable: !matches!(*writer, ChampSelectWriter::ReadOnly),

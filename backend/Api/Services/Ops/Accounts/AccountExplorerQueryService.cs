@@ -1,81 +1,41 @@
 using Core.Options;
 using Data;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Sql;
 
 namespace TrueMain.Services.Ops.Accounts;
 
 /// <summary>
-/// Read path for the admin account explorer (#1032): everything the pipeline
-/// knows about one Riot ID, in one read-model.
+/// Traces one Riot ID through the pipeline for the admin account explorer: "why does this player
+/// not show up on the site?" has its answer in a different table depending on where the account
+/// stalled. This resolves the account and assembles the stages; the per-stage reads live in
+/// <see cref="AccountExplorerPanelReads"/> and the verdicts in <see cref="AccountExplorerVerdict"/>.
 /// </summary>
-public interface IAccountExplorerQueryService
-{
-    /// <summary>
-    /// Traces one Riot ID through the pipeline. Never returns null: a Riot ID the
-    /// pipeline has never seen is a populated read-model in the
-    /// <c>NeverDiscovered</c> state, because "we have never seen this account" is
-    /// an answer this page exists to give.
-    /// </summary>
-    /// <param name="gameName">Riot ID game name, already parsed out of the route segment.</param>
-    /// <param name="tagLine">Riot ID tag line, already parsed out of the route segment.</param>
-    /// <param name="platformId">
-    /// Canonical platform id (e.g. "EUW1") to restrict the search to, or null to
-    /// search every region. The controller validates it; anything reaching here is
-    /// either canonical or null.
-    /// </param>
-    /// <param name="ct">Request cancellation token.</param>
-    Task<AccountExplorerReadModel> GetAsync(
-        string gameName,
-        string tagLine,
-        string? platformId,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Traces one Riot ID through the pipeline for the admin account explorer
-/// (#1032). The question it answers — "why does this player not show up on the
-/// site?" — has a different answer in a different table depending on where the
-/// account stalled, so this service resolves the account once and then reads each
-/// stage beside it: identity + refresh state, the ingest lease, the candidate
-/// funnel, the main-champion rows, and the rank history.
-/// <para>
-/// This class owns the resolution (which account a Riot ID names, and the
-/// seed-request trail when none does) and the assembly. The per-stage Postgres
-/// reads live in <see cref="AccountExplorerPanelReads"/>, and the verdicts drawn
-/// from them in the pure <see cref="AccountExplorerVerdict"/>.
-/// </para>
-/// <para>
-/// Two rules run through the whole file. <strong>Nothing is inferred from an
-/// absent row without saying so</strong> — every "no" carries the sentence that
-/// explains it. And <strong>no verdict is derived from configuration this
-/// assembly cannot see</strong>: the claim lease, the inactivity window and the
-/// retained patch count all live in the Ingestor, so this read reports measured
-/// ages and measured bounds and lets the operator judge.
-/// </para>
-/// </summary>
+/// <remarks>
+/// Two rules: nothing is inferred from an absent row without saying so, and no verdict is drawn
+/// from configuration this assembly cannot see (the claim lease, the inactivity window and the
+/// retained patch count live in the Ingestor), so it reports measured ages and bounds and lets the
+/// operator judge.
+/// </remarks>
 public sealed class AccountExplorerQueryService(
     TrueMainDbContext db,
     ISeedRequestStore seedRequestStore,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
-    TimeProvider timeProvider) : IAccountExplorerQueryService
+    TimeProvider timeProvider)
 {
     /// <summary>
-    /// How many same-Riot-ID accounts to surface. Collisions are rare (a Riot ID
-    /// is unique within a routing region, so this only fires across regions or
-    /// after a recycle); the cap exists so a pathological row set cannot balloon
-    /// the payload.
+    /// How many same-Riot-ID accounts to surface. A Riot ID is unique within a routing region, so
+    /// collisions are rare; the cap keeps a pathological row set from ballooning the payload.
     /// </summary>
     private const int AccountCollisionCap = 10;
 
     /// <summary>
-    /// How many seed requests to scan when resolving a Riot ID that has no account
-    /// row. The store's search is a contains-match on name or tag, so the exact
-    /// pair is filtered in memory afterwards.
+    /// Seed requests scanned when a Riot ID has no account row. The store's search is a
+    /// contains-match on name or tag, so the exact pair is filtered in memory afterwards.
     /// </summary>
     private const int SeedRequestScanLimit = 50;
 
@@ -86,6 +46,17 @@ public sealed class AccountExplorerQueryService(
 
     private readonly AccountExplorerPanelReads panels = new(db);
 
+    /// <summary>
+    /// Traces one Riot ID through the pipeline. Never null: a Riot ID never seen is a read model in
+    /// the <c>NeverDiscovered</c> state, an answer this page exists to give.
+    /// </summary>
+    /// <param name="gameName">Riot ID game name, already parsed out of the route segment.</param>
+    /// <param name="tagLine">Riot ID tag line, already parsed out of the route segment.</param>
+    /// <param name="platformId">
+    /// Canonical platform id to restrict the search to, or null for every region; validated by the
+    /// controller.
+    /// </param>
+    /// <param name="ct">Request cancellation token.</param>
     public async Task<AccountExplorerReadModel> GetAsync(
         string gameName,
         string tagLine,
@@ -108,9 +79,8 @@ public sealed class AccountExplorerQueryService(
             return await BuildUnknownAsync(query, normalizedName, normalizedTag, platformId, ct);
         }
 
-        // Most recently active row wins, exactly as the public profile and activity
-        // reads disambiguate — otherwise this panel and the site would name
-        // different accounts for the same Riot ID.
+        // Most recently active row wins, as the public reads disambiguate, so this panel and the site
+        // name the same account.
         var account = accounts[0];
 
         var candidates = await panels.ReadCandidatesAsync(account, ct);
@@ -146,11 +116,9 @@ public sealed class AccountExplorerQueryService(
     }
 
     /// <summary>
-    /// Every account carrying this Riot ID, most recently active first. Matched
-    /// case-insensitively: <c>(GameName, TagLine, PlatformId)</c> is stored as
-    /// submitted and an operator retyping a Riot ID should not get
-    /// "never discovered" over a capitalisation difference. The patterns are
-    /// escaped and wildcard-free, so this is an exact match modulo case.
+    /// Every account carrying this Riot ID, most recently active first. Case-insensitive: Riot IDs
+    /// are stored as submitted, and a capitalisation difference must not read as "never
+    /// discovered". The patterns are escaped, so this is an exact match modulo case.
     /// </summary>
     private async Task<List<RiotAccount>> ResolveAccountsAsync(
         string gameName,
@@ -180,11 +148,9 @@ public sealed class AccountExplorerQueryService(
     }
 
     /// <summary>
-    /// The answer when no account row exists. A candidate cannot be found from
-    /// here — <c>main_candidates</c> is keyed on <c>(PlatformId, Puuid)</c> and
-    /// carries no Riot ID — but a manual seed request can, because it stores the
-    /// Riot ID as typed. That distinction is the difference between "we never saw
-    /// this" and "an operator asked for it and the resolution failed".
+    /// The answer when no account row exists. <c>main_candidates</c> carries no Riot ID, but a manual
+    /// seed request stores it as typed: the difference between "we never saw this" and "an operator
+    /// asked for it and the resolution failed".
     /// </summary>
     private async Task<AccountExplorerReadModel> BuildUnknownAsync(
         AccountExplorerQueryReadModel query,
@@ -218,9 +184,8 @@ public sealed class AccountExplorerQueryService(
     }
 
     /// <summary>
-    /// The manual-seed trail for a resolved account. Preferred match is the
-    /// resolved PUUID; the Riot-ID fallback catches a request that failed before
-    /// it ever resolved one, on an account discovered by some other route.
+    /// The manual-seed trail for a resolved account: matched on PUUID first, with a Riot-ID fallback
+    /// for a request that failed before it resolved one.
     /// </summary>
     private async Task<SeedRequestReadModel?> ReadSeedRequestAsync(
         RiotAccount account,
@@ -237,9 +202,8 @@ public sealed class AccountExplorerQueryService(
     }
 
     /// <summary>
-    /// Newest seed request whose Riot ID matches exactly. The store searches with a
-    /// contains-match on name or tag, so the exact pair (and the platform, when
-    /// one was requested) is filtered here.
+    /// Newest seed request whose Riot ID (and platform, when given) matches exactly; the store's
+    /// search is a contains-match, so the exact pair is filtered here.
     /// </summary>
     private async Task<SeedRequestReadModel?> FindSeedRequestByRiotIdAsync(
         string gameName,
@@ -264,13 +228,9 @@ public sealed class AccountExplorerQueryService(
         bool hasQueuedCandidate,
         bool inNewCandidateArm)
     {
-        // The real ingest claim (ClaimAccountsForMatchIngestAtomicallyAsync) gates
-        // on RiotAccountStatus.Active before either membership arm is even
-        // evaluated. An Invalidated account can still carry a stale IsMain row
-        // from before it was invalidated, so membership alone would report it as
-        // tracked while the state banner above says Invalidated — the exact
-        // contradiction this page exists to prevent. Eligibility must agree with
-        // the real gate.
+        // The real ingest claim gates on Active before membership. An Invalidated account can keep a
+        // stale IsMain row, so membership alone would report it tracked under an Invalidated banner:
+        // eligibility must agree with the real gate.
         var eligible = account.Status == RiotAccountStatus.Active;
 
         var trackedVia = eligible

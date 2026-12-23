@@ -6,27 +6,17 @@ using TrueMain.Services.Truemains.Leaderboard;
 
 namespace TrueMain.Services.Personas;
 
-public interface IPersonaQueryService
-{
-    /// <summary>The persona behind <paramref name="slug"/>, or null when none — the controller's 404.</summary>
-    Task<PersonaReadModel?> GetAsync(string slug, CancellationToken ct);
-
-    /// <summary>
-    /// Every known player with at least one tracked account — the pages worth advertising to a
-    /// crawler (#2018). A person whose accounts are all untracked has a page of bare Riot IDs.
-    /// </summary>
-    Task<PersonaDirectoryResponse> ListAsync(CancellationToken ct);
-}
-
 /// <summary>
-/// Read side of <c>GET /players/{slug}</c> (#2016): the person, their links, and each tracked
-/// account with the same rank and top-mains cells the leaderboard computes — through the
-/// leaderboard's own fetches, so the two pages cannot disagree about an account — and the day
-/// it last played. An account a source lists but TrueMain does not track has no profile to open,
-/// so the page leaves it out; the ops intake keeps it, to link once it is ingested.
+/// Read side of <c>GET /players/{slug}</c>: the person, their links, and each tracked account with
+/// the leaderboard's own rank and top-mains cells (so the two pages cannot disagree) and the day it
+/// last played. An account a source lists but TrueMain does not track has no profile to open, so
+/// the page leaves it out; the ops intake keeps it, to link once it is ingested.
 /// </summary>
-public sealed class PersonaQueryService(TrueMainDbContext db) : IPersonaQueryService
+public sealed class PersonaQueryService(TrueMainDbContext db)
 {
+    /// <summary>
+    /// Every known player with at least one tracked account: the pages worth advertising to a crawler.
+    /// </summary>
     public async Task<PersonaDirectoryResponse> ListAsync(CancellationToken ct)
     {
         var players = await db.Personas
@@ -39,6 +29,7 @@ public sealed class PersonaQueryService(TrueMainDbContext db) : IPersonaQuerySer
         return new PersonaDirectoryResponse { Players = players };
     }
 
+    /// <summary>The persona behind <paramref name="slug"/>, or null when none — the controller's 404.</summary>
     public async Task<PersonaReadModel?> GetAsync(string slug, CancellationToken ct)
     {
         var key = slug.Trim().ToLowerInvariant();
@@ -49,8 +40,8 @@ public sealed class PersonaQueryService(TrueMainDbContext db) : IPersonaQuerySer
             .FirstOrDefaultAsync(ct);
         if (persona?.MergedIntoPersonaId is { } keptId)
         {
-            // Merged into another persona by an operator (#2253): answer that one — its own slug tells
-            // the page to redirect. A merge always points at a live persona, so one hop is enough.
+            // Merged into another persona by an operator: answer that one, whose slug tells the page to
+            // redirect. A merge always points at a live persona, so one hop is enough.
             persona = await db.Personas
                 .AsNoTracking()
                 .Where(p => p.Id == keptId)
@@ -63,9 +54,9 @@ public sealed class PersonaQueryService(TrueMainDbContext db) : IPersonaQuerySer
             return null;
         }
 
-        // Newest first within a kind (#2177): the intake only adds links, so a renamed channel keeps its old
-        // one, and the page shows the first of each kind. One batch shares a timestamp; there a channel's
-        // `@handle` form wins over the legacy `/c/`, `/user/` and `/channel/` ones a source also lists.
+        // Newest first within a kind: the intake only adds links, so a renamed channel keeps its old one,
+        // and the page shows the first of each kind. Within one batch (one timestamp) a channel's `@handle`
+        // form wins over the legacy `/c/`, `/user/` and `/channel/` ones.
         var links = await db.PersonaLinks
             .AsNoTracking()
             .Where(link => link.PersonaId == persona.Id)
@@ -96,8 +87,8 @@ public sealed class PersonaQueryService(TrueMainDbContext db) : IPersonaQuerySer
                 })
             .ToListAsync(ct);
 
-        // Every account still untracked: no profile to open, nothing to show — the same 404 as an
-        // unknown slug, and the reason the sitemap and the search leave such a person out.
+        // Every account untracked: the same 404 as an unknown slug, and why the sitemap and the search
+        // leave such a person out.
         if (accounts.Count == 0)
         {
             return null;

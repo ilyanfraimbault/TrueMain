@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // Candidate detail slide-over of the Accounts hub's Pipeline tab: the exact
 // pipeline stage, timestamps, ingested match count and the linked manual seed
-// request. Split out of `AccountsPipeline.vue` (#1436); the tab owns the
-// deep-linked fetch (`?candidate=`).
+// request. The tab owns the deep-linked fetch (`?candidate=`).
 import type { CandidateDetailReadModel } from '#site-shared/contract/api'
 import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 import { truemainPath } from '~~/shared/utils/site-link'
@@ -77,10 +76,9 @@ const pipelineStages = computed(() =>
             </p>
           </div>
           <UBadge
-            :color="candidateStatusColor(detail.status)"
+            v-bind="candidateStatusMeta(detail.status)"
             variant="subtle"
             size="sm"
-            :icon="candidateStatusIcon(detail.status)"
             :label="detail.status"
             class="ml-auto shrink-0"
           />
@@ -97,7 +95,7 @@ const pipelineStages = computed(() =>
               class="flex items-center gap-1.5"
             >
               <UBadge
-                :color="reached ? candidateStatusColor(detail.status) : 'neutral'"
+                :color="reached ? candidateStatusMeta(detail.status).color : 'neutral'"
                 :variant="reached ? 'subtle' : 'soft'"
                 size="sm"
                 :label="stage"
@@ -167,10 +165,9 @@ const pipelineStages = computed(() =>
                 {{ candidateRiotIdLabel(detail.seedRequest.gameName, detail.seedRequest.tagLine) }}
               </span>
               <UBadge
-                :color="seedStatusColor(detail.seedRequest.status)"
+                v-bind="seedStatusMeta(detail.seedRequest.status)"
                 variant="subtle"
                 size="sm"
-                :icon="seedStatusIcon(detail.seedRequest.status)"
                 :label="detail.seedRequest.status"
               />
             </div>

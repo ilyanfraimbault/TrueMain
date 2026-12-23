@@ -5,7 +5,7 @@ namespace Data.Configurations;
 
 /// <summary>
 /// Stores a <see cref="RankTier"/> as Riot's upper-case name (<c>"DIAMOND"</c>) — the text
-/// the columns already held before the enum existed, so no data migration (#239). Text per
+/// the columns already held before the enum existed, so no data migration. Text per
 /// the enum rule in <c>decisions/backend-conventions.md</c>: rank is read in ad-hoc SQL.
 /// A named class rather than inline lambdas, so the compiled model can instantiate it.
 /// </summary>
@@ -15,7 +15,7 @@ public sealed class RankTierConverter() : ValueConverter<RankTier, string>(
 
 /// <summary>
 /// Stores a <see cref="RankDivision"/> as its Roman numeral (<c>"II"</c>), the text the
-/// columns already held (#239).
+/// columns already held.
 /// </summary>
 /// <remarks>
 /// A blank stored division reads as <see cref="RankDivision.I"/>: no writer produces one

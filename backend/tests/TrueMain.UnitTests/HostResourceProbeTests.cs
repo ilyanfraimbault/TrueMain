@@ -4,8 +4,8 @@ using Ingestor.FetchWorkers;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The probe behind the fetch workers' backpressure (#1459): a host without a resource reports
-/// nothing, a resource it has but cannot read reports a failure (#2481, F27).
+/// The probe behind the fetch workers' backpressure: a host without a resource reports
+/// nothing, a resource it has but cannot read reports a failure.
 /// </summary>
 public sealed class HostResourceProbeTests
 {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatCount } from '#shared/utils/counts'
-import { formatPercentageOrDash } from '#shared/utils/ddragon'
+import { formatPercentageOrDash } from '#shared/utils/percentages'
 import type { BuildOption } from '~/types/build'
 
 /**

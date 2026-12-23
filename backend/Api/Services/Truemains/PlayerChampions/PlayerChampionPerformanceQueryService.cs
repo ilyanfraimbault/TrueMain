@@ -11,69 +11,53 @@ using TrueMain.Services.Truemains.Identity;
 
 namespace TrueMain.Services.Truemains.PlayerChampions;
 
-public interface IPlayerChampionPerformanceQueryService
-{
-    /// <summary>
-    /// Aggregates TrueMain's per-match performance score over one player's
-    /// recent ranked games on one champion. Null only when the name tag is
-    /// malformed or the account is unknown — a known player with no games on
-    /// the champion is a 200 carrying zero counts.
-    /// </summary>
-    /// <param name="nameTag">The player's Riot id in <c>Name-TAG</c> route form.</param>
-    /// <param name="scope">
-    /// The champion to scope the sample to, its lane (every lane when the scope has none) and
-    /// its patch (every patch when null).
-    /// </param>
-    /// <param name="ct">Request cancellation token.</param>
-    Task<PlayerChampionPerformanceResponse?> GetAsync(
-        string nameTag,
-        ChampionScope scope,
-        CancellationToken ct);
-}
-
 /// <summary>
-/// Aggregates TrueMain's per-match performance score over one player's recent
-/// ranked games on one champion, for the player-scoped champion page.
-///
-/// <para><b>A form metric, not a career one.</b> Only the most recent
-/// <see cref="Window"/> games are graded: the panel answers "how is this player
-/// playing this champion right now", and the bound is also what keeps the read
-/// cheap — every graded match needs its ten participants, its timeline marks and
-/// its kill positions, and Postgres runs these single-threaded
-/// (<c>max_parallel_workers_per_gather = 0</c>).</para>
-///
-/// <para><b>Honest about thin samples.</b> Below
-/// <see cref="ChampionsListOptions.MinPlayerBuildGames"/> graded
-/// games every average is suppressed rather than published with a caveat, and
-/// each component reports the number of games it was actually available in — a
-/// game with no timeline coverage is left out of the laning average instead of
-/// dragging it toward zero. Computed live, cached 60 s.</para>
+/// Aggregates the per-match performance score over one player's recent ranked games on one
+/// champion, for the player-scoped champion page.
 /// </summary>
+/// <remarks>
+/// <para>
+/// A form metric, not a career one: only the last <see cref="Window"/> games are graded, which
+/// also keeps the read cheap, since each graded match needs its ten participants, timeline marks
+/// and kill positions.
+/// </para>
+/// <para>
+/// Below <see cref="ChampionsListOptions.MinPlayerBuildGames"/> graded games every average is
+/// suppressed rather than published with a caveat, and each component reports the games it was
+/// available in, so a game with no timeline is left out of the laning average instead of dragging
+/// it toward zero.
+/// </para>
+/// </remarks>
 public sealed class PlayerChampionPerformanceQueryService(
     TrueMainDbContext db,
     TruemainAccountResolver resolver,
     IOptions<MainAnalysisOptions> options,
     IOptions<ChampionsListOptions> championsOptions,
     IMemoryCache cache)
-    : IPlayerChampionPerformanceQueryService
 {
     /// <summary>
-    /// Most recent ranked games on the champion the panel grades. Twenty is the
-    /// same order as one page of match history, so a reader can line the average
-    /// up against the games it came from.
+    /// Most recent ranked games on the champion the panel grades: about one page of match history, so
+    /// a reader can line the average up against its games.
     /// </summary>
     public const int Window = 20;
 
     /// <summary>
-    /// Graded games below which the averages are suppressed — the same
-    /// <see cref="ChampionsListOptions.MinPlayerBuildGames"/> floor the player's
-    /// builds read prefers, so the page never calls a sample enough to name a
-    /// build but too few to grade a performance.
+    /// Graded games below which the averages are suppressed: the floor the player's builds read
+    /// uses, so the page never calls a sample enough to name a build but too few to grade.
     /// </summary>
     private int MinGames => championsOptions.Value.MinPlayerBuildGames;
 
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
 
+    /// <summary>
+    /// The performance aggregate. Null only when the name tag is malformed or the account unknown; a
+    /// known player with no games on the champion is a 200 with zero counts.
+    /// </summary>
+    /// <param name="nameTag">The player's Riot id in <c>Name-TAG</c> route form.</param>
+    /// <param name="scope">
+    /// The champion, its lane (every lane when none) and its patch (every patch when null).
+    /// </param>
+    /// <param name="ct">Request cancellation token.</param>
     public async Task<PlayerChampionPerformanceResponse?> GetAsync(
         string nameTag,
         ChampionScope scope,
@@ -111,15 +95,9 @@ public sealed class PlayerChampionPerformanceQueryService(
         CancellationToken ct)
     {
         var queueId = (int)options.Value.QueueId;
-        // The player's own rows on the champion, newest first, bounded to the
-        // window. Only the match ids are needed here — every stat is re-read
-        // below with the other nine participants, so the score is computed from
-        // exactly the same rows the detail page would use.
-        //
-        // The match id breaks ties on the start time: this is a Take over a
-        // non-total order, so two games kicking off in the same second can swap
-        // across the window edge and change the average between two identical
-        // requests — a data change, to a reader who only sees the number move.
+        // Only the match ids of the window: every stat is re-read below with the other nine participants,
+        // so the score comes from the rows the detail page uses. The match id makes the order total, or
+        // two games of the same second could swap across the window edge between identical requests.
         var windowMatchIds = await (
             from p in db.MatchParticipants.AsNoTracking()
             join m in db.Matches.AsNoTracking() on p.MatchId equals m.Id
@@ -143,9 +121,8 @@ public sealed class PlayerChampionPerformanceQueryService(
             .GroupBy(m => m.MatchId)
             .ToDictionary(g => g.Key, g => g.First().GameDurationSeconds);
 
-        // Every projection below stays scalar and is shaped into its struct in
-        // memory, so nothing depends on EF translating a record-struct
-        // constructor inside a projection.
+        // Projections stay scalar and are shaped into structs in memory, so nothing depends on EF
+        // translating a record-struct constructor.
         var participantRows = await db.MatchParticipants
             .AsNoTracking()
             .Where(p => matchIds.Contains(p.MatchId))
@@ -187,34 +164,7 @@ public sealed class PlayerChampionPerformanceQueryService(
             })
             .ToList();
 
-        var marks = await db.MatchParticipantTimelineSnapshots
-            .AsNoTracking()
-            .Where(s => matchIds.Contains(s.MatchId))
-            .Select(s => new
-            {
-                s.MatchId,
-                s.ParticipantId,
-                s.IntervalMinute,
-                Cs = s.MinionsKilled + s.JungleMinionsKilled,
-                s.TotalGold,
-                s.Xp,
-            })
-            .ToListAsync(ct);
-
-        var marksByMatch = marks
-            .GroupBy(r => r.MatchId)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>)g
-                    .GroupBy(r => (r.ParticipantId, Minute: r.IntervalMinute))
-                    .ToDictionary(
-                        inner => inner.Key,
-                        inner =>
-                        {
-                            var row = inner.First();
-                            return new TimelineMark(
-                                row.ParticipantId, row.IntervalMinute, row.Cs, row.TotalGold, row.Xp);
-                        }));
+        var marksByMatch = await PerformanceInputs.LoadMarksAsync(db, matchIds, ct);
 
         var accumulator = new ScoreAccumulator(MinGames);
 
@@ -224,8 +174,7 @@ public sealed class PlayerChampionPerformanceQueryService(
             var self = group.FirstOrDefault(p => p.Puuid == account.Puuid);
             if (self is null)
             {
-                // The window came from this player's own rows, so a match with no
-                // self row means the participant set changed under us mid-read.
+                // The window came from this player's rows, so a missing self row means the set changed mid-read.
                 continue;
             }
 
@@ -234,17 +183,7 @@ public sealed class PlayerChampionPerformanceQueryService(
                 durationByMatch.GetValueOrDefault(group.Key),
                 marksByMatch.TryGetValue(group.Key, out var mm) ? mm : PerformanceInputs.NoMarks);
 
-            var entries = built.Select(b => new MatchPerformanceEntry
-            {
-                ParticipantId = b.Participant.ParticipantId,
-                Win = b.Participant.Win,
-                Score = PerformanceScore.Compute(b.Input),
-                Kills = b.Participant.Kills,
-                Deaths = b.Participant.Deaths,
-                Assists = b.Participant.Assists,
-            }).ToList();
-
-            var placements = MatchPerformanceRanker.Rank(entries);
+            var placements = MatchScoring.Rank(built);
             var selfInput = built.First(b => b.Participant.ParticipantId == self.Participant.ParticipantId).Input;
             var selfPlacement = placements[self.Participant.ParticipantId];
 
@@ -268,8 +207,8 @@ public sealed class PlayerChampionPerformanceQueryService(
         };
 
     /// <summary>
-    /// Running totals over the window. Each component keeps its own denominator
-    /// so a dropped component lowers its sample rather than its average.
+    /// Running totals over the window. Each component keeps its own denominator, so a dropped
+    /// component lowers its sample rather than its average.
     /// </summary>
     private sealed class ScoreAccumulator(int minGames)
     {
@@ -300,9 +239,8 @@ public sealed class PlayerChampionPerformanceQueryService(
             {
                 var component = breakdown.Components[i];
 
-                // The nominal weight is a property of the role, so it averages
-                // over every game — including one where the component itself was
-                // dropped. Only the grade needs the narrower denominator.
+                // The nominal weight belongs to the role, so it averages over every game, including one where the
+                // component was dropped; only the grade needs the narrower denominator.
                 _weightTotals[i] += component.Weight;
                 if (component.Value is { } value)
                 {

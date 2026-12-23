@@ -1,39 +1,38 @@
 import type { SitemapUrl } from '#sitemap/types'
 import type { ChampionSummaryReadModel, LeaderboardResponse, PersonaDirectoryResponse } from '#shared/contract/api'
-import type { ChampionSlugMap } from '~~/shared/types/static-data'
+import type { ChampionSlugMap } from '#shared/types/static-data'
 import { defineEventHandler, setResponseHeader } from 'h3'
-import { playerPath } from '~~/shared/utils/player-path'
-import { truemainNameTag, truemainProfilePath } from '~~/shared/utils/truemain-path'
-import { championLastmodById } from '~~/shared/utils/sitemap-lastmod'
+import { playerPath } from '#shared/utils/player-path'
+import { truemainNameTag, truemainProfilePath } from '#shared/utils/truemain-path'
+import { championLastmodById } from '#shared/utils/sitemap-lastmod'
 
 /**
  * Dynamic sitemap entries for @nuxtjs/sitemap. Static pages are discovered from
- * the file-based routes automatically; this endpoint enumerates the two
+ * the file-based routes automatically; this endpoint enumerates the three
  * data-driven families the sitemap advertises:
- *   - /players/{slug}     — one per known player with a tracked account (#2018)
- *   - /champions/{slug}   — one per champion on the latest patch (#1124),
- *                           carrying a day-precision `lastmod` (#1256)
- *   - /truemains/{nameTag} — the top of the leaderboard only (#2359)
+ *   - /players/{slug}     — one per known player with a tracked account
+ *   - /champions/{slug}   — one per champion on the latest patch,
+ *                           carrying a day-precision `lastmod`
+ *   - /truemains/{nameTag} — the top of the leaderboard only
  *
  * The list comes from the app's own server route, so the sitemap stays in sync
  * with what the pages actually render, and is fetched defensively: an upstream
  * outage costs the dynamic entries, not the whole sitemap.
  *
- * **Only the top truemain profiles are advertised.** They were left out while
- * `/truemains/{nameTag}` rendered a skeleton on the server (#1337); since #2359
- * the profile's banner, ranked card and mains are in the server HTML, so the
- * leaderboard's head is worth a crawler's visit. Its tail is not advertised: the
- * thinly sampled accounts at the bottom are the near-duplicates #1337 warned of,
- * and the leaderboard still links every profile for a crawler that descends.
+ * **Only the top truemain profiles are advertised.** The profile's banner,
+ * ranked card and mains are in the server HTML, so the leaderboard's head is
+ * worth a crawler's visit. Its tail is not: the thinly sampled accounts at the
+ * bottom are near-duplicates, and the leaderboard still links every profile for
+ * a crawler that descends.
  */
 
 async function championUrls(): Promise<SitemapUrl[]> {
   // The slug map, not the champion list: the sitemap must advertise the exact
   // URLs the pages canonicalise to, and a numeric `loc` would put every
-  // champion in the sitemap as a 301 to somewhere else (#1124). Same source the
+  // champion in the sitemap as a 301 to somewhere else. Same source the
   // router and the link builders read, so the three cannot disagree.
   //
-  // Freshness (#1256), day-precision — see `toSitemapDay` for why not finer.
+  // Freshness, day-precision — see `toSitemapDay` for why not finer.
   // The slug map is what decides *which* URLs exist; the directory only
   // decorates them, so it fails on its own: a champion-directory outage costs
   // the `lastmod`, never the URLs. A champion the directory doesn't mention
@@ -56,9 +55,9 @@ async function championUrls(): Promise<SitemapUrl[]> {
   })
 }
 
-// Known players (#2018) — `/players/{slug}` is server-rendered (name, links and
-// every account in the HTML), unlike a truemain profile, so it is worth a
-// crawler's visit. The API lists only people with at least one tracked account:
+// Known players — `/players/{slug}` is server-rendered (name, links and
+// every account in the HTML), so it is worth a crawler's visit. The API lists
+// only people with at least one tracked account:
 // a page of bare, untracked Riot IDs is not advertised. `lastmod` is the day of
 // the persona's last upsert, at the champions' day precision.
 async function playerUrls(): Promise<SitemapUrl[]> {
@@ -74,9 +73,9 @@ export const SITEMAP_TRUEMAIN_PROFILES = 500
 const LEADERBOARD_PAGE_SIZE = 50
 
 // The leaderboard's own order (its global ranking), walked at the API's page-size
-// cap (#1334 shipped because a larger size was silently refused), one page at a
-// time: a cold leaderboard page is a heavy read, and a sitemap is worth waiting for,
-// not worth ten of them at once against what visitors are asking for.
+// cap (a larger size is refused), one page at a time: a cold leaderboard page is a
+// heavy read, and a sitemap is worth waiting for, not worth ten of them at once
+// against what visitors are asking for.
 // No `lastmod`: the leaderboard carries no per-profile change date, and an
 // invented one is worse than none.
 async function truemainUrls(): Promise<SitemapUrl[]> {
@@ -102,10 +101,9 @@ async function truemainUrls(): Promise<SitemapUrl[]> {
 
 // Cache the fan-out at the origin (not just via downstream CDNs): @nuxtjs/sitemap
 // caches the rendered sitemap, but this route is publicly reachable, so without
-// this every direct hit would pass straight through to the upstreams. Mirrors
-// layers/nitro/server/api/static/champions.get.ts. The cache wraps the function
-// (not the handler) so the handler keeps full control of the response Cache-Control
-// header below.
+// this every direct hit would pass straight through to the upstreams. The cache
+// wraps the function (not the handler) so the handler keeps full control of the
+// response Cache-Control header below.
 const loadSitemapUrls = defineCachedFunction(
   async (): Promise<SitemapUrl[]> => {
     const [champions, players, truemains] = await Promise.all([
@@ -113,9 +111,9 @@ const loadSitemapUrls = defineCachedFunction(
       playerUrls().catch(() => null),
       truemainUrls().catch(() => null),
     ])
-    // Degrading to the static pages is deliberate; doing it silently is not.
-    // #1334 shipped precisely because an empty family still rendered a valid
-    // sitemap and nothing anywhere said a route family had gone missing.
+    // Degrading to the static pages is deliberate; doing it silently is not: an
+    // empty family still renders a valid sitemap, so nothing else would say a
+    // route family had gone missing.
     if (champions.length === 0) {
       console.warn('[sitemap] champion source contributed no URLs')
     }

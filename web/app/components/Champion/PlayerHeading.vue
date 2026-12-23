@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { formatCount } from '~~/shared/utils/counts'
-import { championDisplayName } from '~~/shared/utils/champion-name'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import { formatCount } from '#shared/utils/counts'
+import { championDisplayName } from '#shared/utils/champion-name'
+import { formatPercentage } from '#shared/utils/percentages'
 import { ALL_POSITIONS, POSITION_BY_VALUE } from '#shared/utils/positions'
 import { getPositionIconUrl } from '#shared/utils/ddragon'
 
@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean
 }>(), { totalWins: null, lowSampleMessage: null, loading: false })
 
-// `ALL` (#2158) reads as the picker's own "All positions" button: its fill icon.
+// `ALL` reads as the picker's own "All positions" button: its fill icon.
 const positionOption = computed(() => props.position === ALL_POSITIONS
   ? { label: 'All positions', iconUrl: getPositionIconUrl('fill') }
   : POSITION_BY_VALUE.get(props.position) ?? null)

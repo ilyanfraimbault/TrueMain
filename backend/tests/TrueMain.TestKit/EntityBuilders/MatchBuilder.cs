@@ -10,10 +10,16 @@ namespace TrueMain.TestKit.EntityBuilders;
 /// </summary>
 public sealed class MatchBuilder
 {
+    /// <summary>Riot's map id for Summoner's Rift.</summary>
+    public const int SummonersRiftMapId = 11;
+
+    /// <summary>Riot's map id for the Howling Abyss (ARAM).</summary>
+    public const int HowlingAbyssMapId = 12;
+
     private string _id = "MATCH_" + Guid.NewGuid().ToString("N")[..8];
     private string _platformId = "KR";
     private int _queueId = (int)LolQueueId.RankedSoloDuo;
-    private int _mapId = (int)LolMapId.SummonersRift;
+    private int _mapId = SummonersRiftMapId;
     private string _gameMode = "CLASSIC";
     private string _gameType = "MATCHED_GAME";
     private DateTime _gameStartTimeUtc = DateTime.UtcNow.AddHours(-1);

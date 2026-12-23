@@ -14,7 +14,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// At boot the worker settles what its own steps' previous incarnation left behind, and only
-/// those: the other lane's leftovers sit in the same tables and are live (#1513, #2474).
+/// those: the other lane's leftovers sit in the same tables and are live.
 /// </summary>
 public sealed class WorkerBootRecoveryTests
 {
@@ -63,7 +63,7 @@ public sealed class WorkerBootRecoveryTests
             scopeFactory,
             Microsoft.Extensions.Options.Options.Create(new JobOptions { Mode = mode.ToString(), RunOnce = true }),
             new IterationContext(),
-            new ProcessRunner(scopeFactory, new CallerContext(), metrics, NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), metrics),
             Substitute.For<IHostApplicationLifetime>(),
             metrics,
             TimeProvider.System,

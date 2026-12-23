@@ -1,4 +1,4 @@
-using Data.Entities;
+using Observability.Ops;
 
 namespace Ingestor.Processes.Summaries;
 
@@ -7,13 +7,10 @@ namespace Ingestor.Processes.Summaries;
 /// recorder persists into <c>process_runs.summary</c>.
 /// </summary>
 /// <remarks>
-/// Summaries used to be anonymous types, which forced reflection-based
-/// serialization on every run and made the persisted shape impossible to
-/// reference from a <c>JsonSerializerContext</c>. Closing the set behind this
-/// marker means every payload is a named type that can be registered in
-/// <see cref="ProcessRunSummaryJsonContext"/> — see
-/// <c>ProcessRunSummaryRegistrationTests</c>, which fails the build when a new
-/// implementation is added without registering it.
+/// Closing the set behind this marker means every payload is a named type that can be registered in
+/// <see cref="ProcessRunSummaryJsonContext"/> (no reflection-based serialization); see
+/// <c>ProcessRunSummaryRegistrationTests</c>, which fails the build when a new implementation is added
+/// without registering it.
 /// </remarks>
 public interface IProcessRunSummary
 {

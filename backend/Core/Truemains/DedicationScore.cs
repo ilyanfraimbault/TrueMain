@@ -1,22 +1,19 @@
 namespace Core.Truemains;
 
 /// <summary>
-/// Raw, storage-shaped inputs of the truemain score, all measured for one
-/// (player, champion) pair — the player's signature champion.
+/// Raw inputs of the truemain score for one (player, champion) pair.
 /// </summary>
 /// <param name="PlayRate">
-/// Share of the player's recent ranked games spent on the champion (0..1), as
-/// stored by main analysis on <c>main_champion_stats.PlayRate</c>.
+/// Share of the player's recent ranked games on the champion (0..1), from
+/// <c>main_champion_stats.PlayRate</c>.
 /// </param>
 /// <param name="MasteryPoints">
-/// Riot champion-mastery points on the champion — the player's lifetime
-/// investment in it, across every queue and independent of how long TrueMain
-/// has tracked the account. Null when the mastery has not been read yet.
+/// Riot champion-mastery points: lifetime investment across every queue, independent of how long
+/// TrueMain has tracked the account. Null until the mastery is read.
 /// </param>
 /// <param name="MasteryRank">
-/// 1-based rank of the champion in the player's mastery list, ordered by
-/// points (1 = the champion they have played most, ever). Null when the
-/// mastery has not been read yet or has no entry for the champion.
+/// 1-based rank of the champion in the player's mastery list by points. Null until the mastery is
+/// read, or when it has no entry for the champion.
 /// </param>
 public readonly record struct DedicationInputs(
     double PlayRate,
@@ -24,8 +21,8 @@ public readonly record struct DedicationInputs(
     int? MasteryRank);
 
 /// <summary>
-/// The truemain score plus every component that produced it, so the surface
-/// rendering it can explain the number instead of asserting it.
+/// The truemain score plus every component that produced it, so the surface can explain the
+/// number instead of asserting it.
 /// </summary>
 /// <param name="Score">Final score, 0..100, rounded to one decimal.</param>
 /// <param name="Commitment">Play-rate component, 0..1.</param>
@@ -38,34 +35,18 @@ public readonly record struct DedicationBreakdown(
     double MasteryRank);
 
 /// <summary>
-/// TrueMain's signature metric: how much of a truemain a player is on a single
-/// champion, on a 0..100 scale. Shown as the <em>Truemain score</em>; the code
-/// keeps its original <c>dedication</c> name (#1701).
+/// How much of a truemain a player is on one champion, 0..100. Shown as the <em>Truemain
+/// score</em>; the code keeps its original <c>dedication</c> name.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The score is a weighted arithmetic mean of three components, each normalised
-/// to 0..1 and each monotone in its input:
-/// </para>
-/// <code>
-/// score = 100 x ( 0.55 * commitment
-///               + 0.30 * mastery
-///               + 0.15 * masteryRank )
-///
-/// commitment  = clamp01( (playRate - 0.12) / (1 - 0.12) )
-/// mastery     = clamp01( ln(points / 50 000) / ln(3 000 000 / 50 000) )
-/// masteryRank = 1 / rank
-/// </code>
-/// <para>
-/// Two questions, nothing else: does the player give this champion their games
-/// <em>now</em> (commitment), and has it been theirs for a long time (mastery
-/// points and rank). Nothing here depends on how long TrueMain has tracked the
-/// account, and activity is not a component — inactive mains are excluded by
-/// <c>IsActive</c> upstream rather than decayed here.
+/// A weighted mean of three monotone 0..1 components answering two questions: does the player
+/// give this champion their games now (commitment), and has it been theirs for a long time
+/// (mastery points and rank). Nothing depends on how long TrueMain has tracked the account, and
+/// inactive mains are excluded upstream by <c>IsActive</c> rather than decayed here.
 /// </para>
 /// <para>
-/// The constants are the calibration surface — see <c>docs/dedication-score.md</c>
-/// for the reasoning behind each one.
+/// The constants are the calibration surface: <c>docs/dedication-score.md</c> explains each.
 /// </para>
 /// </remarks>
 public static class DedicationScore
@@ -80,33 +61,29 @@ public static class DedicationScore
     public const double MasteryRankWeight = 0.15;
 
     /// <summary>
-    /// Default play rate at which commitment reads 0, and the value
-    /// <c>MainAnalysis:PlayRateFloor</c> itself defaults to: below it a champion
-    /// is not classified as a main at all, so no truemain can sit under it and
-    /// the range under the floor is dead scale.
+    /// Default play rate at which commitment reads 0, and the default of
+    /// <c>MainAnalysis:PlayRateFloor</c>: below it a champion is not a main at all, so the range
+    /// under it is dead scale.
     /// </summary>
     /// <remarks>
-    /// This is only the default. Callers that can see configuration pass the
-    /// live <c>MainAnalysis:PlayRateFloor</c> into <see cref="Compute"/>, so
-    /// retuning the classification floor moves the score with it (#869).
+    /// Callers that see configuration pass the live floor into <see cref="Compute"/>, so retuning
+    /// the classification floor moves the score with it.
     /// </remarks>
     public const double CommitmentFloor = 0.12;
 
-    /// <summary>Mastery points at which the mastery component reads 0 — roughly the 5th percentile of tracked mains.</summary>
+    /// <summary>Mastery points at which the mastery component reads 0.</summary>
     public const long MasteryFloorPoints = 50_000;
 
-    /// <summary>Mastery points at which the mastery component saturates — past the 90th percentile of tracked mains.</summary>
+    /// <summary>Mastery points at which the mastery component saturates.</summary>
     public const long MasteryTargetPoints = 3_000_000;
 
     /// <summary>
-    /// Scores one (player, champion) pair. Pure: same inputs, same output, no
-    /// clock and no I/O.
+    /// Scores one (player, champion) pair. Pure: no clock and no I/O.
     /// </summary>
     /// <param name="inputs">The player's measured history on the champion.</param>
     /// <param name="commitmentFloor">
-    /// Play rate at which commitment reads 0 — the live
-    /// <c>MainAnalysis:PlayRateFloor</c>. Defaults to <see cref="CommitmentFloor"/>,
-    /// which is that option's own default.
+    /// Play rate at which commitment reads 0: the live <c>MainAnalysis:PlayRateFloor</c>, defaulting
+    /// to <see cref="CommitmentFloor"/>.
     /// </param>
     public static DedicationBreakdown Compute(DedicationInputs inputs, double commitmentFloor = CommitmentFloor)
     {
@@ -118,10 +95,8 @@ public static class DedicationScore
                        + (MasteryWeight * mastery)
                        + (MasteryRankWeight * masteryRank);
 
-        // The weights sum to 1, so `weighted` is already 0..1; the clamp is a
-        // guard against a future re-weighting drifting off 1, not a live case.
-        // Rounded to one decimal so the number the leaderboard sorts on is the
-        // number it prints.
+        // The clamp guards a future re-weighting that drifts off 1. Rounded to one decimal so the number
+        // the leaderboard sorts on is the number it prints.
         return new DedicationBreakdown(
             Score: Math.Round(100d * Clamp01(weighted), 1, MidpointRounding.AwayFromZero),
             Commitment: commitment,
@@ -137,10 +112,8 @@ public static class DedicationScore
             return 0d;
         }
 
-        // A floor outside [0, 1) would invert the rescale or divide by zero.
-        // Both hosts range-check MainAnalysis:PlayRateFloor at startup, so this
-        // is defence in depth for a caller passing a raw value rather than the
-        // configured one.
+        // A floor outside [0, 1) would invert the rescale or divide by zero. Both hosts range-check the
+        // option at startup; this guards a caller passing a raw value.
         if (double.IsNaN(commitmentFloor) || commitmentFloor < 0d || commitmentFloor >= 1d)
         {
             commitmentFloor = CommitmentFloor;
@@ -150,9 +123,9 @@ public static class DedicationScore
     }
 
     /// <summary>
-    /// Mastery points on a log scale between <see cref="MasteryFloorPoints"/> (0)
-    /// and <see cref="MasteryTargetPoints"/> (1). Unread mastery scores 0 — the
-    /// surface says it is pending rather than inventing a value.
+    /// Mastery points on a log scale between <see cref="MasteryFloorPoints"/> (0) and
+    /// <see cref="MasteryTargetPoints"/> (1). Unread mastery scores 0; the surface says it is pending
+    /// rather than inventing a value.
     /// </summary>
     public static double Mastery(long? masteryPoints)
     {

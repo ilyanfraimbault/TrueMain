@@ -1,32 +1,34 @@
 using Microsoft.Extensions.Options;
+using TrueMain.Options;
 
 namespace TrueMain.Services.Champions.Warmup;
 
 /// <summary>
-/// The version the champion read cache answers from once the warm-up runs (#2425).
-///
-/// <para>
-/// <b>Readers stay on the published version.</b> A new aggregation run used to retire every
-/// entry the moment the stamp moved, and the next visitor of each slice paid the cold read.
-/// <see cref="ChampionCacheWarmer"/> now fills the next version first, on its own requests,
-/// and <see cref="Publish"/> moves every reader to it at once. A visitor therefore never waits
-/// for a version change: they read the previous one until the new one is complete.
-/// </para>
-///
-/// <para>
-/// <see cref="Current"/> is null until a first pass publishes, and always with the warm-up
-/// off: <see cref="Scopes.ChampionReadCache"/> then follows the aggregation stamp, as it
-/// did before.
-/// </para>
+/// The version the champion read cache answers from once the warm-up runs.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Readers stay on the published version: <see cref="ChampionCacheWarmer"/> fills the next version
+/// first, on its own requests, and <see cref="Publish"/> moves every reader to it at once, so a
+/// visitor never pays a cold read for a version change.
+/// </para>
+/// <para>
+/// Until a first pass publishes, readers read the pass begun last (<see cref="BeginPass"/>), so a
+/// visitor let in cold joins the pass's single flights and is served what it already computed,
+/// rather than running the same reads beside it. <see cref="Current"/> is null before any pass, and
+/// always with the warm-up off: <see cref="Scopes.ChampionReadCache"/> then follows the
+/// aggregation stamp.
+/// </para>
+/// </remarks>
 public sealed class ChampionReadVersion(TimeProvider clock, IOptions<ChampionWarmupOptions> options)
 {
-    // An ambient value because a warm pass goes through the whole request pipeline, and every
-    // read behind it asks the same cache: threading a version down through every query service
-    // for the one caller that needs it would change all of them.
+    // Ambient because a warm pass goes through the whole request pipeline and every read behind it
+    // asks the same cache: threading a version through every query service would change all of them.
     private static readonly AsyncLocal<string?> Warming = new();
 
     private volatile string? _published;
+
+    private volatile string? _begun;
 
     /// <summary>
     /// The secret a warm request carries in <see cref="HeaderName"/>, drawn per process: the
@@ -37,8 +39,11 @@ public sealed class ChampionReadVersion(TimeProvider clock, IOptions<ChampionWar
     /// <summary>The header marking a warm pass's own requests: the key, a colon, the version.</summary>
     public const string HeaderName = "X-Champion-Warm-Pass";
 
-    /// <summary>The version this request reads: its warm pass's, else the published one.</summary>
-    public string? Current => Warming.Value ?? _published;
+    /// <summary>
+    /// The version this request reads: its warm pass's, else the published one, else the pass
+    /// begun last.
+    /// </summary>
+    public string? Current => Warming.Value ?? _published ?? _begun;
 
     /// <summary>True on a warm pass's own requests.</summary>
     public bool IsWarming => Warming.Value is not null;
@@ -50,12 +55,22 @@ public sealed class ChampionReadVersion(TimeProvider clock, IOptions<ChampionWar
     public DateTimeOffset StartedAt { get; } = clock.GetUtcNow();
 
     /// <summary>
-    /// How long this request's answer may be cached: a pass's entries have to outlive the wait
-    /// for the next pass, which replaces them all, or they would go cold in the middle of the
-    /// version. Anything else keeps <paramref name="otherwise"/>.
+    /// How long this request's answer may be cached: a pass's entries must outlive the wait for the
+    /// next pass, or they would go cold mid-version, and so must those a visitor fills for the
+    /// first pass, which reuses them. Anything else keeps <paramref name="otherwise"/>.
     /// </summary>
     public TimeSpan EntryLifetime(TimeSpan otherwise)
-        => IsWarming ? options.Value.WarmedEntryLifetime : otherwise;
+        => IsWarming || (_published is null && _begun is not null) ? options.Value.WarmedEntryLifetime : otherwise;
+
+    /// <summary>
+    /// Starts the warmer's pass on <paramref name="version"/>: puts the current async flow on it,
+    /// and readers too until a first pass publishes.
+    /// </summary>
+    public void BeginPass(string version)
+    {
+        _begun = version;
+        EnterPass(version);
+    }
 
     /// <summary>Puts the current async flow on <paramref name="version"/>, for its duration.</summary>
     public void EnterPass(string version) => Warming.Value = version;

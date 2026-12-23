@@ -1,13 +1,13 @@
 using System.Globalization;
 using Core.Coverage;
-using Data.Configuration;
+using Observability.Configuration;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Health;
 
 /// <summary>
-/// What the Ingestor told the admin about its coverage configuration (#1034 channel): the
-/// target the deficit is measured against, and the platforms the claim splits across.
+/// What the Ingestor published about its coverage configuration: the target the deficit is measured
+/// against, and the platforms the claim splits across.
 /// </summary>
 public sealed record IngestorCoverageConfiguration(
     int? TargetMainsPerChampion,
@@ -36,8 +36,8 @@ public sealed record RegionBalanceInputs
 }
 
 /// <summary>
-/// The pure half of the region-balance panel (#1153): turns measured counts into the
-/// per-platform rows, with the deficit computed by the allocator's own arithmetic.
+/// The pure half of the region-balance panel: turns measured counts into the per-platform rows, with
+/// the deficit computed by the allocator's own arithmetic.
 /// </summary>
 public static class RegionBalanceCalculator
 {
@@ -81,7 +81,7 @@ public static class RegionBalanceCalculator
             ingestor.CapturedAtUtc,
             target is null
                 ? "The Ingestor's published configuration carries no Coverage:TargetMainsPerChampion "
-                  + "(it is published from the boot following #1153)."
+                  + "(the Ingestor publishes it when it boots, and the running one has not)."
                 : null);
     }
 

@@ -1,52 +1,48 @@
 <script setup lang="ts">
-import type { ChampionBuildSummary } from '~~/shared/types/champion-build-summary'
+import type { ChampionBuildSummary } from '#shared/types/champion-build-summary'
 import type {
   ChampionStaticData,
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
-import { championBuildSentenceTokens, lanePhrase } from '~~/shared/utils/champion-build-summary'
-import { championMatchupSentenceTokens } from '~~/shared/utils/champion-matchup-summary'
+} from '#shared/types/static-data'
+import { championBuildSentenceTokens, lanePhrase } from '#shared/utils/champion-build-summary'
+import { championMatchupSentenceTokens } from '#shared/utils/champion-matchup-summary'
 
 /**
- * The champion page's build, in words (#1123), typeset (#1143).
+ * The champion page's build, in words, typeset.
  *
  * This is the **only** build content in the server-rendered HTML: every panel
- * around it fetches `server: false` (the #149 hydration fix), so before JS runs
- * the page was ~1.5 kB of chrome under a title promising "Ahri Build". A title
- * that promises a build over a page that delivers a shell is thin content, and
- * it is why the champion pages could not rank for their own subject.
+ * around it fetches `server: false`, so without it the server HTML would be
+ * chrome under a title promising "Ahri Build" — thin content that cannot rank
+ * for its own subject.
  *
  * Visible, never sr-only. Hiding indexable text behind `sr-only` is cloaking,
  * and it would also waste the honest half of this: a reader landing cold on a
  * champion wants the one-paragraph version before the icon grid.
  *
- * Collapsed by default since #1466, and moved to the foot of the sidebar. The
- * feedback was that it restates data the page already shows — true for a reader
- * who has the icon grid right there, and the reason it now opens on demand
- * rather than occupying the top of the column. `championBuildSentenceTokens`
- * dropped the three sentences that were pure icon repetition (runes, skill
- * order, summoners) in the same change; what is left are the claims the grid
- * does not make in words.
+ * Collapsed by default, at the foot of the sidebar: for a reader who has the
+ * icon grid right there it restates data the page already shows, so it opens
+ * on demand. `championBuildSentenceTokens` leaves out what would be pure icon
+ * repetition (runes, skill order, summoners); what is left are the claims the
+ * grid does not make in words.
  *
  * A native `<details>`, deliberately, and not `UAccordion`: Reka's accordion
  * unmounts closed content, which would take the paragraph out of the server
- * HTML and undo the whole point of #1123. `<details>` keeps it in the DOM —
- * collapsed content is still indexed, unlike `sr-only`, which is cloaking.
+ * HTML. `<details>` keeps it in the DOM — collapsed content is still indexed,
+ * unlike `sr-only`, which is cloaking.
  *
- * #1143 gave that paragraph relief. Shipped flat and monochrome, it was a wall
- * of grey naming twenty entities a player normally reads as *pictures* — so
- * every named entity now carries its icon inline and a tone, and every
- * measurement is set as a measurement. The words are unchanged: the tokens
- * concatenate to exactly the sentences `championBuildSentences` returns, which
- * is what keeps the decorated paragraph and the indexable one the same
- * paragraph. #1147 then gave each mark the same hover card the icon grid shows,
- * resolved client-side by `BuildSummaryMark` from the maps the page already has.
+ * Every named entity carries its icon inline and a tone, and every
+ * measurement is set as a measurement: a player normally reads these as
+ * *pictures*. The tokens concatenate to exactly the sentences
+ * `championBuildSentences` returns, which is what keeps the decorated
+ * paragraph and the indexable one the same paragraph. Each mark gets the same
+ * hover card the icon grid shows, resolved client-side by `BuildSummaryMark`
+ * from the maps the page already has.
  *
- * #1954 closed it with the lane's best and worst matchups, each opponent a link
- * to its own champion page (`championMatchupSentenceTokens`): the Matchups panel
- * is client-only, so this is the only place they reach the server HTML.
+ * It ends with the lane's best and worst matchups, each opponent a link to its
+ * own champion page (`championMatchupSentenceTokens`): the Matchups panel is
+ * client-only, so this is the only place they reach the server HTML.
  *
  * Renders nothing at all when the summary carries no measurement — an empty
  * card saying "no data" is noise next to the page's own no-data states.
@@ -54,7 +50,7 @@ import { championMatchupSentenceTokens } from '~~/shared/utils/champion-matchup-
 const props = defineProps<{
   summary: ChampionBuildSummary | null
   /**
-   * The page's static maps, for the hover cards (#1147). Optional and expected
+   * The page's static maps, for the hover cards. Optional and expected
    * to be absent on the server: the summary's own payload carries names and
    * icons only, and a card needs the whole record — so the marks render from
    * SSR and grow their tooltips when these land. `BuildSummaryMark` does the

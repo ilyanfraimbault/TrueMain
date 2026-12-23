@@ -1,6 +1,6 @@
 // Presentation helpers shared by the Processes page's chain, iteration and run
-// components (split out of `pages/processes.vue`, #1436). One copy so the lane
-// tree, the iteration list and the slide-overs cannot drift apart again.
+// components. One copy so the lane tree, the iteration list and the slide-overs
+// cannot drift apart.
 import type { PipelineCatalogReadModel, ProcessRunReadModel, ProcessRunStatus } from '#site-shared/contract/api'
 import type { ChainLink, ChainOutcome } from '~~/shared/utils/pipeline-lanes'
 import { processStatusIcon } from '~~/shared/utils/pipeline-health'
@@ -19,9 +19,8 @@ export function outcomeLabel(outcome: ChainOutcome): string {
   return outcome === 'notRun' ? 'Not run' : outcome
 }
 
-// The icon tint for an outcome, in one place: the same class map used to be
-// written out per chip, per iteration chip and per detail row, which is how the
-// three drifted before. `Skipped` deliberately inherits the surrounding colour —
+// The icon tint for an outcome, in one place for the chips, the iteration chips
+// and the detail rows. `Skipped` deliberately inherits the surrounding colour —
 // it is neutral, and only its icon distinguishes it from `notRun`.
 export function outcomeTextClass(outcome: ChainOutcome): string {
   switch (outcome) {
@@ -57,24 +56,6 @@ export function outcomeBarClass(outcome: ChainOutcome): string {
   }
 }
 
-// The lane's rail — the vertical stroke that makes the branch read as one level
-// below the chain — carries the lane's own status, so a failed lane is visible
-// before reading a single chip.
-export function laneRailClass(outcome: ChainOutcome): string {
-  switch (outcome) {
-    case 'Running':
-      return 'border-primary/50'
-    case 'Failed':
-      return 'border-error/40'
-    case 'Abandoned':
-      return 'border-warning/40'
-    case 'Success':
-      return 'border-success/30'
-    default:
-      return 'border-default'
-  }
-}
-
 // Names and explanations both come from the API's pipeline catalog (`usePipelineCatalog`).
 // A process it does not list, or any process before it has loaded, still renders — under
 // its raw class name, with no tooltip — rather than blanking the chip.
@@ -92,8 +73,7 @@ function stepOf(catalog: PipelineCatalogReadModel | null, processName: string) {
 }
 
 // Shared by every process chip's UTooltip so the usages cannot drift apart from
-// each other (they did, silently, for #1314's split of the step order from the step labels —
-// a literal repeated three times is the same risk).
+// each other.
 export const PROCESS_TOOLTIP_UI = { content: 'h-auto max-w-64 items-start px-2.5 py-2' } as const
 
 // The UTooltip on every chip renders the description above a smaller, muted
@@ -103,12 +83,6 @@ export const PROCESS_TOOLTIP_UI = { content: 'h-auto max-w-64 items-start px-2.5
 export function chainTooltipContext(link: ChainLink): string {
   return link.run ? 'View run details' : outcomeLabel(link.outcome)
 }
-// Iteration chips are not individually clickable, so their context is the raw
-// process name (the identifier an operator greps for) and the outcome.
-export function iterationChipContext(link: ChainLink): string {
-  return `${link.processName} · ${outcomeLabel(link.outcome)}`
-}
-
 // The badge passes its icon through the `leadingIcon` slot; spin it only while
 // `Running` so the loader-circle actually animates (other statuses stay static).
 export function statusBadgeUi(s: ProcessRunStatus): { leadingIcon: string } | undefined {
@@ -127,7 +101,7 @@ export function summaryJson(summary: ProcessRunReadModel['summary']): string | n
 }
 
 /**
- * The run a detail slide-over shows (#2471): the clicked run as the live feeds have
+ * The run a detail slide-over shows: the clicked run as the live feeds have
  * it now, so a Running run settles in place on the next refresh; the click's
  * snapshot only when the run has left every feed (paged out of a short history).
  */

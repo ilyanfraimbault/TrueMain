@@ -1,38 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, toValue } from 'vue'
+import { computed, reactive, ref, toValue } from 'vue'
 import { fillPath } from '#site-shared/contract/routes'
 import * as accounts from '~/composables/useOpsAccounts'
-import * as audit from '~/composables/useOpsAudit'
-import * as dataQuality from '~/composables/useOpsDataQuality'
 import * as personas from '~/composables/useOpsPersonas'
-import * as pipeline from '~/composables/useOpsPipeline'
 import * as stats from '~/composables/useOps'
-import { useDesktopUsage } from '~/composables/useDesktopUsage'
-import { useHealthAlerts } from '~/composables/useHealthAlerts'
-import { useIngestorMetrics } from '~/composables/useIngestorMetrics'
-import { useRequestLatency } from '~/composables/useRequestLatency'
-import { useRiotQuota } from '~/composables/useRiotQuota'
-import { cleanQuery, opsCacheKey } from '~/utils/ops-cache'
-import { opsCacheFetchOptions, trackOpsCacheShown } from '~/utils/ops-cache-hooks'
 
-// The admin's one ops client (#2510): every read and write reaches the backend route the
+// The admin's one ops client: every read and write reaches the backend route the
 // contract names, with its `{name}` segments filled and encoded, its query and its body.
 
 const fetcher = vi.fn()
 const useFetch = vi.fn()
+const payload = { data: {} as Record<string, unknown> }
 
 beforeEach(() => {
   fetcher.mockReset().mockResolvedValue({})
   useFetch.mockReset().mockImplementation(() => ({ status: ref('success'), data: ref(null) }))
   vi.stubGlobal('$fetch', fetcher)
   vi.stubGlobal('useFetch', useFetch)
-  vi.stubGlobal('useUserSession', () => ({ loggedIn: ref(true) }))
+  payload.data = reactive({})
+  vi.stubGlobal('useNuxtApp', () => ({ payload }))
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('toValue', toValue)
-  vi.stubGlobal('cleanQuery', cleanQuery)
-  vi.stubGlobal('opsCacheKey', opsCacheKey)
-  vi.stubGlobal('opsCacheFetchOptions', opsCacheFetchOptions)
-  vi.stubGlobal('trackOpsCacheShown', trackOpsCacheShown)
   vi.stubGlobal('useOps', stats.useOps)
   vi.stubGlobal('opsCall', stats.opsCall)
 })
@@ -53,31 +41,15 @@ describe('fillPath', () => {
 
 describe('one-off calls', () => {
   const cases: [string, () => Promise<unknown>, string, Record<string, unknown>][] = [
-    ['candidate detail', () => accounts.getCandidateDetail('c 1'), '/api/ops/candidates/c%201', { method: 'GET' }],
-    ['account explorer', () => accounts.getAccountExplorer('Faker#KR1', 'KR'), '/api/ops/accounts/Faker%23KR1', { method: 'GET', query: { region: 'KR' } }],
-    ['account explorer, any region', () => accounts.getAccountExplorer('Faker#KR1'), '/api/ops/accounts/Faker%23KR1', { method: 'GET', query: undefined }],
-    ['seed request', () => accounts.getSeedRequest('s1'), '/api/ops/accounts/seed/s1', { method: 'GET' }],
+    ['a read with an encoded segment', () => stats.opsCall('get', '/candidates/{id}', { path: { id: 'c 1' } }), '/api/ops/candidates/c%201', { method: 'GET' }],
+    ['a read with a path and a query', () => stats.opsCall('get', '/accounts/{nameTag}', { path: { nameTag: 'Faker#KR1' }, query: { region: 'KR' } }), '/api/ops/accounts/Faker%23KR1', { method: 'GET', query: { region: 'KR' } }],
+    ['a read with a query alone', () => stats.opsCall('get', '/personas', { query: { search: 'caps', pageSize: 5 } }), '/api/ops/personas', { method: 'GET', query: { search: 'caps', pageSize: 5 } }],
+    ['a write with no body', () => stats.opsCall('post', '/personas/conflicts/auto-merge'), '/api/ops/personas/conflicts/auto-merge', { method: 'POST', query: undefined, body: undefined }],
+    ['a patch', () => stats.opsCall('patch', '/personas/{id}', { path: { id: 'p1' }, body: { displayName: 'New' } }), '/api/ops/personas/p1', { method: 'PATCH', body: { displayName: 'New' } }],
+    ['a delete with two segments', () => stats.opsCall('delete', '/personas/{id}/links/{linkId}', { path: { id: 'p1', linkId: 'l/1' } }), '/api/ops/personas/p1/links/l%2F1', { method: 'DELETE' }],
     ['seed', () => accounts.seedAccount({ gameName: 'A', tagLine: 'B', platformId: 'EUW1' }), '/api/ops/accounts/seed', { method: 'POST', body: { gameName: 'A', tagLine: 'B', platformId: 'EUW1' } }],
-    ['audit trail', () => audit.getAuditEvents({ targetId: 'p1' }), '/api/ops/audit-events', { method: 'GET', query: { targetId: 'p1' } }],
-    ['aggregate freshness', () => dataQuality.getAggregateFreshness(), '/api/ops/data-quality/aggregate-freshness', { method: 'GET' }],
-    ['match data quality', () => dataQuality.getMatchDataQuality('EUW1_1'), '/api/ops/data-quality/match/EUW1_1', { method: 'GET' }],
-    ['conflict', () => personas.getPersonaConflict('k1'), '/api/ops/personas/conflicts/k1', { method: 'GET' }],
-    ['resolve', () => personas.resolvePersonaConflict('k1', { action: 'merge', keep: 'owner' }), '/api/ops/personas/conflicts/k1/resolve', { method: 'POST', body: { action: 'merge', keep: 'owner' } }],
-    ['bulk preview', () => personas.previewBulkResolve(20), '/api/ops/personas/conflicts/bulk-resolve/preview', { method: 'GET', query: { minScore: 20 } }],
-    ['bulk resolve', () => personas.bulkResolvePersonaConflicts({ ids: ['k1'], minScore: 20 }), '/api/ops/personas/conflicts/bulk-resolve', { method: 'POST', body: { ids: ['k1'], minScore: 20 } }],
-    ['auto-merge', () => personas.autoMergePersonaConflicts(), '/api/ops/personas/conflicts/auto-merge', { method: 'POST' }],
     ['homonym merge', () => personas.mergePersonaHomonyms({ keepId: 'a', mergeIds: ['b'] }), '/api/ops/personas/homonyms/merge', { method: 'POST', body: { keepId: 'a', mergeIds: ['b'] } }],
     ['homonym distinct', () => personas.markPersonaHomonymsDistinct({ personaIds: ['a', 'b'] }), '/api/ops/personas/homonyms/distinct', { method: 'POST', body: { personaIds: ['a', 'b'] } }],
-    ['palette search', () => personas.searchPersonas('caps', 5), '/api/ops/personas', { method: 'GET', query: { search: 'caps', pageSize: 5 } }],
-    ['persona', () => personas.getPersona('p1'), '/api/ops/personas/p1', { method: 'GET' }],
-    ['create', () => personas.createPersona({ slug: 's', displayName: 'S' }), '/api/ops/personas', { method: 'POST', body: { slug: 's', displayName: 'S' } }],
-    ['rename', () => personas.renamePersona('p1', 'New'), '/api/ops/personas/p1', { method: 'PATCH', body: { displayName: 'New' } }],
-    ['remove', () => personas.removePersona('p1', false), '/api/ops/personas/p1', { method: 'DELETE', query: undefined }],
-    ['take down', () => personas.removePersona('p1', true), '/api/ops/personas/p1', { method: 'DELETE', query: { takedown: true } }],
-    ['add link', () => personas.addPersonaLink('p1', { kind: 'twitch', url: 'https://twitch.tv/x' }), '/api/ops/personas/p1/links', { method: 'POST', body: { kind: 'twitch', url: 'https://twitch.tv/x' } }],
-    ['remove link', () => personas.removePersonaLink('p1', 'l/1'), '/api/ops/personas/p1/links/l%2F1', { method: 'DELETE' }],
-    ['add account', () => personas.addPersonaAccount('p1', { gameName: 'A', tagLine: 'B', platformId: 'KR' }), '/api/ops/personas/p1/accounts', { method: 'POST', body: { gameName: 'A', tagLine: 'B', platformId: 'KR' } }],
-    ['unlink account', () => personas.unlinkPersonaAccount('p1', 'a1'), '/api/ops/personas/p1/accounts/a1', { method: 'DELETE' }],
   ]
 
   it.each(cases)('%s', async (_, call, url, options) => {
@@ -87,52 +59,16 @@ describe('one-off calls', () => {
 })
 
 describe('watched reads', () => {
-  const cases: [string, () => unknown, string][] = [
-    ['overview', () => stats.useOverviewStats(), '/api/ops/stats/overview'],
-    ['champion stats', () => stats.useChampionStats({ region: 'KR' }), '/api/ops/stats/champions'],
-    ['matches over time', () => stats.useMatchesOverTime('day'), '/api/ops/stats/matches-over-time'],
-    ['matches ingested', () => stats.useMatchesIngested('day', 7), '/api/ops/stats/matches-ingested'],
-    ['tables', () => stats.useDbTables(), '/api/ops/db/tables'],
-    ['storage history', () => stats.useDbStorageHistory(30), '/api/ops/db/history'],
-    ['aggregations', () => stats.useAggregations(), '/api/ops/stats/aggregations'],
-    ['patch coverage', () => stats.usePatchCoverage(), '/api/ops/patch-coverage'],
-    ['process runs', () => pipeline.useProcessRuns({ page: 2 }), '/api/ops/process-runs'],
-    ['process iterations', () => pipeline.useProcessIterations({ page: 1 }), '/api/ops/process-iterations'],
-    ['process rollup', () => pipeline.useProcessRollup({ processName: 'Discovery' }), '/api/ops/process-runs/rollup'],
-    ['latest passes', () => pipeline.useLatestProcessIterations(), '/api/ops/process-iterations/latest'],
-    ['logs', () => pipeline.useLogs({ level: 'Warning' }), '/api/ops/logs'],
-    ['crashes', () => pipeline.useCrashes({ page: 1 }), '/api/ops/crashes'],
-    ['riot usage', () => pipeline.useRiotUsage({ window: '24h' }), '/api/ops/riot-usage'],
-    ['pipeline health', () => pipeline.usePipelineHealth(), '/api/ops/pipeline-health'],
-    ['configuration', () => pipeline.useEffectiveConfiguration(), '/api/ops/configuration'],
-    ['audit', () => audit.useAuditEvents({ action: 'x' }), '/api/ops/audit-events'],
-    ['seed queue', () => accounts.useSeedRequests({ page: 1 }), '/api/ops/accounts/seed'],
-    ['candidates', () => accounts.useCandidates({ page: 1 }), '/api/ops/candidates'],
-    ['candidate funnel', () => accounts.useCandidateFunnel('day', 30), '/api/ops/candidates/funnel'],
-    ['candidate stock', () => accounts.useCandidateStock('hour', 7), '/api/ops/candidates/stock'],
-    ['queue latency', () => accounts.useCandidateQueueLatency(), '/api/ops/candidates/queue-latency'],
-    ['incomplete matches', () => dataQuality.useIncompleteMatches({ page: 1 }), '/api/ops/data-quality/incomplete-matches'],
-    ['detectors', () => dataQuality.useDataQualityDetectors(), '/api/ops/data-quality/detectors'],
-    ['incomplete match counts', () => dataQuality.useIncompleteMatchCounts({ queue: 420 }), '/api/ops/data-quality/incomplete-matches/counts'],
-    ['conflicts', () => personas.usePersonaConflicts({ status: 'Open' }), '/api/ops/personas/conflicts'],
-    ['channel conflicts', () => personas.usePersonaChannelConflicts({ page: 1 }), '/api/ops/personas/channel-conflicts'],
-    ['homonyms', () => personas.usePersonaHomonyms({ page: 1 }), '/api/ops/personas/homonyms'],
-    ['known players', () => personas.usePersonas({ page: 1 }), '/api/ops/personas'],
-    ['riot quota', () => useRiotQuota('24h'), '/api/ops/riot-quota'],
-    ['request latency', () => useRequestLatency('7d'), '/api/ops/request-latency'],
-    ['ingestor metrics', () => useIngestorMetrics('24h'), '/api/ops/ingestor-metrics'],
-    ['health alerts', () => useHealthAlerts(), '/api/ops/health-alerts'],
-    ['desktop usage', () => useDesktopUsage(30), '/api/ops/desktop/usage'],
-  ]
-
-  it.each(cases)('%s', (_, read, url) => {
-    read()
-    expect(useFetch).toHaveBeenCalledWith(url, expect.anything())
+  it('reaches the route under the browser-facing proxy, keyed by path and query', () => {
+    stats.useOps('/riot-usage', { window: '24h' })
+    const [url, options] = useFetch.mock.calls[0]!
+    expect(url).toBe('/api/ops/riot-usage')
+    expect(options.key.value).toBe('ops:/riot-usage:{"window":"24h"}')
   })
 
   it('follows a reactive filter and drops the empty ones', () => {
     const page = ref(1)
-    pipeline.useProcessRuns(() => ({ page: page.value, processName: undefined }))
+    stats.useOps('/process-runs', () => ({ page: page.value, processName: undefined }))
     const query = useFetch.mock.calls[0]![1].query
     expect(query.value).toEqual({ page: 1 })
     page.value = 3
@@ -140,13 +76,48 @@ describe('watched reads', () => {
   })
 
   it('reads as pending only while nothing is on screen', () => {
-    const status = ref('pending')
-    const data = ref<unknown>(null)
-    useFetch.mockImplementation(() => ({ status, data }))
-    const fetched = stats.useOverviewStats()
+    useFetch.mockImplementation(() => ({ status: ref('pending'), data: ref(null) }))
+    const fetched = stats.useOps('/stats/overview')
     expect(fetched.pending.value).toBe(true)
-    data.value = { total: 1 }
+    payload.data['ops:/stats/overview'] = { total: 1 }
     expect(fetched.pending.value).toBe(false)
     expect(fetched.refreshing.value).toBe(true)
+  })
+
+  it('draws the payload Nuxt holds for its current key, never useFetch\'s carried-over data', () => {
+    payload.data['ops:/riot-usage:{"window":"24h"}'] = { total: 1 }
+    const window = ref('24h')
+    useFetch.mockImplementation(() => ({ status: ref('pending'), data: ref({ total: 1 }) }))
+    const fetched = stats.useOps('/riot-usage', () => ({ window: window.value }))
+    expect(fetched.data.value).toEqual({ total: 1 })
+    expect(useFetch.mock.calls[0]![1].dedupe).toBe('defer')
+    window.value = '7d'
+    expect(fetched.data.value).toBeUndefined()
+    expect(fetched.pending.value).toBe(true)
+  })
+
+  it('sends an explicit refresh even while a request is in flight', async () => {
+    const refresh = vi.fn()
+    useFetch.mockImplementation(() => ({ status: ref('pending'), data: ref(null), refresh }))
+    await stats.useOps('/stats/overview').refresh()
+    expect(refresh).toHaveBeenCalledWith({ dedupe: 'cancel' })
+  })
+
+  it('draws nothing measured as null, never as an empty payload', () => {
+    useFetch.mockImplementation(() => ({ status: ref('error'), data: ref(undefined) }))
+    const fetched = stats.useOps('/riot-usage', { window: '24h' })
+    expect(fetched.lastGood.value).toBeNull()
+    payload.data['ops:/riot-usage:{"window":"24h"}'] = { total: 1 }
+    expect(fetched.lastGood.value).toEqual({ total: 1 })
+  })
+})
+
+describe('cleanQuery', () => {
+  it('drops the unset filters and keeps zero and false', () => {
+    expect(stats.cleanQuery({ a: undefined, b: null, c: '', d: 0, e: false, f: 'x' })).toEqual({ d: 0, e: false, f: 'x' })
+  })
+
+  it('keys a read without a query by its path alone', () => {
+    expect(stats.opsDataKey('/stats/overview')).toBe('ops:/stats/overview')
   })
 })

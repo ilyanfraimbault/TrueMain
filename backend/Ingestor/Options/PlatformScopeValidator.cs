@@ -1,11 +1,10 @@
 using Core.Lol.Identifiers;
-using Ingestor.Processes.Common;
 using Microsoft.Extensions.Options;
 
 namespace Ingestor.Options;
 
 /// <summary>
-/// Startup validation of the platform lists (#496): the one place that owns "the per-section
+/// Startup validation of the platform lists: the one place that owns "the per-section
 /// platform lists must agree". Runs through <c>ValidateOnStart</c>, so a divergent configuration
 /// fails the boot instead of silently skipping a region for one pipeline stage.
 /// <para>Invariants:</para>

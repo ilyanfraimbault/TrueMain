@@ -1,12 +1,9 @@
 namespace TrueMain.ReadModels.Champions;
 
 /// <summary>
-/// Build recommendation aggregated from the top-K most similar games of the
-/// composition recommender (#563), win-weighted. Reuses the champion-page
-/// build vocabulary (<see cref="BuildRunePageReadModel"/> and friends) so the
-/// frontend renders both from the same components. Every dimension is
-/// nullable: a sparse top-K (missing timeline data, no rune selections) drops
-/// the dimension instead of fabricating one.
+/// Build recommendation aggregated from the top-K most similar games, win-weighted, in the
+/// champion page's build vocabulary. Every dimension is nullable: a sparse top-K drops the
+/// dimension instead of fabricating one.
 /// </summary>
 public sealed record CompositionBuildRecommendation
 {
@@ -23,8 +20,8 @@ public sealed record CompositionBuildRecommendation
     public BuildItemSetReadModel? Boots { get; init; }
 
     /// <summary>
-    /// Most supported opening of the completed-items build order (up to the
-    /// first three legendaries, in completion order).
+    /// Most supported opening of the completed-items build order (up to the first three
+    /// legendaries, in completion order).
     /// </summary>
     public BuildItemPathReadModel? CorePath { get; init; }
 
@@ -39,8 +36,7 @@ public sealed record CompositionBuildRecommendation
     public int FirstItemId { get; init; }
 
     /// <summary>
-    /// Pruned item-progression tree of the sampled games that opened with
-    /// <see cref="FirstItemId"/> — same shape the champion page renders.
+    /// Pruned item-progression tree of the sampled games that opened with <see cref="FirstItemId"/>.
     /// </summary>
     public IReadOnlyList<BuildTreeNodeReadModel> BuildTree { get; init; } = [];
 }

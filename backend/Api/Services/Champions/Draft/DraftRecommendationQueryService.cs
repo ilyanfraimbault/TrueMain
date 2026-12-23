@@ -6,53 +6,37 @@ using TrueMain.Services.Champions.Synergies;
 
 namespace TrueMain.Services.Champions.Draft;
 
-public interface IDraftRecommendationQueryService
-{
-    Task<DraftRecommendationResponse> GetAsync(DraftCriteria criteria, CancellationToken ct);
-}
-
 /// <summary>
-/// Answers one champion-select state: where the enemies are, who we face, and
-/// which of our champions reads best against it.
-///
+/// Answers one champion-select state: where the enemies are, who we face, and which of our
+/// champions reads best against it.
+/// </summary>
+/// <remarks>
 /// <para>
-/// The ranking is deliberately <em>not</em> a trained composition model. The
-/// reference apps show a win probability out of a black box; we do not have
-/// that model, and a fabricated probability would break the rule that every
-/// number on the site comes from an endpoint or a measurement. Instead every
-/// component is a measured win-rate difference with its games (#1675, reworked
-/// in #1906):
+/// Not a trained composition model: we have none, and a fabricated win probability would break
+/// the rule that every number comes from a measurement. Every component is a measured win-rate
+/// difference with its games:
 /// </para>
 /// <list type="bullet">
-///   <item><b>lane</b> — the candidate's win rate into the enemy in our lane,
-///     minus its win rate at the lane, from <c>champion_matchup_stats</c>; when
-///     the lane guess is split, each enemy weighted by the chance the solver
-///     gives it of being there (<see cref="LaneAssignmentSolver.LaneOccupancy"/>);</item>
-///   <item><b>blind</b> — for the part of the lane still unknown, the same deltas
-///     over the opponents still available, weighted by how often each is played
-///     on the lane;</item>
-///   <item><b>synergy</b> — the mean observed-minus-expected win rate with the
-///     allies on the board, read through the synergy service the champion page
-///     uses, hovered allies at reduced weight;</item>
-///   <item><b>strength</b> — the candidate's win rate at the lane minus the lane's
-///     average;</item>
-///   <item><b>enemy team</b> — observed-minus-expected win rate against the enemies
-///     off our lane, from <c>champion_opponent_stats</c> (#1713), each weighted by the
-///     chance it plays elsewhere than our lane;</item>
-///   <item><b>team composition</b> — the candidate's win rate when its allies' damage mix
-///     and frontline sit in the board's band, minus its win rate overall, from the
-///     item-context fold's counters (<see cref="DraftTeamFitReader"/>).</item>
+///   <item><b>lane</b>: the candidate's win rate into the enemy in our lane minus its rate at the
+///     lane, each enemy weighted by <see cref="LaneAssignmentSolver.LaneOccupancy"/> when the lane
+///     guess is split;</item>
+///   <item><b>blind</b>: for the part of the lane still unknown, the same deltas over the
+///     opponents still available, weighted by how often each is played there;</item>
+///   <item><b>synergy</b>: the mean observed-minus-expected win rate with the allies on the board,
+///     through the champion page's synergy service, hovered allies at reduced weight;</item>
+///   <item><b>strength</b>: the candidate's win rate at the lane minus the lane's average;</item>
+///   <item><b>enemy team</b>: observed-minus-expected against the enemies off our lane, from
+///     <c>champion_opponent_stats</c>;</item>
+///   <item><b>team composition</b>: the candidate's win rate when its allies' damage mix and
+///     frontline sit in the board's band, minus its overall rate
+///     (<see cref="DraftTeamFitReader"/>).</item>
 /// </list>
-///
 /// <para>
-/// Weighed by <see cref="DraftScoringWeights"/> (lane first), each delta shrunk
-/// towards zero by its games, so a thin reading is discounted by exactly how thin
-/// it is rather than cut at a floor; the enemy-team and composition terms weigh 0 until
-/// the back-test has the data to set them, the composition stated as a reason meanwhile.
-/// The response keeps the components separate, with the reasons that carry each pick,
-/// so the client can say why rather than show a total.
+/// Weighed by <see cref="DraftScoringWeights"/>, each delta shrunk by its games, so a thin reading
+/// is discounted by exactly how thin it is rather than cut at a floor. The response keeps the
+/// components and their reasons separate, so the client can say why rather than show a total.
 /// </para>
-/// </summary>
+/// </remarks>
 public sealed class DraftRecommendationQueryService(
     ILanePriorQueryService lanePriors,
     IDraftPatchScopeResolver patchScopes,
@@ -61,7 +45,6 @@ public sealed class DraftRecommendationQueryService(
     IDraftEnemyReader enemyReader,
     IDraftTeamFitReader teamFitReader,
     IChampionReadCache cache)
-    : IDraftRecommendationQueryService
 {
     public async Task<DraftRecommendationResponse> GetAsync(
         DraftCriteria criteria,
@@ -97,9 +80,8 @@ public sealed class DraftRecommendationQueryService(
     }
 
     /// <summary>
-    /// The priors are the only table read of the placement, and the same five
-    /// champions are asked about on every pick and every correction of one
-    /// draft: cached and coalesced like every other champion read.
+    /// The only table read of the placement, asked about the same champions on every pick and
+    /// correction of a draft: cached and coalesced like every champion read.
     /// </summary>
     private async Task<IReadOnlyDictionary<int, LanePrior>> ReadPriorsAsync(
         IReadOnlyList<int> enemyChampions,
@@ -137,9 +119,8 @@ public sealed class DraftRecommendationQueryService(
             .ToList();
 
     /// <summary>
-    /// Every champion already spoken for: banned, picked by the enemy, locked or
-    /// hovered by an ally. None of them is ours to pick, and none of them can
-    /// still be our lane opponent.
+    /// Every champion already spoken for (banned, picked by the enemy, locked or hovered by an ally):
+    /// none is ours to pick, and none can still be our lane opponent.
     /// </summary>
     private static HashSet<int> Unavailable(DraftCriteria criteria)
     {
@@ -151,8 +132,8 @@ public sealed class DraftRecommendationQueryService(
     }
 
     /// <summary>
-    /// A candidate we cannot actually pick is not a recommendation, and one an
-    /// ally is hovering is theirs: removed before anything is scored.
+    /// A candidate we cannot pick is not a recommendation, and one an ally is hovering is theirs:
+    /// removed before anything is scored.
     /// </summary>
     private static List<int> EligibleCandidates(DraftCriteria criteria)
     {
@@ -186,8 +167,7 @@ public sealed class DraftRecommendationQueryService(
                 championId,
                 records.GetValueOrDefault(championId, DraftLaneRecord.Empty),
                 occupancy,
-                // A champion is never its own opponent: the same champion cannot
-                // be picked on both sides.
+                // The same champion cannot be picked on both sides.
                 available.Where(entry => entry.Key != championId).ToDictionary(e => e.Key, e => e.Value),
                 laneAverage,
                 allies.GetValueOrDefault(championId, []),
@@ -208,8 +188,8 @@ public sealed class DraftRecommendationQueryService(
                 .Select(hover => new DraftBoardAlly(hover.Value, hover.Key.ToUpperInvariant(), Hovered: true)))];
 
     /// <summary>
-    /// The enemies on the board as the enemy-team term weighs them: each by the
-    /// chance it plays elsewhere than our lane, unmeasured ones as no effect (#1713).
+    /// The enemies on the board, each weighted by the chance it plays elsewhere than our lane;
+    /// unmeasured ones count as no effect.
     /// </summary>
     private static List<DraftEnemyInput> EnemiesFor(
         int championId,
@@ -231,13 +211,10 @@ public sealed class DraftRecommendationQueryService(
     /// Each candidate's pairing with every ally on the board, locked or hovered.
     /// </summary>
     /// <remarks>
-    /// Read through <see cref="IChampionSynergyQueryService"/> rather than off
-    /// the table directly, and queried once per ally rather than once per
-    /// candidate: asking "who does this ally pair well with, at my lane" returns
-    /// every candidate in one call, and the numbers are literally the ones the
-    /// champion page shows. A candidate the current patch has no pairing for is
-    /// looked up on the previous one. An ally with no measured pairing still
-    /// counts in the mean, as no effect.
+    /// Through <see cref="IChampionSynergyQueryService"/>, once per ally rather than per candidate:
+    /// "who pairs well with this ally at my lane" returns every candidate in one call, with the
+    /// numbers the champion page shows. A candidate with no pairing on the current patch is looked
+    /// up on the previous one; an ally with no measured pairing counts as no effect.
     /// </remarks>
     private async Task<Dictionary<int, List<DraftAllyInput>>> ReadAlliesAsync(
         IReadOnlyList<int> candidates,

@@ -2,7 +2,7 @@
 import type { PersonaReadModel } from '#shared/contract/api'
 import { PLAYER_PICTURE_FETCH_SIZE } from '#common/utils/icon-fetch'
 
-// A known player's page (#2016): the person — a pro, a streamer, a creator or
+// A known player's page: the person — a pro, a streamer, a creator or
 // any notable player — their public channels, and every account of theirs
 // TrueMain tracks, the one played most recently first, each leading back to the
 // regular profile. Accounts sources list but TrueMain does not track are not
@@ -46,8 +46,8 @@ const breadcrumbItems = computed(() => [
 
     <template v-else-if="persona">
       <!-- The person first: their picture, their name, and their channels on
-           the name's line. The picture is their first channel's that has one
-           (#2446), the placeholder otherwise. -->
+           the name's line. The picture is their first channel's that has one,
+           the placeholder otherwise. -->
       <header class="flex items-center gap-4">
         <SkeletonImage
           v-if="persona.pictureUrl"

@@ -3,7 +3,7 @@
 // head is the site's.
 useSeoMeta({
   title: 'Champion Builds',
-  description: 'Browse every champion build by lane — most-played runes, items and skill order, winrate and pickrate for the current patch.',
+  description: 'Browse every champion build by lane — most-played runes, items and skill order, with how often each champion is played and banned and its win rate on the current patch.',
 })
 
 useSchemaOrg([

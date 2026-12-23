@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRuneDescription, prepareRuneHtml } from '~~/shared/utils/tooltip-parser'
+import { parseRuneDescription, prepareRuneHtml } from '#shared/utils/tooltip-parser'
 
 // Real shortDesc captured from CDragon perks.json for Lethal Tempo (id 8008).
 const LETHAL_TEMPO_SHORT = "Attacking an enemy champion grants you Attack Speed, up to 6 stacks. At max stacks, deal <lol-uikit-tooltipped-keyword key='LinkTooltip_Description_AdaptiveDmg'><font color='#48C4B7'>bonus adaptive damage</font></lol-uikit-tooltipped-keyword> On-Attack."

@@ -8,7 +8,7 @@ export type ChampionPosition = (typeof POSITIONS)[number]
 /**
  * The explicit "every position" filter value (`?position=ALL`), distinct from no
  * filter at all, which a champion read resolves to the dominant position. Only the
- * player-scoped champion page offers it (#2158); the API answers it on those routes.
+ * player-scoped champion page offers it; the API answers it on those routes.
  */
 export const ALL_POSITIONS = 'ALL'
 

@@ -5,7 +5,7 @@ using Data.Configurations;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// #239: the rank columns keep the text they held before the enums existed, so the
+/// The rank columns keep the text they held before the enums existed, so the
 /// converters must round-trip Riot's spelling exactly — a drift here would rewrite or
 /// fail to read every stored snapshot.
 /// </summary>

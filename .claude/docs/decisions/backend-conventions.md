@@ -19,8 +19,8 @@ reads.** Every read path is shaped by the question it answers, returning a read-
 The rejected alternative was migrating 36 services (plus tests and DI) into `Data` for an architectural
 benefit no user would ever see.
 
-`Data` still owns: the schema (entities, configurations, migrations, the compiled model), the Mongo-side query
-objects, and **SQL that must not diverge between two consumers** — e.g.
+`Data` still owns: the schema (entities, configurations, migrations, the compiled model) and **SQL that must not
+diverge between two consumers** — e.g.
 `Data/DataQuality/ChampionDimensionCanonicalKeys.cs`, read by both the dimension tables' unique-identity
 configurations and the admin duplicate detector (#924; the ingestor's rune-page repair that first shared it is
 retired). That last one is the durable reason `Data` holds any query text at all: a detector that groups
@@ -33,6 +33,28 @@ Counts drift with every PR — re-measure rather than trusting the numbers above
 find backend/Api/Services -name "*QueryService*.cs" | wc -l
 grep -l "TrueMainDbContext" $(find backend/Api/Services -name "*QueryService*.cs") | wc -l
 ```
+
+## Mongo observability code is its own project, `Observability` (2026-12-14)
+
+**Decision:** the Mongo-backed observability code lives in `backend/Observability` (namespaces
+`Observability.*`), not in `Data`: the logging sink and its query, the crash reporter, the audit log, the Riot
+API usage and quota metrics, the process-run, boot, seed-request, health-alert, storage-snapshot and
+desktop-telemetry stores, and the effective-configuration machinery that publishes to them. `Data` keeps the
+relational schema and the SQL shared between consumers. This reverses the earlier "`Data` owns the Mongo-side
+query objects" (#865's entry above). #2837
+
+- **Why.** A schema change and an observability change touched the same project, and the Mongo code was most
+  of what made `Data` hard to read.
+- **Dependency direction.** `Observability` references `Core` and `Data` — the latter only for `DatabaseOptions`,
+  a section of the effective-configuration catalog both hosts share. `Data` never references `Observability`,
+  so the evaluation tools that only need the schema do not pull in the Mongo driver.
+- **No `Mongo` sub-namespace.** The whole project is Mongo-backed: `Data.Logging.Mongo` became
+  `Observability.Logging`, `Data.Metrics.Mongo` `Observability.Metrics`, `Data.Ops.Mongo` `Observability.Ops`.
+  `ProcessRunStatus` and `SeedRequestStatus` moved with the documents that carry them; no Postgres table does.
+- **Behaviour-neutral, one visible difference.** Collections, indexes, documents and DI lifetimes are unchanged.
+  A moved class logs under its new full type name (`Observability.Ops.ProcessRunStore`, formerly
+  `Data.Ops.Mongo.ProcessRunStore`), which is the category the admin's Logs page shows. The sink's own
+  diagnostics stay out of the capture by the namespace of `MongoLogger`, not a hand-written prefix.
 
 ## Tables are snake_case, columns are PascalCase — and enums split by who reads them (2026-08-28)
 
@@ -205,17 +227,14 @@ inconsistent: `IDbStorageHistoryQueryService`, `IAccountFreshnessQueryService` a
 `IChampionAggregationStamp` were colocated and nobody had objected. 44 of the 53 moved into their
 implementation, interface first, then the class.
 
-**The exception is stated, bounded and shrinking.** Nine services are already over the 500-line
-limit and recorded in `.github/file-size-baseline.txt`, which ratchets a baselined file *down* only
-— colocating an interface there would add lines to a file that is only allowed to lose them, and
-fail CI. Those nine keep a separate interface file until the service is split (#1521–#1529), and
-each exception disappears with its issue. Do not add a tenth: a new service that is too long to hold
-its own interface is a service that needs splitting, which is the signal this rule is meant to
-produce.
+**Amended (2026-12-11, #2766): an interface exists only where something substitutes it** — a test
+fake, a decorator, several implementations, or a public seam over an internal class. The 70
+single-implementation interfaces nothing substituted were removed: the service is registered and injected
+as its concrete class, and the member documentation that lived on the interface moved onto the class.
+A new read service starts as a class; the interface comes with the first fake or second implementation.
 
-**Splitting those nine was deliberately excluded from #1520.** Each is behaviour-carrying work over
-non-trivial SQL that needs its own reasoning and its own review; folded into a 200-file structural
-move, neither the move nor the splits would have been reviewable.
+**No separate interface file.** A service too long to take its interface under the 500-line limit
+is a service that needs splitting, which is the signal this rule is meant to produce.
 
 ## Api registration is owned by the feature: `Program.cs` only composes (2026-11-08)
 
@@ -234,7 +253,7 @@ shown on the configuration page was also listed by hand in a third place,
 `ApiEffectiveConfigurationCatalog`. The settled layout put the code of a feature in one folder; this puts
 its registration there too.
 
-**Not covered.** Data's own registrations (`AddTrueMainData`, `AddMongoLogging`, …) are composed by
+**Not covered.** Data's and Observability's own registrations (`AddTrueMainData`, `AddMongoLogging`, …) are composed by
 `AddTrueMainStores`. The `MainAnalysis` section, which the Api binds from Core, has its own
 `AddMainAnalysisOptions` until it gets a single owner across the hosts (#2481, F1).
 

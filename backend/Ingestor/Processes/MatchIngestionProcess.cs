@@ -2,9 +2,8 @@ using System.Collections.Concurrent;
 using Core;
 using Core.Lol.Identifiers;
 using Data.Pipeline;
-using Ingestor.Persistence;
 using Ingestor.Options;
-using Ingestor.Processes.Common;
+using Ingestor.Persistence;
 using Ingestor.Processes.Components.MatchIngestion;
 using Ingestor.Processes.Summaries;
 using Microsoft.Extensions.Options;
@@ -36,11 +35,10 @@ public sealed class MatchIngestionProcess(
 
         var lease = TimeSpan.FromMinutes(Math.Max(1, options.ClaimLeaseMinutes));
 
-        // Before claiming, not after: what a dead run left behind becomes claimable in this
-        // same pass instead of waiting a full cycle (#1344).
+        // Before claiming, not after: what a dead run left behind becomes claimable in this same pass.
         //
-        // A run narrowed to some platforms — a permanent worker's batch (#1457) — reaps only
-        // those: the other platforms belong to workers whose claims are live right now.
+        // A run narrowed to some platforms (a permanent worker's batch) reaps only those: the other platforms
+        // belong to workers whose claims are live.
         var released = input.Platforms is null
             ? await matchClaimService.ReleaseExpiredClaimsAsync(lease, ct)
             : await matchClaimService.ReleaseExpiredClaimsAsync(lease, platforms, ct);
@@ -81,17 +79,13 @@ public sealed class MatchIngestionProcess(
     {
         var summary = new IngestionSummary(platforms);
 
-        // One worker per platform, each still sequential over its own accounts (#1359).
-        // Riot meters its application limit per routing value, so a single serial loop
-        // spent the whole run inside one region's allowance while the others idled —
-        // measured at 0.77 req/s on production, which is exactly one region's sustained
-        // cap. The parallelism that pays is therefore *across* routing values, not inside
-        // one: going wider within a platform would only queue up behind the rate limiter
-        // that now governs it, while adding contention on the same claim rows.
+        // One worker per platform, each sequential over its own accounts. Riot meters its application limit
+        // per routing value, so a single serial loop would spend the run inside one region's allowance while
+        // the others idle. Going wider within a platform would only queue behind the rate limiter that governs
+        // it, while adding contention on the same claim rows.
         //
-        // Every collaborator this fans out to is stateless or creates its own DbContext
-        // per account (IngestSingleAccountAsync opens the session), so the only shared
-        // mutable state is the per-worker result merged below.
+        // Every collaborator this fans out to is stateless or creates its own DbContext per account, so the
+        // only shared mutable state is the per-worker result merged below.
         var platformGroups = claimedAccounts
             .GroupBy(account => account.PlatformId.ToUpperInvariant(), StringComparer.Ordinal)
             .ToList();
@@ -126,10 +120,9 @@ public sealed class MatchIngestionProcess(
     }
 
     /// <summary>
-    /// Ingests one platform's claimed accounts, one after another. A failure is recorded
-    /// against this platform and the loop moves on, exactly as the single serial loop did:
-    /// one bad account must not cost the rest of its own platform, and it must not cost
-    /// the other platforms either, which is why the result is local and merged afterwards.
+    /// Ingests one platform's claimed accounts, one after another. A failure is recorded against this
+    /// platform and the loop moves on: one bad account must not cost the rest of its platform, nor the other
+    /// platforms, which is why the result is local and merged afterwards.
     /// </summary>
     private async Task<PlatformIngestionResult> IngestPlatformAsync(
         string platformKey,
@@ -148,13 +141,9 @@ public sealed class MatchIngestionProcess(
                 var platformId = account.PlatformId.ToUpperInvariant();
                 if (!PlatformId.TryParse(platformId, out var platform))
                 {
-                    // A state, not an exception: an account row carrying a platform_id
-                    // that no longer parses is an expected data condition, not a fault.
-                    // Throwing routed it through the catch below and RevertAsync, which
-                    // leaves LastMatchIngestAtUtc untouched — so the row came straight
-                    // back at the head of the next claim and consumed one of the batch's
-                    // slots on every single cycle (#1223). Still inside the try: a failure
-                    // of the release itself must not abort the rest of the batch.
+                    // A state, not an exception: an unparseable platform_id is an expected data condition. Routed through
+                    // RevertAsync it would leave LastMatchIngestAtUtc untouched, so the row would come back at the head of
+                    // every claim. Still inside the try: a failure of the release itself must not abort the batch.
                     result.Errors++;
                     logger.UnknownPlatformClaimed(account.PlatformId, account.Puuid);
                     await accountValidationService.ReleaseUningestableAsync(account, ct);
@@ -190,11 +179,9 @@ public sealed class MatchIngestionProcess(
         }
         catch (Exception revertException)
         {
-            // The revert that should return the claim to Queued failed too. Swallowing
-            // it here keeps the batch going for the remaining accounts, but the claim
-            // now stays Processing until its lease expires with no other signal, so we
-            // surface it as a named ops event (#263) carrying both the revert failure
-            // and the original ingestion failure as its cause.
+            // The revert that should return the claim to Queued failed too. Swallowed to keep the batch going, but
+            // the claim now stays Processing until its lease expires, so it is surfaced as a named ops event
+            // carrying both the revert failure and the original ingestion failure.
             logger.MatchRevertFailed(
                 new AggregateException(revertException, ingestionException),
                 account.PlatformId,
@@ -212,13 +199,10 @@ public sealed class MatchIngestionProcess(
         var region = platform.Route.ToRegional();
         await using var session = await sessionFactory.CreateAsync(ct);
 
-        // Phase 1 — fetch. Up to 20 match-v5 calls and 20 match-v5 timeline calls, each
-        // able to burn the client's whole EffectiveTotalRequestTimeout under a 429
-        // backoff. Deliberately outside the transaction (#264, #1229): running it under
-        // BEGIN left the connection `idle in transaction` for minutes per account,
-        // holding the claim locks and pinning VACUUM's horizon for reads that take no
-        // locks at all. The payloads are bounded by MatchesPerAccount, so materialising
-        // them costs a few MB per account.
+        // Phase 1, fetch: many match-v5 and timeline calls, each able to burn the client's whole
+        // EffectiveTotalRequestTimeout under a 429 backoff. Outside the transaction, or the connection would sit
+        // `idle in transaction` for minutes per account, holding the claim locks and pinning VACUUM's horizon.
+        // The payloads are bounded by MatchesPerAccount.
         var snapshotPlan = await matchSnapshotWriter.PrepareAsync(
             session,
             platformId,
@@ -235,16 +219,12 @@ public sealed class MatchIngestionProcess(
             snapshotPlan.TargetMatches.Select(match => match.MatchId).ToList(),
             ct);
 
-        // Phase 2 — write. The transaction now spans the writes and nothing else, and
-        // still delivers the property it was opened for: a crash mid-loop cannot leave
-        // partially ingested matches behind, because every snapshot, timeline and
-        // catalog write for the account commits or rolls back as one. EF Core creates a
-        // savepoint before each SaveChanges while a transaction is in progress, so the
-        // catalog upsert's own DbUpdateException recovery still works without poisoning
-        // it. A crash during phase 1 writes nothing at all, and the account is reverted
-        // to Queued (or ages out of its claim lease) and re-fetched from scratch —
-        // GetExistingMatchIdsAsync and the TimelineIngested flag make that replay
-        // idempotent, exactly as before.
+        // Phase 2, write. The transaction spans the writes only: a crash mid-loop cannot leave partially
+        // ingested matches, because every snapshot, timeline and catalog write for the account commits or rolls
+        // back as one. EF Core creates a savepoint before each SaveChanges inside a transaction, so the catalog
+        // upsert's DbUpdateException recovery still works. A crash during phase 1 writes nothing; the account is
+        // reverted (or ages out of its lease) and re-fetched, and GetExistingMatchIdsAsync plus the
+        // TimelineIngested flag make that replay idempotent.
         await using var transaction = await session.BeginTransactionAsync(ct);
 
         var snapshotResult = await matchSnapshotWriter.WriteAsync(
@@ -364,8 +344,7 @@ public sealed class MatchIngestionProcess(
             Accounts++;
             if (accountSummary.Inserted == 0)
             {
-                // A visit that stored nothing: the player had not played since the last one.
-                // #1360's claim ordering exists to make this rare, so it is counted rather
+                // A visit that stored nothing: the player had not played since the last one. Counted directly rather
                 // than inferred from the difference between two other numbers.
                 WithoutNewMatches++;
             }

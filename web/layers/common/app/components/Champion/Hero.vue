@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { formatCount } from '#shared/utils/counts'
-import { formatPointDelta } from '#shared/utils/deltas'
+import { formatPointDelta, pointDeltaRoundsToZero } from '#shared/utils/deltas'
 import { championDisplayName } from '#shared/utils/champion-name'
 import type { ChampionTrendPoint } from '#shared/contract/api'
-import { formatPercentage, formatPercentageOrDash } from '#shared/utils/ddragon'
+import { formatPercentage, formatPercentageAdaptive, formatPercentageOrDash } from '#shared/utils/percentages'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 
 /**
@@ -15,17 +15,14 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
  *
  * The four figures come from the trend series (`/champions/{id}/trend`). On the
  * champion page that series follows the page's rank and population, so the
- * figures and their moves describe the slice the sample line names (#2353),
+ * figures and their moves describe the slice the sample line names,
  * and `trendFollowsSlice` drops the "every rank" caveat from the move tooltip.
  * The app's champion page reads the API's default series (every rank, mains),
  * and its tooltip says so.
  *
- * The one champion banner (#2026): the champion page, the player-scoped
- * champion page and the desktop app's champion page all draw it. What differs
- * comes in as props and slots — the player-scoped page passes its player's wins
- * (the line then carries their win rate) and no trend, since its numbers are
- * one player's and the trend's are every rank; the app swaps the lane icon for
- * its lane picker through `#lane`.
+ * The one champion banner: the champion page and the desktop app's champion
+ * page both draw it. What differs comes in as props and slots — the app swaps
+ * the lane icon for its lane picker through `#lane`.
  */
 const props = withDefaults(defineProps<{
   championName: string | null
@@ -36,9 +33,7 @@ const props = withDefaults(defineProps<{
   /** The patch the page reads; the trend point it names is the current one. */
   patch?: string | null
   totalGames: number
-  /** Wins on the slice: given, the sample line ends on its win rate (whole percent, #1469). */
-  totalWins?: number | null
-  /** Which population the sample counts (#1466); undefined where no toggle exists. */
+  /** Which population the sample counts; undefined where no toggle exists. */
   truemainsOnly?: boolean
   lowSampleMessage?: string | null
   tier?: string | null
@@ -51,7 +46,7 @@ const props = withDefaults(defineProps<{
   trendFollowsSlice?: boolean
   loading?: boolean
   trendLoading?: boolean
-}>(), { truemainsOnly: undefined, totalWins: null, patch: null, lowSampleMessage: null, tier: null, trend: undefined })
+}>(), { truemainsOnly: undefined, patch: null, lowSampleMessage: null, tier: null, trend: undefined })
 
 const displayName = computed(() => championDisplayName(props.championId, props.championName))
 const positionOption = computed(() => POSITION_BY_VALUE.get(props.position) ?? null)
@@ -59,11 +54,6 @@ const populationLabel = computed(() => {
   if (props.truemainsOnly === undefined) return ''
   return props.truemainsOnly ? ' played by mains' : ' across all tracked players'
 })
-// A win rate over zero games would be a fabricated 0%, so an empty slice keeps
-// its own line ("No games on this slice") and never reaches this.
-const winRateLabel = computed(() =>
-  props.totalWins == null ? '' : ` · ${formatPercentage(props.totalWins / props.totalGames, 0)} WR`)
-
 const points = computed(() => props.trend ?? [])
 const currentIndex = computed(() => {
   const index = props.patch ? points.value.findIndex(point => point.patch === props.patch) : -1
@@ -76,9 +66,11 @@ type Delta = { text: string, direction: 'up' | 'down', good: boolean | null }
 function move(now: number | null | undefined, before: number | null | undefined, higherIsGood: boolean | null): Delta | null {
   if (now == null || before == null) return null
   const delta = now - before
+  // A move that prints as `0.0 pts` is no move: no figure, no arrow.
+  if (pointDeltaRoundsToZero(delta)) return null
   return {
-    // Unsigned: the arrow gives the direction.
-    text: formatPointDelta(delta, { signed: false }),
+    // Signed as well as arrowed: the figure must read on its own, without the icon.
+    text: formatPointDelta(delta),
     direction: delta >= 0 ? 'up' : 'down',
     good: higherIsGood === null ? null : (delta >= 0) === higherIsGood,
   }
@@ -95,7 +87,7 @@ const tiles = computed(() => {
   const before = previous.value
   return [
     { label: 'Win rate', value: now ? formatPercentage(now.winRate) : '—', delta: move(now?.winRate, before?.winRate, true) },
-    { label: 'Pick rate', value: now ? formatPercentage(now.pickRate) : '—', delta: move(now?.pickRate, before?.pickRate, true) },
+    { label: 'Pick rate', value: now ? formatPercentageAdaptive(now.pickRate) : '—', delta: move(now?.pickRate, before?.pickRate, true) },
     { label: 'Ban rate', value: formatPercentageOrDash(now?.banRate), delta: move(now?.banRate, before?.banRate, null) },
     { label: 'Games', value: now ? formatCount(now.games) : '—', delta: null },
   ]
@@ -153,7 +145,7 @@ const tiles = computed(() => {
           </UTooltip>
         </slot>
         <span v-if="totalGames === 0">No games on this slice</span>
-        <span v-else>{{ formatCount(totalGames) }} games{{ populationLabel }}{{ winRateLabel }}</span>
+        <span v-else>{{ formatCount(totalGames) }} games{{ populationLabel }}</span>
         <WarningDot v-if="lowSampleMessage" :text="lowSampleMessage" />
       </template>
     </template>
@@ -166,7 +158,7 @@ const tiles = computed(() => {
         class="gap-2 bg-ink-950/60 ring ring-inset ring-white/10 backdrop-blur-md"
       >
         <TierBadge :tier="tier" class="min-w-0!" />
-        <span class="text-[10px] font-medium uppercase tracking-[0.1em] text-muted">Tier</span>
+        <span class="text-2xs font-medium uppercase tracking-[0.1em] text-muted">Tier</span>
       </UBadge>
       <slot name="actions" />
     </template>

@@ -6,18 +6,17 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.Services.Champions.Profiles;
 
 /// <summary>
-/// The arithmetic of the damage-profile endpoint (#1905): shares from the additive sums,
-/// the build split and its flex flag, and the static class of an unprofiled champion. Pure,
-/// so the rules are tested without a database.
+/// The arithmetic of the damage-profile endpoint: shares from the additive sums, the build split
+/// and its flex flag, and the static class of an unprofiled champion. Pure, so the rules are tested
+/// without a database.
 /// </summary>
 public static class DamageProfileClassifier
 {
     /// <summary>
-    /// Share of a champion's archetype games each of two opposite builds must hold for the
-    /// champion to count as going both ways. Not a per-champion label: one cut for every
-    /// champion, written here. A fifth of the games is where an off-build stops being the
-    /// odd game and becomes a pick the draft has to plan for — below it the blended profile
-    /// is already the honest answer.
+    /// Share of a champion's archetype games each of two opposite builds must hold for it to count as
+    /// going both ways. One cut for every champion: around a fifth of the games, an off-build stops
+    /// being an odd game and becomes a pick the draft must plan for; below it the blended profile is
+    /// the honest answer.
     /// </summary>
     public const double FlexMinShare = 0.2;
 

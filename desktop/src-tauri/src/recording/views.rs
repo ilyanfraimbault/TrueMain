@@ -133,7 +133,7 @@ impl GameView {
     }
 }
 
-/// What the recap draws its win-probability curve from (#1911): the game's
+/// What the recap draws its win-probability curve from: the game's
 /// reduced timeline, read for the player's side, and the anchor's segments
 /// that place its game time on the video the way the moments are placed
 /// (`Anchor::video_ms`, clamped to the video's length).
@@ -167,8 +167,8 @@ impl WinProbabilityView {
     }
 }
 
-/// Where a clip plays from (#2472): its file, YouTube once the player gave its
-/// link (#1815), or both until the file is deleted to free space (#2005). A
+/// Where a clip plays from: its file, YouTube once the player gave its
+/// link, or both until the file is deleted to free space. A
 /// clip with neither — its file deleted by hand, never published — is
 /// `Missing`, never a YouTube player with no video. Mirrored as `ClipVideo`
 /// in `desktop/app/app/types/recordings.ts`.
@@ -216,7 +216,7 @@ pub struct ClipView {
     thumbnail_path: Option<PathBuf>,
     moments: Vec<Moment>,
     video: ClipVideo,
-    /// The plays an automatic clip holds (#1766); empty for the player's own.
+    /// The plays an automatic clip holds; empty for the player's own.
     automatic: Vec<AutoClipKind>,
 }
 

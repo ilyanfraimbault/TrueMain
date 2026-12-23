@@ -13,24 +13,17 @@ public sealed class LadderSyncCursorConfiguration : IEntityTypeConfiguration<Lad
         entity.HasKey(e => e.PlatformId);
 
         entity.Property(e => e.PlatformId)
-            .IsRequired()
             .HasMaxLength(8);
 
         entity.Property(e => e.Tier)
-            .IsRequired()
             .HasMaxLength(16)
             .HasConversion<RankTierConverter>();
 
         entity.Property(e => e.Division)
-            .IsRequired()
             .HasMaxLength(4)
             .HasConversion<RankDivisionConverter>();
 
-        entity.Property(e => e.Page)
-            .IsRequired();
-
         entity.Property(e => e.UpdatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
     }

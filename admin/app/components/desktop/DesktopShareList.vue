@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// One ranked list of the Desktop app page (#1805) — versions, operating systems,
+// One ranked list of the Desktop app page — versions, operating systems,
 // pages, features: a label, its figure and a bar scaled to the list's largest, so
 // the ranking reads at a glance and the exact number is still printed.
 
 import type { DesktopShareRow } from '~/utils/desktop-usage'
-import { formatNumber } from '~~/shared/utils/format'
 
 const props = defineProps<{
   title: string
@@ -22,9 +21,7 @@ const max = computed(() => Math.max(1, ...props.rows.map(row => row.value)))
       <PanelTitle :title="title" :info="info" />
     </template>
 
-    <p v-if="rows.length === 0" class="text-sm text-muted">
-      {{ emptyMessage }}
-    </p>
+    <UEmpty v-if="rows.length === 0" size="xs" :description="emptyMessage" />
     <ul v-else class="space-y-2.5">
       <li v-for="row in rows" :key="row.key">
         <div class="flex items-baseline justify-between gap-3 text-sm">

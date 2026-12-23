@@ -18,7 +18,6 @@ namespace Ingestor.Riot;
 [JsonSerializable(typeof(RiotAccountDto))]
 [JsonSerializable(typeof(RiotSummonerDto))]
 [JsonSerializable(typeof(RiotLeagueListDto))]
-[JsonSerializable(typeof(List<RiotLeagueEntryByPuuidDto>))]
 [JsonSerializable(typeof(List<RiotLeagueDivisionEntryDto>))]
 [JsonSerializable(typeof(List<RiotChampionMasteryDto>))]
 [JsonSerializable(typeof(RiotMatchDto))]
@@ -38,7 +37,7 @@ internal static class RiotJson
     /// frozen singleton and rejects a <see cref="JsonSerializerOptions.TypeInfoResolver"/>
     /// assignment. Keeping the Web defaults keeps the casing contract identical:
     /// every Riot DTO already carries an explicit <c>[JsonPropertyName]</c> matching
-    /// Riot's wire casing, so nothing relies on the case-insensitive fallback (#254),
+    /// Riot's wire casing, so nothing relies on the case-insensitive fallback,
     /// but dropping it is a behaviour change and stays out of this PR.
     /// </remarks>
     public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)

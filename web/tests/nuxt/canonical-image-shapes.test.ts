@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { useCanonicalIcon, useCanonicalLoadingArt, useCanonicalSplash } from '~~/app/composables/useCanonicalIcon'
-import { IPX_ROUTE_BASE, IPX_SHAPES, ipxModifiers } from '~~/shared/utils/ipx'
+import { IPX_ROUTE_BASE, IPX_SHAPES, ipxModifiers } from '#shared/utils/ipx'
 
 // The warm-up and the disk cache spell a shape's URL with `ipxModifiers`; the
 // components with @nuxt/image. A warmed image is only useful if the two agree.

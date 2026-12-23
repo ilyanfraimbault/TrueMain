@@ -1,27 +1,23 @@
 using System.Collections.Concurrent;
-using Data.Logging;
+using Observability.Logging;
 using TrueMain.RequestLogging;
 
 namespace TrueMain.RateLimiting;
 
 /// <summary>
-/// Turns rate-limit rejections into ops log rows an operator can count (#1555).
+/// Turns rate-limit rejections into ops log rows an operator can count.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Logging every 429 would defeat the point: a single client hammering the API
-/// produces thousands a minute, and the diagnostic log channel is bounded — the
-/// flood would evict the very errors worth reading. So each partition gets one
-/// row the first time it is rejected in a window, carrying the request that
-/// tripped the limit, and every rejection is counted.
-/// <see cref="PublishWindow"/> then writes one row per partition that was
-/// rejected more than once, with the exact count, capped at
+/// Logging every 429 would flood the bounded log channel and evict the errors worth reading. Each
+/// partition gets one row the first time it is rejected in a window, carrying the request that
+/// tripped the limit, and every rejection is counted. <see cref="PublishWindow"/> then writes one
+/// row per partition rejected more than once, with the exact count, capped at
 /// <see cref="MaxPartitionRowsPerWindow"/> rows plus one row totalling the rest.
 /// </para>
 /// <para>
-/// A rejection that races the window swap can be added to the dictionary being
-/// published after it has been read, and is then lost. Only those few are: the
-/// count is a signal to read, not a figure to bill.
+/// A rejection racing the window swap can land in the dictionary after it was read, and is lost:
+/// the count is a signal, not a figure to bill.
 /// </para>
 /// </remarks>
 public sealed class RateLimitRejectionRecorder(ILogger<RateLimitRejectionRecorder> logger)

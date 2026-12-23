@@ -3,7 +3,6 @@
 // humanized sizes. The page filters the rows by name before handing them over.
 import type { TableColumn } from '@nuxt/ui'
 import type { TableStatRow } from '#site-shared/contract/api'
-import { formatNumber, humanizeBytes } from '~~/shared/utils/format'
 
 defineProps<{
   rows: TableStatRow[]
@@ -98,9 +97,7 @@ const columns: TableColumn<TableStatRow>[] = [
       </template>
 
       <template #empty>
-        <div class="py-10 text-center text-sm text-muted">
-          No tables match this filter.
-        </div>
+        <UEmpty icon="i-lucide-filter-x" description="No tables match this filter." />
       </template>
     </UTable>
   </UCard>

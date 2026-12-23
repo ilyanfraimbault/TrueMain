@@ -4,8 +4,8 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Core.Lol.Ranking;
 using Data.Entities;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
@@ -22,24 +22,13 @@ namespace TrueMain.IntegrationTests;
 /// TEST-9 names elsewhere in the suite).
 /// </remarks>
 [Collection(IntegrationCollection.Name)]
-public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
+public sealed class RankHistoryApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public RankHistoryApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Returns404ForAnUnknownAccount()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Unknown-NA1/rank-history");
 
@@ -53,7 +42,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
     public async Task Returns404ForAMalformedNameTag(string nameTag)
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/truemains/{nameTag}/rank-history");
 
@@ -63,14 +52,14 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ReturnsAnEmptySeriesRatherThan404ForAKnownAccountWithNoSnapshots()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(Account("silent-puuid", "Silent"));
             await db.SaveChangesAsync();
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Silent-EUW1/rank-history");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -89,7 +78,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("climber-puuid", "Climber");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             // Inserted newest-first on purpose: the ordering under test is the query's,
@@ -101,7 +90,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains/Climber-EUW1/rank-history");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -131,7 +120,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("veteran-puuid", "Veteran");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, now.AddDays(-120), "GOLD", "I", 10));
@@ -142,7 +131,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         foreach (var query in new[] { string.Empty, "?days=0", "?days=-30" })
         {
@@ -162,7 +151,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("recent-puuid", "Recent");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             db.RankSnapshots.Add(Snapshot(account, now.AddDays(-20), "GOLD", "II", 55));
@@ -171,7 +160,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Recent-EUW1/rank-history?days=7", ApiJson.Options);
@@ -185,7 +174,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("ancient-puuid", "Ancient");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             // Straddles the 730-day ceiling: the older row is what the clamp exists to
@@ -197,7 +186,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Ancient-EUW1/rank-history?days=999999", ApiJson.Options);
@@ -212,7 +201,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
 
         var wanted = Account("wanted-puuid", "Twin", tagLine: "EUW1");
         var other = Account("other-puuid", "Twin", tagLine: "NA1");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(wanted, other);
             db.RankSnapshots.Add(Snapshot(wanted, now.AddDays(-5), "MASTER", "I", 350));
@@ -221,7 +210,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Twin-EUW1/rank-history", ApiJson.Options);
@@ -251,7 +240,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         current.LastMatchIngestAtUtc = now.AddHours(-1);
         current.UpdatedAtUtc = now.AddHours(-1);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.AddRange(stale, current);
             db.RankSnapshots.Add(Snapshot(stale, now.AddDays(-3), "IRON", "IV", 1));
@@ -260,7 +249,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Reused-EUW1/rank-history", ApiJson.Options);
@@ -274,7 +263,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
 
         var account = Account("plateau-puuid", "Plateau");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             // Three days at the same LP. The writer stores at most one row per UTC day, so
@@ -287,7 +276,7 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var payload = await client.GetFromJsonAsync<RankHistoryReadModel>(
             "/truemains/Plateau-EUW1/rank-history", ApiJson.Options);
@@ -297,19 +286,16 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
     }
 
     private static RiotAccount Account(string puuid, string gameName, string tagLine = "EUW1")
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine,
-            PlatformId = "EUW1",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow.AddDays(-365),
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine)
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithCreatedAtUtc(DateTime.UtcNow.AddDays(-365))
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     private static RankSnapshot Snapshot(
         RiotAccount account,
@@ -329,14 +315,5 @@ public sealed class RankHistoryApiIntegrationTests : IAsyncLifetime
             Losses = 10,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
+    private ApiFactory CreateFactory() => new(Postgres);
 }

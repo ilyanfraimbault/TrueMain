@@ -6,23 +6,13 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public TruemainsLeaderboardApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task List_OrdersByRankScoreLPAwareAndSkipsUnranked()
     {
@@ -36,8 +26,8 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // when LP at apex is low) and the unranked account never appears.
         //
         // All ranked accounts also need an IsMain=true row to clear the
-        // strict truemain filter (issue #184).
-        await using (var db = _fixture.CreateDbContext())
+        // strict truemain filter.
+        await using (var db = Postgres.CreateDbContext())
         {
             var masterHigh = Account("master-high", "MasterHigh", "EUW1");
             var masterLow = Account("master-low", "MasterLow", "EUW1");
@@ -64,7 +54,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/truemains");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -89,12 +79,12 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task List_ExcludesMainsRetiredForInactivity()
     {
-        // #900: the leaderboard used to show mains who had stopped playing entirely
-        // — the "0 games" rows at the top of the board. Once MainActivityProcess flips
+        // Mains who have stopped playing entirely must not show as "0 games" rows
+        // at the top of the board. Once MainActivityProcess flips
         // their stat to inactive they must disappear, without the row being deleted.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var active = Account("active-main", "ActiveMain", "EUW1");
             var retired = Account("retired-main", "RetiredMain", "EUW1");
@@ -116,7 +106,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await (await client.GetAsync("/truemains"))
             .Content.ReadFromJsonAsync<LeaderboardResponse>(ApiJson.Options);
@@ -130,20 +120,20 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task List_ServesGamesKdaFromAggregateScopesAndWinrateFromRankSnapshot()
     {
-        // Regression for #719: the Games / KDA cell used to COUNT over live
-        // match_participants, which retention hard-deletes beyond the last few
-        // patches — a high-LP main could read "0 games". It now sums the frozen
+        // The Games / KDA cell cannot COUNT over live match_participants, which
+        // retention hard-deletes beyond the last few patches — a high-LP main
+        // would read "0 games". It sums the frozen
         // champion_aggregate_scopes, so it must resolve even with zero
         // participant rows, and must sum across an account's scopes (patches /
         // brackets) without double-counting.
         //
-        // #824: the WR / W-L cell is sourced from the latest rank snapshot's
+        // The WR / W-L cell is sourced from the latest rank snapshot's
         // overall split totals, NOT the aggregate's win count. The snapshot here
         // carries 60/40 while the scopes only sum to 25 wins over 50 games, so a
         // WR of 0.6 proves the cell tracks the snapshot and not the scopes.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var player = Account("scoped", "ScopedMain", "EUW1");
             db.RiotAccounts.Add(player);
@@ -163,7 +153,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         leaderboard!.Rows.Should().ContainSingle();
@@ -182,7 +172,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task List_ServesWinrateFromRankSnapshotWhenPlayerHasNoAggregateScopes()
     {
-        // #824: a main whose tracked-champion games have all aged out of
+        // A main whose tracked-champion games have all aged out of
         // champion_aggregate_scopes (or whose displayed main is a stale snapshot
         // they no longer play) has no aggregate to sum, so Games/KDA are empty —
         // but the account still has a live overall ranked W-L on its latest rank
@@ -190,7 +180,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // doesn't render with a blank win rate.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var player = Account("staleMain", "StaleMain", "EUW1");
             db.RiotAccounts.Add(player);
@@ -203,7 +193,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         leaderboard!.Rows.Should().ContainSingle();
@@ -224,7 +214,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var euw = Account("euw-1", "Euw1Player", "EUW1");
             var eun = Account("eun-1", "Eun1Player", "EUN1");
@@ -239,7 +229,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
                 Snapshot(na, "PLATINUM", "III", 10, now),
                 Snapshot(kr, "CHALLENGER", "I", 1200, now),
                 Snapshot(jp, "MASTER", "I", 200, now));
-            // Strict truemain filter (issue #184) requires every visible row
+            // Strict truemain filter requires every visible row
             // to back an IsMain=true main_champion_stats entry. JP1 doesn't
             // need one — it's excluded by the region filter anyway.
             db.MainChampionStats.AddRange(
@@ -252,7 +242,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // No filter → JP1 row is excluded (Korea pill is KR-only in V1).
         var all = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
@@ -284,7 +274,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var midYasuo = Account("mid-yasuo", "MidYasuo", "EUW1");
             var topGaren = Account("top-garen", "TopGaren", "EUW1");
@@ -306,7 +296,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Position=MIDDLE → Yasuo + Ahri.
         var middles = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=MIDDLE", ApiJson.Options);
@@ -314,7 +304,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         middles.Rows.Select(r => r.Identity.GameName)
             .Should().BeEquivalentTo(["MidYasuo", "MidAhri"]);
 
-        // The short form filters the same lane rather than silently filtering nothing (#1232).
+        // The short form filters the same lane rather than silently filtering nothing.
         var mids = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=mid", ApiJson.Options);
         mids!.Total.Should().Be(2);
 
@@ -343,7 +333,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // include any player who plays the queried position at least the
         // configured share of the time with a main champion (20%), not only
         // the player whose top lane is the queried position.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var flexTop = Account("flex-top", "FlexTop", "EUW1");
             var cameoTop = Account("cameo-top", "CameoTop", "EUW1");
@@ -385,7 +375,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var middles = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?position=MIDDLE", ApiJson.Options);
         middles!.Total.Should().Be(2);
@@ -408,8 +398,8 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // primary lane is the highest-share lane; the secondary lane only
         // surfaces when it clears the 20% share floor (and sits below the
         // primary). Shares are summed across the player's mains, matching the
-        // profile's #205 aggregation.
-        await using (var db = _fixture.CreateDbContext())
+        // profile's aggregation.
+        await using (var db = Postgres.CreateDbContext())
         {
             var flex = Account("flex", "FlexPlayer", "EUW1");
             var cameo = Account("cameo", "CameoPlayer", "EUW1");
@@ -458,7 +448,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         leaderboard!.Total.Should().Be(3);
@@ -488,7 +478,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // requests; ComputePositions breaks the tie by ordinal Position, so
         // MIDDLE (< TOP) is always the primary and TOP the secondary. Both
         // sit at 50% share, clearing the 20% floor.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var tied = Account("tied", "TiedPlayer", "EUW1");
             db.RiotAccounts.Add(tied);
@@ -506,7 +496,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         var row = leaderboard!.Rows.Single(r => r.Identity.GameName == "TiedPlayer");
@@ -524,14 +514,14 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // MainStatsCalculator can flag more than the profile's 6-main cap as
         // IsMain when a player's coverage is thin (CriticalPlayRateThreshold can
         // drop to 0.1). ProfileQueryService derives the profile's lanes from only
-        // the top-6 mains (#205), so the leaderboard must aggregate over the same
+        // the top-6 mains, so the leaderboard must aggregate over the same
         // slice — otherwise the two views disagree for the same player.
         //
         // CappedPlayer has 7 mains: six MIDDLE mains that fill the entire top-6
         // window by play rate, plus a seventh TOP main that sits *below* the cut
         // (lowest play rate) yet carries far more games. Counting the seventh
         // would flip the primary lane to TOP; capping to the top-6 keeps MIDDLE.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var capped = Account("capped", "CappedPlayer", "EUW1");
             db.RiotAccounts.Add(capped);
@@ -560,7 +550,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         var row = leaderboard!.Rows.Single(r => r.Identity.GameName == "CappedPlayer");
@@ -577,7 +567,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             for (var i = 0; i < 7; i++)
             {
@@ -585,7 +575,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
                 var account = Account(id, $"Player{i}", "EUW1");
                 db.RiotAccounts.Add(account);
                 db.RankSnapshots.Add(Snapshot(account, "DIAMOND", "I", 99 - i, now));
-                // Strict truemain filter (issue #184): pagination is over the
+                // Strict truemain filter: pagination is over the
                 // truemains subset, so every paginated row needs an
                 // IsMain=true main_champion_stats entry.
                 db.MainChampionStats.Add(MainStat(id, "EUW1", 1, "MIDDLE", isMain: true));
@@ -595,7 +585,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var page1 = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?pageSize=3&page=1", ApiJson.Options);
         page1!.Total.Should().Be(7);
@@ -629,7 +619,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // (== the threshold) and "six" appear while "one" and "four" don't —
         // the equal-to-threshold row guards the floor's `>=` against an
         // off-by-one slip to `>`.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var oneGame = Account("one", "OneGame", "EUW1");
             var fourGames = Account("four", "FourGames", "EUW1");
@@ -642,7 +632,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
                 Snapshot(fourGames, "DIAMOND", "I", 50, now),
                 Snapshot(fiveGames, "DIAMOND", "I", 50, now),
                 Snapshot(sixGames, "DIAMOND", "I", 50, now));
-            // Strict truemain filter (issue #184): the min-games floor runs
+            // Strict truemain filter: the min-games floor runs
             // alongside the IsMain=true requirement inside the same EXISTS, so
             // every candidate needs a main_champion_stats row. The floor is
             // measured on main_champion_stats.TotalMatches (the ranked-solo
@@ -658,11 +648,8 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using var factory = new ApiWebApplicationFactoryWithMinGames(_fixture, minRankedGames: 5);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        await using var factory = new ApiWebApplicationFactoryWithMinGames(Postgres, minRankedGames: 5);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         response!.Total.Should().Be(2, "accounts with TotalMatches >= 5 should appear (5 sits on the boundary)");
@@ -677,10 +664,10 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // account that has rank data but no IsMain=true row in
         // main_champion_stats (fresh ingest, or main analysis hasn't run yet,
         // or the player isn't a true main of anyone) must NOT appear on the
-        // leaderboard. See issue #184.
+        // leaderboard.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var realMain = Account("real-main", "RealMain", "EUW1");
             var notMain = Account("not-main", "NotMain", "EUW1");
@@ -704,7 +691,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
         response!.Total.Should().Be(1);
@@ -719,7 +706,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // Two Yasuo (157) mains: one flagged OTP by main analysis, one not.
         // The IsOtp flag must ride through to the top-champions cell, and
         // ?otpOnly=true must drop the non-OTP main.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var oneTrick = Account("one-trick", "OneTrick", "EUW1");
             var flexMain = Account("flex-main", "FlexMain", "EUW1");
@@ -736,7 +723,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // Unfiltered: both rows appear, each carrying the right IsOtp flag on
         // their Yasuo top-champion cell.
@@ -762,7 +749,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // (157). ?otpOnly=true&championId=157 must return nothing — the OTP
         // predicate and the champion predicate land on the same
         // main_champion_stats row, so it means "OTP of Yasuo", which they aren't.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var ahriOtp = Account("ahri-otp", "AhriOtp", "EUW1");
 
@@ -776,7 +763,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // OTP of Ahri → shows under otpOnly + championId=103.
         var ahri = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?otpOnly=true&championId=103", ApiJson.Options);
@@ -800,7 +787,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         // first — which only happens if it came back from the cache.
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var first = Account("first", "First", "EUW1");
             var korean = Account("korean", "Korean", "KR");
@@ -813,7 +800,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         // First request — populates the cache for this (platforms, …) shape.
         var firstResponse = await client.GetFromJsonAsync<LeaderboardResponse>("/truemains", ApiJson.Options);
@@ -821,7 +808,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
 
         // Rename an account on the page. If the response wasn't cached, the next
         // request would read the new name: a page's rows are read fresh otherwise.
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var first = await db.RiotAccounts.SingleAsync(account => account.Puuid == "first");
             first.GameName = "Renamed";
@@ -846,7 +833,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     {
         var now = DateTime.UtcNow;
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var first = Account("first", "First", "EUW1");
             db.RiotAccounts.Add(first);
@@ -856,11 +843,11 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         (await client.GetFromJsonAsync<LeaderboardResponse>("/truemains?region=europe", ApiJson.Options))!.Total.Should().Be(1);
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var second = Account("second", "Second", "EUW1");
             db.RiotAccounts.Add(second);
@@ -874,19 +861,15 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
     }
 
     private static RiotAccount Account(string puuid, string gameName, string platformId, string? tagLine = null)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = tagLine ?? platformId,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(tagLine ?? platformId)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
     private static RankSnapshot Snapshot(
         RiotAccount account,
@@ -986,7 +969,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
             EloBracket = EloBracket.Diamond,
             // Mains: the population these fixtures have always described; a
             // non-nullable bool is always written, so the column default never
-            // applies and an unset flag would seed a non-main (#1346).
+            // applies and an unset flag would seed a non-main.
             IsMain = true,
             Games = games,
             Wins = wins,
@@ -997,13 +980,7 @@ public sealed class TruemainsLeaderboardApiIntegrationTests : IAsyncLifetime
             AggregatedAtUtc = now,
         };
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

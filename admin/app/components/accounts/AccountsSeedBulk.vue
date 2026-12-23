@@ -1,12 +1,10 @@
 <script setup lang="ts">
 // "Add in bulk" section of the Accounts hub's "Add mains" tab: paste Riot IDs one
 // per line as `gameName#tagLine` (optionally `gameName#tagLine,REGION`), preview
-// the parse, then "Seed all (N)". The run state lives in `useBulkSeed`; split out
-// of `AccountsSeed.vue` (#1436).
+// the parse, then "Seed all (N)". The run state, and its brakes (a cap per run, a
+// second click on a large batch, Stop), live in `useBulkSeed`.
 import type { TableColumn } from '@nuxt/ui'
 import type { BulkPreviewRow } from '~/utils/seed-bulk'
-import { TRACKED_REGIONS } from '~~/shared/utils/regions'
-import { bulkOutcomeBadge } from '~/utils/seed-bulk'
 
 const emit = defineEmits<{
   /** A "seed all" settled: the queue's first page now holds the new requests. */
@@ -20,7 +18,14 @@ const {
   validRows,
   invalidCount,
   previewRows,
+  previewOverflow,
+  remainingRows,
+  batchRows,
+  seedLabel,
+  armed,
   running,
+  stopping,
+  runSize,
   doneCount,
   hasRun,
   summaryClean,
@@ -28,6 +33,7 @@ const {
   summaryDescription,
   progressPercent,
   seedAll,
+  stop,
   clearAll,
 } = useBulkSeed(() => emit('finished'))
 
@@ -75,6 +81,7 @@ const previewTableMeta = {
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 items-start mb-3">
       <UTextarea
         v-model="raw"
+        aria-label="Riot IDs, one per line"
         :rows="8"
         :disabled="running"
         autoresize
@@ -122,25 +129,42 @@ const previewTableMeta = {
     <div class="flex flex-wrap items-center gap-3 mb-4">
       <UButton
         icon="i-lucide-upload"
-        :label="`Seed all (${validRows.length})`"
+        data-action="seed-all"
+        :variant="armed ? 'solid' : 'subtle'"
+        :label="seedLabel"
         :loading="running"
-        :disabled="validRows.length === 0 || running"
+        :disabled="batchRows.length === 0 || running"
         @click="seedAll"
       />
       <UButton
+        v-if="running"
+        icon="i-lucide-square"
+        data-action="seed-stop"
+        color="neutral"
+        variant="outline"
+        :label="stopping ? 'Stopping…' : 'Stop'"
+        :disabled="stopping"
+        @click="stop"
+      />
+      <UButton
+        v-else
         icon="i-lucide-trash-2"
         color="neutral"
         variant="ghost"
         label="Clear"
-        :disabled="running || raw.length === 0"
+        :disabled="raw.length === 0"
         @click="clearAll"
       />
+      <span class="text-xs text-dimmed tabular-nums">
+        Up to {{ BULK_SEED_CAP }} accounts per run<template v-if="remainingRows.length > batchRows.length && !running">
+          · {{ formatNumber(remainingRows.length - batchRows.length) }} left for the next one</template>
+      </span>
     </div>
 
     <!-- Progress while running -->
     <div v-if="running" class="mb-4">
       <div class="flex items-center justify-between text-xs text-muted mb-1.5">
-        <span>Seeding {{ doneCount }} / {{ validRows.length }}…</span>
+        <span>{{ stopping ? 'Stopping, the requests already sent finish' : 'Seeding' }} · {{ doneCount }} / {{ runSize }}</span>
         <span class="tabular-nums">{{ progressPercent }}%</span>
       </div>
       <UProgress :model-value="progressPercent" :max="100" color="primary" />
@@ -203,11 +227,12 @@ const previewTableMeta = {
         </template>
 
         <template #empty>
-          <div class="py-10 text-center text-sm text-muted">
-            Paste some Riot IDs above to preview them.
-          </div>
+          <UEmpty description="Paste some Riot IDs above to preview them." />
         </template>
       </UTable>
+      <p v-if="previewOverflow > 0" class="border-t border-default px-4 py-2 text-xs text-muted tabular-nums">
+        + {{ formatNumber(previewOverflow) }} more not shown
+      </p>
     </UCard>
   </section>
 </template>

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import * as vue from 'vue'
 
 /**
- * The fetch bundle is one phase now (#2476): these cover the combinations the
- * old four-flag bundle could hold and should not have — a server error read as
- * "not found", "loading" stuck on after the name tag emptied, a stale
- * not-found or error kept while the next request loads.
+ * The fetch bundle is one phase: these cover the combinations a bundle of
+ * flags could hold and should not — a server error read as "not found",
+ * "loading" stuck on after the name tag emptied, a stale not-found or error
+ * kept while the next request loads.
  *
  * Same auto-import stand-in as `client-only.test.ts` in this folder.
  */

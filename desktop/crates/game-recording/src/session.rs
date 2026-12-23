@@ -25,7 +25,7 @@ use crate::store::{RecordingDir, RecordingMeta, RecordingStatus, Store, StoredRe
 use crate::teamfights;
 use crate::win_probability::RecordedWinProbability;
 
-/// The screen capture and encoder, whichever #1745 settles on.
+/// The screen capture and encoder, one per platform's helper.
 pub trait Capture {
     /// Start recording the game window into `video_path`, at `quality`
     /// (derived into an encoder setting by [`Quality::output_for`]).
@@ -115,7 +115,8 @@ impl<C: Capture> Session<C> {
         &self.capture
     }
 
-    pub fn is_recording(&self) -> bool {
+    #[cfg(test)]
+    fn is_recording(&self) -> bool {
         matches!(self.state, State::Recording(_))
     }
 
@@ -263,7 +264,7 @@ impl<C: Capture> Session<C> {
     }
 
     /// The player pressed their Flash key: note this second of the video
-    /// for the Flash plays (#2382), written at once like a mark. The second
+    /// for the Flash plays, written at once like a mark. The second
     /// noted, or `None` when no game records or Flash is still down after
     /// the last press counted (`auto_clips::counts_flash`).
     pub fn flash(&mut self) -> Result<Option<u64>, SessionError> {
@@ -360,9 +361,9 @@ impl<C: Capture> Session<C> {
         }))
     }
 
-    /// The game the stopped recording waits on, so the shell knows which game
-    /// to ask the history for.
-    pub fn awaiting(&self) -> Option<i64> {
+    /// The game the stopped recording waits on.
+    #[cfg(test)]
+    fn awaiting(&self) -> Option<i64> {
         match &self.state {
             State::Stopped(active) => Some(active.meta.game_id),
             _ => None,

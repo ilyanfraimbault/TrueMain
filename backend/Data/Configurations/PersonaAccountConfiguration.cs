@@ -10,34 +10,26 @@ public sealed class PersonaAccountConfiguration : IEntityTypeConfiguration<Perso
     {
         entity.ToTable("persona_accounts");
 
-        entity.HasKey(e => e.Id);
         entity.Property(e => e.Id)
             .ValueGeneratedOnAdd();
 
         // Same widths as riot_accounts, whose Riot ID these copy.
         entity.Property(e => e.GameName)
-            .IsRequired()
             .HasMaxLength(32);
 
         entity.Property(e => e.TagLine)
-            .IsRequired()
             .HasMaxLength(8);
 
         entity.Property(e => e.PlatformId)
-            .IsRequired()
             .HasMaxLength(8);
 
         entity.Property(e => e.Source)
-            .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(32);
 
         entity.Property(e => e.CreatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
-
-        entity.Property(e => e.ResolvedAtUtc);
 
         entity.HasIndex(e => e.PersonaId);
 

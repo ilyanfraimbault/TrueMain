@@ -5,7 +5,6 @@ using Data.Entities;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Processes.Components.IncrementalFolds;
-using Ingestor.Processes.Components.ScalingAggregation;
 using Ingestor.Processes.Summaries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -13,32 +12,25 @@ using Microsoft.Extensions.Options;
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Incrementally folds each match into <c>champion_scaling_stats</c> (#1368): per
+/// Incrementally folds each match into <c>champion_scaling_stats</c>: per
 /// (champion, position, patch, elo band, game-length bucket), the games and wins of the
 /// champion cohort — the numbers behind the champion page's scaling chart.
 ///
 /// <para>
-/// The scaling read used to fold <c>match_participants</c> live on every request, and on
-/// production a cold read took 30–45 s for a popular champion (Gwen TOP, Thresh UTILITY,
-/// Jhin BOTTOM on 2026-10-05), on a chart drawn on every champion page. Its output never
-/// changes once a match is in, so it is folded once here and the read sums a handful of
-/// rows instead.
+/// The chart's output never changes once a match is in, so it is folded once here and the read sums a
+/// handful of rows instead of folding <c>match_participants</c> live on every request.
 /// </para>
 ///
 /// <para>
-/// Structurally <see cref="ChampionMatchupLeadAggregationProcess"/> without the opponent:
-/// one fold per match gated by <see cref="Match.ScalingAggregated"/>, additive rows via
-/// <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>, aged-out patches never revisited
-/// (#466), and the champion side drawn from <see cref="ChampionCohort"/> — the same
-/// population the live read composed, so the panel did not change meaning when it moved
-/// here. The flag ships <c>false</c>: the table is created empty and the retained history
-/// drains through the fold once, in bounded batches. No <see cref="Match.TimelineIngested"/>
-/// gate, like the synergy fold: a game's length and result come with the match itself.
+/// Structurally <see cref="ChampionMatchupLeadAggregationProcess"/> without the opponent: one fold per
+/// match gated by <see cref="Match.ScalingAggregated"/>, additive rows via
+/// <c>ON CONFLICT DO UPDATE SET x = x + EXCLUDED.x</c>, aged-out patches never revisited, and the champion
+/// side drawn from <see cref="ChampionCohort"/>. No <see cref="Match.TimelineIngested"/> gate, like the
+/// synergy fold: a game's length and result come with the match itself.
 /// </para>
 /// </summary>
 [PipelineStep(JobMode.ScalingAggregationOnly)]
 public sealed class ChampionScalingAggregationProcess(
-    ILogger<ChampionScalingAggregationProcess> logger,
     IOptions<MainAnalysisOptions> analysisOptions,
     IOptions<ScalingAggregationOptions> options,
     IDbContextFactory<TrueMainDbContext> dbContextFactory,
@@ -65,8 +57,7 @@ public sealed class ChampionScalingAggregationProcess(
         var participants = 0;
         var rows = 0;
 
-        // IX_matches_scaling_pending keeps the selection an index scan: every retained
-        // match on the first runs, the tail ingested since the previous run afterwards.
+        // IX_matches_scaling_pending keeps the selection an index scan.
         var (processedMatches, batches) = await IncrementalMatchFold.RunAsync(
             dbContextFactory,
             queueId,
@@ -81,14 +72,6 @@ public sealed class ChampionScalingAggregationProcess(
             },
             ct);
 
-        logger.LogInformation(
-            "Champion scaling aggregation summary: matches={Matches}, batches={Batches}, "
-            + "participants={Participants}, rows={Rows}.",
-            processedMatches,
-            batches,
-            participants,
-            rows);
-
         return new ScalingAggregationSummary(processedMatches, batches, participants, rows);
     }
 
@@ -98,9 +81,8 @@ public sealed class ChampionScalingAggregationProcess(
         DateTime aggregatedAtUtc,
         CancellationToken ct)
     {
-        // The stored Patch column rather than PatchVersion.Normalize: it is what the live
-        // read filtered on, so a game version the two spell differently ("16.04.1") still
-        // lands on the row that read would have counted it under.
+        // The stored Patch column rather than PatchVersion.Normalize, so a game version spelled differently
+        // ("16.04.1") still lands on the row the read side filters on.
         var patchByMatch = await db.Matches
             .AsNoTracking()
             .Where(m => matchIds.Contains(m.Id))
@@ -154,15 +136,12 @@ public sealed class ChampionScalingAggregationProcess(
             }
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        await ScalingUpsert.ExecuteAsync(db, scaling, aggregatedAtUtc, ct);
-
-        await db.Matches
-            .Where(m => matchIds.Contains(m.Id))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.ScalingAggregated, true), ct);
-
-        await transaction.CommitAsync(ct);
+        await IncrementalMatchFold.CommitBatchAsync(
+            db,
+            matchIds,
+            m => m.ScalingAggregated,
+            token => ScalingUpsert.ExecuteAsync(db, scaling, aggregatedAtUtc, token),
+            ct);
 
         return new WrittenRows(folded, scaling.Count);
     }

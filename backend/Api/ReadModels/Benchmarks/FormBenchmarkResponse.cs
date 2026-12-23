@@ -1,10 +1,9 @@
 namespace TrueMain.ReadModels.Benchmarks;
 
 /// <summary>
-/// The form benchmark of one position (#2076): for every tier with data, how many laners'
-/// games were sampled and the quartiles of the figures the desktop dashboard's form tiles
-/// show. Like the pace benchmark, every tier is answered and the app picks the player's own
-/// locally, so the rank it reads from the League client never leaves the machine.
+/// The form benchmark of one position: for every tier with data, the sample size and the
+/// quartiles of the desktop dashboard's form tiles. Every tier is answered and the app picks
+/// the player's own locally, so the rank it reads from the League client never leaves the machine.
 /// </summary>
 public sealed record FormBenchmarkResponse
 {

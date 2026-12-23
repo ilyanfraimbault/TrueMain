@@ -10,15 +10,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Observability.Ops;
 using TrueMain.UnitTests.Fixtures;
-using Data.Ops.Mongo;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// Issue #443: a failing process must not starve the rest of the sequence.
-/// Before the fix, Discovery (first in the Full sequence) failing on Riot 429
-/// backoffs aborted every cycle, so nothing downstream ever ran.
+/// A failing process must not starve the rest of the sequence: Discovery (first in
+/// the Full sequence) failing on Riot 429 backoffs must not abort the cycle, or nothing
+/// downstream ever runs.
 /// </summary>
 public sealed class WorkerProcessIsolationTests
 {
@@ -168,7 +168,7 @@ public sealed class WorkerProcessIsolationTests
 
     private static Worker BuildFullModeWorker(
         ServiceCollection services,
-        IIterationContext iterationContext,
+        IterationContext iterationContext,
         IHostApplicationLifetime lifetime)
     {
         var scopeFactory = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
@@ -184,7 +184,7 @@ public sealed class WorkerProcessIsolationTests
             scopeFactory,
             jobOptions,
             iterationContext,
-            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics, NullLogger<ProcessRunner>.Instance),
+            new ProcessRunner(scopeFactory, new CallerContext(), workerMetrics),
             lifetime,
             workerMetrics,
             TimeProvider.System,
@@ -207,7 +207,7 @@ public sealed class WorkerProcessIsolationTests
     // can assert every process in the pass shares one non-null id.
     private sealed class IterationObservingProcess(
         string name,
-        IIterationContext iterationContext,
+        IterationContext iterationContext,
         List<Guid?> observed) : IIngestorProcess
     {
         public string Name => name;

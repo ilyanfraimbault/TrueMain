@@ -2,10 +2,11 @@ import type { SeedRequestReadModel } from '#site-shared/contract/api'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { opsCall } from '~/composables/useOps'
 import { SEED_POLL_INTERVAL_MS, SEED_POLL_TIMEOUT_MS, useSeedTracking } from '~/composables/useSeedTracking'
 import { seedStatusRead, seedStepStates, trackedRequest } from '~/utils/seed-tracking'
 
-// The single seed as one union, one poll loop per submit (#2471).
+// The single seed as one union, one poll loop per submit.
 
 function request(over: Partial<SeedRequestReadModel> = {}): SeedRequestReadModel {
   return {
@@ -46,7 +47,9 @@ describe('useSeedTracking', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     getSeedRequest = vi.fn().mockResolvedValue(request({ status: 'Resolving' }))
-    vi.stubGlobal('getSeedRequest', getSeedRequest)
+    // The poll reaches the seed request's route through the real ops client.
+    vi.stubGlobal('opsCall', opsCall)
+    vi.stubGlobal('$fetch', getSeedRequest)
     // The API is idempotent: a pending Riot ID answers its existing id.
     vi.stubGlobal('seedAccount', vi.fn().mockResolvedValue({ id: 's1', status: 'Pending' }))
   })
@@ -118,6 +121,7 @@ describe('useSeedTracking', () => {
     expect(hooks.onSubmitted).toHaveBeenCalledOnce()
     getSeedRequest.mockResolvedValue(request({ status: 'Failed', error: 'Unknown Riot ID' }))
     await tick()
+    expect(getSeedRequest).toHaveBeenCalledWith('/api/ops/accounts/seed/s1', expect.objectContaining({ method: 'GET' }))
     expect(tracking.state.value).toEqual({ s: 'settled', request: request({ status: 'Failed', error: 'Unknown Riot ID' }) })
     expect(hooks.onSettled).toHaveBeenCalledOnce()
   })

@@ -6,10 +6,10 @@ using TrueMain.Options;
 namespace TrueMain.Services.Personas.Pictures;
 
 /// <summary>
-/// Keeps known players' pictures current (#2446): one person at a time, at a request rate the
-/// platforms never notice, only those with a tracked account (the others have no page to show it on).
-/// A person falls due when never read, when their channels change, and every
-/// <see cref="RefreshInterval"/>. Stateless between persons, so a restart costs nothing.
+/// Keeps known players' pictures current: one person at a time, at a request rate the platforms
+/// never notice, only those with a tracked account (the others have no page to show it on). A person
+/// falls due when never read, when their channels change, and every <see cref="RefreshInterval"/>.
+/// Stateless between persons, so a restart costs nothing.
 /// </summary>
 public sealed class PersonaPictureWorker : BackgroundService
 {

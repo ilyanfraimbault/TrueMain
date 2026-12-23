@@ -10,7 +10,7 @@ namespace TrueMain.IntegrationTests;
 /// <summary>
 /// Pins <see cref="ChampionCohort"/> directly, one clause of its predicate at a time.
 /// Four folds read this set and the champion aggregates the matchups panel is read
-/// beside depend on it agreeing with them; when it last drifted (#1087) it put 3.2×
+/// beside depend on it agreeing with them; when it last drifted it put 3.2×
 /// more games behind the panel than behind the header immediately above it, and the
 /// fold suites that exercise it end-to-end only caught that because someone compared
 /// the two numbers by eye.
@@ -21,7 +21,7 @@ namespace TrueMain.IntegrationTests;
 /// matching.
 /// </remarks>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
+public sealed class ChampionCohortIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Yone = 157;
@@ -29,21 +29,10 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     private const string Platform = "EUW1";
     private const string TrackedPuuid = "cohort-main-puuid";
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionCohortIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task ReturnsAnEmptySetWhenNoMatchesAreAskedFor()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var cohort = await ChampionCohort.LoadAsync(db, [], CancellationToken.None);
 
@@ -53,7 +42,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task AdmitsATrackedParticipantThatMainsTheChampionItPlayed()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
             Seed(db, "EUW1_MAIN", TrackedPuuid, Yone, account.Id, participantId: 4);
@@ -61,7 +50,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(db, ["EUW1_MAIN"], CancellationToken.None);
 
@@ -73,7 +62,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ExcludesAnUntrackedParticipantEvenWhenAMainRowExistsForItsPuuid()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // No RiotAccountId: somebody we happened to see in a game, not an account we
             // follow. The main row is keyed on (platform, puuid, champion) and joins
@@ -83,7 +72,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(db, ["EUW1_ORPHAN"], CancellationToken.None);
 
@@ -94,13 +83,13 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ExcludesATrackedParticipantPlayingAChampionItDoesNotMain()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
 
             // The off-main game: the account is known, and even has a row for this
-            // champion, but IsMain is false. Gating on "an account we know" instead is
-            // exactly the regression of #1087.
+            // champion, but IsMain is false. Gating on "an account we know" instead would
+            // count it.
             Seed(db, "EUW1_OFFMAIN", TrackedPuuid, Zed, account.Id, participantId: 1);
             db.MainChampionStats.Add(MainRow(TrackedPuuid, Zed, isMain: false));
 
@@ -112,7 +101,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(
                 db, ["EUW1_OFFMAIN", "EUW1_ONMAIN"], CancellationToken.None);
@@ -124,7 +113,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ExcludesAParticipantWhoseMainRowWasComputedOnAnotherPlatform()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, "traveller-puuid");
             Seed(db, "EUW1_XPLAT", "traveller-puuid", Yone, account.Id, participantId: 2);
@@ -135,7 +124,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(db, ["EUW1_XPLAT"], CancellationToken.None);
 
@@ -146,18 +135,18 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task KeepsARetiredMainBecauseIsActiveOnlyRetiresFutureIngestion()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, "retired-puuid");
             Seed(db, "EUW1_RETIRED", "retired-puuid", Yone, account.Id, participantId: 6);
-            // IsActive=false says the player stopped playing this champion (#900). Testing
+            // IsActive=false says the player stopped playing this champion. Testing
             // it here would silently drop already-folded history the moment somebody moved
             // on — a retroactive answer to a question this gate does not ask.
             db.MainChampionStats.Add(MainRow("retired-puuid", Yone, isMain: true, isActive: false));
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(db, ["EUW1_RETIRED"], CancellationToken.None);
 
@@ -168,7 +157,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ScopesTheResultToTheRequestedMatchesOnly()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
             Seed(db, "EUW1_ASKED", TrackedPuuid, Yone, account.Id, participantId: 1);
@@ -177,7 +166,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(db, ["EUW1_ASKED"], CancellationToken.None);
 
@@ -188,7 +177,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Keys_StayPerMatchBecauseAParticipantIdIsOnlyASlotNumber()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
             // Riot's ParticipantId is the 1-10 slot inside one game, so the same number
@@ -200,7 +189,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(
                 db, ["EUW1_G1", "EUW1_G2"], CancellationToken.None);
@@ -216,12 +205,12 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ExcludesARemadeGameBecauseARemakeIsNotAGame()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
-            // Under the 5-minute floor: the pre-vote remake every fold used to decide
-            // for itself whether to count; the duration floor is the signal for every
-            // match Riot's flag does not cover (#1365, #1364).
+            // Under the 5-minute floor: a pre-vote remake. No fold decides
+            // for itself whether to count it; the duration floor is the signal for every
+            // match Riot's flag does not cover.
             Seed(db, "EUW1_REMAKE", TrackedPuuid, Yone, account.Id, participantId: 1,
                 gameDurationSeconds: ChampionCohort.MinimumGameDurationSeconds - 1);
             Seed(db, "EUW1_GAME", TrackedPuuid, Yone, account.Id, participantId: 1,
@@ -230,7 +219,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(
                 db, ["EUW1_REMAKE", "EUW1_GAME"], CancellationToken.None);
@@ -245,10 +234,10 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ExcludesAGameRiotFlaggedAsARemakeWhateverItsDuration()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
-            // Over the floor, but Riot's own remake vote says it was not a game (#1364).
+            // Over the floor, but Riot's own remake vote says it was not a game.
             Seed(db, "EUW1_FLAGGED", TrackedPuuid, Yone, account.Id, participantId: 1,
                 gameDurationSeconds: ChampionCohort.MinimumGameDurationSeconds + 60);
             Seed(db, "EUW1_GAME", TrackedPuuid, Yone, account.Id, participantId: 1);
@@ -257,7 +246,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(
                 db, ["EUW1_FLAGGED", "EUW1_GAME"], CancellationToken.None);
@@ -270,7 +259,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ExcludesAParticipantWhosePositionIsNotCanonical()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
             // An empty TeamPosition cannot be placed in a lane, a matchup or a
@@ -280,7 +269,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var cohort = await ChampionCohort.LoadAsync(db, ["EUW1_NOLANE"], CancellationToken.None);
 
@@ -293,7 +282,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     /// <summary>
     /// The folds load the cohort per batch and the live reads compose it as a query; both
     /// are the one predicate, and this pins that they answer alike on a corpus holding
-    /// every case the clauses above separate (#1365).
+    /// every case the clauses above separate.
     /// </summary>
     [Fact]
     public async Task TheLiveReadQueryAndTheFoldLoadAdmitTheSameParticipants()
@@ -301,7 +290,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
         string[] matchIds =
             ["EUW1_A_MAIN", "EUW1_A_OFFMAIN", "EUW1_A_ORPHAN", "EUW1_A_REMAKE", "EUW1_A_NOLANE", "EUW1_A_RETIRED"];
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var main = AddAccount(db, TrackedPuuid);
             var retired = AddAccount(db, "retired-puuid");
@@ -320,7 +309,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var loaded = await ChampionCohort.LoadAsync(db, matchIds, CancellationToken.None);
             var composed = await ChampionCohort.Members(db, QueueId, patch: null)
@@ -335,7 +324,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Games_DropsTheRemakesAndKeepsTheQueueAndPatchAskedFor()
     {
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var account = AddAccount(db, TrackedPuuid);
             Seed(db, "EUW1_G_GAME", TrackedPuuid, Yone, account.Id, participantId: 1);
@@ -344,7 +333,7 @@ public sealed class ChampionCohortIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             var games = await ChampionCohort.Games(db, QueueId, patch: null).Select(m => m.Id).ToListAsync();
             var otherQueue = await ChampionCohort.Games(db, 440, patch: null).Select(m => m.Id).ToListAsync();

@@ -1,17 +1,15 @@
-import type { FormBenchmarkResponse, FormBenchmarkTierReadModel } from '#shared/contract/api'
+import type { FormBenchmarkResponse } from '#shared/contract/api'
 import type { FormReference } from '#common/utils/match-form'
 
 /**
- * The form benchmark (#2076): the end-of-game figures of a tier's laners, read
+ * The form benchmark: the end-of-game figures of a tier's laners, read
  * from `GET /benchmarks/form?position=` and set beside the dashboard's form
- * tiles. As with the pace benchmark (#1912), the API answers every tier of a
+ * tiles. As with the pace benchmark, the API answers every tier of a
  * position and the tier is picked here, so the rank read from the client is
- * never sent (#1805).
+ * never sent.
  */
 
 export type { FormBenchmarkResponse }
-/** Every figure null under the sample floor. */
-export type FormBenchmarkTier = FormBenchmarkTierReadModel
 
 /**
  * What the tiles are set against for a player of `tier`: the tier's medians

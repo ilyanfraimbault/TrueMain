@@ -1,10 +1,8 @@
 <script setup lang="ts">
 // Process health rollup of the Processes page: one card per process with its last
-// status, last run, last success and failures in the window. Split out of
-// `pages/processes.vue` (#1436); the page owns the (live-refreshed) fetch.
+// status, last run, last success and failures in the window. The page owns the
+// (live-refreshed) fetch.
 import type { DetectorStatus, ProcessRunRollupReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
-import { processStatusColor, processStatusIcon } from '~~/shared/utils/pipeline-health'
 
 defineProps<{
   rollup: ProcessRunRollupReadModel[]
@@ -44,12 +42,11 @@ function failureRateLabel(proc: ProcessRunRollupReadModel): string {
     >
       <USkeleton v-for="i in 3" :key="i" class="h-28 w-full rounded-lg" />
     </div>
-    <div
+    <UEmpty
       v-else-if="rollup.length === 0"
-      class="py-10 text-center text-sm text-muted border border-default rounded-lg"
-    >
-      No process runs recorded yet.
-    </div>
+      variant="outline"
+      description="No process runs recorded yet."
+    />
     <div
       v-else
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
@@ -69,8 +66,7 @@ function failureRateLabel(proc: ProcessRunRollupReadModel): string {
             {{ proc.processName }}
           </p>
           <UBadge
-            :color="processStatusColor(proc.lastStatus)"
-            :icon="processStatusIcon(proc.lastStatus)"
+            v-bind="processStatusMeta(proc.lastStatus)"
             :ui="statusBadgeUi(proc.lastStatus)"
             variant="subtle"
             size="sm"

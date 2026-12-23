@@ -1,13 +1,13 @@
 using AwesomeAssertions;
-using Data.Metrics.Mongo;
-using Data.Ops.Mongo;
+using Observability.Metrics;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Ops.Stats;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The quota-utilisation and duty-cycle arithmetic of #1458, exercised on already-fetched
+/// The quota-utilisation and duty-cycle arithmetic, exercised on already-fetched
 /// counts: per-host utilisation against the advertised binding limit, the instantaneous
 /// fill from the count header, and the union (not sum) of runs per lane.
 /// </summary>

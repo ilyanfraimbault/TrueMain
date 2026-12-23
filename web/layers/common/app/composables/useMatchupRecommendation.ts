@@ -62,7 +62,7 @@ export function useMatchupRecommendation(draft: {
       : null)
 
   // A failed draft edit keeps the previous recommendation on screen and answers
-  // with a toast (#1668); a failure with nothing to keep is the inline alert.
+  // with a toast; a failure with nothing to keep is the inline alert.
   const actionToast = useActionToast()
   const { data: shownAnswer, error, staleError } = useRefetchFallback({
     data: answer,
@@ -76,7 +76,7 @@ export function useMatchupRecommendation(draft: {
 
   /**
    * The exact body the recommendation was (or is about to be) fetched with —
-   * reused verbatim by the provenance drawer (#940), which re-lists that same
+   * reused verbatim by the provenance drawer, which re-lists that same
    * selection instead of re-deriving the draft.
    */
   const currentDraftRequest = computed<CompositionBuildRequest | null>(() => {

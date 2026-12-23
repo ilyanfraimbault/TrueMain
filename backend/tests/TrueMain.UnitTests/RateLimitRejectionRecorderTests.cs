@@ -1,5 +1,5 @@
-using Data.Logging;
 using Microsoft.Extensions.Logging;
+using Observability.Logging;
 using TrueMain.RateLimiting;
 using TrueMain.TestKit;
 
@@ -7,7 +7,7 @@ namespace TrueMain.UnitTests;
 
 /// <summary>
 /// 429s must reach the ops logs as something an operator can count, without a
-/// flood of them evicting the rest of the bounded log channel (#1555).
+/// flood of them evicting the rest of the bounded log channel.
 /// </summary>
 public class RateLimitRejectionRecorderTests
 {

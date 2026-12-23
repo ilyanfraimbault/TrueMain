@@ -1,31 +1,20 @@
 using Core.Lol.Identifiers;
-using Data.Entities;
 using AwesomeAssertions;
 using Ingestor.Processes.Components.Discovery;
 using Ingestor.Riot.Dto;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class AccountUpsertIntegrationTests : IAsyncLifetime
+public sealed class AccountUpsertIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private readonly PostgresFixture _fixture;
-
-    public AccountUpsertIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task UpsertAsync_ShouldInsertNewRiotAccount_WithEmptyIdentityForAccountRefreshToFill()
     {
         var now = DateTime.UtcNow;
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var service = new AccountUpsertService();
 
         var result = await service.UpsertAsync(
@@ -46,7 +35,7 @@ public sealed class AccountUpsertIntegrationTests : IAsyncLifetime
         result.Account.Puuid.Should().Be("puuid-1");
         await session.SaveChangesAsync(CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-1");
 
         account.PlatformId.Should().Be("KR");
@@ -70,7 +59,7 @@ public sealed class AccountUpsertIntegrationTests : IAsyncLifetime
 
         await SeedAccountAsync(createdAt);
 
-        await using var session = await _fixture.CreateSessionFactory().CreateAsync(CancellationToken.None);
+        await using var session = await Postgres.CreateSessionFactory().CreateAsync(CancellationToken.None);
         var service = new AccountUpsertService();
 
         var result = await service.UpsertAsync(
@@ -91,13 +80,13 @@ public sealed class AccountUpsertIntegrationTests : IAsyncLifetime
         result.Account.Puuid.Should().Be("puuid-1");
         await session.SaveChangesAsync(CancellationToken.None);
 
-        await using var verifyDb = _fixture.CreateDbContext();
+        await using var verifyDb = Postgres.CreateDbContext();
         var account = verifyDb.RiotAccounts.Single(a => a.Puuid == "puuid-1");
 
         // GameName / TagLine are owned by AccountRefreshProcess via account-v1.
         // The seeded values must survive a Discovery upsert — otherwise Discovery
         // and AccountRefresh enter a clobber loop that leaves the leaderboard
-        // without names. See issue #182.
+        // without names.
         account.GameName.Should().Be("seeded-player");
         account.TagLine.Should().Be("EUW");
         account.SummonerId.Should().Be("summoner-2");
@@ -110,20 +99,18 @@ public sealed class AccountUpsertIntegrationTests : IAsyncLifetime
 
     private async Task SeedAccountAsync(DateTime createdAtUtc)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = "puuid-1",
-            GameName = "seeded-player",
-            TagLine = "EUW",
-            PlatformId = "KR",
-            SummonerId = "summoner-old",
-            ProfileIconId = 1,
-            SummonerLevel = 10,
-            CreatedAtUtc = createdAtUtc,
-            UpdatedAtUtc = createdAtUtc
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid("puuid-1")
+            .WithGameName("seeded-player")
+            .WithTagLine("EUW")
+            .WithPlatformId("KR")
+            .WithSummonerId("summoner-old")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(10)
+            .WithTimestamps(createdAtUtc)
+            .Build());
 
         await db.SaveChangesAsync();
     }

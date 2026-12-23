@@ -1,10 +1,8 @@
 <script setup lang="ts">
-// The known-players list's rows (#2019): who, from which source, how many accounts
+// The known-players list's rows: who, from which source, how many accounts
 // are tracked or not yet, links, open conflicts, last change. Presentational — the
 // container fetches, pages and opens the edit panel.
 import type { PersonaListRowReadModel } from '#site-shared/contract/api'
-import { formatNumber, formatTimeAgo } from '~~/shared/utils/format'
-import { accountsSummary } from '~~/shared/utils/known-players'
 
 defineProps<{
   personas: PersonaListRowReadModel[]
@@ -76,8 +74,6 @@ const emit = defineEmits<{ open: [persona: PersonaListRowReadModel] }>()
         </tr>
       </tbody>
     </table>
-    <p v-if="!pending && personas.length === 0" data-empty class="py-10 text-center text-sm text-muted">
-      {{ emptyText }}
-    </p>
+    <UEmpty v-if="!pending && personas.length === 0" data-empty :description="emptyText" />
   </div>
 </template>

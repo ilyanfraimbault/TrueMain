@@ -10,13 +10,9 @@ namespace TrueMain.Services.Truemains.Leaderboard;
 /// </summary>
 internal static class LeaderboardEligibility
 {
-    // A position filter surfaces every player who plays that position on a
-    // main champion at least this share of the time, not just players whose
-    // single most-played position matches. The bar is low (20%) on purpose:
-    // any meaningful flex into the lane should make the player visible there,
-    // and only one-off cameos (<20% of a champion's games) stay filtered out.
-    // Shared with the primary/secondary derivation in MainPositions so the
-    // filter bar and the "secondary lane" bar can't drift apart.
+    // A position filter shows every player who plays that position on a main at least this share of
+    // the time, not only those whose top position matches: any meaningful flex counts, one-off cameos
+    // do not. Shared with MainPositions so the two bars cannot drift.
     public const double MinPositionShare = MainPositions.MinShare;
 
     public static async Task<List<PageRow>> FetchPageAsync(
@@ -28,11 +24,9 @@ internal static class LeaderboardEligibility
     {
         var (platforms, championFilter, position, minGames, otpOnly) = filter;
 
-        // Order + paginate directly on the denormalised riot_accounts."Score"
-        // (maintained by RankSnapshotWriter) — no DISTINCT ON, no inline score
-        // CASE. "Score IS NOT NULL" is the is-ranked gate and must stay in
-        // lock-step with LeaderboardPopulation or pagination drifts from the total. The
-        // tier/div/LP display cells are hydrated per page by the query service.
+        // Ordered and paged on the denormalised riot_accounts."Score" (maintained by RankSnapshotWriter).
+        // "Score IS NOT NULL" is the ranked gate and must match LeaderboardPopulation, or pagination drifts
+        // from the total.
         FormattableString sql = $"""
             SELECT
                 a."Id" AS "Id",
@@ -70,10 +64,9 @@ internal static class LeaderboardEligibility
     }
 
     /// <summary>
-    /// Identity cells for an already-ordered slice of accounts. Used by the
-    /// dedication ranking, whose ordering lives in memory (the score is derived
-    /// at read time, so there is no column to page on): SQL fetches the ~25 rows
-    /// by primary key and C# restores the caller's order.
+    /// Identity cells for an already-ordered slice of accounts, for the rankings ordered in memory
+    /// (derived at read time, no column to page on): SQL fetches the page by key and C# restores the
+    /// caller's order.
     /// </summary>
     public static async Task<List<PageRow>> FetchPageByAccountIdsAsync(
         TrueMainDbContext db,
@@ -85,12 +78,9 @@ internal static class LeaderboardEligibility
             return [];
         }
 
-        // `Score IS NOT NULL` is re-asserted even though the candidate scan
-        // already vetted these ids: that scan was a separate round trip, and an
-        // account whose rank snapshot is cleared in between would materialise a
-        // SQL NULL into PageRow's non-nullable int and throw. Re-stating the
-        // predicate turns that race into a dropped row, which the reordering
-        // below already tolerates — same reason FetchPageAsync carries it.
+        // Re-asserted though the ranking vetted these ids in a separate round trip: an account unranked in
+        // between would put a SQL NULL into PageRow's non-nullable int. This turns the race into a dropped
+        // row, which the reordering tolerates.
         FormattableString sql = $"""
             SELECT
                 a."Id" AS "Id",
@@ -109,9 +99,7 @@ internal static class LeaderboardEligibility
         var rows = await db.Database.SqlQuery<PageRow>(sql).ToListAsync(ct);
         var byId = rows.ToDictionary(row => row.Id);
 
-        // Preserve the ranking order; an id that vanished between the candidate
-        // scan and this fetch (account deleted or unranked mid-request) is
-        // simply dropped.
+        // The ranking order; an id that vanished mid-request is dropped.
         return accountIds
             .Select(id => byId.GetValueOrDefault(id))
             .Where(row => row is not null)

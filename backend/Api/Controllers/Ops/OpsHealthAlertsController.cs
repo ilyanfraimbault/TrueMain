@@ -5,8 +5,8 @@ using TrueMain.Services.Ops.Alerting;
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// What the pipeline-health alerter did (#2292): whether it is on, which incidents it holds
-/// open, and the last alerts it sent — the panel under the <c>/health</c> verdict.
+/// What the pipeline-health alerter did: whether it is on, which incidents it holds open, and the
+/// last alerts it sent.
 /// </summary>
 public sealed class OpsHealthAlertsController(IHealthAlertsQueryService queryService) : OpsControllerBase
 {
@@ -15,7 +15,6 @@ public sealed class OpsHealthAlertsController(IHealthAlertsQueryService querySer
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("health-alerts")]
     [ProducesResponseType(typeof(HealthAlertsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<HealthAlertsReadModel>> GetHealthAlertsAsync(
         [FromQuery] int? limit,
         CancellationToken ct = default)

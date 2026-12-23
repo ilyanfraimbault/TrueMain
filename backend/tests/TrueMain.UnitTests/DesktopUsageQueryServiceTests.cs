@@ -1,11 +1,11 @@
 using AwesomeAssertions;
-using Data.Desktop;
+using Observability.Desktop;
 using TrueMain.Services.Ops.Desktop;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// What the admin page's desktop view (#1805) makes of the per-install days: distinct installs
+/// What the admin page's desktop view makes of the per-install days: distinct installs
 /// rather than summed documents, each install counted once under its latest version, and a
 /// series that starts where the measurement does.
 /// </summary>

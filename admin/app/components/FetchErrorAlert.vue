@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { extractFetchError, extractFetchErrorTraceId } from '~/utils/fetch-error'
 
 const props = defineProps<{
   /** Raw thrown error — message/traceId are derived from it unless overridden below. */
   error?: unknown
   title: string
-  fallback?: string
   /** Overrides the message derived from `error` (e.g. a pre-built 404 message from useDeepLinkedDetail). */
   message?: string
   /** Overrides the traceId derived from `error`. */
@@ -13,7 +11,7 @@ const props = defineProps<{
   class?: string
 }>()
 
-const message = computed(() => props.message ?? extractFetchError(props.error, props.fallback))
+const message = computed(() => props.message ?? extractFetchError(props.error))
 const traceId = computed(() => props.traceId ?? extractFetchErrorTraceId(props.error))
 const visible = computed(() => props.error != null || props.message != null)
 </script>

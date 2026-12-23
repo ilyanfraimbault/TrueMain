@@ -1,13 +1,13 @@
 using AwesomeAssertions;
-using Data.Configuration;
-using Data.Ops.Mongo;
 using Microsoft.Extensions.Configuration;
+using Observability.Configuration;
+using Observability.Ops;
 using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The deploy markers (#2297) are only worth drawing if a marker means "a new version started
+/// The deploy markers are only worth drawing if a marker means "a new version started
 /// here": a restart on the same version must never draw one, two containers rolling the same
 /// release at once must draw one, and a first boot on record is a deploy.
 /// </summary>

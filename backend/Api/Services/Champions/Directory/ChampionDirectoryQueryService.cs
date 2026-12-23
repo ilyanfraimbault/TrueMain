@@ -12,10 +12,20 @@ public sealed record ChampionDirectoryRequest(
     int? ChampionId,
     ChampionDirectorySort Sort,
     bool Descending,
-    int Page,
-    int PageSize);
+    Paging Paging);
 
-public interface IChampionDirectoryQueryService
+/// <summary>
+/// The paged directory behind <c>GET /champions/directory</c>. Owns no SQL: it narrows and orders
+/// the same cached summaries as <c>GET /champions</c>, the tier list and the homepage.
+/// <para>
+/// The ordered list goes through <see cref="IChampionReadCache"/>, keyed on the filters and the
+/// order, not the page: paging is a slice of one entry, so the shared size-limited cache holds what
+/// visitors ask for rather than every page of every combination.
+/// </para>
+/// </summary>
+public sealed class ChampionDirectoryQueryService(
+    IChampionSummariesQueryService summariesQueryService,
+    IChampionReadCache cache)
 {
     /// <summary>
     /// One page of the champion directory: the lines of
@@ -23,26 +33,6 @@ public interface IChampionDirectoryQueryService
     /// requested lane and champion, ordered by <see cref="ChampionDirectoryOrdering"/>,
     /// sliced to the page. A page past the end is empty and still carries the real total.
     /// </summary>
-    Task<ChampionDirectoryPageReadModel> GetPageAsync(ChampionDirectoryRequest request, CancellationToken ct);
-}
-
-/// <summary>
-/// The paged directory behind <c>GET /champions/directory</c> (#1734). Owns no SQL: it
-/// reads the same cached summaries as <c>GET /champions</c>, the tier list and the
-/// homepage, and narrows and orders them in memory.
-///
-/// <para>
-/// The ordered list goes through <see cref="IChampionReadCache"/> like every champion read
-/// (#1368) — keyed on the filters and the order, <em>not</em> the page, so paging through
-/// one ordering is a slice of one entry rather than one entry per page. That keeps the
-/// entry count to what visitors actually ask for (a lane, a sort, a direction) instead of
-/// multiplying it by every page of every combination in the shared size-limited cache.
-/// </para>
-/// </summary>
-public sealed class ChampionDirectoryQueryService(
-    IChampionSummariesQueryService summariesQueryService,
-    IChampionReadCache cache) : IChampionDirectoryQueryService
-{
     public async Task<ChampionDirectoryPageReadModel> GetPageAsync(
         ChampionDirectoryRequest request, CancellationToken ct)
     {
@@ -51,17 +41,14 @@ public sealed class ChampionDirectoryQueryService(
             token => ComputeOrderingAsync(request, token),
             ct);
 
-        // In longs: a hand-typed page near int.MaxValue would overflow the offset.
-        var offset = (long)(request.Page - 1) * request.PageSize;
-        var rows = offset >= ordered.Count
-            ? Array.Empty<ChampionSummaryReadModel>()
-            : ordered.Skip((int)offset).Take(request.PageSize).ToArray();
+        var paging = request.Paging;
+        var rows = ordered.Skip(paging.Skip).Take(paging.Take).ToArray();
 
         return new ChampionDirectoryPageReadModel
         {
             Rows = rows,
-            Page = request.Page,
-            PageSize = request.PageSize,
+            Page = paging.Page,
+            PageSize = paging.PageSize,
             Total = ordered.Count,
             PatchVersion = patchVersion,
         };

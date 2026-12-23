@@ -1,9 +1,6 @@
 <script setup lang="ts">
 // The body of the per-champion aggregate-freshness slide-over — the one heavy
 // measurement, loaded on an explicit click rather than with the panel.
-//
-// Extracted from pages/data-quality.vue (#992) alongside the match detail, for
-// the same reason: the page should read as its own structure.
 import type { AggregateFreshnessReadModel } from '#site-shared/contract/api'
 
 defineProps<{
@@ -13,12 +10,6 @@ defineProps<{
 }>()
 
 const { nameFor, iconFor } = useChampionStatic()
-
-function formatAge(ageHours: number): string {
-  return ageHours < 48
-    ? `${ageHours.toFixed(1)} h ago`
-    : `${(ageHours / 24).toFixed(1)} d ago`
-}
 </script>
 
 <template>
@@ -78,7 +69,7 @@ function formatAge(ageHours: number): string {
             ? 'text-error'
             : row.status === 'amber' ? 'text-warning' : 'text-muted'"
         >
-          {{ formatAge(row.ageHours) }}
+          {{ formatElapsed(row.ageHours * 3_600_000) }} ago
         </span>
       </li>
     </ul>

@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createDiskCache, type DiskCache } from './disk-cache'
-import { SITE_PAGES, sitePageMatcher } from '~~/shared/utils/site-pages'
+import { SITE_PAGES, sitePageMatcher } from '#shared/utils/site-pages'
 
 /**
- * The rendered HTML of the pages everyone reads, shared by the workers (#2425). A render costs
- * 100–450 ms of a worker's only thread, for a page that is the same for every visitor: nothing in
- * these pages' server render reads a cookie or a visitor's header.
+ * The rendered HTML of the pages everyone reads, shared by the workers. A render takes a
+ * worker's only thread for a page that is the same for every visitor: nothing in these pages'
+ * server render reads a cookie or a visitor's header.
  *
  * Fresh for a minute; for an hour after that it is still served at once, while a background render
  * replaces it, so a visitor never waits for a render a previous one has already paid for. A render

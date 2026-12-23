@@ -1,11 +1,11 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, nextTick, type Component } from 'vue'
 import { MatchHistoryList, MatchRow, MatchRowTeams, UApp } from '#components'
 import type { MatchSummaryParticipantReadModel, MatchSummaryReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem, RuneTreeResponse } from '#shared/types/static-data'
 
-// The match row on a diet (#2129): its ten composition icons are plain <img>s
+// The match row on a diet: its ten composition icons are plain <img>s
 // on the canonical URL with the skeleton as their own background, the champion
 // lookup is built once by the list, and a row off screen is skipped by the
 // browser (`content-visibility: auto`) without losing its accordion.
@@ -121,6 +121,17 @@ describe('MatchRow', () => {
     expect(wrapper.text()).not.toContain('CS/m')
   })
 
+  it('draws the result edge only on a row too narrow for the Victory/Defeat label', async () => {
+    const wrapper = await mountInApp(MatchRow, props)
+
+    const edge = wrapper.find('.bg-result-win')
+    expect(edge.exists()).toBe(true)
+    expect(edge.classes()).toContain('@[39rem]:hidden')
+    // The label it stands in for shows from the same container tier.
+    const label = wrapper.findAll('.\\@\\[39rem\\]\\:block')
+    expect(label.some(el => el.text().includes('Victory'))).toBe(true)
+  })
+
   it('is skipped off screen, keeping the last height it rendered', async () => {
     const wrapper = await mountInApp(MatchRow, props)
 
@@ -145,6 +156,70 @@ describe('MatchRow', () => {
     expect(toggle.attributes('aria-expanded')).toBe('false')
     await toggle.trigger('keydown', { key: 'Enter' })
     expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('names the toggle by the game and points it at its panel', async () => {
+    const wrapper = await mountInApp(MatchRow, { ...props, nameTag: 'Vexsmith-2104' })
+
+    const toggle = wrapper.get('[role="button"]')
+    expect(toggle.attributes('aria-label')).toBe('Game details: Victory as Garen, 7/2/5')
+    const panelId = toggle.attributes('aria-controls')
+    expect(panelId).toBeTruthy()
+    expect(wrapper.find(`[id="${panelId}"]`).exists()).toBe(true)
+  })
+})
+
+describe('MatchRowPerformance', () => {
+  const props = { match: match('EUW1_1'), champions, items, summonerSpells, runeTree }
+  const crowned = (flag: 'isMvp' | 'isAce') => ({ ...match('EUW1_3'), self: { ...match('EUW1_3').self, [flag]: true } })
+
+  it('labels the score "Perf" from the row\'s @[39rem] tier only', async () => {
+    const wrapper = await mountInApp(MatchRow, props)
+
+    const perf = wrapper.get('[data-testid="match-perf"]')
+    expect(perf.attributes('aria-label')).toBe('Performance score 61 out of 100')
+    const label = perf.get('.stat-label')
+    expect(label.text()).toBe('Perf')
+    expect(label.classes()).toEqual(expect.arrayContaining(['hidden', '@[39rem]:block']))
+    expect(perf.text()).toContain('61')
+  })
+
+  it('shows the crown alone on an MVP game, the rosette on an ACE', async () => {
+    const mvp = await mountInApp(MatchRow, { ...props, match: crowned('isMvp') })
+    const perf = mvp.get('[data-testid="match-perf"]')
+    expect(perf.attributes('aria-label')).toBe('MVP, performance score 61 out of 100')
+    expect(perf.find('.stat-label').exists()).toBe(false)
+    expect(perf.find('.text-gold').exists()).toBe(true)
+
+    const ace = await mountInApp(MatchRow, { ...props, match: crowned('isAce') })
+    expect(ace.get('[data-testid="match-perf"]').attributes('aria-label')).toBe('ACE, performance score 61 out of 100')
+  })
+
+  it('opens its explanation on a tap without toggling the row; a mouse click still does', async () => {
+    const wrapper = await mountInApp(MatchRow, { ...props, nameTag: 'Vexsmith-2104' })
+
+    const toggle = wrapper.get('[role="button"]')
+    const perf = wrapper.get('[data-testid="match-perf"]')
+    // The row is the control: no second Tab stop inside it.
+    expect(perf.attributes('tabindex')).toBeUndefined()
+
+    // A browser's click is a PointerEvent naming the pointer that made it.
+    const click = async (pointerType: string) => {
+      perf.element.dispatchEvent(new PointerEvent('click', { pointerType, bubbles: true }))
+      await nextTick()
+    }
+    await click('touch')
+    await click('pen')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+
+    await click('mouse')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('is a Tab stop on a row that is not itself the toggle', async () => {
+    const wrapper = await mountInApp(MatchRow, props)
+
+    expect(wrapper.get('[data-testid="match-perf"]').attributes('tabindex')).toBe('0')
   })
 })
 

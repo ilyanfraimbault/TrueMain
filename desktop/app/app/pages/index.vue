@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isPostGame } from '~/utils/gameflow'
+import { clientIdentity } from '~/utils/client-identity'
 import type { QueueFilter } from '~/utils/player-form'
 import { QUEUE_FILTERS, championLines, counted, gamesIn, laneLines, mainLane } from '~/utils/player-form'
 import { toMatchSummary, toProfileRanked } from '~/utils/match-summary'
@@ -13,7 +14,7 @@ import { dailyStandings, latestLpMoves } from '~/utils/lp-history'
  * open the shared detail panel with their latest clips under it, and their
  * ranked card, day, activity, champions and roles beside it. The banner and the tiles read the latest page
  * of games; the history pages further back. It needs no account on TrueMain:
- * the client knows every player, TrueMain only the true mains (#1682). With no
+ * the client knows every player, TrueMain only the true mains. With no
  * client there is nothing personal to show, so the patch's best picks stand in.
  */
 const { state } = useLcuState()
@@ -33,7 +34,7 @@ const ranked = computed(() => toProfileRanked(record.value?.ranked.find(queue =>
 const flex = computed(() => record.value?.ranked.find(queue => queue.queueType === 'RANKED_FLEX_SR') ?? null)
 const lpMoves = computed(() => latestLpMoves(loadedGames.value, rankHistory.value))
 const rankCurve = computed(() => dailyStandings(rankHistory.value))
-// The region's GM / Challenger lines on the LP curve, from TrueMain (#2174).
+// The region's GM / Challenger lines on the LP curve, from TrueMain.
 const apexCutoffs = useApexCutoffs(() => record.value?.platformId)
 const nameTag = computed(() => state.value.riotId?.replace('#', '-') ?? '')
 const historyGames = computed(() => gamesIn(loadedGames.value, filter.value))
@@ -42,14 +43,13 @@ const activity = computed(() => activityFromGames(loadedGames.value))
 
 const today = useToday(historyGames, loadedGames, rankHistory)
 
-// The form tiles' second yardstick (#2076): the median game of the player's
+// The form tiles' second yardstick: the median game of the player's
 // Solo/Duo tier on the lane they played most of the games on screen.
 const mainRole = computed(() => mainLane(games.value))
 const { reference: formReference } = useFormBenchmark(mainRole, computed(() => ranked.value?.tier ?? null))
 
 const identity = computed(() => ({
-  gameName: state.value.riotId?.split('#')[0] ?? 'Logging in…',
-  tagLine: state.value.riotId?.split('#')[1] ?? null,
+  ...clientIdentity(state.value.riotId),
   profileIconId: state.value.profileIconId,
   platformId: record.value?.platformId ?? null,
 }))

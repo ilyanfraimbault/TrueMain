@@ -156,6 +156,31 @@ impl specta::Type for ApiJson {
     }
 }
 
+/// Why a command failed, said to the webview as the plain message it shows:
+/// any displayable error converts into one, so a command's body uses `?`.
+/// Deliberately not `Display` itself, or the blanket conversion would clash
+/// with `From<T> for T`.
+#[derive(Debug)]
+pub struct CommandError(String);
+
+impl<E: std::fmt::Display> From<E> for CommandError {
+    fn from(error: E) -> Self {
+        Self(error.to_string())
+    }
+}
+
+impl Serialize for CommandError {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0)
+    }
+}
+
+impl specta::Type for CommandError {
+    fn definition(types: &mut specta::Types) -> specta::datatype::DataType {
+        String::definition(types)
+    }
+}
+
 /// What a command answers when it did nothing: a reason the webview tells in
 /// its own words (`R`), or a message it shows as it is.
 #[derive(Debug, Serialize, specta::Type)]
@@ -317,6 +342,18 @@ mod tests {
 
     fn bindings_path() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../app/app/generated/shell.ts")
+    }
+
+    #[test]
+    fn a_command_error_reaches_the_webview_as_its_bare_message() {
+        let from_io: super::CommandError =
+            std::io::Error::new(std::io::ErrorKind::NotFound, "no such clip").into();
+        let from_text: super::CommandError = "the League client is not running".to_string().into();
+        assert_eq!(serde_json::to_value(&from_io).unwrap(), "no such clip");
+        assert_eq!(
+            serde_json::to_value(&from_text).unwrap(),
+            "the League client is not running"
+        );
     }
 
     #[test]

@@ -13,13 +13,10 @@ public sealed class AccountValidationService(
         await using var session = await sessionFactory.CreateAsync(ct);
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
 
-        // The three statements below are one work unit (#1229). They used to run bare:
-        // a failure between the first and the last left the candidates Validated while
-        // the account stayed Processing until its claim lease expired. All three are
-        // set-based ExecuteUpdate calls that never enter the change tracker, so the
-        // SaveChangesAsync that used to close this method committed nothing — it only
-        // simulated a commit point. An explicit transaction is what actually makes them
-        // atomic.
+        // The three statements below are one work unit: a failure between the first and the last would leave the
+        // candidates Validated while the account stayed Processing until its claim lease expired. They are
+        // set-based ExecuteUpdate calls that never enter the change tracker, so SaveChangesAsync would commit
+        // nothing; an explicit transaction is what makes them atomic.
         int updated;
         await using (var transaction = await session.BeginTransactionAsync(ct))
         {
@@ -33,7 +30,7 @@ public sealed class AccountValidationService(
 
         if (updated > 0)
         {
-            // Named ops event (#444): an account's candidates surviving ingestion
+            // Named ops event: an account's candidates surviving ingestion
             // as Validated is the milestone the operator watches for. Logged at
             // Information — the Mongo sink persists registered OpsEvents despite
             // its Warning floor, and /ops/logs can filter on the event name. Emitted
@@ -49,13 +46,9 @@ public sealed class AccountValidationService(
         await using var session = await sessionFactory.CreateAsync(ct);
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
 
-        // Same work unit as ValidateAsync and RevertAsync, and for the same reason: these
-        // are set-based ExecuteUpdate calls that never enter the change tracker, so the
-        // SaveChangesAsync that used to close this method committed nothing. Releasing
-        // the candidates without releasing the account pins the claim for a whole lease,
-        // and here a partial failure is worse still — the row would keep its place at the
-        // head of the claim ordering and be re-claimed immediately, only to prove
-        // uningestable again (#1229).
+        // Same work unit as ValidateAsync and RevertAsync, for the same reason. Here a partial failure is worse
+        // still: the row would keep its place at the head of the claim ordering and be re-claimed immediately,
+        // only to prove uningestable again.
         int updated;
         await using (var transaction = await session.BeginTransactionAsync(ct))
         {
@@ -70,7 +63,7 @@ public sealed class AccountValidationService(
                     ct);
 
             // The one thing RevertAsync must not do and this must: move the row off the head
-            // of the claim ordering, since nothing about its condition will change (#1223).
+            // of the claim ordering, since nothing about its condition will change.
             await session.RiotAccounts.UpdateLastMatchIngestAtAsync(account.PlatformId, account.Puuid, nowUtc, ct);
             await session.RiotAccounts.SetMatchIngestStatusAsync(account.PlatformId, account.Puuid, MatchIngestStatus.Idle, ct);
             await transaction.CommitAsync(ct);

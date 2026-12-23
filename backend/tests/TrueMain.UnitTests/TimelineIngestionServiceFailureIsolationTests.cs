@@ -14,10 +14,10 @@ namespace TrueMain.UnitTests;
 /// <summary>
 /// Riot sometimes cuts a timeline body short: the response is a 200 whose payload
 /// dies mid-stream, so the resilience handler (which decides on the headers) never
-/// retries it and System.Text.Json throws while reading. One such payload used to
-/// abort the whole account's ingestion — see issue #1052. These tests pin the
-/// boundary between "isolated bad payload" and "systemic failure"; since #1229 that
-/// boundary lives in the download phase, which runs before the write transaction is
+/// retries it and System.Text.Json throws while reading. One such payload must not
+/// abort the whole account's ingestion. These tests pin the boundary between
+/// "isolated bad payload" and "systemic failure"; that boundary lives in the
+/// download phase, which runs before the write transaction is
 /// opened, so a systemic failure aborts the account without ever having written.
 /// </summary>
 public sealed class TimelineIngestionServiceFailureIsolationTests
@@ -29,6 +29,7 @@ public sealed class TimelineIngestionServiceFailureIsolationTests
         var session = BuildSession();
         var service = new TimelineIngestionService(
             new TruncatingRiotMatchClient(matchIds),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var plan = await service.PrepareAsync(
@@ -57,6 +58,7 @@ public sealed class TimelineIngestionServiceFailureIsolationTests
         var session = BuildSession();
         var service = new TimelineIngestionService(
             new TruncatingRiotMatchClient(matchIds),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var ingest = async () => await service.PrepareAsync(
@@ -84,6 +86,7 @@ public sealed class TimelineIngestionServiceFailureIsolationTests
         var session = BuildSession();
         var service = new TimelineIngestionService(
             new TruncatingRiotMatchClient(truncated),
+            TimeProvider.System,
             NullLogger<TimelineIngestionService>.Instance);
 
         var ingest = async () => await service.PrepareAsync(

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { championDisplayName } from '#shared/utils/champion-name'
-// The champion directory, as the site and the desktop app both render it
-// (#1732): each app's route file wraps this with its own head tags and nothing
+// The champion directory, as the site and the desktop app both render it:
+// each app's route file wraps this with its own head tags and nothing
 // else.
 import { isChampionPosition, type ChampionPosition } from '#shared/utils/positions'
-import { isLoadingStatus } from '#common/utils/async-data'
+import { isLoadingStatus, refreshFailed } from '#common/utils/async-data'
 import { firstParamValue } from '#common/utils/route-params'
 import { directoryOrderToQuery, parseDirectoryOrder, type DirectoryOrder } from '#common/utils/table-sorting'
 
@@ -19,12 +19,12 @@ const { filters } = useChampionFilters()
 
 const { currentPage, setPage } = useRoutePage()
 
-// The directory and the names are rendered on the server (#2425), so the first HTML
+// The directory and the names are rendered on the server, so the first HTML
 // holds the table rather than a skeleton. The rune and item icons stay client-only,
 // the item map being far too large to inline: their cells keep a placeholder until
 // those lookups land.
 //
-// The directory comes one page at a time (#1734): the API filters by lane and
+// The directory comes one page at a time: the API filters by lane and
 // champion, orders by the table's sort and pages, so the page never downloads
 // the whole directory.
 const route = useRoute()
@@ -57,6 +57,7 @@ const {
   data: staticList,
   error: staticError,
   status: staticStatus,
+  refresh: refreshStaticList,
 } = useChampionStaticList()
 
 const apiPatch = computed(() => patchVersion.value)
@@ -81,9 +82,21 @@ const {
   data: runeTree,
   error: runeTreeError,
   status: runeTreeStatus,
+  refresh: refreshRuneTree,
 } = useStaticRuneTree(selectedPatch, { server: false })
 
 const error = computed(() => directoryError.value ?? staticError.value ?? itemsError.value ?? runeTreeError.value)
+
+// The alert's Retry re-runs whichever of the four fetches failed, once. The API
+// may keep answering a cached failure for about 30 s, so it never loops on its own.
+function retry() {
+  return refreshFailed([
+    { error: directoryError.value, refresh: () => directory.refresh() },
+    { error: staticError.value, refresh: () => refreshStaticList() },
+    { error: itemsError.value, refresh: () => fetchItems() },
+    { error: runeTreeError.value, refresh: () => refreshRuneTree() },
+  ])
+}
 
 // The skeleton covers the first load only — the first page of the directory and the
 // names, so no row ever flashes a fallback `Champion {id}`. Later filter, sort or page
@@ -106,9 +119,9 @@ const rows = computed(() =>
 // The table's sortable headers: one replace for the column and the direction,
 // back to page 1 (a new order reshuffles every page). The defaults leave the
 // URL bare.
-const setQueryFilters = useRouteFiltersSetter()
+const patchRouteQuery = usePatchRouteQuery()
 function setOrder(next: DirectoryOrder) {
-  void setQueryFilters(directoryOrderToQuery(next))
+  void patchRouteQuery(directoryOrderToQuery(next), { resetPage: true })
 }
 
 // A page past the end — a hand-typed `?page=`, or a filter that shrank the
@@ -118,7 +131,7 @@ watch([summaries, total], ([lines, count]) => {
 })
 
 // The row's destination: the champion page on its lane, at the patch the list
-// shows. The row itself navigates (a button-style target, per #147).
+// shows. The row itself navigates (a button-style target).
 function rowDestination(row: { championId: number, position: string }) {
   return {
     path: pathFor(row.championId),
@@ -129,7 +142,7 @@ function rowDestination(row: { championId: number, position: string }) {
   }
 }
 
-// A client-side navigation waits under the loading bar for the directory (#1689).
+// A client-side navigation waits under the loading bar for the directory.
 await directory.ready
 </script>
 
@@ -150,34 +163,44 @@ await directory.ready
       v-if="error"
       :error="error"
       title="Failed to load the champion list"
+      :on-retry="retry"
     />
 
     <template v-else>
-      <!-- A failed filter/sort/page click: the previous rows stay, marked stale (#1668). -->
+      <!-- A failed filter/sort/page click: the previous rows stay, marked stale. -->
       <StaleContentNotice
         :error="directoryStaleError"
         subject="the previous results"
         :on-retry="() => directory.refresh()"
       />
 
-      <ChampionDirectoryTable
-        v-if="isColdLoading || rows.length > 0"
-        :rows="rows"
-        :offset="(rowsPage - 1) * PAGE_SIZE"
-        :order="order"
-        :loading="isColdLoading"
-        :lookups-loading="lookupsLoading"
-        :refreshing="directory.isLoading.value"
-        :skeleton-rows="PAGE_SIZE"
-        :destination="rowDestination"
-        :rune-tree="runeTree"
-        :items-map="itemsMap"
-        @update:order="setOrder"
-      />
+      <div class="space-y-2">
+        <ChampionListStatus
+          :total="isColdLoading ? null : total"
+          :page="currentPage"
+          :page-size="PAGE_SIZE"
+        />
 
-      <p v-else class="text-sm text-muted">
-        No champions match these filters.
-      </p>
+        <ChampionDirectoryTable
+          v-if="isColdLoading || rows.length > 0"
+          :rows="rows"
+          :offset="(rowsPage - 1) * PAGE_SIZE"
+          :order="order"
+          :loading="isColdLoading"
+          :lookups-loading="lookupsLoading"
+          :refreshing="directory.isLoading.value"
+          :skeleton-rows="PAGE_SIZE"
+          :destination="rowDestination"
+          :rune-tree="runeTree"
+          :items-map="itemsMap"
+          @update:order="setOrder"
+        />
+
+        <ChampionListEmpty
+          v-else
+          paginated
+        />
+      </div>
 
       <!-- Only when there is more than one page, and only once the data is in. -->
       <div
@@ -185,6 +208,7 @@ await directory.ready
         class="flex justify-center pt-2"
       >
         <UPagination
+          aria-label="Champion list pages"
           :page="currentPage"
           :total="total"
           :items-per-page="PAGE_SIZE"

@@ -1,9 +1,9 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// The Ingestor's own meter over a window, for the admin Riot API tab (#1636): every
-/// instrument it recorded, each split by tag set. Summed from the per-minute rollups its
-/// meter exporter writes; an instrument that recorded nothing in the window is absent.
+/// The Ingestor's own meter over a window: every instrument it recorded, split by tag set,
+/// summed from the per-minute rollups its meter exporter writes. An instrument that recorded
+/// nothing in the window is absent.
 /// </summary>
 public sealed record IngestorMetricsReadModel
 {
@@ -18,9 +18,8 @@ public sealed record IngestorMetricsReadModel
     public double? RetentionDays { get; init; }
 
     /// <summary>
-    /// The oldest rollup still stored; null when none is, meaning nothing was ever recorded —
-    /// not a quiet window. Measuring started with #1636, so a window reaching further back
-    /// than this was only partly measured.
+    /// The oldest rollup still stored; null when none is, meaning nothing was ever recorded rather
+    /// than a quiet window.
     /// </summary>
     public DateTime? OldestRetainedUtc { get; init; }
 

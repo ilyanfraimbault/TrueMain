@@ -3,7 +3,6 @@
 // method rate limit Riot last reported, and the last call.
 import type { TableColumn } from '@nuxt/ui'
 import type { RiotApiEndpointUsageReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatElapsed, formatNumber } from '~~/shared/utils/format'
 
 defineProps<{
   endpoints: RiotApiEndpointUsageReadModel[]
@@ -47,15 +46,6 @@ function buildRateBuckets(
       count: counts.get(windowSeconds) ?? 0,
     }))
     .sort((a, b) => a.windowSeconds - b.windowSeconds)
-}
-function formatWindowSeconds(seconds: number): string {
-  if (seconds % 3600 === 0) {
-    return `${seconds / 3600}h`
-  }
-  if (seconds % 60 === 0) {
-    return `${seconds / 60}m`
-  }
-  return `${seconds}s`
 }
 // Takes the raw numbers (not a RateBucket) so it can drive any count/limit pair.
 function rateColor(count: number, limit: number): 'primary' | 'warning' | 'error' {
@@ -143,7 +133,7 @@ const columns: TableColumn<RiotApiEndpointUsageReadModel>[] = [
       <template #methodLimit-cell="{ row }">
         <!-- `[methodRateBucket(...)]` computes it exactly once per row; the single
              iteration then branches on `bucket` instead of recomputing it. -->
-        <template v-for="bucket in [methodRateBucket(row.original)]" :key="row.original.endpoint">
+        <template v-for="(bucket, index) in [methodRateBucket(row.original)]" :key="index">
           <div v-if="bucket" class="w-32">
             <div class="flex items-center justify-between text-xs text-muted tabular-nums">
               <span>per {{ formatWindowSeconds(bucket.windowSeconds) }}</span>
@@ -166,9 +156,7 @@ const columns: TableColumn<RiotApiEndpointUsageReadModel>[] = [
       </template>
 
       <template #empty>
-        <div class="py-10 text-center text-sm text-muted">
-          No Riot API calls recorded in this window.
-        </div>
+        <UEmpty description="No Riot API calls recorded in this window." />
       </template>
     </UTable>
   </UCard>

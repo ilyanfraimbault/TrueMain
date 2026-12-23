@@ -10,18 +10,10 @@ public sealed class ChampionSynergyStatConfiguration : IEntityTypeConfiguration<
     {
         entity.ToTable("champion_synergy_stats");
 
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-        entity.Property(e => e.ChampionId).IsRequired();
-        entity.Property(e => e.TeamPosition).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.PartnerChampionId).IsRequired();
-        entity.Property(e => e.PartnerPosition).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.Patch).IsRequired().HasMaxLength(16);
-        entity.Property(e => e.EloBracket).IsRequired().HasMaxLength(20).HasColumnName("elo_bracket").HasDefaultValue(string.Empty);
-        entity.Property(e => e.Games).IsRequired();
-        entity.Property(e => e.Wins).IsRequired();
-        entity.Property(e => e.AggregatedAtUtc).IsRequired();
+        entity.Property(e => e.TeamPosition).IsLane();
+        entity.Property(e => e.PartnerPosition).IsLane();
+        entity.Property(e => e.Patch).IsPatch();
+        entity.Property(e => e.EloBracket).IsLegacyEloBracket().HasDefaultValue(string.Empty);
 
         // Natural key on the aggregate grain, and the read seek at the same time:
         // the synergies read filters on the (ChampionId, TeamPosition) prefix,

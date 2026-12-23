@@ -3,10 +3,10 @@ name: Desktop
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["desktop/**", "web/layers/common/**", "web/shared/**", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "web/layers/common/**", "web/shared/**", ".github/workflows/desktop.yml", ".github/actions/setup-rust/**"]
   push:
-    branches: [develop, master]
-    paths: ["desktop/**", "web/layers/common/**", "web/shared/**", ".github/workflows/desktop.yml"]
+    branches: [develop]
+    paths: ["desktop/**", "web/layers/common/**", "web/shared/**", ".github/workflows/desktop.yml", ".github/actions/setup-rust/**"]
 
 permissions:
   contents: read
@@ -40,6 +40,7 @@ jobs:
           filters: |
             workflow:
               - ".github/workflows/desktop.yml"
+              - ".github/actions/setup-rust/**"
             cargo:
               - "desktop/Cargo.toml"
               - "desktop/Cargo.lock"
@@ -93,6 +94,20 @@ jobs:
             echo "app=$(any "$APP")"
           } | tee -a "$GITHUB_OUTPUT"
 
+  fmt:
+    name: Rust format
+    needs: changes
+    if: needs.changes.outputs.shell == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+        with:
+          components: rustfmt
+          cache: "false"
+      - run: cargo fmt --manifest-path desktop/Cargo.toml --all --check
+
   lcu:
     name: Rust crates
     needs: changes
@@ -101,16 +116,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249
+      - uses: ./.github/actions/setup-rust
         with:
-          toolchain: stable
-          components: clippy, rustfmt
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-        with:
-          workspaces: desktop
-      - run: cargo fmt --manifest-path desktop/Cargo.toml -p keys -p lcu -p live-client -p shell-state -p game-recording -p capture-helper -p truemain-capture -- --check
-      - run: cargo clippy --manifest-path desktop/Cargo.toml -p keys -p lcu -p live-client -p shell-state -p game-recording -p capture-helper -p truemain-capture --all-targets -- -D warnings
-      - run: cargo test --manifest-path desktop/Cargo.toml -p keys -p lcu -p live-client -p shell-state -p game-recording -p capture-helper -p truemain-capture
+          components: clippy
+      - run: cargo clippy --manifest-path desktop/Cargo.toml --workspace --exclude truemain-desktop --all-targets -- -D warnings
+      - run: cargo test --manifest-path desktop/Cargo.toml --workspace --exclude truemain-desktop
 
   capture-macos:
     name: macOS capture helper and shell
@@ -120,12 +130,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249
-        with:
-          toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-        with:
-          workspaces: desktop
+      - uses: ./.github/actions/setup-rust
       - run: swift build -c release --arch arm64 --arch x86_64 --package-path desktop/capture/macos
       - name: Check the shell for macOS
         run: |
@@ -145,13 +150,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249
+      - uses: ./.github/actions/setup-rust
         with:
-          toolchain: stable
           components: clippy
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-        with:
-          workspaces: desktop
       - run: cargo clippy --manifest-path desktop/Cargo.toml -p truemain-capture -p capture-helper --all-targets -- -D warnings
       - run: cargo test --manifest-path desktop/Cargo.toml -p truemain-capture -p capture-helper
       - name: Test the shell on Windows
@@ -181,12 +182,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: desktop/app/package-lock.json
-      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249
-        with:
-          toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-        with:
-          workspaces: desktop
+      - uses: ./.github/actions/setup-rust
       - run: npm ci
         working-directory: desktop/app
       - run: npm run tauri -- build --no-bundle

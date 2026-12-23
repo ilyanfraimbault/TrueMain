@@ -11,12 +11,11 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Exercises the opposing-pair fold (#1713) against real Postgres: the two
-/// <c>ON CONFLICT</c> upserts, the per-match flag that makes a re-run a no-op, and its
-/// independence from the synergy flag.
+/// Exercises the opposing-pair side of the pair pass against real Postgres: the two
+/// <c>ON CONFLICT</c> upserts and the per-match flags that make a re-run a no-op.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncLifetime
+public sealed class ChampionOpponentAggregationProcessIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int Champion = 157; // Yone, MIDDLE, the tracked side.
@@ -42,17 +41,6 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
         (412, "UTILITY")
     ];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionOpponentAggregationProcessIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunAsync_FoldsOneRowPerEnemy_AndNoneForTeammates()
     {
@@ -60,7 +48,7 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var pairs = await db.ChampionOpponentStats.AsNoTracking().ToListAsync();
         pairs.Should().HaveCount(Enemies.Length, "one row per enemy, the lane opponent included");
@@ -86,7 +74,7 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var baselines = await db.ChampionOpponentBaselineStats.AsNoTracking().ToListAsync();
 
         var self = baselines.Where(b => b.Side == OpponentBaselineSide.Self).ToList();
@@ -105,7 +93,7 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
     }
 
     [Fact]
-    public async Task RunAsync_DoesNotDoubleCountOnRerun_AndLeavesTheSynergyFlagAlone()
+    public async Task RunAsync_DoesNotDoubleCountOnRerun_AndSetsBothPairFlags()
     {
         await SeedGamesAsync(games: 12, version: "16.4.521.123", wins: 7);
 
@@ -113,13 +101,13 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         (await db.ChampionOpponentStats.CountAsync()).Should().Be(Enemies.Length);
         (await db.ChampionOpponentStats.AsNoTracking().MaxAsync(s => s.Games)).Should().Be(12);
         (await db.Matches.CountAsync(m => !m.OpponentAggregated)).Should().Be(0);
-        (await db.Matches.CountAsync(m => m.SynergyAggregated))
-            .Should().Be(0, "the two folds have their own flags, so the backlog drains without refolding synergies");
+        (await db.Matches.CountAsync(m => !m.SynergyAggregated))
+            .Should().Be(0, "one pass folds both sides of a match and flags both");
     }
 
     [Fact]
@@ -133,7 +121,7 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
         await SeedGamesAsync(games: 5, version: "16.4.521.123", wins: 2, matchPrefix: "m2");
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var pairs = await db.ChampionOpponentStats.AsNoTracking().ToListAsync();
         pairs.Should().HaveCount(Enemies.Length);
@@ -151,7 +139,7 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
 
         await CreateProcess().RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         (await db.ChampionOpponentStats.CountAsync()).Should().Be(0);
         (await db.ChampionOpponentBaselineStats.CountAsync()).Should().Be(0);
@@ -159,12 +147,11 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
             .Should().Be(0, "an unproductive match is still flagged");
     }
 
-    private ChampionOpponentAggregationProcess CreateProcess()
+    private ChampionPairAggregationProcess CreateProcess()
         => new(
-            NullLogger<ChampionOpponentAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
-            Microsoft.Extensions.Options.Options.Create(new OpponentAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            Microsoft.Extensions.Options.Options.Create(new PairAggregationOptions()),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -180,7 +167,7 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
         bool tracked = true,
         bool timelineIngested = true)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The account's Id is assigned client-side by the builder, so it is usable
         // for the participant rows below before SaveChanges.
@@ -195,7 +182,7 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
             db.RiotAccounts.Add(account);
 
             // The queried side of a pairing is a main of the champion it is playing
-            // (ChampionCohort, #1365), not merely an account we track — so the cohort
+            // (ChampionCohort), not merely an account we track — so the cohort
             // row is part of the corpus, not decoration.
             db.MainChampionStats.Add(
                 MainChampionStatSeed.Row(account.PlatformId, TrackedPuuid, Champion, Position));
@@ -239,27 +226,18 @@ public sealed class ChampionOpponentAggregationProcessIntegrationTests : IAsyncL
     private static MatchParticipant Participant(
         string matchId, int participantId, int championId, string position, int teamId, bool win,
         Guid? riotAccountId = null, string? puuid = null)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
             // The tracked seat carries the account's own puuid, because the cohort join
             // is on (platform, puuid, champion) — a per-row puuid would match no main.
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = position,
-            IndividualPosition = position,
-            Lane = position,
-            Role = "SOLO",
-            Win = win,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(position)
+            .WithWin(win)
+            .WithChampLevel(16)
+            .Build();
 }

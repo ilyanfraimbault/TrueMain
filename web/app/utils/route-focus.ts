@@ -1,5 +1,5 @@
 /**
- * Keyboard focus across client-side navigations (#1616).
+ * Keyboard focus across client-side navigations.
  *
  * After hydration the browser never reloads the document, so it never resets
  * focus either: activating a header link leaves focus on that link while the

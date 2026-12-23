@@ -7,34 +7,24 @@ using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Health;
 
-public interface IOverviewQueryService
-{
-    Task<OverviewReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
-/// The admin Overview's counters (<c>GET /ops/stats/overview</c>). No statement on this path
-/// scans <c>match_participants</c> or counts <c>matches</c> row by row (#2301): the exact
-/// counts and the <c>DISTINCT "ChampionId"</c> over the participant table it used to run
-/// pushed the endpoint past the API's statement timeout, leaving the landing page empty.
-///
+/// The admin Overview's counters (<c>GET /ops/stats/overview</c>). No statement here scans
+/// <c>match_participants</c> or counts <c>matches</c> row by row: those passes exceed the API's
+/// statement timeout.
 /// <list type="bullet">
-/// <item>Corpus totals — the planner's row estimates (<see cref="RawCorpusEstimates"/>),
-/// the figure <c>/health</c> already prints.</item>
-/// <item>Matches in the last 7 / 30 days — the planner's row estimate for the window. No index
-/// leads on <c>GameStartTimeUtc</c>, and retention keeps about a month, so the 30-day window
-/// is nearly the whole table: an exact count stays a full pass whatever the index.</item>
-/// <item>Champions with games — <c>champion_game_counts</c>, the ingestor's periodic recount
-/// of the participant table (#2132).</item>
+/// <item>Corpus totals: the planner's row estimates (<see cref="RawCorpusEstimates"/>), as
+/// <c>/health</c> prints.</item>
+/// <item>Matches in the last 7 / 30 days: the planner's estimate for the window. No index leads on
+/// <c>GameStartTimeUtc</c>, and retention keeps about a month, so an exact count is a full pass.</item>
+/// <item>Champions with games: <c>champion_game_counts</c>, the ingestor's periodic recount.</item>
 /// <item>Everything else is exact and small enough to count.</item>
 /// </list>
-///
-/// The reads are independent, so each runs on its own short-lived context, in parallel: the
-/// pass costs its slowest read rather than the sum of nine round trips.
+/// The reads are independent, so each runs on its own short-lived context, in parallel.
 /// </summary>
 public sealed class OverviewQueryService(
     IDbContextFactory<TrueMainDbContext> dbFactory,
-    Measurements<OverviewQueryService> measurements) : IOverviewQueryService
+    Measurements<OverviewQueryService> measurements,
+    TimeProvider clock)
 {
     internal const string EstimatesUnavailable = "The planner estimates could not be read.";
 
@@ -53,7 +43,7 @@ public sealed class OverviewQueryService(
         var totalMainsTask = ReadAsync(
             db => db.MainChampionStats
                 .AsNoTracking()
-                // Active mains only (#900): the pool the public surfaces actually serve.
+                // Active mains only: the pool the public surfaces serve.
                 .CountAsync(stat => stat.IsMain && stat.IsActive, ct),
             ct);
         var totalOtpsTask = ReadAsync(
@@ -87,8 +77,7 @@ public sealed class OverviewQueryService(
         var estimates = await estimatesTask;
         var candidateCounts = await candidateCountsTask;
 
-        // Overlay onto the full set of defined statuses so the map always carries every
-        // status (zero-filled), giving the frontend a stable shape whichever states exist.
+        // Every defined status, zero-filled, so the frontend gets a stable shape.
         var candidatesByStatus = Enum.GetValues<MainCandidateStatus>()
             .ToDictionary(
                 status => status.ToString(),
@@ -107,7 +96,7 @@ public sealed class OverviewQueryService(
             MatchesLast7Days = estimates.Last7Days,
             MatchesLast30Days = estimates.Last30Days,
             EstimatesUnknownReason = estimates.UnknownReason,
-            ComputedAtUtc = DateTime.UtcNow
+            ComputedAtUtc = clock.GetUtcNow().UtcDateTime
         };
     }
 

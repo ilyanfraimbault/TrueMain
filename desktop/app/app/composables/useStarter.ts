@@ -1,9 +1,10 @@
 import type { Ref } from 'vue'
-import type { BuildItemSetReadModel, ChampionResponse, CompositionBuildResponse } from '#shared/contract/api'
+import type { ChampionResponse, CompositionBuildResponse } from '#shared/contract/api'
 import type { GameState } from '~/types/game'
 import { compositionStarter, starterBought, starterRequest } from '~/utils/next-item'
 
 import { apiGet, apiPost } from '~/composables/useApi'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 /**
  * The starter to buy in the running game, until one is bought: the basket the
@@ -16,39 +17,22 @@ import { apiGet, apiPost } from '~/composables/useApi'
  * asks for nothing.
  */
 export function useStarter(game: Ref<GameState>) {
-  const { champions } = useChampionStatics()
+  const { idOfAlias } = useChampionStatics()
   const { items: statics } = useStaticData()
-
-  const idByAlias = computed(() => {
-    const map = new Map<string, number>()
-    for (const champion of champions.value.values()) map.set(champion.alias.toLowerCase(), champion.id)
-    return map
-  })
 
   const held = computed(() => game.value.players.find(player => player.isMe)?.items.map(item => item.itemId) ?? [])
   const bought = computed(() => starterBought(held.value, statics.value))
-  const request = computed(() => starterRequest(game.value, alias => idByAlias.value.get(alias.toLowerCase()) ?? null))
+  const request = computed(() => starterRequest(game.value, idOfAlias))
 
-  const answer = ref<BuildItemSetReadModel | null>(null)
-
-  async function laneStarter(championId: number, position: string) {
-    const build = await apiGet<ChampionResponse>(`/champions/${championId}`, { position }, { background: true })
+  async function laneStarter(championId: number, position: string, signal: AbortSignal) {
+    const build = await apiGet<ChampionResponse>(`/champions/${championId}`, { position }, { background: true, signal })
     return build.builds[0]?.core.starterItems ?? null
   }
 
-  let generation = 0
-  async function ask(current: NonNullable<typeof request.value>) {
-    const mine = ++generation
-    try {
-      const composition = await apiPost<CompositionBuildResponse>(`/champions/${current.championId}/composition-build`, current.body, {}, { background: true })
-      const starter = compositionStarter(composition) ?? await laneStarter(current.championId, current.body.position)
-      if (mine === generation) answer.value = starter?.itemIds.length ? starter : null
-    }
-    catch {
-      // A starter that does not load is a starter not shown: the next item stands on its own.
-      if (mine === generation) answer.value = null
-    }
-  }
+  const { data: answer, run, clear } = useLatestRead(async (signal, current: NonNullable<typeof request.value>) => {
+    const composition = await apiPost<CompositionBuildResponse>(`/champions/${current.championId}/composition-build`, current.body, {}, { background: true, signal })
+    return compositionStarter(composition) ?? await laneStarter(current.championId, current.body.position, signal)
+  })
 
   // Keyed on the draft, not the game state: items and gold move every reading.
   watch(
@@ -57,14 +41,14 @@ export function useStarter(game: Ref<GameState>) {
       if (key === previous) return
       // A starter read for another game, or another draft, must not stand in
       // while this one's is asked.
-      answer.value = null
-      ++generation
-      if (key) ask(request.value!)
+      clear()
+      if (key) void run(request.value!)
     },
     { immediate: true },
   )
 
-  const starter = computed(() => (bought.value ? null : answer.value))
+  // A starter that does not load is a starter not shown: the next item stands on its own.
+  const starter = computed(() => (bought.value || !answer.value?.itemIds.length ? null : answer.value))
 
   return { starter }
 }

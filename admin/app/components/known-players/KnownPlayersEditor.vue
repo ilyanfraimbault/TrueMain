@@ -1,30 +1,22 @@
 <script setup lang="ts">
-// One known player in the edit panel (#2019): rename, accounts, links, what holds
-// it against its sources, its history (#2288), and removal. Every edit is written where the weekly
+// One known player in the edit panel: rename, accounts, links, what holds
+// it against its sources, its history, and removal. Every edit is written where the weekly
 // scrapers cannot undo it, and audited. Emits `changed` after each one so the list
 // behind the panel catches up, and `removed` once the player is gone.
 import type { PersonaAccountEntry, PersonaAdminAccountReadModel, PersonaAdminDetailReadModel, PersonaAdminLinkReadModel, PersonaLinkEntry } from '#site-shared/contract/api'
 import type { PersonaEditAction, PersonaEditorMode } from '~/utils/persona-editor-mode'
-import { computed, ref, shallowRef, watch } from 'vue'
-import { formatDateTime } from '~~/shared/utils/format'
-import { accountOutcomeMessage, displayNameError, editErrorMessage } from '~~/shared/utils/known-players'
-import { knownPlayerPath } from '~~/shared/utils/site-link'
-import { useKeyedFetch } from '~/composables/useKeyedFetch'
-import { panelPhase } from '~/composables/useLastGoodPayload'
-import { keyedId, keyedValue } from '~/utils/keyed-fetch'
-import { modeFor, settleSaving, startSaving, VIEW_MODE } from '~/utils/persona-editor-mode'
 
 const props = defineProps<{ personaId: string }>()
 const emit = defineEmits<{ changed: [], removed: [] }>()
 
-// Keyed by the player (#2471): after a ⌘K jump A→B, A's late answer is dropped, so
+// Keyed by the player: after a ⌘K jump A→B, A's late answer is dropped, so
 // the accounts on screen are always those of the player every edit is sent for.
-const { state, reload } = useKeyedFetch<string, PersonaAdminDetailReadModel>(id => getPersona(id), { id: () => props.personaId })
+const { state, reload } = useKeyedFetch<string, PersonaAdminDetailReadModel>(id => opsCall('get', '/personas/{id}', { path: { id } }), { id: () => props.personaId })
 // The player on screen and its detail — only ever the one `personaId` names.
 const shownId = computed(() => keyedId(state.value) === props.personaId ? props.personaId : null)
 const detail = computed(() => shownId.value === null ? null : keyedValue(state.value))
 const loadError = computed(() => state.value.s === 'error' ? state.value.error : null)
-// A failed reload after an edit keeps the player drawn with a note (#2471).
+// A failed reload after an edit keeps the player drawn with a note.
 const phase = computed(() => panelPhase({ hasData: detail.value !== null, pending: state.value.s === 'loading', error: loadError.value }))
 
 // Moves after each edit so the History reloads with the action just recorded.
@@ -102,38 +94,38 @@ function rename() {
   }
   const draft = current.value.draft
   const name = draft.trim()
-  void edit('rename', 'Not renamed', personaId => renamePersona(personaId, name), () => {
+  void edit('rename', 'Not renamed', id => opsCall('patch', '/personas/{id}', { path: { id }, body: { displayName: name } }), () => {
     toast.success('Renamed', 'The sources no longer overwrite this name.')
   }, draft)
 }
 
 function addAccount(account: PersonaAccountEntry) {
-  void edit('addAccount', 'Account not added', async (personaId) => {
-    const edited = await addPersonaAccount(personaId, account)
+  void edit('addAccount', 'Account not added', async (id) => {
+    const edited = await opsCall('post', '/personas/{id}/accounts', { path: { id }, body: account })
     const message = accountOutcomeMessage(edited.accounts[0]?.status ?? 'invalid')
     toast[message.tone](message.title, message.description)
   }, () => {})
 }
 
 function unlinkAccount(account: PersonaAdminAccountReadModel) {
-  void edit('unlinkAccount', 'Account not unlinked', personaId => unlinkPersonaAccount(personaId, account.id), () => {
+  void edit('unlinkAccount', 'Account not unlinked', id => opsCall('delete', '/personas/{id}/accounts/{accountId}', { path: { id, accountId: account.id } }), () => {
     toast.success(`${account.gameName}#${account.tagLine} unlinked`, 'This player\'s sources can no longer link it back.')
   })
 }
 
 function addLink(link: PersonaLinkEntry) {
-  void edit('addLink', 'Link not added', personaId => addPersonaLink(personaId, link), () => toast.success('Link added'))
+  void edit('addLink', 'Link not added', id => opsCall('post', '/personas/{id}/links', { path: { id }, body: link }), () => toast.success('Link added'))
 }
 
 function removeLink(link: PersonaAdminLinkReadModel) {
-  void edit('removeLink', 'Link not removed', personaId => removePersonaLink(personaId, link.id), () => {
+  void edit('removeLink', 'Link not removed', id => opsCall('delete', '/personas/{id}/links/{linkId}', { path: { id, linkId: link.id } }), () => {
     toast.success('Link removed', 'The sources can no longer add it back.')
   })
 }
 
 function remove(takedown: boolean) {
   const name = detail.value?.displayName ?? 'Known player'
-  void edit('remove', 'Not removed', personaId => removePersona(personaId, takedown), () => {
+  void edit('remove', 'Not removed', id => opsCall('delete', '/personas/{id}', { path: { id }, query: takedown ? { takedown } : undefined }), () => {
     toast.success(`${name} ${takedown ? 'taken down' : 'removed'}`, takedown
       ? 'The page is gone, and its accounts are barred from every known player.'
       : 'The page is gone, and the sources can no longer recreate it.')

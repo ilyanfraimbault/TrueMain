@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppSearch, UApp } from '#components'
 
 /**
- * ⌘K works wherever the focus is. A shortcut is off inside an input by default,
+ * ⌘K works wherever the focus is, and what is typed right after it is kept. A shortcut is off inside an input by default,
  * and WebKit fires no blur when a focused input is removed, so in the macOS app
  * the closed palette's input kept the shortcut off for good.
  */
@@ -31,6 +31,23 @@ afterEach(() => {
 })
 
 describe('search shortcut', () => {
+  it('keeps what is typed right after ⌘K, before the palette input exists', async () => {
+    await mountSearch()
+    pressShortcut()
+    // No await before typing: once the chunk is cached it resolves within a
+    // microtask flush, which would close the window this test is about.
+    expect(paletteInput()).toBeNull()
+    for (const key of 'Faker') {
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    }
+
+    const input = await vi.waitFor(() => {
+      expect(paletteInput()).not.toBeNull()
+      return paletteInput() as HTMLInputElement
+    }, { timeout: 15_000 })
+    await vi.waitFor(() => expect(input.value).toBe('Faker'))
+  })
+
   it('opens the palette while a field of the page has the focus', async () => {
     await mountSearch()
     const field = document.body.appendChild(document.createElement('input'))

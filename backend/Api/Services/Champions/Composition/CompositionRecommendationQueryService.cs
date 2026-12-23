@@ -5,49 +5,23 @@ using TrueMain.Services.Champions.Scopes;
 namespace TrueMain.Services.Champions.Composition;
 
 /// <summary>
-/// Facade of the composition-based build recommender (#563): top-K similarity
-/// selection + win-weighted aggregation behind one short-lived cache.
+/// Facade of the composition-based build recommender: the two composition stages, top-K
+/// similarity selection (<see cref="ICompositionMatchQueryService"/>) then win-weighted aggregation
+/// (<see cref="ICompositionBuildQueryService"/>), behind the champion read cache keyed on the
+/// normalised request.
 /// </summary>
-public interface ICompositionRecommendationQueryService
-{
-    Task<CompositionBuildResponse> GetAsync(
-        CompositionSearchCriteria criteria,
-        CancellationToken ct);
-
-    /// <summary>
-    /// One page of the games that same selection picked, in selection order —
-    /// the provenance listing behind the recommendation (#940). Re-uses the
-    /// cached selection when the recommendation was just computed.
-    /// </summary>
-    Task<CompositionBuildGamesResponse> GetGamesAsync(
-        CompositionSearchCriteria criteria,
-        int page,
-        int pageSize,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Orchestrates the two composition stages — top-K similarity selection
-/// (<see cref="ICompositionMatchQueryService"/>) then win-weighted build
-/// aggregation (<see cref="ICompositionBuildQueryService"/>) — behind the shared
-/// champion read cache, keyed on the normalised request. The cache is load-bearing,
-/// not an optimisation: the selection scan is live over match_participants and
-/// single-threaded in prod, so repeated identical drafts (the common case
-/// while a lobby theorycrafts) must not re-scan — and the single flight behind the
-/// same door means a lobby refreshing together shares one scan rather than one each.
-///
-/// The selection is cached separately from the response so the provenance
-/// drawer (#940) — which pages that very same selection back to the user —
-/// reads it instead of re-scanning, and so the recommendation payload stays
-/// free of the hundred match rows nobody asked for.
-/// </summary>
+/// <remarks>
+/// The cache is load-bearing: the selection scan is live over match_participants, and a lobby
+/// theorycrafting repeats identical drafts. The selection is cached apart from the response, so
+/// the provenance drawer pages it without re-scanning and the recommendation payload stays free of
+/// match rows.
+/// </remarks>
 public sealed class CompositionRecommendationQueryService(
     ICompositionMatchQueryService matchQueryService,
     ICompositionBuildQueryService buildQueryService,
     ICompositionGamesQueryService gamesQueryService,
     ICompositionLaneOutcomeQueryService laneQueryService,
     IChampionReadCache cache)
-    : ICompositionRecommendationQueryService
 {
     /// <summary>Page size of the provenance listing when the caller passes none.</summary>
     private const int DefaultGamesPageSize = 10;
@@ -78,10 +52,8 @@ public sealed class CompositionRecommendationQueryService(
         var matches = await GetMatchesAsync(criteria, bracketToken, ct);
         var build = await buildQueryService.AggregateAsync(
             criteria.ChampionId, criteria.Position, matches.Matches, matches.MaxPossibleScore, ct);
-        // Judged over the selection itself, so every cell of the tool's stat line
-        // counts the same games (#1117).
-        // A truncated game kept no timeline, so the lane is read over the live ones (#2368);
-        // the strip prints how many it measured.
+        // Judged over the selection itself, so every cell of the stat line counts the same games. A
+        // truncated game kept no timeline, so the lane reads the live ones and prints how many.
         var lane = await laneQueryService.GetAsync(
             criteria.Position, [.. matches.Matches.Where(match => !match.IsTruncated)], ct);
 
@@ -108,27 +80,26 @@ public sealed class CompositionRecommendationQueryService(
         return response;
     }
 
+    /// <summary>
+    /// One page of the games that selection picked, in selection order: the provenance behind the
+    /// recommendation. Reuses the cached selection.
+    /// </summary>
     public async Task<CompositionBuildGamesResponse> GetGamesAsync(
         CompositionSearchCriteria criteria,
-        int page,
-        int pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
         var bracketToken = EloBracket.ResolveToken(criteria.EloBracket);
         var matches = await GetMatchesAsync(criteria, bracketToken, ct);
 
-        var clampedPageSize = pageSize <= 0
-            ? DefaultGamesPageSize
-            : Math.Min(pageSize, MaxGamesPageSize);
-        var clampedPage = page < 1 ? 1 : page;
+        var effective = paging.Normalize(DefaultGamesPageSize, MaxGamesPageSize);
 
-        // The selection order IS the answer here — mains first, then
-        // similarity, recency breaking ties — so the page is a plain slice of
-        // it, never re-sorted. A truncated game has no row to list (#2368).
+        // The selection order is the answer (mains, similarity, recency): a plain slice, never re-sorted.
+        // A truncated game has no row to list.
         var listable = matches.Matches.Where(match => !match.IsTruncated).ToList();
         var slice = listable
-            .Skip((clampedPage - 1) * clampedPageSize)
-            .Take(clampedPageSize)
+            .Skip(effective.Skip)
+            .Take(effective.PageSize)
             .ToList();
 
         return new CompositionBuildGamesResponse
@@ -136,8 +107,8 @@ public sealed class CompositionRecommendationQueryService(
             ChampionId = criteria.ChampionId,
             Position = criteria.Position,
             Patch = matches.Patch,
-            Page = clampedPage,
-            PageSize = clampedPageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
             Total = listable.Count,
             TruncatedGames = matches.Matches.Count - listable.Count,
             MaxPossibleScore = matches.MaxPossibleScore,

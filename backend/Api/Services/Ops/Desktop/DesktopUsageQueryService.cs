@@ -1,26 +1,20 @@
-using Data.Desktop;
-using Data.Logging.Mongo;
 using Microsoft.Extensions.Options;
+using Observability.Desktop;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 using TrueMain.Services.Desktop;
 
 namespace TrueMain.Services.Ops.Desktop;
 
-public interface IDesktopUsageQueryService
-{
-    Task<DesktopUsageReadModel> GetAsync(int? windowDays, CancellationToken ct);
-}
-
 /// <summary>
-/// Shapes the desktop telemetry (#1805) for the admin page. The store returns the raw days and
-/// this does the arithmetic in memory, like <c>CandidateStockQueryService</c>: a document is
-/// one install's day, so a 90-day window over a beta's installs is a few thousand small rows,
-/// and the distinct counts (active installs, versions) are simpler and exactly testable here.
+/// Shapes the desktop telemetry for the admin page. The store returns the raw days and this does
+/// the arithmetic in memory: a document is one install's day, small enough in number that the
+/// distinct counts (active installs, versions) are simpler and exactly testable here.
 /// </summary>
 public sealed class DesktopUsageQueryService(
     IDesktopTelemetryStore store,
     IOptions<MongoLoggingOptions> mongoOptions,
-    TimeProvider timeProvider) : IDesktopUsageQueryService
+    TimeProvider timeProvider)
 {
     internal const int DefaultWindowDays = 30;
 
@@ -35,7 +29,7 @@ public sealed class DesktopUsageQueryService(
 
     public async Task<DesktopUsageReadModel> GetAsync(int? windowDays, CancellationToken ct)
     {
-        var days = Math.Clamp(windowDays is > 0 ? windowDays.Value : DefaultWindowDays, 1, MaxWindowDays);
+        var days = WindowDays.Resolve(windowDays, DefaultWindowDays, MaxWindowDays);
         var today = timeProvider.GetUtcNow().UtcDateTime.Date;
         var since = today.AddDays(-(Math.Max(days, ActiveSpanDays) - 1));
 

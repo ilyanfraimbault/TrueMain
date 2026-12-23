@@ -2,13 +2,14 @@ import type { Ref } from 'vue'
 import type { GameState } from '~/types/game'
 import type { NextItemResponse } from '~/utils/next-item'
 import { nextItemRequest, nextItemSignature, noteNewItems } from '~/utils/next-item'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 /** A purchase often lands as several readings (component, then the combine); wait for the inventory to settle. */
 const SETTLE_MS = 600
 
 /**
- * The next item to complete in the running game (#1751), from the mains'
- * measured choices (`POST /champions/{id}/next-item`, #1749).
+ * The next item to complete in the running game, from the mains'
+ * measured choices (`POST /champions/{id}/next-item`).
  *
  * Asked again whenever an item changes hands anywhere on the board — never on
  * a timer: the answer depends on our build and on what the game looks like,
@@ -16,23 +17,12 @@ const SETTLE_MS = 600
  * dropped rather than waited for.
  */
 export function useNextItem(game: Ref<GameState | null>) {
-  const { champions } = useChampionStatics()
-
-  const answer = ref<NextItemResponse | null>(null)
-  const pending = ref(false)
-  const failed = ref(false)
+  const { champions, idOfAlias } = useChampionStatics()
 
   /** The order our items appeared in, kept for this game only. */
   const order = useState<number[]>('next-item-order', () => [])
   /** The game the order belongs to: who we are, on what, and the latest game time it saw. */
   const orderOf = useState<{ owner: string, gameTime: number } | null>('next-item-order-of', () => null)
-
-  const idByAlias = computed(() => {
-    const map = new Map<string, number>()
-    for (const champion of champions.value.values()) map.set(champion.alias.toLowerCase(), champion.id)
-    return map
-  })
-  const championIdOf = (alias: string) => idByAlias.value.get(alias.toLowerCase()) ?? null
 
   // A new game starts a new order. The same player on the same champion twice
   // in a row is the common case, so the owner alone cannot tell two games
@@ -50,50 +40,22 @@ export function useNextItem(game: Ref<GameState | null>) {
     order.value = noteNewItems(order.value, me.items.map(item => item.itemId))
   }, { immediate: true, deep: true })
 
-  let generation = 0
-  let settle: ReturnType<typeof setTimeout> | undefined
-  let controller: AbortController | undefined
-
-  async function ask() {
+  // `wait` is the settle window, for the debounce alone.
+  const { data: answer, pending, error, run } = useLatestRead(async (signal, _wait: number) => {
     const current = game.value
-    const request = current ? nextItemRequest(current, order.value, championIdOf) : null
-    if (!request) {
-      answer.value = null
-      return
-    }
-    const mine = ++generation
-    controller?.abort()
-    controller = new AbortController()
-    pending.value = true
-    try {
-      const response = await apiPost<NextItemResponse>(`/champions/${request.championId}/next-item`, request.body, {}, { signal: controller.signal, background: true })
-      if (mine !== generation) return
-      answer.value = response
-      failed.value = false
-    }
-    catch {
-      if (mine !== generation) return
-      failed.value = true
-    }
-    finally {
-      if (mine === generation) pending.value = false
-    }
-  }
+    const request = current ? nextItemRequest(current, order.value, idOfAlias) : null
+    if (!request) return null
+    return await apiPost<NextItemResponse>(`/champions/${request.championId}/next-item`, request.body, {}, { background: true, signal })
+  }, { debounce: wait => wait, keepOnError: true })
 
   watch(
-    () => (game.value ? `${nextItemSignature(game.value)}#${idByAlias.value.size}` : ''),
+    () => (game.value ? `${nextItemSignature(game.value)}#${champions.value.size}` : ''),
     (signature, previous) => {
       if (!signature || signature === previous) return
-      clearTimeout(settle)
-      settle = setTimeout(ask, previous ? SETTLE_MS : 0)
+      void run(previous ? SETTLE_MS : 0)
     },
     { immediate: true },
   )
 
-  onScopeDispose(() => {
-    clearTimeout(settle)
-    controller?.abort()
-  })
-
-  return { answer, pending, failed, order }
+  return { answer, pending, failed: computed(() => error.value !== null), order }
 }

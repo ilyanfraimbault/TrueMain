@@ -1,23 +1,19 @@
 using AwesomeAssertions;
 using Data.Entities;
 using Ingestor.Persistence;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// #1360: the claim orders by how many ranked games a player has actually played since the
-/// last visit, not by how long ago that visit was. Ordering by age alone spent the batch on
-/// whoever had waited longest whether or not they had played — on production that meant a
-/// 27-day median revisit with a 20-game window, so the most active mains lost games between
-/// visits while idle accounts consumed slots.
+/// The claim orders by how many ranked games a player has actually played since the
+/// last visit, not by how long ago that visit was. Ordering by age alone spends the batch on
+/// whoever has waited longest whether or not they have played, so the most active mains lose
+/// games between visits while idle accounts consume slots.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    public async ValueTask InitializeAsync() => await fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Claim_PrefersTheAccountThatPlayed_OverTheOneVisitedLongestAgo()
     {
@@ -52,8 +48,8 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
         var now = DateTime.UtcNow;
 
         // Below the swept tiers, or unranked: no reading ever carried wins/losses, so the
-        // owed term is unknown. These must keep the age ordering they had before #1360
-        // rather than sinking behind every account that has a reading.
+        // owed term is unknown. These must keep the plain age ordering rather than
+        // sinking behind every account that has a reading.
         await SeedMainAsync("older", lastMatchIngestAtUtc: now.AddDays(-10), ladderGames: null, ladderGamesAtLastIngest: null);
         await SeedMainAsync("newer", lastMatchIngestAtUtc: now.AddDays(-1), ladderGames: null, ladderGamesAtLastIngest: null);
 
@@ -117,7 +113,7 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
         var now = DateTime.UtcNow;
 
         // Ordered by games owed alone, this account sits behind a pool that refills as players
-        // keep playing, however long it has waited (#2447).
+        // keep playing, however long it has waited.
         await SeedMainAsync("waiting", lastMatchIngestAtUtc: now.AddDays(-40), ladderGames: 501, ladderGamesAtLastIngest: 500);
         await SeedMainAsync("fresh", lastMatchIngestAtUtc: now.AddDays(-1), ladderGames: 505, ladderGamesAtLastIngest: 500);
 
@@ -158,7 +154,7 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
         var now = DateTime.UtcNow;
 
         // The ladder says this player has not played: waiting longer does not make a visit
-        // worth a slot, which is the point of #1360.
+        // worth a slot, which is the point of the owed term.
         await SeedMainAsync("idle", lastMatchIngestAtUtc: now.AddDays(-200), ladderGames: 500, ladderGamesAtLastIngest: 500);
         await SeedMainAsync("played", lastMatchIngestAtUtc: now.AddHours(-1), ladderGames: 501, ladderGamesAtLastIngest: 500);
 
@@ -174,13 +170,13 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
 
         await SeedMainAsync("played", lastMatchIngestAtUtc: now.AddDays(-1), ladderGames: 560, ladderGamesAtLastIngest: 500);
 
-        await using (var db = fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             await new RiotAccountRepository(db)
                 .UpdateLastMatchIngestAtAsync("KR", "puuid-played", now, CancellationToken.None);
         }
 
-        await using var verify = fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var account = verify.RiotAccounts.Single(row => row.Puuid == "puuid-played");
 
         // Without this the account reads as freshly ingested while still owing every game it
@@ -191,7 +187,7 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
 
     private async Task<List<AccountKey>> ClaimAsync(DateTime now, int take)
     {
-        await using var db = fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         return await new RiotAccountRepository(db).ClaimAccountsForMatchIngestAtomicallyAsync(
             new Dictionary<string, int> { ["KR"] = take },
             take,
@@ -208,26 +204,24 @@ public sealed class RiotAccountClaimGamesOwedIntegrationTests(PostgresFixture fi
         int? ladderGames,
         int? ladderGamesAtLastIngest)
     {
-        await using var db = fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var now = DateTime.UtcNow;
         var puuid = $"puuid-{name}";
 
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Puuid = puuid,
-            PlatformId = "KR",
-            GameName = name,
-            TagLine = "KR1",
-            SummonerId = $"sum-{name}",
-            ProfileIconId = 1,
-            SummonerLevel = 300,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now,
-            LastMatchIngestAtUtc = lastMatchIngestAtUtc,
-            LadderGames = ladderGames,
-            LadderGamesAtLastIngest = ladderGamesAtLastIngest,
-            MatchIngestStatus = MatchIngestStatus.Idle
-        });
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId("KR")
+            .WithGameName(name)
+            .WithTagLine("KR1")
+            .WithSummonerId($"sum-{name}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(300)
+            .WithTimestamps(now)
+            .WithLastMatchIngestAtUtc(lastMatchIngestAtUtc)
+            .WithLadderGames(ladderGames)
+            .WithLadderGamesAtLastIngest(ladderGamesAtLastIngest)
+            .WithMatchIngestStatus(MatchIngestStatus.Idle)
+            .Build());
 
         db.MainChampionStats.Add(new MainChampionStat
         {

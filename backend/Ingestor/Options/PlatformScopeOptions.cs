@@ -1,9 +1,8 @@
-using Ingestor.Processes.Common;
 
 namespace Ingestor.Options;
 
 /// <summary>
-/// Single source of truth for the platforms the pipeline is active on (#496).
+/// Single source of truth for the platforms the pipeline is active on.
 /// <para>
 /// Discovery, MatchIngestion and Harvest each expose their own <c>Platforms</c> list. They used
 /// to be three independent copies of the same regions, so adding a region to one section and

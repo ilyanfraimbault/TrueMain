@@ -6,7 +6,7 @@ namespace Ingestor.Processes.Components.LadderSync;
 public sealed record LadderSweepSlot(string Tier, string Division);
 
 /// <summary>
-/// The ordered slot list the paginated sweep walks, and the cursor arithmetic over it (#1312).
+/// The ordered slot list the paginated sweep walks, and the cursor arithmetic over it.
 /// </summary>
 /// <remarks>
 /// Kept apart from the process so the ordering and wrap-around are unit-testable without a Riot

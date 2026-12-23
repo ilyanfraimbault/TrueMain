@@ -16,7 +16,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionMatchupApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420; // Ranked Solo/Duo, matched by MainAnalysis:QueueId below.
     private const int Champion = 157; // Yone
@@ -32,24 +32,13 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private const int TotalSeededGames = 13;
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionMatchupApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetChampionMatchupsAsync_CountsOnlyLaneOpponentGames()
     {
         await SeedMatchupSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/matchups?position={Position}");
@@ -80,8 +69,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         await SeedMatchupSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // 10 of the 12 Yone-vs-Zed games are on 16.4 (full GameVersion
         // "16.4.521.123"); the patch filter must match the major.minor prefix.
@@ -105,8 +94,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         await SeedBracketedMatchupSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // ALL sums both cohorts: 12 Gold + 12 Iron Yone-vs-Zed games.
         var all = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
@@ -131,8 +120,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         await SeedMatchupSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/matchups?position={Position}");
@@ -152,8 +141,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         await SeedMatchupSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Only one Yone-vs-Talon game is seeded — far below the leaderboard
         // floor, so it never appears in the unfiltered list. A deliberate
@@ -182,8 +171,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
         // (30 + 8): the average must divide by the former.
         await SeedGoldGapRowsAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -203,13 +192,13 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetChampionMatchupsAsync_ReportsNoGoldGapWhenNoneWasEverMeasured()
     {
-        // The shape every row folded before #976 has: lane outcomes, no gap. Dividing
+        // A row folded before the gap column existed: lane outcomes, no gap. Dividing
         // the empty sum by the judged lanes would print +0 gold — "dead even", the most
         // decisive-looking value the number takes — out of data that does not exist.
         await SeedGoldGapRowsAsync(measured: false);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -229,14 +218,14 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
         // The lane counters the fold would have written for that head-to-head.
         await StampLaneCountersAsync(OtherOpponent, laneWins: 9, laneLosses: 3, goldDiffSum: 3300, goldDiffGames: 12);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
-        // Both halves come off the same aggregate rows. They used to come from two
-        // sources — games from a live self-join over the retention window, lane
-        // counters from an aggregate spanning every patch ever folded — which made
-        // rows like "13 games, gold gap averaged over 16 lanes" reachable, and made
-        // the same matchup answer differently here and on the leaderboard.
+        // Both halves come off the same aggregate rows. Two sources — games from a
+        // live self-join over the retention window, lane counters from an aggregate
+        // spanning every patch ever folded — would make rows like "13 games, gold gap
+        // averaged over 16 lanes" reachable, and the same matchup answer differently
+        // here and on the leaderboard.
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}&opponent={OtherOpponent}", ApiJson.Options);
 
@@ -253,23 +242,21 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         await SeedMatchupSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var leaderboard = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
         var searched = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}&opponent={Opponent}", ApiJson.Options);
 
-        // The two used to read different sources and disagreed on production by a
-        // factor of 1.7 on the same matchup — 22 games listed, 13 searched. Only the
-        // floors may differ between them now, never the counts.
+        // Only the floors may differ between the two, never the counts.
         var listed = leaderboard!.Matchups.Single(m => m.OpponentChampionId == Opponent);
         var found = searched!.Matchups.Should().ContainSingle().Subject;
         found.Games.Should().Be(listed.Games);
         found.Wins.Should().Be(listed.Wins);
-        // The share too (#1098): the search reads one row, so its denominator comes
-        // from a second scoped SUM rather than from the row. It used to report 0 —
+        // The share too: the search reads one row, so its denominator comes
+        // from a second scoped SUM rather than from the row. It must not report 0 —
         // "a matchup nobody plays", out of the matchup the leaderboard ranks.
         found.PlayRate.Should().BeApproximately(listed.PlayRate, 1e-9);
         found.PlayRate.Should().BeGreaterThan(0d);
@@ -285,8 +272,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
         // one the same ten games are the whole matchup.
         await SeedShareFloorRowsAsync(zedGames: 9_980, talonGames: 20);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -313,8 +300,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
         // orders on — must land below Zed's.
         await SeedShareFloorRowsAsync(zedGames: 9_980, talonGames: 20, zedWins: 5_589, talonWins: 12);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}&opponent={OtherOpponent}", ApiJson.Options);
@@ -337,13 +324,13 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     public async Task GetChampionMatchupsAsync_WithholdsTheLaneRateBelowItsOwnFloor()
     {
         // 40 games, of which only 6 lanes were ever decided. The games floors say
-        // nothing about that sample: it is roughly half the size on production, and
-        // was printing "100% lane" off seven decided lanes — the most confident cell
-        // on the panel resting on its smallest sample.
+        // nothing about that sample, which would print "100% lane" off a handful of
+        // decided lanes — the most confident cell on the panel resting on its
+        // smallest sample.
         await SeedThinLaneRowAsync(games: 40, wins: 22, laneWins: 6, laneLosses: 0);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -360,8 +347,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
         var nameTag = await SeedOpponentScopeSampleAsync();
         await StampLaneCountersAsync(OtherOpponent, laneWins: 9, laneLosses: 3, goldDiffSum: 3300, goldDiffGames: 12);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // The same aggregate row is right there, and must stay out of a player's row:
         // it is folded over every tracked account, so lending it here would tell this
@@ -381,8 +368,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         var nameTag = await SeedPlayerLaneSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var matchups = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/truemains/{nameTag}/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -401,8 +388,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetChampionMatchupsAsync_ReturnsBadRequestForInvalidPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/matchups?position=NOTALANE");
@@ -414,8 +401,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     [InlineData(-7)]
     public async Task GetChampionMatchupsAsync_ReturnsBadRequestForNonPositiveOpponent(int opponent)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // A champion id is always positive; 0 / negative must be a 400, not a 200
         // with an empty list ([Range] on the opponent query param).
@@ -429,8 +416,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         var nameTag = await SeedScopedMatchupSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // The account owns 11 of the Yone-vs-Zed games (6 won); a second tracked
         // account's 5 games and the 3 anonymous games must not leak into its slice.
@@ -460,8 +447,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         var nameTag = await SeedPlayerFloorSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Five owned Yone-vs-Zed games and a single Yone-vs-Talon one: the player
         // slice has no games floor, so both opponents are listed...
@@ -486,8 +473,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         var nameTag = await SeedPlayerAllPositionsSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Two Yone-vs-Zed games in MIDDLE, one Yone-vs-Zed in TOP and one Yone-vs-Talon
         // in TOP: across every position Zed is one line of three games.
@@ -511,8 +498,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetPlayerChampionMatchupsAsync_ReturnsBadRequestForMissingPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // ALL is accepted, but an absent position is not silently read as one.
         var response = await client.GetAsync($"/truemains/Nobody-KR1/champions/{Champion}/matchups");
@@ -524,8 +511,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         var nameTag = await SeedOpponentScopeSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // The opponent-lookup branch drops the floor to one but must keep the
         // player narrowing: this account owns 1 Yone-vs-Talon game, a second
@@ -554,13 +541,12 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
         // in its field on this champion and lane, and the denominator of both shares.
         var nameTag = await SeedPlayerFieldSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
-        // The search used to force the total to zero and report a play rate of 0 —
-        // "a matchup this player never plays", out of a head-to-head they asked for
-        // by name. #1098 fixed exactly this on the aggregate path; the live path kept
-        // the hole, and the comment beside it claimed the two agreed.
+        // Forcing the total to zero would report a play rate of 0 — "a matchup this
+        // player never plays" — out of a head-to-head they asked for by name. The live
+        // path must agree with the aggregate path here.
         var searched = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/truemains/{nameTag}/champions/{Champion}/matchups?position={Position}&opponent={OtherOpponent}", ApiJson.Options);
         var talon = searched!.Matchups.Should().ContainSingle().Subject;
@@ -584,8 +570,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
         // order the rows happened to arrive in.
         await SeedShareFloorRowsAsync(zedGames: 20, talonGames: 20, zedWins: 10, talonWins: 10);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var first = await client.GetFromJsonAsync<ChampionMatchupsResponse>(
             $"/champions/{Champion}/matchups?position={Position}", ApiJson.Options);
@@ -605,10 +591,10 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     {
         await SeedBracketedMatchupSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
-        // A typo used to resolve to "no restriction", so this answered with both
+        // A typo must not resolve to "no restriction", which would answer with both
         // cohorts' 24 games under a Gold label — a rank-scoped number drawn from a
         // population that is not the rank asked for.
         var response = await client.GetAsync(
@@ -625,8 +611,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetPlayerChampionMatchupsAsync_ReturnsNotFoundForUnknownNameTag()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/truemains/Nobody-KR1/champions/{Champion}/matchups?position={Position}");
@@ -636,8 +622,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetPlayerChampionMatchupsAsync_ReturnsBadRequestForInvalidPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Position is validated before the account lookup, so an unknown player
         // with an unrecognised position is still a 400, not a 404.
@@ -651,8 +637,8 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     [InlineData(-7)]
     public async Task GetPlayerChampionMatchupsAsync_ReturnsBadRequestForNonPositiveOpponent(int opponent)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // [Range] runs at model binding, before the account lookup — so a
         // non-positive opponent is a 400 even for an unknown player.
@@ -669,7 +655,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedMatchupSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         // The global matchups query counts only tracked accounts (RiotAccountId
         // set) to match the champion page's aggregation, so the Yone side must
@@ -723,7 +709,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task<string> SeedScopedMatchupSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("MatchupMain")
@@ -774,7 +760,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task<string> SeedPlayerFloorSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("MatchupFloor")
@@ -805,7 +791,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task<string> SeedPlayerLaneSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("MatchupLane")
@@ -850,7 +836,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task<string> SeedPlayerAllPositionsSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("MatchupAll")
@@ -884,7 +870,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task<string> SeedPlayerFieldSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("MatchupField")
@@ -919,7 +905,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task<string> SeedOpponentScopeSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var account = new RiotAccountBuilder()
             .WithGameName("MatchupOppMain")
@@ -960,7 +946,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedBracketedMatchupSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var now = DateTime.UtcNow;
         db.ChampionMatchupStats.AddRange(
@@ -993,7 +979,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// <summary>
     /// Seeds two aggregate rows of the same matchup on different patches, carrying
     /// lane outcomes and — when <paramref name="measured"/> — the gold gap behind them
-    /// (#976). Written straight to the table so only the read-side fold is exercised.
+    ///. Written straight to the table so only the read-side fold is exercised.
     ///
     /// <para>
     /// The gap's sample is deliberately smaller than <c>LaneGames</c> on both rows: it
@@ -1003,7 +989,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedGoldGapRowsAsync(bool measured = true)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var now = DateTime.UtcNow;
         db.ChampionMatchupStats.AddRange(
@@ -1022,7 +1008,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
                 LaneGoldDiffSum = measured ? 6000 : 0,
                 LaneGoldDiffGames = measured ? 20 : 0,
                 // Pointing the other way from the gold on this slice, which is the
-                // reading the two counters exist to keep separable (#1111).
+                // reading the two counters exist to keep separable.
                 LaneXpDiffSum = measured ? -3000 : 0,
                 LaneXpDiffGames = measured ? 20 : 0,
                 AggregatedAtUtc = now
@@ -1058,7 +1044,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     private async Task SeedShareFloorRowsAsync(
         int zedGames, int talonGames, int? zedWins = null, int? talonWins = null)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var now = DateTime.UtcNow;
         db.ChampionMatchupStats.AddRange(
@@ -1095,7 +1081,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedThinLaneRowAsync(int games, int wins, int laneWins, int laneLosses)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.ChampionMatchupStats.Add(new ChampionMatchupStat
         {
@@ -1124,7 +1110,7 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     private async Task StampLaneCountersAsync(
         int opponentChampionId, int laneWins, int laneLosses, long goldDiffSum, int goldDiffGames)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var row = await db.ChampionMatchupStats.SingleAsync(s =>
             s.ChampionId == Champion
@@ -1132,9 +1118,9 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
             && s.OpponentChampionId == opponentChampionId);
 
         // A judged lane is one of the row's games, and the schema refuses a row where
-        // lanes outnumber games (CK_champion_matchup_stats_LaneGamesWithinGames, #1365).
+        // lanes outnumber games (CK_champion_matchup_stats_LaneGamesWithinGames).
         // Every lane stamped here therefore comes with its game, as the fold writes them:
-        // in one pass, off one flag (#1445).
+        // in one pass, off one flag.
         row.Games = Math.Max(row.Games, laneWins + laneLosses);
         row.LaneGames = laneWins + laneLosses;
         row.LaneWins = laneWins;
@@ -1206,51 +1192,31 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
         Guid? riotAccountId = null,
         string eloBracket = "",
         string? puuid = null)
-        => new()
-        {
-            MatchId = matchId,
-            ParticipantId = participantId,
+        => new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithParticipantId(participantId)
             // The champion-side row must carry its account's real puuid: the fold's
             // cohort joins main_champion_stats on (platform, puuid, champion), the
             // way RiotMatchMapper writes them. A synthetic puuid here would make
             // every seeded game fold to nothing.
-            Puuid = puuid ?? $"puuid-{matchId}-{participantId}",
-            RiotAccountId = riotAccountId,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = championId,
-            TeamId = teamId,
-            TeamPosition = teamPosition,
-            IndividualPosition = teamPosition,
-            Lane = teamPosition,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 4,
-            Assists = 6,
-            GoldEarned = 12000,
-            TotalMinionsKilled = 180,
-            NeutralMinionsKilled = 4,
-            ChampLevel = 16,
-            Item0 = 3153,
-            Item1 = 3006,
-            Item2 = 3031,
-            Item3 = 0,
-            Item4 = 0,
-            Item5 = 0,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 12,
-            EloBracket = eloBracket,
-            ItemEvents = [],
-            SkillEvents = []
-        };
+            .WithPuuid(puuid ?? $"puuid-{matchId}-{participantId}")
+            .WithRiotAccountId(riotAccountId)
+            .WithSummonerName("seed")
+            .WithChampionId(championId)
+            .WithTeamId(teamId)
+            .WithPosition(teamPosition)
+            .WithWin(win)
+            .WithKda(5, 4, 6)
+            .WithGoldEarned(12000)
+            .WithTotalMinionsKilled(180)
+            .WithNeutralMinionsKilled(4)
+            .WithChampLevel(16)
+            .WithItems(3153, 3006, 3031)
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(4, 12)
+            .WithEloBracket(eloBracket)
+            .Build();
 
     /// <summary>
     /// Runs the ingestor aggregation against the seeded raw rows so every global
@@ -1261,19 +1227,12 @@ public sealed class ChampionMatchupApiIntegrationTests : IAsyncLifetime
     private async Task RunAggregationAsync()
     {
         var process = new ChampionMatchupLeadAggregationProcess(
-            NullLogger<ChampionMatchupLeadAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(new MatchupLeadAggregationOptions()),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

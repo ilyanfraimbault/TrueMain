@@ -13,12 +13,13 @@ two environments and the migration path in detail.
 | `claude-review.yml` | PRs to `develop`/`master` | Automated formal code review |
 | `codeql.yml` | PRs (per language, by path), pushes to `develop`, weekly, manual | CodeQL security analysis of C#, JS/TS, Rust and the workflows themselves (below) |
 | `sonar.yml` | PRs, pushes to `develop`, manual | SonarQube Cloud analysis with backend and frontend coverage; its quality gate is a required check (below) |
-| `deploy-preprod.yml` | push to `develop`, manual | Preflight → version → publish images → roll out → tag |
+| `deploy-preprod.yml` | push to `develop`, manual | Preflight → version → publish images → roll out → roll out the edge → tag |
 | `deploy-prod.yml` | GitHub Release published | Preflight → publish images → roll out → verify the edge, and serve a held desktop app build the release catches up with |
-| `build-images.yml` | called by both deploys | Builds and pushes the four images with the requested tags |
+| `build-images.yml` | called by both deploys and by `ci.yml` | Builds the requested images (all four by default) and, for the deploys, pushes them with the requested tags (below) |
 | `rollout.yml` | called by both deploys | Applies migrations over SSH, pre-pulls the images over SSH where enabled, then redeploys the Docker Manager project |
+| `edge-rollout.yml` | called by both deploys, after `rollout.yml` | Redeploys the edge's Docker Manager project when it drifted from the repository, then waits until its containers run (below) |
 | `loadtest-preprod.yml` | manual | k6 load test against preprod from a GitHub runner; summary on the job page (`docs/load-testing.md`) |
-| `desktop.yml` | PRs and `develop`/`master` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | fmt, clippy and tests of the desktop app's Rust crates; the macOS capture spike built and published as an artifact; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
+| `desktop.yml` | PRs and `develop` pushes touching `desktop/`, `web/layers/common/` or `web/shared/`, each job on its own paths | rustfmt over the whole Rust workspace, the Tauri shell included; clippy and tests of the desktop app's Rust crates; the macOS capture helper built and smoke-run, and the shell checked for macOS; the Windows capture helper built and smoke-tested on a Windows runner; the overlay smoke-tested on a Windows desktop; lint, typecheck, unit tests and static build of its Nuxt app (below) |
 | `desktop-release.yml` | `develop` pushes touching `desktop/`, `web/layers/common/` or `web/shared/` (Markdown aside), or manual | Builds the desktop app for macOS and Windows: a preprod build every time, a production build on a version bump, served by production once it runs what the build reads (below) |
 | `desktop-promote.yml` | manual, with a version | Serves a desktop production build on truemain.lol by hand — a rollback, or a held build (below) |
 
@@ -33,10 +34,41 @@ the script with a UTF-8 byte-order mark, which psql only skips at the very
 start of a file; once the guard sits in front it would land mid-file and break
 the first statement, so the action strips it.
 
+Three more composite actions hold the setup steps several jobs share, so each
+tool's version is set in one place:
+
+- `.github/actions/setup-rust`: the stable toolchain through the
+  `dtolnay/rust-toolchain` pin (below) and `Swatinem/rust-cache` on the
+  `desktop` workspace, with the `components` and `targets` each job asks for.
+  `cache: "false"` skips the cache for `Rust format`, which compiles nothing.
+  Every Rust job in `desktop.yml` and the `desktop-release.yml` build use it.
+- `.github/actions/setup-dotnet`: the .NET SDK (`10.0.x`) and the NuGet
+  package cache keyed on the project files. `ci.yml`'s backend job, Sonar's
+  analysis and `migration-script` use it, so the SDK that builds and tests the
+  backend is the one that generates the deployed migration script.
+- `.github/actions/setup-node-app`: Node.js 24 with the npm cache keyed on the
+  app's `package-lock.json`, then the `npm@11.13.0` pin (Frontend, below). The
+  site and admin frontend jobs, the design lint and Sonar's frontend coverage
+  use it. The pin installs with `--ignore-scripts`, which Sonar's job needs
+  since it sits next to its token; npm has no install script of its own, so
+  the flag changes nothing for the other jobs. The desktop app's own jobs
+  (`desktop.yml`, `desktop-release.yml`) set up Node directly, without the pin.
+
+Each workflow lists the actions it uses in its own path filter (`ci` in
+`ci.yml`, `sonar` in `sonar.yml`, `workflow` in `desktop.yml` and its `on:
+paths`), so a change to an action runs every job that goes through it.
+`desktop-release.yml` is left out on purpose: a change there would publish a
+beta, and `desktop.yml` already builds with the same action on the PR.
+
 `.github/scripts/resolve-preprod-version.sh` computes the `<base>-rc.<N>`
 preprod version. It lives in its own file, with its own test
 (`resolve-preprod-version.test.sh`), so the logic under test is the logic that
 ships.
+
+The `deploy-scripts` CI job runs every `*.test.sh` under `.github/scripts/`
+in one loop, so a new test script is picked up by being there; it reports
+every failing script before failing. `check-file-size.test.sh` is the one left
+out: the `File sizes` job runs it, on wider paths (below).
 
 ## CI: only the jobs the change can break
 
@@ -47,17 +79,19 @@ which downstream jobs are worth a runner:
 | ------ | ----- | ----- |
 | `backend` | `backend/**`, `global.json`, `web/shared/fixtures/performance-score-vectors.json`, `web/shared/contract/openapi.json` | backend build + unit + integration tests — the vectors are linked into the unit tests, which pin the C# score to the desktop app's port (#2075); the contract is compared with the API's OpenAPI document (below) |
 | `data` | `backend/Data/**` | `migrate-fresh` |
-| `web` | `web/**` | the site's frontend job |
-| `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json` | the admin's frontend job |
-| `backend_image` | `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
-| `web_image` | `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
-| `admin_image` | `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json` | the admin's image build |
+| `web` | `web/**` | the site's frontend job, the design lint (below) |
+| `admin` | `admin/**`, and from the site `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's frontend job |
+| `backend_image` | `build-images.yml`, `backend/*/Dockerfile`, `backend/.dockerignore`, `backend/Directory.*.props`, `backend/**/*.csproj` | API and Ingestor image builds |
+| `web_image` | `build-images.yml`, `web/Dockerfile`, `web/.dockerignore`, `web/package.json`, `web/package-lock.json`, `web/**/nuxt.config.ts` | the site's image build |
+| `admin_image` | `build-images.yml`, `admin/Dockerfile`, `admin/.dockerignore`, `admin/package.json`, `admin/package-lock.json`, `admin/nuxt.config.ts`, and from the site `web/.dockerignore`, `web/layers/nitro/**`, `web/shared/**`, `web/layers/common/tsconfig.json`, `web/layers/common/fonts.ts`, `web/layers/common/public/fonts/**`, `web/layers/common/app/assets/css/theme.css` | the admin's image build |
 | `compose` | `compose*.yaml`, `.env*.example` | compose config validation |
-| `scripts` | `.github/scripts/**`, `.github/file-size-baseline.txt`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
-| `ci` | `ci.yml`, `.github/actions/**` | everything |
+| `scripts` | `.github/scripts/**`, `compose.preprod.yaml`, `compose.prod.yaml` | deploy-script tests, file sizes |
+| `desktop` | `desktop/**` | file sizes (the desktop app's own jobs live in `desktop.yml`) |
+| `ci` | `ci.yml`, the composite actions it uses (`.github/actions/migration-script/**`, `setup-dotnet/**`, `setup-node-app/**`) | everything |
 
-Pushes to `develop`/`master` and manual runs are always exhaustive: the push to
-`develop` is the commit the preprod deploy builds, and the `develop→master`
+Pushes to `develop`/`master` and manual runs are always exhaustive, the image
+builds of a `develop` push aside (the preprod deploy builds those, see Docker
+build sanity): the push to `develop` is the commit the preprod deploy builds, and the `develop→master`
 merge commit is the one a release is cut from. A squash merge also produces a
 tree no PR run ever tested, so the integration suite runs there too.
 
@@ -66,9 +100,9 @@ all; the Claude review still runs. Draft PRs are skipped until marked ready,
 which re-triggers the workflow. Branch protection requires no status check, so
 a skipped job never blocks a merge.
 
-The frontend and Docker jobs take their matrix from `changes` as JSON
-(`frontend_apps`, `images`), which is why they read `fromJSON(...)` instead of
-a static list. The compose validation is a single job looping over the four
+The frontend job takes its matrix from `changes` as JSON (`frontend_apps`),
+which is why it reads `fromJSON(...)` instead of a static list; the Docker
+build passes the `images` list to `build-images.yml` (below). The compose validation is a single job looping over the four
 files rather than a matrix: each validation takes seconds and a runner costs
 more than the work. Every job has a `timeout-minutes` so a hung Testcontainers
 run cannot sit for six hours.
@@ -92,7 +126,7 @@ switches `dotnet test` to that runner (`"test": {"runner":
 The npm bundled with Node 24 drifts with every patch release, and older npm
 resolves sharp's platform-specific optional dependencies differently: a lock
 file regenerated with the wrong one installs fine locally and breaks the web
-build in CI. The `Pin npm` step installs `npm@11.13.0`, the version both lock
+build in CI. The `setup-node-app` action's `Pin npm` step installs `npm@11.13.0`, the version both lock
 files are generated with (`npx npm@11.13.0 install` locally, see `CLAUDE.md`).
 
 `nuxt typecheck` can pass on stale `.nuxt` types while `nuxt build` fails, so
@@ -114,10 +148,10 @@ rules and `eslint-plugin-vuejs-accessibility`. `web/` lints `web/layers/common`
 and `web/layers/nitro` along with the rest of its tree; the desktop app and the
 admin lint their own directory only, so each shared layer is linted once.
 
-The severities are a ratchet, like the file sizes below: a rule nothing breaks
+The severities are a ratchet, as the file sizes were (below): a rule nothing breaks
 stays an error and fails the job, and each rule that was already broken when
 the linter landed is listed in its app's `ratchet` and demoted to a warning,
-which the job prints without failing. The accessibility rules are all warnings
+which the job prints without failing; an app whose list empties drops it. The accessibility rules are all warnings
 for now, an owner's call on the noisiest plugin of the set. The config demotes a
 rule's severity where `@nuxt/eslint` set it rather than overriding the rule
 globally, so each rule keeps the files and options it was given. Once a rule's
@@ -163,30 +197,106 @@ PR diff.
 `openapi-typescript` declares a `typescript@^5` peer; `web/package.json`
 overrides it to the site's TypeScript.
 
+### Design lint
+
+`design-lint` runs [Impeccable](https://impeccable.style)'s `detect` over the
+rendered site (#2733): contrast, functional text under 11 px, over-long lines
+and the rest of its rule catalog. It **never blocks a merge**: the job is
+`continue-on-error`, and nothing requires it.
+
+It boots the site with `nuxt dev` and `NUXT_DEV_MOCK_API=1`, the dev API mock
+(`web/server/dev/api-mock.ts`), so it needs no backend and no database; the
+mock is mounted under `$development` only, which is why it is a dev server and
+not the build. `web/scripts/design-lint.mjs` then starts the runner's
+preinstalled Chrome with a DevTools port, opens each page of its `PAGES` list in
+a tab, waits until the page rendered its content, and runs `detect --cdp`
+against that tab. The scan reads the computed styles of the live page, because
+the site's styling comes from Nuxt UI themes, `app.config.ts` and utilities
+resolved at runtime: `detect` over the Vue sources finds almost nothing.
+`detect <url>` is not used either: it waits for Chrome's network idle with a
+fixed 30-second navigation timeout, which a dev server compiling on first hit
+misses, and the home page's WebGL backdrop keeps from ever firing. The job
+installs with `--ignore-scripts`, like the Sonar job: `nuxt dev` writes `.nuxt`
+itself, so it needs no `postinstall`. A page is
+ready once the Nuxt root holds a `<main>`, fonts are loaded, no skeleton or
+`aria-busy` region is left in the first viewport except the ones laid over an
+image (`absolute`, they wait on a CDN), and its element count holds for three
+polls; sections below the fold load when scrolled to, so they are scanned in
+their loading state; a page that does not settle in
+90 seconds is scanned as is, with a warning.
+
+Findings come out as workflow annotations, one per distinct finding with the
+pages it appears on (a shared header finding is one annotation, not ten), and a
+table of counts by rule in the job summary. `--github` would print one
+annotation per page per finding, and GitHub shows ten per type per step;
+`--sarif` code scanning wants a file in the repository for every result, and a
+finding on a rendered page has none. `detect` exits `2` when it finds
+something: the script treats that as a completed scan and exits `0`, so a run
+with findings is green. A page that cannot be loaded or scanned, a dev server
+that does not answer, or an unexpected `detect` exit code makes the job red,
+still without blocking, so a broken lint reads differently from a noisy one.
+
+A finding that is a settled call is waived in `web/.impeccable/config.json`,
+which `detect` reads from its working directory (`web/`, the job's), also on a
+`--cdp` scan. Rules and values only: `detect` matches a rendered page's
+finding by neither selector nor element, so a waiver is for a rule whose every
+occurrence is settled (#2758):
+
+- `overused-font` for `inter`: Inter is the site's type
+  (`decisions/design-system.md`, #1709).
+- `gradient-text` (whole rule): its only use is the wordmark's rose→gold sheen
+  on "True" (`AppWordmark`). A new gradient text would go unseen,
+  so one needs its own call.
+- `nested-cards` (whole rule): tiles grouped inside a card are the design —
+  the banners' KPI tiles, the build panel's sections, the Truemains rows,
+  `/download`'s drawn draft board inside its scene frame (#2813,
+  `decisions/design-system.md`). A new nesting is a review call.
+
+Left in the summary on purpose, because a waiver would hide the rule
+everywhere: `buried-raster` (a splash or capture still at its fade-in's
+`opacity-0` when the CDN has not answered the headless browser), and
+`first-viewport-column-overflow` on `/champions/ahri`: #2813 made the right
+rail sticky so it follows the long build column, but `detect` measures the
+columns' heights in the first viewport, which a sticky rail does not change.
+#2813's `dark-glow` was fixed (the selected draft card is its ring alone).
+
+`impeccable` is pinned in the job (`npx impeccable@<version>`), so a new
+finding means a code change, not a new rule set; a bump is a deliberate edit,
+Dependabot does not see it. The npm package ships the engine binary as a
+platform package whose digest it checks. `detect` runs without an account or a
+sign-in; `DO_NOT_TRACK=1` turns off the CLI's telemetry and update checks. The admin is not scanned: it has no API
+mock, so it cannot run in CI without a backend.
+
 ### File sizes
 
 The frontends had no linter before #1440, and neither ESLint nor the backend
 analyzers have a file-length rule, so nothing stopped a controller from
-reaching 869 lines or an admin page from carrying a 700-line template (#1429). `check-file-size.sh` is a **ratchet**
-rather than a style rule: it lists every file over its limit — 500 lines for
-backend `.cs`, 400 for `.vue`, 300 for frontend `.ts` — and diffs that list
-against `.github/file-size-baseline.txt`. A new file over the limit or an
-already-oversized one that grew fails the job; a file that shrank or dropped off
-the list only prints a reminder to refresh the baseline with `--update`.
+reaching 869 lines or an admin page from carrying a 700-line template (#1429). `check-file-size.sh` fails
+the job on any file over its limit — 500 lines for backend `.cs` and for the
+desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`, 300 for frontend `.ts`,
+the Nitro layer's server code (`web/layers/nitro/server`) included — and lists
+each one with its line count. There is no exception list: a file that would
+cross its limit is split.
 
-A plain threshold was not an option: 41 files were already over it when the
-guardrail landed, so the check would have been red from the first run and
-switched off. The baseline makes the existing debt explicit and lets it only
-shrink, which is also how the epic that splits those files measures progress.
+It started as a ratchet against a baseline of the files already over the limit,
+which could only shrink; once the splits had emptied it, the check became a
+plain limit (#2895).
 
-The baseline is in the `scripts` path filter alongside the scripts themselves, so a PR that touches nothing but
-the baseline still runs the check — otherwise loosening an entry would be the one edit the guardrail never sees.
-It also runs `deploy-scripts` for eight seconds, which is cheaper than a second filter output.
+Generated code (migrations, the compiled model, build output — `desktop/**/target`
+included), every test tree and `web/server/dev/` (the dev mock) are excluded — a
+long test file costs far less to read than a long production file. Rust keeps its
+unit tests in the file they test, so a `.rs` file is counted without its inline
+test module: a column-0 `#[cfg(test)]` on a `mod … {` block, down to the block's
+column-0 closing brace, the layout `cargo fmt --check` enforces. A `#[cfg(test)]`
+on anything else (a helper function, a `mod tests;` declaration) is counted, and
+a test-only file declared that way is counted whole — telling it apart would mean
+reading its parent's declarations, and erring that way only ever over-counts.
 
-Generated code (migrations, the compiled model, build output), every test tree
-and `web/server/dev/` (the dev mock) are excluded — a long test file costs far
-less to read than a long production file. The job runs its own test suite
-(`check-file-size.test.sh`) first, because the check is shell walking a
+The job runs on a `desktop` change too: the desktop app's Rust and its Nuxt app
+(`desktop/app/app`) are both in scope, and neither touches a path the other
+filters list.
+
+The job runs its own test suite (`check-file-size.test.sh`) first, because the check is shell walking a
 directory tree and its failure mode is silently passing.
 
 ### Migrations on a fresh database
@@ -209,6 +319,20 @@ lock file that installs in the frontend job can still fail inside the image
 (#1236). Layer caches are scoped per image (`type=gha,scope=<image>`) and
 shared with the deploy builds.
 
+The four images are defined once, in `build-images.yml`, which both deploys
+and `ci.yml`'s `Docker build` call. Its `images` input is a JSON list of image
+scopes (`api`, `ingestor`, `web`, `admin`; all four by default), which its
+`plan` job turns into the build matrix, refusing an unknown or empty list. Its
+`push` input, required so no caller publishes by omission, decides whether the
+job logs in to GHCR and publishes the `tags`; CI passes `push: false` and the
+`changes` job's list, the deploys `push: true` and their tags.
+
+`build-images.yml` declares no permissions of its own, so its jobs run with
+the calling job's token. Only the two deploys' `publish` jobs grant
+`packages: write`; the rest of each deploy, and CI's call, run with
+`contents: read` (and `actions: read` on preprod, for the load-test check in
+its preflight).
+
 On a PR an image only builds when its packaging changes (the `*_image` filters
 above, #2218): the Dockerfile and `.dockerignore`, the dependency manifests and
 lock files, the .NET project files, and `nuxt.config.ts`, which holds the trace
@@ -216,39 +340,34 @@ rule the web image asserts below and the font providers. Every other change is
 code the `backend` and `frontend` jobs already compile; building it again in an
 image proved nothing they had not. The admin image also rebuilds on the site
 paths its second context copies, since an import there reaching outside them
-only fails inside the image. The `develop` push builds all four before preprod
-deploys them, so a break the filter misses stops there, never at a release.
+only fails inside the image. A change to `build-images.yml` builds all four.
+
+A `develop` push builds no image in CI: `deploy-preprod.yml`'s `publish` job
+builds all four from the same commit before preprod deploys them, so a break
+the filter misses stops the preprod deploy, never a release. Building them in
+CI as well would only build each image twice. Pushes to `master` and manual
+runs still build all four in CI.
 
 The admin image is the one built from two contexts. Its own is `./admin`; the
 server layer it extends (`web/layers/nitro`, #1625) lives in the site's tree,
 so `admin/Dockerfile` copies that layer, the site's `shared/` it imports and
-the `web/layers/common/tsconfig.json` both of them extend from a second,
-named context, `web=./web`. Every builder passes it — `build_contexts` in the
-`changes` job's `images` matrix here and in `build-images.yml`'s,
-`additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build
+the `web/layers/common/tsconfig.json` both of them extend, and the site's
+font provider and font files (`web/layers/common/fonts.ts`, `public/fonts/`) and its design
+system (`web/layers/common/app/assets/css/theme.css`, #2731), from a second,
+named context, `web=./web`. Every builder passes it — `build_contexts` in
+`build-images.yml`'s image list, `additional_contexts` in `compose.yaml` and `compose.dev.yaml` — and a build
 without it fails on the first `COPY --from=web`. A named context rather than
 the repo root as the context keeps the admin build from uploading the rest of
 the repository, and `web/.dockerignore` still applies to it. The same files are
 why the `admin` filter above includes those site paths: a change to any of them
 changes what the admin builds.
 
-### The OG renderer's wasm
-
-`web/Dockerfile` asserts `harfbuzzjs/hb.wasm` is in the build output before
-the runner stage copies it. Satori loads that file through a path it computes
-at runtime, so nothing in the module graph points at it and Nitro's trace drops
-it silently — the image builds, boots and serves every page, and only
-`/_og/**` fails, with a 500 that shows up as a share card with no image. The
-trace itself is fixed in `web/nuxt.config.ts` (`nitro.externals.traceInclude`);
-the assertion is there so a regression fails the build instead of the next
-tweet.
-
 ### No build downloads a font
 
-The web image, the desktop bundle and their CI builds resolve every font from
-the repo (#1106): Inter and Geist Mono from `web/layers/common/public/fonts/`
+The web image, the admin image, the desktop bundle and their CI builds resolve
+every font from the repo (#1106, the admin since #2731): Inter and Geist Mono from `web/layers/common/public/fonts/`
 through a repo-local @nuxt/fonts provider, with every remote provider switched
-off, and the share cards' static Inter from `web/public/fonts/og/`. Before, the
+off (the admin loads the same provider and serves the same files), and the share cards' static Inter from `web/public/fonts/og/`. Before, the
 Docker build's `npm run build` downloaded the faces from the hashed
 `fonts.gstatic.com` URLs Google's CSS API hands out; they rotate, and a cold
 build failed on a 404 that a re-run cleared. The CI frontend job never saw it,
@@ -522,7 +641,24 @@ not-ready and polled through, which is what lets a slow roll pass.
 An API error is fatal rather than an empty container list: "the API did not
 answer" and "the project runs nothing" are different facts, and reading the
 first as the second is how a check reports a deploy that never happened as
-merely slow.
+merely slow. A failed read is polled through like a not-ready one, but when
+the window ends on a read the API did not answer, the step does not report a
+rollout that did not take effect: the error and the step summary say the API
+has been unavailable for N seconds and that the state of the project is
+unknown, with the last state read before the outage if there was one. The
+step still fails. A deploy run once answered `500 "[VPS:9999] Request failed"`
+to every read of a ten-minute window while the host had rolled and every
+container ran the new release (#2762); calling that a pass would make the
+check worthless the day the API is down *and* the deploy failed.
+
+So `Tag preprod release` keeps depending on the verified rollout. Hanging it
+on the redeploy step alone would tag on `hostinger/deploy-on-vps`'s word,
+which is exactly the signal this check exists not to trust. An outage leaves
+the deploy untagged until the failed jobs are rerun once the API answers.
+
+The only independent read Hostinger documents is per project
+(`GET …/docker/{project}/containers`); whether it answers while the project
+list fails is not known, so the check does not rely on it yet (#2763).
 
 The wait is ten minutes at fifteen-second intervals, which is why the deploy
 job's own timeout is larger than the migration's.
@@ -602,9 +738,13 @@ changes something: `edge-drift.sh` asks the Docker Manager API for the project
 list and the compose file the edge project holds, and deploys when the project
 is missing, when a container of it is not running, or when the file differs
 from the repository's at the deployed commit — never because the API failed to
-answer. `verify-edge-running.sh` then polls until every edge container runs:
+answer. Each read that does not get a 200 is retried after 10, 20 and 30
+seconds (`RETRY_DELAYS`), since a single 500 used to fail the edge job outright
+(#2762); when all four fail, the step fails and says the API is unavailable
+and the edge state unknown, without deciding anything. `verify-edge-running.sh` then polls until every edge container runs:
 the edge builds no image of ours, so `verify-rollout.sh` has nothing to assert
-on it. Both scripts are pinned by `*.test.sh` in the `deploy-scripts` job.
+on it, and it reports a window that ends with the API silent as an outage the
+same way `verify-rollout.sh` does. Both scripts are pinned by `*.test.sh` in the `deploy-scripts` job.
 
 The maintenance page is duplicated in the two edge files, because each deploy
 reads one file; the `compose-config` job fails when the two copies differ.
@@ -675,16 +815,22 @@ environment with no Nuxt runtime. `npm ci` runs `nuxt prepare` (the app's
 `postinstall`, as on `web/` and `admin/`) because the tests' TypeScript
 transform reads the generated `.nuxt` tsconfig.
 
+The `Rust format` job runs `cargo fmt --all --check` on every workspace member, the
+Tauri shell (`truemain-desktop`) included. It is a job of its own because it
+must run on a shell-only change, which the `Rust crates` job skips, and
+rustfmt builds nothing, so the shell's GTK libraries, missing on Linux, do not
+stand in its way. The `Rust crates` job runs clippy and the tests on
+`--workspace --exclude truemain-desktop`, every member but the shell, so a new
+crate is checked by being added to the workspace.
+
 The `macOS capture helper and shell` job builds the Swift capture helper
 (`desktop/capture/macos`, ScreenCaptureKit, so only a Mac can compile it — the
 Linux job never sees it) universal (arm64 + x86_64) and smoke-runs it for its
-usage error, and checks that the shell compiles for macOS. The #1745 spike it
-used to build and publish is retired (#2559): the app's recording runner is the
-one driver of a recording session.
+usage error, and checks that the shell compiles for macOS.
 
 The `Windows capture helper and shell` job (#1797) runs clippy and the tests
 of the Windows helper (`desktop/capture/windows`, a workspace crate whose code
-is all `cfg(windows)` — the Linux job only formats it and tests its
+is all `cfg(windows)` — the Linux jobs only format it and test its
 platform-free parts) and of `capture-helper` on a Windows runner, builds and
 runs the Tauri shell's tests on Windows (its `cfg(windows)` paths are compiled
 nowhere else before a release, and no other job can build the shell to test it:
@@ -731,19 +877,23 @@ are uploaded as an artifact.
 A `changes` job gates each of these jobs on what it compiles (#2218), as in
 `ci.yml`: the `Rust crates` job on the workspace manifests, `desktop/crates/`,
 `desktop/capture/windows/` and the fixtures their tests read (`desktop/fixtures/`,
-the app's dev scenarios); the Windows shell job on those, `desktop/src-tauri/`
+the app's dev scenarios); the `Rust format` job and the Windows shell job on those, `desktop/src-tauri/`
 and the API's OpenAPI document its route table is checked against, and the files
 whose copies the shell's tests pin (`src-tauri/src/pinned_settings.rs`: the
 site's image hosts and channel kinds, the app's Nuxt config, the overlay smoke
 script); the macOS
-spike on those and `desktop/capture/macos/`; the Windows overlay on the shell's
+job on those and `desktop/capture/macos/`; the Windows overlay on the shell's
 paths and `desktop/app/`, its smoke script and the fixtures it replays; the
 `Nuxt app` job on `desktop/app/`, the site's two shared paths, the shell's route
 table (`src-tauri/api-routes.json`, checked against the reads the app makes) and
 `desktop/fixtures/` (the overlay geometry vectors). A change to the site's shared layer therefore runs the
 `Nuxt app` job alone: the Windows and macOS jobs build Rust, which it never
-reaches. A change to `desktop.yml`, a push and a draft marked ready behave as
-in `ci.yml`.
+reaches. A change to `desktop.yml` or to the `setup-rust` action, a push and a
+draft marked ready behave as in `ci.yml`.
+
+`desktop.yml` runs on PRs and `develop` pushes, not on `master`: desktop
+releases build from `develop` only (`desktop-release.yml`), and the
+`develop→master` merge brings a tree the `develop` push already checked.
 
 ## Desktop releases
 
@@ -851,7 +1001,7 @@ the site release running in production **aligned** with it:
 - the release contains the bump commit (it was cut from `develop` after the
   merge), or
 - the two do not differ on what the app reads: `web/`, and the API behind it
-  (`backend/Api`, `backend/Core`, `backend/Data`).
+  (`backend/Api`, `backend/Core`, `backend/Data`, `backend/Observability`).
 
 The check runs twice. Right after the bump's build, `desktop-release.yml` runs it
 against the tag of the last successful `Deploy Prod` run — a bump that changed
@@ -1002,6 +1152,9 @@ build costs runner minutes, not wall time, since it runs beside CI.
   (`sonar.coverage.exclusions`): the offline back-tests run by hand on CSV
   exports of preprod, never under a test runner, so their new lines could only
   ever count as uncovered (#2226).
+- `web/scripts/design-lint.mjs` is out of the coverage measure for the same
+  reason: it drives a browser against a running dev server in the
+  `design-lint` job (above), never under a test runner (#2733).
 
 The quality gate **blocks the merge** (#2052). On a PR, `analysis` passes
 `sonar.qualitygate.wait=true`, so its `end` step fails when the gate is red, and
@@ -1065,14 +1218,16 @@ code after review, as `tj-actions/changed-files` was in 2025, a commit cannot.
 Dependabot's `github-actions` stream still bumps them, to the commit of the new
 release. `dtolnay/rust-toolchain` is the one exception to that: it publishes no
 releases and is used through its `stable` branch, so its pin is moved by hand,
-and its `toolchain: stable` input says which toolchain the branch name used to
+in `.github/actions/setup-rust`, the one place it is set, and its `toolchain: stable` input says which toolchain the branch name used to
 select. SonarQube Cloud flags an unpinned third-party action as a vulnerability
 (`githubactions:S7637`), which fails the gate.
 
 ## Dependabot
 
 One weekly PR per ecosystem groups every minor and patch update; majors stay
-individual so a breaking change is reviewed on its own. `docker-compose`
+individual so a breaking change is reviewed on its own. The `github-actions`
+stream reads the workflows and every composite action under `.github/actions/`,
+where the shared setup steps pin their actions. `docker-compose`
 watches the third-party images pinned in the stacks (postgres, pgbouncer,
 mongo, umami, caddy), which no Dockerfile references; our own
 `ghcr.io/ilyanfraimbault/truemain-*` images are ignored there because their

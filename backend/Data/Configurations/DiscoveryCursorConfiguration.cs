@@ -13,14 +13,9 @@ public sealed class DiscoveryCursorConfiguration : IEntityTypeConfiguration<Disc
         entity.HasKey(e => e.PlatformId);
 
         entity.Property(e => e.PlatformId)
-            .IsRequired()
             .HasMaxLength(8);
 
-        entity.Property(e => e.Offset)
-            .IsRequired();
-
         entity.Property(e => e.UpdatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
     }

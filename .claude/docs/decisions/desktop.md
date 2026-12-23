@@ -52,8 +52,8 @@ order — each candidate's score depends on it alone, so the merge is exact. The
 (lane first, blind safety before the enemy shows our lane opponent — #1906); the enemy-team component is #1713
 (2026-09-27) — #1675. Player comfort (mastery, the player's recent games on the champion) decides the pool and is
 shown as a reason; it never enters the score or breaks ties — no composite player score, #1671/#1683 (2026-10-05)
-— #1906. The reason is a line on the card's hover counted from the last 20 non-remake games of the client's history
-("Your Ahri: 12 of your last 20 games, 7 wins", `utils/draft-comfort.ts`, 2026-10-21).
+— #1906. The reason is counted from the last 20 non-remake games of the client's history (`utils/draft-comfort.ts`,
+2026-10-21), shown since #2804 as a chip on the card ("12 of last 20"), the card's hover tooltip gone.
 
 **With no lane from the client, the draft ranks for the lane left free, or the one the player picks.** Blind pick
 and custom games assign the player no lane (the bots of a custom lobby keep the one the lobby gave them), and the
@@ -105,7 +105,7 @@ recommended for a follow-up is a composition-build vote weighted by damage-band 
 **The app draws the site's components, as labelled twin copies, not look-alikes** — superseded page by page by the shared layer above (#1732): a component that moves into the layer loses its twin. Hand-ported versions (a skill
 order with plain letters, icons without tooltips) were rejected as "not the site". The copies follow the web↔admin
 twin rule (`web-frontend-rules.md`): a header names the twin, differences are marked app-specific, and the app's
-behaviour sits in shims beside them (`useSiteShims.ts`, `utils/static-data.ts`) so the copies stay verbatim. The
+behaviour sits in shims beside them (`useSiteShims.ts`, `utils/data-dragon.ts`) so the copies stay verbatim. The
 shared types and utils live under `desktop/app/shared/` at the site's paths so `~~/shared` imports resolve
 unchanged. A verbatim copy over the size limit (`LeaderboardRow.vue`) is recorded in the size baseline beside its
 twin rather than split away from it. The app's window is narrower than the site's pages, so where a site
@@ -192,7 +192,7 @@ nobody should have to remember a promotion. Each push to `develop` touching the 
 the updater installs only a strictly greater semver; the SHA is in the notes, `X.Y.Z` the bumped version or its next
 patch once that one has its production build. Only the version stays by hand: a bump builds the production flavour
 as a draft, served on truemain.lol as soon as the site release running in production contains the bump commit or
-does not differ from it on `web/` and `backend/{Api,Core,Data}` — checked after the build and after every site
+does not differ from it on `web/` and `backend/{Api,Core,Data,Observability}` — checked after the build and after every site
 release's rollout — so the production app is never newer than the production API it calls (the gap #1772's hand
 promotion guarded against). `Desktop promote` remains for rollbacks. The last ten betas are kept, and the site reads
 up to five pages of releases, so the stable one is never lost behind them — #1799.
@@ -302,6 +302,53 @@ games". Scenes render their final state on the server and under `prefers-reduced
 screen: they start once they reach the middle of the viewport, and rewind only once fully off it. No performance strip until `docs/desktop-footprint.md`
 records a run — #2072.
 
+**`/download` speaks the site's current language and draws the app 0.7 (2026-12-04).** The product owner found the
+page dated next to the rest of the site and its scenes no longer the app's. Revises the #1725/#2072 typography above:
+- **#2552's clean-up applies here too**: a plain title ("TrueMain desktop app" with its Beta badge) instead of the
+  two-tone slogan, each moment titled by its name ("Champion select", "In game", "Recordings") with no eyebrow, no glow
+  and no black shadow behind the capture or the scenes.
+- **The site's cards replace the hairline columns**: the champion-select points, "Between games" and the download
+  block (installers, what it needs, the first launch) sit on `UCard`/`SectionCard` surfaces, the questions in one card;
+  icons are muted, not rose gold, since the accent stays scarce. The capture is still a capture, never a card of icons.
+- **The scenes follow the app's components again**: champion select draws `DraftTopStrip` (both sides' bans, the
+  clock), both teams as tall cards with the lane duel between them, and the podium whose card itself hovers and whose
+  bar under it locks (#2465) — no Hover chip, no lock in the strip; the recap gains its header, the zoom bar and
+  each clip's origin icon. Still no figure on the pick cards and no lane win rate in the duel: a sample has none.
+- **The champion-select capture is retaken on 0.7** with the #1725 method (production API through the dev proxy).
+- **Reduced motion no longer freezes the in-game scene.** The visitor's own scroll drives its steps, so under
+  `prefers-reduced-motion` the panels still follow the step and only the transitions go; the self-playing scenes (draft,
+  recap) still hold their final state. Windows' "Animation effects" off — common on gaming PCs — had left the screen
+  static with every panel on, read as "the animation is gone" — #2707.
+
+**`/download` keeps as little text as it can (2026-12-04).** The product owner found the page wordy and the TAB step
+noise. One short line under each section title and under the hero; the champion-select points, "Between games" and
+the questions stay but as titles alone (no body on the cards, one-line answers, the OS-warning question dropped since
+the "Opening it the first time" card says it); "What it needs" folds into the Download line. The in-game scene is four
+steps: the TAB step (lane-gold plates and item value) is gone. The drawn champion-select scene comes first, the
+capture of the real app under it, inside that section — #2707.
+
+**On a phone, `/download` sends the page to the computer; the home banner stays where it is (2026-12-14).** The
+product owner's calls on #2721. A phone cannot install the app, yet its hero offered the macOS installer as the solid
+button. So on a phone (`useDesktopPlatform().onPhone`, iPadOS included) the hero's one action is "Send this page to my
+computer" — the native share sheet where there is one, else the link copied with a toast (an action's outcome, which
+#1661 allows) — and the two installers are plain text links under the line saying the app runs on a computer. A
+computer keeps the platform-first buttons (call 2, option b). The page keeps no eyebrow (#2707, call 7). The home
+banner keeps its place right under the hero on mobile too, capture included: #1725 applies to every width (call 1,
+option a, keep) — #2721, #2725.
+
+**`/download` renders the app's own components, not drawings of them (2026-12-14).** The product owner's call on
+#2836. The scenes were the app's UI redrawn by hand, about 1,200 lines that drifted from the app at each release
+(#2707 had to redraw them after 0.7). Each scene now mounts the components the app itself renders, fed with the
+page's static sample (`utils/desktop-landing-sample.ts`): the draft strip, lane duel and pick cards
+(`DraftTopStrip`, `DraftLaneDuel`, `DraftSuggestionCard`, beside the shared `DraftCard`), the overlay's panels
+(`OverlayNextItemCard`, `GameBuildPath`, `GameBuildOrder`, `OverlayWinProbabilityBar`, `OverlayStats`,
+`OverlayObjectivesStrip`) and the recap (`RecapHeaderBar`, `RecapPlayerControls`, `RecapTimeline`,
+`RecapSidePanel`). Those moved to `web/layers/common` as presentational components taking plain props; what reads
+the shell, the client or the store stays in `desktop/app` and hands them its data. A scene's frame, beats and
+pointer stay the page's own (`components/desktop/landing/`), and the scenes stay inert. So the page shows whatever
+the app draws, the app's Lock in button and its empty slot ringed included; a change to one of these components
+changes `/download` in the same PR — #2836.
+
 **Game recording asks the player for two things, the resolution and the frame rate, and derives everything else.**
 The product owner wants the app to record games and replay them with the player's kills, deaths and assists marked
 (Outplayed's job), and to choose the best setting for their machine "without a configuration as complex as OBS",
@@ -316,7 +363,10 @@ fitted from game-clock reads, segmented so a pause or a reconnect moves it. The 
 unpinned recordings first and only the files the app wrote. Two consequences were accepted up front: the app stays an
 unsigned beta even though macOS may then drop the Screen Recording permission at each update (the app must notice and
 ask again, never record a black video), and a GPL capture library (libobs) is allowed, which would put the desktop app
-under a GPL-compatible licence (2026-10-01) — #1744, #1754.
+under a GPL-compatible licence (2026-10-01) — #1744, #1754. H.264 is the only codec: both helpers once also took
+`--codec hevc`, which the shell never asked for, and the product owner had it removed with the argument itself. The
+shell and the two helpers ship together in the app bundle, so the protocol changed without a compatibility shim
+(2026-12-17) — #2891.
 
 **The running game is read through the game's own Live Client Data API, polled every 2 s only while the phase is
 `InProgress`, and the frontend receives a snapshot and then changes — never the payload on every poll.** The source is
@@ -381,9 +431,9 @@ size, bitrate and keyframe interval are still computed in Rust (`Quality::output
 has one implementation. The spike (`capture-spike`) ran this pair outside the app first; once a real game recorded
 cleanly through it (1080p60, 0 dropped frames, no in-game FPS cost), the helper shipped inside the app bundle
 (`Contents/MacOS`, beside the app's binary, ad-hoc signed before bundling) rather than as a Tauri sidecar with a
-target-triple name, and the app and the spike drive it through one crate (`capture-helper`). The same helper cuts the
-clips (an AVFoundation passthrough export) and takes the thumbnails, so the media stack that wrote a file is the one
-that reads it (2026-10-01) — #1745, #1744.
+target-triple name, and the app drives it through one crate (`capture-helper`), which the spike shared until it was
+retired (#2559). The same helper cuts the clips (an AVFoundation passthrough export) and takes the thumbnails, so the
+media stack that wrote a file is the one that reads it (2026-10-01) — #1745, #1744.
 
 **On macOS the app records the game's display with only the game's windows drawn, not the game's window.** A
 full-screen game is not composited by the window server, so ScreenCaptureKit's window capture of it delivers only
@@ -401,7 +451,7 @@ serves nothing outside the recordings folder; the asset protocol is off entirely
 
 **The Windows capture helper is a Rust executable behind the same protocol, added to the installer at release time
 only.** `desktop/capture/windows` (`truemain-capture.exe`) speaks the macOS helper's commands and events exactly, so
-neither the shell, the runner, the spike nor the pages have a Windows branch. It captures the game's window with
+neither the shell, the runner nor the pages have a Windows branch. It captures the game's window with
 Windows.Graphics.Capture (no injection, no elevation), converts each frame to NV12 on the GPU with the D3D11 video
 processor and hands the surfaces to Media Foundation's sink writer with hardware transforms on (NVENC, AMF or
 QuickSync, a software encoder only where the GPU has none, reported in `started`), in fragmented MP4 like the macOS
@@ -664,7 +714,7 @@ opacity for all. Five fixed spots stay each panel's default place, no longer a p
   20:00, grubs and Herald once a game); nothing read from memory or the screen, no jungle camp, no summoner spell, no
   enemy cooldown — nothing about an enemy the player could not see. The shell sends spawn *times*, which move only when
   an objective falls; the panel counts down on its own clock. Swiftplay, ARAM and every other mode get no timers rather
-  than the Rift's wrong ones. Whether the countdowns match the game's own timers to the second (the grubs' and the
+  than the Rift's wrong ones, and no panel either: no line saying why over the game (2026-11-28). Whether the countdowns match the game's own timers to the second (the grubs' and the
   Herald's despawn is ten seconds later in combat; the Elder's 6:00 after the soul) is only proven in a real game.
 - **Your pace**: CS per minute with its curve (from minute 3, so the minion-less start does not read as a climb), and
   gold per minute, from one sample per whole minute the feed keeps (`live_client::pace`) — a change a minute, not one
@@ -979,6 +1029,27 @@ listed beside it with the same control, so a pick can always be locked. It is st
 click, so #1909's "a misclick on a card can never lock" holds, and an ally's pick intent still asks first. A hover
 raises no toast, success or refusal: it is a selection the card already shows, made and remade; a refused lock or
 ban still says why — #2465.
+
+**Select, then commit, the same in both phases, as in the client (2026-12-13).** The product owner wanted the draft
+to behave like the League client: a click on a champion selects it, one button commits. So during our pick *or* our
+ban a click on a card or a search row hovers the champion on that open action (`champSelectHover('ban', id)` for a
+ban), its card ringed, and a single button under the champions — "Lock in" or "Ban" — completes what the client shows
+hovered (the shell's `plan_lock`, which refuses a hover that changed); the hovered ban is read from our open action's
+champion, which `DraftState` already carried. No card or row carries a Hover / Ban / Lock control any more: the ban
+bar that armed then banned, the per-row Ban button and the "Lock in" bar under the hovered card are gone, replaced by
+`DraftCommitButton`. A ban is still never one click: the commit button is the explicit second action, so it asks no
+further question; locking an ally's pick intent still asks, and selecting one still arms the card first. A champion
+that cannot be selected says why on its card or row (#2802). A click writes only the list's own kind — the bans shown
+in the planning phase, while a click would declare our pick, preview the build — and out of turn a click still
+previews it. Revises #2381's ban bar and #2465's lock under the card; #1909's rules hold — #2804.
+The same pass made the podium sober at the product owner's request: the commit button is neutral and of normal size
+(the selection's ring carries the accent), a card brightens under the pointer and only the selection is ringed (the
+pointer no longer moves a ring that lingered between cards), a card without a measured reason carries no figure
+instead of a win rate beside the others' deltas, no hover tooltip and no win/pick-rate grid on the cards, an ally's
+hovered pick is greyed without a "Hovering" label, and the site's and the app's matchup board draw the champion-select
+card (side hairline, no `board` variant). Against a podium that read flat: the figures are white (muted when they
+hurt) so the rose is the selection's alone, the selected card lifts with a soft glow and is scrolled into view when
+it sits past the scroll, the build icon shows only on a card under the pointer or focus — #2804.
 
 **A player keeps their own builds as kits: an item tree, a rune page and two spells per champion and position, used
 in champion select and the overlay (2026-10-21).** Benchmarked on a competitor's "My builds" (a flat item route per

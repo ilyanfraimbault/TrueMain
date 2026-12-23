@@ -1,7 +1,7 @@
 import type { ChampionSummaryReadModel } from '../contract/api'
 
 /**
- * Freshness dates for the sitemap's champion URLs (#1256).
+ * Freshness dates for the sitemap's champion URLs.
  *
  * Pure and shared so the rule the sitemap advertises is pinned by tests rather
  * than by reading the route — a `lastmod` is a claim made to a crawler, and a
@@ -14,7 +14,7 @@ import type { ChampionSummaryReadModel } from '../contract/api'
  *
  * **Day precision is the point, not a shortcut.** `lastUpdatedAtUtc` tracks the
  * incremental fold and moves every few minutes while it runs, so a
- * minute-precision `lastmod` would tell a crawler that all ~174 champion pages
+ * minute-precision `lastmod` would tell a crawler that every champion page
  * changed within the hour, every hour — which is how a sitemap teaches Google
  * to ignore the field. A win rate moving 51.2% → 51.3% is not a content change;
  * the day is the granularity at which these pages meaningfully move, and

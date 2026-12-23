@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Data.Entities;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -19,7 +18,7 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionTrendApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int ChampionId = 157; // Yone
     private const int OtherChampionId = 238; // Zed — fattens the MIDDLE lane total
@@ -38,27 +37,13 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         ("16.4", 50, 30),
     ];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionTrendApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetChampionTrendAsync_ReturnsPerPatchSeriesOldestToNewest()
     {
         await SeedTrendAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // No position → the endpoint defaults to the champion's dominant lane
         // on its latest patch (MIDDLE here; the BOTTOM noise row is smaller).
@@ -87,11 +72,8 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrendAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // BOTTOM has a single seeded patch for this champion; the filter must
         // pin the series to it instead of the dominant MIDDLE lane.
@@ -109,11 +91,8 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
     {
         await SeedSevenMiddlePatchesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{ChampionId}/trend?position=middle");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -133,11 +112,8 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrendAggregatesAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // A champion the directory never observed gets a 200 with no points,
         // so the chart renders its own empty state rather than a 404.
@@ -155,11 +131,8 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         await SeedTrendAggregatesAsync(includeCorruptPatchRow: true);
 
         using var logs = new CapturingLoggerProvider(typeof(ChampionTrendQueryService).FullName!);
-        await using var factory = new ApiWebApplicationFactory(_fixture, logs);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres, logs);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{ChampionId}/trend");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -168,7 +141,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         trend.Should().NotBeNull();
         trend!.Position.Should().Be("MIDDLE", "the corrupt row does not disturb the dominant-lane pick");
 
-        // Sorting is deliberately unchanged (#394): the unparseable row still
+        // Sorting is deliberately unchanged: the unparseable row still
         // resolves to (0, 0) and therefore opens the series as the oldest patch.
         trend.Points.Select(point => point.Patch).Should().Equal(
             [CorruptPatch, "16.3", "16.4", "16.5"],
@@ -190,17 +163,14 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
     {
         await SeedTrendAggregatesAsync(includeNonMainRows: true);
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var mains = await client.GetFromJsonAsync<ChampionTrendReadModel>($"/champions/{ChampionId}/trend?position=middle", ApiJson.Options);
         var everyone = await client.GetFromJsonAsync<ChampionTrendReadModel>(
             $"/champions/{ChampionId}/trend?position=middle&truemainsOnly=false", ApiJson.Options);
 
-        // Mains only by default: the non-main games never reach the series (#2353).
+        // Mains only by default: the non-main games never reach the series.
         mains!.Points.Single(point => point.Patch == "16.5").Games.Should().Be(60);
         var latest = everyone!.Points.Single(point => point.Patch == "16.5");
         latest.Games.Should().Be(60 + 40, "every tracked player's rows count under truemainsOnly=false");
@@ -214,20 +184,13 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
-        await using var db = _fixture.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = "trend-puuid-1",
-            GameName = "trend-one",
-            SummonerId = "trend-one-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        await using var db = Postgres.CreateDbContext();
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid("trend-puuid-1")
+            .WithGameName("trend-one")
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();
@@ -276,25 +239,18 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
                 games: games, wins: games / 2, aggregatedAtUtc: now);
         }
 
-        // Games by a tracked player who is not a main of the champion (#1346): another
+        // Games by a tracked player who is not a main of the champion: another
         // account, as the scope's unique key does not carry the population, and the same
         // seeder, which shares the dimension rows between both populations.
         if (includeNonMainRows)
         {
             var nonMainAccountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
-            db.RiotAccounts.Add(new RiotAccount
-            {
-                Id = nonMainAccountId,
-                PlatformId = "KR",
-                Puuid = "trend-puuid-2",
-                GameName = "trend-two",
-                SummonerId = "trend-two-summoner",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                LastProfileSyncAtUtc = now,
-                CreatedAtUtc = now.AddDays(-10),
-                UpdatedAtUtc = now.AddDays(-1),
-            });
+            db.RiotAccounts.Add(new RiotAccountBuilder()
+                .WithId(nonMainAccountId)
+                .WithPlatformId("KR")
+                .WithPuuid("trend-puuid-2")
+                .WithGameName("trend-two")
+                .Build());
             await db.SaveChangesAsync();
 
             seeder.WithPopulation(isMain: false).AddPatternWithRune(
@@ -308,7 +264,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
 
         await seeder.SaveAsync(db);
 
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
     }
 
     // Seven consecutive MIDDLE patches for the champion under test so the
@@ -319,20 +275,13 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         var now = DateTime.UtcNow;
         var accountId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-        await using var db = _fixture.CreateDbContext();
-        db.RiotAccounts.Add(new RiotAccount
-        {
-            Id = accountId,
-            PlatformId = "KR",
-            Puuid = "trend-puuid-2",
-            GameName = "trend-two",
-            SummonerId = "trend-two-summoner",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            LastProfileSyncAtUtc = now,
-            CreatedAtUtc = now.AddDays(-10),
-            UpdatedAtUtc = now.AddDays(-1),
-        });
+        await using var db = Postgres.CreateDbContext();
+        db.RiotAccounts.Add(new RiotAccountBuilder()
+            .WithId(accountId)
+            .WithPlatformId("KR")
+            .WithPuuid("trend-puuid-2")
+            .WithGameName("trend-two")
+            .Build());
         await db.SaveChangesAsync();
 
         var seeder = new ChampionAggregateSeeder();
@@ -348,7 +297,7 @@ public sealed class ChampionTrendApiIntegrationTests : IAsyncLifetime
         }
 
         await seeder.SaveAsync(db);
-        await LightRecordSeed.BackfillFromScopesAsync(_fixture);
+        await LightRecordSeed.BackfillFromScopesAsync(Postgres);
     }
 
     private sealed class ApiWebApplicationFactory(

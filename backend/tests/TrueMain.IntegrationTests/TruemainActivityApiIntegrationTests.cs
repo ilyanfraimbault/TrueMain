@@ -5,11 +5,12 @@ using Data;
 using Data.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// End-to-end cover for the profile activity grid (#927, reshaped in #1473). The
+/// End-to-end cover for the profile activity grid. The
 /// bucketing maths is unit-tested (<c>TruemainActivityBucketsTests</c>); what
 /// needs a real Postgres is the pair of reads behind it — the participant join
 /// that feeds every window, and the global group-by that measures the current
@@ -23,7 +24,7 @@ namespace TrueMain.IntegrationTests;
 /// window and the thing a per-player bound would silently get wrong.
 /// </remarks>
 [Collection(IntegrationCollection.Name)]
-public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
+public sealed class TruemainActivityApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int RankedQueueId = 420;
     private const int Yasuo = 157;
@@ -34,22 +35,11 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
     private const string CurrentPatchVersion = "16.6.1";
     private const string PreviousPatchVersion = "16.5.1";
 
-    private readonly PostgresFixture _fixture;
-
-    public TruemainActivityApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task Returns404ForAnUnknownOrMalformedNameTag()
     {
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         (await client.GetAsync("/truemains/Unknown-NA1/activity")).StatusCode
             .Should().Be(HttpStatusCode.NotFound);
@@ -63,7 +53,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         var midday = Midday;
 
         var account = Account("grinder-puuid", "Grinder");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
 
@@ -84,7 +74,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Grinder-EUW1/activity", ApiJson.Options);
@@ -127,7 +117,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         var midday = Midday;
 
         var account = Account("pruned-puuid", "Pruned");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             // Retention has left twelve days of history. The other eighteen days a
@@ -139,7 +129,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Pruned-EUW1/activity", ApiJson.Options);
@@ -156,7 +146,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         var midday = Midday;
 
         var account = Account("veteran-puuid", "Veteran");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             // Somebody's game 40 days back puts the retention floor well outside the
@@ -169,7 +159,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Veteran-EUW1/activity", ApiJson.Options);
@@ -186,7 +176,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         var midday = Midday;
 
         var account = Account("threeways-puuid", "ThreeWays");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             AddGame(db, account, "EUW1_TODAY_1", midday.AddHours(-2), win: true);
@@ -196,7 +186,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/ThreeWays-EUW1/activity", ApiJson.Options);
@@ -231,7 +221,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         var midday = Midday;
 
         var account = Account("resting-puuid", "Resting");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             AddGame(db, account, "EUW1_YESTERDAY", midday.AddDays(-1), win: true);
@@ -239,7 +229,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Resting-EUW1/activity", ApiJson.Options);
@@ -264,7 +254,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         var midday = Midday;
 
         var account = Account("absent-puuid", "Absent");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             // The patch exists — other people are playing it — and the player's own
@@ -277,7 +267,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Absent-EUW1/activity", ApiJson.Options);
@@ -302,7 +292,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         var midday = Midday;
 
         var account = Account("twopatch-puuid", "TwoPatch");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             // Two patches on disk. The current one is the one whose first game is the
@@ -313,7 +303,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/TwoPatch-EUW1/activity", ApiJson.Options);
@@ -333,7 +323,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         var midday = Midday;
 
         var account = Account("flex-puuid", "FlexPlayer");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             AddGame(db, account, "EUW1_SOLO", midday.AddHours(-1), win: true);
@@ -345,7 +335,7 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/FlexPlayer-EUW1/activity", ApiJson.Options);
@@ -362,14 +352,14 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
         // A known account and an empty match table: there is no patch to measure,
         // and inventing a window from nothing would be a fabricated claim.
         var account = Account("fresh-puuid", "Fresh");
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.RiotAccounts.Add(account);
             await db.SaveChangesAsync();
         }
 
         await using var factory = CreateFactory();
-        using var client = CreateClient(factory);
+        using var client = factory.CreateHttpsClient();
 
         var activity = await client.GetFromJsonAsync<TruemainActivityReadModel>(
             "/truemains/Fresh-EUW1/activity", ApiJson.Options);
@@ -426,27 +416,17 @@ public sealed class TruemainActivityApiIntegrationTests : IAsyncLifetime
             gameVersion: gameVersion);
 
     private static RiotAccount Account(string puuid, string gameName)
-        => new()
-        {
-            Id = Guid.NewGuid(),
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = "EUW1",
-            PlatformId = "EUW1",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastMatchIngestAtUtc = DateTime.UtcNow,
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine("EUW1")
+            .WithPlatformId("EUW1")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithLastMatchIngestAtUtc(DateTime.UtcNow)
+            .Build();
 
-    private ApiWebApplicationFactory CreateFactory() => new(_fixture);
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+    private ApiWebApplicationFactory CreateFactory() => new(Postgres);
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

@@ -1,13 +1,13 @@
 using Data.Entities;
 namespace TrueMain.ReadModels.Ops;
 
-/// <summary>What <c>POST /ops/personas/conflicts/auto-merge</c> did (#2271).</summary>
+/// <summary>What <c>POST /ops/personas/conflicts/auto-merge</c> did.</summary>
 public sealed record PersonaAutoMergeResponse
 {
     /// <summary>Same-name conflicts settled as merges.</summary>
     public int Merged { get; init; }
 
-    /// <summary>Same-name personas sharing a social channel merged into their oldest (#2286).</summary>
+    /// <summary>Same-name personas sharing a social channel merged into their oldest.</summary>
     public int MergedByChannel { get; init; }
 
     /// <summary>Other open account conflicts those merges settled too.</summary>
@@ -21,8 +21,8 @@ public sealed record PersonaAutoMergeResponse
 }
 
 /// <summary>
-/// A page of homonym groups (#2271): live known players sharing a name, grouped, in name order. A
-/// group whose every pair an operator marked as different people is left out.
+/// A page of homonym groups: live known players sharing a name, grouped, in name order. A group
+/// whose every pair an operator marked as different people is left out.
 /// </summary>
 public sealed record PersonaHomonymsReadModel
 {
@@ -45,8 +45,8 @@ public sealed record PersonaHomonymGroupReadModel
     public IReadOnlyList<PersonaHomonymReadModel> Personas { get; init; } = [];
 
     /// <summary>
-    /// Links two or more of the group list (#2273) — the same channel, the strongest hint of one person —
-    /// as their link key: lowercased, without the scheme, a <c>www.</c> or a trailing slash.
+    /// Links two or more of the group list (the strongest hint of one person) as their link key:
+    /// lowercased, without the scheme, a <c>www.</c> or a trailing slash.
     /// </summary>
     public IReadOnlyList<string> SharedLinks { get; init; } = [];
 

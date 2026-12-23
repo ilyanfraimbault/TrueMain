@@ -1,25 +1,17 @@
 using System.Globalization;
-using Data.Entities;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.DataQuality;
 using TrueMain.Services.Ops.Database;
+using TrueMain.Services.Ops.DataQuality;
 
 namespace TrueMain.Services.Ops.Health;
 
 /// <summary>
-/// The judgement half of the operator cockpit (#1031): everything that turns the measured
-/// signals into per-tile verdicts and one rolled-up answer, with no database and no clock
-/// of its own.
-///
-/// <para>
-/// Pure and separate for the same reason <see cref="DataQualityDetectorEvaluator"/> and
-/// <see cref="StorageForecastCalculator"/> are: the thresholds and the "what counts as
-/// healthy" calls are the part that will be argued about, so they have to be testable
-/// without a Postgres container. It borrows that class's <see cref="DetectorStatus"/>
-/// vocabulary and its <c>Worst</c> precedence on purpose — the cockpit's dots and the
-/// data-quality panel's dots have to mean the same thing.
-/// </para>
+/// The judgement half of the operator cockpit: turns the measured signals into per-tile verdicts
+/// and one rolled-up answer, with no database and no clock, so the thresholds are testable without
+/// a Postgres container, as for <see cref="StorageForecastCalculator"/>. It borrows <see cref="DetectorStatus"/> and its <c>Worst</c> precedence
+/// on purpose: the cockpit's dots and the data-quality panel's must mean the same thing.
 /// </summary>
 internal static class PipelineHealthEvaluator
 {
@@ -30,18 +22,23 @@ internal static class PipelineHealthEvaluator
 
     /// <summary>
     /// Judges the per-process rollup.
-    ///
-    /// <para>
-    /// A failed or abandoned latest run is red; a process that has never recorded a run is
-    /// <em>unknown</em>, not amber — "never ran" is an absence of measurement, and on a
-    /// fresh environment all ten are absent. Deliberately does <b>not</b> judge how long
-    /// ago a process last succeeded: the ten processes have wildly different cadences and
-    /// inventing a per-process expectation here would be a second, competing source of
-    /// truth. "The pipeline has stopped" is what the ingestion-lag detector and raw-data
-    /// freshness are for.
-    /// </para>
     /// </summary>
-    public static PipelineHealthSignalReadModel EvaluateProcesses(IReadOnlyList<ProcessHealthReadModel> processes)
+    /// <remarks>
+    /// <para>
+    /// A failed or abandoned latest run is red; a process that never recorded a run is unknown, not
+    /// amber, since that is an absence of measurement. How long ago a process last succeeded is not
+    /// judged: cadences differ wildly, and a per-process expectation here would compete with the
+    /// ingestion-lag detector and raw-data freshness, which own "the pipeline has stopped".
+    /// </para>
+    /// <para>
+    /// A latest run still <c>Running</c> (a stale heartbeat already reads <c>Abandoned</c>) after a
+    /// failure streak is amber: not a failure yet, but a green tile would hide a stuck process behind
+    /// the run currently retrying.
+    /// </para>
+    /// </remarks>
+    public static PipelineHealthSignalReadModel EvaluateProcesses(
+        IReadOnlyList<ProcessHealthReadModel> processes,
+        DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(processes);
 
@@ -57,6 +54,9 @@ internal static class PipelineHealthEvaluator
         var broken = processes
             .Where(process => process.Status?.CountsAsFailure() == true)
             .ToList();
+        var retrying = processes
+            .Where(process => process.Status == ProcessRunStatus.Running && process.ConsecutiveFailures > 0)
+            .ToList();
         var missing = processes.Where(process => process.Status is null).ToList();
 
         if (broken.Count > 0)
@@ -69,6 +69,18 @@ internal static class PipelineHealthEvaluator
                 Headline = string.Create(
                     CultureInfo.InvariantCulture,
                     $"{Plural(broken.Count, "process", "processes")} of {processes.Count} last ended badly: {NameList(broken)}."),
+                DetailPath = ProcessesPath
+            };
+        }
+
+        if (retrying.Count > 0)
+        {
+            return new PipelineHealthSignalReadModel
+            {
+                Key = "processes",
+                Title = "Processes",
+                Status = DetectorStatus.Amber,
+                Headline = RetryingHeadline(retrying, processes.Count, nowUtc),
                 DetailPath = ProcessesPath
             };
         }
@@ -97,10 +109,8 @@ internal static class PipelineHealthEvaluator
     }
 
     /// <summary>
-    /// Rolls the five data-quality detectors into the cockpit's one-line verdict, reusing
-    /// their own statuses rather than re-measuring anything. The wording matches the
-    /// <c>/data-quality</c> page's opening line so the tile and its destination read the
-    /// same.
+    /// Rolls the data-quality detectors into one verdict from their own statuses, worded like the
+    /// <c>/data-quality</c> page's opening line so the tile and its destination read the same.
     /// </summary>
     public static PipelineHealthSignalReadModel EvaluateDataQuality(DataQualityDetectorsReadModel detectors)
     {
@@ -117,8 +127,6 @@ internal static class PipelineHealthEvaluator
 
         var statuses = detectors.Detectors.Select(detector => detector.Status).ToList();
         var worst = DataQualityDetectorEvaluator.Worst(statuses);
-        var failing = statuses.Count(status => status is DetectorStatus.Amber or DetectorStatus.Red);
-
         if (worst == DetectorStatus.Unknown)
         {
             var unmeasured = detectors.Detectors
@@ -139,17 +147,16 @@ internal static class PipelineHealthEvaluator
             Key = "dataQuality",
             Title = "Data quality",
             Status = worst,
-            Headline = failing == 0
+            Headline = worst == DetectorStatus.Green
                 ? string.Create(CultureInfo.InvariantCulture, $"All {detectors.Detectors.Count} checks pass.")
-                : string.Create(CultureInfo.InvariantCulture, $"{Plural(failing, "check", "checks")} are failing."),
+                : SeverityHeadline(statuses, "check", "checks", ofTotal: null),
             DetailPath = DataQualityPath
         };
     }
 
     /// <summary>
-    /// Lifts one named detector out of the data-quality payload as its own tile, verbatim —
-    /// same status, same sentence. Used for the ingestion-lag/queue-depth signal, which the
-    /// cockpit wants at the top level rather than buried in a five-item list.
+    /// Lifts one named detector out of the data-quality payload as its own tile, verbatim. Used for
+    /// the ingestion-lag signal, which the cockpit wants at the top level.
     /// </summary>
     public static PipelineHealthSignalReadModel EvaluateDetectorAsSignal(
         DataQualityDetectorsReadModel detectors,
@@ -185,10 +192,8 @@ internal static class PipelineHealthEvaluator
     }
 
     /// <summary>
-    /// Judges the disk forecast, keeping its three <em>absent</em> states apart instead of
-    /// collapsing them into one "no data" shrug — the whole point of #925's forecast is that
-    /// it is absent rather than guessed, and prod currently sits in the
-    /// no-configured-capacity state.
+    /// Judges the disk forecast, keeping its three absent states apart: the forecast is absent rather
+    /// than guessed, and the tile must say which absence it is.
     /// </summary>
     public static PipelineHealthSignalReadModel EvaluateDiskForecast(
         DbStorageHistoryReadModel history,
@@ -256,8 +261,7 @@ internal static class PipelineHealthEvaluator
 
         var daysAway = (nextCrossing.ProjectedAtUtc!.Value - nowUtc).TotalDays;
 
-        // Fewer days is worse, the inverse of every other threshold here, so the comparison
-        // is spelled out rather than run through Classify (which models "more is worse").
+        // Fewer days is worse, the inverse of Classify's "more is worse", so the comparison is spelled out.
         var status = options.DiskForecastRedDays > 0 && daysAway <= options.DiskForecastRedDays
             ? DetectorStatus.Red
             : options.DiskForecastAmberDays > 0 && daysAway <= options.DiskForecastAmberDays
@@ -283,9 +287,8 @@ internal static class PipelineHealthEvaluator
     }
 
     /// <summary>
-    /// The single verdict: the worst signal, with the same <c>red &gt; amber &gt; unknown
-    /// &gt; green</c> precedence the detectors use, plus the sentence that goes above the
-    /// tiles.
+    /// The single verdict: the worst signal, with the detectors' <c>red &gt; amber &gt; unknown &gt;
+    /// green</c> precedence, plus the sentence above the tiles.
     /// </summary>
     public static (DetectorStatus Status, string Headline) Rollup(IReadOnlyList<PipelineHealthSignalReadModel> signals)
     {
@@ -298,7 +301,6 @@ internal static class PipelineHealthEvaluator
 
         var statuses = signals.Select(signal => signal.Status).ToList();
         var worst = DataQualityDetectorEvaluator.Worst(statuses);
-        var failing = statuses.Count(status => status is DetectorStatus.Amber or DetectorStatus.Red);
         var unmeasured = statuses.Count(status => status == DetectorStatus.Unknown);
 
         var headline = worst switch
@@ -309,17 +311,14 @@ internal static class PipelineHealthEvaluator
             DetectorStatus.Unknown => string.Create(
                 CultureInfo.InvariantCulture,
                 $"{Plural(unmeasured, "signal", "signals")} of {signals.Count} could not be measured."),
-            _ => string.Create(
-                CultureInfo.InvariantCulture,
-                $"{Plural(failing, "signal", "signals")} of {signals.Count} {(failing == 1 ? "is" : "are")} failing."),
+            _ => SeverityHeadline(statuses, "signal", "signals", ofTotal: signals.Count),
         };
 
         return (worst, headline);
     }
 
     /// <summary>
-    /// Severity-ordered for display — worst first, so the thing to act on is the thing at
-    /// the top. Ties keep their declaration order, which is the pipeline's own order.
+    /// Worst first, so the thing to act on is at the top. Ties keep the pipeline's own order.
     /// </summary>
     public static IReadOnlyList<PipelineHealthSignalReadModel> OrderBySeverity(
         IEnumerable<PipelineHealthSignalReadModel> signals)
@@ -346,12 +345,70 @@ internal static class PipelineHealthEvaluator
             Key = key,
             Title = title,
             Status = DetectorStatus.Unknown,
-            // The tile shows the reason in place of a number. A zero here would read as a
-            // pass, which is the failure mode #1031 exists to prevent.
+            // The reason replaces the number: a zero here would read as a pass.
             Headline = reason,
             UnknownReason = reason,
             DetailPath = detailPath
         };
+
+    /// <summary>
+    /// Names each severity in its own word, the admin's labels ("failing", "needs attention"), so an
+    /// amber signal is not called failing: "1 signal of 4 is failing, 2 need attention."
+    /// </summary>
+    private static string SeverityHeadline(
+        IReadOnlyCollection<DetectorStatus> statuses,
+        string singular,
+        string plural,
+        int? ofTotal)
+    {
+        var red = statuses.Count(status => status == DetectorStatus.Red);
+        var amber = statuses.Count(status => status == DetectorStatus.Amber);
+        var total = ofTotal is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" of {ofTotal}");
+        var attention = amber == 1 ? "needs attention" : "need attention";
+
+        if (red == 0)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{Plural(amber, singular, plural)}{total} {attention}.");
+        }
+
+        var failing = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Plural(red, singular, plural)}{total} {(red == 1 ? "is" : "are")} failing");
+
+        return amber == 0
+            ? failing + "."
+            : string.Create(CultureInfo.InvariantCulture, $"{failing}, {amber} {attention}.");
+    }
+
+    private static string RetryingHeadline(
+        IReadOnlyList<ProcessHealthReadModel> retrying,
+        int processCount,
+        DateTime nowUtc)
+    {
+        if (retrying.Count == 1)
+        {
+            var process = retrying[0];
+            var streak = process.ConsecutiveFailures == 1
+                ? "failed its last run"
+                : string.Create(CultureInfo.InvariantCulture, $"has failed {process.ConsecutiveFailures} runs in a row");
+            var started = process.LastStartedAtUtc is { } startedAtUtc
+                ? "; its current run started "
+                  + DataQualityDetectorEvaluator.FormatAge(Math.Max(0, (nowUtc - startedAtUtc).TotalHours))
+                : string.Empty;
+
+            return string.Create(CultureInfo.InvariantCulture, $"{process.ProcessName} {streak}{started}.");
+        }
+
+        var names = string.Join(
+            ", ",
+            retrying.Select(process => string.Create(
+                CultureInfo.InvariantCulture,
+                $"{process.ProcessName} ({Plural(process.ConsecutiveFailures, "failure", "failures")})")));
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Plural(retrying.Count, "process", "processes")} of {processCount} are running again after failed runs: {names}.");
+    }
 
     private static string Plural(int count, string singular, string plural)
         => string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? singular : plural)}");

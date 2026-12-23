@@ -4,7 +4,7 @@ import { OVERLAY_PANEL_INFO } from '~/types/overlay'
 import { chordOf, chordOfTrigger, isKnownKey, isModifier, suggestedChord } from '~/utils/overlay-keys'
 
 /**
- * What brings one panel on screen in game (#1915): always, while a chord is
+ * What brings one panel on screen in game: always, while a chord is
  * held, or toggled by one. The chord is recorded from the keys pressed on the
  * field, by position (`KeyboardEvent.code`); the shell says whether it can be
  * the panel's (`overlay_check_trigger`) before anything is saved, and the

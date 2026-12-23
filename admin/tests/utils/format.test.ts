@@ -2,14 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   formatCappedCount,
   formatClock,
+  formatCountOf,
   formatDateTime,
   formatElapsed,
   formatNumber,
   formatPercent,
   formatPercentOrDash,
   formatTimeAgo,
+  formatWindowSeconds,
   humanizeBytes,
   humanizeBytesDelta,
+  pluralize,
 } from '~~/shared/utils/format'
 
 // The formatters every admin panel renders through. Two rules run across all of them and
@@ -90,6 +93,20 @@ describe('formatNumber', () => {
     expect(formatNumber(Number.NaN)).toBe('—')
     expect(formatNumber(Number.POSITIVE_INFINITY)).toBe('—')
   })
+
+  it('reads a chart tick handed as a Date as its number', () => {
+    expect(formatNumber(new Date(1500))).toBe('1,500')
+  })
+})
+
+describe('formatCountOf', () => {
+  it('says the count and its noun, the regular plural unless given', () => {
+    expect(formatCountOf(1, 'run')).toBe('1 run')
+    expect(formatCountOf(0, 'run')).toBe('0 runs')
+    expect(formatCountOf(1204, 'match', 'matches')).toBe('1,204 matches')
+    expect(pluralize(1, 'check is', 'checks are')).toBe('check is')
+    expect(pluralize(2, 'check is', 'checks are')).toBe('checks are')
+  })
 })
 
 describe('formatDateTime', () => {
@@ -134,10 +151,10 @@ describe('formatElapsed', () => {
   })
 
   it('never prints a value the next tier owns', () => {
-    // The regression: the branch was chosen on `Math.floor(ms / 1000) < 60` while the
-    // number printed was `(ms / 1000).toFixed(1)`, so the last millisecond of the
-    // sub-minute range rendered "60.0s" — a duration this ladder calls "1m", and a
-    // reading no other tier can ever produce.
+    // Choosing the branch on `Math.floor(ms / 1000) < 60` while printing
+    // `(ms / 1000).toFixed(1)` would render the last millisecond of the sub-minute
+    // range as "60.0s" — a duration this ladder calls "1m", and a reading no other
+    // tier can ever produce.
     expect(formatElapsed(59_999)).toBe('1m')
     expect(formatElapsed(59_950)).toBe('1m')
     // Just below the rounding boundary the seconds tier still owns the value.
@@ -156,9 +173,24 @@ describe('formatElapsed', () => {
     [90_000_000, '1d 1h'],
     [259_200_000, '3d'],
   ])('climbs past hours: %i ms is %s', (ms, expected) => {
-    // Without the days tier a three-day span read "72h" on /processes while /health
-    // called the same magnitude "3d" — two pages that link to each other.
+    // Without the days tier a three-day span would read "72h", leaving the division
+    // to the operator.
     expect(formatElapsed(ms)).toBe(expected)
+  })
+})
+
+describe('formatWindowSeconds', () => {
+  it.each([
+    [1, '1s'],
+    [10, '10s'],
+    [90, '90s'],
+    [120, '2m'],
+    [600, '10m'],
+    [5400, '90m'],
+    [3600, '1h'],
+    [86_400, '24h'],
+  ])('labels a %ss rate-limit window as %s, in the largest unit that divides it', (seconds, expected) => {
+    expect(formatWindowSeconds(seconds)).toBe(expected)
   })
 })
 

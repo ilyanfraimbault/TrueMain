@@ -1,16 +1,10 @@
 namespace TrueMain.ReadModels.Truemains;
 
 /// <summary>
-/// Full single-match detail payload backing
-/// <c>GET /truemains/{nameTag}/matches/{matchId}</c>. Everything the three
-/// detail tabs (General scoreboard / Details build+lane / Runes) need in one
-/// round trip: the match header, all 10 participants with their build order,
-/// skill order, rune page and timeline-derived laning stats.
-///
-/// Per the story's "Out of scope" list this carries no team-objective counters
-/// and no ward counts — only data already in the DB. Derived per-minute rates,
-/// laning diffs and the performance score / placement / MVP / ACE accolades
-/// (#639) are computed server-side so the frontend renders them directly.
+/// Full single-match detail: everything the three detail tabs need in one round trip, the match
+/// header and all participants with build order, skill order, rune page and laning stats.
+/// Per-minute rates, laning diffs and the performance score, placement and MVP/ACE accolades are
+/// computed server-side.
 /// </summary>
 public sealed record MatchDetailReadModel
 {
@@ -98,12 +92,9 @@ public sealed record MatchDetailParticipantReadModel
     /// <summary>Approximate rank tier at game time (closest snapshot). Null when no snapshot exists.</summary>
     public MatchDetailRankReadModel? Rank { get; init; }
 
-    // ── Derived (computed server-side) ──────────────────────────────────────
-
     /// <summary>
-    /// Kill participation — <c>(kills + assists) / teamKills</c>, 0 when the team
-    /// scored no kills. Usually 0..1 but can exceed 1 when a player's kills plus
-    /// assists outnumber the team's total kills (shared assists are double-counted).
+    /// <c>(kills + assists) / teamKills</c>, 0 when the team scored no kills. Can exceed 1, since
+    /// shared assists are double-counted.
     /// </summary>
     public double KillParticipation { get; init; }
 
@@ -120,17 +111,14 @@ public sealed record MatchDetailParticipantReadModel
     public double VisionPerMin { get; init; }
 
     /// <summary>
-    /// TrueMain performance score, 0–100 — a weighted, role-aware blend of KDA,
-    /// kill participation, damage share, gold share, CS/min, vision/min and the
-    /// @15 laning leads. See <c>Core.Lol.Performance.PerformanceScore</c> for the
-    /// full model and its weights.
+    /// TrueMain performance score, 0–100: a role-aware blend; see
+    /// <c>Core.Lol.Performance.PerformanceScore</c> for the model and its weights.
     /// </summary>
     public int PerformanceScore { get; init; }
 
     /// <summary>
-    /// 1-based rank of this participant's <see cref="PerformanceScore"/> within the
-    /// match (1 = best of all 10). Ties break on takedowns, then deaths, then
-    /// participant id, so the placement is always a strict 1..N.
+    /// 1-based rank of <see cref="PerformanceScore"/> within the match (1 = best). Ties break on
+    /// takedowns, then deaths, then participant id, so the placement is always a strict 1..N.
     /// </summary>
     public int Placement { get; init; }
 

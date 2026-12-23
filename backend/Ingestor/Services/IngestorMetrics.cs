@@ -1,12 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
-using Data.Metrics;
 using Data.Pipeline;
+using Observability.Metrics;
 
 namespace Ingestor.Services;
 
 /// <summary>
-/// Owns the ingestor's <see cref="Meter"/> and the instruments published from it (#260).
+/// Owns the ingestor's <see cref="Meter"/> and the instruments published from it.
 /// </summary>
 /// <remarks>
 /// The meter is built from the DI <see cref="IMeterFactory"/> rather than a static
@@ -18,17 +18,17 @@ public sealed class IngestorMetrics
 {
     /// <summary>
     /// The meter's name. <see cref="IngestorMeterExporter"/> folds it into Mongo rollups for the
-    /// admin (#1636); <c>dotnet-counters</c> can still attach to it by this name.
+    /// admin; <c>dotnet-counters</c> can still attach to it by this name.
     /// </summary>
     public const string MeterName = MeterNames.Ingestor;
 
     /// <summary>Name of the failure counter emitted on every swallowed ingestion failure.</summary>
     public const string RunFailuresCounterName = "ingestor.run.failures";
 
-    /// <summary>Name of the histogram recording how long a Riot call waited for a rate-limit permit (#1359).</summary>
+    /// <summary>Name of the histogram recording how long a Riot call waited for a rate-limit permit.</summary>
     public const string RiotRateLimitWaitHistogramName = "ingestor.riot.ratelimit.wait";
 
-    /// <summary>Name of the counter incremented on every Riot 429 (#1359).</summary>
+    /// <summary>Name of the counter incremented on every Riot 429.</summary>
     public const string RiotRateLimitRejectionsCounterName = "ingestor.riot.ratelimit.rejections";
 
     /// <summary>

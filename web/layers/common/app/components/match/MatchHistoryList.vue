@@ -36,12 +36,14 @@ const props = defineProps<{
   nameTag?: string | null
   notFound?: boolean
   /**
-   * The page could not be read (anything but a 404, #2476). With no rows to
+   * The page could not be read (anything but a 404). With no rows to
    * keep it takes the list's place; over kept rows it sits above them, so a
    * failed page turn never reads as an empty history.
    */
   error?: unknown
   filtered?: boolean
+  /** Drops the active filters: the filtered empty state offers it as a button. */
+  onClearFilters?: () => unknown
   own?: boolean
 }>()
 
@@ -66,7 +68,7 @@ const statics = computed(() => {
   return ready ? { champions, items, summonerSpells, runeTree } : null
 })
 
-// One lookup for the whole page rather than one per row (#2129).
+// One lookup for the whole page rather than one per row.
 const championById = computed(() => new Map((props.champions ?? []).map(c => [c.championId, c])))
 
 const days = computed(() => groupMatchesByDay(props.matches))
@@ -75,7 +77,7 @@ const days = computed(() => groupMatchesByDay(props.matches))
 <template>
   <div class="flex min-w-0 flex-col gap-2">
     <FetchErrorAlert v-if="failed" :error="error" title="The match history could not be loaded" />
-    <MatchHistoryEmpty v-if="empty" :not-found="notFound" :filtered="filtered" :own="own" />
+    <MatchHistoryEmpty v-if="empty" :not-found="notFound" :filtered="filtered" :own="own" :on-clear-filters="onClearFilters" />
     <template v-else-if="!failed || matches.length > 0">
       <template v-if="loading || !statics">
         <MatchRowSkeleton v-for="index in SKELETON_ROWS" :key="index" />
@@ -103,6 +105,7 @@ const days = computed(() => groupMatchesByDay(props.matches))
     <div v-if="!empty && total > pageSize" class="flex justify-center pt-2">
       <UPagination
         v-model:page="page"
+        aria-label="Match history pages"
         :total="total"
         :items-per-page="pageSize"
         :sibling-count="1"

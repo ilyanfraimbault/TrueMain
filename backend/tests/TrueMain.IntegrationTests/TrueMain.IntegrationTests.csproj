@@ -7,8 +7,7 @@
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
     <!-- Test projects have no public API to document; without this they inherit
-         GenerateDocumentationFile=true from Directory.Build.props and flood CS1591,
-         which was only masked by a global NoWarn. -->
+         GenerateDocumentationFile=true from Directory.Build.props and flood CS1591. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 
@@ -36,6 +35,7 @@
     <ProjectReference Include="..\..\Api\Api.csproj" />
     <ProjectReference Include="..\..\Ingestor\Ingestor.csproj" />
     <ProjectReference Include="..\..\Data\Data.csproj" />
+    <ProjectReference Include="..\..\Observability\Observability.csproj" />
     <ProjectReference Include="..\..\Core\Core.csproj" />
     <ProjectReference Include="..\TrueMain.TestKit\TrueMain.TestKit.csproj" />
   </ItemGroup>

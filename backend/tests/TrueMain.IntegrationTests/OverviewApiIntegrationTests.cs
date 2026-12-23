@@ -3,37 +3,20 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Data.Entities;
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class OverviewApiIntegrationTests : IAsyncLifetime
+public sealed class OverviewApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-    private readonly PostgresFixture _fixture;
-
-    public OverviewApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetOverviewAsync_ShouldReturnCorpusCounters()
     {
         await SeedOverviewAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateOpsClient();
 
         var response = await client.GetAsync("/ops/stats/overview");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -60,14 +43,14 @@ public sealed class OverviewApiIntegrationTests : IAsyncLifetime
         var payload = await response.Content.ReadFromJsonAsync<OverviewTestContract>(ApiJson.Options);
         payload.Should().NotBeNull();
         payload!.TrackedAccounts.Should().Be(2);
-        // Planner estimates (#2301): the statistics of a freshly seeded table trail its rows,
+        // Planner estimates: the statistics of a freshly seeded table trail its rows,
         // so only their presence is pinned here — the figure itself is the catalog's.
         payload.TotalMatches.Should().NotBeNull();
         payload.TotalParticipants.Should().NotBeNull();
         payload.EstimatesUnknownReason.Should().BeNull();
         payload.TotalMains.Should().Be(2);
         payload.TotalOtps.Should().Be(1);
-        // Read from champion_game_counts (#2301), never from match_participants: three
+        // Read from champion_game_counts, never from match_participants: three
         // champions have a slice there (one of them twice), the zero-game slice does not count.
         payload.DistinctChampionsWithGames.Should().Be(3);
         // Only IsMain rows count, on champions 22 and 64.
@@ -90,11 +73,8 @@ public sealed class OverviewApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetOverviewAsync_ShouldRequireOpsApiKey()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        await using var factory = new ApiFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync("/ops/stats/overview");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -103,7 +83,7 @@ public sealed class OverviewApiIntegrationTests : IAsyncLifetime
     private async Task SeedOverviewAsync()
     {
         var now = DateTime.UtcNow;
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.RiotAccounts.AddRange(
             BuildAccount("overview-puuid-1", "OverviewOne", "EUW1"),
@@ -151,15 +131,14 @@ public sealed class OverviewApiIntegrationTests : IAsyncLifetime
         };
 
     private static RiotAccount BuildAccount(string puuid, string gameName, string platformId)
-        => new()
-        {
-            Puuid = puuid,
-            GameName = gameName,
-            TagLine = platformId,
-            PlatformId = platformId,
-            ProfileIconId = 1,
-            SummonerLevel = 100
-        };
+        => new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithGameName(gameName)
+            .WithTagLine(platformId)
+            .WithPlatformId(platformId)
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .Build();
 
     private static MainCandidate BuildCandidate(string puuid, string platformId, int championId, MainCandidateStatus status)
         => new()
@@ -206,9 +185,6 @@ public sealed class OverviewApiIntegrationTests : IAsyncLifetime
             .WithPuuid(puuid)
             .WithChampionId(championId)
             .Build();
-
-    private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
-        : TrueMainWebApplicationFactory<Program>(fixture);
 
     private sealed class OverviewTestContract
     {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 /**
- * The champion page's SSR build summary (#1557): its fan-out must be attributed to
+ * The champion page's SSR build summary: its fan-out must be attributed to
  * the visitor who caused it, and a throttled or failing upstream must never be
  * cached as the slice's answer for everyone.
  *
@@ -113,7 +113,7 @@ describe('champion summary handler', () => {
     expect(championCalls()).toHaveLength(2)
   })
 
-  describe('matchups (#1954)', () => {
+  describe('matchups', () => {
     // The lane and patch the aggregate resolved — not the ones the URL asked for,
     // which an unfiltered page leaves empty.
     const resolvedChampion = { position: 'TOP', patch: '16.19', builds: [], totalGames: 900, totalWins: 470 }

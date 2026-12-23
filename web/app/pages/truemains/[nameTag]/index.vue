@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { ChampionPosition } from '#shared/utils/positions'
 import { parseRouteParam } from '#common/utils/route-params'
-import { championSplashUrlFromIcon } from '~~/shared/utils/ddragon'
+import { championSplashUrlFromIcon } from '#shared/utils/ddragon'
 
 const route = useRoute()
 
 const nameTag = computed(() => parseRouteParam(route.params.nameTag))
 
 // A 404 for an unknown account, and the stored Riot ID's spelling as the
-// canonical (#2335, #2336).
+// canonical.
 const indexingReady = useTruemainPageIndexing(nameTag, truemainProfilePath)
 
 const MATCHES_PAGE_SIZE = 20
@@ -24,15 +24,20 @@ const filterChampionId = useRouteQueryChampionId()
 
 // Filter mutations always reset the page back to 1 — staying on, say,
 // page 5 after switching to "MID only" risks landing on an out-of-range
-// page since the total just shrank (see useRouteFilterSetter).
-const setQueryFilter = useRouteFilterSetter()
+// page since the total just shrank.
+const patchRouteQuery = usePatchRouteQuery()
 
 async function setFilterPosition(next: ChampionPosition | null) {
-  await setQueryFilter('position', next)
+  await patchRouteQuery({ position: next }, { resetPage: true })
 }
 
 async function setFilterChampionId(next: number | null) {
-  await setQueryFilter('championId', next ? String(next) : null)
+  await patchRouteQuery({ championId: next ? String(next) : null }, { resetPage: true })
+}
+
+// The filtered empty history's way out ("An empty slice keeps its filters").
+async function clearMatchFilters() {
+  await patchRouteQuery({ position: null, championId: null }, { resetPage: true })
 }
 
 // ─── Profile fetch ─────────────────────────────────────────────────────────
@@ -50,7 +55,7 @@ const {
   ready: rankHistoryReady,
 } = useTruemainRankHistory(nameTag)
 
-// Activity grid under the LP curve (#927). One request covers all four
+// Activity grid under the LP curve. One request covers all four
 // granularities — the mode switch inside the card is local, so no refetch and no
 // chance of two modes describing different snapshots.
 const {
@@ -59,8 +64,8 @@ const {
   ready: activityReady,
 } = useTruemainActivity(nameTag)
 
-// Human label for the breadcrumb / SEO title. The profile rides the SSR payload
-// (#2359), so both renders read the fetched identity.
+// Human label for the breadcrumb / SEO title. The profile rides the SSR payload,
+// so both renders read the fetched identity.
 const playerLabel = useTruemainPlayerLabel(nameTag, profile)
 
 // Truemains > {player}. Rendered even in the loading / not-found states so the
@@ -79,7 +84,7 @@ useSeoMeta({
   },
 })
 
-// Dynamic share card (#926). The card resolves the profile itself through
+// Dynamic share card. The card resolves the profile itself through
 // `/api/og/truemain/{nameTag}` at render time, keyed on the route slug alone; it
 // is a public rendering of a public profile, so nothing viewer-specific leaks
 // into a shared image.
@@ -129,7 +134,7 @@ const splashUrl = computed(() => splashOf(championSplashUrlFromIcon(truemainCham
 const hasActiveFilters = computed(() => Boolean(filterPosition.value || filterChampionId.value))
 
 // A client-side navigation keeps the outgoing page under the loading bar until
-// the API has answered, so this page opens on its data (#1689). Resolves at
+// the API has answered, so this page opens on its data. Resolves at
 // once on a server render and a hydration, which keep their skeletons.
 await Promise.all([profileReady, rankHistoryReady, activityReady, matchesReady, indexingReady])
 </script>
@@ -137,7 +142,7 @@ await Promise.all([profileReady, rankHistoryReady, activityReady, matchesReady, 
 <template>
   <div class="mx-auto w-full max-w-7xl p-4 md:p-6">
     <template v-if="profileNotFound">
-      <!-- Truemains > {player}. Share controls (#926) stay in every state:
+      <!-- Truemains > {player}. Share controls stay in every state:
            the URL is shareable whether or not the profile resolved. -->
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <UBreadcrumb :items="breadcrumbItems" />
@@ -207,6 +212,7 @@ await Promise.all([profileReady, rankHistoryReady, activityReady, matchesReady, 
           :not-found="matchesNotFound"
           :error="matchesError"
           :filtered="hasActiveFilters"
+          :on-clear-filters="clearMatchFilters"
           @update:page="setMatchesPage"
         />
       </template>

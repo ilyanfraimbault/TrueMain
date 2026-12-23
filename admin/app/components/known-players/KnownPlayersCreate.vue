@@ -1,11 +1,9 @@
 <script setup lang="ts">
-// Adding a known player by hand (#2019): a name, the slug it suggests (editable,
+// Adding a known player by hand: a name, the slug it suggests (editable,
 // never used before), and optionally a first account and link — the edit panel
 // adds the rest. Everything it writes carries the source `manual`, and the name is
 // the operator's from then on. Emits `created` with the API's answer.
 import type { PersonaCreateRequest, PersonaEditedResponse } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { ACCOUNT_PLATFORMS, accountInput, displayNameError, editErrorMessage, LINK_KINDS, linkUrlError, slugError, slugify } from '~~/shared/utils/known-players'
 
 const emit = defineEmits<{ created: [edited: PersonaEditedResponse], cancel: [] }>()
 
@@ -55,7 +53,7 @@ async function submit() {
   busy.value = true
   failure.value = null
   try {
-    emit('created', await createPersona(body()))
+    emit('created', await opsCall('post', '/personas', { body: body() }))
   }
   catch (e) {
     failure.value = editErrorMessage(e, 'The known player was not added.')

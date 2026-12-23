@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useElementSize } from '@vueuse/core'
 import type { AxisCluster, AxisEvent } from '#common/utils/timeline-events'
 import { AXIS_CLUSTER_PX, axisRows, clusterAxisEvents, clusterNear } from '#common/utils/timeline-events'
 import { formatGameClock } from '#common/utils/win-probability-swing'
@@ -6,7 +7,7 @@ import { formatGameClock } from '#common/utils/win-probability-swing'
 /**
  * Under the gold / XP / CS curves and their lead band: the game's kills and
  * objectives as dots on a time axis, drawn after the desktop recap's timeline
- * (#2171) — blue above the line for the viewer's side, red below it for the
+ * — blue above the line for the viewer's side, red below it for the
  * enemy's. Dots closer than a dot's width at the rendered size share one, and
  * the pointer anywhere along a side's row (or the keyboard's focus on a dot)
  * opens the tooltip listing what that dot holds. Then the minute labels.
@@ -21,15 +22,7 @@ const props = defineProps<{
 
 /** The track's width, px: how many ms one dot covers at the current size. */
 const track = ref<HTMLElement | null>(null)
-const trackWidth = ref(0)
-let resizeObserver: ResizeObserver | null = null
-onMounted(() => {
-  trackWidth.value = track.value?.getBoundingClientRect().width ?? 0
-  if (typeof ResizeObserver === 'undefined' || !track.value) return
-  resizeObserver = new ResizeObserver(([entry]) => { trackWidth.value = entry?.contentRect.width ?? 0 })
-  resizeObserver.observe(track.value)
-})
-onBeforeUnmount(() => resizeObserver?.disconnect())
+const { width: trackWidth } = useElementSize(track)
 
 const duration = computed(() => Math.max(1, props.durationMs))
 const gapMs = computed(() => (trackWidth.value ? (AXIS_CLUSTER_PX * duration.value) / trackWidth.value : 0))
@@ -68,7 +61,7 @@ function describe(cluster: AxisCluster) {
         v-for="cluster in clusters"
         :key="`${cluster.ours ? 'ours' : 'theirs'}-${cluster.ms}`"
         type="button"
-        class="absolute -translate-1/2 cursor-default rounded-full ring-2 ring-(--ui-bg) transition-transform focus-visible:outline-2 focus-visible:outline-primary"
+        class="absolute -translate-1/2 cursor-default rounded-full ring-2 ring-(--ui-bg) transition-transform focus-ring"
         :class="[
           cluster.ours ? 'top-[7px] bg-ally' : 'top-[21px] bg-enemy',
           cluster.events.length > 1 ? 'size-3' : 'size-2.5',
@@ -88,7 +81,7 @@ function describe(cluster: AxisCluster) {
         :champion="champion"
       />
     </div>
-    <div class="relative h-4 text-[10px] tabular-nums text-dimmed">
+    <div class="relative h-4 text-2xs tabular-nums text-dimmed">
       <span
         v-for="tick in minutes"
         :key="tick.minute"

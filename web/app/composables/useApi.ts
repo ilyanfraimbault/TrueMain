@@ -1,4 +1,3 @@
-import type { $Fetch } from 'nitropack/types'
 import { describeFetchError, fetchErrorStatus } from '#common/utils/errors'
 
 /** Where every call these helpers make lands: the Nitro proxy in `server/api/[...path].ts`. */
@@ -34,7 +33,7 @@ export function normalizeApiError(error: unknown): unknown {
 let reloadingForMaintenance = false
 
 /**
- * Takes a tab that is already open to the maintenance page (#2412). The page is a
+ * Takes a tab that is already open to the maintenance page. The page is a
  * document the edge serves, so a client-side navigation never asks for it: all it sees
  * is the edge's JSON `503` on `/api/*` (`compose.*.edge.yaml`), which would otherwise
  * read as one failed panel on a site that looks alive. A reload lands on the page, and
@@ -51,13 +50,14 @@ function reloadOnEdgeMaintenance(error: unknown): void {
 }
 
 /**
- * The fetcher for a hand-written `useAsyncData` handler that calls the backend.
- * Call it in setup, not inside the handler: it resolves `useRequestFetch()`, which
- * needs the Nuxt context.
+ * The site's backend fetcher: `useApiRead` hands it to every keyed read, and the
+ * hand-rolled fetchers (`useTruemainFetch` and its kin) call it directly. Call it in
+ * setup, not inside a handler: it resolves `useRequestFetch()`, which needs the Nuxt
+ * context.
  *
  * On the server `useRequestFetch()` forwards the visitor's `X-Forwarded-For`; a bare
  * `$fetch('/api/…')` there is an in-process call carrying no header at all, and the
- * API puts every SSR call of every visitor in one rate-limit bucket (#1557). In the
+ * API puts every SSR call of every visitor in one rate-limit bucket. In the
  * browser it is the plain `$fetch`. Going through this helper is what makes the rule
  * structural rather than a thing each composable has to remember.
  *
@@ -75,25 +75,3 @@ export function useApiFetch(): ApiFetch {
     }
   }
 }
-
-/**
- * `useFetch` for the backend: paths are relative to `/api`, the request goes through
- * `useApiFetch` (visitor forwarded during SSR, errors normalised). The default for any
- * declarative backend call — a composable whose handler needs logic (a 404 that means
- * "empty", a gate that resolves a placeholder) uses `useApiFetch` inside
- * `useAsyncData` instead.
- *
- * The options are a function so they are resolved per call, in the caller's setup
- * context, and so a caller cannot override the base or the fetcher.
- *
- * Not for the hand-rolled fetchers (`useTruemainFetch`, `useCompositionBuild`,
- * `useCompositionBuildGames`, `useTruemainSearch`): their payloads are per viewer and
- * must never enter the shared SSR payload that `useFetch` writes to — see
- * `decisions/web-frontend-rules.md`.
- */
-export const useApi = createUseFetch(() => ({
-  baseURL: API_BASE_URL,
-  // `createUseFetch` only ever calls `$fetch` as a function; `ApiFetch` has none of
-  // `$Fetch`'s `raw` / `create` members, and nothing here needs them.
-  $fetch: useApiFetch() as unknown as $Fetch,
-}))

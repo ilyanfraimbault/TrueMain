@@ -12,6 +12,9 @@ RUN npm ci
 
 COPY --from=web layers/nitro /workspace/web/layers/nitro
 COPY --from=web layers/common/tsconfig.json /workspace/web/layers/common/tsconfig.json
+COPY --from=web layers/common/fonts.ts /workspace/web/layers/common/fonts.ts
+COPY --from=web layers/common/public/fonts /workspace/web/layers/common/public/fonts
+COPY --from=web layers/common/app/assets/css/theme.css /workspace/web/layers/common/app/assets/css/theme.css
 COPY --from=web shared /workspace/web/shared
 COPY . ./
 

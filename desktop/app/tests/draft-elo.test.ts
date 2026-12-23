@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, watch } from 'vue'
+import { ref } from 'vue'
 import type { DraftState } from '~/types/lcu'
 import { draftEloBracket } from '~/utils/draft-elo'
+import { stubReactivity } from './nuxt-stubs'
 
 const ipc = vi.hoisted(() => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: ipc.invoke }))
 
 /**
- * The bracket the draft requests carry (#1906): the player's tier and above,
+ * The bracket the draft requests carry: the player's tier and above,
  * read from the rank history this machine keeps, and sent with both the pick
  * and the ban requests.
  */
@@ -58,9 +59,7 @@ beforeEach(() => {
   localStorage.clear()
   lcu.value = { riotId: 'Faker#KR1' }
   rankHistory.value = []
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('insideTauri', () => false)
   vi.stubGlobal('useLcuState', () => ({ state: lcu }))

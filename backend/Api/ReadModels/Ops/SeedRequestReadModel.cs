@@ -1,15 +1,10 @@
-using Data.Entities;
+using Observability.Ops;
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// A page of seed requests for the admin intake list, newest-first.
-/// <see cref="Total"/> counts every row matching the active filters, before
-/// paging, so the panel can render a pager and say how much of the queue is left.
-/// <para>
-/// Shaped like <c>CandidatesReadModel</c> on purpose: the two lists sit on the
-/// same page and answer the same kind of question, so they page identically
-/// (#1166).
-/// </para>
+/// A page of seed requests for the admin intake list, newest first. <see cref="Total"/> counts
+/// every row matching the active filters, before paging. Paged like <c>CandidatesReadModel</c>,
+/// which shares the page.
 /// </summary>
 public sealed record SeedRequestsReadModel
 {
@@ -23,14 +18,9 @@ public sealed record SeedRequestsReadModel
 }
 
 /// <summary>
-/// A single "seed by Riot ID" request as surfaced to the admin panel. The API
-/// records the row at <c>Pending</c>; the Ingestor's ManualSeedProcess resolves
-/// the Riot ID, upserts the account, and stamps the terminal state.
-/// <see cref="Status"/> is the <c>SeedRequestStatus</c> name
-/// ("Pending"/"Resolving"/"Ingested"/"Failed"). <see cref="Error"/> carries the
-/// failure detail when <see cref="Status"/> is "Failed" (else null);
-/// <see cref="ResolvedPuuid"/> and <see cref="ResolvedRiotAccountId"/> are
-/// populated once ingested.
+/// A single "seed by Riot ID" request. The API records it at <c>Pending</c>; the Ingestor's
+/// ManualSeedProcess resolves the Riot ID, upserts the account and stamps the terminal state.
+/// <see cref="Error"/> is set when <see cref="Status"/> is "Failed"; the resolved ids once ingested.
 /// </summary>
 public sealed record SeedRequestReadModel
 {

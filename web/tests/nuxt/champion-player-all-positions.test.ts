@@ -4,13 +4,12 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getQuery } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
 import { ChampionFilters, ChampionMatchupSpread, ChampionPlayerHeading, UApp } from '#components'
-import type { ChampionMatchupsResponse } from '#shared/contract/api'
-import type { ChampionMatchupEntry } from '#shared/contract/api'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
+import type { ChampionMatchupEntry, ChampionMatchupsResponse } from '#shared/contract/api'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
 import { ALL_POSITIONS, type PositionFilter } from '#shared/utils/positions'
 
 /**
- * The player champion page's "All positions" slice (#2158): the matchup spread
+ * The player champion page's "All positions" slice: the matchup spread
  * asks the player route for `ALL` and drops the `/matchup` links it cannot fill,
  * the heading names the slice, and the build filter offers the button only when
  * asked to.
@@ -145,7 +144,7 @@ describe('player champion page — all positions', () => {
   it('offers the All positions button only when asked to', async () => {
     const props = { selectedPatch: '16.20', selectedPosition: null, patchOptions: [] }
     const hidden = await mountInApp(ChampionFilters, props)
-    expect(hidden.find('button[aria-label="All positions"]').exists()).toBe(false)
+    expect(hidden.find('img[alt="All positions"]').exists()).toBe(false)
 
     const picked: unknown[] = []
     const shown = await mountInApp(ChampionFilters, {
@@ -153,7 +152,7 @@ describe('player champion page — all positions', () => {
       allPositions: true,
       'onUpdate:position': (value: unknown) => picked.push(value),
     })
-    await shown.find('button[aria-label="All positions"]').trigger('click')
+    await shown.get('[role="radio"][value="any"]').trigger('click')
     expect(picked).toEqual([null])
   })
 })

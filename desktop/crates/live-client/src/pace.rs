@@ -1,5 +1,5 @@
 //! The player's own pace, minute by minute: creep score and gold earned at
-//! each whole minute of the game, for the overlay's stats panel (#1795) — the
+//! each whole minute of the game, for the overlay's stats panel — the
 //! CS per minute and its curve, the gold per minute.
 //!
 //! One reading holds only the present, so the history is the feed's to keep

@@ -1,4 +1,4 @@
--- Inputs of the draft-suggestion back-test (#1906), as one psql session writing to stdout.
+-- Inputs of the draft-suggestion back-test, as one psql session writing to stdout.
 -- Split the output on the ===NAME=== lines into NAME.csv. The aggregates are read on the
 -- training patches only and the test games come from the test patch, so no test game is
 -- in the numbers that score it. Every statement is bounded: the test games are capped and
@@ -24,7 +24,7 @@ copy (
   select "ChampionId", "TeamPosition", "PartnerChampionId", "PartnerPosition", sum("Games") as "Games", sum("Wins") as "Wins"
   from champion_synergy_stats where "Patch" in (:train) group by 1, 2, 3, 4
 ) to stdout with csv header;
--- The opposing pairs (#1713). Empty until ChampionOpponentAggregation has drained the
+-- The opposing pairs. Empty until ChampionPairAggregation has drained the
 -- training patches; the tool skips the enemy-team section without these two files.
 \echo ===opponents===
 copy (
@@ -36,7 +36,7 @@ copy (
   select "Side", "ChampionId", "TeamPosition", sum("Games") as "Games", sum("Wins") as "Wins"
   from champion_opponent_baseline_stats where "Patch" in (:train) group by 1, 2, 3
 ) to stdout with csv header;
--- The team-composition term (#1906): the item-context fold's root build totals on the ally
+-- The team-composition term: the item-context fold's root build totals on the ally
 -- axes, and the champion profiles the allies are placed with.
 \echo ===teamfit===
 copy (

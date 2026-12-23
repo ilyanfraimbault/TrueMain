@@ -2,8 +2,8 @@ namespace Ingestor.Persistence;
 
 /// <summary>
 /// A database transaction opened by <see cref="IDataSession.BeginTransactionAsync"/>. It exposes
-/// only the commit / rollback lifecycle, so callers above <c>Data</c> never reach the underlying
-/// EF Core or ADO.NET transaction (#241).
+/// only the commit lifecycle, so callers above <c>Data</c> never reach the underlying
+/// EF Core or ADO.NET transaction.
 /// </summary>
 /// <remarks>
 /// Disposing without a prior <see cref="CommitAsync"/> rolls the transaction back.
@@ -11,5 +11,4 @@ namespace Ingestor.Persistence;
 public interface IDataTransaction : IAsyncDisposable
 {
     Task CommitAsync(CancellationToken ct);
-    Task RollbackAsync(CancellationToken ct);
 }

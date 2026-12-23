@@ -1,29 +1,16 @@
-using Data.Ops.Mongo;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Processes;
 
-/// <summary>Reads the deploys behind the admin charts' markers (#2297).</summary>
-public interface IDeploymentsQueryService
-{
-    /// <summary>
-    /// Every version change in <c>[fromUtc, toUtc]</c>. Both bounds default (the last
-    /// <see cref="DeploymentsQueryService.DefaultWindow"/> up to now), and the caller has already
-    /// checked that the window is well-formed (<see cref="DeploymentsQueryService.Validate"/>).
-    /// </summary>
-    Task<DeploymentsReadModel> GetAsync(DateTime? fromUtc, DateTime? toUtc, CancellationToken ct);
-}
-
 /// <inheritdoc />
 public sealed class DeploymentsQueryService(IProcessBootStore store, TimeProvider timeProvider)
-    : IDeploymentsQueryService
 {
     /// <summary>The window when <c>from</c> is omitted.</summary>
     public static readonly TimeSpan DefaultWindow = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// The widest window accepted: the longest chart on the portal (the database growth) spans a
-    /// year.
+    /// The widest window accepted: the portal's longest chart (database growth) spans a year.
     /// </summary>
     public static readonly TimeSpan MaxWindow = TimeSpan.FromDays(400);
 
@@ -46,6 +33,11 @@ public sealed class DeploymentsQueryService(IProcessBootStore store, TimeProvide
         return null;
     }
 
+    /// <summary>
+    /// Every version change in <c>[fromUtc, toUtc]</c>. Both bounds default (the last
+    /// <see cref="DeploymentsQueryService.DefaultWindow"/> up to now), and the caller has already
+    /// checked that the window is well-formed (<see cref="DeploymentsQueryService.Validate"/>).
+    /// </summary>
     public async Task<DeploymentsReadModel> GetAsync(DateTime? fromUtc, DateTime? toUtc, CancellationToken ct)
     {
         var to = ToUtc(toUtc) ?? timeProvider.GetUtcNow().UtcDateTime;

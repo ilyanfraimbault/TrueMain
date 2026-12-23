@@ -9,9 +9,9 @@ public static class OpsAccountsServiceCollectionExtensions
     {
         services.AddMainAnalysisOptions();
         services.AddScoped<ISeedRequestService, SeedRequestService>();
-        services.AddScoped<ISeedRequestQueryService, SeedRequestQueryService>();
-        services.AddScoped<IAccountExplorerQueryService, AccountExplorerQueryService>();
-        services.AddScoped<IAccountFreshnessQueryService, AccountFreshnessQueryService>();
+        services.AddScoped<SeedRequestQueryService>();
+        services.AddScoped<AccountExplorerQueryService>();
+        services.AddScoped<AccountFreshnessQueryService>();
         return services;
     }
 }

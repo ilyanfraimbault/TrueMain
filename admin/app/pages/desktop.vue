@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// The desktop app (#1805): installers downloaded from the site, and what the
+// The desktop app: installers downloaded from the site, and what the
 // installed apps did — counted by each app under an anonymous id and sent to the
 // API, one document per install and day. Read-only.
 import type { DesktopShareRow } from '~/utils/desktop-usage'
 import type { DesktopKeyUsage } from '#site-shared/contract/api'
-import { formatDate, formatNumber } from '~~/shared/utils/format'
 
 const WINDOW_ITEMS = [
   { label: '7 days', value: 7 },
@@ -13,27 +12,21 @@ const WINDOW_ITEMS = [
 ]
 const windowDays = ref(30)
 
-const { data, pending, refreshing, error, refresh } = useDesktopUsage(windowDays)
+const { data, pending, refreshing, error, refresh } = useOps('/desktop/usage', () => ({ windowDays: windowDays.value }))
 
 const measured = computed(() => Boolean(data.value?.earliestDayUtc))
 
 const OS_LABELS: Record<string, string> = { macos: 'macOS', windows: 'Windows', linux: 'Linux' }
 
 function installs(count: number): string {
-  return `${formatNumber(count)} ${count === 1 ? 'install' : 'installs'}`
-}
-
-function minutes(total: number): string {
-  if (total < 60) return `${Math.round(total)} min`
-  const hours = Math.floor(total / 60)
-  return `${hours} h ${String(Math.round(total % 60)).padStart(2, '0')}`
+  return formatCountOf(count, 'install')
 }
 
 const cards = computed(() => {
   const usage = data.value
   const totals = usage?.totals
   const perDay = totals && totals.activeInstallDays > 0
-    ? minutes(totals.openMinutes / totals.activeInstallDays)
+    ? formatElapsed(totals.openMinutes / totals.activeInstallDays * 60_000)
     : '—'
   return [
     {
@@ -105,28 +98,13 @@ const featureRows = computed(() => keyRows(data.value?.features))
 </script>
 
 <template>
-  <UDashboardPanel id="desktop">
-    <template #header>
-      <UDashboardNavbar title="Desktop app" icon="i-lucide-monitor-down">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <USelect v-model="windowDays" :items="WINDOW_ITEMS" class="w-28" aria-label="Window" />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refresh()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="desktop" title="Desktop app" icon="i-lucide-monitor-down" :refreshing="refreshing" @refresh="refresh()">
+    <template #right>
+      <USelect v-model="windowDays" :items="WINDOW_ITEMS" class="w-28" aria-label="Window" />
     </template>
 
     <template #body>
-      <FetchErrorAlert v-if="error" :error="error" title="Failed to load the desktop app's usage" class="mb-6" />
+      <FetchErrorAlert :error="error" title="Failed to load the desktop app's usage" />
 
       <UPageGrid class="lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-px">
         <UPageCard
@@ -151,7 +129,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
         </UPageCard>
       </UPageGrid>
 
-      <UCard :ui="{ root: 'overflow-visible' }" class="mt-6">
+      <UCard :ui="{ root: 'overflow-visible' }">
         <template #header>
           <PanelTitle
             title="Over time"
@@ -161,12 +139,12 @@ const featureRows = computed(() => keyRows(data.value?.features))
         </template>
 
         <USkeleton v-if="pending && !data" class="h-[260px] w-full" />
-        <div v-else-if="!measured" class="h-[200px] flex flex-col items-center justify-center gap-1 text-center text-sm text-muted">
-          <p>Nothing recorded in this window yet.</p>
-          <p class="text-xs text-dimmed">
-            Downloads are counted from the site's download page, usage from apps that share anonymous usage data.
-          </p>
-        </div>
+        <UEmpty
+          v-else-if="!measured"
+          class="h-[200px]"
+          title="Nothing recorded in this window yet."
+          description="Downloads are counted from the site's download page, usage from apps that share anonymous usage data."
+        />
         <div v-else class="grid gap-6 lg:grid-cols-2">
           <div>
             <PanelTitle variant="label" title="Active installs per day" class="mb-1.5" />
@@ -177,7 +155,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
               :y-axis="['active']"
               :x-num-ticks="Math.min(days.length, 6)"
               :x-formatter="dayXFormatter"
-              :y-formatter="formatCount"
+              :y-formatter="formatNumber"
               :tooltip-title-formatter="labelTooltipTitle"
               v-bind="timeBarProps()"
             />
@@ -192,7 +170,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
               :stacked="true"
               :x-num-ticks="Math.min(days.length, 6)"
               :x-formatter="dayXFormatter"
-              :y-formatter="formatCount"
+              :y-formatter="formatNumber"
               :tooltip-title-formatter="labelTooltipTitle"
               v-bind="multiTimeBarProps()"
             />
@@ -200,7 +178,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
         </div>
       </UCard>
 
-      <div class="mt-6 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+      <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <DesktopShareList
           title="Versions in use"
           info="Each install active in the window, counted once under the version of its latest day."
@@ -221,7 +199,7 @@ const featureRows = computed(() => keyRows(data.value?.features))
         />
       </div>
 
-      <div class="mt-6 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         <DesktopShareList
           title="Pages"
           info="Views of each page of the app, and how many installs opened it. A filter changed on a page is not a new view. Every page is listed, so an unused one shows as zero."
@@ -236,5 +214,5 @@ const featureRows = computed(() => keyRows(data.value?.features))
         />
       </div>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

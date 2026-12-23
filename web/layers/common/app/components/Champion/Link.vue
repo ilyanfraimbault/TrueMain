@@ -16,33 +16,26 @@ const props = defineProps<{
   championId: number
   name: string
   iconUrl?: string | null
-  /** When set (and non-empty), deep-links the build page's lane filter. */
-  position?: string | null
   /**
    * When set, links to this truemain's player-scoped build page
    * (`/truemains/{nameTag}/champions/{slug}`) instead of the global one. The
-   * player slug is `{gameName}-{tagLine}` and is URL-encoded for us. Takes
-   * precedence over `position` (the scoped page has no lane query).
+   * player slug is `{gameName}-{tagLine}` and is URL-encoded for us.
    */
   nameTag?: string | null
 }>()
 
 const { pathFor, truemainPathFor } = useChampionSlugs()
 
-const to = computed(() => {
-  if (props.nameTag)
-    return truemainPathFor(props.nameTag, props.championId)
-  return props.position
-    ? { path: pathFor(props.championId), query: { position: props.position } }
-    : pathFor(props.championId)
-})
+const to = computed(() => props.nameTag
+  ? truemainPathFor(props.nameTag, props.championId)
+  : pathFor(props.championId))
 </script>
 
 <template>
   <NuxtLink
     :to="to"
     :aria-label="name"
-    class="inline-flex shrink-0 overflow-hidden rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    class="inline-flex shrink-0 overflow-hidden rounded focus-ring"
   >
     <SkeletonImage
       :src="iconUrl"

@@ -10,16 +10,13 @@ public sealed class PersonaLinkExclusionConfiguration : IEntityTypeConfiguration
     {
         entity.ToTable("persona_link_exclusions");
 
-        entity.HasKey(e => e.Id);
         entity.Property(e => e.Id)
             .ValueGeneratedOnAdd();
 
         entity.Property(e => e.Url)
-            .IsRequired()
             .HasMaxLength(PersonaLinkConfiguration.UrlMaxLength);
 
         entity.Property(e => e.CreatedAtUtc)
-            .IsRequired()
             .ValueGeneratedOnAdd()
             .HasDefaultValueSql("now()");
 

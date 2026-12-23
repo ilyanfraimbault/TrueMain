@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { GameflowPhase } from '~/types/lcu'
 import { isPostGame } from '~/utils/gameflow'
+import { clientIdentity } from '~/utils/client-identity'
 import type { AccountIdentity } from '#common/components/Account.vue'
 import { riotIdLabel } from '#shared/utils/truemain-path'
 
 /**
  * The player, at the foot of the sidebar: who the client is logged in as, and
  * where it is in the gameflow. With no client it says it is waiting for one —
- * the rest of the app works without it. Drawn by the site's `Account` (#2027),
+ * the rest of the app works without it. Drawn by the site's `Account`,
  * the level on the picture's edge and the client's status under the name.
  *
  * `compact`, in the sidebar's rail: the picture and the status dot alone, the
@@ -20,8 +21,7 @@ const { patch } = useChampionStatics()
 
 const identity = computed<AccountIdentity>(() => {
   if (!state.value.connected) return { gameName: 'League client', tagLine: null }
-  const [gameName, tagLine] = state.value.riotId?.split('#') ?? []
-  return { gameName: gameName ?? 'Logging in…', tagLine: tagLine ?? null, profileIconId: state.value.profileIconId }
+  return { ...clientIdentity(state.value.riotId), profileIconId: state.value.profileIconId }
 })
 
 /** The client's phase in the player's words. `live` phases pulse. */

@@ -27,7 +27,7 @@ export interface DaySummary {
 }
 
 /** Local midnight of `now`'s day, in epoch milliseconds. */
-export function startOfDay(now: Date): number {
+function startOfDay(now: Date): number {
   const midnight = new Date(now)
   midnight.setHours(0, 0, 0, 0)
   return midnight.getTime()

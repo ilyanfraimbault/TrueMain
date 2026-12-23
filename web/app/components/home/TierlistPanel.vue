@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { championDisplayName } from '~~/shared/utils/champion-name'
+import { championDisplayName } from '#shared/utils/champion-name'
 import type { ChampionOverviewRowReadModel } from '#shared/contract/api'
-import type { ChampionStaticListItem } from '~~/shared/types/static-data'
-import { formatPercentage } from '~~/shared/utils/ddragon'
+import type { ChampionStaticListItem } from '#shared/types/static-data'
+import { formatPercentage } from '#shared/utils/percentages'
 import { winRateTone } from '#common/utils/rate-tone'
 import { POSITION_BY_VALUE } from '#shared/utils/positions'
 
 // Homepage teaser of the champion tier list: the top rows of the active
 // patch, tier first — a presence ranking (pick and ban rate lead), so it is
-// labelled for what it measures, never as strength (#2356) — linking through
+// labelled for what it measures, never as strength — linking through
 // to the full /champions directory. Purely presentational — the page owns the fetch and passes the already-sorted,
-// already-limited rows down (`GET /champions/overview`, #972); this
+// already-limited rows down (`GET /champions/overview`); this
 // component only enriches them with name/icon and renders them. Loading is
 // the page's own concern too — see `HomeTierlistPanelSkeleton`, rendered by
 // the page instead of by this component, so there is exactly one place that
@@ -18,7 +18,11 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
 const props = defineProps<{
   topRows: ChampionOverviewRowReadModel[]
   championsById: Map<number, ChampionStaticListItem>
+  /** The overview fetch failed: an alert with Retry, never the empty state. */
+  error?: unknown
 }>()
+
+defineEmits<{ retry: [] }>()
 
 const { pathFor } = useChampionSlugs()
 
@@ -26,13 +30,16 @@ const { pathFor } = useChampionSlugs()
 const maxPickRate = computed(() => Math.max(...props.topRows.map(row => row.pickRate), 0) || 1)
 
 const rows = computed(() =>
-  props.topRows.map((row) => {
+  props.topRows.map((row, index) => {
     const champ = props.championsById.get(row.championId)
+    const name = championDisplayName(row.championId, champ)
+    const positionOption = POSITION_BY_VALUE.get(row.position)
     return {
       ...row,
-      name: championDisplayName(row.championId, champ),
+      name,
       iconUrl: champ?.iconUrl ?? '',
-      positionOption: POSITION_BY_VALUE.get(row.position),
+      positionOption,
+      label: tierlistTeaserRowLabel({ place: index + 1, name, lane: positionOption?.label, tier: row.tier, winRate: row.winRate, pickRate: row.pickRate }),
     }
   }),
 )
@@ -46,12 +53,12 @@ const rows = computed(() =>
     <header class="flex min-h-6 items-center justify-between">
       <h3
         id="home-tierlist-title"
-        class="text-xs font-semibold uppercase tracking-wide text-muted"
+        class="text-sm font-semibold text-highlighted"
       >
-        Most played and banned
+        Top of the tier list
       </h3>
       <UButton
-        to="/champions"
+        to="/champions/tierlist"
         color="primary"
         variant="link"
         size="xs"
@@ -61,7 +68,20 @@ const rows = computed(() =>
     </header>
 
     <div class="surface surface-blur flex flex-1 flex-col rounded-2xl py-1.5">
-      <template v-if="rows.length > 0">
+      <!-- An outage is not an empty patch: the alert takes the empty state's
+           place so a failed fetch never reads as "no stats yet". -->
+      <div
+        v-if="error != null"
+        class="px-3 py-1.5"
+      >
+        <FetchErrorAlert
+          :error="error"
+          title="Failed to load the tier list"
+          :on-retry="() => $emit('retry')"
+        />
+      </div>
+
+      <template v-else-if="rows.length > 0">
         <!-- Column heads, on the same grid as the rows below. -->
         <div
           class="grid grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem] items-center gap-3 px-4 py-2 sm:grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem_7rem]"
@@ -82,7 +102,8 @@ const rows = computed(() =>
           >
             <NuxtLink
               :to="{ path: pathFor(row.championId), query: { position: row.position } }"
-              class="grid flex-1 grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem] items-center gap-3 px-4 py-2 transition-colors hover:bg-accented focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem_7rem]"
+              :aria-label="row.label"
+              class="grid flex-1 grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem] items-center gap-3 px-4 py-2 transition-colors hover:bg-accented focus-ring focus-ring-inset sm:grid-cols-[1rem_minmax(0,1fr)_2rem_2rem_3.5rem_7rem]"
             >
               <span class="text-sm tabular-nums text-dimmed">{{ index + 1 }}</span>
               <span class="flex min-w-0 items-center gap-2.5">

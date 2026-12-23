@@ -1,6 +1,6 @@
 
 /**
- * Bands the average gold gap at 15 minutes into a one-phrase verdict (#976).
+ * Bands the average gold gap at 15 minutes into a one-phrase verdict.
  *
  * The backend returns the gap and its sample and stops there — where "even" ends
  * and "good" begins is a product judgement, not a measurement, and keeping it here
@@ -24,8 +24,12 @@ export const LANE_VERDICT_MIN_GAMES = 10
 export interface LaneVerdict {
   /** e.g. "Very good lane" — already carries the noun. */
   label: string
-  /** Nuxt UI color token for the badge. */
-  color: 'success' | 'warning' | 'error' | 'neutral'
+  /**
+   * Nuxt UI color token for the badge. The verdict is a measurement, so it rides the
+   * one-sided data axis: rose gold (`primary`) marks an advantage,
+   * everything else is `neutral` — a losing lane is not flagged, merely not highlighted.
+   */
+  color: 'primary' | 'neutral'
   /**
    * Ringed (`subtle`) for the two decided bands, flat `soft` for the rest, so the
    * strength of the call reads before the words do — without a solid block of colour,
@@ -38,7 +42,7 @@ export interface LaneVerdict {
  * The verdict for an average gold gap, or `null` when there is nothing to call —
  * no measured gap, or too few lanes behind it.
  *
- * `noun` exists for the jungle, which has no lane (#939): the caller passes
+ * `noun` exists for the jungle, which has no lane: the caller passes
  * "matchup" there and "lane" everywhere else.
  */
 export function laneVerdict(
@@ -49,29 +53,17 @@ export function laneVerdict(
   if (averageGoldDiffAt15 === null || sampleLanes < LANE_VERDICT_MIN_GAMES) return null
 
   if (averageGoldDiffAt15 >= LANE_DOMINANT_GOLD) {
-    return { label: `Very good ${noun}`, color: 'success', variant: 'subtle' }
+    return { label: `Very good ${noun}`, color: 'primary', variant: 'subtle' }
   }
   if (averageGoldDiffAt15 >= LANE_EVEN_GOLD) {
-    return { label: `Good ${noun}`, color: 'success', variant: 'soft' }
+    return { label: `Good ${noun}`, color: 'primary', variant: 'soft' }
   }
   if (averageGoldDiffAt15 <= -LANE_DOMINANT_GOLD) {
-    return { label: `Hard ${noun}`, color: 'error', variant: 'subtle' }
+    return { label: `Hard ${noun}`, color: 'neutral', variant: 'subtle' }
   }
   if (averageGoldDiffAt15 <= -LANE_EVEN_GOLD) {
-    return { label: `Bad ${noun}`, color: 'warning', variant: 'soft' }
+    return { label: `Bad ${noun}`, color: 'neutral', variant: 'soft' }
   }
   return { label: `Even ${noun}`, color: 'neutral', variant: 'soft' }
-}
-
-/**
- * The gap as a `StatBlock` band: ahead of the even band is good, behind it is bad,
- * inside it is a measured draw. `null` has no reading at all — a gap that was never
- * measured must not render as "dead even", the most decisive-looking verdict there is.
- */
-export function goldDiffBand(value: number | null | undefined): 'default' | 'good' | 'mid' | 'bad' {
-  if (value === null || value === undefined) return 'default'
-  if (value >= LANE_EVEN_GOLD) return 'good'
-  if (value <= -LANE_EVEN_GOLD) return 'bad'
-  return 'mid'
 }
 

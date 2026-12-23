@@ -3,7 +3,7 @@ import { parseRouteParam } from '#common/utils/route-params'
 import { truemainSlugLabel } from '#shared/utils/truemain-path'
 
 /**
- * Another player's profile, in the app (#1983): the site's
+ * Another player's profile, in the app: the site's
  * `/truemains/{nameTag}` on the same shared page (`PagePlayerProfile`) and the
  * same reads, so a name clicked anywhere in the app opens here rather than in
  * the browser. TrueMain is the only source — the client knows only its own

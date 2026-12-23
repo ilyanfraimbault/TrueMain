@@ -1,18 +1,15 @@
 <script setup lang="ts">
-// App-wide animated backdrop. One fixed WebGL layer behind every page: a
+// The home hero's animated backdrop, bounded by the section that mounts it: a
 // rose-gold eclipse. A dark orb drifts slowly around the upper-middle of the
-// viewport on two superposed oscillations — never still, never going
-// anywhere. Its rim burns champagne-rose, a corona of fbm streams breathes
-// around it, a whisper of limb light keeps the sphere reading as a body, and
-// sparse stars twinkle behind (masked by the disc). A soft elliptical
-// "reading shield" dims whatever crosses the hero text zone so the title
-// keeps its contrast on any screen.
+// hero on two superposed oscillations — never still, never going anywhere.
+// Its rim burns champagne-rose, a corona of fbm streams breathes around it, a
+// whisper of limb light keeps the sphere reading as a body, and sparse stars
+// twinkle behind (masked by the disc). A soft elliptical "reading shield" dims
+// whatever crosses the hero text zone so the title keeps its contrast on any
+// screen.
 //
 // Cursor-reactive: the corona surges on the side of the orb facing the
 // mouse while it moves, and settles a few seconds after it rests.
-//
-// `variant="stars"`: the star field alone, at the hero's density on any height —
-// the home page under its hero, so its cards' blur has something to show.
 //
 // Degrades gracefully: no WebGL → the static CSS wash below; reduced-motion or
 // a very small viewport → a single rendered frame, no loop; tab hidden /
@@ -20,13 +17,18 @@
 // Output is premultiplied additive-over-transparent (colour scaled to its
 // luminance-derived alpha) so only the light composites onto the page surface.
 
+import { usePreferredReducedMotion } from '@vueuse/core'
 import { BACKDROP_FRAGMENT_SHADER, BACKDROP_VERTEX_SHADER } from '~/utils/backdrop-shaders'
 
-const props = withDefaults(defineProps<{ variant?: 'eclipse' | 'stars' }>(), { variant: 'eclipse' })
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 
 // Set by onMounted once WebGL is up; null when it never was (nothing to tear down).
 let teardown: (() => void) | null = null
+// Set alongside it: re-decides between the live loop and a parked frame.
+let syncMotion: (() => void) | null = null
+
+const reducedMotion = usePreferredReducedMotion()
+watch(reducedMotion, () => syncMotion?.())
 
 const FRAME_INTERVAL_MS = 1000 / 24
 // Everything is soft gradients + grain; capped so 4K/retina doesn't
@@ -102,9 +104,6 @@ onMounted(() => {
   const uTime = gl.getUniformLocation(program, 'u_time')
   const uPointer = gl.getUniformLocation(program, 'u_pointer')
   const uPointerK = gl.getUniformLocation(program, 'u_pointerK')
-  const uStarsOnly = gl.getUniformLocation(program, 'u_starsOnly')
-  // The eclipse scales with its section; the stars keep a fixed 900 px height.
-  const uRefH = gl.getUniformLocation(program, 'u_refH')
 
   // Cursor state, in viewport fractions (0..1, y up) to match the shader.
   // `pointer` trails `pointerTarget` and `pointerK` eases toward 1 while the
@@ -155,9 +154,8 @@ onMounted(() => {
     resize()
     syncPointerTarget()
     // Runs at ~24fps (loop is frame-gated). These per-frame factors act as
-    // time constants; they're scaled by 30/24 from the previous 30fps loop so
-    // the cursor response is unchanged in wall-clock time (~0.3s for the
-    // position trail, ~1s in / ~2s out for the cursor's influence).
+    // time constants: ~0.3s for the position trail, ~1s in / ~2s out for the
+    // cursor's influence.
     pointer.x += (pointerTarget.x - pointer.x) * 0.15
     pointer.y += (pointerTarget.y - pointer.y) * 0.15
     const pointerActive = performance.now() - lastPointerMoveAt < 3000
@@ -166,14 +164,11 @@ onMounted(() => {
     gl!.uniform1f(uTime, timeSeconds)
     gl!.uniform2f(uPointer, pointer.x, pointer.y)
     gl!.uniform1f(uPointerK, pointerK)
-    gl!.uniform1f(uStarsOnly, props.variant === 'stars' ? 1 : 0)
-    gl!.uniform1f(uRefH, props.variant === 'stars' ? 900 * Math.min(window.devicePixelRatio || 1, MAX_DPR) : canvas!.height)
     gl!.clearColor(0, 0, 0, 0)
     gl!.clear(gl!.COLOR_BUFFER_BIT)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
   }
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let rafId = 0
   let lastFrameAt = 0
   // Time fed to the shader is measured from the first frame, not the page's
@@ -194,7 +189,7 @@ onMounted(() => {
   // too small to be worth the continuous fill cost. `document.hidden` is a
   // separate, transient park handled by start()/onVisibilityChange.
   function motionOff() {
-    return reducedMotion.matches || window.innerWidth < SMALL_VIEWPORT_MAX
+    return reducedMotion.value === 'reduce' || window.innerWidth < SMALL_VIEWPORT_MAX
   }
 
   function start() {
@@ -208,7 +203,7 @@ onMounted(() => {
     rafId = 0
   }
 
-  function syncMotion() {
+  syncMotion = () => {
     if (motionOff()) {
       stop()
       draw(STATIC_FRAME_SECONDS)
@@ -249,7 +244,6 @@ onMounted(() => {
   }
   document.addEventListener('visibilitychange', onVisibilityChange)
   canvas.addEventListener('webglcontextlost', onContextLost)
-  reducedMotion.addEventListener('change', syncMotion)
   window.addEventListener('pointermove', onPointerMove, { passive: true })
 
   syncMotion()
@@ -258,7 +252,7 @@ onMounted(() => {
     stop()
     document.removeEventListener('visibilitychange', onVisibilityChange)
     canvas.removeEventListener('webglcontextlost', onContextLost)
-    reducedMotion.removeEventListener('change', syncMotion)
+    syncMotion = null
     window.removeEventListener('pointermove', onPointerMove)
     resizeObserver.disconnect()
     gl.getExtension('WEBGL_lose_context')?.loseContext()
@@ -269,10 +263,10 @@ onBeforeUnmount(() => teardown?.())
 </script>
 
 <template>
-  <!-- `absolute`, not `fixed`: bounded by the home section that mounts it. As a
-       viewport-fixed layer behind every route the corona passed through the
-       data tables and rows changed luminance down their length, which cannot
-       be scanned. The host element owns the bounds and `overflow-hidden`. -->
+  <!-- `absolute`, not `fixed`: bounded by the home section that mounts it. As
+       a viewport-fixed layer the corona would pass through the data tables and
+       rows would change luminance down their length, which cannot be scanned.
+       The host element owns the bounds and `overflow-hidden`. -->
   <div
     aria-hidden="true"
     class="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
@@ -280,7 +274,6 @@ onBeforeUnmount(() => teardown?.())
     <!-- Static wash: the no-WebGL / pre-first-frame baseline only, faint and
          short so it never bleeds through the shader's transparent troughs. -->
     <div
-      v-if="variant === 'eclipse'"
       class="absolute inset-0"
       style="background: linear-gradient(180deg, color-mix(in oklch, var(--ui-color-primary-500) 5%, transparent), transparent 35%);"
     />

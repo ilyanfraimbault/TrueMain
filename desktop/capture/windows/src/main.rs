@@ -1,5 +1,5 @@
-//! truemain-capture — the Windows screen-capture helper for game recording
-//! (#1797), the twin of the macOS one (`capture/macos`): the same commands and
+//! truemain-capture — the Windows screen-capture helper for game recording,
+//! the twin of the macOS one (`capture/macos`): the same commands and
 //! the same events, so the shell drives either through `crates/capture-helper`
 //! without knowing which it runs.
 //!
@@ -14,8 +14,8 @@
 //!       the game window and the size it captures at, in pixels
 //!   truemain-capture record --out FILE --width W --height H --fps F
 //!                           --bitrate BPS --keyframe-interval FRAMES
-//!                           [--codec h264|hevc] [--window-id N]
-//!                           [--source window|display] [--no-audio]
+//!                           [--window-id N] [--source window|display]
+//!                           [--no-audio]
 //!       records until told to stop; events: `started`, `progress` every five
 //!       seconds, `stopped`, `error`
 //!   truemain-capture access [--request] [--open-settings]
@@ -53,7 +53,7 @@ mod window;
 #[cfg(windows)]
 mod writer;
 
-const USAGE: &str = "usage: truemain-capture list | probe [--window-id N] [--source window|display] | record --out FILE --width W --height H --fps F --bitrate BPS --keyframe-interval FRAMES [--codec h264|hevc] [--window-id N] [--source window|display] [--no-audio] | access [--request] [--open-settings] | clip --in FILE --out FILE --start-ms N --end-ms N | thumbnail --in FILE --out FILE --at-ms N [--width W]";
+const USAGE: &str = "usage: truemain-capture list | probe [--window-id N] [--source window|display] | record --out FILE --width W --height H --fps F --bitrate BPS --keyframe-interval FRAMES [--window-id N] [--source window|display] [--no-audio] | access [--request] [--open-settings] | clip --in FILE --out FILE --start-ms N --end-ms N | thumbnail --in FILE --out FILE --at-ms N [--width W]";
 
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();

@@ -10,19 +10,17 @@ namespace TrueMain.Controllers.Champions;
 /// timeline side of a match, scoped by champion + position + scope.
 /// </summary>
 public sealed class ChampionProgressionController(
-    IChampionScalingQueryService scalingQueryService) : ChampionsControllerBase
+    ChampionScalingQueryService scalingQueryService) : ChampionsControllerBase
 {
     /// <summary>
-    /// How a champion's win rate scales with game length at a position: win rate
-    /// bucketed by game duration plus a single scaling index (long-game win rate
-    /// minus short-game win rate; positive = scales late), computed live from
-    /// match participants. <paramref name="position"/> is the required Riot team
-    /// position; an unrecognised position is a 400. Always 200 with a (possibly
-    /// empty) bucket list — buckets below the sample floor are dropped.
+    /// How a champion's win rate scales with game length at a position: win rate by duration bucket
+    /// plus a scaling index (long-game minus short-game win rate; positive = scales late).
+    /// <paramref name="position"/> is required; an unrecognised one is a 400. Always 200; buckets
+    /// below the sample floor are dropped.
     /// </summary>
     [HttpGet("{championId:int}/scaling")]
     [ProducesResponseType(typeof(ChampionScalingResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChampionScalingResponse>> GetChampionScalingAsync(
         int championId,
         [FromQuery] string? position,

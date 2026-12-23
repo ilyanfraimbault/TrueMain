@@ -3,7 +3,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A client-side navigation awaits the destination's API data in setup, under the
-// loading bar, so the page opens on its data rather than its skeleton (#1689).
+// loading bar, so the page opens on its data rather than its skeleton.
 // These pin the two halves the pages rely on: a composable's `ready` settles only
 // once its fetch has, and a page that awaits it renders the data on its very first
 // render. `mountSuspended` mounts outside hydration — exactly a client-side

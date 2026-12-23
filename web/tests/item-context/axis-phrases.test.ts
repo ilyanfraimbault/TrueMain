@@ -5,18 +5,17 @@ import {
   indexItemContext,
   ITEM_CONTEXT_TONE_CLASS,
   itemContextAxisPhrase,
-  itemContextAxisText,
   itemContextKey,
   KNOWN_ITEM_CONTEXT_AXES,
   resolveItemContext,
   wordableAxes,
-} from '~~/shared/utils/item-context'
+} from '#shared/utils/item-context'
 
 // The axes the backend can send, from `Data/ItemContext/ItemContextTypes.cs`
 // (`ItemContextAxis`, minus the synthetic `Overall` the API never serialises). Kept as a
 // hand-maintained mirror on purpose: it is what makes the test below fail when an axis is
 // added to the fold without copy for it, instead of that axis silently rendering nothing.
-// The in-game axes of what the enemies built (#1750, `[InGame(OverlayOnly = true)]`) are not
+// The in-game axes of what the enemies built (`[InGame(OverlayOnly = true)]`) are not
 // here on purpose: the API never sends them to the site, and the desktop app words them itself.
 const BACKEND_AXES: ItemContextAxis[] = [
   'EnemyMagicDamage',
@@ -35,6 +34,11 @@ const BACKEND_AXES: ItemContextAxis[] = [
   'AllyFrontline',
   'OwnGoldLeadAt15',
 ]
+
+/** A phrase as flat text: what the card prints, without its tones. */
+function itemContextAxisText(axis: ChampionItemContextAxisReadModel): string | null {
+  return itemContextAxisPhrase(axis)?.map(token => token.text).join('') ?? null
+}
 
 function axis(partial: Partial<ChampionItemContextAxisReadModel> & { axis: ItemContextAxis }): ChampionItemContextAxisReadModel {
   return {
@@ -164,7 +168,7 @@ describe('indexItemContext', () => {
 })
 
 /**
- * Borrowing a verdict from another branch (#1518). The verdicts are folded over the all-ranks
+ * Borrowing a verdict from another branch. The verdicts are folded over the all-ranks
  * cohort while the tree is drawn for one rank band, so the two disagree about what follows
  * what; a card keyed on the edge alone then vanishes on exactly the step a reader is hovering.
  */

@@ -2,51 +2,45 @@ using Core.Lol.Identifiers;
 using Core.Lol.Map;
 using Core.Lol.Ranking;
 using Data.Entities;
-using Data.Ops.Mongo;
 using Data.Pipeline;
-using Ingestor.Persistence;
 using Ingestor.Options;
-using Ingestor.Processes.Common;
+using Ingestor.Persistence;
 using Ingestor.Processes.Components.LadderSync;
 using Ingestor.Processes.Summaries;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 
 namespace Ingestor.Processes;
 
 /// <summary>
-/// Keeps the stored rank of accounts we already track in step with the live ladder, by reading
-/// the ladder itself instead of one account at a time (#1312).
+/// Keeps the stored rank of accounts we already track in step with the live ladder, by reading the
+/// ladder itself instead of one account at a time.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>AccountRefreshProcess</c> spends one league-v4 by-puuid call per account, which caps the
-/// whole fleet at a few thousand refreshes a day and leaves LP days stale. The ladder endpoints
-/// inverted the same question: one call returns a whole apex tier, and one paginated call returns
-/// ~205 consecutive players of a division. Matching those entries against accounts we already
-/// store is then a pure SQL join, so the marginal Riot cost of refreshing an account we happen to
-/// see is zero.
+/// <c>AccountRefreshProcess</c> spends one league-v4 by-puuid call per account. The ladder endpoints
+/// invert the question: one call returns a whole apex tier, and one paginated call a page of
+/// consecutive players of a division. Matching those entries against stored accounts is a pure SQL
+/// join, so refreshing an account we happen to see costs no extra Riot call.
 /// </para>
 /// <para>
-/// The three apex tiers are re-read whole — nine calls covers Master+ across three platforms —
-/// on the cadence of <see cref="LadderSyncOptions.ApexRefreshInterval"/>, while everything below
-/// Master is walked incrementally under <see cref="LadderSyncOptions.MaxRequestsPerRun"/> and
-/// <see cref="LadderSyncOptions.MaxRequestsPerDay"/>, resuming from a persisted cursor. The whole
-/// process runs no more often than <see cref="LadderSyncOptions.MinRunInterval"/> (#1474): a
-/// ladder moves slowly, and every iteration spent re-reading it is fetch-lane time taken from
-/// match ingestion.
+/// The three apex tiers are re-read whole on the cadence of
+/// <see cref="LadderSyncOptions.ApexRefreshInterval"/>, while everything below Master is walked
+/// incrementally under <see cref="LadderSyncOptions.MaxRequestsPerRun"/> and
+/// <see cref="LadderSyncOptions.MaxRequestsPerDay"/>, resuming from a persisted cursor. The process
+/// runs no more often than <see cref="LadderSyncOptions.MinRunInterval"/>: a ladder moves slowly, and
+/// every iteration spent re-reading it is fetch-lane time taken from match ingestion.
 /// </para>
 /// <para>
-/// This process <em>never inserts accounts</em>. Seeding every player of every swept division
-/// would add millions of rows and swamp the downstream pipeline; discovery is
-/// <see cref="DiscoveryProcess"/>'s job and stays scoped to the apex ladders.
+/// This process never inserts accounts: seeding every player of every swept division would swamp the
+/// downstream pipeline. Discovery is <see cref="DiscoveryProcess"/>'s job.
 /// </para>
 /// <para>
-/// Accounts that fall out of the swept range need no special handling: they are simply not seen,
-/// so <see cref="RiotAccount.LastRankSyncAtUtc"/> does not advance and <c>AccountRefreshProcess</c>
-/// picks them up in its normal rotation, which is also what re-detects a demotion.
+/// Accounts that fall out of the swept range are simply not seen, so
+/// <see cref="RiotAccount.LastRankSyncAtUtc"/> does not advance and <c>AccountRefreshProcess</c>
+/// picks them up in its normal rotation, which also re-detects a demotion.
 /// </para>
 /// </remarks>
 [PipelineStep(JobMode.LadderSyncOnly)]
@@ -66,7 +60,7 @@ public sealed class LadderSyncProcess(
     public async Task<IProcessRunSummary?> RunCoreAsync(RunInput input, CancellationToken ct)
     {
         var options = ladderSyncOptions.Value;
-        var platforms = PlatformNormalizer.Normalize(options.Platforms);
+        var platforms = PlatformNormalizer.Resolve(options.Platforms);
 
         if (platforms.Count == 0)
         {
@@ -105,22 +99,11 @@ public sealed class LadderSyncProcess(
         await buffer.FlushAsync(this, stats, ct);
 
         var summary = stats.ToSummary();
-        logger.LogInformation(
-            "Ladder sync summary: apexCalls={ApexCalls}, pagedCalls={PagedCalls}, entries={Entries}, matched={Matched}, inserted={Inserted}, updated={Updated}, unchanged={Unchanged}, failedCalls={FailedCalls}.",
-            summary.ApexCalls,
-            summary.PagedCalls,
-            summary.EntriesFetched,
-            summary.AccountsMatched,
-            summary.RankInserted,
-            summary.RankUpdated,
-            summary.RankUnchanged,
-            summary.FailedCalls);
 
         if (summary.FailedCalls > 0 && summary.ApexCalls == 0 && summary.PagedCalls == 0)
         {
-            // Not one ladder read succeeded: a dead key or Riot down, not a quiet ladder. Each
-            // failure was isolated so one region could not cost the others, but all of them
-            // together are the run failing — recorded Failed, with its summary.
+            // Not one ladder read succeeded: a dead key or Riot down, not a quiet ladder. Each failure was
+            // isolated so one region could not cost the others, but all of them together are the run failing.
             throw new ProcessRunFailedException(
                 $"Ladder sync: all {summary.FailedCalls} Riot call(s) failed.",
                 summary);
@@ -130,27 +113,19 @@ public sealed class LadderSyncProcess(
     }
 
     /// <summary>
-    /// Re-reads every configured apex ladder in full. One call per (platform, tier), outside the
-    /// paginated budget: at nine calls for three platforms the Riot cost is negligible. What is
-    /// not negligible is joining tens of thousands of Master entries against the account table,
-    /// which is why it runs on <see cref="LadderSyncOptions.ApexRefreshInterval"/> rather than
-    /// on every run.
+    /// Re-reads every configured apex ladder in full, one call per (platform, tier), outside the
+    /// paginated budget. The Riot cost is negligible; joining a full Master tier against the account table
+    /// is not, which is why it runs on <see cref="LadderSyncOptions.ApexRefreshInterval"/>.
     /// </summary>
     private async Task SyncApexTiersAsync(
-        IReadOnlyList<string> platforms,
+        IReadOnlyList<PlatformId> platforms,
         IReadOnlyList<string> apexTiers,
         EntryBuffer buffer,
         LadderSweepStats stats,
         CancellationToken ct)
     {
-        foreach (var platformString in platforms)
+        foreach (var platform in platforms)
         {
-            if (!PlatformId.TryParse(platformString, out var platform))
-            {
-                logger.LogWarning("Skipping unknown platform '{Platform}'.", platformString);
-                continue;
-            }
-
             foreach (var tier in apexTiers)
             {
                 ct.ThrowIfCancellationRequested();
@@ -167,15 +142,14 @@ public sealed class LadderSyncProcess(
                             continue;
                         }
 
-                        // The apex LeagueItemDTO carries no tier of its own — the parent league
-                        // list holds it — so prefer the list's tier and fall back to the
-                        // requested one when Riot omits it.
+                        // The apex LeagueItemDTO carries no tier of its own (the parent league list holds it), so prefer
+                        // the list's tier and fall back to the requested one when Riot omits it.
                         var resolvedTier = string.IsNullOrWhiteSpace(league.Tier) ? tier : league.Tier!;
                         stats.Count(resolvedTier);
-                        buffer.Add(platformString, entry.Puuid!, resolvedTier, entry.Rank!, entry.LeaguePoints, entry.Wins, entry.Losses);
+                        buffer.Add(platform.Value, entry.Puuid!, resolvedTier, entry.Rank!, entry.LeaguePoints, entry.Wins, entry.Losses);
                     }
 
-                    await ApexCutoffs.RecordAsync(sessionFactory, platformString, tier, league, timeProvider.GetUtcNow().UtcDateTime, ct);
+                    await ApexCutoffs.RecordAsync(sessionFactory, platform.Value, tier, league, timeProvider.GetUtcNow().UtcDateTime, ct);
                     await buffer.FlushIfFullAsync(this, stats, ct);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -187,7 +161,7 @@ public sealed class LadderSyncProcess(
                     // One tier or one platform hitting a wall must not cost the others their
                     // refresh; the next run re-reads the whole ladder anyway.
                     stats.FailedCalls++;
-                    logger.LogWarning(ex, "Failed to read the {Tier} ladder for {Platform}.", tier, platformString);
+                    logger.LogWarning(ex, "Failed to read the {Tier} ladder for {Platform}.", tier, platform.Value);
                 }
             }
         }
@@ -206,13 +180,12 @@ public sealed class LadderSyncProcess(
     /// platform per turn.
     /// </summary>
     /// <remarks>
-    /// Round-robin rather than platform-by-platform on purpose: the budget is expected to run out
-    /// mid-sweep, and draining one platform first would mean the last platform in the list never
-    /// advances at all — the same region-blind allocation that let the account pool drift to ~82 %
-    /// one region (#1149/#1150).
+    /// Round-robin rather than platform-by-platform: the budget is expected to run out mid-sweep, and
+    /// draining one platform first would leave the last platform in the list never advancing, a
+    /// region-blind allocation.
     /// </remarks>
     private async Task SweepDivisionsAsync(
-        IReadOnlyList<string> platforms,
+        IReadOnlyList<PlatformId> platforms,
         IReadOnlyList<LadderSweepSlot> slots,
         int budget,
         EntryBuffer buffer,
@@ -227,19 +200,14 @@ public sealed class LadderSyncProcess(
         await using var cursorSession = await sessionFactory.CreateAsync(ct);
 
         var states = new List<PlatformSweepState>();
-        foreach (var platformString in platforms)
+        foreach (var platform in platforms)
         {
-            if (!PlatformId.TryParse(platformString, out var platform))
-            {
-                continue;
-            }
-
-            var cursor = await cursorSession.LadderSyncCursors.GetAsync(platformString, ct);
+            var cursor = await cursorSession.LadderSyncCursors.GetAsync(platform.Value, ct);
             var slotIndex = LadderSweepPlan.IndexOfOrStart(
                 slots,
                 cursor is null ? null : new LadderSweepSlot(cursor.Tier.ToRiotName(), cursor.Division.ToRiotName()));
 
-            states.Add(new PlatformSweepState(platformString, platform.Route, slotIndex, Math.Max(1, cursor?.Page ?? 1)));
+            states.Add(new PlatformSweepState(platform.Value, platform.Route, slotIndex, Math.Max(1, cursor?.Page ?? 1)));
         }
 
         var spent = 0;
@@ -257,10 +225,9 @@ public sealed class LadderSyncProcess(
                 var slot = slots[state.SlotIndex];
                 var page = state.Page;
 
-                // Advance and persist the cursor BEFORE the fetch, for the same reason the
-                // discovery cursor does (#486): a page that fails deterministically would
-                // otherwise pin the sweep on it forever. Losing one page per sweep to a
-                // transient failure is the cheaper trade — the wrap picks it up next time.
+                // Advance and persist the cursor before the fetch: a page that fails deterministically would
+                // otherwise pin the sweep on it forever. Losing one page per sweep to a transient failure is the
+                // cheaper trade; the wrap picks it up next time.
                 state.Page = page + 1;
                 await PersistCursorAsync(cursorSession, state, slots, ct);
 
@@ -297,10 +264,8 @@ public sealed class LadderSyncProcess(
 
                 if (entries.Count == 0)
                 {
-                    // End of the division. Riot answers a page past the end with an empty array,
-                    // which is a more robust stop condition than comparing against an assumed
-                    // page size — it costs one extra call per division per sweep and makes no
-                    // assumption about Riot's paging width.
+                    // End of the division. Riot answers a page past the end with an empty array, a more robust stop
+                    // than an assumed page size: one extra call per division per sweep, no assumption about paging width.
                     state.SlotIndex = (state.SlotIndex + 1) % slots.Count;
                     state.Page = 1;
                     await PersistCursorAsync(cursorSession, state, slots, ct);

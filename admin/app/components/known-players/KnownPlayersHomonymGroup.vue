@@ -1,13 +1,10 @@
 <script setup lang="ts">
-// One group of the homonyms queue (#2271): known players sharing a name and no
-// account, one row each (#2273) with the channels they share marked. The operator
+// One group of the homonyms queue: known players sharing a name and no
+// account, one row each with the channels they share marked. The operator
 // picks who belongs to it and either merges them into the one kept — oldest by
 // default, the slug the site advertised first — or marks them as different people.
 // The merge retires pages, so it asks twice.
 import type { PersonaHomonymDistinctRequest, PersonaHomonymGroupReadModel, PersonaHomonymMergeRequest } from '#site-shared/contract/api'
-import { computed, ref, watch } from 'vue'
-import { markedDistinct } from '~~/shared/utils/persona-homonyms'
-import { useArmedConfirm } from '~/composables/useArmedConfirm'
 
 const props = defineProps<{
   group: PersonaHomonymGroupReadModel
@@ -116,7 +113,7 @@ function note(id: string) {
       />
       <p class="text-xs text-muted">
         {{ armed ? 'Their accounts and links join the kept one; their pages redirect there.' : '' }}
-        {{ !armed && markedPairs > 0 ? `${markedPairs} pair${markedPairs === 1 ? '' : 's'} already marked as different people.` : '' }}
+        {{ !armed && markedPairs > 0 ? `${formatCountOf(markedPairs, 'pair')} already marked as different people.` : '' }}
       </p>
     </div>
   </section>

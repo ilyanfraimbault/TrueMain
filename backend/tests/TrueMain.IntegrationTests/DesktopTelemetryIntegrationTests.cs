@@ -1,28 +1,24 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Data.Desktop;
-using Data.Logging.Mongo;
+using Observability.Desktop;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 using TrueMain.TestKit;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The desktop telemetry end to end (#1805) against real Postgres and Mongo: the app's batches
+/// The desktop telemetry end to end against real Postgres and Mongo: the app's batches
 /// adding up into one document per install and day, the site's downloads counted only with the
 /// ingest key, and the admin read requiring the ops key.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class DesktopTelemetryIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : IAsyncLifetime
+public sealed class DesktopTelemetryIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
     private const string IngestKey = "test-log-ingest-key-0123456789-abcdefghijkl";
     private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
     private static readonly Guid InstallId = Guid.Parse("3f2b8c1e-5a4d-4e8f-9b7a-1c2d3e4f5a6b");
-
-    public async ValueTask InitializeAsync() => await mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Batches_AddUpIntoTheInstallsDay()
@@ -101,11 +97,8 @@ public sealed class DesktopTelemetryIntegrationTests(PostgresFixture postgres, M
         => new(
             postgres,
             [
-                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", mongo.ConnectionString),
+                new KeyValuePair<string, string?>("MongoLogging:ConnectionString", Mongo.ConnectionString),
                 new KeyValuePair<string, string?>("MongoLogging:Database", MongoFixture.DatabaseName),
-                new KeyValuePair<string, string?>("MongoLogging:DesktopUsageCollection", MongoFixture.DesktopUsageCollection),
-                new KeyValuePair<string, string?>(
-                    "MongoLogging:DesktopDownloadsCollection", MongoFixture.DesktopDownloadsCollection),
                 new KeyValuePair<string, string?>("LogIngest:ApiKey", IngestKey)
             ]);
 
@@ -124,16 +117,11 @@ public sealed class DesktopTelemetryIntegrationTests(PostgresFixture postgres, M
     {
         using var context = new MongoLogContext(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            DesktopUsageCollection = MongoFixture.DesktopUsageCollection,
             Enabled = true
         }));
-        var store = new DesktopTelemetryStore(context, Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
-        {
-            DesktopUsageCollection = MongoFixture.DesktopUsageCollection,
-            DesktopDownloadsCollection = MongoFixture.DesktopDownloadsCollection
-        }));
+        var store = new DesktopTelemetryStore(context, Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions()));
         return await store.GetUsageAsync(DateTime.UtcNow.Date.AddDays(-1), CancellationToken.None);
     }
 }

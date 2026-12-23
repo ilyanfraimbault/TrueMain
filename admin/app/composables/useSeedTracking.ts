@@ -1,5 +1,4 @@
-// Single-add flow of the Accounts hub's "Add mains" tab (split out of
-// `AccountsSeed.vue`, #1436): POST one Riot ID, then POLL
+// Single-add flow of the Accounts hub's "Add mains" tab: POST one Riot ID, then POLL
 // `GET /api/ops/accounts/seed/{id}` every ~2s until a terminal status or a ~30s
 // timeout, so the form can drive a live status stepper.
 import type { Ref } from 'vue'
@@ -22,7 +21,7 @@ interface SeedTrackingHooks {
 }
 
 /**
- * The single seed as one `SeedTracking` union (#2471). Every submit opens a new
+ * The single seed as one `SeedTracking` union. Every submit opens a new
  * generation and every poll loop belongs to one: a loop whose generation is over —
  * another submit, even of the same Riot ID (the API answers the same id), or the
  * component unmounting — stops at its next step instead of running alongside.
@@ -49,7 +48,7 @@ export function useSeedTracking({ onSubmitted, onSettled }: SeedTrackingHooks) {
   async function pollOnce(id: string, mine: number, deadline: number) {
     pollTimer = null
     try {
-      const next = await getSeedRequest(id)
+      const next = await opsCall('get', '/accounts/seed/{id}', { path: { id } })
       if (mine !== generation) {
         return
       }
@@ -114,8 +113,8 @@ export function useSeedTracking({ onSubmitted, onSettled }: SeedTrackingHooks) {
         return
       }
       // The inline alert is the whole report: a submit that fails leaves the form
-      // on screen with its error in place, so a toast saying the same thing was
-      // the second telling of a message the operator still has (#1661).
+      // on screen with its error in place, so a toast saying the same thing would
+      // only repeat a message the operator still has.
       state.value = { s: 'rejected', error: extractFetchError(err) }
     }
   }

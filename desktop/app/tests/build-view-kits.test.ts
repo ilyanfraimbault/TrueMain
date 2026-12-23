@@ -1,11 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, ref } from 'vue'
 import BuildView from '../app/components/build/BuildView.vue'
 import { kit } from './kit-fixtures'
+import { stubReactivity } from './nuxt-stubs'
 
 /**
- * The build pane's kits (#2205): the player's kits on the champion and lane are
+ * The build pane's kits: the player's kits on the champion and lane are
  * rows beside the builds, the draft's build stays the default, a kit picked
  * takes the pane, and a build picked goes back to the builds.
  */
@@ -25,10 +26,7 @@ const global = {
 const lane = { builds: [{ firstItemId: 6655, primaryKeystoneId: 8112, core: { runePage: null }, buildTree: [], games: 10, winRate: 0.5 }] }
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('watch', watch)
-  vi.stubGlobal('toRef', toRef)
+  stubReactivity()
   vi.stubGlobal('useChampionBuilds', () => ({ response: ref(lane), pending: ref(false) }))
   vi.stubGlobal('useStaticData', () => ({ items: ref({}), summoners: ref({}), runeTree: ref(null), pending: ref(false), loadChampion: () => {}, championStatic: () => null }))
   vi.stubGlobal('useChampionStatics', () => ({ patch: ref('16.21.1') }))

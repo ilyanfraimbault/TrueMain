@@ -11,6 +11,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use shell_state::files::write_json_atomic;
 
 use crate::anchor::Anchor;
 use crate::highlights::{Highlight, HighlightSource};
@@ -73,18 +74,17 @@ pub struct RecordingMeta {
     /// time.
     #[serde(default)]
     pub objectives: Vec<Objective>,
-    /// The moments the player marked with the mark key, in video time (#2079).
+    /// The moments the player marked with the mark key, in video time.
     #[serde(default)]
     pub marks: Vec<Mark>,
-    /// The counted presses of the player's Flash key, in video time (#2382).
+    /// The counted presses of the player's Flash key, in video time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub flashes: Vec<u64>,
-    /// The steals, aces and first blood the live feed announced, in game time
-    /// (#1766).
+    /// The steals, aces and first blood the live feed announced, in game time.
     #[serde(default)]
     pub plays: Vec<Play>,
     /// The teamfights the player took part in, in game time — from the live
-    /// feed at the stop, the timeline once finalised (#1766).
+    /// feed at the stop, the timeline once finalised.
     #[serde(default)]
     pub teamfights: Vec<Teamfight>,
     /// The player's champion as the game named it, for the automatic clips'
@@ -181,10 +181,7 @@ impl RecordingDir {
     /// Written through a temporary file, so a crash never leaves a truncated
     /// metadata file that would make the recording invisible.
     pub fn write_meta(&self, meta: &RecordingMeta) -> io::Result<()> {
-        let body = serde_json::to_string_pretty(meta).map_err(io::Error::other)?;
-        let temporary = self.path.join(METADATA_TEMPORARY);
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, self.path.join(METADATA_FILE))
+        write_json_atomic(&self.path.join(METADATA_FILE), meta)
     }
 
     /// The space the recording's own files take.

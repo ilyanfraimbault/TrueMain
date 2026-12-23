@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Core.Lol.Map;
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.Http;
 using TrueMain.Services.Champions.Composition;
@@ -7,16 +8,13 @@ namespace TrueMain.Requests.Champions;
 
 /// <summary>
 /// Turns a <see cref="CompositionBuildRequest"/> body into the search criteria the composition
-/// services take, or into the 400 that rejects it. Colocated with the request type it
-/// validates: the shape of a draft and the rules for what counts as a valid one are one
-/// decision, and splitting them lets the two drift.
+/// services take, or into the 400 that rejects it.
 /// </summary>
 internal static class CompositionBuildRequestMapper
 {
     /// <summary>
-    /// Validates and normalises a composition draft body into search criteria.
-    /// Shared by the recommendation and its provenance listing so the two can
-    /// never disagree on what a draft means — or on which drafts are rejected.
+    /// Validates and normalises a composition draft body into search criteria. Shared by the
+    /// recommendation and its provenance listing so the two never disagree on what a draft means.
     /// </summary>
     public static bool TryBuildCompositionCriteria(
         this ControllerBase controller,
@@ -73,11 +71,9 @@ internal static class CompositionBuildRequestMapper
     }
 
     /// <summary>
-    /// Canonicalises one team's slot list into a position→champion map; any
-    /// non-positive champion id, unrecognised position, or duplicated position
-    /// within the team yields a 400 <paramref name="problem"/>. Null tolerated:
-    /// the DTO defaults to an empty list, but an explicit <c>"allies": null</c>
-    /// in the JSON body overrides that default with null at binding time.
+    /// Canonicalises one team's slot list into a position→champion map; any non-positive champion id,
+    /// unrecognised position, or duplicated position yields a 400 <paramref name="problem"/>. Null is
+    /// tolerated: an explicit <c>"allies": null</c> overrides the DTO's empty default at binding time.
     /// </summary>
     public static bool TryNormalizeSlots(
         this ControllerBase controller,
@@ -96,7 +92,7 @@ internal static class CompositionBuildRequestMapper
                 return false;
             }
 
-            var position = PositionParameter.Normalize(slot.Position);
+            var position = LanePositions.Normalize(slot.Position);
             if (position is null)
             {
                 problem = controller.ValidationProblem(

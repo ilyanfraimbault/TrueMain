@@ -1,6 +1,7 @@
 import type { WatchSource } from 'vue'
 import type { RemoteRead } from '#common/utils/remote-read'
 import { failed, isColdLoad, startLoading } from '#common/utils/remote-read'
+import { useLatestRequest } from '#common/composables/useLatestRead'
 
 interface UseTruemainFetchOptions<TResponse> {
   /**
@@ -36,7 +37,7 @@ interface UseTruemainFetchOptions<TResponse> {
  * (<c>useTruemainProfile</c> / <c>useTruemainRankHistory</c> /
  * <c>useTruemainMatches</c>): one {@link RemoteRead} phase (`state`) plus the
  * fetch lifecycle around it; `isLoading` / `isInitialLoading` / `notFound` /
- * `error` are read-only views of that phase (#2476). Deliberately hand-rolled instead of
+ * `error` are read-only views of that phase. Deliberately hand-rolled instead of
  * `useAsyncData` — these fetches are client-only by design (private-ish, no
  * SSR cross-pollination between viewers), so there is no payload cache to
  * integrate with.
@@ -45,18 +46,17 @@ interface UseTruemainFetchOptions<TResponse> {
  * (or any extra watch source) changes. An empty name tag short-circuits into
  * the cleared state so a parent page can bind to a still-empty ref without
  * triggering a 404 round trip on the first tick. `enabled` holds the request
- * back entirely — that is how the favorites page bounds its fan-out (#872).
+ * back entirely — that is how the favorites page bounds its fan-out.
  *
- * Responses are gated on a monotonic request token, the same guard
- * `useCompositionBuild` / `useCompositionBuildGames` / `useTruemainSearch`
- * carry: only the newest request may write the refs, so a slow older response
- * can never land under newer inputs.
+ * Responses go through `useLatestRequest`, like `useCompositionBuild` /
+ * `useCompositionBuildGames`: only the newest request may write the refs, so a
+ * slow older response can never land under newer inputs.
  *
  * Must be called from a component `setup()`: on a server render or a
  * hydration the initial run hangs off `onMounted`, which is what makes
  * "client-only" true rather than merely intended (see the comment on that
  * call). On a client-side navigation it runs during setup instead, and `ready`
- * resolves once it has settled, so a page can await it (#1689).
+ * resolves once it has settled, so a page can await it.
  */
 export function useTruemainFetch<TResponse>(
   nameTag: MaybeRefOrGetter<string>,
@@ -73,62 +73,49 @@ export function useTruemainFetch<TResponse>(
   const notFound = computed(() => state.value.kind === 'notFound')
   const error = computed(() => (state.value.kind === 'error' ? state.value.error : null))
 
-  // Monotonic request token — the pattern `useCompositionBuild` and
-  // `useTruemainSearch` already carry. Every consumer here refires on its own
-  // inputs (`useTruemainMatches` on page, position and championId), and
-  // `$fetch` resolutions are not ordered: on a slow link, stepping from page 3
-  // to page 4 can let page 3's response land last and write its rows under a
-  // pager reading 4. Bumped before *any* work — including the cleared path —
-  // so clearing also invalidates whatever is still in flight.
-  let requestSeq = 0
-  // The newest request's controller. The token above only stops a stale
-  // response from being *written*; aborting stops it from being *fetched* —
-  // stepping through pages or leaving the profile otherwise leaves every
-  // superseded request running to completion (#1712).
-  let controller: AbortController | null = null
-
-  function abortInFlight() {
-    controller?.abort()
-    controller = null
-  }
+  // Only the newest request may write the phase (`useLatestRequest`). Every
+  // consumer here refires on its own inputs (`useTruemainMatches` on page,
+  // position and championId), and `$fetch` resolutions are not ordered: on a
+  // slow link, stepping from page 3 to page 4 can let page 3's response land
+  // last and write its rows under a pager reading 4. Superseded on *any* run —
+  // including the cleared path — so clearing also invalidates whatever is still
+  // in flight, and aborted, so stepping through pages or leaving the profile no
+  // longer leaves every superseded request running to completion.
+  const latest = useLatestRequest()
 
   async function run(fresh: boolean) {
     // Gated: leave the phase untouched, so the consumer still reads
     // "initial loading" rather than a cleared — i.e. empty-looking — bundle.
     if (!enabledRef.value) return
 
-    const seq = ++requestSeq
-    abortInFlight()
-
-    if (!nameTagRef.value) {
+    const tag = nameTagRef.value
+    if (!tag) {
+      latest.cancel()
       options.onClear()
       state.value = { kind: 'cleared' }
       return
     }
 
     state.value = startLoading(state.value, { fresh })
-    controller = new AbortController()
-    try {
-      const response = await options.request(nameTagRef.value, controller.signal)
+    const outcome = await latest.run(signal => options.request(tag, signal))
+    // Superseded while in flight: a newer request owns the phase now.
+    if (!outcome.latest) return
 
-      // Superseded while in flight: a newer request owns the phase now.
-      if (seq !== requestSeq) return
-
-      if (!options.validate(response)) {
-        options.onClear()
-        state.value = { kind: 'notFound' }
-        return
-      }
-
-      options.onResponse(response)
-      state.value = { kind: 'ready', data: response }
-    }
-    catch (err) {
-      if (seq !== requestSeq) return
-      const next = failed(state.value, err)
+    if (!outcome.ok) {
+      const next = failed(state.value, outcome.error)
       if (next.kind === 'notFound') options.onClear()
       state.value = next
+      return
     }
+
+    if (!options.validate(outcome.value)) {
+      options.onClear()
+      state.value = { kind: 'notFound' }
+      return
+    }
+
+    options.onResponse(outcome.value)
+    state.value = { kind: 'ready', data: outcome.value }
   }
 
   /** Refetch, keeping the current answer on screen until the new one lands. */
@@ -142,45 +129,27 @@ export function useTruemainFetch<TResponse>(
   }
 
   // The initial run is deliberately hung off `onMounted` rather than an
-  // `immediate: true` watcher, and that distinction is the whole of #862.
-  //
-  // An immediate watcher also fires during SSR, so the request the doc block
-  // above calls "client-only by design" was in fact issued on the server. It
-  // then usually *won*: the page's render is meanwhile awaiting its two
-  // SSR-enabled static lookups (`useStaticRuneTree` / `useStaticSummonerSpells`
-  // — external DDragon/CDragon round trips, and summoner-spells resolves the
-  // latest patch uncached on every request), which is far slower than a local
-  // `/api/truemains/{nameTag}/*` hit. So the profile landed in the shared
+  // `immediate: true` watcher. An immediate watcher also fires during SSR, so
+  // the request would run on the server and could land in the shared
   // server-rendered markup, while the client's first — hydration — render
-  // always starts from `isInitialLoading = true`, i.e. the skeleton branch.
-  // Vue therefore reconciled skeletons against fully-rendered content: dozens
-  // of node/children mismatches, then `insertBefore: node is not a child of
-  // this node`, then a crash on a null `component` inside the patch loop. The
-  // renderer is dead at that point, so the page sits in its skeletons for good
-  // — the reported hang. Client-side navigation was never affected because it
-  // hydrates nothing.
+  // always starts from `isInitialLoading = true`, i.e. the skeleton branch. Vue
+  // would then reconcile skeletons against rendered content, and the renderer
+  // can crash mid-patch and leave the page in its skeletons for good.
   //
   // `onMounted` never runs during SSR, so the server render is deterministic
   // (always the loading state), hydration is exact, and the per-viewer payload
-  // stays out of shared HTML — which is what the no-cross-viewer-SSR rule on
-  // profiles asked for in the first place.
+  // stays out of shared HTML.
   //
   // A client-side navigation hydrates nothing, so the first request runs right
   // away and `ready` hands it to the page: a page that awaits it in setup keeps
   // the outgoing page on screen under the loading bar until the answer is in,
-  // and opens on its data rather than its skeleton (#1689).
+  // and opens on its data rather than its skeleton.
   const hydrating = !import.meta.client || useNuxtApp().isHydrating
   const ready = hydrating ? Promise.resolve() : execute()
   if (hydrating) onMounted(() => { void execute() })
   // `enabledRef` is watched too, so a gate opening after mount runs the fetch
   // mount skipped.
   watch([nameTagRef, enabledRef, ...(options.watch ?? [])], () => { void execute() })
-  // Bumping the token first makes the aborted request's rejection a stale one,
-  // so it never lands in `error`.
-  onScopeDispose(() => {
-    requestSeq++
-    abortInFlight()
-  })
 
   return {
     /** The phase itself, for a consumer that switches on it rather than on the flag views. */

@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
+using Observability.Logging;
+using Observability.Metrics;
 
 namespace TrueMain.IntegrationTests;
 
@@ -10,22 +10,11 @@ namespace TrueMain.IntegrationTests;
 /// mocked context could not cover them): totals, the weighted-latency mean, the
 /// per-endpoint and status-code breakdowns, the bucketed time-series, the latest
 /// rate-limit snapshot, the endpoint filter, the window lower bound and the
-/// empty-collection path (#93).
+/// empty-collection path.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class RiotApiUsageQueryIntegrationTests : IAsyncLifetime
+public sealed class RiotApiUsageQueryIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public RiotApiUsageQueryIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetAsync_AggregatesTotalsEndpointsStatusTimeSeriesAndRateLimit()
     {
@@ -176,16 +165,15 @@ public sealed class RiotApiUsageQueryIntegrationTests : IAsyncLifetime
 
     private async Task SeedAsync(params RiotApiCallRollupDocument[] documents)
     {
-        var collection = _mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
+        var collection = Mongo.GetCollection<RiotApiCallRollupDocument>(MongoFixture.RiotApiCallsCollection);
         await collection.InsertManyAsync(documents);
     }
 
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            RiotApiCallsCollection = MongoFixture.RiotApiCallsCollection,
             Enabled = true
         }));
 

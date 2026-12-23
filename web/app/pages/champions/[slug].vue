@@ -10,10 +10,10 @@ import { championDisplayName } from '#shared/utils/champion-name'
 
 const route = useRoute()
 
-// Champion slugs (#1124). The map is app-wide state filled before the first
+// Champion slugs. The map is app-wide state filled before the first
 // render, so this resolves synchronously on the server, at hydration and on
 // every client-side navigation — `championId` is a plain computed and every
-// fetch below it keeps working exactly as it did under the numeric route.
+// fetch below it keys on the id.
 // The 404 and the legacy-URL 301 live in a middleware, not here: setup does not
 // re-run when only the route *param* changes (champion → champion is the same
 // component), so a guard in setup would silently stop firing on client-side
@@ -38,14 +38,14 @@ const {
 } = useChampion(championId, filters)
 
 // A filter change keeps the previous payload on screen while the new one loads
-// (useAsyncData holds `data`), so the build sections silently showed the *old*
-// slice — the matchup filter made that obvious. Render the same skeleton as a
+// (useAsyncData holds `data`), so the build sections would silently show the
+// *old* slice. Render the same skeleton as a
 // cold load while the champion fetch is in flight. Only the data area: the
 // header keeps its values so the page doesn't jump under the cursor.
 const championLoading = computed(() => isLoadingStatus(championStatus.value))
 
-// A failed first load is the inline alert below, never also a toast (#1661); a
-// failed filter change keeps the previous slice (#1668). A 404 is no error:
+// A failed first load is the inline alert below, never also a toast; a
+// failed filter change keeps the previous slice. A 404 is no error:
 // useChampion turns it into notEnoughData, a dedicated empty state.
 
 // Static-data plumbing shared with the player-scoped champion page: the
@@ -77,8 +77,8 @@ const {
 // short activePatch ("15.13") isn't a ddragon CDN path segment.
 const latestVersion = computed(() => versions.value?.[0] ?? null)
 
-// Winrate/pickrate trend across the last five patches (#89, #112). Follows the
-// resolved lane, the rank filter and the population (#2353) but is deliberately
+// Winrate/pickrate trend across the last five patches. Follows the
+// resolved lane, the rank filter and the population but is deliberately
 // cross-patch: the pinned patch is never sent. Gated on the champion fetch so it
 // fires once with the resolved lane instead of twice (null lane first, then the
 // real one). The fetch itself sits below the slice controls it reads.
@@ -94,7 +94,7 @@ const splashUrl = useChampionSplash(displayIconUrl)
 const { seoDisplayName } = await useChampionSeoName(championId, selectedPatch, displayName)
 const seoPositionLabel = computed(() => POSITION_BY_VALUE.get(trendPosition.value ?? '')?.label)
 
-// The banner's star (#2080): this champion on the position the page shows.
+// The banner's star: this champion on the position the page shows.
 const favoriteChampion = computed<FavoriteChampionInput>(() => ({
   championId: championId.value,
   position: isChampionPosition(trendPosition.value) ? trendPosition.value : null,
@@ -102,7 +102,7 @@ const favoriteChampion = computed<FavoriteChampionInput>(() => ({
 const favoriteChampionLabel = computed(() =>
   [seoDisplayName.value, seoPositionLabel.value].filter(Boolean).join(' '))
 
-// The build in words (#1123), SSR-enabled and awaited with the champion fetch.
+// The build in words, SSR-enabled and awaited with the champion fetch.
 const buildSummaryFetch = useChampionBuildSummary(championId, filters)
 await Promise.all([buildSummaryFetch, championReady])
 const { data: buildSummary } = buildSummaryFetch
@@ -139,17 +139,19 @@ const { data: championTrend, pending: trendPending } = useChampionTrend(champion
   truemainsOnly: () => filters.value.truemainsOnly,
 })
 
-// The matchup filter's opponent, named for the build column's sample line (#2355).
+// A failed load keeps the filter row and offers to drop the opponent:
+// a matchup slice is the filter most likely to be what broke the fetch.
+const championErrorActions = computed(() => filters.value.opponentChampionId
+  ? [{ label: 'Remove the opponent', icon: 'i-lucide-x', color: 'neutral' as const, variant: 'ghost' as const, onClick: () => onOpponentChange(null) }]
+  : [])
+
+// The matchup filter's opponent, named for the build column's sample line.
 const opponentName = computed(() => {
   const id = filters.value.opponentChampionId
   if (!id) return null
   return championDisplayName(id, staticList.value?.find(entry => entry.championId === id) ?? null)
 })
 
-// Win rate by game duration (issue #537). Follows the resolved lane like the
-// trend chart, but is patch-scoped: the active patch filter narrows the slice.
-// Gated on the champion fetch so it fires once with the resolved lane — hence
-// `pending` rather than `status`, same reason as the trend chart above.
 const tier = useChampionTier({
   championId,
   position: trendPosition,
@@ -158,6 +160,10 @@ const tier = useChampionTier({
   truemainsOnly: () => filters.value.truemainsOnly,
 })
 
+// Win rate by game duration. Follows the resolved lane like the
+// trend chart, but is patch-scoped: the active patch filter narrows the slice.
+// Gated on the champion fetch so it fires once with the resolved lane — hence
+// `pending` rather than `status`, same reason as the trend chart above.
 const { data: championScaling, pending: scalingPending } = useChampionScaling(
   championId,
   trendPosition,
@@ -189,7 +195,7 @@ const snapshots = useChampionPanelSnapshots({
            shown wherever the page has a slice to change. The no-data-for-rank
            state keeps its own rank select below, next to its explanation. -->
       <ChampionFilters
-        v-if="!championError && !noDataForRank"
+        v-if="!noDataForRank"
         class="ml-auto"
         :selected-patch="selectedPatch"
         :selected-position="selectedPosition"
@@ -210,6 +216,8 @@ const snapshots = useChampionPanelSnapshots({
       v-if="championError"
       :error="championError"
       title="Failed to load this champion"
+      :on-retry="refreshChampion"
+      :actions="championErrorActions"
     />
 
     <ChampionRankEmpty
@@ -269,7 +277,7 @@ const snapshots = useChampionPanelSnapshots({
         :trend-loading="trendPending"
         :loading="!champion"
       >
-        <!-- Share controls (#926) ride the banner; the degraded states above
+        <!-- Share controls ride the banner; the degraded states above
              have nothing worth putting in someone's Discord. -->
         <template #actions>
           <FavoriteToggle :champion="favoriteChampion" :champion-label="favoriteChampionLabel" />
@@ -280,7 +288,7 @@ const snapshots = useChampionPanelSnapshots({
         </template>
       </ChampionHero>
 
-      <!-- A failed filter change: the previous slice stays, marked stale (#1668). -->
+      <!-- A failed filter change: the previous slice stays, marked stale. -->
       <StaleContentNotice
         :error="championStaleError"
         subject="the previous slice"

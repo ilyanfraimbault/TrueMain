@@ -1,26 +1,18 @@
 <script setup lang="ts">
 // Recent iterations of the Processes page: each finished pass on one line, newest
-// first, paged independently of the runs table. Split out of `pages/processes.vue`
-// (#1436); the page owns the fetch, the page number and the lane filter.
+// first, paged independently of the runs table. The page owns the fetch, the page
+// number and the lane filter.
 //
-// A pass used to be drawn as its full chain of named chips, the fetch and aggregate
-// lanes interleaved: every row was a paragraph and a skipped step stood out more than
-// a successful one. A row now says what kind of pass it was, where its time went and
-// how its steps ended, and expands into the step timeline.
+// A row says what kind of pass it was, where its time went and how its steps ended,
+// and expands into the step timeline.
 import type { ProcessIterationReadModel, ProcessRunReadModel } from '#site-shared/contract/api'
-// Explicit imports so the component tests can mount it without Nuxt's auto-imports.
-import { computed, ref, watch } from 'vue'
-import ProcessesIterationRow from './ProcessesIterationRow.vue'
-import { usePipelineCatalog } from '~/composables/usePipelineCatalog'
 
 defineProps<{
   iterations: ProcessIterationReadModel[]
   pending: boolean
   error: unknown
-  total: number
+  total: number | null
   pageSize: number
-  /** The page the server actually served (its clamp wins over the model). */
-  serverPage: number
 }>()
 
 const page = defineModel<number>('page', { required: true })
@@ -86,12 +78,11 @@ function setExpanded(id: string, value: boolean) {
     <div v-else-if="pending" class="space-y-2">
       <USkeleton v-for="i in 4" :key="i" class="h-10 w-full rounded-lg" />
     </div>
-    <div
+    <UEmpty
       v-else-if="iterations.length === 0"
-      class="py-8 text-center text-sm text-muted border border-default rounded-lg"
-    >
-      {{ lane === 'all' ? 'No finished iterations yet.' : 'No finished iterations of this lane yet.' }}
-    </div>
+      variant="outline"
+      :description="lane === 'all' ? 'No finished iterations yet.' : 'No finished iterations of this lane yet.'"
+    />
     <div v-else class="rounded-lg border border-default bg-elevated/25">
       <ProcessesIterationRow
         v-for="iteration in iterations"
@@ -104,24 +95,6 @@ function setExpanded(id: string, value: boolean) {
       />
     </div>
 
-    <!-- Iteration pagination -->
-    <div
-      v-if="total > pageSize"
-      class="flex items-center justify-between gap-2 mt-4"
-    >
-      <p class="text-xs text-muted tabular-nums">
-        Page {{ serverPage.toLocaleString('en-US') }} of
-        {{ Math.max(1, Math.ceil(total / pageSize)).toLocaleString('en-US') }}
-      </p>
-      <UPagination
-        v-model:page="page"
-        :total="total"
-        :items-per-page="pageSize"
-        :sibling-count="1"
-        active-color="primary"
-        variant="subtle"
-        :disabled="pending"
-      />
-    </div>
+    <ServerPagination v-model:page="page" :total="total" :page-size="pageSize" :pending="pending" class="mt-4" />
   </div>
 </template>

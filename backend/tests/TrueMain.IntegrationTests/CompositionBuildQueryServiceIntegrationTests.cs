@@ -18,30 +18,19 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// Service-level coverage of the composition build aggregation (#563): the
+/// Service-level coverage of the composition build aggregation: the
 /// top-K refs are folded into one coherent recommendation (runes, starter,
 /// boots, core path, spells, skill order), and sparse
 /// games — no timeline, no rune selections, no item metadata — abstain per
 /// dimension instead of failing the whole recommendation.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetime
+public sealed class CompositionBuildQueryServiceIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int Champion = 157; // Yone
     private const string Position = "MIDDLE";
     private const string KnownVersion = "16.4.521.123";
     private const string UnknownVersion = "15.1.100.1"; // aged out of CDragon
-
-    private readonly PostgresFixture _fixture;
-
-    public CompositionBuildQueryServiceIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task AggregateAsync_FoldsTopKIntoACoherentRecommendation()
@@ -156,8 +145,8 @@ public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetim
     [Fact]
     public async Task AggregateAsync_FoldsTheTruncatedGamesOfTheSelection()
     {
-        // #2368: a selected game past retention votes with the facts kept at truncation.
-        await using (var seed = _fixture.CreateDbContext())
+        // A selected game past retention votes with the facts kept at truncation.
+        await using (var seed = Postgres.CreateDbContext())
         {
             seed.TruncatedMatchSeats.Add(Seat("TR_1", 1, 100, Champion, Position, buildItems: [3031, 3153]));
             await seed.SaveChangesAsync();
@@ -218,9 +207,9 @@ public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetim
 
     private CompositionBuildQueryService CreateService()
         => new(
-            _fixture.CreateDbContext(),
+            Postgres.CreateDbContext(),
             new ParticipantBuildFactsLoader(
-                _fixture.CreateDbContext(),
+                Postgres.CreateDbContext(),
                 new FakeItemMetadataProvider()),
             Microsoft.Extensions.Options.Options.Create(new CompositionSearchOptions()));
 
@@ -254,7 +243,7 @@ public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetim
         bool withSkillEvents = true,
         string gameVersion = KnownVersion)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         db.Matches.Add(new MatchBuilder()
             .WithId(matchId)
@@ -293,47 +282,27 @@ public sealed class CompositionBuildQueryServiceIntegrationTests : IAsyncLifetim
             finalItems[2 + i] = buildOrder[i];
         }
 
-        db.MatchParticipants.Add(new MatchParticipant
-        {
-            MatchId = matchId,
-            ParticipantId = 1,
-            Puuid = $"puuid-{matchId}-1",
-            RiotAccountId = null,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = Champion,
-            TeamId = 100,
-            TeamPosition = Position,
-            IndividualPosition = Position,
-            Lane = Position,
-            Role = "SOLO",
-            Win = win,
-            Kills = 5,
-            Deaths = 4,
-            Assists = 6,
-            GoldEarned = 12000,
-            TotalMinionsKilled = 180,
-            NeutralMinionsKilled = 4,
-            ChampLevel = 16,
-            Item0 = finalItems[0],
-            Item1 = finalItems[1],
-            Item2 = finalItems[2],
-            Item3 = finalItems[3],
-            Item4 = finalItems[4],
-            Item5 = finalItems[5],
-            Item6 = finalItems[6],
-            TrinketItemId = 3363,
-            PerksDefense = 5001,
-            PerksFlex = 5008,
-            PerksOffense = 5005,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 12, // canonicalised to (4, 12) by the service
-            Summoner2Id = 4,
-            EloBracket = "",
-            ItemEvents = itemEvents,
-            SkillEvents = skillEvents,
-        });
+        db.MatchParticipants.Add(new MatchParticipantBuilder()
+            .WithMatchId(matchId)
+            .WithPuuid($"puuid-{matchId}-1")
+            .WithSummonerName("seed")
+            .WithChampionId(Champion)
+            .WithPosition(Position)
+            .WithWin(win)
+            .WithKda(5, 4, 6)
+            .WithGoldEarned(12000)
+            .WithTotalMinionsKilled(180)
+            .WithNeutralMinionsKilled(4)
+            .WithChampLevel(16)
+            .WithItems(finalItems[0], finalItems[1], finalItems[2], finalItems[3], finalItems[4], finalItems[5])
+            .WithItem6(finalItems[6])
+            .WithStatPerks(5001, 5008, 5005)
+            .WithPerkStyles(8000, 8100)
+            // canonicalised to (4, 12) by the service
+            .WithSummonerSpells(12, 4)
+            .WithItemEvents(itemEvents)
+            .WithSkillEvents(skillEvents)
+            .Build());
 
         await db.SaveChangesAsync();
 

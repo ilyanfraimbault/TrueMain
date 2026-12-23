@@ -4,31 +4,21 @@ using Core.Lol.Identifiers;
 using Core.Lol.Ranking;
 using Data.Entities;
 using Ingestor.Options;
+using Ingestor.Persistence;
 using Ingestor.Processes;
-using Ingestor.Ranking;
 using Ingestor.Riot;
 using Ingestor.Riot.Dto;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using TrueMain.TestKit.EntityBuilders;
 
 namespace TrueMain.IntegrationTests;
 
 [Collection(IntegrationCollection.Name)]
-public sealed class RankSnapshotIngestionTests : IAsyncLifetime
+public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const string Platform = "KR";
-
-    private readonly PostgresFixture _fixture;
-
-    public RankSnapshotIngestionTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task RunCoreAsync_FirstInsert_PersistsExactSoloEntry()
@@ -40,7 +30,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var snapshots = await verify.RankSnapshots
             .Where(s => s.RiotAccountId == account.Id)
             .ToListAsync();
@@ -66,7 +56,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var count = await verify.RankSnapshots.CountAsync(s => s.RiotAccountId == account.Id);
         count.Should().Be(1);
     }
@@ -82,7 +72,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var snapshots = await verify.RankSnapshots
             .Where(s => s.RiotAccountId == account.Id)
             .OrderByDescending(s => s.CapturedAtUtc)
@@ -105,7 +95,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var snapshots = await verify.RankSnapshots
             .Where(s => s.RiotAccountId == account.Id)
             .OrderByDescending(s => s.CapturedAtUtc)
@@ -127,7 +117,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var snapshots = await verify.RankSnapshots
             .Where(s => s.RiotAccountId == account.Id)
             .OrderByDescending(s => s.CapturedAtUtc)
@@ -148,7 +138,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var snapshots = await verify.RankSnapshots
             .Where(s => s.RiotAccountId == account.Id)
             .OrderByDescending(s => s.CapturedAtUtc)
@@ -167,7 +157,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         // Returns only RANKED_FLEX_SR — should be ignored since we only track soloQ.
         var process = BuildProcess(extraEntries: new[]
         {
-            new RiotLeagueEntryByPuuidDto
+            new RiotLeagueDivisionEntryDto
             {
                 QueueType = "RANKED_FLEX_SR",
                 Tier = "SILVER",
@@ -178,7 +168,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var count = await verify.RankSnapshots.CountAsync(s => s.RiotAccountId == account.Id);
         count.Should().Be(0);
     }
@@ -192,7 +182,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var count = await verify.RankSnapshots.CountAsync(s => s.RiotAccountId == account.Id);
         count.Should().Be(0);
     }
@@ -209,7 +199,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>
             {
                 SoloEntry("GOLD", "IV", 22)
             }));
@@ -217,7 +207,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         var process = BuildProcessWithClients(accountClient, platformClient);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var snap = await verify.RankSnapshots.SingleAsync(s => s.RiotAccountId == account.Id);
         snap.Tier.Should().Be(RankTier.Gold);
 
@@ -241,12 +231,12 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns<Task<List<RiotLeagueEntryByPuuidDto>>>(_ => throw new HttpRequestException("simulated 503"));
+            .Returns<Task<List<RiotLeagueDivisionEntryDto>>>(_ => throw new HttpRequestException("simulated 503"));
 
         var process = BuildProcessWithClients(accountClient, platformClient);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var stored = await verify.RiotAccounts.SingleAsync(a => a.Id == account.Id);
         stored.GameName.Should().Be("renamed-player");
         stored.TagLine.Should().Be("KR2");
@@ -263,7 +253,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         var process = BuildProcess(soloEntry: SoloEntry("GOLD", "II", 50));
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var stored = await verify.RiotAccounts.SingleAsync(a => a.Id == account.Id);
         stored.LastRankSyncAtUtc.Should().NotBeNull();
         stored.LastRankSyncAtUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
@@ -275,7 +265,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         var account = await SeedAccountAsync("puuid-skip-fresh");
 
         // Simulate a snapshot the Discovery flow just wrote.
-        await using (var seed = _fixture.CreateDbContext())
+        await using (var seed = Postgres.CreateDbContext())
         {
             var tracked = await seed.RiotAccounts.SingleAsync(a => a.Id == account.Id);
             tracked.LastRankSyncAtUtc = DateTime.UtcNow.AddMinutes(-1);
@@ -295,7 +285,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         // If the league call is made, return entries that would force a snapshot — the test
         // would then fail by seeing the snapshot appear.
         platformClient.GetLeagueEntriesByPuuidAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>
             {
                 SoloEntry("CHALLENGER", "I", 800)
             }));
@@ -306,7 +296,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         await platformClient.DidNotReceive().GetLeagueEntriesByPuuidAsync(
             Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var snapshots = await verify.RankSnapshots.Where(s => s.RiotAccountId == account.Id).ToListAsync();
         snapshots.Should().BeEmpty("the rank call was skipped because LastRankSyncAtUtc is within the freshness window");
     }
@@ -318,12 +308,12 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         await SeedSnapshotAsync(account.Id, "GOLD", "II", 50, DateTime.UtcNow.AddDays(-2));
         await SeedSnapshotAsync(account.Id, "GOLD", "II", 73, DateTime.UtcNow.AddDays(-1));
 
-        await using (var deleteDb = _fixture.CreateDbContext())
+        await using (var deleteDb = Postgres.CreateDbContext())
         {
             await deleteDb.RiotAccounts.Where(a => a.Id == account.Id).ExecuteDeleteAsync();
         }
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         (await verify.RankSnapshots.AnyAsync(s => s.RiotAccountId == account.Id))
             .Should().BeFalse();
     }
@@ -348,12 +338,12 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>()));
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>()));
 
         var process = BuildProcessWithClients(accountClient, platformClient);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var refreshed = await verify.RiotAccounts.SingleAsync(a => a.Id == account.Id);
         refreshed.Puuid.Should().Be("puuid-fresh", "the account is re-resolved by Riot ID and its PUUID refreshed");
         refreshed.Status.Should().Be(RiotAccountStatus.Active, "a recovered account must stay active");
@@ -376,7 +366,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         var process = BuildProcessWithClients(accountClient, platformClient);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var refreshed = await verify.RiotAccounts.SingleAsync(a => a.Id == account.Id);
         refreshed.Status.Should().Be(RiotAccountStatus.Invalid);
         refreshed.Puuid.Should().Be("puuid-gone", "the row is invalidated, not mutated or deleted");
@@ -388,20 +378,17 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
     public async Task RunCoreAsync_ByPuuid404_WithNoRiotId_MarksInvalidWithoutLookup()
     {
         Guid accountId;
-        await using (var db = _fixture.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
-            var account = new RiotAccount
-            {
-                Puuid = "puuid-anon",
-                PlatformId = Platform,
-                GameName = string.Empty,
-                TagLine = null,
-                SummonerId = "sum-anon",
-                ProfileIconId = 1,
-                SummonerLevel = 100,
-                CreatedAtUtc = DateTime.UtcNow,
-                UpdatedAtUtc = DateTime.UtcNow.AddDays(-1)
-            };
+            var account = new RiotAccountBuilder()
+                .WithPuuid("puuid-anon")
+                .WithPlatformId(Platform)
+                .WithoutRiotId()
+                .WithSummonerId("sum-anon")
+                .WithProfileIconId(1)
+                .WithSummonerLevel(100)
+                .WithUpdatedAtUtc(DateTime.UtcNow.AddDays(-1))
+                .Build();
             db.RiotAccounts.Add(account);
             await db.SaveChangesAsync();
             accountId = account.Id;
@@ -416,7 +403,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         var process = BuildProcessWithClients(accountClient, platformClient);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var verify = _fixture.CreateDbContext();
+        await using var verify = Postgres.CreateDbContext();
         var refreshed = await verify.RiotAccounts.SingleAsync(a => a.Id == accountId);
         refreshed.Status.Should().Be(RiotAccountStatus.Invalid);
         // No Riot ID to look up: the by-riot-id call must not even be attempted.
@@ -425,10 +412,10 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
     }
 
     private AccountRefreshProcess BuildProcess(
-        RiotLeagueEntryByPuuidDto? soloEntry = null,
-        IEnumerable<RiotLeagueEntryByPuuidDto>? extraEntries = null)
+        RiotLeagueDivisionEntryDto? soloEntry = null,
+        IEnumerable<RiotLeagueDivisionEntryDto>? extraEntries = null)
     {
-        var entries = new List<RiotLeagueEntryByPuuidDto>();
+        var entries = new List<RiotLeagueDivisionEntryDto>();
         if (soloEntry is not null)
         {
             entries.Add(soloEntry);
@@ -462,26 +449,24 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
             NullLogger<AccountRefreshProcess>.Instance,
             accountClient,
             platformClient,
-            _fixture.CreateSessionFactory(),
+            Postgres.CreateSessionFactory(),
             new RankSnapshotWriter(),
             TimeProvider.System,
             Microsoft.Extensions.Options.Options.Create(new AccountRefreshOptions { BatchSize = 200 }));
 
     private async Task<RiotAccount> SeedAccountAsync(string puuid)
     {
-        await using var db = _fixture.CreateDbContext();
-        var account = new RiotAccount
-        {
-            Puuid = puuid,
-            PlatformId = Platform,
-            GameName = "player",
-            TagLine = "KR1",
-            SummonerId = $"sum-{puuid}",
-            ProfileIconId = 1,
-            SummonerLevel = 100,
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow.AddDays(-1)
-        };
+        await using var db = Postgres.CreateDbContext();
+        var account = new RiotAccountBuilder()
+            .WithPuuid(puuid)
+            .WithPlatformId(Platform)
+            .WithGameName("player")
+            .WithTagLine("KR1")
+            .WithSummonerId($"sum-{puuid}")
+            .WithProfileIconId(1)
+            .WithSummonerLevel(100)
+            .WithUpdatedAtUtc(DateTime.UtcNow.AddDays(-1))
+            .Build();
         db.RiotAccounts.Add(account);
         await db.SaveChangesAsync();
         return account;
@@ -502,7 +487,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
 
     private async Task SeedSnapshotAsync(Guid riotAccountId, string tier, string division, int lp, DateTime capturedAtUtc)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         db.RankSnapshots.Add(new RankSnapshot
         {
             Id = Guid.NewGuid(),
@@ -517,7 +502,7 @@ public sealed class RankSnapshotIngestionTests : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
-    private static RiotLeagueEntryByPuuidDto SoloEntry(string tier, string division, int lp, int wins = 0, int losses = 0)
+    private static RiotLeagueDivisionEntryDto SoloEntry(string tier, string division, int lp, int wins = 0, int losses = 0)
         => new()
         {
             QueueType = "RANKED_SOLO_5x5",

@@ -4,10 +4,9 @@ using Core.Lol.Ranking;
 using Core.Options;
 using Data;
 using Data.Aggregation;
-using Data.Entities;
 using Ingestor.Options;
 using Ingestor.Processes;
-using Ingestor.Processes.Components.ScalingAggregation;
+using Ingestor.Processes.Components.IncrementalFolds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using TrueMain.Options;
@@ -20,7 +19,7 @@ namespace TrueMain.IntegrationTests;
 
 /// <summary>
 /// The scaling chart moved from a live fold over <c>match_participants</c> to the
-/// <c>champion_scaling_stats</c> aggregate (#1368). This pins that the move changed nothing a
+/// <c>champion_scaling_stats</c> aggregate. This pins that the move changed nothing a
 /// reader can see: on one seeded corpus — two platforms, two patches, mains and non-mains,
 /// untracked seats, remakes by duration and by Riot's flag, another queue, unstamped and
 /// stamped elo bands, durations on every bucket edge — the aggregate-backed read answers
@@ -32,7 +31,7 @@ namespace TrueMain.IntegrationTests;
 /// </para>
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLifetime
+public sealed class ChampionScalingAggregationParityIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420;
     private const int OtherQueueId = 440;
@@ -47,17 +46,6 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
     private static readonly string?[] BracketFilters = [null, "GOLD", "EMERALD_PLUS", "MASTER"];
     private static readonly int[] EdgeDurations = [299, 300, 1199, 1200, 1499, 1500, 1799, 1800, 2099, 2100];
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionScalingAggregationParityIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task TheAggregateAnswersWhatTheLiveFoldAnswered_ForEveryCell()
     {
@@ -67,7 +55,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
         // batch, and the drain has to stop on the short last one.
         await CreateProcess(batchSize: 37).RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var service = new ChampionScalingQueryService(
             db,
             Microsoft.Extensions.Options.Options.Create(new ChampionsListOptions { MinMatchupGames = MinGames }),
@@ -114,7 +102,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
         var process = CreateProcess(batchSize: 50);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
 
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
         var gamesAfterFirstRun = await db.ChampionScalingStats.AsNoTracking().SumAsync(s => s.Games);
 
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -141,7 +129,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
         => ChampionScalingBuckets.Of(durationSeconds).Should().Be(bucket);
 
     /// <summary>
-    /// The read <c>ChampionScalingQueryService</c> ran before #1368, kept as the oracle:
+    /// A live read over the cohort, kept as the oracle for the aggregate:
     /// the cohort composed live, joined to the cohort's games, grouped by the duration
     /// CASE, floored per bucket.
     /// </summary>
@@ -202,11 +190,10 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
 
     private ChampionScalingAggregationProcess CreateProcess(int batchSize)
         => new(
-            NullLogger<ChampionScalingAggregationProcess>.Instance,
             Microsoft.Extensions.Options.Options.Create(new MainAnalysisOptions { QueueId = LolQueueId.RankedSoloDuo }),
             Microsoft.Extensions.Options.Options.Create(
                 new ScalingAggregationOptions { MatchBatchSize = batchSize, MaxMatchesPerRun = 0 }),
-            new TestDbContextFactory(_fixture),
+            new TestDbContextFactory(Postgres),
             TimeProvider.System);
 
     /// <summary>
@@ -216,7 +203,7 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
     /// </summary>
     private async Task SeedCorpusAsync(Random random, int matches)
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var players = new List<(string Platform, string Puuid, Guid AccountId)>();
         for (var i = 0; i < 30; i++)
@@ -270,28 +257,19 @@ public sealed class ChampionScalingAggregationParityIntegrationTests : IAsyncLif
                 var lane = random.Next(30) == 0 ? "" : Lanes[seat % 5];
                 var tracked = random.Next(2) == 0 && seat < onPlatform.Count;
 
-                db.MatchParticipants.Add(new MatchParticipant
-                {
-                    MatchId = matchId,
-                    ParticipantId = seat + 1,
-                    Puuid = tracked ? onPlatform[seat].Puuid : $"stranger-{matchId}-{seat}",
-                    RiotAccountId = tracked ? onPlatform[seat].AccountId : null,
-                    SummonerName = "seed",
-                    SummonerLevel = 100,
-                    ChampionId = champions[seat],
-                    TeamId = team,
-                    TeamPosition = lane,
-                    IndividualPosition = lane,
-                    Lane = lane,
-                    Role = "SOLO",
-                    Win = team == 100 ? blueWins : !blueWins,
-                    EloBracket = StoredBands[random.Next(StoredBands.Length)],
-                    ChampLevel = 16,
-                    Item6 = 3363,
-                    TrinketItemId = 3363,
-                    ItemEvents = [],
-                    SkillEvents = []
-                });
+                db.MatchParticipants.Add(new MatchParticipantBuilder()
+                    .WithMatchId(matchId)
+                    .WithParticipantId(seat + 1)
+                    .WithPuuid(tracked ? onPlatform[seat].Puuid : $"stranger-{matchId}-{seat}")
+                    .WithRiotAccountId(tracked ? onPlatform[seat].AccountId : null)
+                    .WithSummonerName("seed")
+                    .WithChampionId(champions[seat])
+                    .WithTeamId(team)
+                    .WithPosition(lane)
+                    .WithWin(team == 100 ? blueWins : !blueWins)
+                    .WithEloBracket(StoredBands[random.Next(StoredBands.Length)])
+                    .WithChampLevel(16)
+                    .Build());
             }
         }
 

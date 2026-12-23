@@ -1,17 +1,17 @@
-import type { ChampionSlugMap } from '~~/shared/types/static-data'
+import type { ChampionSlugMap } from '#shared/types/static-data'
 import {
   buildChampionIdBySlug,
   championPath,
   championRouteAction,
   resolveChampionParam,
   truemainChampionPath,
-} from '~~/shared/utils/champion-slug'
+} from '#shared/utils/champion-slug'
 
 /** Shared between the plugin that fills the state and the composable that reads it. */
 export const CHAMPION_SLUGS_STATE_KEY = 'champion-slugs'
 
 /**
- * Champion URL slugs (#1124), from the app-wide state `plugins/champion-slugs.ts`
+ * Champion URL slugs, from the app-wide state `plugins/champion-slugs.ts`
  * fills before the first render.
  *
  * Reading is synchronous everywhere — server render, hydration and every later

@@ -11,7 +11,7 @@ import {
   verdictTitle,
 } from '~/utils/page-title'
 
-// Browser-tab titles (#2296): every destination of the sidebar/⌘K table is
+// Browser-tab titles: every destination of the sidebar/⌘K table is
 // named, tabs by their query, and the health verdict marks the tab only when it
 // is not green.
 

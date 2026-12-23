@@ -4,7 +4,7 @@
 @import "../../../layers/common/app/assets/css/theme.css";
 
 /*
- * Page transitions (#1621, #1689, #1714) — `app.pageTransition` in
+ * Page transitions — `app.pageTransition` in
  * nuxt.config.ts, a Vue `<Transition name="page">` around the page's
  * `<Suspense>`. It only plays once the destination has resolved the data it
  * awaits in setup: until then `<Suspense>` keeps the outgoing page live under
@@ -17,14 +17,14 @@
  * content region animates; the shell (header, footer) sits outside
  * `<NuxtPage>`. The incoming page fades in with a 6px rise; the outgoing one
  * leaves at once (`display: none`), so the two are never on screen together —
- * a cross-fade put two dense tables on top of each other mid-way, which read
- * as noise, not motion.
+ * a cross-fade would put two dense tables on top of each other mid-way, which
+ * reads as noise, not motion.
  *
- * Not `mode="out-in"`, which used to give the outgoing page a 90ms fade first:
- * `out-in` only renders the incoming page from the outgoing one's `afterLeave`,
- * and `<Suspense>` drops that callback when another navigation starts during
- * the leave — clicking through the header quickly then left `<main>` empty for
- * good (#1714). An instant leave has no window to interrupt.
+ * Not `mode="out-in"`: `out-in` only renders the incoming page from the
+ * outgoing one's `afterLeave`, and `<Suspense>` drops that callback when
+ * another navigation starts during the leave — clicking through the header
+ * quickly then leaves `<main>` empty for good. An instant leave has no window
+ * to interrupt.
  */
 .page-leave-active {
   display: none;
@@ -43,4 +43,16 @@
   .page-enter-active {
     transition: none;
   }
+}
+
+/*
+ * The floating header is sticky (`AppHeader`: `pt-3` above a
+ * `--ui-header-height` bar), so a control the keyboard brings into view would
+ * otherwise scroll in under it — a focused row or link hidden behind the glass.
+ * The padding keeps focus, in-page anchors and `scrollIntoView` clear
+ * of the bar, with a gap the size of the bar's own top inset. Here rather than
+ * in the shared theme: the header is the site's, not the desktop app's.
+ */
+html {
+  scroll-padding-top: calc(var(--ui-header-height) + 1.5rem);
 }

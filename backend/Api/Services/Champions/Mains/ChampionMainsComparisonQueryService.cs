@@ -12,62 +12,42 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Mains;
 
-public interface IChampionMainsComparisonQueryService
-{
-    /// <summary>
-    /// Compares one Riot account's games on a champion against the champion's
-    /// mains. <paramref name="account"/> and <paramref name="target"/> accept a
-    /// Riot ID in either the typed <c>Name#TAG</c> form or the URL slug
-    /// <c>Name-TAG</c>; a null/blank <paramref name="target"/> compares against
-    /// the aggregate of every tracked main.
-    ///
-    /// A non-blank <paramref name="target"/> resolves to any account we hold —
-    /// it is deliberately not required to be flagged a main of the champion, so
-    /// a caller can measure against a specific rival. Only the pool branch is
-    /// the champion's cohort (<c>Data.Aggregation.ChampionCohort</c>).
-    ///
-    /// Never throws for unknown input: an unresolvable
-    /// <paramref name="account"/> yields
-    /// <see cref="ReadModels.Champions.ChampionComparisonStatus.UnknownAccount"/>
-    /// with no columns, and an unresolvable <paramref name="target"/> yields
-    /// <see cref="ReadModels.Champions.ChampionComparisonStatus.UnknownTarget"/>
-    /// with the player's column still populated.
-    ///
-    /// <paramref name="scope"/> names the champion, and narrows both columns to its lane
-    /// when it has one (every position otherwise) and to its patch (every patch still held
-    /// when null).
-    /// </summary>
-    Task<ChampionMainsComparisonResponse> GetAsync(
-        ChampionScope scope,
-        string? account,
-        string? target,
-        CancellationToken ct);
-}
-
 /// <summary>
-/// Head-to-head between one Riot account and a champion's mains (issue #528):
-/// win rate, KDA, CS/min and gold for both sides over the same queue, patch and
-/// lane scope.
-///
-/// The lookup is deliberately database-only. The account must already exist in
-/// <c>riot_accounts</c> — there is no on-demand Riot fetch, so an untracked
-/// player resolves to <see cref="ChampionComparisonStatus.UnknownAccount"/> and
-/// the caller renders an honest empty state.
-///
-/// Both columns are computed live from <c>match_participants</c>: CS and gold
-/// exist nowhere in the aggregate schema, so there is no pre-aggregated source
-/// to read. Retention hard-deletes participants beyond the last few patches,
-/// which scopes an unpinned comparison to the games still held — the same
-/// window every other live champion panel reads.
+/// Head-to-head between one Riot account and a champion's mains: win rate, KDA, CS/min and gold
+/// over the same queue, patch and lane.
 /// </summary>
+/// <remarks>
+/// Database-only: there is no on-demand Riot fetch, so an untracked player resolves to
+/// <see cref="ChampionComparisonStatus.UnknownAccount"/>. Both columns are computed live from
+/// <c>match_participants</c>, since CS and gold exist nowhere in the aggregates, so an unpinned
+/// comparison covers the retention window.
+/// </remarks>
 public sealed class ChampionMainsComparisonQueryService(
     TrueMainDbContext db,
     TruemainAccountResolver resolver,
     IOptions<MainAnalysisOptions> options,
     IOptions<ChampionsListOptions> championsOptions,
     IChampionReadCache cache)
-    : IChampionMainsComparisonQueryService
 {
+    /// <summary>
+    /// Compares one account's games on a champion against the champion's mains.
+    /// <paramref name="account"/> and <paramref name="target"/> take a Riot ID as <c>Name#TAG</c> or
+    /// the slug <c>Name-TAG</c>; a blank <paramref name="target"/> compares against every tracked main.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A named target is any account we hold, main of the champion or not, so a caller can measure
+    /// against a rival; only the pool is the champion's cohort.
+    /// </para>
+    /// <para>
+    /// Never throws for unknown input: an unresolvable <paramref name="account"/> yields
+    /// <see cref="ReadModels.Champions.ChampionComparisonStatus.UnknownAccount"/> with no columns, an
+    /// unresolvable <paramref name="target"/>
+    /// <see cref="ReadModels.Champions.ChampionComparisonStatus.UnknownTarget"/> with the player's
+    /// column still filled. <paramref name="scope"/> narrows both columns to its lane, when it has
+    /// one, and its patch.
+    /// </para>
+    /// </remarks>
     public async Task<ChampionMainsComparisonResponse> GetAsync(
         ChampionScope scope,
         string? account,
@@ -90,13 +70,10 @@ public sealed class ChampionMainsComparisonQueryService(
         var targetAccount = targetRequested ? await resolver.ResolveAsync(target, ct) : null;
         var targetMissing = targetRequested && targetAccount is null;
 
-        // Key the cache on the *resolved* account ids rather than the raw text,
-        // so casing variants of the same Riot ID share one entry. An unresolved
-        // target gets its own token: its response holds the player column only,
-        // so it must never be served for a pool comparison (or vice versa).
+        // Keyed on resolved account ids, so casing variants share an entry. An unresolved target gets
+        // its own token: its response holds the player column only and must never serve a pool comparison.
         var targetKey = targetAccount?.Id.ToString() ?? (targetMissing ? "unknown" : "pool");
-        var cacheKey = $"champions:mains-comparison:{championId}:{position ?? "all"}:{normalizedPatch ?? "all"}"
-                       + $":{playerAccount.Id}:{targetKey}";
+        var cacheKey = $"champions:mains-comparison:{scope.CacheToken()}:{playerAccount.Id}:{targetKey}";
         return await cache.GetOrComputeAsync(
             cacheKey,
             token => ComputeAsync(
@@ -106,10 +83,8 @@ public sealed class ChampionMainsComparisonQueryService(
     }
 
     /// <summary>
-    /// Both columns, once the accounts are resolved. Split out so the resolution —
-    /// which decides the cache key — happens before the cache lookup, and everything
-    /// after it runs once per (champion, lane, patch, player, target) per aggregation
-    /// version no matter how many callers ask at the same time.
+    /// Both columns, once the accounts are resolved: the resolution decides the cache key, so it runs
+    /// before the lookup, and this runs once per key and aggregation version however many ask.
     /// </summary>
     private async Task<ChampionMainsComparisonResponse> ComputeAsync(
         int championId,
@@ -131,10 +106,8 @@ public sealed class ChampionMainsComparisonQueryService(
             ct);
         var player = ToSide(playerTotals, Identity(playerAccount), minGames);
 
-        // A named target we don't hold: the account side is already resolved and
-        // aggregated, so return it rather than nulling both columns. Only the
-        // yardstick is missing, and Player's contract promises a side for every
-        // account we do know.
+        // A named target we don't hold: return the player's side, already resolved; only the yardstick
+        // is missing.
         if (targetMissing)
         {
             return new ChampionMainsComparisonResponse
@@ -148,11 +121,8 @@ public sealed class ChampionMainsComparisonQueryService(
             };
         }
 
-        // The mains pool is the champion's cohort — the population the header above
-        // this panel counts — *except* the account being compared: leaving them in
-        // would fold their own games into the yardstick they are measured against,
-        // which flatters a thin pool. A targeted comparison narrows to that single
-        // account instead.
+        // The pool is the champion's cohort minus the account being compared: leaving it in would fold
+        // its own games into its yardstick, flattering a thin pool.
         var mainsTotals = targetAccount is null
             ? await AggregateAsync(
                 championId,
@@ -187,8 +157,7 @@ public sealed class ChampionMainsComparisonQueryService(
     }
 
     /// <summary>
-    /// One account's own rows — a side chosen by identity, not by the cohort: the player
-    /// being compared, or the rival they named, main of the champion or not.
+    /// One account's rows, chosen by identity rather than by the cohort.
     /// </summary>
     private IQueryable<MatchParticipant> OneAccount(Guid accountId)
         => db.MatchParticipants
@@ -196,10 +165,8 @@ public sealed class ChampionMainsComparisonQueryService(
             .Where(p => p.RiotAccountId == accountId);
 
     /// <summary>
-    /// Sums one side's games in a single grouped round trip. Grouping by account
-    /// (rather than folding everything in SQL) is what yields the distinct-player
-    /// count for the aggregate column; every match maps to exactly one row per
-    /// account, so re-summing the groups in memory is exact.
+    /// Sums one side in a single grouped round trip. Grouping by account yields the distinct-player
+    /// count; each match maps to one row per account, so re-summing in memory is exact.
     /// </summary>
     private async Task<SideTotals> AggregateAsync(
         int championId,
@@ -218,8 +185,7 @@ public sealed class ChampionMainsComparisonQueryService(
 
         var rows = await participants
             .Join(
-                // Both sides count games, not remakes — the cohort's match rule — so
-                // the player is measured over the same kind of game as the pool.
+                // Both sides count games, not remakes, so the player is measured on the same kind of game.
                 ChampionCohort.Games(db, queueId, normalizedPatch),
                 participant => participant.MatchId,
                 match => match.Id,
@@ -261,12 +227,8 @@ public sealed class ChampionMainsComparisonQueryService(
     }
 
     /// <summary>
-    /// The columnless response for an account we don't hold. Only reachable for
-    /// <see cref="ChampionComparisonStatus.UnknownAccount"/> — an unresolved
-    /// <c>main</c> still returns the player's column, so it does not come
-    /// through here. Deliberately uncached: the lookup is one indexed equality,
-    /// and caching a negative would keep a freshly-ingested account "unknown"
-    /// for the whole TTL.
+    /// The columnless response for an account we don't hold. Uncached: the lookup is one indexed
+    /// equality, and a cached negative would keep a freshly ingested account unknown.
     /// </summary>
     private static ChampionMainsComparisonResponse UnknownAccount(
         int championId,
@@ -296,8 +258,7 @@ public sealed class ChampionMainsComparisonQueryService(
         int minGames)
     {
         var games = totals.Games;
-        // Summed durations, not games × average length: a side's long games must
-        // weigh proportionally in a per-minute rate.
+        // Summed durations, not games × average length: long games must weigh proportionally.
         var minutes = totals.DurationSeconds / 60d;
 
         return new ChampionComparisonSideReadModel

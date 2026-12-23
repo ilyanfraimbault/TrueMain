@@ -2,7 +2,7 @@ import type { EventHandler, H3Event } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createReadinessGate, isApiWarming } from '~~/server/utils/readiness-gate'
 
-// The edge's maintenance trigger (#2416): Caddy adds failed probes up over the life of
+// The edge's maintenance trigger: Caddy adds failed probes up over the life of
 // the process, so the route it probes must only answer 503 after failures in a row.
 describe('the API still warming', () => {
   it('reads as warming only on its own answer', () => {
@@ -105,7 +105,7 @@ describe('readiness route', () => {
     })
   })
 
-  it('holds the site down while the API warms, without reporting a failure (#2425)', async () => {
+  it('holds the site down while the API warms, without reporting a failure', async () => {
     const probe = await freshRoute()
     raw.mockResolvedValueOnce({ status: 200 })
     await probe()
@@ -118,7 +118,7 @@ describe('readiness route', () => {
     expect(reportToOpsLogs).not.toHaveBeenCalled()
   })
 
-  it('holds the site down until every worker is warm, when the warm-up is on (#2425)', async () => {
+  it('holds the site down until every worker is warm, when the warm-up is on', async () => {
     runtimeConfig.warmupEnabled = true
     raw.mockResolvedValue({ status: 200 })
     const probe = await freshRoute()

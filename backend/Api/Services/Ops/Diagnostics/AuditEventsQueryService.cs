@@ -1,19 +1,14 @@
-using Data.Logging.Mongo;
+using Observability.Logging;
 using TrueMain.ReadModels.Ops;
 
 namespace TrueMain.Services.Ops.Diagnostics;
 
-public interface IAuditEventsQueryService
-{
-    Task<AuditEventsReadModel> GetAsync(AuditEventFilter filter, CancellationToken ct);
-}
-
 /// <summary>
-/// The operator-action trail for <c>GET /ops/audit-events</c> (#2288): maps the Data-layer
-/// <see cref="IAuditEventQuery"/> page onto the API contract and words each action from
+/// The operator-action trail for <c>GET /ops/audit-events</c>: maps the Observability
+/// <see cref="MongoAuditEventQuery"/> page onto the API contract and words each action from
 /// <see cref="AuditActions"/>.
 /// </summary>
-public sealed class AuditEventsQueryService(IAuditEventQuery query) : IAuditEventsQueryService
+public sealed class AuditEventsQueryService(MongoAuditEventQuery query)
 {
     private static readonly IReadOnlyList<AuditActionReadModel> ActionCatalog =
         AuditActions.Labels.Select(pair => new AuditActionReadModel(pair.Key, pair.Value)).ToList();

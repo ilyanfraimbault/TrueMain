@@ -1,12 +1,14 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import type { DrakeElement, GameState, NeutralTimers } from '../app/types/game'
 import OverlayObjectives from '../app/components/overlay/OverlayObjectives.vue'
+import OverlayObjectivesStrip from '#common/components/overlay/OverlayObjectivesStrip.vue'
 import { sampleGame } from '../app/utils/overlay-sample'
+import { stubGlobals, stubReactivity } from './nuxt-stubs'
 
 // The panel outside Nuxt: its auto-imports stubbed as globals.
-const global = { stubs: { AppMark: true, UIcon: true } }
+const global = { stubs: { AppMark: true, UIcon: true }, components: { OverlayObjectivesStrip } }
 const NOW = 1_000_000
 
 function game(timers: NeutralTimers | null, gameTime: number, drakes: [DrakeElement[], DrakeElement[]] = [[], []]): GameState {
@@ -40,7 +42,8 @@ const drakes = (wrapper: Wrapper, side: string) => wrapper.findAll(`[data-side="
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(NOW)
-  for (const [name, value] of Object.entries({ ref, computed, onMounted, onBeforeUnmount })) vi.stubGlobal(name, value)
+  stubReactivity()
+  stubGlobals({ onMounted, onBeforeUnmount })
 })
 
 afterEach(() => {
@@ -109,10 +112,10 @@ describe('OverlayObjectives', () => {
     expect(pill(wrapper, 'baron').get('[data-icon]').classes().some(name => name.startsWith('drop-shadow'))).toBe(true)
   })
 
-  it('says so off the Rift, where the shell has no timers', () => {
+  it('draws nothing off the Rift, where the shell has no timers', () => {
     const wrapper = mount(OverlayObjectives, { props: { game: game(null, 300), syncedAt: NOW }, global })
     expect(wrapper.find('[data-objective]').exists()).toBe(false)
     expect(wrapper.find('[data-soul-race]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('standard rules')
+    expect(wrapper.text()).toBe('')
   })
 })

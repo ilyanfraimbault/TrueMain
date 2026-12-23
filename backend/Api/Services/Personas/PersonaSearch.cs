@@ -2,15 +2,16 @@ using Data;
 using Microsoft.EntityFrameworkCore;
 using TrueMain.ReadModels.Personas;
 using TrueMain.ReadModels.Truemains;
+using TrueMain.Services.Sql;
 using TrueMain.Services.Truemains.Leaderboard;
 
 namespace TrueMain.Services.Personas;
 
 /// <summary>
-/// The known players a search term names (#2018): a case-insensitive substring of the display name
-/// or the slug, so "irel" finds Irelking whichever of his Riot IDs the visitor never knew. Each
-/// match carries the face and rank of the person's best tracked account, the one the search row
-/// draws. <c>personas</c> is a few thousand rows, so the ILIKE needs no index of its own.
+/// The known players a search term names: a case-insensitive substring of the display name or the
+/// slug, so a visitor finds the person without knowing any of their Riot IDs. Each match carries the
+/// face and rank of the person's best tracked account, the one the search row draws.
+/// <c>personas</c> is small, so the ILIKE needs no index of its own.
 /// </summary>
 internal static class PersonaSearch
 {
@@ -33,7 +34,7 @@ internal static class PersonaSearch
         // rank that orders them lives on their accounts, read in a second keyed query.
         var matches = await db.Personas
             .AsNoTracking()
-            .Where(p => EF.Functions.ILike(p.DisplayName, pattern, "\\") || EF.Functions.ILike(p.Slug, pattern, "\\"))
+            .Where(p => EF.Functions.ILike(p.DisplayName, pattern, LikeEscaping.EscapeChar) || EF.Functions.ILike(p.Slug, pattern, LikeEscaping.EscapeChar))
             // Their page lists tracked accounts only, so a person with none has no page to open.
             .Where(p => p.Accounts.Any(a => a.RiotAccountId != null))
             .OrderBy(p => p.Slug)

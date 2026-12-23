@@ -5,7 +5,7 @@ import type {
   RuneTreeResponse,
   StaticItemData,
   StaticSummonerSpellData,
-} from '~~/shared/types/static-data'
+} from '#shared/types/static-data'
 import type { ChampionPosition } from '#shared/utils/positions'
 import type { ChampionPanelSnapshots } from '~/composables/useChampionPanelSnapshots'
 
@@ -26,7 +26,7 @@ defineProps<{
   patch: string | null
   eloBracket: string
   opponentChampionId: number | null
-  /** The opponent's display name, for the matchup slice's sample line (#2355). */
+  /** The opponent's display name, for the matchup slice's sample line. */
   opponentName?: string | null
   /** A filter change in flight: the tabs show their cold-load skeleton. */
   loading: boolean
@@ -61,10 +61,10 @@ defineProps<{
       Everything below the build tabs is below the fold and pulls the
       heavy charting bundle (nuxt-charts). Lazy-load each so its JS lands
       in its own chunk and only downloads/hydrates once scrolled into
-      view — keeps the champion detail route's initial JS lean (#820).
+      view — keeps the champion detail route's initial JS lean.
       Props come from the `…Snapshot` bundles (frozen at their
       SSR-matching value until `@vue:mounted` reveals the live data) so
-      the deferred hydration doesn't mismatch (#834/#837); `rune-tree`,
+      the deferred hydration doesn't mismatch; `rune-tree`,
       `from-patch` and `to-patch` are bound directly since they're
       SSR-safe/locally-stable and don't need freezing.
     -->
@@ -81,9 +81,8 @@ defineProps<{
     />
 
     <!--
-      Lane opponents on one axis by lane win rate at 15 min (#2094). It
-      replaced the sidebar's best/worst matchups list: the whole field at
-      once needs the main column's width.
+      Lane opponents on one axis by lane win rate at 15 min, in the main
+      column because the whole field at once needs its width.
     -->
     <LazyChampionMatchupSpread
       hydrate-on-visible
@@ -96,7 +95,7 @@ defineProps<{
     />
 
     <!--
-      Duo/trio synergies (#922). In the main column rather than the
+      Duo/trio synergies. In the main column rather than the
       sidebar: the rows carry four columns plus a lane filter, and picking
       a partner expands a second list underneath.
     -->

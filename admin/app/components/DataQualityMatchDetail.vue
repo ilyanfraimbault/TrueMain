@@ -1,14 +1,9 @@
 <script setup lang="ts">
 // The body of the per-match slide-over: header facts, the checks this match
 // trips, and both teams laid out by position with the gaps highlighted.
-//
-// Extracted from pages/data-quality.vue (#992) so the page reads as the layout
-// it now is — a verdict, a list of checks and a list of flagged matches —
-// instead of burying two hundred lines of slide-over markup between them.
 import type { IssueMeta } from '~/utils/data-quality'
 import type { DataQualityIssueType, MatchDataQualityDetailReadModel, MatchTeamReadModel } from '#site-shared/contract/api'
 import { POSITION_BY_VALUE } from '#site-shared/utils/positions'
-import { formatDateTime, formatElapsed } from '~~/shared/utils/format'
 
 defineProps<{
   detail: MatchDataQualityDetailReadModel | null
@@ -50,7 +45,7 @@ function teamLabel(teamId: number, index: number): string {
 function teamPlayersLabel(team: MatchTeamReadModel): string {
   const count = team.expectedPlayerCount !== null
     ? `${team.playerCount}/${team.expectedPlayerCount} players`
-    : `${team.playerCount} ${team.playerCount === 1 ? 'player' : 'players'}`
+    : formatCountOf(team.playerCount, 'player')
   return team.unplacedCount > 0 ? `${count} · ${team.unplacedCount} unplaced` : count
 }
 </script>

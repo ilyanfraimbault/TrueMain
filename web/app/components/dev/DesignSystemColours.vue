@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { THEME_HEX, type ThemeColor } from '~~/shared/utils/theme-tokens'
+import { THEME_HEX, type ThemeColor } from '#shared/utils/theme-tokens'
 
 // A swatch's caption: the token its class paints with, from the generated tokens.
 const hexOf = (cls: string) => THEME_HEX[cls.replace(/^(bg|text)-/, '') as ThemeColor]
@@ -40,7 +40,7 @@ const DATA_AXIS = [
   { name: 'data-good-dim', class: 'bg-data-good-dim', use: 'Large fills on the good side' },
   { name: 'data-mid', class: 'bg-data-mid', use: 'Average, no signal — ink-400' },
   { name: 'data-bad-dim', class: 'bg-data-bad-dim', use: 'Large fills below average' },
-  { name: 'data-bad', class: 'bg-data-bad', use: 'Below average, loss — ink-500' },
+  { name: 'data-bad', class: 'bg-data-bad', use: 'Below-average fills — ink-500; text takes text-dimmed' },
 ]
 
 // The top of the data axis, kept out of `DATA_AXIS` because it is the one step
@@ -131,7 +131,7 @@ const STAT_FAMILIES = ([
             :class="stop.class"
           />
           <span class="stat-label">{{ stop.name }}</span>
-          <span class="font-mono text-[10px] text-dimmed">{{ hexOf(stop.class) }}</span>
+          <span class="font-mono text-2xs text-dimmed">{{ hexOf(stop.class) }}</span>
         </div>
       </div>
     </SectionCard>
@@ -139,7 +139,7 @@ const STAT_FAMILIES = ([
     <SectionCard
       :level="2"
       title="Rose gold — the brand accent"
-      subtitle="Brand, interaction — and, since #1096, the good end of a measurement. Still never a generic surface tint: an accent on every panel stops being an accent."
+      subtitle="Brand, interaction — and the good end of a measurement. Still never a generic surface tint: an accent on every panel stops being an accent."
     >
       <div class="flex flex-wrap gap-2">
         <div
@@ -152,7 +152,7 @@ const STAT_FAMILIES = ([
             :class="stop.class"
           />
           <span class="stat-label">{{ stop.name }}</span>
-          <span class="font-mono text-[10px] text-dimmed">{{ hexOf(stop.class) }}</span>
+          <span class="font-mono text-2xs text-dimmed">{{ hexOf(stop.class) }}</span>
         </div>
       </div>
     </SectionCard>
@@ -199,7 +199,7 @@ const STAT_FAMILIES = ([
           </div>
           <span class="stat-label">{{ DATA_STANDOUT.name }}</span>
           <span class="text-xs text-muted">{{ DATA_STANDOUT.use }}</span>
-          <span class="font-mono text-[10px] text-dimmed">{{ hexOf(DATA_STANDOUT.class) }}</span>
+          <span class="font-mono text-2xs text-dimmed">{{ hexOf(DATA_STANDOUT.class) }}</span>
         </div>
       </div>
     </SectionCard>
@@ -228,7 +228,7 @@ const STAT_FAMILIES = ([
                 :class="tone.class"
               >{{ tone.use }}</span>
               <span class="stat-label">{{ tone.name }}</span>
-              <span class="font-mono text-[10px] text-dimmed">{{ hexOf(tone.class) }}</span>
+              <span class="font-mono text-2xs text-dimmed">{{ hexOf(tone.class) }}</span>
             </div>
           </div>
         </div>

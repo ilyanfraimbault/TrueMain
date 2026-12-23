@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Health cockpit (#1031) — the 30-second glance, backed by `GET /api/ops/pipeline-health`.
+// Health cockpit — the 30-second glance, backed by `GET /api/ops/pipeline-health`.
 //
-// Answering "is the pipeline healthy right now?" used to mean opening four pages: `/` for
+// "Is the pipeline healthy right now?" is answered in part by four pages: `/` for
 // throughput, `/processes` for per-process status, `/data-quality` for the detector verdict
 // and `/database` for the disk forecast. Each of those is right for its own depth; none is
 // the glance. This page is the glance and *only* the glance — every tile links to the page
@@ -9,28 +9,18 @@
 //
 // The verdict is computed server-side, not here: thresholds are a domain decision, and a
 // tile that judged a signal differently from the panel it links to would be lying.
-import { detectorStatusMeta } from '~~/shared/utils/detector-status'
-import { HIDDEN_VERDICT_REFRESH_MS } from '~/utils/page-title'
-import { formatDateTime, formatElapsed, formatNumber, formatPercent, formatTimeAgo } from '~~/shared/utils/format'
-import {
-  championDataLagLabel,
-  ingestionToAnalysisLabel,
-  processStatusColor,
-} from '~~/shared/utils/pipeline-health'
 
-const { data: fetched, pending, refreshing, error, refresh } = usePipelineHealth()
+// What the cockpit draws: the current payload, or the last good one when a refresh
+// failed — Nuxt resets `data` on error, which would blank the verdict and every tile.
+// The verdict carries its own evaluation time, printed below, so a kept payload says
+// how old it is rather than passing for live.
+const { lastGood: data, pending, refreshing, error, refresh } = useOps('/pipeline-health')
 
-// What the cockpit draws (#1427): the current payload, or the last good one when a refresh
-// failed — Nuxt resets `data` on error, and a slow evaluation timing out at the proxy used to
-// blank the verdict and every tile. The verdict carries its own evaluation time, printed
-// below, so a kept payload says how old it is rather than passing for live.
-const data = useLastGoodPayload(fetched, 'pipeline-health')
-
-// What the alerter sent (#2292): its own fetch, so a failing read costs the panel only.
-const { data: healthAlerts, pending: alertsPending, refresh: refreshAlerts } = useHealthAlerts()
+// What the alerter sent: its own fetch, so a failing read costs the panel only.
+const { data: healthAlerts, pending: alertsPending, refresh: refreshAlerts } = useOps('/health-alerts')
 
 // The cockpit is read as live — it is the "is it on fire right now" page — so it
-// re-evaluates itself on a 30 s timer instead of waiting for a reload (#1411).
+// re-evaluates itself on a 30 s timer instead of waiting for a reload.
 const {
   lastUpdatedAt,
   paused: livePaused,
@@ -39,31 +29,28 @@ const {
 } = useLiveRefresh([refresh, refreshAlerts], { hiddenEvery: HIDDEN_VERDICT_REFRESH_MS })
 
 const verdict = computed(() => detectorStatusMeta(data.value?.status))
-// The verdict in the tab title and favicon too (#2296), from this same payload.
+// The verdict in the tab title and favicon too, from this same payload.
 useVerdictTitle(() => data.value?.status)
 const signals = computed(() => data.value?.signals ?? [])
 const processes = computed(() => data.value?.processes ?? [])
 const rawData = computed(() => data.value?.rawData ?? null)
 const gaps = computed(() => data.value?.gaps ?? null)
 
-// Processes worth reading without a click: anything whose latest run did not succeed. A
-// healthy pipeline collapses to a single line, so the section reads as a list of problems
-// rather than ten rows of green.
-// Riot API budget, informational (#1410). Read from the same `/ops/riot-usage`
+// Riot API budget, informational. Read from the same `/ops/riot-usage`
 // endpoint the Processes page's Riot API tab draws, over a fixed 24 h window.
 //
 // It does NOT participate in the verdict above, deliberately: the verdict is
 // computed server-side by `PipelineHealthEvaluator`, and a tile that judged this
 // signal here would be a second threshold able to disagree with the panel it
-// links to. The #1031 rule stands — a tile links, it does not measure. Its own
+// links to. The cockpit's rule stands — a tile links, it does not measure. Its own
 // fetch, too, so a failing riot-usage call costs the tile and nothing else.
-const { data: riotUsage, pending: riotPending } = useRiotUsage({ window: '24h' })
+const { data: riotUsage, pending: riotPending } = useOps('/riot-usage', { window: '24h' })
 const riotErrorRate = computed(() =>
   riotUsage.value ? formatPercent(riotUsage.value.errorRate, 1) : null,
 )
 // The headroom estimate answers with `sufficientData: false` below 24 h of per-host
 // rollup history — rendered as the sentence it is rather than as a zero. The figure is
-// the binding host's (#1894), the same one the Riot API tab headlines: Riot meters each
+// the binding host's, the same one the Riot API tab headlines: Riot meters each
 // routing host apart, so no app-wide total exists to print.
 const riotHeadroom = computed(() => riotUsage.value?.headroom ?? null)
 const riotBindingHost = computed(() => {
@@ -74,6 +61,9 @@ const riotBindingHost = computed(() => {
   return headroom.routes.find(route => route.route === headroom.bindingRoute) ?? null
 })
 
+// Processes worth reading without a click: anything whose latest run did not succeed. A
+// healthy pipeline collapses to a single line, so the section reads as a list of problems
+// rather than rows of green.
 const showAllProcesses = ref(false)
 const troubledProcesses = computed(() =>
   processes.value.filter(process => process.status !== 'Success'),
@@ -84,44 +74,27 @@ const visibleProcesses = computed(() =>
 </script>
 
 <template>
-  <UDashboardPanel id="health">
-    <template #header>
-      <UDashboardNavbar title="Health" icon="i-lucide-heart-pulse">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-        <template #right>
-          <LiveRefreshIndicator
-            :last-updated-at="lastUpdatedAt"
-            :paused="livePaused"
-            @toggle="toggleLive"
-          />
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="ghost"
-            :loading="refreshing"
-            aria-label="Refresh"
-            @click="refreshNow()"
-          />
-        </template>
-      </UDashboardNavbar>
+  <AdminPage id="health" title="Health" icon="i-lucide-heart-pulse" :refreshing="refreshing" @refresh="refreshNow()">
+    <template #right>
+      <LiveRefreshIndicator
+        :last-updated-at="lastUpdatedAt"
+        :paused="livePaused"
+        @toggle="toggleLive"
+      />
     </template>
 
     <template #body>
       <FetchErrorAlert
-        v-if="error"
         :error="error"
         :title="data
           ? 'Refresh failed — showing the last verdict, evaluated ' + formatTimeAgo(data.evaluatedAtUtc)
           : 'Failed to load pipeline health'"
-        class="mb-6"
       />
 
       <!-- The verdict, first and alone. One sentence, its evaluation time stated: a
            cockpit that hides how old it is gets read as live. -->
-      <USkeleton v-if="pending && !data" class="h-24 w-full mb-6" />
-      <UCard v-else-if="data" class="mb-6">
+      <USkeleton v-if="pending && !data" class="h-24 w-full" />
+      <UCard v-else-if="data">
         <div class="flex items-start gap-4">
           <UIcon :name="verdict.icon" class="size-8 shrink-0" :class="verdict.text" />
           <div class="min-w-0">
@@ -137,10 +110,10 @@ const visibleProcesses = computed(() =>
       </UCard>
 
       <!-- Signal tiles, worst first. Each one is a link; this page adds no detail. -->
-      <div v-if="pending && !data" class="grid gap-4 sm:grid-cols-2 mb-6">
+      <div v-if="pending && !data" class="grid gap-4 sm:grid-cols-2">
         <USkeleton v-for="index in 4" :key="index" class="h-28 w-full" />
       </div>
-      <div v-else-if="signals.length > 0" class="grid gap-4 sm:grid-cols-2 mb-8">
+      <div v-else-if="signals.length > 0" class="grid gap-4 sm:grid-cols-2">
         <NuxtLink
           v-for="signal in signals"
           :key="signal.key"
@@ -152,15 +125,18 @@ const visibleProcesses = computed(() =>
             :ui="{ body: 'h-full' }"
           >
             <div class="flex items-start gap-3">
-              <span
-                class="mt-1.5 size-2 shrink-0 rounded-full"
-                :class="detectorStatusMeta(signal.status).dot"
-                :aria-label="detectorStatusMeta(signal.status).label"
+              <!-- The verdict in shape and words, not only colour: each status has
+                   its own icon, `unknown` included, and its label is read out with the title. -->
+              <UIcon
+                :name="detectorStatusMeta(signal.status).icon"
+                class="mt-0.5 size-4 shrink-0"
+                :class="detectorStatusMeta(signal.status).text"
+                aria-hidden="true"
               />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
                   <p class="text-sm font-medium text-highlighted">
-                    {{ signal.title }}
+                    {{ signal.title }}<span class="sr-only"> — {{ detectorStatusMeta(signal.status).label }}.</span>
                   </p>
                   <UIcon
                     name="i-lucide-arrow-up-right"
@@ -176,7 +152,7 @@ const visibleProcesses = computed(() =>
                   {{ signal.unknownReason ?? signal.headline }}
                 </p>
                 <p class="mt-2 text-xs text-dimmed">
-                  {{ signal.detailPath }}
+                  Details on {{ pageTitle(signal.detailPath) ?? signal.detailPath }}
                 </p>
               </div>
             </div>
@@ -184,13 +160,13 @@ const visibleProcesses = computed(() =>
         </NuxtLink>
       </div>
 
-      <HealthAlertsPanel :alerts="healthAlerts ?? null" :pending="alertsPending" class="mb-8" />
+      <HealthAlertsPanel :alerts="healthAlerts ?? null" :pending="alertsPending" />
 
       <!-- Riot API budget — informational, and labelled as such: it is a link to the
            Processes page's Riot API tab, not a signal the verdict above weighed. -->
       <NuxtLink
         to="/processes?view=riot-api"
-        class="group block rounded-lg mb-8 focus-visible:outline-2 focus-visible:outline-primary"
+        class="group block rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
       >
         <UCard class="transition-colors group-hover:bg-elevated/50">
           <div class="flex items-start gap-3">
@@ -229,7 +205,7 @@ const visibleProcesses = computed(() =>
       </NuxtLink>
 
       <!-- Per-process rollup: last run, last success, current failure streak. -->
-      <section v-if="data" class="mb-8">
+      <section v-if="data">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm font-semibold text-highlighted uppercase">
             Processes
@@ -315,11 +291,10 @@ const visibleProcesses = computed(() =>
         </ul>
       </section>
 
-      <!-- Per-region balance (#1153): informational, absent from an API older than it. -->
+      <!-- Per-region balance, informational. -->
       <HealthRegionBalance
         v-if="data?.regionBalance"
         :balance="data.regionBalance"
-        class="mb-8"
       />
 
       <!-- The raw measurements the signals were judged from, stated without a verdict. -->
@@ -360,5 +335,5 @@ const visibleProcesses = computed(() =>
         </UCard>
       </section>
     </template>
-  </UDashboardPanel>
+  </AdminPage>
 </template>

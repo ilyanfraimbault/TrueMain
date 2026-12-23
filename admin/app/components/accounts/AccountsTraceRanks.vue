@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Rank snapshots card of the Trace tab. Split out of `AccountsTrace.vue` (#1436).
+// Rank snapshots card of the Trace tab.
 import type { TableColumn } from '@nuxt/ui'
 import type { AccountExplorerRankSnapshotReadModel } from '#site-shared/contract/api'
-import { formatDateTime, formatNumber } from '~~/shared/utils/format'
 
 const props = defineProps<{
   snapshots: AccountExplorerRankSnapshotReadModel[]

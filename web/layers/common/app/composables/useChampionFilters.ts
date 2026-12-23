@@ -11,12 +11,11 @@ import { firstParamValue } from '#common/utils/route-params'
 /** The champion slice in the URL; `scope` decides the rank it opens on (`defaultEloBracketFor`). */
 export function useChampionFilters(scope: ChampionScope['kind'] = 'global') {
   const route = useRoute()
-  const router = useRouter()
   const defaultEloBracket = defaultEloBracketFor(scope)
 
   const filters = computed(() => {
     // Always resolves to a concrete bracket — never `undefined`. The page
-    // default is no longer the server's (`ALL`), so "no param" can't mean "send
+    // default is not the server's (`ALL`), so "no param" can't mean "send
     // no param": every consumer forwards this value explicitly, otherwise the
     // page would render Master+ in its header while fetching every tier. A
     // hand-typed / shared `?elo=gold` is upper-cased and honoured like the
@@ -24,12 +23,12 @@ export function useChampionFilters(scope: ChampionScope['kind'] = 'global') {
     // every tier under a header that says Master+.
     const eloBracket = resolveEloBracket(firstParamValue(route.query.elo), defaultEloBracket)
 
-    // `vs` holds the lane opponent (#923). Parsed to a positive int so a junk
+    // `vs` holds the lane opponent. Parsed to a positive int so a junk
     // value is dropped rather than forwarded to the API as garbage.
     const rawOpponent = Number.parseInt(firstParamValue(route.query.vs) ?? '', 10)
     const opponentChampionId = Number.isFinite(rawOpponent) && rawOpponent > 0 ? rawOpponent : undefined
 
-    // Population filter (#1346). Only the opt-out is ever in the URL
+    // Population filter. Only the opt-out is ever in the URL
     // (`?everyone=1`), so the resting URL stays clean like the bracket's. The
     // rule itself — on by default, and forced on by a pinned matchup — lives in
     // `resolveTruemainsOnly` so it can be tested without a Nuxt context.
@@ -56,13 +55,17 @@ export function useChampionFilters(scope: ChampionScope['kind'] = 'global') {
       || filters.value.opponentChampionId),
   )
 
+  const patchRouteQuery = usePatchRouteQuery()
+  /** A number param: `undefined` leaves it, a falsy one clears it. */
+  const idParam = (value: number | null | undefined) => (value === undefined ? undefined : value ? String(value) : null)
+
   // `undefined` = leave the field alone, `null` = clear it, string/number =
   // set it. Pass `resetPage: true` on paginated pages so a filter change
   // drops `?page=` and anchors back on page 1 — otherwise switching from a
   // 5-page result to a single-page one leaves `?page=4` in the URL and the
   // list silently renders empty. All params transition in a single
   // router.replace so the URL updates atomically.
-  async function setFilter(updates: {
+  function setFilter(updates: {
     patch?: string | null
     position?: PositionFilter | null
     championId?: number | null
@@ -70,46 +73,19 @@ export function useChampionFilters(scope: ChampionScope['kind'] = 'global') {
     truemainsOnly?: boolean
     opponentChampionId?: number | null
   }, options: { resetPage?: boolean } = {}) {
-    const nextQuery: Record<string, string> = {}
-    for (const [key, value] of Object.entries(route.query)) {
-      if (typeof value === 'string') nextQuery[key] = value
-    }
-    if (options.resetPage) delete nextQuery.page
-
-    if (updates.patch !== undefined) {
-      if (updates.patch) nextQuery.patch = updates.patch
-      else delete nextQuery.patch
-    }
-    if (updates.position !== undefined) {
-      if (updates.position) nextQuery.position = updates.position
-      else delete nextQuery.position
-    }
-    if (updates.championId !== undefined) {
-      if (updates.championId) nextQuery.championId = String(updates.championId)
-      else delete nextQuery.championId
-    }
-    if (updates.eloBracket !== undefined) {
-      // Drop the param at the page default so the resting URL stays clean, and
-      // pin every other bracket — `ALL` included, which is now a deliberate
-      // choice rather than the absence of one.
-      if (updates.eloBracket && updates.eloBracket !== defaultEloBracket) {
-        nextQuery.elo = updates.eloBracket
-      }
-      else delete nextQuery.elo
-    }
-
-    if (updates.truemainsOnly !== undefined) {
+    const { eloBracket, truemainsOnly } = updates
+    return patchRouteQuery({
+      patch: updates.patch,
+      position: updates.position,
+      championId: idParam(updates.championId),
+      // Dropped at the page default so the resting URL stays clean; every other
+      // bracket is pinned — `ALL` included, a deliberate choice rather than the
+      // absence of one.
+      elo: eloBracket === undefined ? undefined : eloBracket !== defaultEloBracket ? eloBracket : null,
       // Only the opt-out is written: `truemainsOnly` is the resting state.
-      if (updates.truemainsOnly) delete nextQuery[EVERYONE_QUERY_PARAM]
-      else nextQuery[EVERYONE_QUERY_PARAM] = EVERYONE_QUERY_VALUE
-    }
-
-    if (updates.opponentChampionId !== undefined) {
-      if (updates.opponentChampionId) nextQuery.vs = String(updates.opponentChampionId)
-      else delete nextQuery.vs
-    }
-
-    await router.replace({ query: nextQuery })
+      [EVERYONE_QUERY_PARAM]: truemainsOnly === undefined ? undefined : truemainsOnly ? null : EVERYONE_QUERY_VALUE,
+      vs: idParam(updates.opponentChampionId),
+    }, options)
   }
 
   return { filters, hasFilters, setFilter }

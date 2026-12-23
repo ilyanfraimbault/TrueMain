@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services;
 using TrueMain.Services.Ops.Processes;
 
 namespace TrueMain.Controllers.Ops;
 
 /// <summary>
-/// The ingestor's own record of what it did: completed runs and the iterations inside them.
-/// The pair is how a stalled pass is told from a slow one — a run that is still claimed but no
-/// longer iterating.
+/// The ingestor's own record of what it did: completed runs and the iterations inside them,
+/// which together tell a stalled pass from a slow one.
 /// </summary>
 public sealed class OpsProcessesController(
-    IProcessRunsQueryService processRunsQueryService,
-    IProcessIterationsQueryService processIterationsQueryService) : OpsControllerBase
+    ProcessRunsQueryService processRunsQueryService,
+    ProcessIterationsQueryService processIterationsQueryService) : OpsControllerBase
 {
     /// <summary>
     /// One page of recorded process runs, newest first, plus the per-process
@@ -20,32 +20,24 @@ public sealed class OpsProcessesController(
     /// <param name="processName">Restrict to a single process. Omit for all.</param>
     /// <param name="status">A <c>ProcessRunStatus</c> name (case-insensitive). Omit for all.</param>
     /// <param name="since">
-    /// Lower bound on <c>StartedAtUtc</c>; also the rollup's in-window cutoff. Omit
-    /// for no time floor, in which case the rollup's in-window counts are true
-    /// all-time totals (no hidden default window).
-    /// </param>
-    /// <param name="limit">
-    /// Legacy page size, kept for backward compatibility: honoured as
-    /// <paramref name="pageSize"/> when that param is absent, superseded by it
-    /// otherwise. Prefer <paramref name="pageSize"/>.
+    /// Lower bound on <c>StartedAtUtc</c>; also the rollup's in-window cutoff. Omit for no time
+    /// floor: the rollup's in-window counts are then all-time totals.
     /// </param>
     /// <param name="page">1-based page index (backend clamps to ≥ 1).</param>
     /// <param name="pageSize">Rows per page (backend clamps to [1, 500], default 100).</param>
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("process-runs")]
     [ProducesResponseType(typeof(ProcessRunsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<ProcessRunsReadModel>> GetProcessRunsAsync(
         [FromQuery] string? processName,
         [FromQuery] string? status,
         [FromQuery] DateTime? since,
-        [FromQuery] int? limit,
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
         CancellationToken ct = default)
     {
         var readModel = await processRunsQueryService.GetAsync(
-            processName, status, since, limit, page, pageSize, ct);
+            processName, status, since, new PageRequest(page, pageSize), ct);
         return Ok(readModel);
     }
 
@@ -59,7 +51,6 @@ public sealed class OpsProcessesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("process-runs/rollup")]
     [ProducesResponseType(typeof(IReadOnlyList<ProcessRunRollupReadModel>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<ProcessRunRollupReadModel>>> GetProcessRunRollupAsync(
         [FromQuery] string? processName,
         [FromQuery] DateTime? since,
@@ -73,17 +64,14 @@ public sealed class OpsProcessesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("process-iterations/latest")]
     [ProducesResponseType(typeof(IReadOnlyList<ProcessIterationReadModel>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<ProcessIterationReadModel>>> GetLatestProcessIterationsAsync(
         CancellationToken ct = default)
         => Ok(await processIterationsQueryService.GetLatestPerLaneAsync(ct));
 
     /// <summary>
-    /// Recent pipeline iterations for the admin chain view: one full pass of the
-    /// ingestor pipeline per iteration, newest first, each carrying its ordered
-    /// process runs (status / duration / summary). Only iteration-stamped runs are
-    /// grouped; historical un-grouped rows are surfaced through
-    /// <c>GET /ops/process-runs</c> instead.
+    /// Recent pipeline iterations for the admin chain view, newest first, each with its ordered
+    /// process runs. Only iteration-stamped runs are grouped; the others are served by
+    /// <c>GET /ops/process-runs</c>.
     /// </summary>
     /// <param name="page">1-based page index (backend clamps to ≥ 1).</param>
     /// <param name="pageSize">Iterations per page (backend clamps to [1, 50], default 10).</param>
@@ -98,7 +86,6 @@ public sealed class OpsProcessesController(
     /// <param name="ct">Request cancellation token.</param>
     [HttpGet("process-iterations")]
     [ProducesResponseType(typeof(ProcessIterationsReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<ProcessIterationsReadModel>> GetProcessIterationsAsync(
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
@@ -106,7 +93,7 @@ public sealed class OpsProcessesController(
         [FromQuery] string? lane,
         CancellationToken ct = default)
     {
-        var readModel = await processIterationsQueryService.GetAsync(page, pageSize, finishedOnly ?? false, lane, ct);
+        var readModel = await processIterationsQueryService.GetAsync(new PageRequest(page, pageSize), finishedOnly ?? false, lane, ct);
         return Ok(readModel);
     }
 
@@ -116,6 +103,5 @@ public sealed class OpsProcessesController(
     /// </summary>
     [HttpGet("pipeline")]
     [ProducesResponseType(typeof(PipelineCatalogReadModel), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public ActionResult<PipelineCatalogReadModel> GetPipeline() => Ok(PipelineCatalogProjection.ReadModel);
 }

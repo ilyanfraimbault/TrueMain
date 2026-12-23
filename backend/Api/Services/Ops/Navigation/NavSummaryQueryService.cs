@@ -3,40 +3,31 @@ using Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.Health;
-using TrueMain.Services.Personas;
+using TrueMain.Services.Personas.Homonyms;
 
 namespace TrueMain.Services.Ops.Navigation;
 
-public interface INavSummaryQueryService
-{
-    /// <summary>The sidebar's counts and health verdict (#2294).</summary>
-    Task<NavSummaryReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
-/// The admin sidebar's badges (#2294). Every open admin tab asks once a minute, so both halves
-/// of the read are kept light.
-///
+/// The admin sidebar's badges. Every open admin tab asks once a minute, so both halves of the read
+/// are kept light.
 /// <para>
-/// <b>Counts</b> come from two index-served queries — the conflicts' <c>(Status, LastSeenAtUtc)</c>
-/// index, the personas' partial name-key index — cached <see cref="CountsTtl"/> and
-/// single-flighted, so any number of tabs is one pair of queries per period.
+/// <b>Counts</b> come from two index-served queries (the conflicts' <c>(Status, LastSeenAtUtc)</c>
+/// index, the personas' partial name-key index), cached <see cref="CountsTtl"/> and single-flighted,
+/// so any number of tabs is one pair of queries per period.
 /// </para>
-///
 /// <para>
-/// <b>The verdict</b> is the warm pipeline-health payload's (#2305), peeked without counting as a
-/// read: the sidebar is on every page, and were it a reader the background refresher would keep
-/// evaluating the cockpit for as long as any admin tab is open. It is never computed here either:
-/// with no evaluation held, or only one older than <see cref="HealthMaxAge"/>, the verdict is
-/// <c>unknown</c>. The Overview and Health pages are the readers that keep it current.
+/// <b>The verdict</b> is the warm pipeline-health payload's, peeked without counting as a read: the
+/// sidebar is on every page, and as a reader it would keep the background refresher evaluating the
+/// cockpit while any admin tab is open. Never computed here either: with no evaluation held, or one
+/// older than <see cref="HealthMaxAge"/>, it is <c>unknown</c>. The Overview and Health pages keep it
+/// current.
 /// </para>
 /// </summary>
 public sealed class NavSummaryQueryService(
     TrueMainDbContext db,
-    IPersonaHomonymQueryService homonyms,
+    PersonaHomonymQueryService homonyms,
     IMemoryCache cache,
-    TimeProvider? clock = null) : INavSummaryQueryService
+    TimeProvider clock)
 {
     internal const string CountsCacheKey = "ops:nav-summary:counts";
 
@@ -48,12 +39,11 @@ public sealed class NavSummaryQueryService(
     /// </summary>
     internal static readonly TimeSpan HealthMaxAge = CockpitCacheRefresher.IdleWindow;
 
-    private TimeProvider Clock => clock ?? TimeProvider.System;
-
+    /// <summary>The sidebar's counts and health verdict.</summary>
     public async Task<NavSummaryReadModel> GetAsync(CancellationToken ct)
     {
         var counts = await GetCountsAsync(ct);
-        var health = CurrentHealth(CachedPipelineHealthQueryService.Payload.PeekValue(cache), Clock.GetUtcNow().UtcDateTime);
+        var health = CurrentHealth(CockpitPayloads.PipelineHealth.PeekValue(cache), clock.GetUtcNow().UtcDateTime);
 
         return new NavSummaryReadModel
         {
@@ -79,7 +69,7 @@ public sealed class NavSummaryQueryService(
                     .AsNoTracking()
                     .LongCountAsync(c => c.Status == PersonaConflictStatus.Open, token);
                 var homonymGroups = await homonyms.CountPendingAsync(token);
-                return new Counts(openConflicts, homonymGroups, Clock.GetUtcNow().UtcDateTime);
+                return new Counts(openConflicts, homonymGroups, clock.GetUtcNow().UtcDateTime);
             },
             ct);
 

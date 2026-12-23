@@ -9,26 +9,17 @@ using TrueMain.Services.Champions.Scopes;
 
 namespace TrueMain.Services.Champions.Progression;
 
-public interface IChampionScalingQueryService
-{
-    Task<ChampionScalingResponse> GetAsync(ChampionScope scope, CancellationToken ct);
-}
-
 /// <summary>
-/// Win rate bucketed by game duration for a champion at a position, plus a single
-/// scaling index (win rate of the longest qualifying bucket minus the shortest).
-/// Counts the champion's cohort (<see cref="ChampionCohort"/>) — the population of the
-/// header and of every other panel on the page — read from <c>champion_scaling_stats</c>,
-/// which <c>ChampionScalingAggregationProcess</c> folds match by match (#1368). It used to
-/// fold <c>match_participants</c> live on every request, 30–45 s cold for a popular
-/// champion; the aggregate holds the same games and wins per bucket, so the read only sums
-/// the rows of the requested patch and bands and floors each bucket on the total.
+/// Win rate bucketed by game duration for a champion at a position, plus a scaling index (win rate
+/// of the longest qualifying bucket minus the shortest). Counts the champion's cohort
+/// (<see cref="ChampionCohort"/>), the population of every panel on the page, read from
+/// <c>champion_scaling_stats</c>, which <c>ChampionScalingAggregationProcess</c> folds match by
+/// match: the read sums the requested patch's rows and floors each bucket on the total.
 /// </summary>
 public sealed class ChampionScalingQueryService(
     TrueMainDbContext db,
     IOptions<ChampionsListOptions> championsOptions,
     IChampionReadCache cache)
-    : IChampionScalingQueryService
 {
     private static readonly string[] BucketLabels = ["<20m", "20-25m", "25-30m", "30-35m", "35m+"];
 

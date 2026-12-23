@@ -4,24 +4,17 @@ import type { GamePlayer, GameState } from '~/types/game'
 import { itemGold, laneRows, leftTeam } from '~/utils/item-value'
 
 /**
- * The item value while the scoreboard is open (TAB, #1752): what each team's
+ * The item value while the scoreboard is open (TAB): what each team's
  * items are worth, an arrow toward the side ahead with the gap, then the
  * same for each lane, ours against theirs. Arithmetic on what the scoreboard
- * itself shows. The lanes leave the panel while the lane-gold plates (#2186)
+ * itself shows. The lanes leave the panel while the lane-gold plates
  * are on: those pin each lane's gap to the scoreboard's own rows.
  */
 const props = withDefaults(defineProps<{ game: GameState, lanes?: boolean }>(), { lanes: true })
 
 const { items } = useStaticData()
-const { champions, portraitOf, patch } = useChampionStatics()
-
-const byAlias = computed(() => new Map([...champions.value.values()].map(champion => [champion.alias.toLowerCase(), champion.id])))
-function portrait(player: GamePlayer | null) {
-  if (!player) return null
-  const id = byAlias.value.get(player.champion.toLowerCase())
-  if (id !== undefined) return portraitOf(id)
-  return patch.value ? `https://ddragon.leagueoflegends.com/cdn/${patch.value}/img/champion/${player.champion}.png` : null
-}
+const { portraitOfAlias } = useChampionStatics()
+const portrait = (player: GamePlayer | null) => (player ? portraitOfAlias(player.champion) : null)
 
 const value = (player: GamePlayer | null) => (player ? itemGold(player, items.value) : 0)
 const left = computed(() => leftTeam(props.game))

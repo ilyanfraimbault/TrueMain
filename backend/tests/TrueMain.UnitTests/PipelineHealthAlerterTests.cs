@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
-using Data.Configuration;
-using Data.Ops.Mongo;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using Observability.Configuration;
+using Observability.Ops;
 using TrueMain.Configuration;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
@@ -14,7 +14,7 @@ using static TrueMain.UnitTests.HealthAlertTransitionsTests;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The alerter's loop around the rules (#2292): it saves before it sends, sends one message per
+/// The alerter's loop around the rules: it saves before it sends, sends one message per
 /// transition, records each one, retries what the channel refused, stays quiet when another
 /// container claimed the pass — and the Discord body it posts.
 /// </summary>

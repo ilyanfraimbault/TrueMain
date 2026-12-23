@@ -6,7 +6,7 @@ import { isDraftReason } from '~/utils/draft-damage'
 import { nextItemRequest } from '~/utils/next-item'
 import { sampleGame } from '~/utils/overlay-sample'
 
-// The in-game axes of what the enemies have built (#1750), from `ItemContextTypes.cs`
+// The in-game axes of what the enemies have built, from `ItemContextTypes.cs`
 // (`ItemContextAxis`, the members marked `[InGame(OverlayOnly = true)]`). A hand-kept mirror,
 // like the site's: it fails when the fold gains one the app has no sentence for.
 const BACKEND_BUILT_AXES: ItemContextAxis[] = [

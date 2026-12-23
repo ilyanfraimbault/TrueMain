@@ -16,7 +16,7 @@ import { TRUEMAIN_SEARCH_MESSAGES, truemainSearchAnnouncement, truemainSearchSta
 // this component — but stays inert while the modal is closed: `term` is `''`, so
 // its watcher returns early without firing a request or a debounce timer. The
 // one player search of both apps: the site's header and pages, and the app's top
-// bar, truemains and build pages (#2027).
+// bar, truemains and build pages.
 const props = withDefaults(defineProps<{
   /** `field` = full search-bar trigger (page hero); `button` = compact icon (header). */
   variant?: 'field' | 'button'
@@ -71,6 +71,7 @@ const emit = defineEmits<{
 
 const open = ref(false)
 const term = ref('')
+usePaletteTypeAhead(open, term)
 const router = useRouter()
 const { pathFor } = useChampionSlugs()
 const playersOnly = computed(() => props.scope === 'players')
@@ -122,7 +123,7 @@ function onSelectTruemain(result: SearchResultReadModel) {
 // `truemain` / `player` feed the row components; `iconUrl` the champion rows' picture.
 type SearchItem = CommandPaletteItem & { truemain?: SearchResultReadModel, player?: SearchPlayerReadModel, iconUrl?: string | null }
 
-// Known players (#2018) — the person rather than one of their accounts, so they
+// Known players — the person rather than one of their accounts, so they
 // come before the truemains. Shown only once a search has answered: their group
 // has no hint or empty row of its own, the truemains group carries those.
 const playerItems = computed<SearchItem[]>(() => (status.value === 'idle' || tooShort.value
@@ -135,7 +136,7 @@ const playerItems = computed<SearchItem[]>(() => (status.value === 'idle' || too
     }))))
 
 // Sorted + mapped once, memoised: `groups` re-runs on every keystroke, and
-// re-sorting ~170 names through localeCompare each time would be needless work.
+// re-sorting the whole roster through localeCompare each time would be needless work.
 const championItems = computed<SearchItem[]>(() =>
   [...(champions.value ?? [])]
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
@@ -251,8 +252,8 @@ function toggleFromShortcut() {
 // `usingInput`: by default a shortcut is off while an input has the focus, which
 // is wrong for this one: ⌘K types nothing, and it has to close the palette from
 // the palette's own input. It also matters in WebKit (Safari, the app on macOS),
-// where removing a focused input fires no blur: `defineShortcuts` went on seeing
-// the closed palette's input as focused, and ⌘K was dead from the first close on.
+// where removing a focused input fires no blur: `defineShortcuts` would go on
+// seeing the closed palette's input as focused, and ⌘K would be dead from the first close on.
 defineShortcuts(computed(() => ({
   meta_k: props.shortcut ? { usingInput: true, handler: toggleFromShortcut } : false,
 })))
@@ -283,7 +284,7 @@ defineShortcuts(computed(() => ({
         </div>
         <!-- Lazy on purpose: the header mounts this component on every page, so a
              static `UCommandPalette` reference would ship the palette chunk (its
-             render logic + Fuse) into the site-wide initial JS (#832). The Lazy
+             render logic + Fuse) into the site-wide initial JS. The Lazy
              variant sits inside UModal's #content (only rendered when `open`),
              so the chunk loads on the first search open, not on page load.
 

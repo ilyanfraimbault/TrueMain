@@ -13,45 +13,42 @@ namespace TrueMain.Services.Champions.Directory;
 public interface IChampionSummariesQueryService
 {
     /// <summary>
-    /// Lightweight directory query: one <see cref="ChampionSummaryReadModel"/>
-    /// per <c>(champion, position)</c> pair on the active queue, all rows
-    /// pinned to a single patch (<paramref name="patch"/> if non-null and
-    /// canonical, otherwise the global latest patch in the aggregate table),
-    /// wrapped with the resolved patch and true total games (#972 — see
-    /// <see cref="ChampionSummariesResult"/>). Used by the champions list /
-    /// index page and the homepage overview; callers that need builds, runes
-    /// or patterns go through <c>GET /champions/{id}</c>.
-    ///
-    /// <paramref name="eloBracket"/> is a cumulative "X+" threshold (see
-    /// <see cref="Core.Lol.Ranking.EloBracket"/>); null / ALL spans every band.
-    ///
-    /// <paramref name="truemainsOnly"/> selects the population: mains of each
-    /// champion (the default, and the only population the aggregate held before
-    /// #1346) or every tracked player with games on it.
+    /// The directory: one <see cref="ChampionSummaryReadModel"/> per <c>(champion, position)</c> on
+    /// the active queue, pinned to one patch (<paramref name="patch"/> when canonical, otherwise the
+    /// latest), wrapped with the resolved patch and the true total games. Serves the champions list
+    /// and the homepage; builds, runes and patterns go through <c>GET /champions/{id}</c>.
     /// </summary>
+    /// <remarks>
+    /// <paramref name="eloBracket"/> is a cumulative "X+" threshold (see
+    /// <see cref="Core.Lol.Ranking.EloBracket"/>); null or ALL spans every band.
+    /// <paramref name="truemainsOnly"/> selects mains of each champion (the default) or every tracked
+    /// player with games on it.
+    /// </remarks>
     Task<ChampionSummariesResult> GetAllSummariesAsync(
         string? patch, string? eloBracket, bool truemainsOnly, CancellationToken ct);
 
     /// <summary>
-    /// Every aggregated game on the tracked queue, all patches summed — the homepage's
-    /// lifetime volume chip. Includes below-floor and position-less scopes, the same
-    /// population <see cref="ChampionSummariesResult.TotalGames"/> counts for one patch.
-    ///
-    /// <para>
-    /// One <c>SUM</c> pushed to SQL rather than a directory per patch: the number is a
-    /// scalar, and the patches behind it only ever grow. Cached until the aggregation
-    /// version moves, so the most-hit page on the site does not scan the record per
-    /// request. Read from the
-    /// light per-patch record (#1957), which keeps every patch the full aggregates drop.
-    /// </para>
+    /// Every aggregated main game on the tracked queue, all patches summed: the homepage's lifetime
+    /// volume chip.
     /// </summary>
+    /// <remarks>
+    /// One <c>SUM</c> over the light per-patch record, which keeps every patch the full aggregates
+    /// drop. Cached until the aggregation version moves, so the most-hit page does not scan the
+    /// record per request.
+    /// </remarks>
     Task<long> GetTotalGamesAsync(CancellationToken ct);
 
     /// <summary>
-    /// The patches with builds to serve, newest first: what the champion cache warm-up
-    /// walks (#2425). Includes a patch too thin to be the active one.
+    /// The patches with builds to serve, newest first: what the cache warm-up walks. Includes a patch
+    /// too thin to be the active one.
     /// </summary>
     Task<IReadOnlyList<string>> GetPatchesNewestFirstAsync(CancellationToken ct);
+
+    /// <summary>
+    /// The patch a patch-less directory read serves, through the same cached resolution: the newest
+    /// clearing <c>ChampionsList:MinServablePatchLines</c>. Null when nothing has been aggregated.
+    /// </summary>
+    Task<string?> GetServedPatchAsync(CancellationToken ct);
 }
 
 public sealed class ChampionSummariesQueryService(
@@ -62,22 +59,14 @@ public sealed class ChampionSummariesQueryService(
     IChampionReadCache cache,
     ILogger<ChampionSummariesQueryService> logger) : IChampionSummariesQueryService
 {
-    // Every entry here and in ChampionDirectoryPatchResolver goes through
-    // IChampionReadCache, so each is keyed by the ingestor's aggregation version
-    // rather than by a clock (#1368). That is the
-    // right lifetime for all five: the directory payload, the resolved active patch,
-    // the patch list, the servable-lines counter and the lifetime total are all folds
-    // over champion_aggregate_scopes, and none of them can change until the
-    // aggregation lane writes again. An answer computed on an empty database is not a
-    // problem either — the version token moves the moment the first fold lands, so the
-    // empty entry is simply never consulted again.
+    // Every entry here and in ChampionDirectoryPatchResolver is keyed by the aggregation version
+    // rather than a clock: they are all folds over champion_aggregate_scopes and cannot change until
+    // the aggregation lane writes again. An answer computed on an empty database is harmless too,
+    // since the version moves the moment the first fold lands.
     internal const string Surface = "champions-summaries";
 
-    // The lifetime games total is one SUM over the whole table — no index leads with
-    // QueueId, and the table never shrinks (prod keeps every patch), so this scan only
-    // gets longer with the site's age. It used to buy its own 30-minute TTL on the
-    // argument that the homepage rounds the figure to three significant digits anyway;
-    // keyed by aggregation version it is simply exact until the number actually moves.
+    // One SUM over a table that never shrinks and has no index leading with QueueId; keyed by the
+    // aggregation version, it is exact until the number moves.
     private const string TotalGamesCacheKey = "champions:summaries:total-games";
 
     // Every grouped pattern of a patch, against the single response a unit stands for.
@@ -96,12 +85,9 @@ public sealed class ChampionSummariesQueryService(
     {
         var totalSw = Stopwatch.StartNew();
 
-        // Resolve the filter to its per-tier bands: cumulative "X+" expands, an
-        // exact tier selects only itself. Null → ALL: no elo clause, full union.
-        //
-        // Resolved from the raw value, not from the normalised one: Normalize maps a
-        // blank filter and an unrecognised one both to null, so resolving after it
-        // would hand every typo the whole population under a rank label (#1224).
+        // Cumulative "X+" expands to its bands, an exact tier selects itself, null is ALL. Resolved from
+        // the raw value: Normalize maps a blank filter and a typo both to null, so resolving after it
+        // would hand every typo the whole population under a rank label.
         var normalizedBracket = EloBracket.Normalize(eloBracket);
         var bracketBands = EloBracket.ResolveFilterOrEmpty(eloBracket);
         var bracketKey = bracketBands switch
@@ -139,9 +125,8 @@ public sealed class ChampionSummariesQueryService(
         Stopwatch totalSw,
         CancellationToken ct)
     {
-        // The population is part of the key: the two answers describe different
-        // sets of games, and keying only on (patch, bracket) would serve one
-        // under the other's filter.
+        // The population is part of the key: keying only on (patch, bracket) would serve one under the
+        // other's filter.
         var populationKey = truemainsOnly ? "truemains" : "everyone";
         var cacheKey = $"champions:summaries:{activePatch}:{bracketKey}:{populationKey}";
 
@@ -164,21 +149,19 @@ public sealed class ChampionSummariesQueryService(
     public Task<IReadOnlyList<string>> GetPatchesNewestFirstAsync(CancellationToken ct)
         => patchResolver.GetPatchesNewestFirstAsync(ct);
 
+    public Task<string?> GetServedPatchAsync(CancellationToken ct)
+        => patchResolver.ResolveActivePatchAsync(requestedPatch: null, ct);
+
     private async Task<long> ComputeTotalGamesAsync(CancellationToken ct)
     {
-        // No patch clause at all — that is the point of the figure, so it reads the
-        // light per-patch record (#1957): the scopes summed per patch, which keeps
-        // every patch once its full aggregates are purged (#1958) — the same total
-        // while they are not. Nullable inside the Sum so an empty table comes back
-        // as SQL NULL and maps to 0 instead of failing to materialise into a
-        // non-nullable long.
+        // No patch clause, which is the point of the figure: the light per-patch record keeps every
+        // patch once its full aggregates are purged. Nullable inside the Sum so an empty table maps to
+        // 0 instead of failing to materialise.
         var sw = Stopwatch.StartNew();
         var total = await db.ChampionPatchStats
             .AsNoTracking()
             .Where(stat => stat.QueueId == (int)options.Value.QueueId)
-            // Mains only (#1346): the homepage chip counts main games analysed,
-            // and it is a headline number — it must not quadruple overnight
-            // because the aggregate started holding a second population.
+            // Mains only: a headline number must not jump because the aggregate holds a second population.
             .Where(stat => stat.IsMain)
             .SumAsync(stat => (long?)stat.Games, ct) ?? 0L;
         sw.Stop();
@@ -195,15 +178,9 @@ public sealed class ChampionSummariesQueryService(
         bool truemainsOnly,
         CancellationToken ct)
     {
-        // One group per (champion, position): SUM(games)/SUM(wins), MAX(aggregated_at) and the
-        // distinct mains, folded in memory from the patch's scope rows (#2425), which every slice
-        // of the patch shares.
-        //
-        // No Position filter here (#972): the ranked directory still needs one
-        // (a blank Position — the "no position" sentinel, since Position is
-        // non-nullable — carries no lane to score), but the homepage's "games
-        // analyzed" total needs to sum every group the patch actually has, so
-        // that filter moves to memory below, after the total is taken.
+        // One group per (champion, position), folded in memory from the patch's scope rows, which every
+        // slice of the patch shares. No Position filter yet: the "games analyzed" total must count the
+        // position-less groups too, so that filter runs in memory after the total is taken.
         var groupsSw = Stopwatch.StartNew();
         var scopeGroupsOfPatch = await cache.GetOrComputeAsync(
             $"champions:summaries:scope-groups:{activePatch}",
@@ -217,14 +194,10 @@ public sealed class ChampionSummariesQueryService(
             "{Surface} sql=scope_groups groups={Groups} elapsed={ElapsedMs}ms",
             Surface, allGroups.Count, groupsSw.ElapsedMilliseconds);
 
-        // Every champion_aggregate_scopes row that matched the filters above
-        // folds into exactly one group here (position-less groups included),
-        // so this sum is the true total — see ChampionSummariesResult.TotalGames.
+        // Every matching scope row folds into exactly one group, so this sum is the true total.
         var totalGames = allGroups.Sum(group => (long)group.Games);
 
-        // Trim() != "" preserves the previous IsNullOrWhiteSpace semantics: a
-        // blank Position has no lane to score and is excluded from the ranked
-        // rows (but was already counted in totalGames above).
+        // A blank Position has no lane to score: out of the ranked rows, already counted in totalGames.
         var groups = allGroups.Where(group => group.Position.Trim() != string.Empty).ToList();
 
         if (groups.Count == 0)
@@ -233,8 +206,8 @@ public sealed class ChampionSummariesQueryService(
         }
 
         var topBuildsSw = Stopwatch.StartNew();
-        // Backed off when it fails: every slice of the patch asks for this one read, and a
-        // warm pass would otherwise run the same long scan again for each of them.
+        // Backed off when it fails: every slice of the patch asks for this one read, and a warm pass
+        // would otherwise run the same long scan again for each of them.
         var topBuildsOfPatch = await cache.GetOrComputeAsync(
             $"champions:summaries:top-builds:{activePatch}",
             token => ChampionDirectoryTopBuilds.LoadAsync(db, (int)options.Value.QueueId, activePatch, logger, token),
@@ -247,21 +220,15 @@ public sealed class ChampionSummariesQueryService(
             "{Surface} load_top_builds buckets={Buckets} elapsed={ElapsedMs}ms",
             Surface, topBuilds.Count, topBuildsSw.ElapsedMilliseconds);
 
-        // Null for every patch older than #920: the scope simply has no rows, and
-        // BanRate stays null so the UI shows a gap instead of a fabricated 0%.
+        // Patches older than ban ingestion have no rows: BanRate stays null so the UI shows a gap rather
+        // than a fabricated 0%.
         var banScopes = await ChampionBanRateQueries.LoadAsync(db, [activePatch], bracketBands, ct);
         var banScope = banScopes.GetValueOrDefault(activePatch);
 
-        // Denominators are derived from the already-aggregated groups: lane
-        // totals for PickRate and champion totals for LanePlayRate. Each group
-        // already carries its per-(champion,lane) games sum, so re-summing the
-        // groups by lane / by champion is exactly equivalent to summing the
-        // raw scope rows — but over a handful of rows. PickRate is the share of
-        // TrueMain games at this lane that picked this champion — a
-        // main-population signal, not a meta-wide one (the meta-wide ratio
-        // would need a full match_participants scan, which doesn't scale).
-        // Sum lane totals as long: they fan in over every group on the patch,
-        // the widest accumulator with any plausible long-term int-overflow risk.
+        // Denominators come from the aggregated groups (lane totals for PickRate, champion totals for
+        // LanePlayRate), equivalent to summing the raw scope rows. PickRate is a share of TrueMain games
+        // at the lane, not a meta-wide one, which would need a full match_participants scan. Summed as
+        // long: they fan in over every group on the patch.
         var laneTotals = groups
             .GroupBy(group => group.Position, StringComparer.Ordinal)
             .ToDictionary(lane => lane.Key, lane => lane.Sum(group => (long)group.Games), StringComparer.Ordinal);
@@ -292,21 +259,16 @@ public sealed class ChampionSummariesQueryService(
                     TopBuild = topBuild,
                 };
             })
-            // Drop low-sample lines: a (champion, lane) with too few games is
-            // statistical noise — keep it out of the list and the tier ranking
-            // (otherwise a 1-game 100%-WR off-role pick flukes to the top of the
-            // percentile field). Floor is a product knob (ChampionsList options).
+            // Drop low-sample lines: noise that would fluke to the top of the tier percentiles.
             .Where(summary => summary.Games >= championsOptions.Value.MinSampleGames)
             .OrderByDescending(summary => summary.PickRate)
             .ThenBy(summary => summary.ChampionId)
             .ThenBy(summary => summary.Position, StringComparer.Ordinal)
             .ToList();
 
-        // Then keep only each champion's dominant lanes, so the directory is a
-        // list of champions rather than of every (champion, lane) pair the
-        // population has ever produced (#1082). Before tiering on purpose: the
-        // tier is a percentile within a lane, and an off-role line is not one
-        // of that lane's peers.
+        // Keep each champion's dominant lanes, so the directory lists champions rather than every pair
+        // ever produced. Before tiering: the tier is a percentile within a lane, and an off-role line is
+        // not one of that lane's peers.
         var dominant = ChampionDominantLaneFilter
             .KeepDominantLanes(summaries, championsOptions.Value)
             .ToList();
@@ -315,10 +277,8 @@ public sealed class ChampionSummariesQueryService(
             Surface, dominant.Count, summaries.Count - dominant.Count,
             championsOptions.Value.MaxLanesPerChampion, championsOptions.Value.MinSecondaryLanePlayRate);
 
-        // Tier is a lane-relative ranking (see AssignTiers), so it can only be
-        // assigned once the whole patch's rows exist. Compute it in a single
-        // pass over the ordered list and stamp each row in place — the list
-        // order itself is unchanged.
+        // The tier is a lane-relative ranking, so it needs the whole patch's rows; stamped in place, the
+        // order unchanged.
         var tiered = ChampionDirectoryTiering.AssignTiers(dominant, tierOptions.Value, logger);
 
         return new ChampionSummariesResult

@@ -117,7 +117,7 @@ describe('LazyTooltip icon re-creation', () => {
       settleDecode.reject()
       await flushPromises()
 
-      expect(wrapper.find('span.contents').exists()).toBe(false)
+      expect(wrapper.find('[data-grace-area-trigger]').exists()).toBe(true)
       expect(wrapper.find('img').element).not.toBe(before)
     })
   })

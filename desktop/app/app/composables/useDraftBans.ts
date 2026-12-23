@@ -1,6 +1,7 @@
 import type { DraftBanResponse } from '#shared/contract/api'
 import type { DraftState } from '~/types/lcu'
 import { apiPost } from '~/composables/useApi'
+import { useLatestRead } from '#common/composables/useLatestRead'
 
 /** Bans and hovers landing together collapse into one request. */
 const DEBOUNCE_MS = 120
@@ -9,7 +10,7 @@ const DEBOUNCE_MS = 120
 const POOL_TARGETS = 10
 
 /**
- * The ban suggestions for the current champion select (#1906): the champions
+ * The ban suggestions for the current champion select: the champions
  * that threaten the pick the player declared — their own hover, in the planning
  * phase or later — or, without one, their pool.
  *
@@ -25,17 +26,6 @@ export function useDraftBans(
   /** The player's bracket (`useDraftEloBracket`); null reads every bracket. */
   eloBracket: Ref<string | null> = ref(null),
 ) {
-  const bans = ref<DraftBanResponse | null>(null)
-  const pending = ref(false)
-  const error = ref<string | null>(null)
-
-  let latestRequest = 0
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  async function ask(request: object): Promise<DraftBanResponse> {
-    return await apiPost<DraftBanResponse>('/champions/draft/bans', request, {}, { background: true })
-  }
-
   /** Our hover, not yet locked: the pick the bans protect. */
   const plannedPick = computed(() => {
     const state = draft.value
@@ -60,38 +50,16 @@ export function useDraftBans(
     }
   })
 
-  async function fetchBans() {
+  const { data: bans, pending, error, run } = useLatestRead(async (signal) => {
     const body = request.value
-    if (!active.value || !body) {
-      // Supersede any request still in flight: its answer belongs to a ban turn that is over.
-      latestRequest++
-      bans.value = null
-      pending.value = false
-      return
-    }
-
-    const requestId = ++latestRequest
-    pending.value = true
-    error.value = null
-    try {
-      const answer = await ask(body)
-      if (requestId === latestRequest) bans.value = answer
-    }
-    catch (cause) {
-      if (requestId === latestRequest) error.value = String(cause)
-    }
-    finally {
-      if (requestId === latestRequest) pending.value = false
-    }
-  }
+    // Asking for nothing supersedes the request still in flight: its answer
+    // belongs to a ban turn that is over.
+    if (!active.value || !body) return null
+    return await apiPost<DraftBanResponse>('/champions/draft/bans', body, {}, { background: true, signal })
+  }, { debounce: DEBOUNCE_MS, keepOnError: true })
 
   const key = computed(() => JSON.stringify([active.value, request.value]))
-  watch(key, () => {
-    clearTimeout(timer)
-    timer = setTimeout(fetchBans, DEBOUNCE_MS)
-  }, { immediate: true })
+  watch(key, () => void run(), { immediate: true })
 
-  onScopeDispose(() => clearTimeout(timer))
-
-  return { bans, pending, error }
+  return { bans, pending, error: computed(() => (error.value === null ? null : String(error.value))) }
 }

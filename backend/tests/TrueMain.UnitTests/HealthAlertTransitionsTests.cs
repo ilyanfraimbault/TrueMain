@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Ops.Mongo;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels;
 using TrueMain.ReadModels.Ops;
@@ -9,7 +9,7 @@ using TrueMain.Services.Ops.Alerting;
 namespace TrueMain.UnitTests;
 
 /// <summary>
-/// The health alerter's rules (#2292): transitions only, a red held for two evaluations, a
+/// The health alerter's rules: transitions only, a red held for two evaluations, a
 /// cooldown per key, nothing on the observing pass after boot, and stale streaks forgotten.
 /// </summary>
 public sealed class HealthAlertTransitionsTests

@@ -7,13 +7,13 @@ const FAVORITES_STATE_KEY = 'favorite-truemains'
 const FAVORITES_HYDRATED_STATE_KEY = 'favorite-truemains:hydrated'
 
 /**
- * Followed truemains, persisted in `localStorage` (#531).
+ * Followed truemains, persisted in `localStorage`.
  *
  * ## Hydration contract — read before touching this
  *
  * `localStorage` does not exist on the server, so reading it during `setup()`
- * would make the client's first render disagree with the server HTML — the
- * exact class of bug PRs #838 / #840 had to undo. Instead:
+ * would make the client's first render disagree with the server HTML — a
+ * hydration mismatch. Instead:
  *
  *   1. `useState` seeds an **empty** list on the server. That empty list is
  *      what SSR renders and what travels in the Nuxt payload.

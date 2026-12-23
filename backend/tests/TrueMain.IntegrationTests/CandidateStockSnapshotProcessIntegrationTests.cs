@@ -1,35 +1,27 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Metrics.Mongo;
 using Ingestor.Processes;
 using Ingestor.Processes.Summaries;
 using Microsoft.Extensions.Logging.Abstractions;
+using Observability.Logging;
+using Observability.Metrics;
 using TrueMain.TestKit;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The snapshot step end to end (#1403), over both real databases: the grouped count is
+/// The snapshot step end to end, over both real databases: the grouped count is
 /// an EF <c>GroupBy</c> that has to translate to SQL — a client-side fallback would load
-/// every candidate row into memory, which is how #600 took the VPS down — and the
+/// every candidate row into memory — and the
 /// documents it produces are what the panel later reads.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : IAsyncLifetime
+public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixture postgres, MongoFixture mongo) : PostgresMongoIntegrationTest(postgres, mongo)
 {
-    public async ValueTask InitializeAsync()
-    {
-        await postgres.ResetDatabaseAsync();
-        await mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RunCoreAsync_RecordsOneReadingPerPlatformAndStatus()
     {
-        await using (var db = postgres.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             db.MainCandidates.AddRange(
                 Candidate("euw-a", 1, "EUW1", MainCandidateStatus.Queued),
@@ -61,10 +53,10 @@ public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixtur
     [Fact]
     public async Task RunCoreAsync_CountsDistinctAccountsAlongsideRows()
     {
-        await using (var db = postgres.CreateDbContext())
+        await using (var db = Postgres.CreateDbContext())
         {
             // One account validated on three champions, another on one: four rows, two
-            // accounts (#1534). The same PUUID on another platform is another account.
+            // accounts. The same PUUID on another platform is another account.
             db.MainCandidates.AddRange(
                 Candidate("euw-a", 1, "EUW1", MainCandidateStatus.Validated),
                 Candidate("euw-a", 2, "EUW1", MainCandidateStatus.Validated),
@@ -101,17 +93,15 @@ public sealed class CandidateStockSnapshotProcessIntegrationTests(PostgresFixtur
     }
 
     private CandidateStockSnapshotProcess BuildProcess(ICandidateStockSnapshotStore store) => new(
-        NullLogger<CandidateStockSnapshotProcess>.Instance,
-        new TestDbContextFactory(postgres),
+        new TestDbContextFactory(Postgres),
         store,
         TimeProvider.System);
 
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            CandidateStockSnapshotsCollection = MongoFixture.CandidateStockSnapshotsCollection,
             Enabled = true
         }));
 

@@ -1,28 +1,23 @@
 import type { ProfileReadModel } from '#shared/contract/api'
-import type { TruemainIdentity } from '~~/shared/types/truemain-identity'
-import { truemainNameTag } from '~~/shared/utils/truemain-path'
-import { RIOT_ID_MAX_LENGTH } from '~~/shared/utils/riot-id'
+import type { TruemainIdentity } from '#shared/types/truemain-identity'
+import { truemainNameTag } from '#shared/utils/truemain-path'
+import { RIOT_ID_MAX_LENGTH } from '#shared/utils/riot-id'
 import { readOrAbsent, visitorAddress } from '~~/server/utils/upstream'
 
 /**
- * Who a `/truemains/{nameTag}` URL names, resolved on the server (#2335, #2336).
+ * Who a `/truemains/{nameTag}` URL names, resolved on the server.
  *
- * The profile page fetches everything client-only (`useTruemainFetch`, #862), so
- * its server render knew nothing about the account. Two things a crawler reads
- * from that render need the answer:
+ * Two things a crawler reads from the profile's server render need the answer:
  *
- * - **the status code** — an unknown Riot ID was served `200` with a "not found"
- *   state drawn in the browser, which Google files as a soft 404. This route says
- *   `404` for it, and the page forwards that status;
- * - **the canonical URL** — `nuxt-seo-utils` lowercases canonicals by default, so
- *   `/truemains/Known%20Ghoster-False` declared `/truemains/known%20ghoster-false`,
- *   a spelling no link uses and Google refused. The canonical is now the slug of
- *   the Riot ID as TrueMain stores it, the one every profile link is built from.
+ * - **the status code** — an unknown Riot ID served `200` with a "not found"
+ *   state is what Google files as a soft 404. This route says `404` for it, and
+ *   the page forwards that status;
+ * - **the canonical URL** — `nuxt-seo-utils` lowercases canonicals by default,
+ *   which declares a spelling no link uses. The canonical is the slug of the
+ *   Riot ID as TrueMain stores it, the one every profile link is built from.
  *
- * Only the slug leaves this route: the profile itself stays client-only. It is a
- * public fact about a public profile — the OG card (`/api/og/truemain`) already
- * resolves the whole profile server-side — so a shared cache keyed on the slug is
- * safe.
+ * It is a public fact about a public profile, so a shared cache keyed on the
+ * slug is safe.
  *
  * **Only an answer is cached.** Found and unknown are both the account's state;
  * a 429, a 5xx or an unreachable API is the moment's, so it fails the loader,

@@ -1,146 +1,216 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import { getPositionIconUrl } from '#shared/utils/ddragon'
 import { POSITIONS } from '#shared/utils/positions'
-import { championIconUrl, SAMPLE_ALLIES } from '~/utils/desktop-landing-sample'
+import { championIconUrl } from '~/utils/desktop-landing-sample'
 
 /**
- * Champion select as the app plays it, redrawn for `/download` (#2072): the
- * ranked picks from the player's pool arrive with their one-line reason, then
- * the player hovers Ahri from the app and the lock button takes her. The picks'
- * order and reasons are a sample (the app leads each card with a measured
- * figure; a sample has none to show, so the drawing shows no figure at all).
+ * Champion select on `/download`, drawn with the app's own components over a
+ * sample draft (`web/layers/common/app/components/draft`): the strip with both
+ * sides' bans and the clock (`DraftTopStrip`), both teams as tall cards
+ * (`DraftCard`) with the lane duel between them (`DraftLaneDuel`), then the
+ * ranked picks from the player's pool as a podium (`DraftSuggestionCard`) over
+ * the one Lock in button. The picks arrive with their one-line reason, the
+ * pointer clicks Ahri's card — the card itself hovers her — and the button
+ * takes her. The draft is a sample: the pick cards carry no figure (the app
+ * leads each with a measured one; a sample has none to show) and the duel no
+ * lane win rate, for the same reason.
+ *
+ * Laid out at the app window's width at least, and scaled down to a narrower
+ * column, so it reads as one screen on a phone too. Inert: it shows the app, it
+ * is not one.
  */
-defineProps<{ patch: string | null }>()
+const props = defineProps<{ patch: string | null }>()
+
+/** The width the scene is laid out at, in CSS pixels; it is scaled to its column below that. */
+const DESIGN_WIDTH = 1040
+
+type Slot = { key: string | null, tier?: string }
+const ALLIES: Slot[] = [{ key: 'Aatrox', tier: 'A' }, { key: 'Vi', tier: 'S' }, { key: null }, { key: null }, { key: null }]
+const ENEMIES: Slot[] = [{ key: 'Malphite', tier: 'B' }, { key: 'Viego', tier: 'A' }, { key: 'Orianna', tier: 'S' }, { key: null }, { key: null }]
+const OUR_LANE = 2
+const ALLY_BANS = ['Zed', 'Yasuo', 'Leblanc']
+const ENEMY_BANS = ['Kayn', 'LeeSin', 'Akali']
 
 const PICKS = [
-  { key: 'Ahri', reason: 'vs Orianna (likely)' },
+  { key: 'Ahri', reason: 'vs Orianna' },
   { key: 'Syndra', reason: 'Safe blind' },
   { key: 'Viktor', reason: 'With Vi' },
-  { key: 'Galio', reason: 'Strong mid', adds: 'Magic damage' },
-] as const
+  { key: 'Galio', reason: 'Strong mid', adds: 'magic' as const },
+  { key: 'Taliyah', reason: 'With Vi' },
+  { key: 'Sylas', reason: 'vs Orianna' },
+  { key: 'Hwei', reason: 'Safe blind' },
+  { key: 'Lux', reason: 'Strong mid' },
+]
 
-// Beats: picks arrive one by one, the pointer reaches Ahri's "Hover", clicks it,
-// steps aside, then a hold.
+// Beats: picks arrive one by one, the pointer reaches Ahri's card and clicks it (hovered), moves to
+// the Lock in button and clicks it (locked), then a hold.
 const root = ref<HTMLElement | null>(null)
-const hoverControl = ref<HTMLElement | null>(null)
-// The "Hover" control sits in the picks' v-for, where a plain string ref would collect an array.
-const setHoverControl = (el: Element | ComponentPublicInstance | null) => (hoverControl.value = el instanceof HTMLElement ? el : null)
-const { beat, reached, playing } = useSceneBeats(root, [400, 260, 260, 260, 800, 500, 3200])
+const ahriCard = ref<HTMLElement | null>(null)
+const lockButton = ref<HTMLElement | null>(null)
+// Ahri's card sits in the picks' v-for, where a plain string ref would collect an array.
+const setAhriCard = (el: Element | ComponentPublicInstance | null) => (ahriCard.value = el instanceof HTMLElement ? el : null)
+const ARRIVED = PICKS.length // the beat at which the last pick is in
+const BEATS = [500, ...PICKS.map(() => 200), 900, 450, 900, 450, 3400]
+const { beat, reached, playing } = useSceneBeats(root, BEATS)
 const picksIn = (index: number) => reached(1 + index)
-const hovered = computed(() => reached(5))
+const hovered = computed(() => reached(ARRIVED + 2))
+const locked = computed(() => reached(ARRIVED + 4))
+const secondsLeft = computed(() => (playing.value ? 27 - beat.value : 14))
 
-/** Where the pointer rests: on the control it is about to click, measured in the scene's own box. */
+// The scene's scale: its column's width over the design width, never above 1.
+const frame = ref<HTMLElement | null>(null)
+const { width: frameWidth } = useElementSize(frame)
+const { height: sceneHeight } = useElementSize(root, undefined, { box: 'border-box' })
+const scale = computed(() => (frameWidth.value ? Math.min(1, frameWidth.value / DESIGN_WIDTH) : 1))
+const height = computed(() => (sceneHeight.value ? sceneHeight.value * scale.value : null))
+
+/** Where the pointer rests: on the control it is about to click, in the scene's own (unscaled) box. */
 const pointer = ref({ x: 0, y: 0, visible: false, pressed: false })
 function centreOf(control: HTMLElement | null) {
   const scene = root.value
   if (!control || !scene) return { x: 0, y: 0 }
   const box = control.getBoundingClientRect()
   const origin = scene.getBoundingClientRect()
-  return { x: box.left - origin.left + box.width / 2, y: box.top - origin.top + box.height / 2 }
+  return { x: (box.left - origin.left + box.width / 2) / scale.value, y: (box.top - origin.top + box.height / 2) / scale.value }
 }
 watch(beat, (current) => {
   if (!playing.value) return
-  const target = current >= 4 ? hoverControl.value : null
-  const at = target ? centreOf(target) : { x: (root.value?.clientWidth ?? 0) * 0.6, y: (root.value?.clientHeight ?? 0) * 0.9 }
-  pointer.value = { ...at, visible: current >= 4 && current < 6, pressed: current === 5 }
+  const step = current - ARRIVED // 1: to the card, 2: its click, 3: to the lock, 4: its click
+  let target: HTMLElement | null = null
+  if (step >= 3) target = lockButton.value
+  else if (step >= 1) target = ahriCard.value
+  pointer.value = { ...centreOf(target), visible: step >= 1 && step <= 4, pressed: step === 2 || step === 4 }
 })
 
 const canonicalIcon = useCanonicalIcon()
 const loadingArt = useCanonicalLoadingArt()
-const loading = (key: string) => loadingArt(`https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${key}_0.jpg`)
+const nameOf = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2')
+const portrait = (key: string) => (props.patch ? canonicalIcon(championIconUrl(key, props.patch)) ?? null : null)
+const art = (key: string) => loadingArt(`https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${key}_0.jpg`) ?? null
+const face = (key: string | null) => (key ? { name: nameOf(key), portrait: portrait(key) } : null)
+const tierColor = (tier?: string) => (tier ? `var(--color-tier-${tier.toLowerCase()})` : 'transparent')
+
+/** Our own slot: empty, Ahri greyed while hovered, then hers once locked. */
+const ourSlot = computed<Slot & { locked: boolean }>(() => {
+  if (locked.value) return { key: 'Ahri', tier: 'A', locked: true }
+  if (hovered.value) return { key: 'Ahri', locked: false }
+  return { key: null, locked: false }
+})
+const team = (side: 'ally' | 'enemy') => (side === 'ally'
+  ? ALLIES.map((slot, index) => (index === OUR_LANE ? ourSlot.value : { ...slot, locked: true }))
+  : ENEMIES.map(slot => ({ ...slot, locked: true })))
+/** As in the app: our slot is the one ringed, even empty, the picks being for it; its lane opponent faintly. */
+function ringOf(side: 'ally' | 'enemy', index: number) {
+  if (index !== OUR_LANE) return null
+  return side === 'ally' ? 'selected' : 'opponent'
+}
+
+/** The podium: the best card full height, each next one a step lower, down to a floor (`DraftSuggestions`). */
+const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
 </script>
 
 <template>
-  <div ref="root" class="relative overflow-hidden rounded-xl bg-ink-950 p-3 ring-1 ring-white/10 shadow-[0_30px_80px_-24px_rgb(0_0_0/0.9)] sm:p-4">
-    <!-- The strip over the draft, as DraftTopStrip draws it: whose turn, the seconds left and their bar, the lock button. -->
-    <div class="flex items-center gap-3 border-b border-default pb-3">
-      <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div class="flex items-baseline justify-between">
-          <span class="stat-label">Your pick</span>
-          <span class="stat-value text-xl leading-none">24</span>
+  <div ref="frame" class="overflow-hidden rounded-xl bg-default ring-1 ring-white/10" :style="height ? { height: `${height}px` } : undefined" inert>
+    <div
+      ref="root"
+      class="relative flex origin-top-left flex-col gap-3 px-4 pb-4 pt-3"
+      :style="scale < 1 ? { width: `${DESIGN_WIDTH}px`, scale } : undefined"
+    >
+      <DraftTopStrip
+        :ally-bans="ALLY_BANS.map(face)"
+        :enemy-bans="ENEMY_BANS.map(face)"
+        :seconds-left="secondsLeft"
+        :phase-seconds="30"
+        :label="locked ? 'Locked in' : 'Your pick'"
+      />
+
+      <!-- Both teams, the lane duel between them, as `DraftScreen` lays them out. -->
+      <div class="grid grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] gap-3">
+        <div v-for="side in (['ally', 'enemy'] as const)" :key="side" class="grid grid-cols-5 gap-1.5" :class="side === 'enemy' && 'order-3'">
+          <div v-for="(slot, index) in team(side)" :key="index" class="flex min-w-0 flex-col items-center gap-1.5">
+            <DraftCard
+              class="h-[140px]"
+              :style="{ '--tier': tierColor(slot.tier) }"
+              :champion="slot.key ? { name: nameOf(slot.key), art: art(slot.key) } : null"
+              :lane="POSITIONS[index]"
+              :ring="ringOf(side, index)"
+              :team="side"
+              :tentative="slot.key !== null && !slot.locked"
+            >
+              <template v-if="slot.key">
+                <div class="card-floor pointer-events-none absolute inset-0" />
+                <TierBadge v-if="slot.tier && slot.locked" stacked :tier="slot.tier" class="absolute bottom-2 left-2" />
+              </template>
+            </DraftCard>
+            <div class="flex h-5 items-center justify-center">
+              <img v-if="slot.key" :src="canonicalIcon(getPositionIconUrl(POSITIONS[index]!))" alt="" class="size-4">
+            </div>
+          </div>
         </div>
-        <div class="h-1 overflow-hidden rounded-full bg-accented">
-          <div class="h-full w-[80%] rounded-full bg-ink-300" />
-        </div>
+
+        <DraftLaneDuel
+          class="order-2 pb-6"
+          :champion="face(hovered ? 'Ahri' : null)"
+          :opponent="face('Orianna')"
+          position="MIDDLE"
+          :win-rate="null"
+          :pending="false"
+        />
       </div>
-      <span
-        class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors duration-300"
-        :class="hovered ? 'bg-primary text-inverted' : 'bg-primary/10 text-primary/50'"
-      ><UIcon name="i-lucide-lock" class="size-4" />Lock in{{ hovered ? ' Ahri' : '' }}</span>
-    </div>
 
-    <div class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:gap-4">
-      <!-- Our team, lane by lane; our own slot fills with the hover. -->
-      <ul class="flex flex-col gap-1.5">
-        <li v-for="(lane, index) in POSITIONS" :key="lane" class="flex items-center gap-2 rounded-md p-1" :class="lane === 'MIDDLE' && 'bg-ally/10 ring-1 ring-ally/30'">
-          <span class="relative size-8 overflow-hidden rounded bg-elevated">
-            <img
-              v-if="lane !== 'MIDDLE' && patch"
-              :src="canonicalIcon(championIconUrl(SAMPLE_ALLIES[index]!, patch))"
-              alt=""
-              width="32"
-              height="32"
-              class="size-full"
-            >
-            <img
-              v-else-if="patch"
-              :src="canonicalIcon(championIconUrl('Ahri', patch))"
-              alt=""
-              width="32"
-              height="32"
-              class="size-full transition-opacity duration-300"
-              :class="hovered ? 'opacity-60' : 'opacity-0'"
-            >
-          </span>
-          <img :src="canonicalIcon(getPositionIconUrl(lane))" alt="" width="14" height="14" class="size-3.5 opacity-60">
-        </li>
-      </ul>
-
-      <div class="min-w-0">
-        <div class="flex items-center gap-3">
-          <p class="text-sm font-semibold text-highlighted">Your pick</p>
-          <span class="text-xs text-muted">Middle</span>
-          <span class="ml-auto flex items-center gap-1.5 text-xs text-muted">
-            <span class="flex h-4 w-7 items-center rounded-full bg-primary p-0.5"><span class="ml-auto size-3 rounded-full bg-white" /></span>
-            My pool
-          </span>
+      <!-- `DraftSuggestions`: its header, the podium of picks from the player's pool, the one commit button. -->
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center gap-4">
+          <p class="text-base font-semibold text-highlighted">Your pick</p>
+          <div class="ml-auto flex items-center gap-3">
+            <USwitch :model-value="true" label="My pool" size="sm" :ui="{ label: 'stat-label' }" />
+            <UInput icon="i-lucide-search" placeholder="Search a champion" size="sm" class="w-48" />
+          </div>
         </div>
-        <ul class="mt-2 grid grid-cols-4 items-end gap-2">
-          <li
+        <div class="flex h-[232px] items-end gap-2.5 px-1 pb-1 pt-2">
+          <div
             v-for="(pick, index) in PICKS"
             :key="pick.key"
-            class="landing-rise relative overflow-hidden rounded-lg bg-elevated transition-shadow duration-300"
-            :class="[{ 'is-on': picksIn(index) }, index === 0 && hovered ? 'ring-2 ring-primary shadow-[0_0_24px_-8px_var(--color-rosegold-400)]' : 'ring-1 ring-white/5']"
-            :style="{ aspectRatio: `4 / ${(5 * Math.max(0.78, 1 - index * 0.035)).toFixed(3)}` }"
+            :ref="index === 0 ? setAhriCard : undefined"
+            class="landing-rise h-full shrink-0"
+            :class="{ 'is-on': picksIn(index) }"
           >
-            <div class="absolute inset-0 bg-cover bg-[50%_12%]" :style="{ backgroundImage: `url(${loading(pick.key)})` }" />
-            <div class="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/40 via-30% to-transparent to-60%" />
-            <span
-              v-if="index === 0"
-              :ref="setHoverControl"
-              class="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-1 text-[10px] font-medium leading-none text-primary ring-1 ring-inset ring-primary/25 backdrop-blur-sm"
-            ><UIcon name="i-lucide-hand" class="size-3" />{{ hovered ? 'Hovered' : 'Hover' }}</span>
-            <div class="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-1.5 sm:p-2">
-              <p class="truncate text-[11px] font-semibold text-highlighted sm:text-[13px]">{{ pick.key }}</p>
-              <p class="truncate text-[9px] leading-tight text-muted sm:text-[11px]">{{ pick.reason }}</p>
-              <span v-if="'adds' in pick" class="mt-0.5 hidden w-fit items-center gap-1 whitespace-nowrap rounded bg-ink-950/70 px-1.5 py-0.5 text-[10px] font-medium leading-none text-stat-mr ring-1 ring-white/10 sm:flex">
-                <UIcon name="i-lucide-plus" class="size-2.5" />{{ pick.adds }}
-              </span>
-            </div>
-          </li>
-        </ul>
+            <DraftSuggestionCard
+              :champion="{ name: pick.key, art: art(pick.key) }"
+              :lead="{ headline: null, unit: '', short: pick.reason, tone: 'neutral' }"
+              :thin="false"
+              :tier="null"
+              :focused="index === 0 && hovered"
+              :height="heightOf(index)"
+              :note="pick.adds ? { adds: pick.adds } : null"
+            />
+          </div>
+        </div>
+        <div class="flex justify-center">
+          <span ref="lockButton" class="inline-flex">
+            <UButton
+              color="neutral"
+              variant="subtle"
+              icon="i-lucide-lock"
+              label="Lock in"
+              class="justify-center px-5 font-semibold"
+              :disabled="!hovered || locked"
+            />
+          </span>
+        </div>
       </div>
-    </div>
 
-    <!-- The pointer, only while the scene plays. -->
-    <UIcon
-      v-if="playing"
-      name="i-lucide-mouse-pointer-2"
-      class="landing-pointer absolute left-0 top-0 size-5 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]"
-      :class="[!pointer.visible && 'opacity-0', pointer.pressed && 'scale-85']"
-      :style="{ translate: `${pointer.x - 4}px ${pointer.y - 3}px` }"
-    />
+      <!-- The pointer, only while the scene plays. -->
+      <UIcon
+        v-if="playing"
+        name="i-lucide-mouse-pointer-2"
+        class="landing-pointer absolute left-0 top-0 size-5 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]"
+        :class="[!pointer.visible && 'opacity-0', pointer.pressed && 'scale-85']"
+        :style="{ translate: `${pointer.x - 4}px ${pointer.y - 3}px` }"
+      />
+    </div>
   </div>
 </template>
 
@@ -148,7 +218,7 @@ const loading = (key: string) => loadingArt(`https://ddragon.leagueoflegends.com
 .landing-rise {
   opacity: 0;
   translate: 0 10px;
-  transition: opacity 400ms cubic-bezier(0.2, 0, 0, 1), translate 400ms cubic-bezier(0.2, 0, 0, 1), box-shadow 300ms ease;
+  transition: opacity 400ms cubic-bezier(0.2, 0, 0, 1), translate 400ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .landing-rise.is-on {

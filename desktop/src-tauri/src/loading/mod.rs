@@ -1,4 +1,4 @@
-//! The loading screen (#1753) and the Game page's player lines (#1828): who
+//! The loading screen and the Game page's player lines: who
 //! is in the game and how each player has been doing — games on the champion
 //! they are on and how they went, the roles they were given, their streak and
 //! latest games, and their ranked standing — read through the player's own
@@ -12,7 +12,7 @@
 //! three requests run at a time, ours first and our lane
 //! opponent's next, so the most useful line is never the last to fill. Each
 //! line is sent as it lands. What each read stands at, and the board's own
-//! status, are explicit states (`view.rs`, #2472): a read whose task dies
+//! status, are explicit states (`view.rs`): a read whose task dies
 //! fails that field instead of leaving it pending, and once every read is over
 //! nothing is left pending; a roster the client never lists says so.
 //!
@@ -20,7 +20,7 @@
 //!
 //! Once a player's history lands, their games on the champion they are on are
 //! looked for further back if need be, and each one's timeline read for the
-//! fifteen-minute gaps against its lane opponent (#1863) — queued behind every
+//! fifteen-minute gaps against its lane opponent — queued behind every
 //! history and standing, one timeline per permit.
 //!
 //! A player the session lists without their name has it read by puuid,
@@ -47,7 +47,7 @@ use tauri::{AppHandle, Manager};
 use tokio::sync::Semaphore;
 use tokio::task::{Id, JoinSet};
 
-use crate::record::SharedClient;
+use crate::client::SharedClient;
 
 mod view;
 
@@ -96,12 +96,7 @@ pub fn follow(app: &AppHandle, state: &AppState) {
     if task.is_some() || !state.phase.is_game_api_up() {
         return;
     }
-    let client = app
-        .state::<SharedClient>()
-        .read()
-        .expect("client lock poisoned")
-        .clone();
-    let Some(client) = client else {
+    let Some(client) = app.state::<SharedClient>().current() else {
         return;
     };
     publish(app, &loading, |view| *view = LoadingView::reading());

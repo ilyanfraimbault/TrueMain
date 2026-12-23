@@ -2,32 +2,30 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Observability.Logging;
+using Observability.Ops;
 using TrueMain.ReadModels.Ops;
+using TrueMain.Services.Ops;
 using TrueMain.Services.Ops.Alerting;
 using TrueMain.Services.Ops.Health;
 
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// The pipeline-health alerter (#2292) against a real Mongo and the real cockpit evaluation: a
+/// The pipeline-health alerter against a real Mongo and the real cockpit evaluation: a
 /// failing process turns the verdict red, exactly one message reaches the (fake) Discord
 /// endpoint, one recovery follows, both are recorded, and the configuration page never shows
 /// the webhook.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : IAsyncLifetime
+public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, MongoFixture mongo) : PostgresMongoIntegrationTest(fixture, mongo)
 {
     private const string Webhook = "https://discord.test/api/webhooks/42/never-printed-token";
-    private static readonly string OpsApiKey = TrueMainWebApplicationFactory<Program>.DefaultOpsApiKey;
-
     private static readonly string[] WatchedProcesses =
     [
         "Discovery",
@@ -41,20 +39,12 @@ public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, Mong
         "MatchDataRetention"
     ];
 
-    public async ValueTask InitializeAsync()
-    {
-        await fixture.ResetDatabaseAsync();
-        await mongo.ResetAsync();
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task AFailingProcess_SendsOneAlert_ThenOneRecovery_AndTheHealthPanelListsBoth()
     {
         using var discord = new RecordingHandler();
-        await using var factory = new AlertingFactory(fixture, mongo, discord, Webhook);
-        using var client = CreateClient(factory);
+        await using var factory = new AlertingFactory(Postgres, Mongo, discord, Webhook);
+        using var client = factory.CreateOpsClient();
         var alerter = factory.Services.GetServices<IHostedService>().OfType<PipelineHealthAlerter>().Single();
         // Every watched process has a run, so the processes signal is measured (never-ran is unknown).
         foreach (var process in WatchedProcesses)
@@ -91,8 +81,8 @@ public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, Mong
     public async Task TheConfigurationPage_SaysAlertingIsOn_WithoutTheWebhook()
     {
         using var discord = new RecordingHandler();
-        await using var factory = new AlertingFactory(fixture, mongo, discord, Webhook);
-        using var client = CreateClient(factory);
+        await using var factory = new AlertingFactory(Postgres, Mongo, discord, Webhook);
+        using var client = factory.CreateOpsClient();
 
         var body = await client.GetStringAsync("/ops/configuration");
 
@@ -103,8 +93,8 @@ public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, Mong
     public async Task WithoutAWebhook_ThePanelSaysAlertingIsOff()
     {
         using var discord = new RecordingHandler();
-        await using var factory = new AlertingFactory(fixture, mongo, discord, webhook: null);
-        using var client = CreateClient(factory);
+        await using var factory = new AlertingFactory(Postgres, Mongo, discord, webhook: null);
+        using var client = factory.CreateOpsClient();
 
         var panel = await client.GetFromJsonAsync<HealthAlertsReadModel>("/ops/health-alerts", ApiJson.Options);
 
@@ -116,7 +106,7 @@ public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, Mong
     [Fact]
     public async Task TheStateSave_RefusesAStaleVersion()
     {
-        var settings = new MongoLoggingOptions { ConnectionString = mongo.ConnectionString, Database = MongoFixture.DatabaseName };
+        var settings = new MongoLoggingOptions { ConnectionString = Mongo.ConnectionString, Database = MongoFixture.DatabaseName };
         using var context = new MongoLogContext(Microsoft.Extensions.Options.Options.Create(settings));
         var store = new HealthAlertStore(context, Microsoft.Extensions.Options.Options.Create(settings));
 
@@ -133,14 +123,14 @@ public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, Mong
     /// <summary>One alerter pass on a recomputed verdict — the cached one is fresh for 30 s, longer than this test.</summary>
     private static Task<HealthAlertDocument?> EvaluateFreshAsync(AlertingFactory factory, PipelineHealthAlerter alerter)
     {
-        factory.Services.GetRequiredService<IMemoryCache>().Remove(CachedPipelineHealthQueryService.Payload.Key);
+        factory.Services.GetRequiredService<IMemoryCache>().Remove(CockpitPayloads.PipelineHealth.Key);
         return alerter.EvaluateOnceAsync(CancellationToken.None);
     }
 
     private Task SeedRunAsync(string processName, ProcessRunStatus status, int secondsAgo)
     {
         var startedAt = DateTime.UtcNow.AddSeconds(-secondsAgo);
-        return mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertOneAsync(new ProcessRunDocument
+        return Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection).InsertOneAsync(new ProcessRunDocument
         {
             Id = Guid.NewGuid(),
             ProcessName = processName,
@@ -151,13 +141,6 @@ public sealed class HealthAlertingIntegrationTests(PostgresFixture fixture, Mong
             Error = status == ProcessRunStatus.Failed ? "boom" : null,
             Host = "test-host"
         });
-    }
-
-    private static HttpClient CreateClient(AlertingFactory factory)
-    {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        client.DefaultRequestHeaders.Add("X-Ops-Key", OpsApiKey);
-        return client;
     }
 
     private sealed class AlertingFactory(PostgresFixture fixture, MongoFixture mongo, RecordingHandler discord, string? webhook)

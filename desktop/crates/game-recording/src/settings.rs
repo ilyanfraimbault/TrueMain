@@ -1,9 +1,10 @@
 //! What the player chooses about their recordings — deliberately little.
 //!
-//! The product owner's call (#1744): the resolution and the frame rate, so the
+//! The product owner's call: the resolution and the frame rate, so the
 //! player can pick what their machine runs best, and nothing like OBS's
-//! settings. Codec, bitrate and keyframe interval are derived from those two,
-//! so no combination the player can pick produces a broken recording.
+//! settings. Bitrate and keyframe interval are derived from those two and the
+//! codec is always H.264, so no combination the player can pick produces a
+//! broken recording.
 //!
 //! The file is read leniently: a value this build does not know, or one out of
 //! range, falls back to its default on its own rather than failing the whole
@@ -14,16 +15,16 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use keys::{Chord, KeyCode};
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use shell_state::files::{read_field, write_json_atomic};
 
 use crate::auto_clips::AutoClipKind;
 use crate::marks::MarkLength;
 
 /// The settings file's format version, written into it so a later format can
 /// migrate rather than guess.
-/// 2: Flash plays and the shorter default list of automatic clips (#2382).
+/// 2: Flash plays and the shorter default list of automatic clips.
 pub const SETTINGS_VERSION: u32 = 2;
 
 /// Every kind before version 2 — the default then, which a file saved since
@@ -53,7 +54,7 @@ const BITS_PER_PIXEL: f64 = 0.1;
 
 /// The mark key's default, ⌥⇧0 / Alt+Shift+0: in the overlay's Alt+Shift
 /// and digit family, at the far end of the digits it suggests for its panels
-/// — counted up from 1, one per panel — and on no default League bind (#2079).
+/// — counted up from 1, one per panel — and on no default League bind.
 pub const DEFAULT_MARK_KEY: Chord = Chord::with(true, true, false, KeyCode::Digit0);
 
 /// One keyframe a second: a jump to a highlight lands on a keyframe within a
@@ -195,15 +196,13 @@ impl Quality {
     }
 }
 
-/// One field of the settings file, or `None` when absent or invalid.
-fn parse<T: DeserializeOwned>(value: Option<&Value>) -> Option<T> {
-    serde_json::from_value(value?.clone()).ok()
-}
-
 /// The kinds a settings file lists, in [`AutoClipKind::ALL`]'s order: one
 /// this build does not know is dropped alone, a repeated one kept once.
 fn auto_clip_kinds(listed: &[Value]) -> Vec<AutoClipKind> {
-    let listed: Vec<AutoClipKind> = listed.iter().filter_map(|kind| parse(Some(kind))).collect();
+    let listed: Vec<AutoClipKind> = listed
+        .iter()
+        .filter_map(|kind| read_field(Some(kind)))
+        .collect();
     AutoClipKind::ALL
         .into_iter()
         .filter(|kind| listed.contains(kind))
@@ -232,13 +231,12 @@ pub struct RecordingSettings {
     pub budget_bytes: u64,
     /// `None` is the app's own data folder, decided by the shell.
     pub folder: Option<PathBuf>,
-    /// The chord that marks the moment while a game records (#2079); `None`
+    /// The chord that marks the moment while a game records; `None`
     /// turns marking off.
     pub mark_key: Option<Chord>,
-    /// How much of the game before a press of the mark key its clip keeps
-    /// (#1767).
+    /// How much of the game before a press of the mark key its clip keeps.
     pub mark_length: MarkLength,
-    /// The plays cut as clips of their own once a game is finalised (#1766);
+    /// The plays cut as clips of their own once a game is finalised;
     /// empty turns automatic clips off. In [`AutoClipKind::ALL`]'s order.
     pub auto_clips: Vec<AutoClipKind>,
 }
@@ -248,8 +246,8 @@ impl Default for RecordingSettings {
         Self {
             enabled: false,
             queues: Queues::All,
-            // The conservative end until #1745 measures what recording costs
-            // in game; the player can raise it.
+            // The conservative end of what recording costs in game; the
+            // player can raise it.
             quality: Quality {
                 resolution: Resolution::P1080,
                 frame_rate: FrameRate::Fps30,
@@ -290,30 +288,31 @@ impl RecordingSettings {
         let quality = fields.get("quality");
 
         Self {
-            enabled: parse(fields.get("enabled")).unwrap_or(defaults.enabled),
-            queues: parse(fields.get("queues")).unwrap_or(defaults.queues),
+            enabled: read_field(fields.get("enabled")).unwrap_or(defaults.enabled),
+            queues: read_field(fields.get("queues")).unwrap_or(defaults.queues),
             quality: Quality {
-                resolution: parse(quality.and_then(|q| q.get("resolution")))
+                resolution: read_field(quality.and_then(|q| q.get("resolution")))
                     .unwrap_or(defaults.quality.resolution),
-                frame_rate: parse(quality.and_then(|q| q.get("frameRate")))
+                frame_rate: read_field(quality.and_then(|q| q.get("frameRate")))
                     .unwrap_or(defaults.quality.frame_rate),
             },
-            budget_bytes: parse::<u64>(fields.get("budgetBytes"))
+            budget_bytes: read_field::<u64>(fields.get("budgetBytes"))
                 .filter(|budget| *budget >= MIN_BUDGET_BYTES)
                 .unwrap_or(defaults.budget_bytes),
-            folder: parse::<PathBuf>(fields.get("folder")).filter(|folder| folder.is_absolute()),
+            folder: read_field::<PathBuf>(fields.get("folder"))
+                .filter(|folder| folder.is_absolute()),
             mark_key: match fields.get("markKey") {
                 None => defaults.mark_key,
                 Some(Value::Null) => None,
-                key => parse::<Chord>(key)
+                key => read_field::<Chord>(key)
                     .filter(|chord| chord.refusal(false).is_none())
                     .or(defaults.mark_key),
             },
-            mark_length: parse(fields.get("markLength")).unwrap_or(defaults.mark_length),
+            mark_length: read_field(fields.get("markLength")).unwrap_or(defaults.mark_length),
             auto_clips: match fields.get("autoClips") {
                 Some(Value::Array(kinds)) => {
                     let kinds = auto_clip_kinds(kinds);
-                    let version = parse::<u32>(fields.get("version")).unwrap_or(1);
+                    let version = read_field::<u32>(fields.get("version")).unwrap_or(1);
                     // Version 1's default, never chosen: the new default.
                     if version < 2 && kinds == VERSION_1_AUTO_CLIPS {
                         defaults.auto_clips
@@ -331,13 +330,7 @@ impl RecordingSettings {
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let mut value = serde_json::to_value(self).map_err(io::Error::other)?;
         value["version"] = SETTINGS_VERSION.into();
-        let body = serde_json::to_string_pretty(&value).map_err(io::Error::other)?;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let temporary = path.with_extension("json.tmp");
-        fs::write(&temporary, body)?;
-        fs::rename(&temporary, path)
+        write_json_atomic(path, &value)
     }
 }
 

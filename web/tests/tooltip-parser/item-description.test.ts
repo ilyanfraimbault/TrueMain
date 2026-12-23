@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseItemDescription } from '~~/shared/utils/tooltip-parser'
+import { parseItemDescription } from '#shared/utils/tooltip-parser'
 
 // Real description captured from DDragon v16.10.1 item.json for Black Cleaver (3071).
 const BLACK_CLEAVER = '<mainText><stats><attention>40</attention> Attack Damage<br><attention>400</attention> Health<br><attention>20</attention> Ability Haste</stats><br><br><passive>Carve</passive><br>Dealing <physicalDamage>physical damage</physicalDamage> to champions reduces their <scaleArmor>Armor by 6%</scaleArmor> for 6 seconds. (stacks 5 times).<br><br><passive>Fervor</passive><br>Dealing <physicalDamage>physical damage</physicalDamage> grants <speed>20 Move Speed</speed> for 2 seconds.</mainText>'

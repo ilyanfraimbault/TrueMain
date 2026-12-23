@@ -6,97 +6,60 @@ using TrueMain.ReadModels.Ops;
 namespace TrueMain.Services.Ops.DataQuality;
 
 /// <summary>
-/// Read path for the admin data-quality panel's incomplete-matches list: matches with
-/// incomplete/inconsistent data, grouped by the check they trip (queue-scoped, see
-/// <see cref="MatchDataQualityRules"/>). Read-only diagnostics — no repair.
+/// Lists the matches the data-quality checks flag. The per-match facts are computed in the
+/// database; the cheap rule evaluation runs in memory, so each check stays independently listable.
 /// </summary>
-public interface IIncompleteMatchesQueryService
+public sealed class IncompleteMatchesQueryService(TrueMainDbContext db, TimeProvider clock)
 {
+    private const int DefaultPageSize = 25;
+    private const int MaxPageSize = 100;
+
+    // Caps the flagged matches loaded per request, after the rule predicates ran in the database:
+    // it bounds how many broken matches load, not how far back the scan looks.
+    private const int CandidateScanLimit = 5000;
+
     /// <summary>
     /// Flagged matches grouped by issue type, paged and filterable.
     /// </summary>
     /// <param name="issue">
-    /// Restrict to a single <see cref="DataQualityIssueType"/> (case-insensitive
-    /// name); null/blank/unknown means all checks.
+    /// One <see cref="DataQualityIssueType"/> name, case-insensitive; blank or unknown means all checks.
     /// </param>
     /// <param name="queueId">Restrict to one queue id; null means all queues.</param>
     /// <param name="minAgeHours">
-    /// Only consider matches whose <c>GameStartTimeUtc</c> is at least this many
-    /// hours old; null means no age floor.
+    /// Only matches whose <c>GameStartTimeUtc</c> is at least this many hours old; null means no floor.
     /// </param>
-    /// <param name="page">1-based page index (clamped to ≥ 1).</param>
-    /// <param name="pageSize">Per-issue sample size (clamped to a safe range).</param>
+    /// <param name="paging">The page asked for; normalised against this listing's default and cap.</param>
     /// <param name="ct">Request cancellation token.</param>
-    Task<IncompleteMatchesReadModel> GetIncompleteMatchesAsync(
-        string? issue,
-        int? queueId,
-        int? minAgeHours,
-        int? page,
-        int? pageSize,
-        CancellationToken ct);
-
-    /// <summary>
-    /// How many matches each check flags under the same filters, without the rows: what the
-    /// panel lists its groups and totals from.
-    /// </summary>
-    Task<IncompleteMatchCountsReadModel> GetCountsAsync(
-        string? issue,
-        int? queueId,
-        int? minAgeHours,
-        CancellationToken ct);
-}
-
-/// <summary>
-/// Lists the matches the data-quality checks flag. The per-match facts (participant
-/// count, per-team position/champion shape) are computed in the database; the (cheap,
-/// fixed-size) rule evaluation runs in memory over the candidate window so each check
-/// stays independently listable.
-/// </summary>
-public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncompleteMatchesQueryService
-{
-    private const int DefaultPageSize = 25;
-    private const int MinPageSize = 1;
-    private const int MaxPageSize = 100;
-
-    // Upper bound on flagged matches materialised per request. Unlike a raw
-    // newest-first window, this caps the set *after* the rule predicates have run
-    // in the database, so it bounds how many genuinely-broken matches we load
-    // (not how far back we look). Old stuck matches stay reachable because the
-    // staleness/shape predicates filter before this Take.
-    private const int CandidateScanLimit = 5000;
-
     public async Task<IncompleteMatchesReadModel> GetIncompleteMatchesAsync(
         string? issue,
         int? queueId,
         int? minAgeHours,
-        int? page,
-        int? pageSize,
+        PageRequest paging,
         CancellationToken ct)
     {
-        // Upper bound keeps `(page - 1) * pageSize` within int range even at the
-        // maximum page size, mirroring ProcessRunsQueryService.
-        var effectivePage = Math.Clamp(page ?? 1, 1, int.MaxValue / MaxPageSize);
-        var effectivePageSize = Math.Clamp(pageSize ?? DefaultPageSize, MinPageSize, MaxPageSize);
+        var effective = paging.Normalize(DefaultPageSize, MaxPageSize);
         var issueFilter = MatchDataQualityRules.ParseIssue(issue);
         var flagged = await FlagAsync(issueFilter, queueId, minAgeHours, ct);
 
-        // Distinct flagged-match count (a match tripping several checks counts once).
+        // A match tripping several checks counts once.
         var total = flagged.Count;
 
-        // One group per issue type that's both in scope (matches the filter) and
-        // actually has flagged matches, newest-first, sampled to the page size.
-        var groups = BuildGroups(flagged, issueFilter, effectivePage, effectivePageSize);
+        var groups = BuildGroups(flagged, issueFilter, effective.Page, effective.PageSize);
 
         return new IncompleteMatchesReadModel
         {
             Groups = groups,
             Total = total,
-            Page = effectivePage,
-            PageSize = effectivePageSize,
+            Page = effective.Page,
+            PageSize = effective.PageSize,
             StaleTimelineThresholdHours = MatchDataQualityRules.StaleTimelineThresholdHours
         };
     }
 
+    /// <summary>
+    /// How many matches each check flags under the same filters, without the rows: what the
+    /// panel lists its groups and totals from.
+    /// </summary>
     public async Task<IncompleteMatchCountsReadModel> GetCountsAsync(
         string? issue,
         int? queueId,
@@ -131,14 +94,12 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
         int? minAgeHours,
         CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
         var staleTimelineCutoff = MatchDataQualityRules.StaleTimelineCutoff(now);
-        // Age floor: a match must be at least this old to be considered at all.
         DateTime? ageCutoff = minAgeHours is > 0 ? now.AddHours(-minAgeHours.Value) : null;
 
         var candidates = await LoadCandidatesAsync(queueId, ageCutoff, staleTimelineCutoff, ct);
 
-        // Evaluate every check per match, in memory, against the candidate window.
         var flagged = new List<FlaggedMatch>();
         foreach (var candidate in candidates)
         {
@@ -148,7 +109,6 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
                 continue;
             }
 
-            // When filtering to a single issue, drop matches that don't trip it.
             if (issueFilter is not null && !issues.Contains(issueFilter.Value))
             {
                 continue;
@@ -168,10 +128,8 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
         DateTime staleTimelineCutoff,
         CancellationToken ct)
     {
-        // Default to ALL queues: the queue-agnostic checks (missing-timeline,
-        // zero-duration) must be able to flag matches from an unknown/new queue,
-        // and Evaluate already skips the profile-dependent checks for those. When
-        // a specific queue is requested, scope to it.
+        // All queues by default: the queue-agnostic checks must flag matches from an unknown queue too,
+        // and Evaluate already skips the profile-dependent checks for those.
         var baseQuery = db.Matches.AsNoTracking();
         if (queueId is { } requested)
         {
@@ -183,25 +141,19 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
             baseQuery = baseQuery.Where(m => m.GameStartTimeUtc <= ageCutoff.Value);
         }
 
-        // Two independent candidate sets, each capped on its OWN newest-first
-        // window, then unioned. Splitting them is what makes old stuck matches
-        // reachable: the header-only checks reduce to indexed predicates, so their
-        // window only ever contains genuinely-broken matches — an OLD stuck match
-        // surfaces even behind an arbitrary number of newer HEALTHY ones. The
-        // shape window can't be reduced to a single predicate, so it scans the
-        // newest profiled-queue matches; saturating it with healthy matches can't
-        // crowd out the header-flagged set because they're capped separately.
+        // Two candidate sets, each capped on its own newest-first window, then unioned. The header-only
+        // checks reduce to indexed predicates, so their window holds only broken matches and an old stuck
+        // one surfaces behind any number of newer healthy ones. The shape window scans the newest
+        // profiled-queue matches; capped separately, it cannot crowd the header set out.
         //
-        //  (a) header-flagged: missing-timeline (age-gated) OR zero-duration —
-        //      queue-agnostic, exact predicate.
+        //  (a) header-flagged: missing-timeline (age-gated) OR zero-duration, queue-agnostic.
         var headerFlagged = baseQuery
             .Where(m =>
                 (!m.TimelineIngested && m.GameStartTimeUtc <= staleTimelineCutoff)
                 || m.GameDurationSeconds <= 0);
 
-        //  (b) shape candidates: profiled-queue matches whose per-team shape the
-        //      in-memory Evaluate inspects for wrong-count / missing-lane /
-        //      duplicate-champion. Only profiled queues carry those rules.
+        //  (b) shape candidates: profiled-queue matches whose per-team shape Evaluate inspects; only
+        //      profiled queues carry those rules.
         var profiledQueueIds = QueueDataQualityProfile.KnownQueueIds;
         var shapeCandidates = baseQuery
             .Where(m => profiledQueueIds.Contains(m.QueueId));
@@ -222,9 +174,7 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
 
         var matchIds = matchHeaders.Select(m => m.Id).ToList();
 
-        // Per-(match, team) shape: participant count, distinct lane positions and
-        // whether any champion repeats on the team. Computed in the database with
-        // a GROUP BY so we never pull every participant row for the whole window.
+        // Per-(match, team) shape grouped in the database, so the window's participant rows never load.
         var teamShapes = await db.MatchParticipants
             .AsNoTracking()
             .Where(p => matchIds.Contains(p.MatchId))
@@ -233,13 +183,11 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
                 g.Key.MatchId,
                 g.Key.TeamId,
                 g.Count(),
-                // Distinct non-empty lane positions present on the team.
                 g.Select(p => p.TeamPosition)
                     .Where(pos => pos != null && pos != "")
                     .Distinct()
                     .Count(),
-                // Distinct champions vs participant count: fewer distinct => a
-                // champion repeats on the team.
+                // Fewer distinct champions than participants: a champion repeats on the team.
                 g.Select(p => p.ChampionId).Distinct().Count()))
             .ToListAsync(ct);
 
@@ -265,7 +213,6 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
             .ToList();
     }
 
-    // Newest-first, capped projection of match headers for one candidate query.
     private static async Task<List<MatchHeader>> TakeNewestHeadersAsync(
         IQueryable<Data.Entities.Match> query,
         CancellationToken ct)
@@ -290,7 +237,7 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
         int page,
         int pageSize)
     {
-        // Stable issue-type order = enum declaration order.
+        // Enum declaration order, for a stable group order.
         var issueTypes = issueFilter is { } single
             ? [single]
             : Enum.GetValues<DataQualityIssueType>();
@@ -298,7 +245,6 @@ public sealed class IncompleteMatchesQueryService(TrueMainDbContext db) : IIncom
         var groups = new List<DataQualityIssueGroupReadModel>();
         foreach (var issueType in issueTypes)
         {
-            // Matches tripping this check, newest-first.
             var matchesForIssue = flagged
                 .Where(f => f.Issues.Contains(issueType))
                 .OrderByDescending(f => f.Match.GameStartTimeUtc)

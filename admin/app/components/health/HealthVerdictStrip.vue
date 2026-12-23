@@ -1,15 +1,13 @@
 <script setup lang="ts">
-// Health verdict strip (#1031). The Overview stays the landing page, so the cockpit's
+// Health verdict strip. The Overview stays the landing page, so the cockpit's
 // one-line answer is surfaced there rather than making an operator navigate to find out
 // whether anything is on fire. Deliberately the verdict and nothing else: the tiles and the
 // signals live on /health.
 //
-// It is handed the last good verdict, not the raw fetch (#1427): Nuxt resets `data` on
-// error, and a strip that blanked on every slow evaluation read as "nothing to report". A
+// It is handed the last good verdict, not the raw fetch: Nuxt resets `data` on error,
+// and a strip that blanked on every slow evaluation would read as "nothing to report". A
 // kept verdict states its age and that the latest refresh failed, so it is never read as live.
 import type { PipelineHealthReadModel } from '#site-shared/contract/api'
-import { detectorStatusMeta } from '~~/shared/utils/detector-status'
-import { formatTimeAgo } from '~~/shared/utils/format'
 
 const props = defineProps<{
   health: PipelineHealthReadModel | null
@@ -36,7 +34,7 @@ const verdict = computed(() => detectorStatusMeta(props.health?.status))
           class="size-5 shrink-0"
           :class="health ? verdict.text : 'text-dimmed'"
         />
-        <p class="text-sm grow min-w-0 truncate" :class="health ? 'text-highlighted' : 'text-dimmed italic'">
+        <p class="text-sm grow min-w-0 sm:truncate" :class="health ? 'text-highlighted' : 'text-dimmed italic'">
           {{ health ? health.headline : 'Pipeline health could not be loaded.' }}
         </p>
         <span v-if="health" class="text-xs shrink-0" :class="failed ? 'text-warning' : 'text-muted'">

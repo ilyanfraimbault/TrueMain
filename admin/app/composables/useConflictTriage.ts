@@ -1,10 +1,8 @@
 import type { Ref } from 'vue'
 import type { ConflictCommand } from '~~/shared/utils/conflict-shortcuts'
 import { defineShortcuts } from '@nuxt/ui/composables/defineShortcuts'
-import { computed, ref, watch } from 'vue'
-import { CONFLICT_SHORTCUTS, stepSelection } from '~~/shared/utils/conflict-shortcuts'
 
-// Keyboard triage of the open conflict queue (#2293): `j`/`k` walk the rows, Enter
+// Keyboard triage of the open conflict queue: `j`/`k` walk the rows, Enter
 // opens the compare, one key per action inside it, Enter confirms an armed one, `?`
 // shows the map. Built from `CONFLICT_SHORTCUTS`; Nuxt UI's `defineShortcuts` already
 // ignores keys typed in an input.

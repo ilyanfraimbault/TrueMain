@@ -1,9 +1,8 @@
 namespace TrueMain.ReadModels.Ops;
 
 /// <summary>
-/// What every host is actually running with (#1034): one entry per process, each grouped
-/// into the allow-listed sections <see cref="Data.Configuration.EffectiveConfigurationCatalog"/>
-/// declares for it.
+/// What every host is running with: one entry per process, grouped into the allow-listed
+/// sections <see cref="Observability.Configuration.EffectiveConfigurationCatalog"/> declares for it.
 /// </summary>
 public sealed record EffectiveConfigurationOverviewReadModel
 {
@@ -24,9 +23,8 @@ public sealed record EffectiveConfigurationProcessReadModel
     public string? Version { get; init; }
 
     /// <summary>
-    /// When this snapshot was taken. For the Api this is always "now" — it is built live
-    /// on every request. For the Ingestor it is the boot time of its last run: still what
-    /// that process is running, even if older than the last deploy.
+    /// When this snapshot was taken: "now" for the Api, built live on every request; the boot time
+    /// of its last run for the Ingestor.
     /// </summary>
     public DateTime CapturedAtUtc { get; init; }
 
@@ -65,13 +63,13 @@ public sealed record EffectiveConfigurationValueReadModel
     /// <summary>The humanised form ("90 days", "1.0 TB"), or null when it would repeat <see cref="Value"/>.</summary>
     public string? ValueLabel { get; init; }
 
-    /// <summary><c>default</c>, <c>override</c> or <c>derived</c> — see <see cref="Data.Configuration.EffectiveConfigurationOrigins"/>.</summary>
+    /// <summary><c>default</c>, <c>override</c> or <c>derived</c> — see <see cref="Observability.Configuration.EffectiveConfigurationOrigins"/>.</summary>
     public string Origin { get; init; } = string.Empty;
 
     /// <summary>Which provider supplied an override, e.g. <c>environment</c>. Null for <c>default</c>/<c>derived</c>.</summary>
     public string? Source { get; init; }
 
-    /// <summary>How to read the number — see <see cref="Data.Configuration.EffectiveConfigurationUnits"/>.</summary>
+    /// <summary>How to read the number — see <see cref="Observability.Configuration.EffectiveConfigurationUnits"/>.</summary>
     public string Unit { get; init; } = string.Empty;
 
     /// <summary>Set when the value is unset and that has a visible consequence elsewhere in the portal.</summary>

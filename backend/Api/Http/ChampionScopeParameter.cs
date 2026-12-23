@@ -20,8 +20,7 @@ internal enum BlankPosition
 
 /// <summary>
 /// How a route reads its <c>position</c> parameter: what a blank value means, and whether the
-/// explicit <see cref="LanePositions.AllPositions"/> token is accepted. Named once per route
-/// family instead of being implied by which normaliser a controller happened to call.
+/// explicit <see cref="LanePositions.AllPositions"/> token is accepted. Named once per route family.
 /// </summary>
 internal sealed record PositionRule(BlankPosition WhenBlank, bool AcceptsAllPositions)
 {
@@ -46,8 +45,8 @@ internal sealed record PositionRule(BlankPosition WhenBlank, bool AcceptsAllPosi
 
 /// <summary>
 /// Parses the champion-scope query parameters (<c>position</c>, <c>patch</c>, <c>eloBracket</c>)
-/// into a <see cref="ChampionScope"/>, producing the same 400s the individual parameter
-/// parsers own. Position is checked before the elo bracket, as every route did by hand.
+/// into a <see cref="ChampionScope"/>, producing the same 400s the individual parameter parsers own.
+/// Position is checked before the elo bracket.
 /// </summary>
 internal static class ChampionScopeParameter
 {

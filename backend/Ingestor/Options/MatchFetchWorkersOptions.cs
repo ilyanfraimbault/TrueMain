@@ -1,39 +1,50 @@
 using System.ComponentModel.DataAnnotations;
 using Data.Pipeline;
+using Observability.Configuration;
 
 namespace Ingestor.Options;
 
 /// <summary>
-/// The permanent match-fetch workers of <see cref="JobMode.FetchWorkers"/> (#1457): one per
-/// regional routing value, each claiming, fetching and writing its platforms' accounts
-/// continuously while the rest of the fetch lane runs beside it on its own cadence.
+/// The permanent match-fetch workers of <see cref="JobMode.FetchWorkers"/>: one per regional routing value,
+/// each claiming, fetching and writing its platforms' accounts continuously while the rest of the fetch
+/// lane runs beside it on its own cadence.
 /// </summary>
 /// <remarks>
 /// What each worker fetches per account is <see cref="MatchIngestionOptions"/>'s business, the
 /// same as under <see cref="JobMode.FetchLane"/>: these options only say how often it claims.
 /// </remarks>
-public class MatchFetchWorkersOptions
+public class MatchFetchWorkersOptions : IIngestorOptions
 {
     public const string SectionName = "MatchFetchWorkers";
 
+    static string IIngestorOptions.Section => SectionName;
+
+    /// <summary>Its entry on the admin configuration page.</summary>
+    public static EffectiveConfigurationSectionDescriptor ConfigurationPage { get; } = new()
+    {
+        SectionName = SectionName,
+        OptionsType = typeof(MatchFetchWorkersOptions),
+        Title = "Match-fetch workers",
+        Description =
+            "The permanent per-region match-fetch workers of the FetchWorkers mode: the staged "
+            + "target rates each holds its Riot calls to and the stage it runs at, the accounts it "
+            + "claims at a time, and how long it waits after a claim that found nothing or a batch "
+            + "that failed."
+    };
+
     /// <summary>
-    /// The target rates the throughput is raised through, one stage at a time (#1459): the
-    /// most Riot calls a worker makes per minute on its regional route at each stage, in
-    /// ascending order. Enforced by the rate limiter, below Riot's own budget and beside the
-    /// shares reserved for the other regional callers.
+    /// The target rates the throughput is raised through, one stage at a time: the most Riot calls a worker
+    /// makes per minute on its regional route at each stage, in ascending order. Enforced by the rate limiter,
+    /// below Riot's own budget and beside the shares reserved for the other regional callers.
     /// </summary>
     /// <remarks>
-    /// The first stage is what <c>MatchIngestion</c> averaged per regional host on production
-    /// over the week before the workers shipped (#1457), measured over wall clock from the
-    /// per-minute rollups, so the topology change alone did not change the throughput. The
-    /// last is the ceiling of a personal key: 47.5 calls a minute after the limiter's
-    /// headroom, 44 once the default reservations are held back. A production key's budget
-    /// is far larger, and its ramp is a new list, not a longer one.
+    /// The defaults top out at the ceiling of a personal key once the limiter's headroom and the default
+    /// reservations are held back. A production key's budget is far larger, and its ramp is a new list, not a
+    /// longer one.
     /// <para>
-    /// Empty in the class and filled with <see cref="DefaultRampStages"/> after binding when
-    /// nothing configures it: the configuration binder appends to a list that already holds
-    /// items, so a configured list would otherwise land after the defaults instead of
-    /// replacing them.
+    /// Empty in the class and filled with <see cref="DefaultRampStages"/> after binding when nothing
+    /// configures it: the configuration binder appends to a list that already holds items, so a configured
+    /// list would otherwise land after the defaults instead of replacing them.
     /// </para>
     /// </remarks>
     public List<int> RampStages { get; set; } = [];

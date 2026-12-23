@@ -1,6 +1,7 @@
 import type { Update } from '@tauri-apps/plugin-updater'
 import { isChampSelect, isGameRunning } from '~/utils/gameflow'
 import { shellEvents } from '~/utils/shell'
+import { useActionToast } from '#common/composables/useActionToast'
 
 /**
  * The app updates itself. Each build asks its own site's update feed
@@ -18,7 +19,7 @@ import { shellEvents } from '~/utils/shell'
  *   they never click. A restart in the middle of champion select would cost
  *   them the draft, so the app never restarts under a running phase.
  *
- * Nothing pops up by itself during champion select or a game (#1914): a build
+ * Nothing pops up by itself during champion select or a game: a build
  * found then is offered in the sidebar at once, and its toast waits until the
  * phase is over; an offer already on screen when one starts steps aside and
  * comes back after it. "Check for Updates…" still answers at once — the
@@ -26,7 +27,7 @@ import { shellEvents } from '~/utils/shell'
  *
  * An install that has not restarted the app after `INSTALL_DEADLINE_MS` —
  * seen once on macOS, the bundle untouched and the process still running
- * (#1793) — drops the progress toast for a "Restart now". The shell's install
+ * — drops the progress toast for a "Restart now". The shell's install
  * cannot be cancelled from here, so the stalled one is never retried in this
  * run: the restart either opens the new build or the old one, whose launch
  * check offers the update again.
@@ -41,7 +42,7 @@ const POLL_INTERVAL_MS = 15 * 60 * 1000
 // How long the launch check waits for the shell's first state before treating the phase as unknown.
 const STATE_WAIT_MS = 10 * 1000
 // A healthy install restarts the app in about ten seconds.
-export const INSTALL_DEADLINE_MS = 30 * 1000
+const INSTALL_DEADLINE_MS = 30 * 1000
 
 // The downloaded build waiting for a restart. Not reactive state: it is a
 // handle on the shell's side, and the app has a single window for its life.
@@ -51,6 +52,7 @@ let stopDeferring: (() => void) | null = null
 
 export function useAppUpdate() {
   const toast = useToast()
+  const { failure } = useActionToast()
   const { state, ready: stateReady } = useLcuState()
   /** Champion select or a game — a reconnect included — runs: no restart is offered. */
   const busy = computed(() => state.value.connected && (isChampSelect(state.value.phase) || isGameRunning(state.value.phase)))
@@ -79,7 +81,7 @@ export function useAppUpdate() {
       stalled.value = false
       installing.value = false
       toast.remove('app-update')
-      toast.add({ title: 'The update could not be installed', description: 'It will be offered again at the next launch.', color: 'error', icon: 'i-lucide-circle-alert' })
+      failure('The update could not be installed', 'It will be offered again at the next launch.')
     }
   }
 
@@ -177,7 +179,7 @@ export function useAppUpdate() {
   async function check(trigger: 'launch' | 'timer' | 'manual') {
     const manual = trigger === 'manual'
     if (installing.value) return
-    // Nothing installs during a game, so the timer leaves it alone (#1916): the next tick after it checks.
+    // Nothing installs during a game, so the timer leaves it alone: the next tick after it checks.
     if (trigger === 'timer' && state.value.connected && isGameRunning(state.value.phase)) return
     // Once a build waits for a restart, a newer one is picked up by the next launch's check.
     if (downloaded) {
@@ -232,14 +234,15 @@ export function useAppUpdate() {
       offer(downloaded)
     })
     const timer = setInterval(() => void check('timer'), POLL_INTERVAL_MS)
+    const listening = shellEvents.appCheckForUpdates.listen(() => void check('manual'))
     // Registered before the first await, which would leave the component's scope behind.
-    let stopListening: (() => void) | undefined
+    // Through the promise, so a scope gone before the listener is up still removes it.
     onScopeDispose(() => {
       clearInterval(timer)
-      stopListening?.()
+      void listening.then(stop => stop(), () => {})
     })
     void check('launch')
-    stopListening = await shellEvents.appCheckForUpdates.listen(() => void check('manual'))
+    await listening
   }
 
   return { start, restart, readyVersion, installing, stalled }

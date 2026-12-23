@@ -1,12 +1,12 @@
 using AwesomeAssertions;
 using Data.Entities;
-using Data.Logging.Mongo;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Ingestor.Options;
 using Ingestor.Processes.Summaries;
 using Ingestor.Services;
 using MongoDB.Driver;
+using Observability.Logging;
+using Observability.Ops;
 
 namespace TrueMain.IntegrationTests;
 
@@ -16,19 +16,8 @@ namespace TrueMain.IntegrationTests;
 /// of the admin-portal data).
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
+public sealed class ProcessRunRecorderIntegrationTests(MongoFixture mongo) : MongoIntegrationTest(mongo)
 {
-    private readonly MongoFixture _mongo;
-
-    public ProcessRunRecorderIntegrationTests(MongoFixture mongo)
-    {
-        _mongo = mongo;
-    }
-
-    public async ValueTask InitializeAsync() => await _mongo.ResetAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task RecordStartThenSuccess_StampsTheCurrentIteration_OnTheFinalisedRun()
     {
@@ -85,7 +74,7 @@ public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
             CancellationToken.None);
 
         // The stored JSON is what the admin portal renders, so assert on the
-        // persisted keys rather than on the in-memory record (#268): the summaries
+        // persisted keys rather than on the in-memory record: the summaries
         // were anonymous types with camelCase members and that shape is persisted.
         var run = await GetRunAsync(runId);
         run.SummaryJson.Should().NotBeNull();
@@ -208,7 +197,7 @@ public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
         var recorder = new ProcessRunRecorder(new ProcessRunStore(context), new IterationContext(), TimeProvider.System);
 
         // The fetch lane restarting must reclaim its own orphan and leave the aggregate
-        // lane's genuinely in-flight run alone (#1362) — the two lanes are separate
+        // lane's genuinely in-flight run alone — the two lanes are separate
         // processes against one database.
         var reconciled = await recorder.ReconcileOrphanedRunsAsync(["Discovery", "MatchIngestion"], CancellationToken.None);
 
@@ -248,7 +237,7 @@ public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
         // Another incarnation's boot closed the run while it was still finishing.
         (await recorder.ReconcileOrphanedRunsAsync(["Discovery"], CancellationToken.None)).Should().Be(1);
 
-        // Its late finalize must not rewrite Abandoned into Success (#2474), nor fall back to
+        // Its late finalize must not rewrite Abandoned into Success, nor fall back to
         // inserting a second terminal document under the same id.
         await recorder.RecordAsync(
             runId,
@@ -322,7 +311,7 @@ public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
     }
 
     private IMongoCollection<ProcessRunDocument> Collection()
-        => _mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
+        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     private async Task<ProcessRunDocument> GetRunAsync(Guid id)
         => await Collection().Find(doc => doc.Id == id).SingleAsync();
@@ -330,9 +319,8 @@ public sealed class ProcessRunRecorderIntegrationTests : IAsyncLifetime
     private MongoLogContext BuildContext()
         => new(Microsoft.Extensions.Options.Options.Create(new MongoLoggingOptions
         {
-            ConnectionString = _mongo.ConnectionString,
+            ConnectionString = Mongo.ConnectionString,
             Database = MongoFixture.DatabaseName,
-            ProcessRunsCollection = MongoFixture.ProcessRunsCollection,
             Enabled = true
         }));
 }

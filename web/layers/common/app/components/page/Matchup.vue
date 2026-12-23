@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// The matchup page, as the site and the desktop app both render it (#1732):
+// The matchup page, as the site and the desktop app both render it:
 // each app's route file wraps this with its own head tags and nothing else.
-import { POSITIONS, POSITION_OPTIONS, isChampionPosition, type ChampionPosition } from '#shared/utils/positions'
+import { isChampionPosition } from '#shared/utils/positions'
 
 const route = useRoute()
-const router = useRouter()
 
 // ─── Draft state ─────────────────────────────────────────────────────────────
 
@@ -13,51 +12,38 @@ function queryChampionId(value: unknown): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null
 }
 
-const playedChampionId = ref<number | null>(queryChampionId(route.query.champion))
 const initialPosition = typeof route.query.position === 'string' ? route.query.position : ''
-const playedPosition = ref<ChampionPosition | null>(
-  isChampionPosition(initialPosition) ? initialPosition : null,
-)
-/**
- * The role opponent lives outside the enemy slot map: it is the matchup, the
- * one pick that hard-filters the sampled games, and it is owned by the centre
- * stage. It is folded back into the enemy slots only when the request is built.
- */
-const opponentChampionId = ref<number | null>(queryChampionId(route.query.opponent))
-
-function emptySlots(): Record<ChampionPosition, number | null> {
-  return Object.fromEntries(POSITIONS.map(position => [position, null])) as Record<ChampionPosition, number | null>
-}
-
-const allySlots = ref(emptySlots())
-const enemySlots = ref(emptySlots())
-
-// The played role is owned by the matchup stage on both sides — a leftover
-// pick there would be a second control for the same slot (and an ally on the
-// player's own position is rejected by the API).
-watch(playedPosition, (position) => {
-  if (position) {
-    allySlots.value[position] = null
-    enemySlots.value[position] = null
-  }
+const {
+  playedPosition,
+  allySlots,
+  enemySlots,
+  playedChampionId,
+  opponentChampionId,
+  contextAllySlots,
+  contextEnemySlots,
+  hasContextPicks,
+  clearContext,
+  setAlly,
+  setEnemy,
+} = useMatchupDraft({
+  position: isChampionPosition(initialPosition) ? initialPosition : null,
+  championId: queryChampionId(route.query.champion),
+  opponentChampionId: queryChampionId(route.query.opponent),
 })
 
 // Deep-link the matchup (champion, role, opponent) so a matchup is shareable.
 // The eight remaining slots stay ephemeral — a full draft in the URL is noise.
 //
-// Built from the current query rather than from scratch, the same way
-// `useChampionFilters.setFilter` and `useRouteFilterSetter` do: this watcher
-// owns exactly three keys and must not evict anything else the URL carries
-// (`utm_source`, `ref`, a future `?elo=`) on the first pick.
+// A patch of the current query: this watcher owns exactly three keys and must
+// not evict anything else the URL carries (`utm_source`, `ref`, a future
+// `?elo=`) on the first pick.
+const patchRouteQuery = usePatchRouteQuery()
 watch([playedChampionId, playedPosition, opponentChampionId], ([champion, position, opponent]) => {
-  const query = { ...route.query }
-  if (champion) query.champion = String(champion)
-  else delete query.champion
-  if (position) query.position = position
-  else delete query.position
-  if (opponent) query.opponent = String(opponent)
-  else delete query.opponent
-  void router.replace({ query })
+  void patchRouteQuery({
+    champion: champion ? String(champion) : null,
+    position: position ?? null,
+    opponent: opponent ? String(opponent) : null,
+  })
 })
 
 // ─── Reference data ──────────────────────────────────────────────────────────
@@ -78,34 +64,27 @@ const { isLoading, error, staleError, recommendation, shownDraftRequest, retryDr
   playedChampionId,
   playedPosition,
   opponentChampionId,
-  allySlots,
-  enemySlots,
+  allySlots: contextAllySlots,
+  enemySlots: contextEnemySlots,
 })
 
 // The provenance drawer's open state lives here because the two halves of it sit
-// in different components: the button is in the stat line above (#1111), the
+// in different components: the button is in the stat line above, the
 // drawer itself stays in `RecommendationPanel`, which already fetches the item /
 // rune / spell maps it needs at the recommendation's patch.
 const gamesDrawerOpen = ref(false)
 
 const isDraftReady = computed(() => playedChampionId.value !== null && playedPosition.value !== null)
 
-function resetContext() {
-  allySlots.value = emptySlots()
-  enemySlots.value = emptySlots()
-}
-
-const hasContextPicks = computed(() =>
-  POSITION_OPTIONS.some(option =>
-    allySlots.value[option.value] !== null || enemySlots.value[option.value] !== null))
-
-function setAlly(position: ChampionPosition, championId: number | null) {
-  allySlots.value[position] = championId
-}
-
-function setEnemy(position: ChampionPosition, championId: number | null) {
-  enemySlots.value[position] = championId
-}
+// The three picks the tool needs, in the board's order, each checked once
+// made: without them the empty page would be ten blank cards with nothing
+// saying what they lead to; the cards themselves stay wordless.
+const steps = computed(() => [
+  { label: 'Choose your role', done: playedPosition.value !== null },
+  { label: 'Pick your champion', done: playedChampionId.value !== null },
+  { label: 'Pick your lane opponent', done: opponentChampionId.value !== null },
+])
+const stepsLeft = computed(() => steps.value.some(step => !step.done))
 </script>
 
 <template>
@@ -113,6 +92,7 @@ function setEnemy(position: ChampionPosition, championId: number | null) {
     <PageHeader
       eyebrow="Draft tools"
       title="Matchup"
+      description="Pick your champion and your lane opponent: the recommended build rebuilds live from real games of that exact matchup, refined by the rest of the draft."
     />
 
     <FetchErrorAlert
@@ -122,23 +102,53 @@ function setEnemy(position: ChampionPosition, championId: number | null) {
 
     <BuilderDraftBoard
       :champions="champions"
-      :played-champion-id="playedChampionId"
       :played-position="playedPosition"
-      :opponent-champion-id="opponentChampionId"
       :ally-slots="allySlots"
       :enemy-slots="enemySlots"
       :has-picks="hasContextPicks"
       :lane="recommendation?.lane ?? null"
       :lane-loading="isLoading"
-      @update:played-champion-id="playedChampionId = $event"
+      :lane-failed="error != null && !isLoading"
       @update:played-position="playedPosition = $event"
-      @update:opponent-champion-id="opponentChampionId = $event"
       @update:ally="setAlly"
       @update:enemy="setEnemy"
-      @clear="resetContext"
+      @clear="clearContext"
     />
 
-    <!-- The page's one line of numbers (#1111): the recommendation's sample.
+    <UEmpty
+      v-if="stepsLeft"
+      variant="naked"
+      size="sm"
+      icon="i-lucide-swords"
+      title="Three picks build the matchup"
+      data-testid="matchup-steps"
+    >
+      <template #body>
+        <ol class="flex flex-col gap-1.5 text-sm sm:flex-row sm:gap-5">
+          <li
+            v-for="step in steps"
+            :key="step.label"
+            class="flex items-center gap-1.5 whitespace-nowrap"
+            :class="step.done ? 'text-muted' : 'text-default'"
+          >
+            <UIcon
+              :name="step.done ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'"
+              class="size-4 shrink-0"
+              :class="step.done ? 'text-primary' : 'text-dimmed'"
+            />
+            <span>
+              <span
+                v-if="step.done"
+                class="sr-only"
+              >Done:</span>
+              {{ step.label }}
+            </span>
+          </li>
+        </ol>
+      </template>
+    </UEmpty>
+
+    <!-- The page's one line of numbers: the recommendation's sample.
          Mounted on the champion / role / opponent triple alone, so it survives
          the standard-build fallback below — exactly the state where a reader
          needs to know how much (or how little) is behind the page. -->
@@ -148,6 +158,7 @@ function setEnemy(position: ChampionPosition, championId: number | null) {
       :champion-name="playedChampion?.name ?? null"
       :opponent-name="opponentChampion?.name ?? null"
       :recommendation="recommendation ?? null"
+      :draft-request="shownDraftRequest"
       :loading="isLoading"
       @show-games="gamesDrawerOpen = true"
     />
@@ -155,6 +166,7 @@ function setEnemy(position: ChampionPosition, championId: number | null) {
     <FetchErrorAlert
       :error="error"
       title="Failed to load the recommendation"
+      :on-retry="retryDraft"
     />
 
     <StaleContentNotice

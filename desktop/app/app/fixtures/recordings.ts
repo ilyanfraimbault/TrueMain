@@ -11,7 +11,8 @@ import type {
 } from '~/types/recordings'
 import type { Chord, ChordView } from '~/types/overlay'
 import { chordLabel } from '~/utils/overlay-keys'
-import { MARK_WINDOW_MS } from '~/utils/recording-moments'
+import { MARK_WINDOW_MS } from '#common/utils/recording-moments'
+import { formatDuration } from '#common/utils/durations'
 
 /**
  * A recordings library for `npm run dev` in a browser (dev only, imported from
@@ -23,13 +24,13 @@ import { MARK_WINDOW_MS } from '~/utils/recording-moments'
  * page on the matching empty or unavailable state instead.
  */
 
-export const DEV_FOLDER = '/Users/player/Movies/TrueMain'
+const DEV_FOLDER = '/Users/player/Movies/TrueMain'
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 /** The size of an hour at a preset, from one bits-per-pixel constant — a stand-in for the shell's estimate. */
-export function devBytesPerHour(resolution: RecordingResolution, frameRate: RecordingFrameRate): number | null {
+function devBytesPerHour(resolution: RecordingResolution, frameRate: RecordingFrameRate): number | null {
   const height = { 'native': 0, '1440p': 1440, '1080p': 1080, '720p': 720 }[resolution]
   if (!height) return null
   return Math.round(((height * 16) / 9) * height * frameRate * 0.08 * 3600 / 8)
@@ -59,7 +60,7 @@ interface GameSpec {
   runs: number[]
   status: GameRecording['status']
   kept?: boolean
-  /** Presses of the mark key, in minutes of video (#2079). */
+  /** Presses of the mark key, in minutes of video. */
   marks?: number[]
 }
 
@@ -182,15 +183,10 @@ function runClip(game: GameRecording, recordingId: string | null, size: number, 
 function markClips(game: GameRecording): Clip[] {
   return game.moments.filter(moment => moment.kind === 'marked').map((moment) => {
     // The fixture's game clock runs a minute behind its video, as after a loading screen.
-    const gameClock = formatClockOf(moment.videoMs - MINUTE)
+    const gameClock = formatDuration((moment.videoMs - MINUTE) / 1000)
     const createdAtMs = game.startedAtMs + (game.durationMs ?? 0) + MINUTE
     return cutClip(game, game.id, Math.max(0, moment.videoMs - MARK_WINDOW_MS), moment.videoMs, `Ahri at ${gameClock}`, createdAtMs)
   })
-}
-
-function formatClockOf(ms: number): string {
-  const seconds = Math.max(0, Math.floor(ms / 1000))
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 export function devLibrary(now = Date.now()) {
@@ -202,7 +198,7 @@ export function devLibrary(now = Date.now()) {
     ...markClips(ahriToday),
     runClip(ahriGone!, null, 4, 'Quadra kill on Ahri', true),
     runClip(ahriGone!, null, 3, 'Triple kill on Ahri'),
-    // Cut by the shell once the game was finalised (#1766).
+    // Cut by the shell once the game was finalised.
     { ...runClip(ahriYesterday, ahriYesterday.id, 3, 'Triple kill on Ahri'), automatic: ['multiKill' as const] },
     runClip(ahriYesterday, ahriYesterday.id, 2, 'Double kill'),
     // Published, then its file deleted: it plays from YouTube.

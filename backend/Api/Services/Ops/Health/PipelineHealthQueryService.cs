@@ -1,48 +1,39 @@
 using Core.Lol.Patches;
 using Core.Options;
 using Data;
-using Data.Entities;
-using Data.Ops.Mongo;
 using Data.Pipeline;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Observability.Ops;
 using TrueMain.Options;
 using TrueMain.ReadModels.Ops;
-using TrueMain.Services.Ops.DataQuality;
 using TrueMain.Services.Ops.Database;
+using TrueMain.Services.Ops.DataQuality;
 
 namespace TrueMain.Services.Ops.Health;
 
-public interface IPipelineHealthQueryService
-{
-    Task<PipelineHealthReadModel> GetAsync(CancellationToken ct);
-}
-
 /// <summary>
-/// The operator cockpit's one call (#1031). Measures what only it measures — raw-data
-/// freshness per platform and the two pipeline gaps — and <em>composes</em> the signals that
-/// already have panels of their own by calling those panels' services rather than
-/// re-querying their tables.
-///
-/// <para>
-/// Composing rather than re-measuring is the whole design. A cockpit that re-implemented the
-/// ingestion-lag thresholds would eventually disagree with <c>/data-quality</c>, and the tile
-/// that links there would be lying. The cost of the composition is the cost of the pages it
-/// replaces — an operator answering "is the pipeline healthy?" opens all four today.
-/// </para>
+/// The operator cockpit's one call. Measures what only it measures (raw-data freshness per
+/// platform and the two pipeline gaps) and composes the signals that have panels of their own by
+/// calling those panels' services rather than re-querying their tables.
 /// </summary>
+/// <remarks>
+/// Composing rather than re-measuring is the design: a cockpit that re-implemented the
+/// ingestion-lag thresholds would drift from <c>/data-quality</c>, and the tile linking there would
+/// lie.
+/// </remarks>
 public sealed class PipelineHealthQueryService(
     TrueMainDbContext db,
     IProcessRunStore processRunStore,
-    IDataQualityDetectorsQueryService dataQualityDetectors,
-    IDbStorageHistoryQueryService storageHistory,
-    IRegionBalanceQueryService regionBalance,
+    DataQualityDetectorsQueryService dataQualityDetectors,
+    DbStorageHistoryQueryService storageHistory,
+    RegionBalanceQueryService regionBalance,
     IOptions<MainAnalysisOptions> mainAnalysisOptions,
     IOptions<PipelineHealthOptions> pipelineHealthOptions,
     IOptions<StorageHistoryOptions> storageHistoryOptions,
     TimeProvider timeProvider,
     IHostEnvironment environment,
-    Measurements<PipelineHealthQueryService> measurements) : IPipelineHealthQueryService
+    Measurements<PipelineHealthQueryService> measurements)
 {
     private static readonly string[] ProcessNames =
     [
@@ -67,18 +58,14 @@ public sealed class PipelineHealthQueryService(
         var gaps = await BuildGapsAsync(rawData, ct);
         var balance = await SafeRegionBalanceAsync(nowUtc, ct);
 
-        // Each composed signal is wrapped: one broken sub-signal degrades to its own
-        // `unknown` with the reason on the tile, and must neither blind the others nor fail
-        // the page. Same policy the detectors panel applies to a single broken detector.
-        //
-        // The detectors are fetched once and feed two tiles. Running them twice would double
-        // the most expensive part of this call — five detectors' worth of grouped scans — to
-        // produce two views of the same measurement.
+        // Each composed signal is wrapped: one broken sub-signal degrades to its own `unknown` with the
+        // reason, never blinding the others or failing the page. The detectors run once and feed two
+        // tiles; running them twice would double the most expensive part of this call.
         var detectorSignals = await SafeDetectorSignalsAsync(ct);
 
         var signals = PipelineHealthEvaluator.OrderBySeverity(
         [
-            PipelineHealthEvaluator.EvaluateProcesses(processes),
+            PipelineHealthEvaluator.EvaluateProcesses(processes, nowUtc),
             ..detectorSignals,
             await SafeSignalAsync(
                 "diskForecast",
@@ -111,16 +98,13 @@ public sealed class PipelineHealthQueryService(
         DateTime nowUtc,
         CancellationToken ct)
     {
-        // The latest run per process in a single grouped pass — the Mongo shape of
-        // the DISTINCT ON the Postgres implementation used (process runs moved to
-        // the Mongo observability store with the rest of the admin-portal data).
+        // The latest run per process, in one grouped pass.
         var latestRuns = await processRunStore.GetLatestPerProcessAsync(
             ProcessNames, onlySuccesses: false, ct);
 
-        // The all-time rollup carries the one field the latest run cannot: when this
-        // process last actually succeeded. Unbounded window on purpose — "last succeeded"
-        // has no useful window, and a process that last worked five months ago must not
-        // report the same null as one that has never worked at all.
+        // The all-time rollup carries what the latest run cannot: when the process last succeeded.
+        // Unbounded on purpose, so a process that last worked months ago does not report the same null
+        // as one that never worked.
         var rollups = await processRunStore.GetRollupsAsync(processName: null, windowStart: null, nowUtc, ct);
 
         var sanitizeErrors = environment.IsProduction();
@@ -142,15 +126,11 @@ public sealed class PipelineHealthQueryService(
             var effectiveStatus = ProcessRunStaleness.EffectiveStatus(
                 run.Status, run.LastHeartbeatAtUtc, nowUtc);
 
-            // Only ask for the streak when the latest run did not settle healthily. On a
-            // healthy pipeline that is zero extra queries; on a broken one it is one small
-            // counted query for the process that is actually broken. Skipped counts as
-            // healthy here (#1149): a cadence guard declining to run is the guard working,
-            // not a failure. Cancelled is healthy for the neighbouring reason (#1513): the
-            // run stopped because the host asked it to, which is what a redeploy looks like.
-            // A Running latest run keeps the streak it is retrying. The count judges every
-            // run on its effective status, as this one is (#2474), so a dead host's stale
-            // Running row counts toward the streak that opens the per-process alert.
+            // Ask for the streak only when the latest run did not settle healthily: zero extra queries on a
+            // healthy pipeline. Skipped is healthy (a cadence guard declining to run is the guard working),
+            // and so is Cancelled (the host asked it to stop, as on a redeploy). A Running latest run keeps
+            // the streak it is retrying. The count judges each run on its effective status, so a dead host's
+            // stale Running row counts toward the streak.
             var settledHealthy = effectiveStatus.IsTerminal() && !effectiveStatus.CountsAsFailure();
             var consecutiveFailures = settledHealthy
                 ? 0
@@ -179,12 +159,8 @@ public sealed class PipelineHealthQueryService(
             .AsNoTracking()
             .Where(match => match.QueueId == queueId);
 
-        // Compute the latest GameStartTimeUtc per platform with a single
-        // GROUP BY aggregate, then join it back to the matches set. This
-        // replaces a per-row correlated subquery (which can degrade to a
-        // scan-per-row or client evaluation) with one grouped scan plus a
-        // hash/merge join. Ties on the max timestamp keep every matching
-        // row; the downstream GroupBy resolves them deterministically.
+        // The latest start per platform as one GROUP BY joined back, rather than a correlated subquery
+        // per row. Ties keep every matching row; the GroupBy downstream resolves them deterministically.
         var latestStartByPlatform = queueScopedMatches
             .GroupBy(match => match.PlatformId)
             .Select(group => new
@@ -238,16 +214,13 @@ public sealed class PipelineHealthQueryService(
     }
 
     /// <summary>
-    /// The raw-corpus totals as planner estimates (<see cref="RawCorpusEstimates"/>, #2132):
-    /// the exact participant count was the most expensive read of the whole evaluation
-    /// (#1427), failing the whole cockpit for a figure no signal is judged from.
-    ///
-    /// <para>
-    /// Degraded like a signal: a failed read costs this block its numbers (null, with the
-    /// reason), never the cockpit — a payload that 500s over an informational counter blanks
-    /// every tile that was measured fine.
-    /// </para>
+    /// The raw-corpus totals as planner estimates (<see cref="RawCorpusEstimates"/>): the exact
+    /// participant count was the most expensive read of the evaluation, for a figure no signal is
+    /// judged from.
     /// </summary>
+    /// <remarks>
+    /// Degraded like a signal: a failed read costs this block its numbers, never the cockpit.
+    /// </remarks>
     private async Task<RawCorpusEstimates> SafeRawCorpusEstimatesAsync(CancellationToken ct)
     {
         var estimates = await measurements.TryAsync(
@@ -259,9 +232,7 @@ public sealed class PipelineHealthQueryService(
         RawDataFreshnessReadModel rawData,
         CancellationToken ct)
     {
-        // Stays nullable all the way through. Selecting the value out of the nullable and
-        // taking FirstOrDefault() used to collapse "no scoped match at all" to 0001-01-01,
-        // which the subtraction below then reported as a lag of about a billion minutes.
+        // Nullable all the way: collapsing "no scoped match" to 0001-01-01 would report an absurd lag.
         var latestScopedRawMatchStartAtUtc = rawData.Platforms
             .Select(platform => platform.LatestMatchStartAtUtc)
             .Where(timestamp => timestamp.HasValue)
@@ -273,8 +244,8 @@ public sealed class PipelineHealthQueryService(
             .Select(stat => (DateTime?)stat.CalculatedAtUtc)
             .MaxAsync(ct);
 
-        // The newest *successful* finish of each side, not the newest run: a failed
-        // MatchIngestion says nothing about how far MainAnalysis trails the data it has.
+        // The newest successful finish of each side, not the newest run: a failed MatchIngestion says
+        // nothing about how far MainAnalysis trails the data it has.
         var successes = await processRunStore.GetLatestPerProcessAsync(
             [PipelineCatalog.MatchIngestion.Name, PipelineCatalog.MainAnalysis.Name], onlySuccesses: true, ct);
 
@@ -296,9 +267,8 @@ public sealed class PipelineHealthQueryService(
     }
 
     /// <summary>
-    /// The two tiles that read off the data-quality detectors, from one run of them. A
-    /// failure here costs both tiles their measurement — they share the one query — so both
-    /// report unknown with the same reason rather than one of them guessing.
+    /// The two tiles read off the data-quality detectors, from one run of them. A failure costs both
+    /// their measurement, so both report unknown with the same reason.
     /// </summary>
     private async Task<IReadOnlyList<PipelineHealthSignalReadModel>> SafeDetectorSignalsAsync(
         CancellationToken ct)
@@ -326,8 +296,8 @@ public sealed class PipelineHealthQueryService(
     }
 
     /// <summary>
-    /// The region-balance panel (#1153), degraded to its reason on failure like any signal: a
-    /// broken per-region read must cost that panel, not the cockpit.
+    /// The region-balance panel, degraded to its reason on failure: a broken per-region read costs
+    /// that panel, not the cockpit.
     /// </summary>
     private async Task<RegionBalanceReadModel> SafeRegionBalanceAsync(DateTime nowUtc, CancellationToken ct)
     {
@@ -373,9 +343,8 @@ public sealed class PipelineHealthQueryService(
     }
 
     /// <summary>
-    /// A process run's error as the cockpit shows it: in full outside production, so operators
-    /// can diagnose without the logs; never in production, where raw exception text can leak
-    /// paths, connection-string fragments or internal type names.
+    /// A process run's error as the cockpit shows it: in full outside production, never in
+    /// production, where raw exception text can leak paths, connection-string fragments or type names.
     /// </summary>
     private static string? SanitizeError(string? error, bool sanitize)
     {

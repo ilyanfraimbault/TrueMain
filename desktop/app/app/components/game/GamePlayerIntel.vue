@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { formatPercentage, getPositionIconUrl } from '#shared/utils/ddragon'
+import { getPositionIconUrl } from '#shared/utils/ddragon'
+import { formatPercentage } from '#shared/utils/percentages'
 import { formatKdaRatio } from '#shared/utils/kda'
+import { splitRiotId } from '#shared/utils/riot-id'
 import { isChampionPosition, positionLabel } from '#shared/utils/positions'
 import type { LoadingPlayer, PlayerForm, Read } from '~/types/loading'
 import type { RankedQueue } from '~/types/record'
 import { formatLeaguePoints, formatRank } from '#shared/utils/ranks'
+import { winRateTone } from '#common/utils/rate-tone'
 import { tierColor } from '#common/utils/tiers'
 import {
   GOOD_KDA,
@@ -17,7 +20,7 @@ import {
 } from '~/utils/player-intel'
 
 /**
- * What the Game page says about one player (#1828), in place of the items and
+ * What the Game page says about one player, in place of the items and
  * K/D/A the game already shows: their standing, whether they are on their
  * role or autofilled, how they do on the champion they are on, their streak
  * and their latest games — all read through the player's own client by the
@@ -37,12 +40,11 @@ const props = withDefaults(defineProps<{
 }>(), { mirrored: false })
 
 const { nameOf } = useChampionStatics()
-/** The true-main mark (#1910), from the lookup the page asked. */
+/** The true-main mark, from the lookup the page asked. */
 const markOf = useTruemainMarkOf()
 const mark = computed(() => markOf(props.line))
 
-const name = computed(() => props.riotId.split('#')[0] ?? '')
-const tag = computed(() => props.riotId.split('#')[1] ?? '')
+const identity = computed(() => splitRiotId(props.riotId))
 
 const known = computed(() => (props.line?.kind === 'known' ? props.line : null))
 const hidden = computed(() => props.line?.kind === 'hidden')
@@ -110,7 +112,7 @@ const recentRate = computed(() => (form.value ? recentWinRate(form.value) : null
           <span class="text-muted">Anonymous</span>
         </template>
         <template v-else>
-          <span class="truncate font-medium text-highlighted">{{ name }}<span v-if="tag" class="font-normal text-dimmed">#{{ tag }}</span></span>
+          <span class="truncate font-medium text-highlighted">{{ identity.gameName }}<span v-if="identity.tagLine" class="font-normal text-dimmed">#{{ identity.tagLine }}</span></span>
           <TruemainMark v-if="mark" :mark="mark" />
         </template>
       </p>
@@ -159,7 +161,7 @@ const recentRate = computed(() => (form.value ? recentWinRate(form.value) : null
     <div class="flex w-32 shrink-0 flex-col gap-1.5" :class="mirrored ? 'items-start' : 'items-end'">
       <template v-if="form">
         <div v-if="champion" class="flex items-baseline gap-1.5 tabular-nums" :class="mirrored && 'flex-row-reverse'" :title="championTitle">
-          <span class="text-[13px] font-semibold" :class="champion.winRate >= 0.5 ? 'text-data-good' : 'text-data-bad'">{{ formatPercentage(champion.winRate, 0) }}</span>
+          <span class="text-[13px] font-semibold" :class="winRateTone(champion.winRate)">{{ formatPercentage(champion.winRate, 0) }}</span>
           <span class="text-[11px] text-muted">{{ champion.games }} {{ champion.games === 1 ? 'game' : 'games' }}</span>
         </div>
         <span

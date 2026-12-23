@@ -1,6 +1,6 @@
 using System.Reflection;
 using Data.Pipeline;
-using Ingestor.Processes.Components.ManualSeed;
+using Ingestor.Processes.Components.Intake;
 using Ingestor.Processes.Components.MatchIngestion;
 
 namespace Ingestor.Processes;

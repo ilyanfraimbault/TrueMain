@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
+import { defineComponent, h, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { OverlaySettings } from '../app/types/overlay'
 import OverlayGoldPlate from '../app/components/overlay/OverlayGoldPlate.vue'
 import OverlayItemValue from '../app/components/overlay/OverlayItemValue.vue'
@@ -11,6 +11,7 @@ import OverlayPanelSample from '../app/components/overlay/OverlayPanelSample.vue
 import OverlayScreenHud from '../app/components/overlay/OverlayScreenHud.vue'
 import { DEV_OVERLAY_VIEW } from '../app/types/overlay'
 import { sampleGame } from '../app/utils/overlay-sample'
+import { stubGlobals, stubReactivity } from './nuxt-stubs'
 
 // The Overlay page's pieces outside Nuxt: auto-imports stubbed as globals,
 // the panels the lane gold does not concern stubbed as components.
@@ -25,9 +26,10 @@ function settings(change: Partial<OverlaySettings> = {}): OverlaySettings {
 }
 
 beforeEach(() => {
-  for (const [name, value] of Object.entries({ ref, computed, reactive, onMounted, onBeforeUnmount, useTemplateRef })) vi.stubGlobal(name, value)
+  stubReactivity()
+  stubGlobals({ onMounted, onBeforeUnmount, useTemplateRef })
   vi.stubGlobal('useStaticData', () => ({ items: ref({}) }))
-  vi.stubGlobal('useChampionStatics', () => ({ champions: ref(new Map()), portraitOf: () => null, patch: ref('') }))
+  vi.stubGlobal('useChampionStatics', () => ({ portraitOfAlias: () => null }))
 })
 afterEach(() => vi.unstubAllGlobals())
 

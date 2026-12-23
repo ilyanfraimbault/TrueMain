@@ -9,12 +9,12 @@ using TrueMain.TestKit.EntityBuilders;
 namespace TrueMain.IntegrationTests;
 
 /// <summary>
-/// <c>GET /champions/{id}/mains-comparison</c> (#528): one Riot account's games
+/// <c>GET /champions/{id}/mains-comparison</c>: one Riot account's games
 /// on a champion set against the champion's mains. The endpoint never calls
 /// Riot, so every case here is a database-only lookup.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
-public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
+public sealed class ChampionMainsComparisonApiIntegrationTests(PostgresFixture fixture) : PostgresIntegrationTest(fixture)
 {
     private const int QueueId = 420; // Ranked Solo/Duo, matched by MainAnalysis:QueueId below.
     private const int Champion = 157; // Yone
@@ -28,24 +28,13 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     private const string MainTwoName = "MainTwo";
     private const string Tag = "KR1";
 
-    private readonly PostgresFixture _fixture;
-
-    public ChampionMainsComparisonApiIntegrationTests(PostgresFixture fixture)
-    {
-        _fixture = fixture;
-    }
-
-    public async ValueTask InitializeAsync() => await _fixture.ResetDatabaseAsync();
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     [Fact]
     public async Task GetMainsComparisonAsync_ReturnsUnknownAccountForAnUntrackedRiotId()
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // The Riot API key is dead and ingestion is stopped, so an account we
         // have never ingested simply cannot be compared. That is a normal 200
@@ -67,8 +56,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var comparison = await client.GetFromJsonAsync<ChampionMainsComparisonResponse>(
             $"/champions/{Champion}/mains-comparison"
@@ -128,8 +117,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // MainOne also has 2 games on 16.5 that the pinned 16.4 slice drops.
         var comparison = await client.GetFromJsonAsync<ChampionMainsComparisonResponse>(
@@ -146,8 +135,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var comparison = await client.GetFromJsonAsync<ChampionMainsComparisonResponse>(
             $"/champions/{Champion}/mains-comparison"
@@ -170,8 +159,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Only the yardstick is missing here: the compared account resolved, so
         // its column must still come back populated. Player's contract is
@@ -200,8 +189,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Both columns describe the same games, so they match exactly and every
         // delta is zero. That is the arithmetic being right, not a bug — pinned
@@ -236,8 +225,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // `main` resolves any account we hold — being flagged a main of the
         // champion is deliberately not required, so a caller can measure against
@@ -261,8 +250,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // The URL slug form ("Name-TAG") and a different casing must land on the
         // same account as the typed "Name#TAG" form.
@@ -281,8 +270,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // A bare '%' must be matched literally, not as an ILIKE wildcard that
         // would resolve to whichever account happens to sort first.
@@ -297,8 +286,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedThinPlayerSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Two games is below the floor: the columns still come back with their
         // real counts so the caller can say how far the sample is from the bar.
@@ -316,8 +305,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetMainsComparisonAsync_ReturnsBadRequestWithoutAnAccount()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync($"/champions/{Champion}/mains-comparison");
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -330,8 +319,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     [InlineData("Two#Hash#es")]
     public async Task GetMainsComparisonAsync_ReturnsBadRequestForAMalformedAccount(string account)
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Malformed input is a client error, kept distinct from the 200 +
         // UNKNOWN_ACCOUNT that a *well-formed* Riot ID we don't hold returns —
@@ -344,8 +333,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetMainsComparisonAsync_ReturnsBadRequestForAnOverlongAccount()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // Past NameTagParser.MaxRiotIdLength: junk or abuse, rejected before it
         // ever reaches a query.
@@ -360,8 +349,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     {
         await SeedComparisonSampleAsync();
 
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         // A malformed target is the same client error as a malformed account —
         // UNKNOWN_TARGET is reserved for a well-formed Riot ID we don't hold.
@@ -374,8 +363,8 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetMainsComparisonAsync_ReturnsBadRequestForAnInvalidPosition()
     {
-        await using var factory = new ApiWebApplicationFactory(_fixture);
-        using var client = CreateClient(factory);
+        await using var factory = new ApiWebApplicationFactory(Postgres);
+        using var client = factory.CreateHttpsClient();
 
         var response = await client.GetAsync(
             $"/champions/{Champion}/mains-comparison"
@@ -393,7 +382,7 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedComparisonSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var player = Account(PlayerName, "compare-me-puuid");
         var mainOne = Account(MainOneName, "main-one-puuid");
@@ -447,7 +436,7 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
             kills: 99, deaths: 0, assists: 99, gold: 99_000, minions: 999, monsters: 0, durationSeconds: 1_800);
 
         // Decoy 4: remakes, of a pool main and of the compared player — a remake is
-        // not a game on either side of the comparison (ChampionCohort, #1365).
+        // not a game on either side of the comparison (ChampionCohort).
         AddGame(db, "cmp-decoy-remake-main", Patch, QueueId, Position, win: true, mainOne,
             kills: 99, deaths: 0, assists: 99, gold: 99_000, minions: 999, monsters: 0,
             durationSeconds: Data.Aggregation.ChampionCohort.MinimumGameDurationSeconds - 1);
@@ -472,7 +461,7 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
     /// </summary>
     private async Task SeedThinPlayerSampleAsync()
     {
-        await using var db = _fixture.CreateDbContext();
+        await using var db = Postgres.CreateDbContext();
 
         var player = Account(PlayerName, "thin-player-puuid");
         var mainOne = Account(MainOneName, "thin-main-puuid");
@@ -539,44 +528,23 @@ public sealed class ChampionMainsComparisonApiIntegrationTests : IAsyncLifetime
             .Build();
         db.Matches.Add(match);
 
-        db.MatchParticipants.Add(new MatchParticipant
-        {
-            MatchId = match.Id,
-            ParticipantId = 1,
-            Puuid = account?.Puuid ?? $"puuid-{matchId}",
-            RiotAccountId = account?.Id,
-            SummonerName = "seed",
-            SummonerLevel = 100,
-            ChampionId = Champion,
-            TeamId = 100,
-            TeamPosition = teamPosition,
-            IndividualPosition = teamPosition,
-            Lane = teamPosition,
-            Role = "SOLO",
-            Win = win,
-            Kills = kills,
-            Deaths = deaths,
-            Assists = assists,
-            GoldEarned = gold,
-            TotalMinionsKilled = minions,
-            NeutralMinionsKilled = monsters,
-            ChampLevel = 16,
-            Item6 = 3363,
-            TrinketItemId = 3363,
-            PrimaryStyleId = 8000,
-            SubStyleId = 8100,
-            Summoner1Id = 4,
-            Summoner2Id = 12,
-            ItemEvents = [],
-            SkillEvents = []
-        });
+        db.MatchParticipants.Add(new MatchParticipantBuilder()
+            .WithMatchId(match.Id)
+            .WithPuuid(account?.Puuid ?? $"puuid-{matchId}")
+            .WithRiotAccountId(account?.Id)
+            .WithSummonerName("seed")
+            .WithChampionId(Champion)
+            .WithPosition(teamPosition)
+            .WithWin(win)
+            .WithKda(kills, deaths, assists)
+            .WithGoldEarned(gold)
+            .WithTotalMinionsKilled(minions)
+            .WithNeutralMinionsKilled(monsters)
+            .WithChampLevel(16)
+            .WithPerkStyles(8000, 8100)
+            .WithSummonerSpells(4, 12)
+            .Build());
     }
-
-    private static HttpClient CreateClient(ApiWebApplicationFactory factory)
-        => factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
 
     private sealed class ApiWebApplicationFactory(PostgresFixture fixture)
         : TrueMainWebApplicationFactory<Program>(

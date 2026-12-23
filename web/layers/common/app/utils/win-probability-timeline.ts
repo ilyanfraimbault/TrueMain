@@ -17,8 +17,8 @@ import {
 } from './win-probability'
 
 /**
- * A finished game's win-probability curve and the moments that swung it
- * (#1911), from the client's timeline and the shared model (`win-probability.ts`).
+ * A finished game's win-probability curve and the moments that swung it,
+ * from the client's timeline and the shared model (`win-probability.ts`).
  * The fixture `web/shared/fixtures/win-probability-timeline.json` pins its figures.
  *
  * - The curve reads team 100's chance at every frame of the timeline (one a

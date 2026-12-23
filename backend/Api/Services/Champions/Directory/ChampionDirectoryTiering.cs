@@ -4,26 +4,17 @@ using TrueMain.ReadModels.Champions;
 namespace TrueMain.Services.Champions.Directory;
 
 /// <summary>
-/// The directory's last stage: stamps each row's <c>Tier</c> / <c>TierScore</c>,
-/// lane by lane, through <see cref="ChampionTierCalculator"/>. Pure — no database,
-/// only the rows the earlier stages produced.
+/// The directory's last stage: stamps each row's <c>Tier</c> / <c>TierScore</c>, lane by lane,
+/// through <see cref="ChampionTierCalculator"/>. Pure: only the rows the earlier stages produced.
 /// </summary>
 internal static class ChampionDirectoryTiering
 {
     private const string Surface = ChampionSummariesQueryService.Surface;
 
-    // Evaluate one Position's rows in isolation rather than the whole patch at
-    // once: ChampionTierCalculator.Evaluate percentile-ranks pick/ban/win
-    // *within* a lane already, but its S/A/B/C/D bucket cutoff is a plain
-    // rank/count over whatever set it was given. Mixing every position into
-    // one call would let a thin lane (a narrow eloBracket crossed with a
-    // less-played position can leave only a handful of rows clearing
-    // MinSampleGames) trivially top its own tiny peer group on every metric —
-    // reintroducing, via lane population size, the exact "flukes into
-    // S-tier" failure this whole rework exists to fix for game count. This is
-    // the only place a tier is computed: GET /champions/tierlist reshapes these
-    // same stamped rows instead of re-tiering them, so a row's Tier/TierScore
-    // cannot differ between the two endpoints for the same (patch, eloBracket).
+    // One Position at a time: the calculator percentile-ranks within a lane already, but its tier
+    // cutoff is a rank over whatever set it is given, so mixing positions would let a thin lane top its
+    // own tiny peer group and fluke into S-tier. This is the only place a tier is computed: the tier
+    // list reshapes these stamped rows, so the two endpoints cannot disagree.
     public static IReadOnlyList<ChampionSummaryReadModel> AssignTiers(
         List<ChampionSummaryReadModel> summaries, ChampionTierOptions options, ILogger logger)
     {
@@ -35,12 +26,9 @@ internal static class ChampionDirectoryTiering
         {
             var laneRows = lane.ToList();
 
-            // Ban data is populated per-patch, not per-champion (#920), so
-            // every row of a lane is expected to agree on whether BanRate is
-            // null. A lane with both null and non-null rows means the ban
-            // ingestion partially failed — ChampionTierCalculator degrades
-            // safely (drops the ban term for the whole lane, see its "Missing
-            // ban data" doc), but that's a silent quality drop worth a log.
+            // Ban data is per patch, not per champion, so a lane's rows should agree on whether BanRate is
+            // null. A mix means ban ingestion partly failed: the calculator degrades safely (drops the ban term
+            // for the lane), but the quality drop deserves a log.
             if (laneRows.Select(row => row.summary.BanRate is null).Distinct().Count() > 1)
             {
                 logger.LogWarning(
@@ -64,12 +52,15 @@ internal static class ChampionDirectoryTiering
 
         for (var i = 0; i < summaries.Count; i++)
         {
-            summaries[i] = summaries[i] with { Tier = results[i].Tier, TierScore = results[i].Score };
+            summaries[i] = summaries[i] with
+            {
+                Tier = results[i].Tier,
+                TierScore = results[i].Score,
+                ShrunkWinRate = results[i].ShrunkWinRate,
+            };
         }
 
-        // Wrap before returning: this list is cached in the singleton IMemoryCache,
-        // so handing back the bare List<T> would let any caster mutate the shared
-        // entry for every request inside the TTL.
+        // Read-only: the list is cached in the singleton IMemoryCache and shared by every request.
         return summaries.AsReadOnly();
     }
 }

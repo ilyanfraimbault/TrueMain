@@ -1,55 +1,17 @@
 import type { StaticItemData } from '#shared/types/static-data'
+import type { ItemRouteStepReadModel } from '#shared/contract/api'
+import type { BuildPath, PathEntry, PathTile } from '#common/utils/build-path-view'
 import { GOLD_STEP } from '~/generated/shell'
 
 /** Our gold reaches the page floored to this. */
 export { GOLD_STEP }
 
 /**
- * One component on the way to an item (#2183), as `POST /champions/{id}/next-item`
+ * One component on the way to an item, as `POST /champions/{id}/next-item`
  * serves it on each candidate: in the order the champion's mains buy them, or
  * the recipe's when too few games measured it (`measured: false`).
  */
-export interface ItemRouteStep {
-  itemId: number
-  /** The component's full shop price. */
-  cost: number
-  /** 1 for the component bought first. */
-  rank: number
-  /** Share of the measured games that bought it at this rank; null in recipe order. */
-  share: number | null
-  measured: boolean
-  /** An intermediate's own components (Lost Chapter's), in the same terms. */
-  components: ItemRouteStep[]
-}
-
-/** Where a component stands for the gold in hand. */
-export type PathState = 'owned' | 'buy' | 'later'
-
-export interface PathTile {
-  itemId: number
-  /** What it costs from here — its price less the parts of it already held; 0 when owned. */
-  cost: number
-  state: PathState
-  /**
-   * Bought now only if the gold the API floors to 50 hides enough: the sum
-   * the walk reached sits inside that step. Said "≈" rather than promised.
-   */
-  approx: boolean
-  /** Share of the mains that bought it at this rank, when measured. */
-  share: number | null
-}
-
-/** A component of the path: one tile, or — for an intermediate being started — its own parts. */
-export interface PathEntry extends PathTile {
-  /** The intermediate's parts, in the mains' order, when it is shown open; empty otherwise. */
-  parts: PathTile[]
-}
-
-export interface BuildPath {
-  entries: PathEntry[]
-  /** False when the order is the recipe's: too few games, or an API that predates #2183. */
-  measured: boolean
-}
+export type ItemRouteStep = ItemRouteStepReadModel
 
 /** The recipe of an item as steps, in the order Data Dragon lists it — what stands in when nothing was measured. */
 function recipeSteps(itemId: number, items: Record<number, StaticItemData>, depth = 0): ItemRouteStep[] {
@@ -90,7 +52,7 @@ function holdsPart(itemId: number, pool: number[], items: Record<number, StaticI
 }
 
 /**
- * The build path toward `itemId` (#2183): its components in the order the
+ * The build path toward `itemId`: its components in the order the
  * mains buy them, each owned, bought now or later.
  *
  * The gold in hand walks the ordered list and covers every component it

@@ -1,5 +1,5 @@
 /**
- * The KDA ratio, the one way every surface computes and writes it (#2031).
+ * The KDA ratio, the one way every surface computes and writes it.
  *
  * Two readings, one rule each:
  * - **A game's line** (`formatKda`): a deathless game is `Perfect`, not a big
