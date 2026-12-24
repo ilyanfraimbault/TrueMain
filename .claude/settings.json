@@ -15,5 +15,9 @@
         ]
       }
     ]
-  }
+  },
+  "enabledMcpjsonServers": [
+    "gsc",
+    "umami"
+  ]
 }
