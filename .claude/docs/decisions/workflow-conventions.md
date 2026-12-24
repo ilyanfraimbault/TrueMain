@@ -175,3 +175,15 @@ GitHub-hosted runner, against preprod — #1559.
   as a TS union (desktop), `AccountExplorerVerdict.ResolveState` and `HealthAlertTransitions.Decide` (backend).
   A state stored in Postgres is made explicit in code first (a derived enum, a guarded `ExecuteUpdate`), not by a
   schema change. — #2468, #2476
+
+- **Search Console and Umami are MCP servers declared in the committed `.mcp.json`** (2026-12-24). Claude runs
+  in three places: the owner's Mac, claude-rc and cloud sessions. User-scope MCP config never reaches a cloud
+  session, so the shared `.mcp.json` is the one config that serves all three. It names launchers
+  (`.claude/scripts/mcp-gsc.sh`, `mcp-umami.sh`) that read the credential from an environment variable
+  (`GSC_SERVICE_ACCOUNT_JSON_B64`, `UMAMI_API_TOKEN`, set on the cloud environment) or else from
+  `~/.config/truemain/`. The repository is public, so no key and no Search Console or Umami figure is ever
+  committed. Both packages are pinned to an exact version (`mcp-server-gsc`, which asks Google for the read-only
+  scope, and Umami's official `@umami/mcp`, which has read-only tools) because they receive the credentials; a
+  bump is a reviewed change. `.claude/settings.json` lists them in `enabledMcpjsonServers` so that no session
+  stops to approve them. A Claude.ai connector was ruled out: self-hosted Umami authenticates with a static
+  bearer key, not OAuth, and a remote Search Console server would need a deployed OAuth worker. — #2933
