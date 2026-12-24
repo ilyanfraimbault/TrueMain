@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "gsc": {
+      "command": "sh",
+      "args": [".claude/scripts/mcp-gsc.sh"]
+    },
+    "umami": {
+      "command": "sh",
+      "args": [".claude/scripts/mcp-umami.sh"]
+    }
+  }
+}
