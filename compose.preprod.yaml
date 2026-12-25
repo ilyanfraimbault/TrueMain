@@ -153,8 +153,8 @@ services:
       Ops__ApiKey: "${OPS_API_KEY:?set OPS_API_KEY before deploying}"
       LogIngest__ApiKey: ${LOG_INGEST_KEY:-}
       Mcp__ApiKey: ${MCP_API_KEY:-}
-      Mcp__PostgresConnectionString: "${MCP_POSTGRES_CONNECTION_STRING:-}"
-      Mcp__MongoConnectionString: "${MCP_MONGO_CONNECTION_STRING:-}"
+      Mcp__PostgresConnectionString: "${MCP_POSTGRES_PASSWORD:+Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${MCP_READ_USER};Password=${MCP_POSTGRES_PASSWORD}}"
+      Mcp__MongoConnectionString: "${MCP_MONGO_PASSWORD:+mongodb://${MCP_READ_USER}:${MCP_MONGO_PASSWORD}@mongo:27017/?authSource=admin}"
       StorageHistory__DiskCapacityBytes: "${STORAGE_DISK_CAPACITY_BYTES:-0}"
       Alerting__DiscordWebhookUrl: "${ALERTING_DISCORD_WEBHOOK_URL:-}"
       PersonaPictures__YouTubeApiKey: "${PERSONA_PICTURES_YOUTUBE_API_KEY:-}"
