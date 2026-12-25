@@ -1393,7 +1393,9 @@ one container could take the machine down with it.
   `MCP_API_KEY`, `MCP_POSTGRES_CONNECTION_STRING` and `MCP_MONGO_CONNECTION_STRING`. All three empty turn it
   off; a key without both connection strings fails the boot, so the endpoint can never fall back on the
   API's own credentials. The Postgres one targets `postgres` directly, not `pgbouncer`, whose user list only
-  holds the stack's user. Production has none of them on purpose.
+  holds the stack's user. Production has none of them on purpose. The API also listens on the
+  default Docker bridge (`172.17.0.1:8081`), never a public address: that is how a reverse proxy in another
+  stack on the host, the one holding 443, reaches the endpoint (`host.docker.internal`).
 - Every service in `compose.preprod.yaml` carries `cpus` (a hard ceiling) and `cpu_shares` (its
   weight when everything wants CPU at once). The ceilings deliberately add up to more than 2: they
   cap a runaway, while the shares decide who yields under contention. The ordering is what matters,
