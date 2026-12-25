@@ -144,14 +144,14 @@ GitHub-hosted runner, against preprod — #1559.
 
 - **Not the plugin.** It updates behind our back and collides with what we have: his `code-review` shadows Claude
   Code's built-in one, his `pr`, `to-tickets` and `setup-matt-pocock-skills` assume their own tracker setup where
-  `ship`, `new-issue` and Project #2 already decide.
+  `ship-pr`, `new-issue` and Project #2 already decide.
 - **ADRs map to the decision log**, the glossary lives beside it in `.claude/docs/glossary.md` rather than at the
   root, so the knowledge base stays in one place.
 - **The review gained his two axes**: `claude-review.yml` reviews **Spec** (the linked issue's scope and
   acceptance) apart from **Standards** (our written rules), so a change that follows every rule but builds the
   wrong thing is still caught; Fowler code smells were `NIT:` only, so they never blocked a merge. Since
   2026-10-21 the review posts blocking points only, smells and nits included in what it never posts (#2218).
-- **PR bodies** follow `ship/PR-BODY.md`: the smallest visual of the change, before/after evidence, and a merge
+- **PR bodies** follow `ship-pr/PR-BODY.md`: the smallest visual of the change, before/after evidence, and a merge
   danger call (one-way or two-way door, blast radius), because migrations and aggregate wipes are one-way doors
   and the body is where a reviewer should see it.
 
