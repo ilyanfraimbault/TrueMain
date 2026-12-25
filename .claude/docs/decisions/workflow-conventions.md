@@ -187,3 +187,13 @@ GitHub-hosted runner, against preprod — #1559.
   bump is a reviewed change. `.claude/settings.json` lists them in `enabledMcpjsonServers` so that no session
   stops to approve them. A Claude.ai connector was ruled out: self-hosted Umami authenticates with a static
   bearer key, not OAuth, and a remote Search Console server would need a deployed OAuth worker. — #2933
+
+- **Claude reads TrueMain's data through a read-only MCP endpoint in the API, one MCP server per environment**
+  (2026-12-26). Cloud sessions have no private access to an environment, so what an analysis could see depended on
+  where it ran. The endpoint lives in the API (`/internal/mcp`) rather than in a new container: the drivers, the ops
+  key and the deploy are already there, and preprod's disk has no room for another image. The guarantee is the
+  stores' read-only roles, on connection strings of their own; the checks in code only bound the cost and close
+  what a role does not cover. Mongo takes a pipeline through the driver, never shell JavaScript, which would be code
+  execution on the server. Container and host state stay out: they would need the Docker socket. The server is
+  named after its environment (`truemain-preprod`) so an answer always says where it comes from. Production is not
+  configured; opening it is a separate decision. — #2941
