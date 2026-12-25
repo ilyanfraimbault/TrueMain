@@ -1316,6 +1316,10 @@ leaves a misleading version on the page (#1637).
   on (#2433). The renders it asks for itself have no visitor to take a host
   from, so they read it, or the stored page prints `localhost` in its share
   links; and a page asked on any other host is only stored when it is set.
+- The preprod web service sets `NUXT_SITE_INDEXABLE: "false"`: its address is
+  public, and the site on it is a full copy of production that search engines
+  could index as a duplicate. Pages then answer `noindex` and `robots.txt`
+  disallows everything. Prod leaves it unset, which means indexable (#2937).
 - Prod's ingestors set `MatchDataRetention__TruncatedRetainedPatchCount: "0"`:
   match truncation (#2368) stays off there until its storage and its retention
   time are measured on preprod and accepted. Preprod runs the default, 4.
