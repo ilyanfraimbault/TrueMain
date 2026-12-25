@@ -12,7 +12,6 @@ namespace Observability.Ops;
 internal sealed partial class ProcessRunStore(MongoLogContext context) : IProcessRunStore
 {
     private readonly EnsureOnce _indexes = new();
-    private readonly EnsureOnce _headersBackfill = new();
     private readonly ProcessIterationHeaders _headers = new(context);
 
     public async Task<DateTime?> GetLastCompletedRunStartAsync(string processName, DateTime nowUtc, CancellationToken ct)
@@ -189,10 +188,6 @@ internal sealed partial class ProcessRunStore(MongoLogContext context) : IProces
         }
 
         await EnsureIndexesOnceAsync(ct);
-
-        // Headers missing from before this host's first read are built once per process; the check is two index
-        // reads, the build one $group.
-        await _headersBackfill.RunAsync(_headers.BackfillIfNeededAsync, ct);
 
         return await _headers.QueryAsync(page, pageSize, finishedOnly, jobModes, freshHeartbeatCutoff, ct);
     }

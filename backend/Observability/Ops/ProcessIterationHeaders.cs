@@ -1,4 +1,3 @@
-using MongoDB.Bson;
 using MongoDB.Driver;
 using Observability.Logging;
 
@@ -15,11 +14,6 @@ namespace Observability.Ops;
 /// </remarks>
 internal sealed class ProcessIterationHeaders(MongoLogContext context)
 {
-    // A pass lasts hours at most, so a run older than every header by more than this is
-    // history the headers never covered (written before them), not the leftover runs of a
-    // pass whose header the TTL reaped a moment before them.
-    private static readonly TimeSpan BackfillMargin = TimeSpan.FromDays(2);
-
     private IMongoCollection<ProcessIterationDocument> Headers =>
         field ??= context.Database.GetCollection<ProcessIterationDocument>(MongoCollections.ProcessIterations);
 
@@ -75,59 +69,6 @@ internal sealed class ProcessIterationHeaders(MongoLogContext context)
                 .SetOnInsert(doc => doc.JobMode, run.JobMode),
             new UpdateOptions { IsUpsert = true },
             ct);
-    }
-
-    /// <summary>
-    /// Builds the headers missing for runs written before they existed, once: when the oldest
-    /// iteration-stamped run predates the oldest header by more than <see cref="BackfillMargin"/>.
-    /// One <c>$group</c> over the runs merged into the headers, keeping any header already there.
-    /// Idempotent, so two hosts racing through it on the first deploy is harmless.
-    /// </summary>
-    public async Task BackfillIfNeededAsync(CancellationToken ct)
-    {
-        var oldestRun = await context.ProcessRuns
-            .Find(Builders<ProcessRunDocument>.Filter.Ne(doc => doc.IterationId, null))
-            .Sort(Builders<ProcessRunDocument>.Sort.Ascending(doc => doc.StartedAtUtc))
-            .Project(doc => (DateTime?)doc.StartedAtUtc)
-            .FirstOrDefaultAsync(ct);
-        if (oldestRun is null)
-        {
-            return;
-        }
-
-        var oldestHeader = await Headers
-            .Find(FilterDefinition<ProcessIterationDocument>.Empty)
-            .Sort(Builders<ProcessIterationDocument>.Sort.Ascending(doc => doc.StartedAtUtc))
-            .Project(doc => (DateTime?)doc.StartedAtUtc)
-            .FirstOrDefaultAsync(ct);
-        if (oldestHeader is not null && oldestRun >= oldestHeader - BackfillMargin)
-        {
-            return;
-        }
-
-        BsonDocument[] pipeline =
-        [
-            new("$match", new BsonDocument("iterationId", new BsonDocument("$ne", BsonNull.Value))),
-            new("$group", new BsonDocument
-            {
-                { "_id", "$iterationId" },
-                { "startedAtUtc", new BsonDocument("$min", "$startedAtUtc") },
-                { "jobMode", new BsonDocument("$max", "$jobMode") }
-            }),
-            new("$merge", new BsonDocument
-            {
-                { "into", MongoCollections.ProcessIterations },
-                { "on", "_id" },
-                { "whenMatched", "keepExisting" },
-                { "whenNotMatched", "insert" }
-            })
-        ];
-        // A pipeline ending in $merge returns no documents; draining the cursor is what
-        // runs it to completion. Async end to end: this $group reads every run (seconds on
-        // a loaded host), so it must not block a thread while it does.
-        using var cursor = await context.ProcessRuns.AggregateAsync<BsonDocument>(
-            pipeline, new AggregateOptions { AllowDiskUse = true }, ct);
-        await cursor.ToListAsync(ct);
     }
 
     /// <summary>

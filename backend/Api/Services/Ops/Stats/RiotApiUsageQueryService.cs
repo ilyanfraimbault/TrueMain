@@ -124,7 +124,7 @@ public sealed class RiotApiUsageQueryService(
     /// accounts caps the estimate; new accounts are assumed to cost what current ones do.
     /// </summary>
     /// <remarks>
-    /// No estimate with route-keyed history shorter than <see cref="MinimumHeadroomWindow"/> (the rate
+    /// No estimate with history shorter than <see cref="MinimumHeadroomWindow"/> (the rate
     /// is measured over the covered span only), with no tracked accounts, or with no host carrying a
     /// parseable limit header. Calls whose host is <c>"unknown"</c> belong to no budget.
     /// </remarks>
@@ -133,7 +133,7 @@ public sealed class RiotApiUsageQueryService(
         int trackedAccounts,
         DateTime now)
     {
-        var counted = inputs.OldestRouteKeyedBucketUtc ?? now;
+        var counted = inputs.OldestRetainedBucketUtc ?? now;
         var coverageStart = counted > inputs.SinceUtc ? counted : inputs.SinceUtc;
         var covered = now - coverageStart;
         var insufficient = new RiotApiHeadroomReadModel

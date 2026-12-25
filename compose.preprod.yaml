@@ -10,7 +10,6 @@ x-ingestor-environment: &ingestor-environment
       ConnectionStrings__TrueMain: Host=pgbouncer;Port=6432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Command Timeout=300;Maximum Pool Size=5;No Reset On Close=true;Application Name=truemain-ingestor
       MongoLogging__ConnectionString: "mongodb://${MONGO_USER:?set MONGO_USER before deploying}:${MONGO_PASSWORD:?set MONGO_PASSWORD before deploying}@mongo:27017/?authSource=admin"
       Riot__ApiKey: ${RIOT_API_KEY}
-      MongoLogging__CrashFilePath: /home/app/crashes
       MongoLogging__LogsRetention: "30.00:00:00"
       MatchDataRetention__RetainedPatchCount: "1"
       MatchDataRetention__AggregateRetainedPatchCount: "2"
@@ -166,7 +165,6 @@ services:
       ChampionWarmup__Concurrency: "2"
       Cors__Origins__0: "${PREPROD_SITE_URL:?set PREPROD_SITE_URL before deploying}"
       Cors__Origins__1: "${PREPROD_ADMIN_URL:?set PREPROD_ADMIN_URL before deploying}"
-      MongoLogging__CrashFilePath: /home/app/crashes
       MongoLogging__LogsRetention: "30.00:00:00"
     volumes:
       - truemain_preprod_api_crashes:/home/app/crashes

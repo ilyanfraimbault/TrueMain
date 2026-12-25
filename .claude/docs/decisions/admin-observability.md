@@ -204,11 +204,11 @@ same reasoning as the disk forecast's absent state below. Implementation:
 
 **Since #1894 the estimate is computed per routing host, and the tightest host binds.** Riot meters each
 routing host separately (#1458), so the original figure — the app's total 7-day volume against the limit of
-whichever host answered last — described no real budget. Each host's calls/day, from route-keyed rollups
-only, is divided by tracked accounts and set against the binding window of the limit *that host* advertised;
+whichever host answered last — described no real budget. Each host's calls/day is divided by tracked accounts
+and set against the binding window of the limit *that host* advertised;
 the host with the fewest additional accounts caps the headline and is named, on the tab and on the `/health`
 tile alike. New accounts are assumed to cost each host what the current ones do (the current regional mix).
-The 24h guard now counts route-keyed history only, rates are measured over the covered span rather than the
+The 24h guard counts the retained history, rates are measured over the covered span rather than the
 nominal 7 days, calls whose host could not be read belong to no budget and are left out, and a host with no
 parseable limit header keeps its cost row but cannot bind.
 
@@ -496,10 +496,9 @@ once every 30 s for the live chain. The header makes the page an index read and 
 - **In flight is still read off the runs.** `finishedOnly` leaves out the passes holding a `Running` run with a
   fresh heartbeat, found through a partial index over `Running` runs; a header carries no status that a dead
   host could leave stale.
-- **Backfilled once, by the first read.** When the oldest iteration-stamped run predates the oldest header by
-  more than two days, one `$group` over the runs is merged into the headers (`keepExisting`). The margin keeps
-  the leftover runs of a pass whose header the shared 180-day TTL reaped a moment earlier from re-triggering the
-  scan. #2124
+- **No backfill.** The runs written before the headers existed were merged into them once, by the first read;
+  every environment has run it, so the shim was removed (#2882) and headers come from the store's writes alone.
+  #2124
 
 ## The Aggregation panel prints estimates and index probes, never a pass over a fold table (2026-10-26)
 

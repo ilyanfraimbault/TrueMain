@@ -39,9 +39,9 @@ public sealed class RiotQuotaQueryService(
         var now = clock.GetUtcNow().UtcDateTime;
         var runs = await runQuery.GetAsync(usage.SinceUtc, now, ct);
 
-        // Retention or the route-keyed cutover may have cut the window short: measure from whichever is
-        // later, so a rate is never diluted by days that were not counted.
-        var counted = usage.OldestRouteKeyedBucketUtc ?? now;
+        // Retention may have cut the window short: measure from whichever is later, so a rate is never
+        // diluted by days that were not counted.
+        var counted = usage.OldestRetainedBucketUtc ?? now;
         var coverageStart = counted > usage.SinceUtc ? counted : usage.SinceUtc;
         var covered = now - coverageStart;
         var retention = mongoOptions.Value.RiotApiCallsRetention;
