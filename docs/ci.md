@@ -1389,6 +1389,11 @@ machine to 20 % of its CPU when it stays saturated for long enough — which it 
 for hours, with a load average of 28 and 90 % steal. Nothing in the stack had a CPU limit, so any
 one container could take the machine down with it.
 
+- `compose.preprod.yaml` hands the API three `Mcp__*` values for its read-only MCP endpoint (#2941):
+  `MCP_API_KEY`, `MCP_POSTGRES_CONNECTION_STRING` and `MCP_MONGO_CONNECTION_STRING`. All three empty turn it
+  off; a key without both connection strings fails the boot, so the endpoint can never fall back on the
+  API's own credentials. The Postgres one targets `postgres` directly, not `pgbouncer`, whose user list only
+  holds the stack's user. Production has none of them on purpose.
 - Every service in `compose.preprod.yaml` carries `cpus` (a hard ceiling) and `cpu_shares` (its
   weight when everything wants CPU at once). The ceilings deliberately add up to more than 2: they
   cap a runaway, while the shares decide who yields under contention. The ordering is what matters,

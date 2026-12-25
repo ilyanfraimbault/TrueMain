@@ -572,6 +572,7 @@ Last verified against `develop` on 2026-09-02.
 - The repository is licensed under PolyForm Noncommercial 1.0.0: public and readable, no commercial reuse without a separate license (2026-10-16) — #2070
 - A lifecycle is one explicit state (a union or an enum from one classifier or guarded transition, presented by one table), never a set of flags or ad hoc status strings (2026-11-08) — #2468
 - Search Console and Umami reach every Claude environment through a committed `.mcp.json`, whose launchers read the credential from an env var (cloud) or `~/.config/truemain/` (Mac, claude-rc), never from the repo (2026-12-24) — #2933
+- Claude reads TrueMain's Postgres, Mongo and ops views through a read-only MCP endpoint in the API, on read-only roles, one MCP server per environment, preprod only for now (2026-12-26) — #2941
 
 ## CI runs only what the diff can break, and config files carry no comments (2026-09-02)
 
