@@ -128,7 +128,7 @@ Last verified against `develop` on 2026-09-02.
 - The role opponent is a database filter, a pinned matchup is used whole, and votes are weighted by patch and pilot — #1659, #563, #923
 - The matchup recommendation's core path is voted one slot at a time with the champion page's step gates, never as a whole prefix — #2247
 - A refetch on `/matchup` shows skeletons rather than the previous answer dimmed — #1659, #1117
-- `/matchup` draws its draft as the desktop app's champion select (ten loading-art cards, role + lane read between the teams), not as a form; only the centre's role decides whose cards are the matchup — #2241
+- `/matchup` draws its draft as the desktop app's champion select (ten loading-art cards, role + lane read between the teams), not as a form; only the centre's role decides whose cards are the matchup; no draft card carries a blue/red side line, in either app (2026-12-26) — #2241, #2944
 
 ## Player profile — [`decisions/product-player-profile.md`](decisions/product-player-profile.md)
 

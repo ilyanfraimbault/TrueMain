@@ -467,6 +467,10 @@ ring — so any filled card read as *your* champion. The operator asked for the 
 role picker and the lane read, the ten picks are lane-keyed slots whose matchup pair is re-read when the role
 changes (nothing cleared), the cards are plain apart from the matchup pair's ring and *You* / *Opponent* tag, and
 focus is a neutral outline.
+↳ **No draft card carries a side line, in either app (2026-12-26).** Sharing `DraftCard` had brought the hairline
+back on the board; the operator asked again for it gone, so the card has no `team` prop at all: the side is said by
+the column's place and heading. The hover brightens a layer inside the card, never the ringed button itself: WebKit
+clips the ring of a filtered element, and the card read as shrinking under the pointer in the desktop app — #2944.
 
 **A matchup slice states its games where the build is read, and a thin one carries the warning dot (2026-11-02).**
 Picking an opponent re-slices every build section with no pick-rate floor (2026-07-30: the honest answer to a thin
