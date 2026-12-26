@@ -65,22 +65,6 @@ impl Source {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Codec {
-    H264,
-    Hevc,
-}
-
-impl Codec {
-    pub fn parse(arguments: &[String]) -> Self {
-        match value("--codec", arguments) {
-            None | Some("h264") => Self::H264,
-            Some("hevc") => Self::Hevc,
-            Some(_) => fail("usage", "--codec is h264 or hevc", 1),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,14 +84,12 @@ mod tests {
     }
 
     #[test]
-    fn source_and_codec_default_like_the_macos_helper() {
+    fn source_defaults_like_the_macos_helper() {
         assert_eq!(Source::parse(&args("probe")), Source::Window);
         assert_eq!(
             Source::parse(&args("probe --source display")),
             Source::Display
         );
-        assert_eq!(Codec::parse(&args("record")), Codec::H264);
-        assert_eq!(Codec::parse(&args("record --codec hevc")), Codec::Hevc);
         assert_eq!(window_id(&args("probe --window-id 65874")), Some(65874));
     }
 }

@@ -164,34 +164,7 @@ public sealed class PlayerChampionPerformanceQueryService(
             })
             .ToList();
 
-        var marks = await db.MatchParticipantTimelineSnapshots
-            .AsNoTracking()
-            .Where(s => matchIds.Contains(s.MatchId))
-            .Select(s => new
-            {
-                s.MatchId,
-                s.ParticipantId,
-                s.IntervalMinute,
-                Cs = s.MinionsKilled + s.JungleMinionsKilled,
-                s.TotalGold,
-                s.Xp,
-            })
-            .ToListAsync(ct);
-
-        var marksByMatch = marks
-            .GroupBy(r => r.MatchId)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>)g
-                    .GroupBy(r => (r.ParticipantId, Minute: r.IntervalMinute))
-                    .ToDictionary(
-                        inner => inner.Key,
-                        inner =>
-                        {
-                            var row = inner.First();
-                            return new TimelineMark(
-                                row.ParticipantId, row.IntervalMinute, row.Cs, row.TotalGold, row.Xp);
-                        }));
+        var marksByMatch = await PerformanceInputs.LoadMarksAsync(db, matchIds, ct);
 
         var accumulator = new ScoreAccumulator(MinGames);
 

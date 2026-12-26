@@ -582,7 +582,7 @@ public sealed class MatchSnapshotWriterIntegrationTests(PostgresFixture fixture)
                 Info = new RiotMatchInfoDto
                 {
                     QueueId = queueId,
-                    MapId = (int)LolMapId.SummonersRift,
+                    MapId = MatchBuilder.SummonersRiftMapId,
                     GameMode = "CLASSIC",
                     GameType = "MATCHED_GAME",
                     GameStartTimestamp = new DateTimeOffset(2026, 3, 10, 20, 15, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(),

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { GameflowPhase } from '~/types/lcu'
 import { isPostGame } from '~/utils/gameflow'
+import { clientIdentity } from '~/utils/client-identity'
 import type { AccountIdentity } from '#common/components/Account.vue'
 import { riotIdLabel } from '#shared/utils/truemain-path'
 
@@ -20,8 +21,7 @@ const { patch } = useChampionStatics()
 
 const identity = computed<AccountIdentity>(() => {
   if (!state.value.connected) return { gameName: 'League client', tagLine: null }
-  const [gameName, tagLine] = state.value.riotId?.split('#') ?? []
-  return { gameName: gameName ?? 'Logging in…', tagLine: tagLine ?? null, profileIconId: state.value.profileIconId }
+  return { ...clientIdentity(state.value.riotId), profileIconId: state.value.profileIconId }
 })
 
 /** The client's phase in the player's words. `live` phases pulse. */

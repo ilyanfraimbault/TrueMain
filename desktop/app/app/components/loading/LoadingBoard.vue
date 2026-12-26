@@ -2,6 +2,7 @@
 import { winRateTone } from '#common/utils/rate-tone'
 import { formatPercentage } from '#shared/utils/percentages'
 import { positionIndex } from '#shared/utils/positions'
+import { splitRiotId } from '#shared/utils/riot-id'
 import type { GameTeam } from '~/types/game'
 import type { LoadingPlayer, PlayerForm } from '~/types/loading'
 import type { LaneEdge } from '~/utils/lane-edge'
@@ -43,7 +44,7 @@ const rows = computed(() => {
   })
 })
 
-const name = (riotId: string) => riotId.split('#')[0]
+const name = (riotId: string) => splitRiotId(riotId).gameName
 const rate = (form: PlayerForm) => form.championWins / form.championGames
 </script>
 

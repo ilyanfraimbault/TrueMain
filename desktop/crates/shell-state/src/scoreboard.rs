@@ -104,7 +104,8 @@ pub struct ScoreboardRows {
 
 impl ScoreboardRows {
     /// The middle of row `index` (0 = top lane), down.
-    pub fn row_centre(&self, index: usize) -> f64 {
+    #[cfg(test)]
+    fn row_centre(&self, index: usize) -> f64 {
         self.top + self.pitch * (index as f64 + 0.5)
     }
 }

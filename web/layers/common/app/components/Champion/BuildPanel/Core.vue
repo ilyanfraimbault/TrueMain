@@ -35,15 +35,6 @@ withDefaults(defineProps<{
   summonersPending?: boolean
   runeTree: RuneTreeResponse | null
   /**
-   * Rune sizing (px), both defaulted here rather than passed by every call site:
-   * the numbers are a property of *this* layout — they are what makes
-   * the rune block as tall as the block beside it — so the skeleton and the two
-   * reuse surfaces inherit them instead of each restating a magic 35 that has
-   * to be kept in sync by hand. Override only to depart from the core layout.
-   */
-  runeSize?: number
-  keystoneSize?: number
-  /**
    * Shown in the runes column when the aggregation produced no page. Null keeps
    * the column silently empty, which is right where runes are simply one panel
    * among many; a sampled build says so, because there the absence is a fact
@@ -54,14 +45,6 @@ withDefaults(defineProps<{
   pending?: boolean
 }>(), {
   summonersPending: false,
-  // Sized to fill the column rather than to overflow it: at 36/39 the block
-  // runs ~152 px (148 px of runes + the 4 px of ring padding) against the
-  // ~148 px of the summoners/skill/build-path side. Deliberately sized to land
-  // on rather than over — past this the runes drive the row height and the
-  // *left* side is the one with dead space. The wrapper width below follows
-  // from these.
-  runeSize: 36,
-  keystoneSize: 39,
   noRunesMessage: null,
   pending: false,
   itemContext: undefined,
@@ -139,12 +122,17 @@ withDefaults(defineProps<{
            The wrapper is always present (even with no rune data) so the grid
            track doesn't collapse and cause a reflow. -->
       <div class="w-full shrink-0 overflow-hidden @3xl:w-[272px]">
+        <!-- Sized to fill the column rather than to overflow it: at 36/39 the
+             block runs ~152 px (148 px of runes + the 4 px of ring padding)
+             against the ~148 px of the summoners/skill/build-path side. Past
+             this the runes drive the row height and the *left* side is the one
+             with dead space. The wrapper width above follows from these. -->
         <ChampionCoreRunes
           v-if="core.runePage && runeTree"
           :page="core.runePage"
           :tree="runeTree"
-          :size="runeSize"
-          :keystone-size="keystoneSize"
+          :size="36"
+          :keystone-size="39"
         />
         <!-- Gated on `runePage` alone, not on the `v-if` above: `runeTree` is a
              separate static fetch, so keying the message off "we didn't render

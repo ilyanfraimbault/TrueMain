@@ -6,8 +6,6 @@ const props = defineProps<{
   /** Raw thrown error. Renders nothing when null/undefined, so callers need no `v-if`. */
   error?: unknown
   title: string
-  /** Overrides the line derived from `error`. Reserved for a failure the app diagnoses itself. */
-  description?: string
   /** Re-runs the failed request: adds the alert's Retry button. Left out, the alert has none. */
   onRetry?: () => unknown
   /** Further ways out, after Retry — undoing what most likely caused the failure. */
@@ -15,7 +13,7 @@ const props = defineProps<{
   class?: string
 }>()
 
-const description = computed(() => props.description ?? describeFetchError(props.error))
+const description = computed(() => describeFetchError(props.error))
 
 // The way out sits on the alert itself, never on a second surface: a
 // failed region that only says "failed" leaves the reader editing the URL.

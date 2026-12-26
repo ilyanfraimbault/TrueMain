@@ -387,7 +387,7 @@ public sealed class LadderSyncProcessTests
         public Task<List<RiotChampionMasteryDto>> GetChampionMasteriesAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
         private Task<RiotLeagueListDto> ApexAsync(PlatformRoute platform, string tier)

@@ -23,6 +23,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use shell_state::files::write_json_atomic;
 use tauri::{AppHandle, Manager};
 
 use crate::api::ApiClient;
@@ -133,7 +134,7 @@ impl Telemetry {
                     install_id: uuid::Uuid::new_v4().to_string(),
                     enabled: true,
                 };
-                if let Err(error) = save(&path, &settings) {
+                if let Err(error) = write_json_atomic(&path, &settings) {
                     tracing::warn!(%error, "could not save the telemetry settings");
                 }
                 (settings, true)
@@ -167,7 +168,7 @@ impl Telemetry {
             install_id: self.install_id.clone(),
             enabled,
         };
-        if let Err(error) = save(&self.path, &settings) {
+        if let Err(error) = write_json_atomic(&self.path, &settings) {
             tracing::warn!(%error, "could not save the telemetry settings");
         }
     }
@@ -262,14 +263,6 @@ fn load(path: &Path) -> Option<Settings> {
     let settings: Settings = serde_json::from_str(&text).ok()?;
     uuid::Uuid::parse_str(&settings.install_id).ok()?;
     Some(settings)
-}
-
-fn save(path: &Path, settings: &Settings) -> std::io::Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let text = serde_json::to_string_pretty(settings).map_err(std::io::Error::other)?;
-    std::fs::write(path, text)
 }
 
 /// Count the minutes the app is open and send on a timer, for the app's life.
@@ -471,7 +464,7 @@ mod tests {
             install_id: uuid::Uuid::new_v4().to_string(),
             enabled: false,
         };
-        save(&path, &settings).unwrap();
+        write_json_atomic(&path, &settings).unwrap();
         let loaded = load(&path).unwrap();
         assert_eq!(loaded.install_id, settings.install_id);
         assert!(!loaded.enabled);

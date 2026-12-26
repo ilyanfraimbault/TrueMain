@@ -33,14 +33,11 @@ const props = withDefaults(defineProps<{
   /** The tier the tiles are set against, where the host knows it: the app's dashboard. */
   formReference?: FormReference | null
   loading?: boolean
-  /** The cards column's width: wider where a card has a table to fit (a champion's matchups). */
-  asideWidth?: string
 }>(), {
   persona: null,
   splashUrl: null,
   splashPosition: '68% 22%',
   loading: false,
-  asideWidth: '18rem',
   formReference: null,
 })
 
@@ -141,10 +138,7 @@ const hint = computed(() => `Last ${RECENT_GAMES} games against the average over
       />
     </PageHero>
 
-    <div
-      class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_var(--aside-width)]"
-      :style="{ '--aside-width': asideWidth }"
-    >
+    <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <section class="flex min-w-0 flex-col gap-2">
         <slot name="history" />
       </section>

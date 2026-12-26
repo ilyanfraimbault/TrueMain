@@ -1,12 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, ref } from 'vue'
 import BuildMains from '../app/components/build/BuildMains.vue'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 // The build view's truemains outside Nuxt: the champion's top mains read from the
 // leaderboard, a click selecting one, and what it says when there are none or the read
 // failed. Auto-imports and child components are stand-ins.
-let states: Map<string, Ref<unknown>>
 const apiGet = vi.fn()
 
 const leaderRow = (gameName: string) => ({
@@ -31,16 +31,10 @@ const global = {
 }
 
 beforeEach(() => {
-  states = new Map()
   apiGet.mockReset()
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('apiGet', apiGet)
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('useStaticData', () => ({ runeTree: ref(null), items: ref(null) }))
   vi.stubGlobal('useChampionStatics', () => ({ patch: ref('16.4') }))
   vi.stubGlobal('useBuildResolvers', () => ({ perk: () => null, item: () => null }))

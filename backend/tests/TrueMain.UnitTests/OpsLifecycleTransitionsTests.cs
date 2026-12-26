@@ -65,7 +65,6 @@ public sealed class OpsLifecycleTransitionsTests
     {
         status.IsTerminal().Should().Be(terminal);
         status.CountsAsFailure().Should().Be(failure);
-        status.CountsAsCompleted().Should().Be(completed);
         ProcessRunStatusExtensions.FailureStatuses.Contains(status).Should().Be(failure);
         ProcessRunStatusExtensions.CompletedStatuses.Contains(status).Should().Be(completed);
     }

@@ -1,0 +1,21 @@
+name: Set up a Nuxt app's Node.js
+description: Installs Node.js with the app's npm cache and pins the npm version the lock files are generated with.
+
+inputs:
+  app:
+    description: Directory of the app whose package-lock.json keys the npm cache.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: ${{ inputs.app }}/package-lock.json
+
+    - name: Pin npm
+      shell: bash
+      run: npm install -g --ignore-scripts npm@11.13.0

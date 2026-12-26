@@ -112,6 +112,38 @@ public sealed class PerformanceInputsTests
         LeadsOf(ambiguous, marks).Should().BeEmpty();
     }
 
+    [Fact]
+    public void GroupMarks_KeysEachMatchsMarksByParticipantAndMinute()
+    {
+        var blueAt10 = new TimelineMark(1, 10, Cs: 80, Gold: 4_000, Xp: 5_000);
+        var blueAt15 = new TimelineMark(1, 15, Cs: 130, Gold: 6_500, Xp: 8_000);
+        var otherMatch = new TimelineMark(1, 10, Cs: 60, Gold: 3_000, Xp: 4_000);
+
+        var byMatch = PerformanceInputs.GroupMarks(
+            [("EUW1_1", blueAt10), ("EUW1_2", otherMatch), ("EUW1_1", blueAt15)]);
+
+        byMatch.Keys.Should().BeEquivalentTo(["EUW1_1", "EUW1_2"]);
+        byMatch["EUW1_1"].Should().HaveCount(2);
+        byMatch["EUW1_1"][(1, 10)].Should().Be(blueAt10);
+        byMatch["EUW1_1"][(1, 15)].Should().Be(blueAt15);
+        byMatch["EUW1_2"][(1, 10)].Should().Be(otherMatch);
+    }
+
+    [Fact]
+    public void GroupMarks_KeepsTheFirstRowOfADuplicateMark()
+    {
+        var first = new TimelineMark(1, 10, Cs: 80, Gold: 4_000, Xp: 5_000);
+        var duplicate = first with { Cs = 0 };
+
+        var byMatch = PerformanceInputs.GroupMarks([("EUW1_1", first), ("EUW1_1", duplicate)]);
+
+        byMatch["EUW1_1"].Should().ContainSingle().Which.Value.Should().Be(first);
+    }
+
+    [Fact]
+    public void GroupMarks_LeavesAMatchWithoutTimelineOut()
+        => PerformanceInputs.GroupMarks([]).Should().BeEmpty();
+
     private static IReadOnlyList<LaneLead> LeadsOf(
         IReadOnlyList<ScoredParticipant> roster,
         Dictionary<(int ParticipantId, int Minute), TimelineMark> marks)

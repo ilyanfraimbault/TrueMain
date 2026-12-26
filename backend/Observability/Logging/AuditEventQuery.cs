@@ -16,15 +16,6 @@ public sealed record AuditEventFilter(
     int? Page = null,
     int? PageSize = null);
 
-/// <summary>
-/// Read query over the operator-action trail (<c>audit_events</c>) for the admin Audit page and
-/// the known-player History.
-/// </summary>
-public interface IAuditEventQuery
-{
-    Task<AuditEventPage> GetAsync(AuditEventFilter filter, CancellationToken ct);
-}
-
 /// <summary>One page of audit events, newest first, with the unpaged total and the paging applied.</summary>
 public sealed record AuditEventPage(IReadOnlyList<AuditEventRow> Entries, long Total, int Page, int PageSize);
 
@@ -39,13 +30,14 @@ public sealed record AuditEventRow(
     IReadOnlyDictionary<string, string> Metadata);
 
 /// <summary>
-/// The Mongo side of <see cref="IAuditEventQuery"/>. Action, target type and actor are exact
+/// Read query over the operator-action trail (<c>audit_events</c>) for the admin Audit page and
+/// the known-player History. Action, target type and actor are exact
 /// matches, their casing resolved against the catalogs (<see cref="AuditActions"/>,
 /// <see cref="AuditTargets"/>, <see cref="AuditActors"/>) so the filter stays an indexable
 /// <c>$eq</c>; target id is exact; <c>since</c>/<c>until</c> bound the timestamp (inclusive,
 /// exclusive); search is a case-insensitive substring over any metadata value.
 /// </summary>
-public sealed class MongoAuditEventQuery(MongoLogContext context) : IAuditEventQuery
+public sealed class MongoAuditEventQuery(MongoLogContext context)
 {
     private const int DefaultPageSize = 50;
     private const int MaxPageSize = 200;

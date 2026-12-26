@@ -1,5 +1,7 @@
 using Core.Lol.Performance;
+using Data;
 using Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace TrueMain.Services.Truemains.PlayerChampions;
 
@@ -49,6 +51,64 @@ public static class PerformanceInputs
     /// <summary>Shared empty mark set for a match with no timeline coverage.</summary>
     public static readonly IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark> NoMarks
         = new Dictionary<(int ParticipantId, int Minute), TimelineMark>();
+
+    /// <summary>
+    /// The timeline marks of <paramref name="matchIds"/>, per match and keyed by (participant, minute):
+    /// every canonical mark, since the lead components grade the whole curve. A match without timeline
+    /// coverage has no entry; callers fall back to <see cref="NoMarks"/>.
+    /// </summary>
+    public static async Task<Dictionary<string, IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>>> LoadMarksAsync(
+        TrueMainDbContext db,
+        IReadOnlyCollection<string> matchIds,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(matchIds);
+
+        // Projected to an anonymous shape and turned into TimelineMark in memory, so the struct never
+        // has to survive an EF projection.
+        var rows = await db.MatchParticipantTimelineSnapshots
+            .AsNoTracking()
+            .Where(s => matchIds.Contains(s.MatchId))
+            .Select(s => new
+            {
+                s.MatchId,
+                s.ParticipantId,
+                s.IntervalMinute,
+                Cs = s.MinionsKilled + s.JungleMinionsKilled,
+                s.TotalGold,
+                s.Xp,
+            })
+            .ToListAsync(ct);
+
+        return GroupMarks(rows.Select(r => (r.MatchId, new TimelineMark(
+            r.ParticipantId, r.IntervalMinute, r.Cs, r.TotalGold, r.Xp))));
+    }
+
+    /// <summary>
+    /// Groups loaded marks per match. (match, participant, minute) is unique in the schema; the first
+    /// row of an anomalous duplicate wins rather than failing the request.
+    /// </summary>
+    internal static Dictionary<string, IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>> GroupMarks(
+        IEnumerable<(string MatchId, TimelineMark Mark)> rows)
+    {
+        var byMatch = new Dictionary<string, Dictionary<(int ParticipantId, int Minute), TimelineMark>>(StringComparer.Ordinal);
+        foreach (var (matchId, mark) in rows)
+        {
+            if (!byMatch.TryGetValue(matchId, out var marks))
+            {
+                marks = [];
+                byMatch[matchId] = marks;
+            }
+
+            marks.TryAdd((mark.ParticipantId, mark.Minute), mark);
+        }
+
+        return byMatch.ToDictionary(
+            entry => entry.Key,
+            entry => (IReadOnlyDictionary<(int ParticipantId, int Minute), TimelineMark>)entry.Value,
+            StringComparer.Ordinal);
+    }
 
     /// <summary>
     /// The scoring input of every participant of one match: side totals for the share components and

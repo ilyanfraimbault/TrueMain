@@ -20,12 +20,9 @@ import { POSITION_BY_VALUE } from '#shared/utils/positions'
  * The app's champion page reads the API's default series (every rank, mains),
  * and its tooltip says so.
  *
- * The one champion banner: the champion page, the player-scoped
- * champion page and the desktop app's champion page all draw it. What differs
- * comes in as props and slots — the player-scoped page passes its player's wins
- * (the line then carries their win rate) and no trend, since its numbers are
- * one player's and the trend's are every rank; the app swaps the lane icon for
- * its lane picker through `#lane`.
+ * The one champion banner: the champion page and the desktop app's champion
+ * page both draw it. What differs comes in as props and slots — the app swaps
+ * the lane icon for its lane picker through `#lane`.
  */
 const props = withDefaults(defineProps<{
   championName: string | null
@@ -36,8 +33,6 @@ const props = withDefaults(defineProps<{
   /** The patch the page reads; the trend point it names is the current one. */
   patch?: string | null
   totalGames: number
-  /** Wins on the slice: given, the sample line ends on its win rate (whole percent). */
-  totalWins?: number | null
   /** Which population the sample counts; undefined where no toggle exists. */
   truemainsOnly?: boolean
   lowSampleMessage?: string | null
@@ -51,7 +46,7 @@ const props = withDefaults(defineProps<{
   trendFollowsSlice?: boolean
   loading?: boolean
   trendLoading?: boolean
-}>(), { truemainsOnly: undefined, totalWins: null, patch: null, lowSampleMessage: null, tier: null, trend: undefined })
+}>(), { truemainsOnly: undefined, patch: null, lowSampleMessage: null, tier: null, trend: undefined })
 
 const displayName = computed(() => championDisplayName(props.championId, props.championName))
 const positionOption = computed(() => POSITION_BY_VALUE.get(props.position) ?? null)
@@ -59,11 +54,6 @@ const populationLabel = computed(() => {
   if (props.truemainsOnly === undefined) return ''
   return props.truemainsOnly ? ' played by mains' : ' across all tracked players'
 })
-// A win rate over zero games would be a fabricated 0%, so an empty slice keeps
-// its own line ("No games on this slice") and never reaches this.
-const winRateLabel = computed(() =>
-  props.totalWins == null ? '' : ` · ${formatPercentage(props.totalWins / props.totalGames, 0)} WR`)
-
 const points = computed(() => props.trend ?? [])
 const currentIndex = computed(() => {
   const index = props.patch ? points.value.findIndex(point => point.patch === props.patch) : -1
@@ -155,7 +145,7 @@ const tiles = computed(() => {
           </UTooltip>
         </slot>
         <span v-if="totalGames === 0">No games on this slice</span>
-        <span v-else>{{ formatCount(totalGames) }} games{{ populationLabel }}{{ winRateLabel }}</span>
+        <span v-else>{{ formatCount(totalGames) }} games{{ populationLabel }}</span>
         <WarningDot v-if="lowSampleMessage" :text="lowSampleMessage" />
       </template>
     </template>

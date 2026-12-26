@@ -15,9 +15,10 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use crate::files::read_field;
 
 /// The file's format version, written into it so a later format can migrate
 /// rather than guess.
@@ -216,12 +217,12 @@ impl KitStore {
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
-            .filter_map(|value| parse::<Kit>(Some(value)))
+            .filter_map(|value| read_field::<Kit>(Some(value)))
             .filter_map(Kit::sanitized)
             .filter(|kit| seen.insert(kit.id.clone()))
             .take(MAX_KITS)
             .collect();
-        let active = parse::<BTreeMap<String, String>>(fields.get("active"))
+        let active = read_field::<BTreeMap<String, String>>(fields.get("active"))
             .unwrap_or_default()
             .into_iter()
             .filter(|(key, id)| {
@@ -248,10 +249,6 @@ fn boots_list<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<i
         Value::Number(id) => id.as_i64().into_iter().collect(),
         _ => Vec::new(),
     })
-}
-
-fn parse<T: DeserializeOwned>(value: Option<&Value>) -> Option<T> {
-    value.and_then(|value| serde_json::from_value(value.clone()).ok())
 }
 
 #[cfg(test)]

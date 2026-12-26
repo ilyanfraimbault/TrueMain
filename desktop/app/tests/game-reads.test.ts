@@ -1,8 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, effectScope, ref, shallowRef, watch, type Ref } from 'vue'
+import { effectScope, ref } from 'vue'
 import type { GameState } from '~/types/game'
 import { sampleGame } from '~/utils/overlay-sample'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * The in-game reads that name champions by the game's alias — the next item
@@ -14,22 +15,14 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('~/composables/useApi', () => ({ apiGet: api.get, apiPost: api.post }))
 
 const ids: Record<string, number> = { aatrox: 266, vi: 254, ahri: 103, jinx: 222, thresh: 412, malphite: 54, viego: 234, orianna: 61, ezreal: 81, nautilus: 111 }
-let states: Map<string, Ref<unknown>>
 
 beforeEach(() => {
   vi.resetModules()
   vi.useFakeTimers()
-  states = new Map()
   api.get.mockReset()
   api.post.mockReset()
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('shallowRef', shallowRef)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  stubUseState()
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('apiPost', api.post)
   vi.stubGlobal('useChampionStatics', () => ({

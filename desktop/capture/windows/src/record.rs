@@ -27,7 +27,7 @@ use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerforma
 use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
 use windows::Win32::System::WinRT::Direct3D11::IDirect3DDxgiInterfaceAccess;
 
-use crate::args::{self, Codec, Source};
+use crate::args::{self, Source};
 use crate::audio::Loopback;
 use crate::convert::{Gpu, Pipeline};
 use crate::output::{emit, fail, log};
@@ -94,7 +94,6 @@ pub fn record(arguments: &[String]) {
         width: args::integer("--width", arguments) & !1,
         height: args::integer("--height", arguments) & !1,
         fps: args::integer("--fps", arguments),
-        codec: Codec::parse(arguments),
         bitrate: args::integer("--bitrate", arguments),
         keyframe_interval: args::integer("--keyframe-interval", arguments),
     };
@@ -201,9 +200,9 @@ fn start(
         (options.width, options.height),
         options.fps,
     );
-    let hardware = writer::hardware_encoder(options.codec);
+    let hardware = writer::hardware_encoder();
     if !hardware {
-        log("no hardware encoder for this codec: Media Foundation encodes in software");
+        log("no hardware H.264 encoder: Media Foundation encodes in software");
     }
     let writer =
         Writer::new(out, &options, &gpu.manager, with_audio).map_err(step("the video writer"))?;

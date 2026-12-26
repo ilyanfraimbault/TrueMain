@@ -1,12 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
 import DraftSuggestionCard from '#common/components/draft/DraftSuggestionCard.vue'
 import type { DraftReasonReadModel } from '#shared/contract/api'
 import type { PlayerGame } from '~/types/record'
 import { comfortOf, comfortShort, COMFORT_GAMES } from '~/utils/draft-comfort'
 import { describeReason } from '~/utils/draft-reasons'
 import { winRateTone } from '#common/utils/rate-tone'
+import { stubReactivity } from './nuxt-stubs'
 
 /**
  * The player's comfort on a suggested pick: counted from their own
@@ -59,7 +59,7 @@ const teamFit: DraftReasonReadModel = {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))
   vi.stubGlobal('describeReason', describeReason)
   vi.stubGlobal('winRateTone', winRateTone)
@@ -115,7 +115,6 @@ describe('DraftSuggestions', () => {
 
   async function mountStrip(mode: 'pick' | 'ban') {
     const { ref } = await import('vue')
-    vi.stubGlobal('ref', ref)
     vi.stubGlobal('useChampionStatics', () => ({ nameOf: (id: number) => (id === 103 ? 'Ahri' : 'Zed'), loadingOf: () => null, champions: ref(new Map()) }))
     vi.stubGlobal('useChampSelectActions', () => ({ writable: ref(true), kind: ref('pick'), hovered: ref(null) }))
     vi.stubGlobal('useDraftCardClick', () => ({ selects: () => false, status: () => null, click: () => {} }))

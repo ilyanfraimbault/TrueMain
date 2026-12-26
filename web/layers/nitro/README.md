@@ -9,13 +9,18 @@ share.
 
 | File | Used by |
 | --- | --- |
-| `server/utils/proxy-path.ts` | the site's `/api` and the admin's `/api/ops` proxies |
-| `server/utils/abandoned-request.ts` | the same two proxies, and the log-forwarding plugin |
-| `server/utils/log-forwarder.ts`, `server/plugins/log-forwarding.ts` | every 5xx and proxied 429/5xx of both servers |
+| `server/utils/backend-proxy.ts` | the site's `/api` and the admin's `/api/ops` proxies (`proxyToBackend`) |
+| `server/utils/proxy-path.ts`, `server/utils/internal-api-path.ts` | the backend proxy: a path that would leave the API, or reach its `/internal` surface |
+| `server/utils/abandoned-request.ts` | the backend proxy, and the log-forwarding plugin |
+| `server/utils/log-forwarder.ts`, `server/plugins/log-forwarding.ts` | every 5xx and proxied 429/5xx of both servers, and the site's `/api/readyz` |
 | `server/utils/ingest-forwarder.ts` | the log-forwarding plugin, and the admin's edge error relay (#1580) |
 | `server/utils/ddragon-patch.ts` | every `/api/static/*` endpoint of both apps |
+| `server/utils/ddragon-list.ts` | the cached Data Dragon list endpoints: the champion list here, the site's items and summoner spells |
 | `server/api/static/champions.get.ts` | the champion list, both apps |
 | `server/api/static/champion-slugs.get.ts` | the champion URL slugs: the site's links, router and sitemap, the admin's "Open on the site" links (#2291) |
+
+The static endpoints only fetch and cache: the shaping of the Data Dragon and Community Dragon files is the site's
+`shared/utils/static-data.ts`, which the desktop app reads too, from its webview.
 
 ## Imports
 

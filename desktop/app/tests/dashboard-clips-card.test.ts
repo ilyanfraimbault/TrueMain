@@ -1,8 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { Clip, RecordingLibrary, RecordingStatus } from '../app/types/recordings'
 import DashboardClipsCard from '../app/components/dashboard/DashboardClipsCard.vue'
+import { stubReactivity } from './nuxt-stubs'
 
 // The card outside Nuxt: its auto-imports stubbed as globals, its child
 // components as plain elements that keep what the test reads.
@@ -49,7 +50,7 @@ function clip(id: string, createdAtMs: number): Clip {
 const withClips = (clips: Clip[]): RecordingLibrary => ({ games: [], clips, usedBytes: 0, budgetBytes: 0, folder: '/clips' })
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('useRecordings', () => ({ library, status }))
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))
   status.value = { availability: 'ready', message: null, activity: { kind: 'idle' } }

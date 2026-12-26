@@ -25,7 +25,7 @@ Seams that reach TrueMain code, roughly in order of preference:
 
 **Tighten the loop** once you have one: faster (narrow the test filter, skip unrelated setup), sharper (assert on the specific symptom, not "didn't crash"), more deterministic (pin the patch, the seed, the clock). For intermittent bugs, raise the reproduction rate (loop it, parallelise, add stress) until it is debuggable.
 
-**Ingestor and pacing bugs** (429 storms, timeouts, lease contention) often cannot be reproduced locally: the loop is then a preprod observation you can re-run — a query over process runs, a log grep with a time window — and the fix is verified there after merge (`ship` post-merge step).
+**Ingestor and pacing bugs** (429 storms, timeouts, lease contention) often cannot be reproduced locally: the loop is then a preprod observation you can re-run — a query over process runs, a log grep with a time window — and the fix is verified there after merge (`ship-pr` post-merge step).
 
 **Completion criterion**: you can name **one command** you have **already run** (show it and its redacted output) that is red-capable (asserts the user's exact symptom), deterministic, fast, and runnable unattended. If you catch yourself reading code to build a theory before that command exists, stop. If you truly cannot build one, say so, list what you tried, and ask the user for access or an artifact.
 

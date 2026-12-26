@@ -7,44 +7,66 @@ on:
         required: false
         type: string
         default: ''
-      tags:
+      push:
         required: true
+        type: boolean
+      tags:
+        required: false
         type: string
+        default: ''
+      images:
+        required: false
+        type: string
+        default: '["api", "ingestor", "web", "admin"]'
 
 jobs:
+  plan:
+    name: Plan the images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+
+    steps:
+      - name: Select the requested images
+        id: select
+        env:
+          IMAGES: ${{ inputs.images }}
+          ALL: >-
+            [
+              {"scope": "api", "name": "API", "image": "truemain-api",
+               "context": "./backend", "file": "backend/Api/Dockerfile", "build_contexts": ""},
+              {"scope": "ingestor", "name": "Ingestor", "image": "truemain-ingestor",
+               "context": "./backend", "file": "backend/Ingestor/Dockerfile", "build_contexts": ""},
+              {"scope": "web", "name": "Web", "image": "truemain-web",
+               "context": "./web", "file": "web/Dockerfile", "build_contexts": ""},
+              {"scope": "admin", "name": "Admin", "image": "truemain-admin",
+               "context": "./admin", "file": "admin/Dockerfile", "build_contexts": "web=./web"}
+            ]
+        run: |
+          set -euo pipefail
+          unknown="$(jq -r --argjson all "$ALL" '[.[] | select(IN($all[].scope) | not)] | join(" ")' <<< "$IMAGES")"
+          if [ -n "$unknown" ]; then
+            echo "::error::Unknown image in the 'images' input: ${unknown}"
+            exit 1
+          fi
+          matrix="$(jq -c --argjson wanted "$IMAGES" '[.[] | select(.scope | IN($wanted[]))]' <<< "$ALL")"
+          if [ "$matrix" = "[]" ]; then
+            echo "::error::The 'images' input selects no image."
+            exit 1
+          fi
+          echo "matrix=$matrix" | tee -a "$GITHUB_OUTPUT"
+
   build:
-    name: Build and push ${{ matrix.name }}
+    name: ${{ inputs.push && 'Build and push' || 'Build' }} ${{ matrix.name }}
+    needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
 
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: API
-            image: truemain-api
-            context: ./backend
-            file: backend/Api/Dockerfile
-            scope: api
-          - name: Ingestor
-            image: truemain-ingestor
-            context: ./backend
-            file: backend/Ingestor/Dockerfile
-            scope: ingestor
-          - name: Web
-            image: truemain-web
-            context: ./web
-            file: web/Dockerfile
-            scope: web
-          - name: Admin
-            image: truemain-admin
-            context: ./admin
-            build_contexts: web=./web
-            file: admin/Dockerfile
-            scope: admin
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     steps:
       - name: Checkout
@@ -56,6 +78,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
       - name: Log in to GHCR
+        if: inputs.push
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
@@ -64,6 +87,7 @@ jobs:
 
       - name: Compose the image references
         id: refs
+        if: inputs.push
         env:
           IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
           TAGS: ${{ inputs.tags }}
@@ -81,13 +105,13 @@ jobs:
           printf 'refs<<IMAGE_REFS_EOF\n%sIMAGE_REFS_EOF\n' "$refs" >> "$GITHUB_OUTPUT"
           echo "Publishing: ${refs}"
 
-      - name: Build and push ${{ matrix.name }} image
+      - name: Build ${{ matrix.name }} image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: ${{ matrix.context }}
           build-contexts: ${{ matrix.build_contexts }}
           file: ${{ matrix.file }}
-          push: true
+          push: ${{ inputs.push }}
           cache-from: type=gha,scope=${{ matrix.scope }}
           cache-to: type=gha,mode=max,scope=${{ matrix.scope }}
           tags: ${{ steps.refs.outputs.refs }}

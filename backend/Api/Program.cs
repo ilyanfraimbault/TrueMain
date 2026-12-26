@@ -5,6 +5,7 @@ using TrueMain.Configuration;
 using TrueMain.HealthChecks;
 using TrueMain.Http;
 using TrueMain.LogIngest;
+using TrueMain.Mcp;
 using TrueMain.OpenApi;
 using TrueMain.RateLimiting;
 using TrueMain.RequestLatency;
@@ -36,6 +37,7 @@ builder.Services.AddTrueMainCors(builder.Environment);
 builder.Services.AddTrueMainOpsAuthentication();
 builder.Services.AddTrueMainRateLimiting();
 builder.Services.AddTrueMainLogIngest();
+builder.Services.AddTrueMainMcp();
 builder.Services.AddTrueMainRequestLatency();
 
 builder.Services.AddTrueMainChampions(builder.Configuration);
@@ -92,6 +94,7 @@ app.UseRateLimiter();
 
 app.MapHealthEndpoints();
 app.MapControllers();
+app.MapTrueMainMcp();
 
 // Resolved before Run: a failed start disposes the provider, so resolving inside the
 // catch would throw ObjectDisposedException and mask the real fault.

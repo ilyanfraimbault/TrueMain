@@ -16,10 +16,7 @@ const unknown = computed(() => props.quota.routes.filter(route => route.kind ===
 const truncated = computed(() => props.quota.coverageStartUtc !== props.quota.sinceUtc)
 const measured = computed(() => props.quota.coveredHours > 0)
 
-const coveredLabel = computed(() => {
-  const hours = props.quota.coveredHours
-  return hours >= 48 ? `${(hours / 24).toFixed(1)} days` : `${hours.toFixed(1)} hours`
-})
+const coveredLabel = computed(() => formatElapsed(props.quota.coveredHours * 3_600_000))
 
 const ROUTE_INFO = 'Riot enforces the app rate limit per routing host, so each host is its own budget. '
   + 'Utilisation = calls over the covered span / what the host\'s binding app limit allows over it (every attempt counts, 429s included). '

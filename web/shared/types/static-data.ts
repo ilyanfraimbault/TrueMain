@@ -30,8 +30,7 @@ export interface StaticItemData {
   inStore?: boolean
   /**
    * The item's recipe (DDragon `item.from`): the components it is built from. Read by
-   * the desktop app's next-item panel to say which component can be bought now; the
-   * site's own static endpoint does not fill it.
+   * the desktop app's next-item panel to say which component can be bought now.
    */
   from?: number[]
   /**
@@ -41,7 +40,7 @@ export interface StaticItemData {
   tags?: string[]
   /**
    * The maps the item is sold on (DDragon `item.maps`, the ids whose flag is true; 11 = Summoner's Rift). Read by the
-   * desktop app's kit editor to list the Rift's shop only; the site's own static endpoint does not fill it.
+   * desktop app's kit editor to list the Rift's shop only.
    */
   maps?: number[]
 }

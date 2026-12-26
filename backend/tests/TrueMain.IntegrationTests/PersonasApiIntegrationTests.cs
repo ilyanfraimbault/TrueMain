@@ -290,8 +290,14 @@ public sealed class PersonasApiIntegrationTests(PostgresFixture fixture, MongoFi
         });
         var logger = new CapturingLogger<PersonaUpsertService>();
         await using var db = Postgres.CreateDbContext();
+        var conflicts = new PersonaConflictRecorder(db, TimeProvider.System);
         var service = new PersonaUpsertService(
-            db, seeds, new PersonaConflictRecorder(db, TimeProvider.System), Substitute.For<IPersonaAutoMergeService>(), logger, TimeProvider.System);
+            db,
+            new PersonaAccountLinker(db, seeds, conflicts, TimeProvider.System),
+            conflicts,
+            Substitute.For<IPersonaAutoMergeService>(),
+            logger,
+            TimeProvider.System);
 
         var result = await service.UpsertAsync(
             new PersonaUpsertEntry

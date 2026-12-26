@@ -1,29 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, toValue, watch, type Ref } from 'vue'
+import { ref } from 'vue'
+import { stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * `useFavoriteMains` against stand-ins for the Nuxt auto-imports: the favorites who main
  * the champion, read from their profiles, each profile asked once.
  */
 
-let states: Map<string, Ref<unknown>>
 const apiGet = vi.fn()
 
 beforeEach(() => {
   vi.resetModules()
-  states = new Map()
   apiGet.mockReset()
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('useFavoriteTruemains', () => ({
     favorites: ref([{ nameTag: 'Faker-KR1' }, { nameTag: 'Gone-EUW' }, { nameTag: 'Other-EUW' }]),
   }))
   vi.stubGlobal('apiGet', apiGet)
-  vi.stubGlobal('watch', watch)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('toValue', toValue)
+  stubReactivity()
 })
 
 describe('useFavoriteMains', () => {

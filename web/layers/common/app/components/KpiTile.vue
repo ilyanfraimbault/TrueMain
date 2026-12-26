@@ -8,7 +8,7 @@
  * `delta` is the movement against a reference the caller names in `hint`
  * (the previous patch, the player's own average); its `good` says which way
  * the data axis reads it, null for a move worth no colour. `series` draws the
- * run of form under the figure; without one the tile ends on its `foot` line.
+ * run of form under the figure.
  * `reference` is a second yardstick beside the move: the median of the
  * player's tier on their main role, the tier's emblem and the figure,
  * with what it was read from in its tooltip.
@@ -19,7 +19,6 @@ const props = defineProps<{
   delta?: { text: string, direction: 'up' | 'down', good: boolean | null } | null
   hint?: string
   series?: number[]
-  foot?: string
   loading?: boolean
   reference?: { text: string, tier: string, hint: string } | null
 }>()
@@ -86,11 +85,5 @@ const tone = computed(() => {
       :values="series"
       :tone="tone"
     />
-    <p
-      v-else-if="foot"
-      class="truncate text-2xs text-muted"
-    >
-      {{ foot }}
-    </p>
   </div>
 </template>

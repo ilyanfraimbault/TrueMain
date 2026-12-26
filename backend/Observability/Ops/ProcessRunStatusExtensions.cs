@@ -12,7 +12,12 @@ public static class ProcessRunStatusExtensions
     public static readonly IReadOnlyList<ProcessRunStatus> FailureStatuses =
         [ProcessRunStatus.Failed, ProcessRunStatus.Abandoned];
 
-    /// <summary>The statuses of a run that actually started its work.</summary>
+    /// <summary>
+    /// The statuses of a run that actually started spending its budget — what a cadence guard
+    /// measures its interval from. Skipped is excluded because counting a skip makes it its own
+    /// predecessor and the guard re-arms forever; Cancelled and the failures count because they
+    /// did start work.
+    /// </summary>
     public static readonly IReadOnlyList<ProcessRunStatus> CompletedStatuses =
         [ProcessRunStatus.Success, ProcessRunStatus.Failed, ProcessRunStatus.Abandoned, ProcessRunStatus.Cancelled];
 
@@ -26,14 +31,6 @@ public static class ProcessRunStatusExtensions
     /// </summary>
     public static bool CountsAsFailure(this ProcessRunStatus status)
         => status is ProcessRunStatus.Failed or ProcessRunStatus.Abandoned;
-
-    /// <summary>
-    /// A run that started spending its budget — what a cadence guard measures its interval from.
-    /// Skipped is excluded because counting a skip makes it its own predecessor and the guard
-    /// re-arms forever; Cancelled and the failures count because they did start work.
-    /// </summary>
-    public static bool CountsAsCompleted(this ProcessRunStatus status)
-        => status.IsTerminal() && status != ProcessRunStatus.Skipped;
 
     /// <summary>
     /// The transition table: a run only ever moves from <see cref="ProcessRunStatus.Running"/> to

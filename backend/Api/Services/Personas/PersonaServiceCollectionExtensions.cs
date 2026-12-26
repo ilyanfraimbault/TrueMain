@@ -18,6 +18,7 @@ public static class PersonaServiceCollectionExtensions
     {
         services.AddScoped<PersonaQueryService>();
         services.AddScoped<PersonaConflictRecorder>();
+        services.AddScoped<PersonaAccountLinker>();
         services.AddScoped<PersonaUpsertService>();
         services.AddScoped<PersonaConflictQueryService>();
         services.AddScoped<PersonaMerger>();

@@ -1,7 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import OverlayConfirmation from '../app/pages/overlay/confirmation.vue'
+import { stubGlobals, stubReactivity } from './nuxt-stubs'
 
 // The page outside Nuxt and outside the shell: its auto-imports stubbed as
 // globals, the shell's command and event answered by the test.
@@ -20,7 +21,8 @@ const global = { stubs: { UIcon: true } }
 let tauri = true
 
 beforeEach(() => {
-  for (const [name, value] of Object.entries({ ref, watch, nextTick, onMounted, onBeforeUnmount })) vi.stubGlobal(name, value)
+  stubReactivity()
+  stubGlobals({ onMounted, onBeforeUnmount })
   vi.stubGlobal('useHead', () => {})
   vi.stubGlobal('insideTauri', () => tauri)
   tauri = true

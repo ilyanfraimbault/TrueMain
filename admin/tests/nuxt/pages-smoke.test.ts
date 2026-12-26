@@ -103,7 +103,7 @@ describe('the Desktop app page', () => {
     const wrapper = await mountPage(DesktopPage, '/desktop')
     await vi.waitFor(() => expect(wrapper.text()).toContain('25 installs active in the window'))
     expect(wrapper.text()).toContain('12 macOS · 30 Windows')
-    expect(wrapper.text()).toContain('1 h 40')
+    expect(wrapper.text()).toContain('1h 40m')
     await emitModel(wrapper, 'USelect', 7, 'Window')
     await vi.waitFor(() => expect(readsOf('/desktop/usage').at(-1)?.query).toEqual({ windowDays: '7' }))
     const before = readsOf('/desktop/usage').length

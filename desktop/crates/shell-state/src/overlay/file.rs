@@ -4,8 +4,9 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use serde::de::DeserializeOwned;
 use serde_json::Value;
+
+use crate::files::read_field;
 
 use super::{
     OverlayAnchor, OverlayPanel, OverlayPoint, OverlaySettings, PanelSettings, PanelTrigger,
@@ -29,7 +30,7 @@ impl OverlaySettings {
         };
         // Before version 2 a dragged place was the panel's centre: read as
         // version 2 it would land elsewhere, so the panel goes back to its spot.
-        let version = parse::<u32>(fields.get("version")).unwrap_or(1);
+        let version = read_field::<u32>(fields.get("version")).unwrap_or(1);
         let mut settings = Self::from_fields(&fields, version >= 2);
         // Before version 4 there were no plates: they follow the item value,
         // on only if the scoreboard's numbers were.
@@ -55,10 +56,12 @@ impl OverlaySettings {
         let panel = |key: &str, fallback: PanelSettings| {
             let field = fields.get(key);
             PanelSettings {
-                trigger: parse(field.and_then(|f| f.get("trigger"))).unwrap_or(fallback.trigger),
-                enabled: parse(field.and_then(|f| f.get("enabled"))).unwrap_or(fallback.enabled),
-                anchor: parse(field.and_then(|f| f.get("anchor"))).unwrap_or(fallback.anchor),
-                custom: parse::<OverlayPoint>(field.and_then(|f| f.get("custom"))).filter(
+                trigger: read_field(field.and_then(|f| f.get("trigger")))
+                    .unwrap_or(fallback.trigger),
+                enabled: read_field(field.and_then(|f| f.get("enabled")))
+                    .unwrap_or(fallback.enabled),
+                anchor: read_field(field.and_then(|f| f.get("anchor"))).unwrap_or(fallback.anchor),
+                custom: read_field::<OverlayPoint>(field.and_then(|f| f.get("custom"))).filter(
                     |point| {
                         current && (0.0..=1.0).contains(&point.x) && (0.0..=1.0).contains(&point.y)
                     },
@@ -67,12 +70,12 @@ impl OverlaySettings {
         };
 
         Self {
-            enabled: parse(fields.get("enabled")).unwrap_or(defaults.enabled),
-            show: parse(fields.get("show")).unwrap_or(defaults.show),
-            scale: parse(fields.get("scale"))
+            enabled: read_field(fields.get("enabled")).unwrap_or(defaults.enabled),
+            show: read_field(fields.get("show")).unwrap_or(defaults.show),
+            scale: read_field(fields.get("scale"))
                 .filter(in_range(MIN_SCALE, MAX_SCALE))
                 .unwrap_or(defaults.scale),
-            opacity: parse(fields.get("opacity"))
+            opacity: read_field(fields.get("opacity"))
                 .filter(in_range(MIN_OPACITY, MAX_OPACITY))
                 .unwrap_or(defaults.opacity),
             next_item: panel("nextItem", defaults.next_item),
@@ -81,7 +84,7 @@ impl OverlaySettings {
             stats: panel("stats", defaults.stats),
             objectives: panel("objectives", defaults.objectives),
             lane_gold: panel("laneGold", defaults.lane_gold),
-            scoreboard_nudge: parse(fields.get("scoreboardNudge"))
+            scoreboard_nudge: read_field(fields.get("scoreboardNudge"))
                 .filter(in_range(-MAX_NUDGE, MAX_NUDGE))
                 .unwrap_or(defaults.scoreboard_nudge),
         }
@@ -147,8 +150,4 @@ impl OverlaySettings {
         value["version"] = SETTINGS_VERSION.into();
         crate::files::write_json_atomic(path, &value)
     }
-}
-
-fn parse<T: DeserializeOwned>(value: Option<&Value>) -> Option<T> {
-    value.and_then(|value| serde_json::from_value(value.clone()).ok())
 }

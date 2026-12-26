@@ -1,9 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
 import type { AutoClipKind } from '../app/types/recordings'
 import RecordingsAutoClips from '../app/components/recordings/RecordingsAutoClips.vue'
 import { AUTO_CLIP_KINDS, clipOrigin, toggleAutoClip } from '../app/utils/auto-clips'
+import { stubReactivity } from './nuxt-stubs'
 
 // The setting outside Nuxt: its auto-imports stubbed as globals, its Nuxt UI
 // children as plain elements.
@@ -24,7 +24,7 @@ const global = {
 
 const ALL: AutoClipKind[] = ['multiKill', 'steal', 'ace', 'firstBlood', 'teamfight', 'combo', 'flashKill']
 
-beforeEach(() => vi.stubGlobal('computed', computed))
+beforeEach(stubReactivity)
 afterEach(() => vi.unstubAllGlobals())
 
 describe('RecordingsAutoClips', () => {

@@ -115,7 +115,8 @@ impl<C: Capture> Session<C> {
         &self.capture
     }
 
-    pub fn is_recording(&self) -> bool {
+    #[cfg(test)]
+    fn is_recording(&self) -> bool {
         matches!(self.state, State::Recording(_))
     }
 
@@ -360,9 +361,9 @@ impl<C: Capture> Session<C> {
         }))
     }
 
-    /// The game the stopped recording waits on, so the shell knows which game
-    /// to ask the history for.
-    pub fn awaiting(&self) -> Option<i64> {
+    /// The game the stopped recording waits on.
+    #[cfg(test)]
+    fn awaiting(&self) -> Option<i64> {
         match &self.state {
             State::Stopped(active) => Some(active.meta.game_id),
             _ => None,

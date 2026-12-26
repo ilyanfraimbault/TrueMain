@@ -5,10 +5,10 @@ namespace TrueMain.Services.Ops.Diagnostics;
 
 /// <summary>
 /// The operator-action trail for <c>GET /ops/audit-events</c>: maps the Observability
-/// <see cref="IAuditEventQuery"/> page onto the API contract and words each action from
+/// <see cref="MongoAuditEventQuery"/> page onto the API contract and words each action from
 /// <see cref="AuditActions"/>.
 /// </summary>
-public sealed class AuditEventsQueryService(IAuditEventQuery query)
+public sealed class AuditEventsQueryService(MongoAuditEventQuery query)
 {
     private static readonly IReadOnlyList<AuditActionReadModel> ActionCatalog =
         AuditActions.Labels.Select(pair => new AuditActionReadModel(pair.Key, pair.Value)).ToList();

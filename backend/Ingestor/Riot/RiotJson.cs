@@ -18,7 +18,6 @@ namespace Ingestor.Riot;
 [JsonSerializable(typeof(RiotAccountDto))]
 [JsonSerializable(typeof(RiotSummonerDto))]
 [JsonSerializable(typeof(RiotLeagueListDto))]
-[JsonSerializable(typeof(List<RiotLeagueEntryByPuuidDto>))]
 [JsonSerializable(typeof(List<RiotLeagueDivisionEntryDto>))]
 [JsonSerializable(typeof(List<RiotChampionMasteryDto>))]
 [JsonSerializable(typeof(RiotMatchDto))]

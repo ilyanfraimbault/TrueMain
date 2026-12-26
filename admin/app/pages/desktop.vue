@@ -22,17 +22,11 @@ function installs(count: number): string {
   return formatCountOf(count, 'install')
 }
 
-function minutes(total: number): string {
-  if (total < 60) return `${Math.round(total)} min`
-  const hours = Math.floor(total / 60)
-  return `${hours} h ${String(Math.round(total % 60)).padStart(2, '0')}`
-}
-
 const cards = computed(() => {
   const usage = data.value
   const totals = usage?.totals
   const perDay = totals && totals.activeInstallDays > 0
-    ? minutes(totals.openMinutes / totals.activeInstallDays)
+    ? formatElapsed(totals.openMinutes / totals.activeInstallDays * 60_000)
     : '—'
   return [
     {

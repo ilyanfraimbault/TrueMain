@@ -80,13 +80,9 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: desktop/app/package-lock.json
-      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249
+      - uses: ./.github/actions/setup-rust
         with:
-          toolchain: stable
           targets: ${{ matrix.rust-targets }}
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-        with:
-          workspaces: desktop
       - run: npm ci
         working-directory: desktop/app
       - name: Build the capture helper

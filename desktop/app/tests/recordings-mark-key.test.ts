@@ -1,8 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, ref, watch } from 'vue'
 import type { Chord, TriggerCheck } from '../app/types/overlay'
 import RecordingsMarkKey from '../app/components/recordings/RecordingsMarkKey.vue'
+import { stubReactivity } from './nuxt-stubs'
 
 // The setting outside Nuxt: its auto-imports stubbed as globals, the shell's
 // check answered by the test, its Nuxt UI children as plain elements.
@@ -27,10 +27,7 @@ const global = {
 const ALT_SHIFT_0: Chord = { alt: true, shift: true, ctrl: false, meta: false, tab: false, key: 'Digit0' }
 
 beforeEach(() => {
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
-  vi.stubGlobal('nextTick', nextTick)
+  stubReactivity()
   vi.stubGlobal('useRecordings', () => ({ checkMarkKey }))
   checkMarkKey.mockReset()
   checkMarkKey.mockImplementation(async () => ({ refusal: null, chord: { label: '⌥⇧M', warning: null } }))

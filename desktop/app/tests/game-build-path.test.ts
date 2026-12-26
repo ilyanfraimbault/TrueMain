@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
 import type { StaticItemData } from '#shared/types/static-data'
 import type { BuildPath } from '#common/utils/build-path-view'
 import GameBuildPath from '#common/components/game/GameBuildPath.vue'
 import GameBuildPathTile from '#common/components/game/GameBuildPathTile.vue'
+import { stubReactivity } from './nuxt-stubs'
 
 const statics: Record<number, StaticItemData> = {
   3070: { id: 3070, name: 'Tear of the Goddess', iconUrl: '', totalGold: 400 },
@@ -39,7 +39,7 @@ const path: BuildPath = {
   ],
 }
 
-beforeEach(() => vi.stubGlobal('computed', computed))
+beforeEach(stubReactivity)
 afterEach(() => vi.unstubAllGlobals())
 
 describe('GameBuildPath', () => {

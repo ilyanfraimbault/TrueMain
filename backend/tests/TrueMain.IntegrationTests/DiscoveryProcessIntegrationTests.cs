@@ -80,8 +80,7 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
                 Platforms = ["KR"],
                 SaveBatchSize = 1,
                 NewAccountsTarget = 0,
-                MaxAccountsPerPlatformPerRun = 2,
-                SlidingWindowEnabled = true
+                MaxAccountsPerPlatformPerRun = 2
             }));
 
         // Window 2 over a ladder of 5: 0 -> 2 -> 4 -> wraps to 0.
@@ -112,8 +111,7 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
                 Platforms = ["KR"],
                 SaveBatchSize = 1,
                 NewAccountsTarget = 0,
-                MaxAccountsPerPlatformPerRun = 2,
-                SlidingWindowEnabled = true
+                MaxAccountsPerPlatformPerRun = 2
             }));
 
         var act = async () => await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -545,7 +543,7 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
                     Rank: null)
             };
 
-            var applied = options.SlidingWindowEnabled && ladderSize > 0 ? offset % ladderSize : 0;
+            var applied = ladderSize > 0 ? offset % ladderSize : 0;
             return Task.FromResult(new LadderDiscoveryResult(discovered, ladderSize, applied, ProfileCallsSkipped: 0));
         }
     }
@@ -570,7 +568,7 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
         public Task<RiotSummonerDto> GetSummonerByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => throw new NotSupportedException();
 
         public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesAsync(
@@ -610,7 +608,7 @@ public sealed class DiscoveryProcessIntegrationTests(PostgresFixture fixture) : 
         public Task<RiotSummonerDto> GetSummonerByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => _inner.GetSummonerByPuuidAsync(platform, puuid, ct);
 
-        public Task<List<RiotLeagueEntryByPuuidDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
+        public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesByPuuidAsync(PlatformRoute platform, string puuid, CancellationToken ct)
             => _inner.GetLeagueEntriesByPuuidAsync(platform, puuid, ct);
 
         public Task<List<RiotLeagueDivisionEntryDto>> GetLeagueEntriesAsync(

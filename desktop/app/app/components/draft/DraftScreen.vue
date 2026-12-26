@@ -9,11 +9,9 @@ import type { ViewedPick } from '~/composables/useDraftSubject'
  * what the draft is for right now — the picks worth making while ours is
  * open, the build to run once it is locked.
  */
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   draft: DraftState
-  /** What the strip says the draft is waiting for. */
-  label?: string
-}>(), { label: 'Champion select' })
+}>()
 
 // The lane we rank for: the client's, else the one chosen or left free by our allies.
 const { draft, choosable: laneChoosable, choose: chooseLane } = useDraftLane(toRef(props, 'draft'))
@@ -157,7 +155,7 @@ const laneWinRate = computed(() => (build.value && build.value.championId === du
 <template>
   <div class="flex h-full flex-col gap-3 px-4 pb-4 pt-3">
     <!-- No lock in the strip: the commit button sits under the champions, as in the client. -->
-    <DraftTopStrip :ally-bans="draft.allyBans.map(face)" :enemy-bans="draft.enemyBans.map(face)" :seconds-left="draft.secondsLeft" :label="turnLabel ?? label" />
+    <DraftTopStrip :ally-bans="draft.allyBans.map(face)" :enemy-bans="draft.enemyBans.map(face)" :seconds-left="draft.secondsLeft" :label="turnLabel ?? 'Champion select'" />
 
     <div class="grid grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] gap-3">
       <DraftTeamColumn

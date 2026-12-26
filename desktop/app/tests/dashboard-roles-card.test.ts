@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
 import DashboardRolesCard from '../app/components/dashboard/DashboardRolesCard.vue'
+import { stubReactivity } from './nuxt-stubs'
 
 // The roles card outside Nuxt: the site's breakdown stubbed to render each role's slot,
 // so the test reads the share and the win rate the card computes from the client's games.
@@ -15,7 +15,7 @@ const global = {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
 })
 
 afterEach(() => {

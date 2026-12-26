@@ -157,7 +157,7 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
         // Returns only RANKED_FLEX_SR — should be ignored since we only track soloQ.
         var process = BuildProcess(extraEntries: new[]
         {
-            new RiotLeagueEntryByPuuidDto
+            new RiotLeagueDivisionEntryDto
             {
                 QueueType = "RANKED_FLEX_SR",
                 Tier = "SILVER",
@@ -199,7 +199,7 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
 
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>
             {
                 SoloEntry("GOLD", "IV", 22)
             }));
@@ -231,7 +231,7 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
 
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns<Task<List<RiotLeagueEntryByPuuidDto>>>(_ => throw new HttpRequestException("simulated 503"));
+            .Returns<Task<List<RiotLeagueDivisionEntryDto>>>(_ => throw new HttpRequestException("simulated 503"));
 
         var process = BuildProcessWithClients(accountClient, platformClient);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -285,7 +285,7 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
         // If the league call is made, return entries that would force a snapshot — the test
         // would then fail by seeing the snapshot appear.
         platformClient.GetLeagueEntriesByPuuidAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>
             {
                 SoloEntry("CHALLENGER", "I", 800)
             }));
@@ -338,7 +338,7 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
 
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(Arg.Any<PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>()));
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>()));
 
         var process = BuildProcessWithClients(accountClient, platformClient);
         await process.RunCoreAsync(RunInput.Whole, CancellationToken.None);
@@ -412,10 +412,10 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
     }
 
     private AccountRefreshProcess BuildProcess(
-        RiotLeagueEntryByPuuidDto? soloEntry = null,
-        IEnumerable<RiotLeagueEntryByPuuidDto>? extraEntries = null)
+        RiotLeagueDivisionEntryDto? soloEntry = null,
+        IEnumerable<RiotLeagueDivisionEntryDto>? extraEntries = null)
     {
-        var entries = new List<RiotLeagueEntryByPuuidDto>();
+        var entries = new List<RiotLeagueDivisionEntryDto>();
         if (soloEntry is not null)
         {
             entries.Add(soloEntry);
@@ -502,7 +502,7 @@ public sealed class RankSnapshotIngestionTests(PostgresFixture fixture) : Postgr
         await db.SaveChangesAsync();
     }
 
-    private static RiotLeagueEntryByPuuidDto SoloEntry(string tier, string division, int lp, int wins = 0, int losses = 0)
+    private static RiotLeagueDivisionEntryDto SoloEntry(string tier, string division, int lp, int wins = 0, int losses = 0)
         => new()
         {
             QueueType = "RANKED_SOLO_5x5",

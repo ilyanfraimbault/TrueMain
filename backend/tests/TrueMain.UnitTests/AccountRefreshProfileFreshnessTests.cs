@@ -59,7 +59,7 @@ public sealed class AccountRefreshProfileFreshnessTests
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(
                 Arg.Any<Core.Lol.Identifiers.PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>()));
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>()));
 
         await RunAsync(Substitute.For<IRiotAccountClient>(), platformClient, account);
 
@@ -121,7 +121,7 @@ public sealed class AccountRefreshProfileFreshnessTests
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(
                 Arg.Any<Core.Lol.Identifiers.PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>()));
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>()));
 
         return RunAsync(accountClient, platformClient, accounts);
     }

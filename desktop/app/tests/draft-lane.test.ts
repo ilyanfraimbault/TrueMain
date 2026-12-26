@@ -1,10 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { DraftState, TeamSlot } from '~/types/lcu'
 import { useDraftLane } from '~/composables/useDraftLane'
 import { useDraftTeamRows } from '~/composables/useDraftTeamRows'
 import { freeLane, holdsEveryLane, withLane } from '~/utils/draft-lane'
+import { stubReactivity } from './nuxt-stubs'
 
 /**
  * The lane the draft ranks for when the client assigns none: blind
@@ -78,8 +79,7 @@ describe('holdsEveryLane', () => {
 
 describe('useDraftLane', () => {
   beforeEach(() => {
-    vi.stubGlobal('ref', ref)
-    vi.stubGlobal('computed', computed)
+    stubReactivity()
   })
 
   afterEach(() => vi.unstubAllGlobals())
@@ -117,7 +117,7 @@ describe('useDraftLane', () => {
 })
 
 describe('useDraftTeamRows', () => {
-  beforeEach(() => vi.stubGlobal('computed', computed))
+  beforeEach(stubReactivity)
   afterEach(() => vi.unstubAllGlobals())
 
   const rows = (team: TeamSlot[]) => useDraftTeamRows(ref(draft({ myTeam: team })), ref(null), ref([]))
@@ -145,8 +145,7 @@ describe('DraftSuggestions without a lane from the client', () => {
   }
 
   async function strip(position: string, laneChoice: boolean) {
-    vi.stubGlobal('ref', ref)
-    vi.stubGlobal('computed', computed)
+    stubReactivity()
     vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri', champions: ref(new Map()) }))
     vi.stubGlobal('useChampSelectActions', () => ({ writable: ref(true), kind: ref('pick'), hovered: ref(null) }))
     vi.stubGlobal('useDraftCardClick', () => ({ selects: () => false, status: () => null, click: () => {} }))

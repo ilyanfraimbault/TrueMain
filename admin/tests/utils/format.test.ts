@@ -9,6 +9,7 @@ import {
   formatPercent,
   formatPercentOrDash,
   formatTimeAgo,
+  formatWindowSeconds,
   humanizeBytes,
   humanizeBytesDelta,
   pluralize,
@@ -175,6 +176,21 @@ describe('formatElapsed', () => {
     // Without the days tier a three-day span would read "72h", leaving the division
     // to the operator.
     expect(formatElapsed(ms)).toBe(expected)
+  })
+})
+
+describe('formatWindowSeconds', () => {
+  it.each([
+    [1, '1s'],
+    [10, '10s'],
+    [90, '90s'],
+    [120, '2m'],
+    [600, '10m'],
+    [5400, '90m'],
+    [3600, '1h'],
+    [86_400, '24h'],
+  ])('labels a %ss rate-limit window as %s, in the largest unit that divides it', (seconds, expected) => {
+    expect(formatWindowSeconds(seconds)).toBe(expected)
   })
 })
 

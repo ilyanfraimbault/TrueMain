@@ -48,7 +48,7 @@ public static class MongoLoggingServiceCollectionExtensions
         // /ops/audit-events.
         services.TryAddSingleton<IAuditLog, MongoAuditLog>();
         services.TryAddSingleton<MongoLogQuery>();
-        services.TryAddSingleton<IAuditEventQuery, MongoAuditEventQuery>();
+        services.TryAddSingleton<MongoAuditEventQuery>();
 
         // Records reported by other processes (the frontends, through the API's POST /internal/logs), written to
         // the same channel as this host's own.

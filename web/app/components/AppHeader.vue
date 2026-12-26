@@ -69,7 +69,7 @@ const desktopItems = computed(() => items.value.map(({ icon: _icon, ...item }) =
     }"
   >
     <template #title>
-      <AppLogo class="text-lg" />
+      <AppWordmark class="text-lg" />
     </template>
 
     <UNavigationMenu

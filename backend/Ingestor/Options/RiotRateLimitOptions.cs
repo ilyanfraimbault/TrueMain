@@ -24,13 +24,6 @@ public class RiotRateLimitOptions
     public string AppLimits { get; set; } = "20:1,100:120";
 
     /// <summary>
-    /// Whether the per-endpoint method limits Riot advertises are enforced alongside the
-    /// application limit. There is no configured default for them: a method budget is
-    /// only ever learned from a response header.
-    /// </summary>
-    public bool EnforceMethodLimits { get; set; } = true;
-
-    /// <summary>
     /// Fraction of every window held back (0.05 = use 95% of the advertised limit).
     /// Riot counts requests we cannot see — a retry that never reached this handler, a
     /// second process sharing the key — and its windows are fixed where ours are sliding,

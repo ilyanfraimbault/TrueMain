@@ -32,23 +32,24 @@ Part of the [decision log](../decisions.md). Format: **Decision** — why — `s
   overloading was dropped because it silently competed with the real iteration field the board was already
   using. No milestones.
 
-## Source files have a size limit, enforced as a ratchet (2026-12-14)
+## Source files have a hard size limit (2026-12-17)
 
-**Decision:** `.github/scripts/check-file-size.sh` fails CI when a source file crosses its limit — 500 lines
+**Decision:** `.github/scripts/check-file-size.sh` fails CI when a source file is over its limit — 500 lines
 for backend `.cs` and the desktop app's Rust (`desktop/**/*.rs`), 400 for `.vue`, 300 for frontend `.ts` and
-the Nitro layer's server code (`web/layers/nitro/server`) — or when a file already over it grows. Files over the
-limit when a scope is added go into `.github/file-size-baseline.txt`, which may only shrink — #1430, #2863.
+the Nitro layer's server code (`web/layers/nitro/server`). There is no exception list: a file that would cross
+its limit is split in the same PR — #1430, #2863, #2895.
 
-- **A ratchet, not a threshold**: 41 files were over the limit when the guardrail landed; a plain threshold
-  would have been red from the first run and switched off. The baseline makes the debt explicit and lets it
-  only shrink.
+- **A plain limit, no baseline** (owner's call, 2026-12-17): the guardrail started as a ratchet (2026-12-14),
+  because 41 files were over the limit when it landed and a plain threshold would have been red from the first
+  run and switched off; a baseline listed them and could only shrink. Once the splits had emptied it, the
+  baseline, its `--update` and the growth comparison went: they had nothing left to track.
 - **Generated code and tests are out of scope**: a long test file costs far less to read than a long
   production file. Rust keeps its unit tests in the file they test, so a `.rs` file is counted without its
   inline `#[cfg(test)] mod … { }` block (column 0, the layout rustfmt gives); integration tests (`tests/`)
   and `target/` are skipped whole. A test-only file declared with `#[cfg(test)] mod x;` is still counted:
   over-counting is the safe direction.
-- **The Rust and Nitro scopes landed with an empty baseline** (owner's call, 2026-12-14): the desktop
-  Rust files over the limit were split along their module seams in the same PR rather than recorded.
+- **The Rust and Nitro scopes landed with no file over the limit** (owner's call, 2026-12-14): the desktop
+  Rust files over it were split along their module seams in the same PR rather than recorded.
 - The CI job also runs on a `desktop/**` change, so the desktop app's Rust and Nuxt app are checked on the
   PRs that touch them.
 
@@ -143,14 +144,14 @@ GitHub-hosted runner, against preprod — #1559.
 
 - **Not the plugin.** It updates behind our back and collides with what we have: his `code-review` shadows Claude
   Code's built-in one, his `pr`, `to-tickets` and `setup-matt-pocock-skills` assume their own tracker setup where
-  `ship`, `new-issue` and Project #2 already decide.
+  `ship-pr`, `new-issue` and Project #2 already decide.
 - **ADRs map to the decision log**, the glossary lives beside it in `.claude/docs/glossary.md` rather than at the
   root, so the knowledge base stays in one place.
 - **The review gained his two axes**: `claude-review.yml` reviews **Spec** (the linked issue's scope and
   acceptance) apart from **Standards** (our written rules), so a change that follows every rule but builds the
   wrong thing is still caught; Fowler code smells were `NIT:` only, so they never blocked a merge. Since
   2026-10-21 the review posts blocking points only, smells and nits included in what it never posts (#2218).
-- **PR bodies** follow `ship/PR-BODY.md`: the smallest visual of the change, before/after evidence, and a merge
+- **PR bodies** follow `ship-pr/PR-BODY.md`: the smallest visual of the change, before/after evidence, and a merge
   danger call (one-way or two-way door, blast radius), because migrations and aggregate wipes are one-way doors
   and the body is where a reviewer should see it.
 
@@ -174,3 +175,25 @@ GitHub-hosted runner, against preprod — #1559.
   as a TS union (desktop), `AccountExplorerVerdict.ResolveState` and `HealthAlertTransitions.Decide` (backend).
   A state stored in Postgres is made explicit in code first (a derived enum, a guarded `ExecuteUpdate`), not by a
   schema change. — #2468, #2476
+
+- **Search Console and Umami are MCP servers declared in the committed `.mcp.json`** (2026-12-24). Claude runs
+  in three places: the owner's Mac, claude-rc and cloud sessions. User-scope MCP config never reaches a cloud
+  session, so the shared `.mcp.json` is the one config that serves all three. It names launchers
+  (`.claude/scripts/mcp-gsc.sh`, `mcp-umami.sh`) that read the credential from an environment variable
+  (`GSC_SERVICE_ACCOUNT_JSON_B64`, `UMAMI_API_TOKEN`, set on the cloud environment) or else from
+  `~/.config/truemain/`. The repository is public, so no key and no Search Console or Umami figure is ever
+  committed. Both packages are pinned to an exact version (`mcp-server-gsc`, which asks Google for the read-only
+  scope, and Umami's official `@umami/mcp`, which has read-only tools) because they receive the credentials; a
+  bump is a reviewed change. `.claude/settings.json` lists them in `enabledMcpjsonServers` so that no session
+  stops to approve them. A Claude.ai connector was ruled out: self-hosted Umami authenticates with a static
+  bearer key, not OAuth, and a remote Search Console server would need a deployed OAuth worker. — #2933
+
+- **Claude reads TrueMain's data through a read-only MCP endpoint in the API, one MCP server per environment**
+  (2026-12-26). Cloud sessions have no private access to an environment, so what an analysis could see depended on
+  where it ran. The endpoint lives in the API (`/internal/mcp`) rather than in a new container: the drivers, the ops
+  key and the deploy are already there, and preprod's disk has no room for another image. The guarantee is the
+  stores' read-only roles, on connection strings of their own; the checks in code only bound the cost and close
+  what a role does not cover. Mongo takes a pipeline through the driver, never shell JavaScript, which would be code
+  execution on the server. Container and host state stay out: they would need the Docker socket. The server is
+  named after its environment (`truemain-preprod`) so an answer always says where it comes from. Production is not
+  configured; opening it is a separate decision. — #2941

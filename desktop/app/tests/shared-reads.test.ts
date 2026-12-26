@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, effectScope, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { effectScope, onScopeDispose, ref, type Ref } from 'vue'
 import ClientImportButton from '../app/components/ClientImportButton.vue'
+import { flush, stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * The building blocks the app's reads and writes share: `useKeyedRead` and the
@@ -13,28 +14,18 @@ import ClientImportButton from '../app/components/ClientImportButton.vue'
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('~/composables/useApi', () => ({ apiGet: api.get, apiPost: api.post }))
 
-let states: Map<string, Ref<unknown>>
 let toasts: { title: string, description?: string, color?: string }[]
 let mounted: (() => unknown)[]
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0))
-
 beforeEach(() => {
   vi.resetModules()
-  states = new Map()
   toasts = []
   mounted = []
   api.get.mockReset()
   api.post.mockReset()
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('onMounted', (run: () => unknown) => void mounted.push(run))
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('shallowRef', shallowRef)
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('apiGet', api.get)
   vi.stubGlobal('apiPost', api.post)

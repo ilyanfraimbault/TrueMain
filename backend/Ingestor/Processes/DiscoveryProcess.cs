@@ -106,9 +106,7 @@ public sealed class DiscoveryProcess(
 
         // Sliding window: resume from the persisted per-platform offset so successive runs sweep the whole ladder
         // instead of re-scanning the top.
-        var offset = options.SlidingWindowEnabled
-            ? await session.DiscoveryCursors.GetOffsetAsync(platformId, ct) ?? 0
-            : 0;
+        var offset = await session.DiscoveryCursors.GetOffsetAsync(platformId, ct) ?? 0;
 
         var freshSinceUtc = timeProvider.GetUtcNow().UtcDateTime - options.ProfileSyncFreshness;
         var result = await ladderDiscoveryService.DiscoverSummonersAsync(
@@ -128,7 +126,7 @@ public sealed class DiscoveryProcess(
         // LadderDiscoveryService wraps it with `offset % ladderSize`, so a window cut short is covered on the next
         // sweep, and the failure is surfaced. Advancing only after a whole window succeeded would let one
         // deterministically failing account (a champion-mastery 404 throws out of the loop) pin the cursor forever.
-        if (options.SlidingWindowEnabled && result.LadderSize > 0)
+        if (result.LadderSize > 0)
         {
             var window = Math.Max(1, options.MaxAccountsPerPlatformPerRun);
             var nextOffset = result.AppliedOffset + window;

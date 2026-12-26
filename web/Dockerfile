@@ -9,8 +9,7 @@ FROM deps AS build
 WORKDIR /app
 
 COPY . ./
-RUN npm run build \
-    && test -f .output/server/node_modules/harfbuzzjs/hb.wasm
+RUN npm run build
 
 FROM node:26-alpine AS runner
 WORKDIR /app

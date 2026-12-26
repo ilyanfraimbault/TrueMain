@@ -201,7 +201,6 @@ public sealed class RiotRateLimiterReservationTests
         {
             AppLimits = appLimits,
             SafetyHeadroom = 0,
-            EnforceMethodLimits = false,
             ReservedShares = new Dictionary<string, double>(StringComparer.Ordinal) { [Refresh] = reservedShare },
             ReservationLingerSeconds = 5
         };

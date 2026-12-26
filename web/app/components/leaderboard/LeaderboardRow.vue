@@ -17,8 +17,6 @@ const props = defineProps<{
   runeTree: RuneTreeResponse | null
   itemsMap: Record<number, StaticItemData>
   patch: string | null
-  /** True when the leaderboard is ranked by dedication — accents the column that drives the order. */
-  highlightDedication?: boolean
   /**
    * Deepest ordinal in the list this row belongs to. Sizes the rank slot for
    * the whole page rather than for this row, so a page straddling a decade
@@ -129,7 +127,6 @@ const main = computed(() => mainBuild(props.row))
       v-if="row.dedication"
       :dedication="row.dedication"
       :champion-name="championName(row.dedication.championId)"
-      :highlighted="highlightDedication"
       labelled
       class="relative z-10 w-14 shrink-0 text-sm text-default @xl:w-16"
     />

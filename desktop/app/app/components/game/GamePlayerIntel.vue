@@ -2,6 +2,7 @@
 import { getPositionIconUrl } from '#shared/utils/ddragon'
 import { formatPercentage } from '#shared/utils/percentages'
 import { formatKdaRatio } from '#shared/utils/kda'
+import { splitRiotId } from '#shared/utils/riot-id'
 import { isChampionPosition, positionLabel } from '#shared/utils/positions'
 import type { LoadingPlayer, PlayerForm, Read } from '~/types/loading'
 import type { RankedQueue } from '~/types/record'
@@ -43,8 +44,7 @@ const { nameOf } = useChampionStatics()
 const markOf = useTruemainMarkOf()
 const mark = computed(() => markOf(props.line))
 
-const name = computed(() => props.riotId.split('#')[0] ?? '')
-const tag = computed(() => props.riotId.split('#')[1] ?? '')
+const identity = computed(() => splitRiotId(props.riotId))
 
 const known = computed(() => (props.line?.kind === 'known' ? props.line : null))
 const hidden = computed(() => props.line?.kind === 'hidden')
@@ -112,7 +112,7 @@ const recentRate = computed(() => (form.value ? recentWinRate(form.value) : null
           <span class="text-muted">Anonymous</span>
         </template>
         <template v-else>
-          <span class="truncate font-medium text-highlighted">{{ name }}<span v-if="tag" class="font-normal text-dimmed">#{{ tag }}</span></span>
+          <span class="truncate font-medium text-highlighted">{{ identity.gameName }}<span v-if="identity.tagLine" class="font-normal text-dimmed">#{{ identity.tagLine }}</span></span>
           <TruemainMark v-if="mark" :mark="mark" />
         </template>
       </p>

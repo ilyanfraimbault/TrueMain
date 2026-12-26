@@ -6,7 +6,8 @@ import { defineConfig } from 'vitest/config'
 // `web/vitest.config.ts`: a bare happy-dom environment (it provides the
 // `localStorage` the rank history is kept in), no Nuxt runtime. The Vue plugin
 // lets a test mount an SFC, as `admin/vitest.config.ts` does; Nuxt's
-// auto-imports are absent there, so such a test stubs them as globals.
+// auto-imports are absent there, so such a test stubs them as globals
+// (`tests/nuxt-stubs.ts`).
 export default defineConfig({
   plugins: [vue()],
   test: {

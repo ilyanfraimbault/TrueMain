@@ -4,7 +4,6 @@ using Data.Entities;
 namespace Ingestor.Persistence;
 
 public sealed class MatchBanRepository(TrueMainDbContext db)
-    : IMatchBanRepository
 {
     public void AddRange(IEnumerable<MatchBan> bans)
         => db.MatchBans.AddRange(bans);

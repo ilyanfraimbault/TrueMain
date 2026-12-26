@@ -276,7 +276,7 @@ public sealed class AggregationsApiIntegrationTests(PostgresFixture fixture, Mon
             Id = id,
             PlatformId = "EUW1",
             QueueId = queueId,
-            MapId = (int)LolMapId.SummonersRift,
+            MapId = MatchBuilder.SummonersRiftMapId,
             GameMode = "CLASSIC",
             GameType = "MATCHED_GAME",
             GameStartTimeUtc = now.AddDays(-1),

@@ -153,7 +153,7 @@ public sealed class AccountRefreshProcessGuardTests
         var platformClient = Substitute.For<IRiotPlatformClient>();
         platformClient.GetLeagueEntriesByPuuidAsync(
                 Arg.Any<Core.Lol.Identifiers.PlatformRoute>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RiotLeagueEntryByPuuidDto>()));
+            .Returns(Task.FromResult(new List<RiotLeagueDivisionEntryDto>()));
 
         var process = new AccountRefreshProcess(
             NullLogger<AccountRefreshProcess>.Instance,

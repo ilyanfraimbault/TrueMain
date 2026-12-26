@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, ref, watch } from 'vue'
+import { nextTick, ref } from 'vue'
 import type { Kit } from '~/types/kit'
 import { useDraftKits } from '../app/composables/useDraftKits'
 import { kit } from './kit-fixtures'
+import { stubReactivity } from './nuxt-stubs'
 
 // The kits in champion select against a stand-in store: offered on our
 // lane, none picked at first, the one picked kept for the game.
@@ -17,9 +18,7 @@ const all: Kit[] = [kit(), kit({ id: 'k2', positions: ['TOP'] })]
 beforeEach(() => {
   active.value = { '103:MIDDLE': 'k1' }
   setActive.mockClear()
-  vi.stubGlobal('computed', computed)
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('watch', watch)
+  stubReactivity()
   vi.stubGlobal('useKitAction', () => async (action: () => Promise<unknown>) => {
     await action()
     return true

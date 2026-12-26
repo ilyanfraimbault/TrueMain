@@ -56,7 +56,7 @@ Past squash-merges make develop→master PRs report conflicts on files that are 
 
 - **Merge commit**: `gh pr merge <n> --merge`. Never squash a release — squash is precisely what creates the false conflicts next time.
 - **Never delete develop.** No `--delete-branch` here.
-- The done-criteria from the `ship` skill apply before merging (CI green on HEAD, review verdict clean for HEAD).
+- The done-criteria from the `ship-pr` skill apply before merging (CI green on HEAD, review verdict clean for HEAD).
 
 ## After the merge
 

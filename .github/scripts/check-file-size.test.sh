@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Tests for check-file-size.sh. Plain shell, same reasoning as the other script tests here: the unit
-# under test walks a directory tree and diffs it against a baseline file, so the only fixture it needs
-# is a scratch tree — FILE_SIZE_ROOT and FILE_SIZE_BASELINE exist to point it at one.
+# under test walks a directory tree, so the only fixture it needs is a scratch tree — FILE_SIZE_ROOT
+# exists to point it at one.
 #
 # Run: .github/scripts/check-file-size.test.sh
 set -uo pipefail
@@ -20,16 +20,8 @@ make_file() {
   awk -v n="$2" 'BEGIN { for (i = 1; i <= n; i++) print "line" i }' > "${scratch}/$1"
 }
 
-baseline() {
-  mkdir -p "${scratch}/.github"
-  {
-    echo "# path<TAB>lines<TAB>limit"
-    [ "$#" -gt 0 ] && printf '%s\n' "$@"
-  } > "${scratch}/.github/file-size-baseline.txt"
-}
-
 run_check() {
-  FILE_SIZE_ROOT="${scratch}" "${check}" "$@" 2>&1
+  FILE_SIZE_ROOT="${scratch}" "${check}" 2>&1
 }
 
 expect() {
@@ -55,7 +47,6 @@ expect() {
 make_file "backend/Api/Small.cs" 100
 make_file "web/app/pages/small.vue" 100
 make_file "web/app/utils/small.ts" 100
-baseline
 expect "a tree under the limits passes" 0 "File sizes OK"
 
 # The limits themselves: at the limit is fine, one line over is not.
@@ -63,28 +54,15 @@ make_file "backend/Api/Edge.cs" 500
 expect "a file exactly at its limit is not an offender" 0 "File sizes OK"
 
 make_file "backend/Api/Edge.cs" 501
-expect "a file one line over its limit fails" 1 "New file over the size limit"
+expect "a file one line over its limit fails" 1 "backend/Api/Edge.cs — 501 lines (limit 500)"
 
-# Recording it in the baseline is what makes it tolerated.
-baseline "backend/Api/Edge.cs	501	500"
-expect "a baselined offender passes" 0 "File sizes OK"
-
-make_file "backend/Api/Edge.cs" 600
-expect "a baselined offender that grows fails" 1 "Already-oversized file that grew"
-
-# Re-baseline at the size it grew to, so the next step is a genuine shrink.
-baseline "backend/Api/Edge.cs	600	500"
-make_file "backend/Api/Edge.cs" 520
-expect "a baselined offender that shrinks passes and reports progress" 0 "Progress"
-
-make_file "backend/Api/Edge.cs" 400
-expect "a baselined offender back under its limit reports progress" 0 "no longer over the limit"
-
-rm "${scratch}/backend/Api/Edge.cs"
-expect "a deleted baselined offender reports progress" 0 "no longer over the limit"
+# Every offender is listed, not only the first.
+make_file "web/app/utils/also.ts" 301
+expect "two offenders: the first is listed" 1 "backend/Api/Edge.cs — 501 lines (limit 500)"
+expect "two offenders: the second is listed" 1 "web/app/utils/also.ts — 301 lines (limit 300)"
+rm "${scratch}/backend/Api/Edge.cs" "${scratch}/web/app/utils/also.ts"
 
 # Per-extension limits: 350 is over the .ts limit but under the .vue one.
-baseline
 make_file "web/app/utils/big.ts" 350
 expect "the .ts limit is 300" 1 "web/app/utils/big.ts"
 
@@ -135,21 +113,6 @@ expect "Rust integration tests are not covered" 0 "File sizes OK"
 
 make_file "desktop/target/debug/build/out/bindings.rs" 2000
 expect "Rust build output is not covered" 0 "File sizes OK"
-
-# --update writes the current offenders, so the next check passes.
-make_file "web/app/utils/fresh.ts" 400
-run_check --update > /dev/null
-expect "--update records the current offenders" 0 "File sizes OK"
-if ! grep -qF "web/app/utils/fresh.ts	400	300" "${scratch}/.github/file-size-baseline.txt"; then
-  echo "FAIL --update writes the offender with its line count and limit"
-  failures=$((failures + 1))
-else
-  echo "ok   --update writes the offender with its line count and limit"
-fi
-
-# A missing baseline is a setup error, not a silent pass.
-rm "${scratch}/.github/file-size-baseline.txt"
-expect "a missing baseline fails loudly" 1 "Missing"
 
 if [ "${failures}" -ne 0 ]; then
   echo "${failures} failure(s)"

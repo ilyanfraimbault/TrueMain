@@ -6,7 +6,7 @@
 // caps the headline figure; no row adds two hosts' calls.
 import type { RiotApiHeadroomReadModel, RiotRouteHeadroomReadModel } from '#site-shared/contract/api'
 import { computed } from 'vue'
-import { formatNumber } from '~~/shared/utils/format'
+import { formatNumber, formatWindowSeconds } from '~~/shared/utils/format'
 
 const props = defineProps<{ headroom: RiotApiHeadroomReadModel | null }>()
 
@@ -26,12 +26,6 @@ function formatCostPerAccount(value: number | null): string {
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 function formatRowAccounts(value: number | null): string {
   return value !== null && value >= 1_000_000 ? compact.format(value) : formatAccounts(value)
-}
-function formatWindowSeconds(seconds: number): string {
-  if (seconds % 3600 === 0) {
-    return `${seconds / 3600}h`
-  }
-  return seconds % 60 === 0 ? `${seconds / 60}m` : `${seconds}s`
 }
 function limitLabel(route: RiotRouteHeadroomReadModel): string {
   const binding = route.bindingLimit

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref, type Ref } from 'vue'
+import { ref } from 'vue'
+import { flush, stubReactivity, stubUseState } from './nuxt-stubs'
 
 /**
  * The composables inside the app, against a stand-in for the shell's IPC:
@@ -19,26 +20,19 @@ vi.mock('@tauri-apps/api/event', () => ({
   }),
 }))
 
-let states: Map<string, Ref<unknown>>
 let toasts: { title: string, description?: string }[]
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0))
 const called = () => ipc.invoke.mock.calls.map(([name, args]) => [name, args])
 
 beforeEach(() => {
   vi.resetModules()
-  states = new Map()
   toasts = []
   ipc.invoke.mockReset()
   ipc.listeners.clear()
-  vi.stubGlobal('ref', ref)
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('onMounted', (run: () => unknown) => void run())
   vi.stubGlobal('onScopeDispose', () => {})
-  vi.stubGlobal('useState', (key: string, init: () => unknown) => {
-    if (!states.has(key)) states.set(key, ref(init()))
-    return states.get(key)
-  })
+  stubUseState()
   vi.stubGlobal('insideTauri', () => true)
   vi.stubGlobal('useToast', () => ({ add: (toast: { title: string }) => toasts.push(toast) }))
   vi.stubGlobal('useRouter', () => ({ currentRoute: ref({ path: '/' }), push: vi.fn() }))

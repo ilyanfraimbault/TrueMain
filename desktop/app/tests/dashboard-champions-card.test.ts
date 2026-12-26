@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
 import DashboardChampionsCard from '../app/components/dashboard/DashboardChampionsCard.vue'
+import { stubReactivity } from './nuxt-stubs'
 
 // The champions card outside Nuxt: the site's list stubbed to render each main's slots and
 // its link, so the test reads the share, the record and the lane the card computes.
@@ -16,7 +16,7 @@ const global = {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('computed', computed)
+  stubReactivity()
   vi.stubGlobal('useChampionSlugs', () => ({ pathFor: (id: number) => `/champions/${id}` }))
 })
 

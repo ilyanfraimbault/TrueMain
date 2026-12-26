@@ -33,7 +33,7 @@ public sealed class DataSession : IDataSession
     public IMatchRepository Matches { get; }
     public IMatchParticipantRepository MatchParticipants { get; }
     public IMatchParticipantTimelineSnapshotRepository MatchParticipantTimelineSnapshots { get; }
-    public IMatchBanRepository MatchBans { get; }
+    public MatchBanRepository MatchBans { get; }
     public IRankSnapshotRepository RankSnapshots => _rankSnapshots;
     public IDiscoveryCursorRepository DiscoveryCursors { get; }
     public ILadderSyncCursorRepository LadderSyncCursors { get; }
