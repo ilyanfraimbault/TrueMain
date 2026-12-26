@@ -195,7 +195,7 @@ GitHub-hosted runner, against preprod — #1559.
   stores' read-only roles, on connection strings of their own; the checks in code only bound the cost and close
   what a role does not cover. Mongo takes a pipeline through the driver, never shell JavaScript, which would be code
   execution on the server. Container and host state stay out: they would need the Docker socket. The server is
-  named after its environment (`truemain-preprod`) so an answer always says where it comes from. Production
+  named after its environment (`truemain-prod`, `truemain-preprod`) so an answer always says where it comes from. Production
   is opened the same way, with a key of its own (2026-12-26): it is the environment whose figures matter. Its edge
   relays that one path on the admin host, which already has a certificate, instead of a new name. A server is
   declared in `.mcp.json` only once its environment answers, or every session would show a failed one. — #2941, #2950
