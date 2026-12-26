@@ -45,7 +45,7 @@ browser. Their tools may be deferred: load them with ToolSearch.
 
 | Question | MCP server |
 | --- | --- |
-| What TrueMain's databases, logs, crashes, ingestor runs and admin views hold | `truemain-preprod` (`truemain-prod` once `.mcp.json` declares it) — how to query: the `truemain-data` skill |
+| What TrueMain's databases, logs, crashes, ingestor runs and admin views hold | `truemain-prod` for the site visitors use, `truemain-preprod` for a change on `develop` — how to query: the `truemain-data` skill |
 | Google rankings, clicks, indexing, sitemaps | `gsc` |
 | Visitors, pages, referrers, events, Web Vitals | `umami` |
 | The servers as Hostinger sees them: state, backups, panel firewall | `hostinger-prod` / `hostinger-preprod`, or the claude.ai Hostinger connector in the cloud. Reads only; there is one account per environment, so check which machine answered |

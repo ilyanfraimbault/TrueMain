@@ -5,12 +5,13 @@ description: Read TrueMain's live data (Postgres, Mongo logs and process runs, a
 
 # TrueMain data
 
-One MCP server per environment, named after it: `truemain-preprod`, and `truemain-prod` once `.mcp.json` declares it.
-They are the first door to the data on every machine. The tools may be deferred: load them with ToolSearch,
-`select:mcp__truemain-preprod__postgres_query,mcp__truemain-preprod__mongo_aggregate,mcp__truemain-preprod__ops_read`.
+One MCP server per environment, named after it: `truemain-prod` and `truemain-preprod`, with the same three tools. They are
+the first door to the data on every machine. The tools may be deferred: load them with ToolSearch,
+`select:mcp__truemain-prod__postgres_query,mcp__truemain-prod__mongo_aggregate,mcp__truemain-prod__ops_read`.
 
-**Name the environment in every answer.** Preprod holds a smaller, sometimes stalled copy: its figures say nothing about
-what visitors see. A question about the site means prod; if only preprod is reachable, say so instead of substituting it.
+**Pick the environment, and name it in every answer.** A question about the site means prod. Preprod is for checking a
+change on `develop`: it holds a smaller, sometimes stalled copy, so its figures say nothing about what visitors see. If
+only preprod answers, say so instead of substituting it.
 
 ## Pick the tool
 
@@ -58,7 +59,8 @@ calling it a failure. `Skipped` means it was not due yet.
 
 ## Limits
 
-30 s, 500 rows and 100 000 characters a call, two calls at a time, shared by every session. An answer ending in
+30 s, 500 rows and 100 000 characters a call, two calls at a time, shared by every session. On prod a heavy query runs
+on the database that serves the site: filter first, and try an expensive shape on preprod. An answer ending in
 `TRUNCATED` is partial: aggregate or filter, never total it. A refusal comes back as an error text that names what is
 allowed. The servers only read; a fix goes through a PR, or through the user for a restart or a database write.
 
@@ -68,9 +70,9 @@ Live figures stay in the conversation: the repository, its issues and its PRs ar
 
 Say it is missing and why, then use another door only if this machine has one:
 
-1. `sh .claude/scripts/mcp-truemain.sh preprod </dev/null` prints `no address or key` when the credentials are absent. In
-   the cloud they are two variables of the environment, `TRUEMAIN_PREPROD_MCP_URL` and `TRUEMAIN_PREPROD_MCP_KEY`;
-   elsewhere, `~/.config/truemain/mcp-preprod.env`. The user sets them; report the names, never the values.
+1. `sh .claude/scripts/mcp-truemain.sh <prod|preprod> </dev/null` prints `no address or key` when the credentials are absent. In
+   the cloud they are two variables of the environment, `TRUEMAIN_<ENV>_MCP_URL` and `TRUEMAIN_<ENV>_MCP_KEY`;
+   elsewhere, `~/.config/truemain/mcp-<env>.env`. The user sets them; report the names, never the values.
 2. A connection error with credentials present is a network rule or a deploy in progress: retry once after a minute.
 3. On the Mac and in claude-rc, `CLAUDE.local.md` describes the SSH reads. They also cover what no MCP server does: host,
-   containers, disk, and prod until it has a server.
+   containers and disk.
