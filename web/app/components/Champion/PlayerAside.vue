@@ -52,6 +52,6 @@ const performanceSnapshot = useLazyHydrationSnapshot(
     :patch="patch"
     :position="position"
     v-bind="performanceSnapshot.value"
-    @vue:mounted="performanceSnapshot.reveal"
+    @hydrated="performanceSnapshot.reveal"
   />
 </template>

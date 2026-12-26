@@ -770,3 +770,21 @@ page's life — #2752.
 - **Why the status line stays mounted.** A live region inserted together with its text is not read; the tier list's
   line sits outside its skeleton branch for that reason. The route announcer covers path changes; query-only
   navigations had nothing.
+
+## Below-the-fold panels load when scrolled to, and the site reads only the statics it shows (2026-12-26)
+
+**Decision:** a `hydrate-on-visible` panel fed by `useLazyHydrationSnapshot` swaps in its live props on the lazy
+component's own `@hydrated` event. The boot prefetch (`static-prefetch.client.ts`) warms the champion list alone,
+nothing keyed by patch. The site's `/api/static/items` serves the items that can appear on Summoner's Rift — sold
+there, or sold nowhere (granted quest and companion upgrades) — while the desktop app keeps its own every-mode
+catalogue — #2930.
+
+- **Why `@hydrated`.** A `@vue:mounted` hook sits on Nuxt's wrapper, which mounts with the page. The reveal then
+  updated the child before its lazy hydration ran, so Vue gave up on deferring it: the charting bundle (about
+  400 KB of JS) downloaded on every champion page load, panels in view or not.
+- **Why no patch-keyed warm-up.** The rune tree warmed under its unresolved-patch key was never read: every page
+  showing a rune tree asks for the patch it resolved, so each visit paid for the tree twice.
+- **Why Rift-only items.** Only ranked solo/duo games are stored (`product-mains.md`, #680), and the
+  ARAM, Arena and other-mode variants were nearly half of `item.json`. Filtering in the site's handler, not in the
+  shared `toStaticItems`, leaves the desktop app's catalogue whole.
+

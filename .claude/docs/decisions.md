@@ -211,6 +211,7 @@ Last verified against `develop` on 2026-09-02.
 - A page awaits its API data in setup; a loading bar under the header covers the wait, only statics keep a skeleton (2026-09-23) — #1689
 - Starred champions live under their own key next to the untouched player list, not in a v2 of it; matchups are not starrable; a clip's favourite stays the library's flag (2026-10-20) — #2080
 - Only a 404 is "not found": a read of one resource is one `RemoteRead` phase, and any other failure is an error shown beside the last answer (2026-11-08) — #2476, #2468
+- A lazy-hydrated panel's frozen props are revealed on its `@hydrated` event, never `@vue:mounted`; the boot prefetch warms nothing patch-keyed; the site's item catalogue holds the Rift's items only (2026-12-26) — #2930
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 

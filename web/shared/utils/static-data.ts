@@ -95,6 +95,19 @@ export function pickDataDragonVersion(versions: readonly string[], normalizedPat
   return versions.find(version => version.startsWith(`${major}.${minor}.`)) ?? versions[0]
 }
 
+/**
+ * Whether an item can turn up in a Summoner's Rift game: sold there, or sold on no
+ * map at all — the jungle companions' upgrades and the lane-quest rewards are
+ * granted, not bought, and still land in builds. The ARAM, Arena and other-mode
+ * variants are the rest.
+ */
+export function canAppearOnTheRift(item: DataDragonItem): boolean {
+  const soldOn = Object.entries(item.maps ?? {}).filter(([, sold]) => sold).map(([map]) => map)
+  return soldOn.length === 0 || soldOn.includes(SUMMONERS_RIFT_MAP)
+}
+
+const SUMMONERS_RIFT_MAP = '11'
+
 /** `item.json`'s `data`, by item id. */
 export function toStaticItems(data: Record<string, DataDragonItem>, version: string): Record<number, StaticItemData> {
   return Object.fromEntries(
