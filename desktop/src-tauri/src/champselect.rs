@@ -5,7 +5,7 @@
 //! id: each command re-reads the session and resolves the player's open action
 //! itself (`lcu::champ_select`), so a stale id from an old event can never
 //! write to the wrong action. Before writing, the champion is checked against
-//! the client's own pickable or bannable list; a lock only ever completes the
+//! the client's own pickable or bannable list; a lock only ever commits the
 //! champion the client already shows hovered. Nothing here runs on a timer, a
 //! phase change or a suggestion's rank.
 //!
@@ -38,7 +38,7 @@ pub trait ChampSelectPort: Send + Sync {
     fn session(&self) -> Reply<'_, Option<ChampSelectSession>>;
     fn allowed(&self, kind: ActionKind) -> Reply<'_, Vec<i64>>;
     fn hover(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()>;
-    fn complete(&self, action_id: i64) -> Reply<'_, ()>;
+    fn lock(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()>;
     fn set_spells<'a>(&'a self, selection: &'a SpellSelection) -> Reply<'a, ()>;
 }
 
@@ -58,8 +58,8 @@ impl ChampSelectPort for LcuClient {
         Box::pin(self.hover_champion(action_id, champion_id))
     }
 
-    fn complete(&self, action_id: i64) -> Reply<'_, ()> {
-        Box::pin(self.complete_action(action_id))
+    fn lock(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()> {
+        Box::pin(self.lock_champion(action_id, champion_id))
     }
 
     fn set_spells<'a>(&'a self, selection: &'a SpellSelection) -> Reply<'a, ()> {
@@ -166,7 +166,10 @@ pub async fn champ_select_lock(
     let action = session
         .plan_lock(kind, champion_id, &allowed)
         .map_err(Refused::Known)?;
-    target.complete(action).await.map_err(write_failed)?;
+    target
+        .lock(action, champion_id)
+        .await
+        .map_err(write_failed)?;
     telemetry::feature(
         &app,
         match kind {
@@ -200,14 +203,19 @@ pub async fn champ_select_spells(
 }
 
 /// What the client lets the player pick and ban right now, for the controls'
-/// disabled states. A list the client did not answer is `None` — unknown, not
-/// empty: the shell checks again before any write anyway.
+/// disabled states. A list the client did not answer, or answered empty (it has
+/// not filled it yet), is `None` — unknown, never "nothing is allowed": the
+/// shell checks again before any write anyway.
 #[derive(Debug, Default, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Choices {
     writable: bool,
     pickable: Option<Vec<i64>>,
     bannable: Option<Vec<i64>>,
+}
+
+fn known(list: lcu::Result<Vec<i64>>) -> Option<Vec<i64>> {
+    list.ok().filter(|champions| !champions.is_empty())
 }
 
 #[tauri::command]
@@ -227,7 +235,19 @@ pub async fn champ_select_choices(
     );
     Ok(Choices {
         writable: true,
-        pickable: pickable.ok(),
-        bannable: bannable.ok(),
+        pickable: known(pickable),
+        bannable: known(bannable),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::known;
+
+    #[test]
+    fn an_empty_or_failed_list_is_unknown() {
+        assert_eq!(known(Ok(vec![103])), Some(vec![103]));
+        assert_eq!(known(Ok(Vec::new())), None);
+        assert_eq!(known(Err(lcu::Error::Unauthorized)), None);
+    }
 }

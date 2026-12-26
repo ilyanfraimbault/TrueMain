@@ -144,14 +144,14 @@ GitHub-hosted runner, against preprod — #1559.
 
 - **Not the plugin.** It updates behind our back and collides with what we have: his `code-review` shadows Claude
   Code's built-in one, his `pr`, `to-tickets` and `setup-matt-pocock-skills` assume their own tracker setup where
-  `ship`, `new-issue` and Project #2 already decide.
+  `ship-pr`, `new-issue` and Project #2 already decide.
 - **ADRs map to the decision log**, the glossary lives beside it in `.claude/docs/glossary.md` rather than at the
   root, so the knowledge base stays in one place.
 - **The review gained his two axes**: `claude-review.yml` reviews **Spec** (the linked issue's scope and
   acceptance) apart from **Standards** (our written rules), so a change that follows every rule but builds the
   wrong thing is still caught; Fowler code smells were `NIT:` only, so they never blocked a merge. Since
   2026-10-21 the review posts blocking points only, smells and nits included in what it never posts (#2218).
-- **PR bodies** follow `ship/PR-BODY.md`: the smallest visual of the change, before/after evidence, and a merge
+- **PR bodies** follow `ship-pr/PR-BODY.md`: the smallest visual of the change, before/after evidence, and a merge
   danger call (one-way or two-way door, blast radius), because migrations and aggregate wipes are one-way doors
   and the body is where a reviewer should see it.
 
@@ -175,3 +175,27 @@ GitHub-hosted runner, against preprod — #1559.
   as a TS union (desktop), `AccountExplorerVerdict.ResolveState` and `HealthAlertTransitions.Decide` (backend).
   A state stored in Postgres is made explicit in code first (a derived enum, a guarded `ExecuteUpdate`), not by a
   schema change. — #2468, #2476
+
+- **Search Console and Umami are MCP servers declared in the committed `.mcp.json`** (2026-12-24). Claude runs
+  in three places: the owner's Mac, claude-rc and cloud sessions. User-scope MCP config never reaches a cloud
+  session, so the shared `.mcp.json` is the one config that serves all three. It names launchers
+  (`.claude/scripts/mcp-gsc.sh`, `mcp-umami.sh`) that read the credential from an environment variable
+  (`GSC_SERVICE_ACCOUNT_JSON_B64`, `UMAMI_API_TOKEN`, set on the cloud environment) or else from
+  `~/.config/truemain/`. The repository is public, so no key and no Search Console or Umami figure is ever
+  committed. Both packages are pinned to an exact version (`mcp-server-gsc`, which asks Google for the read-only
+  scope, and Umami's official `@umami/mcp`, which has read-only tools) because they receive the credentials; a
+  bump is a reviewed change. `.claude/settings.json` lists them in `enabledMcpjsonServers` so that no session
+  stops to approve them. A Claude.ai connector was ruled out: self-hosted Umami authenticates with a static
+  bearer key, not OAuth, and a remote Search Console server would need a deployed OAuth worker. — #2933
+
+- **Claude reads TrueMain's data through a read-only MCP endpoint in the API, one MCP server per environment**
+  (2026-12-26). Cloud sessions have no private access to an environment, so what an analysis could see depended on
+  where it ran. The endpoint lives in the API (`/internal/mcp`) rather than in a new container: the drivers, the ops
+  key and the deploy are already there, and preprod's disk has no room for another image. The guarantee is the
+  stores' read-only roles, on connection strings of their own; the checks in code only bound the cost and close
+  what a role does not cover. Mongo takes a pipeline through the driver, never shell JavaScript, which would be code
+  execution on the server. Container and host state stay out: they would need the Docker socket. The server is
+  named after its environment (`truemain-preprod`) so an answer always says where it comes from. Production
+  is opened the same way, with a key of its own (2026-12-26): it is the environment whose figures matter. Its edge
+  relays that one path on the admin host, which already has a certificate, instead of a new name. A server is
+  declared in `.mcp.json` only once its environment answers, or every session would show a failed one. — #2941, #2950

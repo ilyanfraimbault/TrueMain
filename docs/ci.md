@@ -728,7 +728,7 @@ So each environment runs **two Docker Manager projects**: the app stack
 `compose.prod.edge.yaml`, `truemain-preprod-edge` from
 `compose.preprod.edge.yaml`), Caddy alone. The app stack owns a dedicated
 network (`truemain_edge` / `truemain_preprod_edge`) that web, admin and (prod)
-Umami join; the edge joins it as `external`, so it reaches the services it
+Umami and the API join; the edge joins it as `external`, so it reaches the services it
 proxies and nothing else. That ownership sets the order: the app rolls first and
 never depends on the edge; the edge needs the network the app created.
 
@@ -1316,6 +1316,10 @@ leaves a misleading version on the page (#1637).
   on (#2433). The renders it asks for itself have no visitor to take a host
   from, so they read it, or the stored page prints `localhost` in its share
   links; and a page asked on any other host is only stored when it is set.
+- The preprod web service sets `NUXT_SITE_INDEXABLE: "false"`: its address is
+  public, and the site on it is a full copy of production that search engines
+  could index as a duplicate. Pages then answer `noindex` and `robots.txt`
+  disallows everything. Prod leaves it unset, which means indexable (#2937).
 - Prod's ingestors set `MatchDataRetention__TruncatedRetainedPatchCount: "0"`:
   match truncation (#2368) stays off there until its storage and its retention
   time are measured on preprod and accepted. Preprod runs the default, 4.
@@ -1385,6 +1389,16 @@ machine to 20 % of its CPU when it stays saturated for long enough — which it 
 for hours, with a load average of 28 and 90 % steal. Nothing in the stack had a CPU limit, so any
 one container could take the machine down with it.
 
+- Both stacks configure the API's read-only MCP endpoint (#2941, #2950) from four values: `MCP_API_KEY`,
+  `MCP_READ_USER` (the read-only role, same name in both stores), `MCP_POSTGRES_PASSWORD` and
+  `MCP_MONGO_PASSWORD`. Compose assembles the connection strings, so the `.env` holds no `;` and stays
+  readable by a shell. All empty turns the endpoint off; a key without both passwords fails the boot, so it can never fall back on the
+  API's own credentials. The Postgres one targets `postgres` directly, not `pgbouncer`, whose user list only
+  holds the stack's user. The values are not in the repository: an environment whose `.env` lacks them answers
+  404, whatever is deployed. On prod the edge relays `POST /internal/mcp` on the admin host, and nothing else, to
+  the API, which joins `truemain_edge` for that. On preprod the API also listens on the
+  default Docker bridge (`172.17.0.1:8081`), never a public address: that is how a reverse proxy in another
+  stack on the host, the one holding 443, reaches the endpoint (`host.docker.internal`).
 - Every service in `compose.preprod.yaml` carries `cpus` (a hard ceiling) and `cpu_shares` (its
   weight when everything wants CPU at once). The ceilings deliberately add up to more than 2: they
   cap a runaway, while the shares decide who yields under contention. The ordering is what matters,

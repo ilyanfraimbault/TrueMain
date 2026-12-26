@@ -26,7 +26,9 @@ use std::time::Duration;
 
 use std::collections::VecDeque;
 
-use lcu::{ActionKind, ChampSelectSession, ChampionMastery, LcuEvent, Reading, SpellSelection};
+use lcu::{
+    ActionKind, ActionPatch, ChampSelectSession, ChampionMastery, LcuEvent, Reading, SpellSelection,
+};
 use serde::Deserialize;
 use shell_state::AppState;
 
@@ -243,25 +245,18 @@ impl SimClient {
         serde_json::from_value(body).map_err(|error| lcu::Error::Decode(error.to_string()))
     }
 
-    async fn hover_champion(&self, action_id: i64, champion_id: i64) -> lcu::Result<()> {
+    async fn patch_action(&self, action_id: i64, patch: ActionPatch) -> lcu::Result<()> {
+        let body =
+            serde_json::to_value(patch).map_err(|error| lcu::Error::Decode(error.to_string()))?;
         self.request(
             "PATCH",
             &format!("/lol-champ-select/v1/session/actions/{action_id}"),
-            Some(serde_json::json!({ "championId": champion_id })),
+            Some(body),
         )
         .await?;
         Ok(())
     }
 
-    async fn complete_action(&self, action_id: i64) -> lcu::Result<()> {
-        self.request(
-            "POST",
-            &format!("/lol-champ-select/v1/session/actions/{action_id}/complete"),
-            None,
-        )
-        .await?;
-        Ok(())
-    }
     async fn spells(&self) -> lcu::Result<()> {
         Err(lcu::Error::Decode(
             "the draft simulator does not take summoner spells".to_string(),
@@ -279,11 +274,11 @@ impl ChampSelectPort for SimClient {
     }
 
     fn hover(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()> {
-        Box::pin(self.hover_champion(action_id, champion_id))
+        Box::pin(self.patch_action(action_id, ActionPatch::hover(champion_id)))
     }
 
-    fn complete(&self, action_id: i64) -> Reply<'_, ()> {
-        Box::pin(self.complete_action(action_id))
+    fn lock(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()> {
+        Box::pin(self.patch_action(action_id, ActionPatch::lock(champion_id)))
     }
 
     fn set_spells<'a>(&'a self, _: &'a SpellSelection) -> Reply<'a, ()> {

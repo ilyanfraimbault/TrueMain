@@ -5,7 +5,7 @@
 //! actions (a ban or a pick by one cell). This module finds the local player's
 //! own actions in it and decides, before anything is written, which action a
 //! click may write to and whether it may at all. The write itself is the
-//! caller's (`LcuClient::hover_champion`, `LcuClient::complete_action`), which
+//! caller's (`LcuClient::hover_champion`, `LcuClient::lock_champion`), which
 //! is called from a button and nowhere else: no timer, no phase change and no
 //! "best pick" ever reaches it.
 
@@ -40,8 +40,9 @@ impl ActionKind {
 }
 
 /// The client's timer phase in which ranked players declare a pick intent
-/// before the bans: no action is in progress, but the future pick can be
-/// hovered for the allies to see.
+/// before the bans: no turn is open, but the future pick can be hovered for the
+/// allies to see. The client lists the simultaneous bans as in progress already,
+/// though it takes none before `BAN_PICK`.
 pub const PLANNING: &str = "PLANNING";
 
 /// One of the local player's actions, as the draft panel shows it.
@@ -130,6 +131,36 @@ impl SpellSelection {
     }
 }
 
+/// What a write to one of the player's actions carries, for the client and for
+/// the draft simulator alike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionPatch {
+    champion_id: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    completed: Option<bool>,
+}
+
+impl ActionPatch {
+    /// The champion shown on the action, not committed.
+    pub fn hover(champion_id: i64) -> Self {
+        Self {
+            champion_id,
+            completed: None,
+        }
+    }
+
+    /// The champion committed: a pick locked in, or a ban made. It names the
+    /// champion as the client's own button does: the client takes a completion
+    /// without one for champion 0, answers a success and locks nothing.
+    pub fn lock(champion_id: i64) -> Self {
+        Self {
+            champion_id,
+            completed: Some(true),
+        }
+    }
+}
+
 fn is_turn(action: &ChampSelectAction) -> bool {
     ActionKind::parse(&action.kind).is_some()
 }
@@ -159,12 +190,16 @@ impl ChampSelectSession {
         })
     }
 
-    /// The local player's open action of `kind`, if the client has one in
-    /// progress.
+    /// The client takes a write on `action` now.
+    fn is_open(&self, action: &ChampSelectAction) -> bool {
+        action.is_in_progress && !action.completed && self.timer.phase != PLANNING
+    }
+
+    /// The local player's open action of `kind`, if the client has one.
     fn open_action(&self, kind: ActionKind) -> Option<&ChampSelectAction> {
-        self.my_actions().map(|(_, action)| action).find(|action| {
-            action.kind == kind.as_str() && action.is_in_progress && !action.completed
-        })
+        self.my_actions()
+            .map(|(_, action)| action)
+            .find(|action| action.kind == kind.as_str() && self.is_open(action))
     }
 
     /// The pick a planning-phase intent is written to: our first pick still to
@@ -203,10 +238,10 @@ impl ChampSelectSession {
         let current = self
             .my_actions()
             .map(|(_, action)| action)
-            .find(|action| action.is_in_progress && !action.completed);
+            .find(|action| self.is_open(action));
         let next = self
             .my_actions()
-            .find(|(_, action)| !action.is_in_progress && !action.completed);
+            .find(|(_, action)| !self.is_open(action) && !action.completed);
         // The turn the draft is on: the one in progress, else the first not
         // done (the planning phase opens none).
         let open = self
@@ -227,7 +262,10 @@ impl ChampSelectSession {
 
         Turn {
             current: current.map(DraftAction::from),
-            next: next.map(|(_, action)| DraftAction::from(action)),
+            next: next.map(|(_, action)| DraftAction {
+                in_progress: false,
+                ..DraftAction::from(action)
+            }),
             turns_until_next: next
                 .zip(open)
                 .map(|((index, _), open)| index.saturating_sub(open) as i64),
@@ -410,7 +448,7 @@ mod tests {
 
     #[test]
     fn the_planning_phase_hovers_our_future_pick_but_never_locks_it() {
-        let session = ranked(false, PLANNING);
+        let session = ranked(true, PLANNING);
         assert_eq!(session.plan_hover(ActionKind::Pick, 103, &[103]), Ok(16));
         assert_eq!(
             session.plan_lock(ActionKind::Pick, 103, &[103]),
@@ -448,7 +486,7 @@ mod tests {
             }
         );
 
-        let mut planning = ranked(false, PLANNING);
+        let mut planning = ranked(true, PLANNING);
         assert_eq!(
             planning.controls().click,
             Some(ActionKind::Pick),
@@ -457,6 +495,12 @@ mod tests {
         planning.actions[4][1].champion_id = 103;
         assert_eq!(planning.controls().hovered_pick, Some(103));
         assert!(!planning.controls().can_lock, "an intent is never locked");
+        let state = planning.draft_state();
+        assert_eq!(state.my_action, None, "the listed ban is not open yet");
+        assert_eq!(
+            state.my_next_action.map(|next| (next.id, next.in_progress)),
+            Some((3, false))
+        );
 
         let mut picking = ranked(false, "BAN_PICK");
         picking.actions[4][1].is_in_progress = true;
@@ -481,7 +525,7 @@ mod tests {
             banning.plan_hover(ActionKind::Ban, 157, &[1, 2]),
             Err(Refusal::NotBannable)
         );
-        let planning = ranked(false, PLANNING);
+        let planning = ranked(true, PLANNING);
         assert_eq!(
             planning.plan_hover(ActionKind::Pick, 103, &[1, 2]),
             Err(Refusal::NotPickable)
@@ -506,6 +550,18 @@ mod tests {
         assert_eq!(
             session.plan_lock(ActionKind::Ban, 157, &[157]),
             Err(Refusal::HoverMismatch)
+        );
+    }
+
+    #[test]
+    fn a_lock_names_its_champion_and_a_hover_commits_nothing() {
+        assert_eq!(
+            serde_json::to_value(ActionPatch::lock(777)).unwrap(),
+            serde_json::json!({ "championId": 777, "completed": true })
+        );
+        assert_eq!(
+            serde_json::to_value(ActionPatch::hover(777)).unwrap(),
+            serde_json::json!({ "championId": 777 })
         );
     }
 

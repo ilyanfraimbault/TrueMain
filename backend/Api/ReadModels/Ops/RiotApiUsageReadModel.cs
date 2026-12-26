@@ -108,7 +108,7 @@ public sealed record RiotApiHeadroomReadModel
 {
     public bool SufficientData { get; init; }
 
-    /// <summary>Hours of route-keyed history the rates were measured over (at most 7 days).</summary>
+    /// <summary>Hours of history the rates were measured over (at most 7 days).</summary>
     public double ObservedWindowHours { get; init; }
 
     public double RequiredWindowHours { get; init; }

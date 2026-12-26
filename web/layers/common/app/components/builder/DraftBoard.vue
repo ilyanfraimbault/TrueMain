@@ -159,7 +159,6 @@ function select(championId: number | null) {
               class="aspect-[308/560]"
               :champion="cardChampion(card.championId)"
               :lane="card.position"
-              :team="team.side"
               :ring="card.mark && RINGS[card.mark]"
               :aria-label="`${card.label} — ${championOf(card.championId)?.name ?? 'pick a champion'}`"
               @click="pickCard(team.side, card)"

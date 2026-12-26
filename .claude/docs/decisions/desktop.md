@@ -21,7 +21,7 @@ returns to the player. Its lane opponent across the board carries a faint ring o
 as a pair — the marker follows the selection rather than staying on the player's own opponent. The board had carried
 a ring per role in several colours (ours, the viewed one, our lane opponent, the slot being filled) and the product
 owner read them as competing selections; the slot being filled now pulses its side's hairline instead of taking a
-ring (2026-09-28) — #1671.
+ring (2026-09-28; the cards carry no side hairline since 2026-12-26, #2944) — #1671.
 
 **Champion select is the live draft only; a draft played by hand is a development tool, fed to the shell as a
 client would feed it.** The simulator first had its own sidebar entry, then lived on the champion select page (as a
@@ -1003,8 +1003,9 @@ reference: the tier there would be TrueMain's reading of someone else's rank, an
 asked for picking and banning without switching to the client. Riot allows decision support, not decision-making, and
 forbids an application acting on the player's behalf, so every write is a click: no code path writes on a timer, a
 phase change or a suggestion's rank ("lock the best pick"), and the queue pop is never auto-accepted (reportedly not
-allowed; out of scope for good). A lock completes the action (`POST …/actions/{id}/complete`) rather than patching a
-champion in with `completed: true`, so it only ever commits what the client already shows hovered; "Lock in
+allowed; out of scope for good). A lock is one `PATCH …/actions/{id}` with the champion and `completed: true`, as the
+client's own button sends, once the shell has checked that the client already shows that champion hovered (2026-12-26,
+#2945: the bare `POST …/complete` first chosen is answered with a success and locks champion 0, so nothing); "Lock in
 <Champion>" is one button in the strip by the clock, away from the cards, so a misclick on a card can never lock, and
 it has no keyboard shortcut. A ban always asks first (irreversible, it costs the team one); hovering, banning or
 locking a champion an ally is hovering asks too, naming the ally's lane. The frontend never names an action id: the
@@ -1047,7 +1048,7 @@ The same pass made the podium sober at the product owner's request: the commit b
 pointer no longer moves a ring that lingered between cards), a card without a measured reason carries no figure
 instead of a win rate beside the others' deltas, no hover tooltip and no win/pick-rate grid on the cards, an ally's
 hovered pick is greyed without a "Hovering" label, and the site's and the app's matchup board draw the champion-select
-card (side hairline, no `board` variant). Against a podium that read flat: the figures are white (muted when they
+card (no `board` variant; its side hairline withdrawn since, #2944). Against a podium that read flat: the figures are white (muted when they
 hurt) so the rose is the selection's alone, the selected card lifts with a soft glow and is scrolled into view when
 it sits past the scroll, the build icon shows only on a card under the pointer or focus — #2804.
 
