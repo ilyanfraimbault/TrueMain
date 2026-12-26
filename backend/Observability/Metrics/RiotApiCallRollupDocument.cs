@@ -15,8 +15,10 @@ namespace Observability.Metrics;
 /// lands in the 429 bucket. A TTL index on <see cref="BucketStartUtc"/> (see <c>MongoLogContext</c>)
 /// bounds retention; a unique index on <c>(bucketStartUtc, endpoint, statusCode, callerProcess,
 /// route)</c> makes the upsert target exactly one document. <see cref="Route"/> is in the key because
-/// Riot's app limit is enforced per routing host.
+/// Riot's app limit is enforced per routing host. Unknown elements are ignored, so a rollup still carrying a
+/// field the class no longer maps deserializes until the TTL expires it.
 /// </remarks>
+[BsonIgnoreExtraElements]
 public sealed class RiotApiCallRollupDocument
 {
     [BsonId]
@@ -71,21 +73,11 @@ public sealed class RiotApiCallRollupDocument
 
     /// <summary>
     /// Routing value (regional host like <c>europe</c> or platform host like <c>euw1</c>). Part of the
-    /// rollup key, so each document counts one host's calls; older rollups carry the last-seen route of
-    /// their bucket. Optional.
+    /// rollup key, so each document counts one host's calls. Optional.
     /// </summary>
     [BsonElement("route")]
     [BsonIgnoreIfNull]
     public string? Route { get; set; }
-
-    /// <summary>
-    /// True on rollups written since <see cref="Route"/> joined the key, set on insert only. The per-host
-    /// quota view counts these alone: an older rollup credits its whole minute to the last route seen,
-    /// which piles several hosts' calls onto one.
-    /// </summary>
-    [BsonElement("routeKeyed")]
-    [BsonIgnoreIfDefault]
-    public bool RouteKeyed { get; set; }
 
     /// <summary>
     /// Riot <c>X-App-Rate-Limit</c> header (app limit definitions, e.g.
