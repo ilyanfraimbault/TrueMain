@@ -48,7 +48,7 @@ keeps its run number and skips the beta (notice); start a new run instead: `gh w
    `gh release list --limit 100 --json tagName -q '.[].tagName' | grep -E '^desktop-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`
    — drafts included, so the config can be ahead of it only when a bump's build failed.
 3. Branch `chore/<issue>-desktop-<version>` (or bump inside the feature PR that needs it), commit
-   `chore(desktop): bump to <version>`, land it with the `ship` skill. develop is protected: never push the bump
+   `chore(desktop): bump to <version>`, land it with the `ship-pr` skill. develop is protected: never push the bump
    directly.
 4. **Merging the bump is the decision to ship it to players**: tell the user so before merging, since it now reaches
    truemain.lol without any further step.

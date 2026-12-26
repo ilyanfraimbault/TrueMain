@@ -1,6 +1,6 @@
 ---
-name: ship
-description: Finish and land the current branch — verify locally, push, open the PR, babysit CI and the Claude review, then merge autonomously once the done-criteria are met and delete the branch. Use whenever work on a branch is complete or nearly complete — the user says "ship", "merge", "push", "ouvre la PR", "finis", "c'est bon", asks to handle review feedback, or asks to follow a PR through to merge. Also use it to resume babysitting an already-open PR.
+name: ship-pr
+description: Finish and land the current branch — verify locally, push, open the PR, babysit CI and the Claude review, then merge autonomously once the done-criteria are met and delete the branch. Use whenever work on a branch is complete or nearly complete — the user says "ship", "ship-pr", "merge", "push", "ouvre la PR", "finis", "c'est bon", asks to handle review feedback, or asks to follow a PR through to merge. Also use it to resume babysitting an already-open PR.
 ---
 
 # Ship — land the current branch
