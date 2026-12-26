@@ -14,7 +14,7 @@ import { POSITIONS } from '#shared/utils/positions'
  * locked by hand; every other placed champion is locked.
  *
  * It also answers the app's champion select requests as the client would
- * (`answer`): the session, the pickable and bannable lists, a hover and
+ * (`answer`): the session, the pickable list, a hover and
  * a lock on our own ban or pick — refused unless the "our turn" control has
  * that action open, like a client whose turn is elsewhere. A lock names its
  * champion: the client answers a bare `/complete` with a success and locks
@@ -130,7 +130,7 @@ export function useLcuSimulator() {
   /**
    * The client's answer to one request of the app, applied to the board as the
    * client would apply it. `champions` is every champion id there is: the
-   * pickable and bannable lists are those not taken.
+   * pickable list is those not taken.
    */
   function answer(request: SimRequest, champions: number[], inChampSelect: boolean): { status: number, body: unknown } {
     const state = board.value
@@ -141,7 +141,7 @@ export function useLcuSimulator() {
 
     if (request.method === 'GET') {
       if (request.path === '/lol-champ-select/v1/session') return { status: 200, body: session.value }
-      if (request.path.endsWith('/pickable-champion-ids') || request.path.endsWith('/bannable-champion-ids')) {
+      if (request.path.endsWith('/pickable-champion-ids')) {
         return { status: 200, body: champions.filter(id => !taken.value.has(id)) }
       }
       return refused(404, `Nothing at ${request.path}`)

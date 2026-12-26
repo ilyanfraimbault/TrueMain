@@ -433,7 +433,7 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   the podium does not rank (a search result, a hover made in the client) is listed beside it, ringed. Selecting an
   ally's pick intent arms the card ("your Jungle's pick — click again"), and locking it asks in a popover; the Ban
   button asks nothing more — it is the second action. "Lock in" is disabled in the planning phase; nothing sits in
-  the strip by the clock (#2465). The shell re-reads the session and the client's pickable/bannable lists before every write,
+  the strip by the clock (#2465). The shell re-reads the session, and the client's pickable list for a pick, before every write,
   resolves our open action itself, and refuses a lock or a ban with a reason toast (`champselect.rs`, `lcu::champ_select`). Nothing
   is ever written without the click: no auto-lock, no auto-ban, no auto-accept. Hidden on a tape replay.
 - **Draft simulator** (development only, `/dev/draft-sim` + `npm run tauri:sim`) — a champion select filled by clicking

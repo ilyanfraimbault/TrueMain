@@ -335,12 +335,6 @@ impl LcuClient {
             .await
     }
 
-    /// Champions the client lets the player ban right now.
-    pub async fn bannable_champions(&self) -> Result<Vec<i64>> {
-        self.get_json("/lol-champ-select/v1/bannable-champion-ids")
-            .await
-    }
-
     /// Set the champion on one of the player's actions without completing it:
     /// a hovered pick (what the allies see as the intent) or a hovered ban.
     ///
