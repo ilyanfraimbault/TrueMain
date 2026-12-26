@@ -436,8 +436,9 @@ export type CheckForUpdates = null;
 
 /**
  *  What the client lets the player pick and ban right now, for the controls'
- *  disabled states. A list the client did not answer is `None` — unknown, not
- *  empty: the shell checks again before any write anyway.
+ *  disabled states. A list the client did not answer, or answered empty (it has
+ *  not filled it yet), is `None` — unknown, never "nothing is allowed": the
+ *  shell checks again before any write anyway.
  */
 export type ChoicesInput = {
 	writable: boolean,
@@ -447,8 +448,9 @@ export type ChoicesInput = {
 
 /**
  *  What the client lets the player pick and ban right now, for the controls'
- *  disabled states. A list the client did not answer is `None` — unknown, not
- *  empty: the shell checks again before any write anyway.
+ *  disabled states. A list the client did not answer, or answered empty (it has
+ *  not filled it yet), is `None` — unknown, never "nothing is allowed": the
+ *  shell checks again before any write anyway.
  */
 export type Choices = {
 	writable: boolean,

@@ -203,14 +203,19 @@ pub async fn champ_select_spells(
 }
 
 /// What the client lets the player pick and ban right now, for the controls'
-/// disabled states. A list the client did not answer is `None` — unknown, not
-/// empty: the shell checks again before any write anyway.
+/// disabled states. A list the client did not answer, or answered empty (it has
+/// not filled it yet), is `None` — unknown, never "nothing is allowed": the
+/// shell checks again before any write anyway.
 #[derive(Debug, Default, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Choices {
     writable: bool,
     pickable: Option<Vec<i64>>,
     bannable: Option<Vec<i64>>,
+}
+
+fn known(list: lcu::Result<Vec<i64>>) -> Option<Vec<i64>> {
+    list.ok().filter(|champions| !champions.is_empty())
 }
 
 #[tauri::command]
@@ -230,7 +235,19 @@ pub async fn champ_select_choices(
     );
     Ok(Choices {
         writable: true,
-        pickable: pickable.ok(),
-        bannable: bannable.ok(),
+        pickable: known(pickable),
+        bannable: known(bannable),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::known;
+
+    #[test]
+    fn an_empty_or_failed_list_is_unknown() {
+        assert_eq!(known(Ok(vec![103])), Some(vec![103]));
+        assert_eq!(known(Ok(Vec::new())), None);
+        assert_eq!(known(Err(lcu::Error::Unauthorized)), None);
+    }
 }
