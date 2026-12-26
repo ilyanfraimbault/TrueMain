@@ -13,7 +13,7 @@ two environments and the migration path in detail.
 | `claude-review.yml` | PRs to `develop`/`master` | Automated formal code review |
 | `codeql.yml` | PRs (per language, by path), pushes to `develop`, weekly, manual | CodeQL security analysis of C#, JS/TS, Rust and the workflows themselves (below) |
 | `sonar.yml` | PRs, pushes to `develop`, manual | SonarQube Cloud analysis with backend and frontend coverage; its quality gate is a required check (below) |
-| `deploy-preprod.yml` | push to `develop`, manual | Preflight → version → publish images → roll out → roll out the edge → tag |
+| `deploy-preprod.yml` | push to `develop` (not one touching only the paths below), manual | Preflight → version → publish images → roll out → roll out the edge → tag |
 | `deploy-prod.yml` | GitHub Release published | Preflight → publish images → roll out → verify the edge, and serve a held desktop app build the release catches up with |
 | `build-images.yml` | called by both deploys and by `ci.yml` | Builds the requested images (all four by default) and, for the deploys, pushes them with the requested tags (below) |
 | `rollout.yml` | called by both deploys | Applies migrations over SSH, pre-pulls the images over SSH where enabled, then redeploys the Docker Manager project |
@@ -392,6 +392,18 @@ Server-side rendering is CPU work on one thread per process, so a second core di
 - The admin portal keeps a single process; its traffic is one operator.
 
 ## Deploys
+
+### What starts a preprod deploy
+
+A push to `develop` deploys preprod unless every file it changes sits under
+`paths-ignore`: `docs/`, Markdown anywhere, `.claude/`, `desktop/` and
+`loadtest/`. No image is built from those paths, and preprod reads the desktop
+builds from GitHub Releases when a page asks for them, so `desktop-release.yml`
+reaches preprod with no deploy. A deploy recreates every container, the
+ingestor included, and a `MatchIngestion` pass cut by a restart is abandoned:
+skipping the deploys that change nothing gives a backlog pass the hour it
+needs. `web/layers/common` is not ignored, because the site is built from it as
+well as the app. A manual run deploys whatever `develop` holds.
 
 ### Immutable tags
 
