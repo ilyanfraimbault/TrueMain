@@ -16,7 +16,9 @@ import { POSITIONS } from '#shared/utils/positions'
  * It also answers the app's champion select requests as the client would
  * (`answer`): the session, the pickable and bannable lists, a hover and
  * a lock on our own ban or pick — refused unless the "our turn" control has
- * that action open, like a client whose turn is elsewhere.
+ * that action open, like a client whose turn is elsewhere. A lock names its
+ * champion: the client answers a bare `/complete` with a success and locks
+ * nothing, and so does this.
  */
 
 interface Pick {
@@ -57,7 +59,7 @@ export interface SimRequest {
   id: number
   method: string
   path: string
-  body: { championId?: number } | null
+  body: { championId?: number, completed?: boolean } | null
 }
 
 const empty = (): Pick => ({ championId: null, locked: false })
@@ -148,31 +150,31 @@ export function useLcuSimulator() {
     const match = request.path.match(/^\/lol-champ-select\/v1\/session\/actions\/(\d+)(\/complete)?$/)
     if (!match) return refused(404, `Nothing at ${request.path}`)
     const id = Number(match[1])
-    const complete = match[2] !== undefined
+    const bareComplete = match[2] !== undefined && request.method === 'POST'
+    const patched = match[2] === undefined && request.method === 'PATCH' ? request.body?.championId ?? null : undefined
+    const locks = request.body?.completed === true && !!patched
     const banOpen = state.turn === 'ban' && state.allyBans[myCell] === null
     const pickOpen = state.turn === 'pick' && !mine.locked
 
-    if (id === banActionId(myCell) && banOpen) {
-      if (!complete && request.method === 'PATCH') {
-        board.value = { ...state, myBanHover: request.body?.championId ?? null }
-        return { status: 204, body: null }
+    const done = { status: 204, body: null }
+    const banning = id === banActionId(myCell) && banOpen
+    const picking = id === pickActionId(myCell) && pickOpen
+
+    if ((banning || picking) && bareComplete) return done
+    if (banning && patched !== undefined) {
+      if (locks) {
+        place({ kind: 'ban', team: 'ally', index: myCell }, patched)
+        board.value = { ...board.value, myBanHover: null }
       }
-      if (complete && request.method === 'POST' && state.myBanHover !== null) {
-        const allyBans = [...state.allyBans]
-        allyBans[myCell] = state.myBanHover
-        board.value = { ...state, allyBans, myBanHover: null, secondsLeft: PHASE_SECONDS }
-        return { status: 204, body: null }
+      else {
+        board.value = { ...state, myBanHover: patched }
       }
+      return done
     }
-    if (id === pickActionId(myCell) && pickOpen) {
-      if (!complete && request.method === 'PATCH') {
-        place({ kind: 'ally', lane: state.myLane }, request.body?.championId ?? null)
-        return { status: 204, body: null }
-      }
-      if (complete && request.method === 'POST' && mine.championId !== null) {
-        lockMine()
-        return { status: 204, body: null }
-      }
+    if (picking && patched !== undefined) {
+      place({ kind: 'ally', lane: state.myLane }, patched)
+      if (locks) lockMine()
+      return done
     }
     return refused(500, 'This action is not in progress')
   }
