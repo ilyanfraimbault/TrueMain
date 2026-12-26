@@ -11,7 +11,7 @@ namespace TrueMain.IntegrationTests;
 
 /// <summary>
 /// The <c>process_iterations</c> headers: written next to every iteration-stamped run
-/// the ingestor records, built once from the runs written before them, and paged by
+/// the ingestor records, and paged by
 /// <see cref="ProcessRunStore.QueryIterationsAsync"/> without grouping the runs.
 /// </summary>
 [Collection(IntegrationCollection.Name)]
@@ -45,54 +45,26 @@ public sealed class ProcessIterationHeadersIntegrationTests(MongoFixture mongo) 
     }
 
     [Fact]
-    public async Task QueryIterations_BackfillsTheHeadersOfRunsWrittenBeforeThem()
+    public async Task QueryIterations_PagesTheHeadersNewestFirst_WithTheFilteredTotal()
     {
         var now = DateTime.UtcNow;
-        var old = Guid.NewGuid();
-        // Written before the headers existed: straight into process_runs, a month back.
-        await Runs().InsertManyAsync(
-        [
-            BuildRun(old, "MainAnalysis", now.AddDays(-30).AddMinutes(5), "AggregateLane"),
-            BuildRun(old, "MatchParticipantEloBracketEnrichment", now.AddDays(-30), "AggregateLane")
-        ]);
-
         using var context = BuildContext();
         var store = new ProcessRunStore(context);
-        // Written after the deploy: through the store, so it already has its header.
-        var recent = Guid.NewGuid();
-        await store.InsertAsync(BuildRun(recent, "Harvest", now.AddMinutes(-1), "FetchLane"), CancellationToken.None);
+        var older = Guid.NewGuid();
+        var newer = Guid.NewGuid();
+        await store.InsertAsync(BuildRun(older, "MainAnalysis", now.AddHours(-2), "AggregateLane"), CancellationToken.None);
+        await store.InsertAsync(BuildRun(newer, "Harvest", now.AddMinutes(-1), "FetchLane"), CancellationToken.None);
 
-        var page = await store.QueryIterationsAsync(1, 10, false, null, now.AddMinutes(-5), CancellationToken.None);
+        var first = await store.QueryIterationsAsync(1, 1, false, null, now.AddMinutes(-5), CancellationToken.None);
+        var second = await store.QueryIterationsAsync(2, 1, false, null, now.AddMinutes(-5), CancellationToken.None);
+        var aggregateOnly = await store.QueryIterationsAsync(1, 10, false, ["AggregateLane"], now.AddMinutes(-5), CancellationToken.None);
 
-        page.Total.Should().Be(2);
-        page.Headers.Select(header => header.IterationId).Should().Equal(recent, old);
-        page.Headers[1].StartedAtUtc.Should().BeCloseTo(now.AddDays(-30), TimeSpan.FromMilliseconds(1));
-        var backfilled = await Headers().Find(doc => doc.Id == old).SingleAsync();
-        backfilled.JobMode.Should().Be("AggregateLane");
+        first.Total.Should().Be(2);
+        first.Headers.Select(header => header.IterationId).Should().Equal(newer);
+        second.Headers.Select(header => header.IterationId).Should().Equal(older);
+        aggregateOnly.Total.Should().Be(1);
+        aggregateOnly.Headers.Select(header => header.IterationId).Should().Equal(older);
     }
-
-    [Fact]
-    public async Task QueryIterations_DoesNotBackfill_RunsJustOlderThanTheOldestHeader()
-    {
-        // The leftover runs of a pass whose header the TTL reaped first sit a few hours
-        // before the oldest header; rebuilding a header for them on every host start would
-        // re-scan the runs each time, so only history days older than the headers counts.
-        var now = DateTime.UtcNow;
-        await Runs().InsertOneAsync(BuildRun(Guid.NewGuid(), "Discovery", now.AddHours(-3), "FetchLane"));
-
-        using var context = BuildContext();
-        var store = new ProcessRunStore(context);
-        var kept = Guid.NewGuid();
-        await store.InsertAsync(BuildRun(kept, "Discovery", now.AddMinutes(-1), "FetchLane"), CancellationToken.None);
-
-        var page = await store.QueryIterationsAsync(1, 10, false, null, now.AddMinutes(-5), CancellationToken.None);
-
-        page.Total.Should().Be(1);
-        page.Headers.Select(header => header.IterationId).Should().Equal(kept);
-    }
-
-    private IMongoCollection<ProcessRunDocument> Runs()
-        => Mongo.GetCollection<ProcessRunDocument>(MongoFixture.ProcessRunsCollection);
 
     private IMongoCollection<ProcessIterationDocument> Headers()
         => Mongo.GetCollection<ProcessIterationDocument>(MongoFixture.ProcessIterationsCollection);

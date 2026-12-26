@@ -19567,7 +19567,7 @@
           },
           "observedWindowHours": {
             "type": "number",
-            "description": "Hours of route-keyed history the rates were measured over (at most 7 days).",
+            "description": "Hours of history the rates were measured over (at most 7 days).",
             "format": "double"
           },
           "requiredWindowHours": {
@@ -19828,7 +19828,7 @@
           },
           "coverageStartUtc": {
             "type": "string",
-            "description": "Where the rates are measured from: DateTime RiotQuotaReadModel.SinceUtc, or the oldest route-keyed rollup\nwhen retention ends inside the window (now, with double RiotQuotaReadModel.CoveredHours at zero, when there\nis none). Every per-host rate divides by double RiotQuotaReadModel.CoveredHours, never the nominal window.",
+            "description": "Where the rates are measured from: DateTime RiotQuotaReadModel.SinceUtc, or the oldest rollup\nwhen retention ends inside the window (now, with double RiotQuotaReadModel.CoveredHours at zero, when there\nis none). Every per-host rate divides by double RiotQuotaReadModel.CoveredHours, never the nominal window.",
             "format": "date-time"
           },
           "coveredHours": {
