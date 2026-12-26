@@ -18,6 +18,7 @@
   },
   "enabledMcpjsonServers": [
     "gsc",
-    "umami"
+    "umami",
+    "truemain-preprod"
   ]
 }

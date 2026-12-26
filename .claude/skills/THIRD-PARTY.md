@@ -3,7 +3,7 @@
 These skills are adapted from [mattpocock/skills](https://github.com/mattpocock/skills)
 (commit 4588b32), released under the MIT license below: `diagnosing-bugs`, `grilling`,
 `grill-with-docs`, `domain-modeling`, `retro`, `writing-for-agents` (copied unchanged apart
-from its description), and the PR body template in `ship/PR-BODY.md`, itself credited
+from its description), and the PR body template in `ship-pr/PR-BODY.md`, itself credited
 upstream to Dex Horthy's `show-me` skill (humanlayer/skills).
 
     MIT License
