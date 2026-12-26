@@ -32,10 +32,6 @@ public sealed class MongoFixture : IAsyncLifetime
     public const string ProcessBootsCollection = "process_boots";
 
     private readonly MongoDbContainer _container = new MongoDbBuilder("mongo:8.0")
-        // Match PostgresFixture's reasoning: keep Testcontainers' Ryuk reaper
-        // disabled (its image is not always pullable in CI), relying on the
-        // single-container-per-assembly share + DisposeAsync for cleanup.
-        .WithCleanUp(false)
         // MongoDB 8 refuses to boot on Linux 6.19+ (SERVER-121912: the kernel's rseq
         // changes break its vendored TCMalloc), which the CI runners run. Letting
         // glibc own rseq keeps TCMalloc off it, so the server starts.
