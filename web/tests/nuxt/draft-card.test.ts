@@ -50,14 +50,18 @@ describe('DraftCard', () => {
 
   })
 
-  it('marks its side with a hairline and greys a pick still hovered', async () => {
-    const wrapper = await mountSuspended(DraftCard, { props: { champion: ahri, team: 'enemy', tentative: true } })
-    expect(wrapper.find('.bg-enemy\\/70').exists()).toBe(true)
+  it('greys a pick still hovered', async () => {
+    const wrapper = await mountSuspended(DraftCard, { props: { champion: ahri, tentative: true } })
     expect(wrapper.get('img').classes()).toEqual(expect.arrayContaining(['opacity-55', 'grayscale']))
 
-    const sideless = await mountSuspended(DraftCard, { props: { champion: ahri } })
-    expect(sideless.find('.bg-enemy\\/70').exists()).toBe(false)
-    expect(sideless.get('img').classes()).not.toContain('grayscale')
+    const locked = await mountSuspended(DraftCard, { props: { champion: ahri } })
+    expect(locked.get('img').classes()).not.toContain('grayscale')
+  })
+
+  it('brightens under the pointer with a layer of its own, never a filter on the ringed button', async () => {
+    const wrapper = await mountSuspended(DraftCard, { props: { champion: ahri } })
+    expect(wrapper.get('button').classes().some(c => c.includes('brightness'))).toBe(false)
+    expect(wrapper.find('.group-enabled\\:group-hover\\:opacity-100').exists()).toBe(true)
   })
 
   it('takes the caller\'s overlay, attributes and click', async () => {

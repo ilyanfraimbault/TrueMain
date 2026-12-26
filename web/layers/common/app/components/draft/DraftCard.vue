@@ -22,11 +22,9 @@ const props = withDefaults(defineProps<{
   /** The lane glyph an empty slot shows. */
   lane?: string | null
   ring?: 'selected' | 'opponent' | 'target' | null
-  /** The hairline of the side the pick belongs to. */
-  team?: 'ally' | 'enemy' | null
   /** Hovered, not locked in yet. */
   tentative?: boolean
-}>(), { lane: null, ring: null, team: null, tentative: false })
+}>(), { lane: null, ring: null, tentative: false })
 
 const RINGS = {
   selected: 'ring-2 ring-primary',
@@ -41,16 +39,10 @@ const ringClass = computed(() => RINGS[props.ring ?? 'idle'])
 <template>
   <button
     type="button"
-    class="group relative block w-full overflow-hidden rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-white/50 bg-elevated transition-[box-shadow,opacity,filter] enabled:cursor-pointer enabled:hover:brightness-110 disabled:cursor-default"
+    class="group relative block w-full overflow-hidden rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-white/50 bg-elevated transition-[box-shadow,opacity] enabled:cursor-pointer disabled:cursor-default"
     :class="ringClass"
     :title="champion?.name"
   >
-    <span
-      v-if="team"
-      class="absolute inset-x-0 top-0 z-10 h-0.5"
-      :class="team === 'ally' ? 'bg-ally/70' : 'bg-enemy/70'"
-    />
-
     <template v-if="champion">
       <img
         v-if="champion.art"
@@ -72,6 +64,9 @@ const ringClass = computed(() => RINGS[props.ring ?? 'idle'])
       >
       <slot name="empty" />
     </template>
+
+    <!-- The hover: a veil inside the card, since WebKit clips the ring of an element that takes a filter. -->
+    <span class="pointer-events-none absolute inset-0 bg-white/3 opacity-0 transition-opacity group-enabled:group-hover:opacity-100" />
 
     <slot />
   </button>
