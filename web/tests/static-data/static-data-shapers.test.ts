@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canAppearOnTheRift,
   communityDragonPatch,
   communityDragonPrefix,
   findDataDragonChampion,
@@ -39,6 +40,24 @@ describe('pickDataDragonVersion', () => {
 
   it('has nothing to pick from an empty list', () => {
     expect(pickDataDragonVersion([], '16.5.1')).toBeUndefined()
+  })
+})
+
+describe('canAppearOnTheRift', () => {
+  const item = (maps?: Record<string, boolean>) => ({ name: 'x', image: { full: 'x.png' }, maps })
+
+  it('keeps an item sold on the Rift, whatever else it is sold on', () => {
+    expect(canAppearOnTheRift(item({ 11: true, 12: true, 30: false }))).toBe(true)
+  })
+
+  it('keeps a granted item sold on no map', () => {
+    expect(canAppearOnTheRift(item({ 11: false, 12: false }))).toBe(true)
+    expect(canAppearOnTheRift(item())).toBe(true)
+  })
+
+  it('drops a variant sold only in other modes', () => {
+    expect(canAppearOnTheRift(item({ 11: false, 12: true }))).toBe(false)
+    expect(canAppearOnTheRift(item({ 30: true }))).toBe(false)
   })
 })
 
