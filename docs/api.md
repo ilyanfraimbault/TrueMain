@@ -114,6 +114,22 @@ Responses:
 - `401` — missing or wrong key, or ingestion off.
 - `413` — body over 1 MB.
 
+## `POST /internal/mcp`
+
+The read-only MCP endpoint Claude sessions use (#2941), stateless Streamable HTTP. Authenticated by
+`Authorization: Bearer <Mcp:ApiKey>`, distinct from the ops key, which can also write. Without a
+configured key the route does not exist (`404`); a missing or wrong key answers `401`.
+
+| Tool | Reads | Refuses |
+| --- | --- | --- |
+| `postgres_query` | any SQL, as the read-only role of `Mcp:PostgresConnectionString`, in a read-only transaction | whatever the role cannot do: the role is the guarantee, the transaction only a second one |
+| `mongo_aggregate` | one pipeline on one collection, as the read-only user of `Mcp:MongoConnectionString` | stages outside the allowlist of `MongoPipelinePolicy` (`$out`, `$merge`, `$lookup`…) and any JavaScript operator |
+| `ops_read` | the `/ops` views listed in `OpsReadPolicy` | every other path |
+
+Every call is bounded: `Mcp:TimeoutSeconds` (30), `Mcp:MaxRows` (500), `Mcp:MaxCharacters` (100 000), two calls at
+a time, on connections of its own. A cut answer ends with `TRUNCATED`. A refusal is an answer with
+`isError`, not a server error. Each call leaves one log line: tool, outcome, duration, never the query.
+
 # Champions — `/champions`
 
 Public. Agrégats par champion calculés sur la population de *truemains*. Tous ces
