@@ -19,11 +19,8 @@ use crate::{command, error_of, parse_events, retry_busy};
 pub enum AccessRequest {
     /// Only read it.
     Check,
-    /// Show the system prompt — which macOS shows once per app, ever.
+    /// Show the system prompt, even after a refusal.
     Prompt,
-    /// Open System Settings on the Screen Recording pane, where a refusal is
-    /// undone.
-    OpenSettings,
 }
 
 /// Whether the app may record the screen.
@@ -32,7 +29,6 @@ pub fn access(binary: &Path, request: AccessRequest) -> Result<bool, CaptureErro
     match request {
         AccessRequest::Check => {}
         AccessRequest::Prompt => args.push("--request"),
-        AccessRequest::OpenSettings => args.push("--open-settings"),
     }
     let event = run(binary, &args, "access")?;
     Ok(event["granted"].as_bool().unwrap_or(false))
