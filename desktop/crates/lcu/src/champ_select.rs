@@ -40,8 +40,9 @@ impl ActionKind {
 }
 
 /// The client's timer phase in which ranked players declare a pick intent
-/// before the bans: no action is in progress, but the future pick can be
-/// hovered for the allies to see.
+/// before the bans: no turn is open, but the future pick can be hovered for the
+/// allies to see. The client lists the simultaneous bans as in progress already,
+/// though it takes none before `BAN_PICK`.
 pub const PLANNING: &str = "PLANNING";
 
 /// One of the local player's actions, as the draft panel shows it.
@@ -189,12 +190,16 @@ impl ChampSelectSession {
         })
     }
 
-    /// The local player's open action of `kind`, if the client has one in
-    /// progress.
+    /// The client takes a write on `action` now.
+    fn is_open(&self, action: &ChampSelectAction) -> bool {
+        action.is_in_progress && !action.completed && self.timer.phase != PLANNING
+    }
+
+    /// The local player's open action of `kind`, if the client has one.
     fn open_action(&self, kind: ActionKind) -> Option<&ChampSelectAction> {
-        self.my_actions().map(|(_, action)| action).find(|action| {
-            action.kind == kind.as_str() && action.is_in_progress && !action.completed
-        })
+        self.my_actions()
+            .map(|(_, action)| action)
+            .find(|action| action.kind == kind.as_str() && self.is_open(action))
     }
 
     /// The pick a planning-phase intent is written to: our first pick still to
@@ -233,10 +238,10 @@ impl ChampSelectSession {
         let current = self
             .my_actions()
             .map(|(_, action)| action)
-            .find(|action| action.is_in_progress && !action.completed);
+            .find(|action| self.is_open(action));
         let next = self
             .my_actions()
-            .find(|(_, action)| !action.is_in_progress && !action.completed);
+            .find(|(_, action)| !self.is_open(action) && !action.completed);
         // The turn the draft is on: the one in progress, else the first not
         // done (the planning phase opens none).
         let open = self
@@ -257,7 +262,10 @@ impl ChampSelectSession {
 
         Turn {
             current: current.map(DraftAction::from),
-            next: next.map(|(_, action)| DraftAction::from(action)),
+            next: next.map(|(_, action)| DraftAction {
+                in_progress: false,
+                ..DraftAction::from(action)
+            }),
             turns_until_next: next
                 .zip(open)
                 .map(|((index, _), open)| index.saturating_sub(open) as i64),
@@ -440,7 +448,7 @@ mod tests {
 
     #[test]
     fn the_planning_phase_hovers_our_future_pick_but_never_locks_it() {
-        let session = ranked(false, PLANNING);
+        let session = ranked(true, PLANNING);
         assert_eq!(session.plan_hover(ActionKind::Pick, 103, &[103]), Ok(16));
         assert_eq!(
             session.plan_lock(ActionKind::Pick, 103, &[103]),
@@ -478,7 +486,7 @@ mod tests {
             }
         );
 
-        let mut planning = ranked(false, PLANNING);
+        let mut planning = ranked(true, PLANNING);
         assert_eq!(
             planning.controls().click,
             Some(ActionKind::Pick),
@@ -487,6 +495,12 @@ mod tests {
         planning.actions[4][1].champion_id = 103;
         assert_eq!(planning.controls().hovered_pick, Some(103));
         assert!(!planning.controls().can_lock, "an intent is never locked");
+        let state = planning.draft_state();
+        assert_eq!(state.my_action, None, "the listed ban is not open yet");
+        assert_eq!(
+            state.my_next_action.map(|next| (next.id, next.in_progress)),
+            Some((3, false))
+        );
 
         let mut picking = ranked(false, "BAN_PICK");
         picking.actions[4][1].is_in_progress = true;
@@ -511,7 +525,7 @@ mod tests {
             banning.plan_hover(ActionKind::Ban, 157, &[1, 2]),
             Err(Refusal::NotBannable)
         );
-        let planning = ranked(false, PLANNING);
+        let planning = ranked(true, PLANNING);
         assert_eq!(
             planning.plan_hover(ActionKind::Pick, 103, &[1, 2]),
             Err(Refusal::NotPickable)
