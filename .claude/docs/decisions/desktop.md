@@ -1003,8 +1003,9 @@ reference: the tier there would be TrueMain's reading of someone else's rank, an
 asked for picking and banning without switching to the client. Riot allows decision support, not decision-making, and
 forbids an application acting on the player's behalf, so every write is a click: no code path writes on a timer, a
 phase change or a suggestion's rank ("lock the best pick"), and the queue pop is never auto-accepted (reportedly not
-allowed; out of scope for good). A lock completes the action (`POST …/actions/{id}/complete`) rather than patching a
-champion in with `completed: true`, so it only ever commits what the client already shows hovered; "Lock in
+allowed; out of scope for good). A lock is one `PATCH …/actions/{id}` with the champion and `completed: true`, as the
+client's own button sends, once the shell has checked that the client already shows that champion hovered (2026-12-26,
+#2945: the bare `POST …/complete` first chosen is answered with a success and locks champion 0, so nothing); "Lock in
 <Champion>" is one button in the strip by the clock, away from the cards, so a misclick on a card can never lock, and
 it has no keyboard shortcut. A ban always asks first (irreversible, it costs the team one); hovering, banning or
 locking a champion an ally is hovering asks too, naming the ally's lane. The frontend never names an action id: the

@@ -5,7 +5,7 @@
 //! actions (a ban or a pick by one cell). This module finds the local player's
 //! own actions in it and decides, before anything is written, which action a
 //! click may write to and whether it may at all. The write itself is the
-//! caller's (`LcuClient::hover_champion`, `LcuClient::complete_action`), which
+//! caller's (`LcuClient::hover_champion`, `LcuClient::lock_champion`), which
 //! is called from a button and nowhere else: no timer, no phase change and no
 //! "best pick" ever reaches it.
 
@@ -127,6 +127,36 @@ impl SpellSelection {
             spell1_id,
             spell2_id,
         })
+    }
+}
+
+/// What a write to one of the player's actions carries, for the client and for
+/// the draft simulator alike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionPatch {
+    champion_id: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    completed: Option<bool>,
+}
+
+impl ActionPatch {
+    /// The champion shown on the action, not committed.
+    pub fn hover(champion_id: i64) -> Self {
+        Self {
+            champion_id,
+            completed: None,
+        }
+    }
+
+    /// The champion committed: a pick locked in, or a ban made. It names the
+    /// champion as the client's own button does: the client takes a completion
+    /// without one for champion 0, answers a success and locks nothing.
+    pub fn lock(champion_id: i64) -> Self {
+        Self {
+            champion_id,
+            completed: Some(true),
+        }
     }
 }
 
@@ -506,6 +536,18 @@ mod tests {
         assert_eq!(
             session.plan_lock(ActionKind::Ban, 157, &[157]),
             Err(Refusal::HoverMismatch)
+        );
+    }
+
+    #[test]
+    fn a_lock_names_its_champion_and_a_hover_commits_nothing() {
+        assert_eq!(
+            serde_json::to_value(ActionPatch::lock(777)).unwrap(),
+            serde_json::json!({ "championId": 777, "completed": true })
+        );
+        assert_eq!(
+            serde_json::to_value(ActionPatch::hover(777)).unwrap(),
+            serde_json::json!({ "championId": 777 })
         );
     }
 
