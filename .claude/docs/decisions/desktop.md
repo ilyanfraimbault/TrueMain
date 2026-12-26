@@ -470,8 +470,9 @@ itself.** A tape or the simulator plays the client's events, not a game window, 
 default folder is the system's videos folder (`~/Movies/TrueMain`), not the app's hidden data folder: the clips are
 files the player keeps and shares. The game's objectives on the recap's timeline come from the match history's
 timeline only, never the live feed, whose objective events do not always say which side took them — a side is not
-guessed. The Screen Recording prompt is asked from the Recordings page, not at launch: macOS shows it once per app, so
-a later request opens System Settings instead (2026-10-01) — #1744.
+guessed. The Screen Recording prompt is asked from the Recordings page, not at launch (2026-10-01) — #1744. The button
+always shows macOS's prompt, never System Settings on its own: macOS skips the prompt after a refusal, so the helper
+first clears the app's own answer (`tccutil reset ScreenCapture <bundle id>`); Settings opens only when that fails (2026-12-26) — #2954.
 
 **Clips are cut by hand from the post-game recap in v1, saved clips are never pruned by the budget, and the recap
 opens on its own only from the game page or the dashboard.** The product owner's flow (2026-10-01): at the end of a
