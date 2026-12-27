@@ -15,7 +15,7 @@
 //!
 //! The relay also carries the app's champion select writes the other way:
 //! `SimClient` sends each request the shell would make to the client —
-//! the session, the pickable and bannable lists, a hover, a lock — and the page
+//! the session, the pickable list, a hover, a lock — and the page
 //! answers it as the client would, then sends the session it changed.
 //!
 //! Debug builds only. Like a tape, it stays above the transport: a fake client
@@ -236,11 +236,8 @@ impl SimClient {
         }
     }
 
-    async fn allowed(&self, kind: ActionKind) -> lcu::Result<Vec<i64>> {
-        let path = match kind {
-            ActionKind::Pick => "/lol-champ-select/v1/pickable-champion-ids",
-            ActionKind::Ban => "/lol-champ-select/v1/bannable-champion-ids",
-        };
+    async fn pickable(&self) -> lcu::Result<Vec<i64>> {
+        let path = "/lol-champ-select/v1/pickable-champion-ids";
         let body = self.request("GET", path, None).await?;
         serde_json::from_value(body).map_err(|error| lcu::Error::Decode(error.to_string()))
     }
@@ -269,8 +266,8 @@ impl ChampSelectPort for SimClient {
         Box::pin(self.champ_select_session())
     }
 
-    fn allowed(&self, kind: ActionKind) -> Reply<'_, Vec<i64>> {
-        Box::pin(SimClient::allowed(self, kind))
+    fn pickable(&self) -> Reply<'_, Vec<i64>> {
+        Box::pin(SimClient::pickable(self))
     }
 
     fn hover(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()> {

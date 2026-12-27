@@ -1010,8 +1010,10 @@ client's own button sends, once the shell has checked that the client already sh
 <Champion>" is one button in the strip by the clock, away from the cards, so a misclick on a card can never lock, and
 it has no keyboard shortcut. A ban always asks first (irreversible, it costs the team one); hovering, banning or
 locking a champion an ally is hovering asks too, naming the ally's lane. The frontend never names an action id: the
-shell re-reads the session, resolves the player's open action of that kind, and re-reads the client's pickable or
-bannable list before writing, refusing with a reason the player sees. In ranked planning, a hover declares the pick
+shell re-reads the session, resolves the player's open action of that kind, and re-reads the client's pickable list
+before writing a pick, refusing with a reason the player sees. A ban is checked against the session only (2026-12-27,
+#2963): the client's bannable list does not say what can be banned — it has held banned champions and a lone `-1` —
+so its answer to the ban decides. In ranked planning, a hover declares the pick
 intent on our future pick action (unverified on a live client at the time of writing). What the client does with a
 hovered champion when the timer runs out is the client's rule; the app says so and never acts at expiry. Summoner
 spells, skins, swaps and trades are not written. Nothing about the enemy that champion select hides is read for

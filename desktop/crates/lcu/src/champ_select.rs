@@ -101,8 +101,7 @@ pub enum Refusal {
     /// The client does not list the champion as pickable: not owned, disabled,
     /// or already taken.
     NotPickable,
-    /// The client does not list the champion as bannable: already banned or
-    /// picked.
+    /// The session shows the champion already banned or picked.
     NotBannable,
     /// On a lock, the action does not carry the champion the player
     /// confirmed: the lock only ever commits what the client shows hovered.
@@ -273,12 +272,14 @@ impl ChampSelectSession {
     }
 
     /// The action a hover of `champion` writes to, given the champions the
-    /// client lists for that kind (`allowed`).
+    /// client lists as pickable (`None`: unknown). A ban takes no list: the
+    /// client's bannable one does not say what can be banned — it holds banned
+    /// champions, or a lone `-1` — so its answer to the write decides.
     pub fn plan_hover(
         &self,
         kind: ActionKind,
         champion: i64,
-        allowed: &[i64],
+        pickable: Option<&[i64]>,
     ) -> Result<i64, Refusal> {
         let action = self
             .open_action(kind)
@@ -288,7 +289,7 @@ impl ChampSelectSession {
                     .flatten()
             })
             .ok_or(Refusal::NotYourTurn)?;
-        check_allowed(kind, champion, allowed)?;
+        self.check_allowed(kind, champion, pickable)?;
         Ok(action.id)
     }
 
@@ -299,25 +300,46 @@ impl ChampSelectSession {
         &self,
         kind: ActionKind,
         champion: i64,
-        allowed: &[i64],
+        pickable: Option<&[i64]>,
     ) -> Result<i64, Refusal> {
         let action = self.open_action(kind).ok_or(Refusal::NotYourTurn)?;
-        check_allowed(kind, champion, allowed)?;
+        self.check_allowed(kind, champion, pickable)?;
         if action.champion_id != champion {
             return Err(Refusal::HoverMismatch);
         }
         Ok(action.id)
     }
+
+    fn check_allowed(
+        &self,
+        kind: ActionKind,
+        champion: i64,
+        pickable: Option<&[i64]>,
+    ) -> Result<(), Refusal> {
+        match kind {
+            _ if champion <= 0 => Err(refused(kind)),
+            ActionKind::Pick if pickable.is_some_and(|listed| !listed.contains(&champion)) => {
+                Err(refused(kind))
+            }
+            ActionKind::Ban if self.is_taken(champion) => Err(refused(kind)),
+            _ => Ok(()),
+        }
+    }
+
+    /// Already banned or locked in, on either side.
+    fn is_taken(&self, champion: i64) -> bool {
+        self.actions
+            .iter()
+            .flatten()
+            .any(|action| action.completed && action.champion_id == champion)
+    }
 }
 
-fn check_allowed(kind: ActionKind, champion: i64, allowed: &[i64]) -> Result<(), Refusal> {
-    if champion > 0 && allowed.contains(&champion) {
-        return Ok(());
-    }
-    Err(match kind {
+fn refused(kind: ActionKind) -> Refusal {
+    match kind {
         ActionKind::Pick => Refusal::NotPickable,
         ActionKind::Ban => Refusal::NotBannable,
-    })
+    }
 }
 
 #[cfg(test)]
@@ -387,7 +409,7 @@ mod tests {
     #[test]
     fn finds_our_ban_in_the_simultaneous_ban_turn() {
         let session = ranked(true, "BAN_PICK");
-        assert_eq!(session.plan_hover(ActionKind::Ban, 157, &[157]), Ok(3));
+        assert_eq!(session.plan_hover(ActionKind::Ban, 157, None), Ok(3));
         let turn = session.turn();
         assert_eq!(turn.current.map(|action| action.id), Some(3));
         assert_eq!(turn.next.map(|action| action.id), Some(16));
@@ -406,7 +428,7 @@ mod tests {
             ..action(20, 2, "pick", 0, true, false)
         }]);
         assert_eq!(
-            session.plan_hover(ActionKind::Pick, 103, &[103]),
+            session.plan_hover(ActionKind::Pick, 103, Some(&[103])),
             Err(Refusal::NotYourTurn)
         );
     }
@@ -415,7 +437,7 @@ mod tests {
     fn a_pick_is_refused_during_our_ban_and_a_ban_during_our_pick() {
         let banning = ranked(true, "BAN_PICK");
         assert_eq!(
-            banning.plan_hover(ActionKind::Pick, 103, &[103]),
+            banning.plan_hover(ActionKind::Pick, 103, Some(&[103])),
             Err(Refusal::NotYourTurn)
         );
 
@@ -424,9 +446,12 @@ mod tests {
             ban.completed = true;
         }
         picking.actions[4][1].is_in_progress = true;
-        assert_eq!(picking.plan_hover(ActionKind::Pick, 103, &[103]), Ok(16));
         assert_eq!(
-            picking.plan_hover(ActionKind::Ban, 157, &[157]),
+            picking.plan_hover(ActionKind::Pick, 103, Some(&[103])),
+            Ok(16)
+        );
+        assert_eq!(
+            picking.plan_hover(ActionKind::Ban, 157, None),
             Err(Refusal::NotYourTurn)
         );
         assert_eq!(
@@ -441,7 +466,7 @@ mod tests {
         let mut session = ranked(true, "BAN_PICK");
         session.actions[0][2].completed = true;
         assert_eq!(
-            session.plan_hover(ActionKind::Ban, 157, &[157]),
+            session.plan_hover(ActionKind::Ban, 157, None),
             Err(Refusal::NotYourTurn)
         );
     }
@@ -449,13 +474,16 @@ mod tests {
     #[test]
     fn the_planning_phase_hovers_our_future_pick_but_never_locks_it() {
         let session = ranked(true, PLANNING);
-        assert_eq!(session.plan_hover(ActionKind::Pick, 103, &[103]), Ok(16));
         assert_eq!(
-            session.plan_lock(ActionKind::Pick, 103, &[103]),
+            session.plan_hover(ActionKind::Pick, 103, Some(&[103])),
+            Ok(16)
+        );
+        assert_eq!(
+            session.plan_lock(ActionKind::Pick, 103, Some(&[103])),
             Err(Refusal::NotYourTurn)
         );
         assert_eq!(
-            session.plan_hover(ActionKind::Ban, 157, &[157]),
+            session.plan_hover(ActionKind::Ban, 157, None),
             Err(Refusal::NotYourTurn)
         );
         let turn = session.turn();
@@ -469,7 +497,7 @@ mod tests {
 
         let outside = ranked(false, "BAN_PICK");
         assert_eq!(
-            outside.plan_hover(ActionKind::Pick, 103, &[103]),
+            outside.plan_hover(ActionKind::Pick, 103, Some(&[103])),
             Err(Refusal::NotYourTurn)
         );
     }
@@ -519,36 +547,58 @@ mod tests {
     }
 
     #[test]
-    fn a_champion_the_client_does_not_list_is_refused_by_kind() {
-        let banning = ranked(true, "BAN_PICK");
+    fn a_ban_is_refused_only_for_a_champion_already_taken() {
+        let mut banning = ranked(true, "BAN_PICK");
+        assert_eq!(banning.plan_hover(ActionKind::Ban, 157, None), Ok(3));
         assert_eq!(
-            banning.plan_hover(ActionKind::Ban, 157, &[1, 2]),
+            banning.plan_hover(ActionKind::Ban, 157, Some(&[-1])),
+            Ok(3),
+            "no list gates a ban"
+        );
+        assert_eq!(
+            banning.plan_hover(ActionKind::Ban, 0, None),
             Err(Refusal::NotBannable)
         );
+        banning.actions[0][3].champion_id = 157;
+        assert_eq!(
+            banning.plan_hover(ActionKind::Ban, 157, None),
+            Ok(3),
+            "an ally only hovers it"
+        );
+        banning.actions[0][3].completed = true;
+        assert_eq!(
+            banning.plan_hover(ActionKind::Ban, 157, None),
+            Err(Refusal::NotBannable)
+        );
+    }
+
+    #[test]
+    fn a_pick_the_client_does_not_list_is_refused_and_an_unknown_list_is_not() {
         let planning = ranked(true, PLANNING);
         assert_eq!(
-            planning.plan_hover(ActionKind::Pick, 103, &[1, 2]),
+            planning.plan_hover(ActionKind::Pick, 103, Some(&[1, 2])),
             Err(Refusal::NotPickable)
         );
         assert_eq!(
-            planning.plan_hover(ActionKind::Pick, 0, &[0]),
+            planning.plan_hover(ActionKind::Pick, 0, Some(&[0])),
             Err(Refusal::NotPickable)
         );
+        assert_eq!(planning.plan_hover(ActionKind::Pick, 103, None), Ok(16));
     }
 
     #[test]
     fn a_lock_commits_only_the_champion_the_client_shows_hovered() {
         let mut session = ranked(true, "BAN_PICK");
         session.actions[0][2].champion_id = 157;
-        assert_eq!(session.plan_lock(ActionKind::Ban, 157, &[157, 238]), Ok(3));
+        assert_eq!(session.plan_lock(ActionKind::Ban, 157, None), Ok(3));
         assert_eq!(
-            session.plan_lock(ActionKind::Ban, 238, &[157, 238]),
+            session.plan_lock(ActionKind::Ban, 238, None),
             Err(Refusal::HoverMismatch)
         );
 
         session.actions[0][2].champion_id = 0;
         assert_eq!(
-            session.plan_lock(ActionKind::Ban, 157, &[157]),
+            session.plan_lock(ActionKind::Ban, 157, None),
             Err(Refusal::HoverMismatch)
         );
     }
