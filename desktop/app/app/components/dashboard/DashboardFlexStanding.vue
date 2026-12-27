@@ -27,7 +27,7 @@ const record = computed(() => {
     <!-- Each group stays whole; a long apex rank pushes the record to a line of its own. -->
     <span class="flex items-center gap-2 whitespace-nowrap">
       <RankIcon v-if="ranked" :tier="queue.tier" :size="20" />
-      <span class="font-semibold uppercase tracking-wide text-muted">Flex</span>
+      <span class="font-semibold text-muted">Flex</span>
       <span v-if="ranked" class="font-semibold tabular-nums" :class="tierColor(queue.tier)">
         {{ formatRank(queue.tier, queue.division) }}
         <span class="text-default">· {{ formatLeaguePoints(queue.leaguePoints) }}</span>

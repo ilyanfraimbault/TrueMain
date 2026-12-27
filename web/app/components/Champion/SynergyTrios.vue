@@ -21,7 +21,7 @@ defineProps<{
 
 <template>
   <div class="flex flex-col gap-3 border-t border-default pt-4">
-    <p class="px-2 text-xs font-semibold uppercase tracking-wide text-primary">
+    <p class="px-2 section-title">
       Best third pick with {{ partnerName }}
     </p>
 

@@ -26,7 +26,7 @@
     <div
       v-for="team in 2"
       :key="`sk-team-${team}`"
-      class="surface overflow-hidden rounded-md"
+      class="overflow-hidden"
     >
       <!-- Team header: side + result on the left, aggregates on the right -->
       <div class="flex items-center justify-between px-3 py-2">

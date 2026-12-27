@@ -83,12 +83,9 @@ defineExpose({ hideTooltip })
 </script>
 
 <template>
-  <!-- The bottom padding is the room the hover panel needs: cells in the
-       first row have nothing above them to sit over (the summary line is
-       right there), so their panel flips below the tile. -->
   <div
     ref="gridWrapper"
-    class="relative pb-6"
+    class="relative pb-1"
     @mouseleave="hideTooltip"
   >
     <!-- One element per cell: a square, and nothing under it. -->
