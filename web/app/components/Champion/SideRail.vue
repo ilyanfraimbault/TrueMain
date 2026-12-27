@@ -50,7 +50,7 @@ function setRail(element: unknown) {
       :champion-id="championId"
       :rune-tree="runeTree ?? null"
       v-bind="snapshots.truemainsSnapshot.value"
-      @vue:mounted="snapshots.truemainsSnapshot.reveal"
+      @hydrated="snapshots.truemainsSnapshot.reveal"
     />
 
     <!--

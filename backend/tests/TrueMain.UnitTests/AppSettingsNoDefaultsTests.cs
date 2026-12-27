@@ -3,14 +3,16 @@ using System.Globalization;
 using System.Reflection;
 using AwesomeAssertions;
 using Core.Options;
+using Data;
 using Ingestor.Options;
 using Microsoft.Extensions.Configuration;
+using Observability.Logging;
 
 namespace TrueMain.UnitTests;
 
 /// <summary>
 /// The charter's configuration rule, enforced: a default belongs to its <c>*Options</c> class and
-/// is never restated in <c>appsettings.json</c>.
+/// is never restated in the Api's or the Ingestor's <c>appsettings.json</c>.
 ///
 /// <para>
 /// The rule is not cosmetic. The admin /configuration page tags every value as a default
@@ -22,16 +24,26 @@ namespace TrueMain.UnitTests;
 /// </para>
 ///
 /// <para>
-/// Scope: the pipeline options the ingestor binds. Sections that are not options classes
-/// (<c>Logging</c>), that are documentation-only empty objects (<c>Riot</c>,
-/// <c>CommunityDragon</c>, <c>Job</c>) and list-valued properties are out of scope — a list
+/// Scope: the options each host binds from its file. Sections that are not options classes
+/// (<c>Logging</c>, <c>AllowedHosts</c>), that are documentation-only empty objects (<c>Riot</c>,
+/// <c>CommunityDragon</c>, <c>Job</c>) and list-valued properties (<c>Cors:Origins</c>) are out of scope — a list
 /// default deliberately stays empty in the class and ships its real value in JSON, because the
 /// configuration binder <em>appends</em> to a non-empty list instead of replacing it.
 /// </para>
 /// </summary>
-public sealed class IngestorAppSettingsNoDefaultsTests
+public sealed class AppSettingsNoDefaultsTests
 {
-    private static readonly (string Section, Type OptionsType)[] BoundSections =
+    private const string IngestorFile = "IngestorAppSettings.json";
+    private const string ApiFile = "ApiAppSettings.json";
+
+    // Bound by both hosts.
+    private static readonly (string Section, Type OptionsType)[] SharedSections =
+    [
+        (MongoLoggingOptions.SectionName, typeof(MongoLoggingOptions)),
+        (DatabaseOptions.SectionName, typeof(DatabaseOptions))
+    ];
+
+    private static readonly (string Section, Type OptionsType)[] IngestorSections =
     [
         (DiscoveryOptions.SectionName, typeof(DiscoveryOptions)),
         (ManualSeedOptions.SectionName, typeof(ManualSeedOptions)),
@@ -51,17 +63,22 @@ public sealed class IngestorAppSettingsNoDefaultsTests
         (BanAggregationOptions.SectionName, typeof(BanAggregationOptions)),
         (ChampionProfileAggregationOptions.SectionName, typeof(ChampionProfileAggregationOptions)),
         (ItemContextAggregationOptions.SectionName, typeof(ItemContextAggregationOptions)),
-        (PlatformScopeOptions.SectionName, typeof(PlatformScopeOptions))
+        (PlatformScopeOptions.SectionName, typeof(PlatformScopeOptions)),
+        .. SharedSections
     ];
 
-    [Fact]
-    public void NoShippedKeyRepeatsItsClassDefault()
+    public static TheoryData<string> ShippedFiles => [IngestorFile, ApiFile];
+
+    [Theory]
+    [MemberData(nameof(ShippedFiles))]
+    public void NoShippedKeyRepeatsItsClassDefault(string file)
     {
-        var configuration = BuildShippedConfiguration();
+        var configuration = BuildShippedConfiguration(file);
+        var sections = file == ApiFile ? SharedSections : IngestorSections;
 
         var redundant = new List<string>();
 
-        foreach (var (sectionName, optionsType) in BoundSections)
+        foreach (var (sectionName, optionsType) in sections)
         {
             var section = configuration.GetSection(sectionName);
             var defaults = Activator.CreateInstance(optionsType)!;
@@ -99,7 +116,7 @@ public sealed class IngestorAppSettingsNoDefaultsTests
     [Fact]
     public void DiscoveryDoesNotRestateItsAccountsPerRunDefault()
     {
-        var configured = BuildShippedConfiguration()[
+        var configured = BuildShippedConfiguration(IngestorFile)[
             $"{DiscoveryOptions.SectionName}:{nameof(DiscoveryOptions.MaxAccountsPerPlatformPerRun)}"];
 
         configured.Should().BeNull(
@@ -134,9 +151,9 @@ public sealed class IngestorAppSettingsNoDefaultsTests
         }
     }
 
-    private static IConfigurationRoot BuildShippedConfiguration()
+    private static IConfigurationRoot BuildShippedConfiguration(string file)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "IngestorAppSettings.json");
+        var path = Path.Combine(AppContext.BaseDirectory, file);
 
         return new ConfigurationBuilder().AddJsonFile(path, optional: false).Build();
     }

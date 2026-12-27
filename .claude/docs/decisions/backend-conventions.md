@@ -108,10 +108,13 @@ every one of them was tagged *override* though nothing was overridden, and that 
 genuinely diverged — `Discovery:MaxAccountsPerPlatformPerRun`, 500 in JSON against a class default of 350, so
 for months nobody could say which value was in force. It was 500. That value moved onto `DiscoveryOptions`
 (both deployed stacks override it anyway: 750 prod, 100 preprod) and the JSON key is gone.
-`IngestorAppSettingsNoDefaultsTests` now fails the build if any key comes back equal to its class default; the
+`AppSettingsNoDefaultsTests` fails the build if any key of the Api's or the Ingestor's `appsettings.json` comes
+back equal to its class default (the `MongoLogging` and `Database` sections included, since #2882); the
 documentation-only empty sections (`Riot`, `CommunityDragon`, `Job`) and the list-valued keys stay, because a
 list default deliberately lives in JSON — the binder *appends* to a non-empty list instead of replacing it
-(#860).
+(#860). The same goes for a compose variable that only restates a default (`MongoLogging__CrashFilePath`);
+`Database__ApplyMigrationsOnStartup: "false"` stays in the deployed stacks as the explicit guard of the
+out-of-band migration rule.
 
 **`ChampionsList:MinSampleGames` (10) and `ChampionsList:MinBuildSampleGames` (20) are different questions.**
 The first decides whether a `(champion, lane)` line is listed and ranked at all; the second decides whether an

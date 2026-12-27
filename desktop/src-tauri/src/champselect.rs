@@ -4,9 +4,9 @@
 //! The frontend names a kind (`pick` or `ban`) and a champion, never an action
 //! id: each command re-reads the session and resolves the player's open action
 //! itself (`lcu::champ_select`), so a stale id from an old event can never
-//! write to the wrong action. Before writing, the champion is checked against
-//! the client's own pickable or bannable list; a lock only ever completes the
-//! champion the client already shows hovered. Nothing here runs on a timer, a
+//! write to the wrong action. Before writing, a pick is checked against the
+//! client's own pickable list, a ban against the session; a lock only ever
+//! commits the champion the client already shows hovered. Nothing here runs on a timer, a
 //! phase change or a suggestion's rank.
 //!
 //! The same commands write to a live client or, in development, to the draft
@@ -36,9 +36,9 @@ pub(crate) type Reply<'a, T> = Pin<Box<dyn Future<Output = lcu::Result<T>> + Sen
 /// on the same URIs.
 pub trait ChampSelectPort: Send + Sync {
     fn session(&self) -> Reply<'_, Option<ChampSelectSession>>;
-    fn allowed(&self, kind: ActionKind) -> Reply<'_, Vec<i64>>;
+    fn pickable(&self) -> Reply<'_, Vec<i64>>;
     fn hover(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()>;
-    fn complete(&self, action_id: i64) -> Reply<'_, ()>;
+    fn lock(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()>;
     fn set_spells<'a>(&'a self, selection: &'a SpellSelection) -> Reply<'a, ()>;
 }
 
@@ -47,19 +47,16 @@ impl ChampSelectPort for LcuClient {
         Box::pin(self.champ_select_session())
     }
 
-    fn allowed(&self, kind: ActionKind) -> Reply<'_, Vec<i64>> {
-        match kind {
-            ActionKind::Pick => Box::pin(self.pickable_champions()),
-            ActionKind::Ban => Box::pin(self.bannable_champions()),
-        }
+    fn pickable(&self) -> Reply<'_, Vec<i64>> {
+        Box::pin(self.pickable_champions())
     }
 
     fn hover(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()> {
         Box::pin(self.hover_champion(action_id, champion_id))
     }
 
-    fn complete(&self, action_id: i64) -> Reply<'_, ()> {
-        Box::pin(self.complete_action(action_id))
+    fn lock(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()> {
+        Box::pin(self.lock_champion(action_id, champion_id))
     }
 
     fn set_spells<'a>(&'a self, selection: &'a SpellSelection) -> Reply<'a, ()> {
@@ -114,16 +111,22 @@ fn write_failed(error: Error) -> Refused<Refusal> {
     }
 }
 
-/// The session and the client's list for `kind`, read right before a write.
+/// The session and, for a pick, the client's pickable list (`None`: unknown),
+/// read right before a write.
 async fn read(
     target: &Arc<dyn ChampSelectPort>,
     kind: ActionKind,
-) -> Answer<(ChampSelectSession, Vec<i64>)> {
-    let (session, allowed) = tokio::join!(target.session(), target.allowed(kind));
+) -> Answer<(ChampSelectSession, Option<Vec<i64>>)> {
+    let (session, pickable) = tokio::join!(target.session(), async {
+        match kind {
+            ActionKind::Pick => target.pickable().await.map(known),
+            ActionKind::Ban => Ok(None),
+        }
+    });
     let session = session
         .map_err(read_failed)?
         .ok_or(Refused::Known(Refusal::NotYourTurn))?;
-    Ok((session, allowed.map_err(read_failed)?))
+    Ok((session, pickable.map_err(read_failed)?))
 }
 
 /// Hover `champion_id` on the player's open action of `kind` — or, in the
@@ -137,9 +140,9 @@ pub async fn champ_select_hover(
     champion_id: i64,
 ) -> Answer<()> {
     let target = writer.target()?;
-    let (session, allowed) = read(&target, kind).await?;
+    let (session, pickable) = read(&target, kind).await?;
     let action = session
-        .plan_hover(kind, champion_id, &allowed)
+        .plan_hover(kind, champion_id, pickable.as_deref())
         .map_err(Refused::Known)?;
     target
         .hover(action, champion_id)
@@ -162,11 +165,14 @@ pub async fn champ_select_lock(
     champion_id: i64,
 ) -> Answer<()> {
     let target = writer.target()?;
-    let (session, allowed) = read(&target, kind).await?;
+    let (session, pickable) = read(&target, kind).await?;
     let action = session
-        .plan_lock(kind, champion_id, &allowed)
+        .plan_lock(kind, champion_id, pickable.as_deref())
         .map_err(Refused::Known)?;
-    target.complete(action).await.map_err(write_failed)?;
+    target
+        .lock(action, champion_id)
+        .await
+        .map_err(write_failed)?;
     telemetry::feature(
         &app,
         match kind {
@@ -199,15 +205,21 @@ pub async fn champ_select_spells(
     target.set_spells(&selection).await.map_err(write_failed)
 }
 
-/// What the client lets the player pick and ban right now, for the controls'
-/// disabled states. A list the client did not answer is `None` — unknown, not
-/// empty: the shell checks again before any write anyway.
+/// What the client lets the player pick right now, for the controls' disabled
+/// states. A list the client did not answer, or answered without a champion in
+/// it, is `None` — unknown, never "nothing is allowed": the shell checks again
+/// before any write anyway.
 #[derive(Debug, Default, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Choices {
     writable: bool,
     pickable: Option<Vec<i64>>,
-    bannable: Option<Vec<i64>>,
+}
+
+/// The client's list when it names a champion: it can be empty, or hold a lone
+/// `-1`, where it has nothing to say.
+fn known(list: Vec<i64>) -> Option<Vec<i64>> {
+    list.iter().any(|champion| *champion > 0).then_some(list)
 }
 
 #[tauri::command]
@@ -221,13 +233,20 @@ pub async fn champ_select_choices(
             ..Choices::default()
         });
     };
-    let (pickable, bannable) = tokio::join!(
-        target.allowed(ActionKind::Pick),
-        target.allowed(ActionKind::Ban)
-    );
     Ok(Choices {
         writable: true,
-        pickable: pickable.ok(),
-        bannable: bannable.ok(),
+        pickable: target.pickable().await.ok().and_then(known),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::known;
+
+    #[test]
+    fn a_list_without_a_champion_is_unknown() {
+        assert_eq!(known(vec![-1, 103]), Some(vec![-1, 103]));
+        assert_eq!(known(Vec::new()), None);
+        assert_eq!(known(vec![-1]), None);
+    }
 }

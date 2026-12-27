@@ -13,7 +13,7 @@ two environments and the migration path in detail.
 | `claude-review.yml` | PRs to `develop`/`master` | Automated formal code review |
 | `codeql.yml` | PRs (per language, by path), pushes to `develop`, weekly, manual | CodeQL security analysis of C#, JS/TS, Rust and the workflows themselves (below) |
 | `sonar.yml` | PRs, pushes to `develop`, manual | SonarQube Cloud analysis with backend and frontend coverage; its quality gate is a required check (below) |
-| `deploy-preprod.yml` | push to `develop`, manual | Preflight → version → publish images → roll out → roll out the edge → tag |
+| `deploy-preprod.yml` | push to `develop` (not one touching only the paths below), manual | Preflight → version → publish images → roll out → roll out the edge → tag |
 | `deploy-prod.yml` | GitHub Release published | Preflight → publish images → roll out → verify the edge, and serve a held desktop app build the release catches up with |
 | `build-images.yml` | called by both deploys and by `ci.yml` | Builds the requested images (all four by default) and, for the deploys, pushes them with the requested tags (below) |
 | `rollout.yml` | called by both deploys | Applies migrations over SSH, pre-pulls the images over SSH where enabled, then redeploys the Docker Manager project |
@@ -393,6 +393,18 @@ Server-side rendering is CPU work on one thread per process, so a second core di
 
 ## Deploys
 
+### What starts a preprod deploy
+
+A push to `develop` deploys preprod unless every file it changes sits under
+`paths-ignore`: `docs/`, Markdown anywhere, `.claude/`, `desktop/` and
+`loadtest/`. No image is built from those paths, and preprod reads the desktop
+builds from GitHub Releases when a page asks for them, so `desktop-release.yml`
+reaches preprod with no deploy. A deploy recreates every container, the
+ingestor included, and a `MatchIngestion` pass cut by a restart is abandoned:
+skipping the deploys that change nothing gives a backlog pass the hour it
+needs. `web/layers/common` is not ignored, because the site is built from it as
+well as the app. A manual run deploys whatever `develop` holds.
+
 ### Immutable tags
 
 Both deploys publish an immutable tag alongside the moving one: `:<sha>` and
@@ -728,7 +740,7 @@ So each environment runs **two Docker Manager projects**: the app stack
 `compose.prod.edge.yaml`, `truemain-preprod-edge` from
 `compose.preprod.edge.yaml`), Caddy alone. The app stack owns a dedicated
 network (`truemain_edge` / `truemain_preprod_edge`) that web, admin and (prod)
-Umami join; the edge joins it as `external`, so it reaches the services it
+Umami and the API join; the edge joins it as `external`, so it reaches the services it
 proxies and nothing else. That ownership sets the order: the app rolls first and
 never depends on the edge; the edge needs the network the app created.
 
@@ -1389,12 +1401,14 @@ machine to 20 % of its CPU when it stays saturated for long enough — which it 
 for hours, with a load average of 28 and 90 % steal. Nothing in the stack had a CPU limit, so any
 one container could take the machine down with it.
 
-- `compose.preprod.yaml` configures the API's read-only MCP endpoint (#2941) from four values: `MCP_API_KEY`,
+- Both stacks configure the API's read-only MCP endpoint (#2941, #2950) from four values: `MCP_API_KEY`,
   `MCP_READ_USER` (the read-only role, same name in both stores), `MCP_POSTGRES_PASSWORD` and
   `MCP_MONGO_PASSWORD`. Compose assembles the connection strings, so the `.env` holds no `;` and stays
   readable by a shell. All empty turns the endpoint off; a key without both passwords fails the boot, so it can never fall back on the
   API's own credentials. The Postgres one targets `postgres` directly, not `pgbouncer`, whose user list only
-  holds the stack's user. Production has none of them on purpose. The API also listens on the
+  holds the stack's user. The values are not in the repository: an environment whose `.env` lacks them answers
+  404, whatever is deployed. On prod the edge relays `POST /internal/mcp` on the admin host, and nothing else, to
+  the API, which joins `truemain_edge` for that. On preprod the API also listens on the
   default Docker bridge (`172.17.0.1:8081`), never a public address: that is how a reverse proxy in another
   stack on the host, the one holding 443, reaches the endpoint (`host.docker.internal`).
 - Every service in `compose.preprod.yaml` carries `cpus` (a hard ceiling) and `cpu_shares` (its

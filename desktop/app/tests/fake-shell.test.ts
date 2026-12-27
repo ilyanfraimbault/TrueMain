@@ -21,7 +21,7 @@ describe('shellFor', () => {
 
   it('is the fake shell on the dev server, loaded on first use', async () => {
     const fake = shellFor(true)
-    expect(await fake.shell.champSelectChoices()).toEqual({ writable: true, pickable: null, bannable: null })
+    expect(await fake.shell.champSelectChoices()).toEqual({ writable: true, pickable: null })
     const stop = await fake.shellEvents.lcuState.listen(() => {})
     expect(typeof stop).toBe('function')
   })
