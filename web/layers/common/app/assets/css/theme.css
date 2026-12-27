@@ -365,7 +365,7 @@ html {
  * ─── The result of a game ──────────────────────────────────────────────────
  * Which side won, not a measurement: the match row's edge, wash and label, the
  * match detail's team headers and chip, the matchup spread's strip — all read
- * through `result-tone.ts`. Washes fade from at most 20 %, chips sit at
+ * through `result-tone.ts`. Washes and team bands start at 20 % at most, chips sit at
  * 12-15 %: past that the text on them drops under AA. A signed LP move takes
  * them too: it is what the game was worth. A stat that is good or bad reads on
  * `--color-data-*`.

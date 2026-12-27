@@ -65,10 +65,6 @@ const label = computed(() => accolade.value
         <p class="font-semibold">
           {{ headline }}
         </p>
-        <p class="mt-0.5 text-muted">
-          How well this player played this game against the other nine, weighted by position.
-          Not the Truemain score, which measures how much a champion is theirs.
-        </p>
       </template>
     </TapTooltip>
   </div>

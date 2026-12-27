@@ -133,12 +133,6 @@ function label(row: TeamRow) {
         </template>
       </DraftCard>
 
-      <span
-        class="h-0.5 w-full rounded-full"
-        :class="[team === 'ally' ? 'bg-ally' : 'bg-enemy', (row.championId === null || !row.locked) && 'opacity-25']"
-        aria-hidden="true"
-      />
-
       <!-- The lane, under a placed champion — an empty card already carries it. An enemy's is a menu to correct it. -->
       <div class="flex h-5 items-center justify-center">
         <UDropdownMenu

@@ -18,7 +18,7 @@ export interface ResultTone {
   text: string
   /** Fill of the row's edge mark. */
   edge: string
-  /** The row's wash, strongest at its left and never quite gone at its right (pair with `bg-linear-to-r`). 20 % is the ceiling: past it the result label and the muted text drop under AA. */
+  /** Gradient start of the row's wash (pair with `bg-linear-to-r to-transparent`). */
   wash: string
   /** The band behind a team's header in the scoreboard. */
   band: string
@@ -33,7 +33,7 @@ const WIN: ResultTone = {
   short: 'Win',
   text: 'text-result-win',
   edge: 'bg-result-win',
-  wash: 'from-result-win/20 via-result-win/12 to-result-win/5',
+  wash: 'from-result-win/12',
   band: 'bg-linear-to-r from-result-win/20 to-result-win/5',
   bar: 'bg-linear-to-r from-result-win/55 to-result-win',
   chip: 'bg-result-win/15 text-result-win',
@@ -44,7 +44,7 @@ const LOSS: ResultTone = {
   short: 'Loss',
   text: 'text-result-loss',
   edge: 'bg-result-loss',
-  wash: 'from-result-loss/19 via-result-loss/11 to-result-loss/5',
+  wash: 'from-result-loss/12',
   band: 'bg-linear-to-r from-result-loss/19 to-result-loss/5',
   bar: 'bg-linear-to-r from-result-loss/55 to-result-loss',
   chip: 'bg-result-loss/15 text-result-loss',

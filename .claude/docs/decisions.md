@@ -215,7 +215,7 @@ Last verified against `develop` on 2026-09-02.
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
-- Colour comes from a rose-gold light behind neutral cards, match rows tinted across in their result, bars and headers in their side's colour, LP moves in blue / red, the performance score as a ring (2026-12-27) — #2966
+- Colour comes from a rose-gold light behind neutral cards, an opened match's bars and headers in their side's colour, LP moves in blue / red, the performance score as a ring (2026-12-27) — #2966
 - Cards are a raised step lighter than the page (`--ui-bg-surface`), figures are neutral, titles share `section-title` in sentence case, an opened match holds sections and not cards; site and desktop app, admin unchanged (2026-12-27) — #2966, revising #1096, #1983, #2719
 - Functional text has an 11 px floor, the named `text-2xs` (stat labels, table headers, ticks, chips, small badges); only digits fitted to a fixed slot stay smaller; the design lint waives Inter, the wordmark's gradient and nested cards (#2813), nothing else (2026-12-14) — #2758, #2721, #1709
 - Tiles inside a card stay (`nested-cards` waived); a selected `DraftCard` is `ring-2 ring-primary` alone, its glow dropped, the `/download` drawing too (2026-12-14) — #2813, #1671, #2552
