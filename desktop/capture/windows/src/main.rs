@@ -18,9 +18,9 @@
 //!                           [--no-audio]
 //!       records until told to stop; events: `started`, `progress` every five
 //!       seconds, `stopped`, `error`
-//!   truemain-capture access [--request] [--open-settings]
+//!   truemain-capture access [--request]
 //!       whether this Windows can capture a window, as one `access` event —
-//!       Windows asks no permission, so the flags change nothing
+//!       Windows asks no permission, so `--request` changes nothing
 //!   truemain-capture clip --in FILE --out FILE --start-ms N --end-ms N
 //!       the range as its own file, not re-encoded; one `clipped` event
 //!   truemain-capture thumbnail --in FILE --out FILE.jpg --at-ms N [--width W]
@@ -53,7 +53,7 @@ mod window;
 #[cfg(windows)]
 mod writer;
 
-const USAGE: &str = "usage: truemain-capture list | probe [--window-id N] [--source window|display] | record --out FILE --width W --height H --fps F --bitrate BPS --keyframe-interval FRAMES [--window-id N] [--source window|display] [--no-audio] | access [--request] [--open-settings] | clip --in FILE --out FILE --start-ms N --end-ms N | thumbnail --in FILE --out FILE --at-ms N [--width W]";
+const USAGE: &str = "usage: truemain-capture list | probe [--window-id N] [--source window|display] | record --out FILE --width W --height H --fps F --bitrate BPS --keyframe-interval FRAMES [--window-id N] [--source window|display] [--no-audio] | access [--request] | clip --in FILE --out FILE --start-ms N --end-ms N | thumbnail --in FILE --out FILE --at-ms N [--width W]";
 
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();

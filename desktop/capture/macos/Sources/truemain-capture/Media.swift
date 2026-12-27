@@ -26,18 +26,36 @@ func time(_ ms: Int64) -> CMTime {
 }
 
 /// `access` reports whether Screen Recording is allowed, without asking.
-/// `--request` asks: macOS shows its prompt once per app; `--open-settings`
-/// opens the pane where a refusal is undone.
+/// `--request` shows macOS's prompt, falling back to the System Settings pane
+/// when the app's earlier answer could not be cleared.
 func access(_ arguments: [String]) {
     var granted = CGPreflightScreenCaptureAccess()
     if !granted && arguments.contains("--request") {
+        let cleared = clearScreenCaptureAnswer()
         granted = CGRequestScreenCaptureAccess()
-    }
-    if !granted && arguments.contains("--open-settings"),
-       let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-        NSWorkspace.shared.open(pane)
+        if !granted && !cleared,
+           let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(pane)
+        }
     }
     emit("access", ["granted": granted])
+}
+
+/// Forgets the answer macOS holds for this app, and for this app only: after a
+/// refusal it would skip the prompt, and an answer given to an earlier
+/// unsigned build does not match this one's signature. Fails outside an app
+/// bundle, where the permission belongs to the terminal.
+private func clearScreenCaptureAnswer() -> Bool {
+    guard let app = Bundle.main.bundleIdentifier else { return false }
+    let reset = Process()
+    reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+    reset.arguments = ["reset", "ScreenCapture", app]
+    // The helper's stdout carries its events.
+    reset.standardOutput = FileHandle.nullDevice
+    reset.standardError = FileHandle.nullDevice
+    do { try reset.run() } catch { return false }
+    reset.waitUntilExit()
+    return reset.terminationStatus == 0
 }
 
 /// `clip --in FILE --out FILE --start-ms N --end-ms N`: the range as its own

@@ -180,7 +180,7 @@ export const devCommands: Handlers = {
   },
   champSelectHover: () => nothingSent('hover'),
   champSelectLock: () => nothingSent('lock'),
-  champSelectChoices: () => ({ writable: true, pickable: null, bannable: null }),
+  champSelectChoices: () => ({ writable: true, pickable: null }),
   champSelectSpells: () => nothingSent('summoner spells'),
   telemetryPage: () => {},
 }

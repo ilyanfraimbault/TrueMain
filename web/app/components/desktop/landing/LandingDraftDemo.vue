@@ -136,7 +136,6 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
               :champion="slot.key ? { name: nameOf(slot.key), art: art(slot.key) } : null"
               :lane="POSITIONS[index]"
               :ring="ringOf(side, index)"
-              :team="side"
               :tentative="slot.key !== null && !slot.locked"
             >
               <template v-if="slot.key">
