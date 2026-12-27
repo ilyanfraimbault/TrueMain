@@ -320,19 +320,22 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   the client's games carry no patch, so no patch window). A game's role is its participant slot on a queue that assigns roles, none elsewhere (#1768). The LP history is noted on this machine each
   time the record is read (`utils/lp-history.ts`), so the curve and per-game LP start empty and grow. A queue filter
   (All / Solo / Flex / Normal / ARAM) scopes everything but the ranked card; remakes are not listed. Read again after
-  each game. A **Today card** under the ranked card (#2073, `DashboardTodayCard.vue`, `composables/useToday.ts`, `utils/today.ts`): the games
-  started since local midnight, their W–L and time played, and the net LP of the day's Solo/Duo games — the sum of the
-  gains the local LP history measured, with the warning dot saying "Measured on N of today's M Solo/Duo games" when it
-  could not measure them all, and no LP figure when it measured none; it follows the queue filter, leaves remakes out
-  and is absent on a day without a game. A **Latest clips card** under the match history (#2077, moved there from the right column by #2074 to even out the two
-  columns; `DashboardClipsCard.vue`, `latestClips` in `utils/recording-library.ts`): the four most recently saved clips
-  in one row (two by two on a narrow window), on the Recordings cards' own picture (`RecordingsThumb`: how long ago,
-  length) with the champion and the title under each; a clip opens the clip player the Recordings page opens, "See all"
-  goes to `/recordings?kind=clips` (the Clips filter, every other filter cleared). With fewer than four clips the free
-  cells stay as dashed empty slots of the same height, so the card keeps its shape; it reads the library the Recordings
-  page reads and is absent when the shell records nothing or no clip was saved. A recorded game's row carries a play
+  each game. **Today's totals** sit on today's heading in the match history (#2073, #2966,
+  `DashboardDayTotals.vue`, `composables/useToday.ts`, `utils/today.ts`): the W–L and time played of the games started
+  since local midnight, and the net LP of the day's Solo/Duo games — the sum of the gains the local LP history measured,
+  with the warning dot saying "Measured on N of today's M Solo/Duo games" when it could not measure them all, and no LP
+  figure when it measured none; they follow the queue filter and leave remakes out. A **Latest clips card** under the
+  banner (#2077, #2966; `DashboardClipsCard.vue`, `latestClips` in `utils/recording-library.ts`): the four most recently
+  saved clips on the columns of the four form tiles, on the Recordings cards' own picture (`RecordingsThumb`: how long
+  ago, length) with the champion and the title under each; a clip opens the clip player the Recordings page opens, "See
+  all" goes to `/recordings?kind=clips` (the Clips filter, every other filter cleared). With fewer than four clips the
+  free cells stay as dashed empty slots; the card is absent when the shell records nothing or no clip was saved, and the
+  banner takes its height. A recorded game's row carries a play
   button (the icon alone) opening its recap, in a slot every row keeps whether or not it has one, so the rows' teams
-  and builds line up. The right column reads ranked card, Today, activity, champions, roles. The history has no visible "Match history"
+  and builds line up. **The page is a board** (#2966): one 12 px
+  gutter, a first row with the banner and the clips beside the ranked card, a second with the history beside champions
+  (up to seven, the most played one's art blurred behind the card's head), activity and roles, each row's columns ending
+  together; two columns down to the smallest window. The history has no visible "Match history"
   heading, and the dashboard carries no Riot legal line (the app's other pages keep it, `SharedPage`). The goals card (#1913)
   was removed in #2074 at the product owner's request. With no client: a waiting banner over the patch's best picks by lane.
 - **Draft** (`/draft`) — bans and phase clock, both teams as tall pick cards with their tier on their lane, enemy lanes

@@ -16,16 +16,16 @@ import { winRateTone } from '#common/utils/rate-tone'
 const props = defineProps<{
   lines: ChampionLine[]
   champions: ChampionStaticListItem[]
+  /** How many champions to list, most played first. */
+  shown: number
 }>()
-
-const SHOWN = 5
 
 const linesById = computed(() => new Map(props.lines.map(line => [line.championId, line])))
 
 /** The lines as the site's mains: games out of the sample, nothing retired or measured elsewhere. */
 const mains = computed<ProfileMainChampionReadModel[]>(() => {
   const total = props.lines.reduce((sum, line) => sum + line.games, 0)
-  return props.lines.slice(0, SHOWN).map(line => ({
+  return props.lines.slice(0, props.shown).map(line => ({
     championId: line.championId,
     games: line.games,
     sampleMatches: total,
@@ -48,7 +48,23 @@ const winRate = (line: ChampionLine) => line.wins / line.games
 </script>
 
 <template>
-  <ProfileMainChampions :mains="mains" :champions="champions" :link-to="linkTo" title="Champions">
+  <!-- The card takes the height its column has left, up to 4rem a row: past
+       that (a game opened beside it) the rows would drift apart. -->
+  <ProfileMainChampions
+    :mains="mains"
+    :champions="champions"
+    :link-to="linkTo"
+    title="Champions"
+    class="grow"
+    :style="{ maxHeight: `${3 + mains.length * 4}rem` }"
+  >
+    <template #backdrop>
+      <ChampionArt
+        :champion-id="mains[0]?.championId"
+        position="70% 18%"
+        class="-z-10 h-32 opacity-55 blur-[2px] mask-b-from-20% mask-b-to-100%"
+      />
+    </template>
     <template #meta="{ main }">
       {{ main.games }} game{{ main.games === 1 ? '' : 's' }} · {{ formatKdaRatio(kdaRatio(lineOf(main))) }} KDA
     </template>

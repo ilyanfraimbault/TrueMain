@@ -8,7 +8,7 @@ import { todayOf } from '~/utils/today'
 const MINUTE_MS = 60_000
 
 /**
- * The dashboard's Today card (`utils/today`), kept current: re-read whenever the
+ * The dashboard's totals of the day (`utils/today`), kept current: re-read whenever the
  * games or the LP history change, and each minute, so the day turns at midnight
  * even while no game is played. The clock stops with the scope that started it.
  */

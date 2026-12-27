@@ -11,11 +11,11 @@
         <USkeleton class="h-3.5 w-14" />
         <USkeleton class="h-2.5 w-12" />
       </div>
-      <div class="w-[4.5rem] shrink-0 space-y-1">
+      <div class="flex w-[4.5rem] shrink-0 flex-col items-center gap-1">
         <USkeleton class="h-3.5 w-16" />
         <USkeleton class="h-2.5 w-12" />
       </div>
-      <div class="hidden w-14 shrink-0 flex-col items-end gap-1 @[33rem]:flex">
+      <div class="hidden w-14 shrink-0 flex-col items-center gap-1 @[33rem]:flex">
         <USkeleton class="h-3 w-10" />
         <USkeleton class="h-2.5 w-12" />
       </div>

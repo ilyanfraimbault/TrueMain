@@ -1,6 +1,6 @@
 <!--
-  The dashboard's latest clips: the four most recently saved, two by
-  two, on the Recordings page's own picture (`RecordingsThumb`: how long ago and
+  The dashboard's latest clips: the four most recently saved, on
+  the columns of the four form tiles above them, on the Recordings page's own picture (`RecordingsThumb`: how long ago and
   the length), with the champion and the title under it. A clip opens the
   player the Recordings page opens; "See all" lands on its Clips filter. With
   fewer than four clips the free cells stay as empty slots, so the grid keeps
@@ -35,7 +35,7 @@ const playerPath = (id: string) => `/recordings/clips/${encodeURIComponent(id)}`
       />
     </div>
 
-    <!-- Four across under the match history, two by two once the window narrows. -->
+    <!-- The banner's padding and gap, so each clip sits under its form tile. -->
     <ul class="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <li v-for="item in clips" :key="item.id">
         <NuxtLink

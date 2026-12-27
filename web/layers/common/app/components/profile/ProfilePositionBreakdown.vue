@@ -31,11 +31,11 @@ const sorted = computed(() =>
 </script>
 
 <template>
-  <section v-if="sorted.length > 0" class="surface rounded-lg pb-1.5 pt-3">
+  <section v-if="sorted.length > 0" class="flex flex-col surface rounded-lg pb-1.5 pt-3">
     <h2 class="mb-1.5 px-4 section-title">
       {{ title }}
     </h2>
-    <ul class="flex flex-col">
+    <ul class="flex grow flex-col justify-evenly">
       <li
         v-for="{ stat, label } in sorted"
         :key="stat.position"
