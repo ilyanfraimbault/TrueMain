@@ -38,7 +38,7 @@ const content = computed<{ icon: string, title: string, description: string, act
       return {
         icon: 'i-lucide-shield-alert',
         title: 'TrueMain needs to record your screen',
-        description: `${status.value?.message ?? 'Screen Recording is not allowed for TrueMain.'} macOS asks once; after an update it may ask again.`,
+        description: `${status.value?.message ?? 'Screen Recording is not allowed for TrueMain.'} macOS may ask again after an update.`,
         actions: [{ label: 'Allow Screen Recording', icon: 'i-lucide-monitor', onClick: () => void requestPermission() }],
       }
     case 'unsupported':

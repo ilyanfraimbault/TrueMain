@@ -36,13 +36,6 @@ public sealed class PostgresFixture : IAsyncLifetime
         // robust as it grows. (The entrypoint prepends `postgres` to a `-c …`
         // command, so the server still boots normally.)
         .WithCommand("-c", "max_connections=300")
-        // Keep Testcontainers' Ryuk reaper disabled: its image
-        // (testcontainers/ryuk) is not pullable in our CI / dev environment
-        // (Docker Hub returns 401), so enabling cleanup makes the container
-        // fail to start. Leaks are avoided by sharing a single container per
-        // assembly (see IntegrationCollection) instead of one per class;
-        // DisposeAsync removes that single container on normal test-run completion.
-        .WithCleanUp(false)
         .Build();
     private NpgsqlDataSource? _dataSource;
     private string? _truncateSql;

@@ -1,28 +1,25 @@
 namespace Observability.Metrics;
 
 /// <summary>
-/// Per-host Riot API consumption over a window, counted from route-keyed rollups only
-/// (<see cref="RiotApiCallRollupDocument.RouteKeyed"/>). <see cref="OldestRetainedBucketUtc"/>
-/// is the oldest rollup left in the collection, <see cref="OldestRouteKeyedBucketUtc"/>
-/// the oldest one counted here (each null when there is none): when either is later than
-/// <see cref="SinceUtc"/>, the retention or the cutover — not the traffic — cut the
-/// window short, and a rate computed over the full window would understate it.
+/// Per-host Riot API consumption over a window. <see cref="OldestRetainedBucketUtc"/> is the
+/// oldest rollup left in the collection (null when there is none): when it is later than
+/// <see cref="SinceUtc"/>, the retention — not the traffic — cut the window short, and a rate
+/// computed over the full window would understate it.
 /// </summary>
 public sealed record RiotQuotaUsage(
     DateTime SinceUtc,
     DateTime? OldestRetainedBucketUtc,
-    DateTime? OldestRouteKeyedBucketUtc,
     IReadOnlyList<RiotRouteUsage> Routes);
 
 /// <summary>
 /// The last 7 days of per-host volume behind the budget-headroom estimate.
-/// <see cref="OldestRouteKeyedBucketUtc"/> is the oldest route-keyed rollup in the collection
-/// (null when there is none): later than <see cref="SinceUtc"/>, it means the per-host history
-/// is shorter than the window and a daily rate must be measured over the shorter span.
+/// <see cref="OldestRetainedBucketUtc"/> is the oldest rollup in the collection (null when there
+/// is none): later than <see cref="SinceUtc"/>, it means the history is shorter than the window
+/// and a daily rate must be measured over the shorter span.
 /// </summary>
 public sealed record RiotHeadroomInputs(
     DateTime SinceUtc,
-    DateTime? OldestRouteKeyedBucketUtc,
+    DateTime? OldestRetainedBucketUtc,
     IReadOnlyList<RiotRouteVolume> Routes);
 
 /// <summary>

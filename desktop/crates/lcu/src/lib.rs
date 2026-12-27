@@ -27,7 +27,7 @@ pub mod tape;
 pub mod tls;
 pub mod win_probability;
 
-pub use champ_select::{ActionKind, DraftAction, Refusal, SpellSelection};
+pub use champ_select::{ActionKind, ActionPatch, DraftAction, Refusal, SpellSelection};
 pub use client::LcuClient;
 pub use credentials::Credentials;
 pub use detail::GameDetail;

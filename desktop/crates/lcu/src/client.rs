@@ -2,7 +2,7 @@
 
 use serde::de::DeserializeOwned;
 
-use crate::champ_select::SpellSelection;
+use crate::champ_select::{ActionPatch, SpellSelection};
 use crate::credentials::Credentials;
 use crate::detail::GameTimeline;
 use crate::error::{Error, Result};
@@ -335,12 +335,6 @@ impl LcuClient {
             .await
     }
 
-    /// Champions the client lets the player ban right now.
-    pub async fn bannable_champions(&self) -> Result<Vec<i64>> {
-        self.get_json("/lol-champ-select/v1/bannable-champion-ids")
-            .await
-    }
-
     /// Set the champion on one of the player's actions without completing it:
     /// a hovered pick (what the allies see as the intent) or a hovered ban.
     ///
@@ -348,25 +342,25 @@ impl LcuClient {
     /// change or a suggestion's rank. The app supports the player's decision;
     /// it never makes it.
     pub async fn hover_champion(&self, action_id: i64, champion_id: i64) -> Result<()> {
+        self.patch_action(action_id, ActionPatch::hover(champion_id))
+            .await
+    }
+
+    /// Lock in (or ban) `champion_id` on one of the player's actions, in one
+    /// write, as the client's own button does. The caller has checked that the
+    /// client already shows it hovered there (`ChampSelectSession::plan_lock`).
+    ///
+    /// Call this from an explicit user action only, like `hover_champion`.
+    pub async fn lock_champion(&self, action_id: i64, champion_id: i64) -> Result<()> {
+        self.patch_action(action_id, ActionPatch::lock(champion_id))
+            .await
+    }
+
+    async fn patch_action(&self, action_id: i64, patch: ActionPatch) -> Result<()> {
         self.send(
             reqwest::Method::PATCH,
             &format!("/lol-champ-select/v1/session/actions/{action_id}"),
-            Some(&serde_json::json!({ "championId": champion_id })),
-        )
-        .await?;
-        Ok(())
-    }
-
-    /// Lock in (or ban) the champion the action already carries. Completing
-    /// rather than patching `completed: true` with a champion means a lock only
-    /// ever commits what the client shows hovered.
-    ///
-    /// Call this from an explicit user action only, like `hover_champion`.
-    pub async fn complete_action(&self, action_id: i64) -> Result<()> {
-        self.send::<()>(
-            reqwest::Method::POST,
-            &format!("/lol-champ-select/v1/session/actions/{action_id}/complete"),
-            None,
+            Some(&patch),
         )
         .await?;
         Ok(())

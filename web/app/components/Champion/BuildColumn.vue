@@ -63,7 +63,7 @@ defineProps<{
       in its own chunk and only downloads/hydrates once scrolled into
       view — keeps the champion detail route's initial JS lean.
       Props come from the `…Snapshot` bundles (frozen at their
-      SSR-matching value until `@vue:mounted` reveals the live data) so
+      SSR-matching value until `@hydrated` reveals the live data) so
       the deferred hydration doesn't mismatch; `rune-tree`,
       `from-patch` and `to-patch` are bound directly since they're
       SSR-safe/locally-stable and don't need freezing.
@@ -71,13 +71,13 @@ defineProps<{
     <LazyChampionTrendChart
       hydrate-on-visible
       v-bind="snapshots.trendSnapshot.value"
-      @vue:mounted="snapshots.trendSnapshot.reveal"
+      @hydrated="snapshots.trendSnapshot.reveal"
     />
 
     <LazyChampionScalingChart
       hydrate-on-visible
       v-bind="snapshots.scalingSnapshot.value"
-      @vue:mounted="snapshots.scalingSnapshot.reveal"
+      @hydrated="snapshots.scalingSnapshot.reveal"
     />
 
     <!--
@@ -91,7 +91,7 @@ defineProps<{
       :patch="patch"
       :elo-bracket="eloBracket"
       v-bind="snapshots.matchupsSnapshot.value"
-      @vue:mounted="snapshots.matchupsSnapshot.reveal"
+      @hydrated="snapshots.matchupsSnapshot.reveal"
     />
 
     <!--
@@ -106,7 +106,7 @@ defineProps<{
       :patch="patch"
       :elo-bracket="eloBracket"
       v-bind="snapshots.synergiesSnapshot.value"
-      @vue:mounted="snapshots.synergiesSnapshot.reveal"
+      @hydrated="snapshots.synergiesSnapshot.reveal"
     />
   </div>
 </template>

@@ -435,25 +435,25 @@ export type CheckForUpdates = null;
 
 
 /**
- *  What the client lets the player pick and ban right now, for the controls'
- *  disabled states. A list the client did not answer is `None` — unknown, not
- *  empty: the shell checks again before any write anyway.
+ *  What the client lets the player pick right now, for the controls' disabled
+ *  states. A list the client did not answer, or answered without a champion in
+ *  it, is `None` — unknown, never "nothing is allowed": the shell checks again
+ *  before any write anyway.
  */
 export type ChoicesInput = {
 	writable: boolean,
 	pickable?: number[] | null,
-	bannable?: number[] | null,
 };
 
 /**
- *  What the client lets the player pick and ban right now, for the controls'
- *  disabled states. A list the client did not answer is `None` — unknown, not
- *  empty: the shell checks again before any write anyway.
+ *  What the client lets the player pick right now, for the controls' disabled
+ *  states. A list the client did not answer, or answered without a champion in
+ *  it, is `None` — unknown, never "nothing is allowed": the shell checks again
+ *  before any write anyway.
  */
 export type Choices = {
 	writable: boolean,
 	pickable: number[] | null,
-	bannable: number[] | null,
 };
 
 
@@ -2232,10 +2232,7 @@ export type Refusal =
  *  or already taken.
  */
 "not-pickable" | 
-/**
- *  The client does not list the champion as bannable: already banned or
- *  picked.
- */
+/**  The session shows the champion already banned or picked. */
 "not-bannable" | 
 /**
  *  On a lock, the action does not carry the champion the player
