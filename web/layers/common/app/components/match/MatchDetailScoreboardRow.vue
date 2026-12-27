@@ -19,6 +19,8 @@ const props = defineProps<{
   champion: ChampionStaticListItem | null
   /** Highest damage on the side — the bar's full width. */
   maxDamage: number
+  /** Whether the side won: the damage bar takes its result colour. */
+  win: boolean
   items: Record<number, StaticItemData>
   summonerSpells: Record<number, StaticSummonerSpellData>
   runeTree: RuneTreeResponse
@@ -35,7 +37,7 @@ const championName = computed(() => championDisplayName(props.participant.champi
        the damage, then the items — each tier where the name still gets its
        5.5rem. -->
   <li class="@container">
-    <div class="flex items-center gap-2 px-1 py-2">
+    <div class="flex items-center gap-2 px-2.5 py-2">
       <!-- The scoreboard names the level, not the role: no `position`. -->
       <MatchRowPortrait
         :icon-url="champion?.iconUrl ?? null"
@@ -67,6 +69,7 @@ const championName = computed(() => championDisplayName(props.participant.champi
           :damage="participant.totalDamageDealtToChampions"
           :damage-per-min="participant.damagePerMin"
           :max-damage="maxDamage"
+          :win="win"
         />
       </div>
 

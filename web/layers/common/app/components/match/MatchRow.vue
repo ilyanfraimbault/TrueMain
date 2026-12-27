@@ -99,7 +99,7 @@ const panelId = useId()
       @keydown.enter.prevent="toggle"
       @keydown.space.prevent="toggle"
     >
-      <span class="pointer-events-none absolute inset-y-0 left-0 -z-10 w-40 bg-linear-to-r to-transparent" :class="result.wash" />
+      <span class="pointer-events-none absolute inset-0 -z-10 bg-linear-to-r" :class="result.wash" />
       <!-- The edge mark only stands in for the Victory/Defeat label: it goes
            where the label shows, so a wide row reads its result in
            words and wash, never as an accent stripe. -->

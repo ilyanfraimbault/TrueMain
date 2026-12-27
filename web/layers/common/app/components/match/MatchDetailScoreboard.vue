@@ -46,8 +46,8 @@ const teamGold = computed(() => props.participants.reduce((sum, p) => sum + p.go
 <template>
   <section>
     <header
-      class="flex items-center justify-between border-b border-default/60 px-1 pb-2 pt-1 text-xs font-semibold"
-      :class="tone.text"
+      class="flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-semibold"
+      :class="[tone.text, tone.band]"
     >
       <span>{{ sideLabel }} team — {{ tone.label }}</span>
       <span class="flex items-center gap-2 text-muted tabular-nums">
@@ -69,6 +69,7 @@ const teamGold = computed(() => props.participants.reduce((sum, p) => sum + p.go
         :participant="p"
         :champion="championById.get(p.championId) ?? null"
         :max-damage="maxDamage"
+        :win="win"
         :items="items"
         :summoner-spells="summonerSpells"
         :rune-tree="runeTree"

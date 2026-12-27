@@ -57,6 +57,9 @@ export default defineAppConfig({
           subtle: 'keycap',
         },
       },
+      compoundVariants: [
+        { color: 'primary', variant: 'solid', class: 'bg-linear-to-b from-rosegold-300 to-rosegold-500 hover:brightness-110 disabled:brightness-100 aria-disabled:brightness-100' },
+      ],
     },
     // Every "there is nothing here" state on the site. Themed rather
     // than styled per call site for the same reason `card` is: one padding

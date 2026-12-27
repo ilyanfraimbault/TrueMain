@@ -1,5 +1,25 @@
 # Design system
 
+## Coloured light behind the cards, tinted games, team colours (2026-12-27)
+
+**Asked for by the product owner in #2966**, who found the first pass cleaner but too grey next to the same two
+competitors. It adds to the entry below and changes two of its lines.
+
+- **The light is behind the cards, never on them.** The app's chrome (`ambient-shell`), its pane and the site's page
+  (`ambient-page`) carry a rose-gold light with a touch of gold; the draft takes its two teams' colours, each from its
+  own side (`ambient-sides`); the ranked card one corner in the rank's colour (`ambient-rank`). Never violet. `surface`
+  stays neutral, with a brighter top edge.
+- **A match row is tinted across, not on its left quarter.** Its blue or red fades from 20 % to 5 %. 20 % is a ceiling:
+  past it the result label and the muted text drop under AA. The CS line of the row is `text-muted` for the same reason.
+- **An opened match reads by side.** The team headers are bands and the damage bars take the side's result colour,
+  where the bars were rose gold.
+- **An LP move is in the result colours**, on the row, the ranked card and the dashboard: it is what a game was worth.
+  This narrows "a figure is neutral" below; rates, KDA and differences stay neutral.
+- **The performance score is a ring** (`ScoreRing`), gold from 75, rose gold from 60, neutral under it, with the MVP
+  crown or the ACE rosette inside it on a row. The "Perf" label is gone.
+- **The active sidebar entry and the primary solid button are gradients** of the accent.
+- **A drafted card has its team's colour under it** and a stronger tier wash (58 %, from 42 %).
+
 ## Raised cards, neutral figures, one title style, one box less (2026-12-27)
 
 **Asked for by the product owner in #2966**, after comparing the app with two competitors whose screens read

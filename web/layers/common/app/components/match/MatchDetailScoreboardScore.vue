@@ -10,41 +10,29 @@ import { ordinal } from '#common/utils/ordinal'
 // ACE = rosette (best of the losing side) in the rose `primary`. A game never
 // graded (placement 0) keeps the column, empty, rather than ranking ten
 // players 0th.
-const props = defineProps<{
+defineProps<{
   participant: MatchDetailParticipantReadModel
 }>()
-
-// Neutral like every figure: the better the game, the brighter the number. The
-// accolade's icon carries the only colour.
-const pillClass = computed(() => {
-  const score = props.participant.performanceScore
-  if (score >= 65) return 'bg-accented text-highlighted'
-  if (score >= 50) return 'bg-elevated text-default'
-  return 'bg-elevated text-dimmed'
-})
 </script>
 
 <template>
-  <div class="flex w-[3.25rem] shrink-0 flex-col items-end gap-0.5">
+  <div class="flex w-[3.25rem] shrink-0 items-center justify-end gap-1.5">
     <template v-if="participant.placement > 0">
+      <span class="flex flex-col items-center gap-0.5">
+        <UIcon
+          v-if="participant.isMvp || participant.isAce"
+          :name="participant.isMvp ? 'i-lucide-crown' : 'i-lucide-award'"
+          class="size-3"
+          :class="participant.isMvp ? 'text-gold' : 'text-primary'"
+          :aria-label="participant.isMvp ? 'MVP' : 'ACE'"
+        />
+        <span class="text-2xs leading-none text-muted tabular-nums">{{ ordinal(participant.placement) }}</span>
+      </span>
       <UTooltip :text="`Performance score ${participant.performanceScore}/100`">
-        <span
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-bold leading-none tabular-nums"
-          :class="pillClass"
-        >
-          <UIcon
-            v-if="participant.isMvp || participant.isAce"
-            :name="participant.isMvp ? 'i-lucide-crown' : 'i-lucide-award'"
-            class="size-3"
-            :class="participant.isMvp ? 'text-gold' : 'text-primary'"
-            :aria-label="participant.isMvp ? 'MVP' : 'ACE'"
-          />
-          {{ participant.performanceScore }}
+        <span role="img" :aria-label="`Performance score ${participant.performanceScore} out of 100`" class="inline-flex">
+          <ScoreRing :score="participant.performanceScore" class="size-[30px]" />
         </span>
       </UTooltip>
-      <span class="text-2xs leading-none text-muted tabular-nums">
-        {{ ordinal(participant.placement) }}
-      </span>
     </template>
   </div>
 </template>

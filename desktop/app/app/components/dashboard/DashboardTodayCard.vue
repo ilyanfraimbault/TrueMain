@@ -37,7 +37,7 @@ const partial = computed(() => partialLpNote(props.summary))
         <UIcon
           :name="summary.lp >= 0 ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"
           class="size-3.5 shrink-0"
-          :class="summary.lp >= 0 ? 'text-highlighted' : 'text-dimmed'"
+          :class="summary.lp >= 0 ? 'text-result-win' : 'text-result-loss'"
         />
         {{ Math.abs(summary.lp) }} LP
       </p>

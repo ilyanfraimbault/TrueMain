@@ -268,8 +268,9 @@ html {
  */
 @utility surface {
   background-color: var(--ui-bg-surface);
-  background-image: linear-gradient(to bottom, color-mix(in oklch, white 2.5%, transparent), transparent 7rem);
-  border: 1px solid color-mix(in oklch, white 6%, transparent);
+  background-image: linear-gradient(to bottom, color-mix(in oklch, white 5%, transparent), transparent 9rem);
+  border: 1px solid color-mix(in oklch, white 7%, transparent);
+  border-top-color: color-mix(in oklch, white 13%, transparent);
 }
 
 @utility surface-blur {
@@ -304,7 +305,7 @@ html {
  */
 @utility card-floor {
   background:
-    linear-gradient(to top, color-mix(in oklch, var(--tier, transparent) 42%, transparent) 0%, transparent 55%),
+    linear-gradient(to top, color-mix(in oklch, var(--tier, transparent) 58%, transparent) 0%, transparent 55%),
     linear-gradient(to top, color-mix(in oklch, var(--color-ink-950) 85%, transparent) 0%, transparent 45%);
 }
 
@@ -364,8 +365,10 @@ html {
  * ─── The result of a game ──────────────────────────────────────────────────
  * Which side won, not a measurement: the match row's edge, wash and label, the
  * match detail's team headers and chip, the matchup spread's strip — all read
- * through `result-tone.ts`. Washes and chips take them at 12-15 % opacity. A
- * stat that is good or bad reads on `--color-data-*`.
+ * through `result-tone.ts`. Washes fade from at most 20 %, chips sit at
+ * 12-15 %: past that the text on them drops under AA. A signed LP move takes
+ * them too: it is what the game was worth. A stat that is good or bad reads on
+ * `--color-data-*`.
  */
 @theme static {
   --color-result-win: oklch(74.6% 0.16 232.661);
@@ -545,6 +548,42 @@ html {
   line-height: 1.2;
   font-weight: 500;
   color: var(--ui-text-dimmed);
+}
+
+/*
+ * ─── Ambient light ─────────────────────────────────────────────────────────
+ * The coloured light behind the cards, never on them: the shell and the page
+ * carry it, the surfaces stay neutral, so text keeps its contrast.
+ *
+ * `ambient-shell` lights the window's chrome from the logo's corner and from
+ * the player's, `ambient-page` a page from its top edge, `ambient-sides` a
+ * draft in its two teams' colours, each from its own side. `ambient-rank`
+ * lights one corner of a card in its own text colour (`text-rank-*`).
+ *
+ * Gradients in oklab: a mix with `transparent` in a polar space would drift
+ * through other hues on its way out.
+ */
+@utility ambient-shell {
+  background-image:
+    radial-gradient(26rem 24rem at 0% 0%, color-mix(in oklab, var(--color-rosegold-600) 30%, transparent), transparent),
+    radial-gradient(22rem 20rem at 0% 100%, color-mix(in oklab, var(--color-gold) 15%, transparent), transparent);
+}
+
+@utility ambient-page {
+  background-image:
+    radial-gradient(52rem 26rem at 100% 0%, color-mix(in oklab, var(--color-rosegold-700) 26%, transparent), transparent),
+    radial-gradient(40rem 20rem at 30% 0%, color-mix(in oklab, var(--color-gold) 7%, transparent), transparent);
+  background-repeat: no-repeat;
+}
+
+@utility ambient-sides {
+  background-image:
+    radial-gradient(46rem 26rem at 0% 0%, color-mix(in oklab, var(--color-ally) 20%, transparent), transparent),
+    radial-gradient(46rem 26rem at 100% 0%, color-mix(in oklab, var(--color-enemy) 20%, transparent), transparent);
+}
+
+@utility ambient-rank {
+  background-image: radial-gradient(17rem 11rem at 0% 0%, color-mix(in oklab, currentColor 20%, transparent), transparent);
 }
 
 /*

@@ -173,22 +173,22 @@ describe('MatchRowPerformance', () => {
   const props = { match: match('EUW1_1'), champions, items, summonerSpells, runeTree }
   const crowned = (flag: 'isMvp' | 'isAce') => ({ ...match('EUW1_3'), self: { ...match('EUW1_3').self, [flag]: true } })
 
-  it('labels the score "Perf" from the row\'s @[39rem] tier only', async () => {
+  it('prints the score inside its ring', async () => {
     const wrapper = await mountInApp(MatchRow, props)
 
     const perf = wrapper.get('[data-testid="match-perf"]')
     expect(perf.attributes('aria-label')).toBe('Performance score 61 out of 100')
-    const label = perf.get('.stat-label')
-    expect(label.text()).toBe('Perf')
-    expect(label.classes()).toEqual(expect.arrayContaining(['hidden', '@[39rem]:block']))
-    expect(perf.text()).toContain('61')
+    expect(perf.text()).toBe('61')
+    // The track, then the arc filled to 61 % of it.
+    const [filled, whole] = perf.findAll('circle')[1]!.attributes('stroke-dasharray')!.split(' ').map(Number)
+    expect(filled! / whole!).toBeCloseTo(0.61)
   })
 
   it('shows the crown alone on an MVP game, the rosette on an ACE', async () => {
     const mvp = await mountInApp(MatchRow, { ...props, match: crowned('isMvp') })
     const perf = mvp.get('[data-testid="match-perf"]')
     expect(perf.attributes('aria-label')).toBe('MVP, performance score 61 out of 100')
-    expect(perf.find('.stat-label').exists()).toBe(false)
+    expect(perf.text()).toBe('')
     expect(perf.find('.text-gold').exists()).toBe(true)
 
     const ace = await mountInApp(MatchRow, { ...props, match: crowned('isAce') })

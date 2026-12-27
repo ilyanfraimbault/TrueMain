@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ApexCutoffReadModel, ProfileRankedReadModel, RankHistoryEntryReadModel } from '#shared/contract/api'
 import { rankChartPoints } from '#common/utils/rank-chart'
+import { tierColor } from '#common/utils/tiers'
 
 // The player's Solo/Duo standing: rank, record, LP moved over 7 and 30 days,
 // and the LP curve over the rank-history window. The site's profile and
@@ -28,7 +29,8 @@ const showEmptyChart = computed(
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 surface rounded-lg px-4 py-3">
+  <section class="relative isolate flex flex-col gap-3 overflow-hidden surface rounded-lg px-4 py-3">
+    <span v-if="ranked" class="ambient-rank pointer-events-none absolute inset-0 -z-10" :class="tierColor(ranked.tier)" aria-hidden="true" />
     <h2 class="section-title">
       Ranked Solo/Duo
     </h2>

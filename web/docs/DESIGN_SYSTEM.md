@@ -21,7 +21,8 @@ sit on `:root`. Don't add a light variant to a component — it will never be re
 
 **A figure is neutral.** Its brightness says how it reads: `text-highlighted` above average, `text-muted`
 ("measured, and it is average") around it, `text-dimmed` below. `rate-tone.ts` and `StatBlock` apply it; a losing
-value is not flagged in a warning colour, it is simply not highlighted.
+value is not flagged in a warning colour, it is simply not highlighted. The one exception is a signed LP move, in
+the result colours: it is what a game was worth.
 
 **The data axis is for what is drawn, and one-sided**: `--color-data-good` is `rosegold-400`, `--color-data-mid`
 is `ink-400`, and everything below steps down the neutral ramp to `--color-data-bad` (`ink-500`). `-dim` stops are
@@ -62,6 +63,8 @@ Reach for the material utilities rather than composing a surface by hand:
 
 - **`surface`** — the app-wide panel: opaque fill lighter than the page, faintly lit from its top, white hairline. Material only; pick
   your own radius and padding. Every `UCard` gets it globally from `app.config.ts`.
+- **`ambient-shell`, `ambient-page`, `ambient-sides`, `ambient-rank`** — the coloured light, always behind the cards
+  and never on one: the app's chrome, a page, the draft's two teams, one corner of the ranked card. Never violet.
 - **`surface-hover`** — the interactive counterpart. It moves the element up one step on the ladder rather
   than washing it with a tint, so hover reads as "raised" like every other level.
 - **`deselected`** — `scale-90 opacity-30 grayscale`, the shared "not the picked option" treatment for

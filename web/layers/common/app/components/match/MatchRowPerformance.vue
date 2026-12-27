@@ -2,13 +2,10 @@
 import type { MatchSummarySelfReadModel } from '#shared/contract/api'
 import { ordinal } from '#common/utils/ordinal'
 
-// Performance score of a match-history row, in the right-edge slot it
-// shares with the MVP/ACE accolade derived from it: a crowned game shows the
-// crown (`gold`) or the ACE rosette (`primary`, as in the scoreboard), any
-// other game prints the graded score, under a "Perf" label from the
-// row's `@[39rem]` tier, the one where the Victory/Defeat label comes
-// back. A narrower row keeps the bare number. Fixed width per tier so the
-// columns line up down the list.
+// Performance score of a match-history row, in the right-edge slot: a ring
+// filled to the score (`ScoreRing`), around the figure, or around the MVP crown
+// (`gold`) or the ACE rosette (`primary`) derived from it. Fixed width per tier
+// so the columns line up down the list.
 //
 // What the score is opens in a `TapTooltip`: hover, focus or a tap, never a
 // mouse alone. The trigger is one `<span>` whatever the game, per "a
@@ -40,15 +37,6 @@ const headline = computed(() => {
 const label = computed(() => accolade.value
   ? `${accolade.value}, performance score ${perfScore.value} out of 100`
   : `Performance score ${perfScore.value} out of 100`)
-
-// Graded on the same three-tone ramp as the KDA ratio (`MatchRowKda`), and on
-// the same thresholds the model's own bands imply: 50 is "average on every
-// available component", so a standout has to clear it comfortably.
-const perfColor = computed(() => {
-  if (perfScore.value >= 75) return 'text-highlighted'
-  if (perfScore.value >= 60) return 'text-default'
-  return 'text-muted'
-})
 </script>
 
 <template>
@@ -64,24 +52,14 @@ const perfColor = computed(() => {
         data-testid="match-perf"
         data-tap-card
       >
-        <UIcon
-          v-if="accolade"
-          :name="self.isMvp ? 'i-lucide-crown' : 'i-lucide-award'"
-          class="size-5 drop-shadow"
-          :class="self.isMvp ? 'text-gold' : 'text-primary'"
-          aria-hidden="true"
-        />
-        <template v-else>
-          <span
-            class="stat-label hidden @[39rem]:block"
-            aria-hidden="true"
-          >Perf</span>
-          <span
-            class="text-sm font-bold leading-tight tabular-nums"
-            :class="perfColor"
-            aria-hidden="true"
-          >{{ perfScore }}</span>
-        </template>
+        <ScoreRing :score="perfScore" class="size-7 @[39rem]:size-[34px]">
+          <UIcon
+            v-if="accolade"
+            :name="self.isMvp ? 'i-lucide-crown' : 'i-lucide-award'"
+            class="size-3.5 @[39rem]:size-4"
+            :class="self.isMvp ? 'text-gold' : 'text-primary'"
+          />
+        </ScoreRing>
       </span>
       <template #content>
         <p class="font-semibold">

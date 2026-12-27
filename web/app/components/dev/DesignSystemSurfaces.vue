@@ -82,6 +82,29 @@ const ELEVATION = [
       </div>
     </SectionCard>
 
+    <!-- ─── Ambient light ────────────────────────────────────────────────── -->
+    <SectionCard
+      :level="2"
+      title="Ambient light"
+      subtitle="The coloured light behind the cards, never on them: the app's chrome, a page, a draft's two teams, one corner of the ranked card."
+    >
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="ambient-shell h-40 rounded-xl border border-default bg-default p-4">
+          <span class="stat-label">ambient-shell</span>
+        </div>
+        <div class="ambient-page h-40 rounded-xl border border-default bg-default p-4">
+          <span class="stat-label">ambient-page</span>
+        </div>
+        <div class="ambient-sides h-40 rounded-xl border border-default bg-default p-4">
+          <span class="stat-label">ambient-sides</span>
+        </div>
+        <div class="surface relative isolate h-40 overflow-hidden rounded-xl p-4">
+          <span class="ambient-rank absolute inset-0 -z-10 text-rank-emerald" />
+          <span class="stat-label">ambient-rank</span>
+        </div>
+      </div>
+    </SectionCard>
+
     <!-- ─── Selection state ──────────────────────────────────────────────── -->
     <SectionCard
       :level="2"

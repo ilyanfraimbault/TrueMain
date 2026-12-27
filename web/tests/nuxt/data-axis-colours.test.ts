@@ -93,10 +93,10 @@ describe('MatchDetailScoreboardRow', () => {
 // Below average, text is `text-dimmed`: the `data-bad` greys fail AA as text
 // and stay for fills.
 describe('below-average text', () => {
-  it('dims a lost LP delta, never a data-bad grey', async () => {
+  it('reads a lost LP delta in the loss colour, never a data-bad grey', async () => {
     const wrapper = await mountInApp(ProfileLpDeltaChip, { label: '7d', delta: -18 })
 
-    expect(wrapper.html()).toContain('text-dimmed')
+    expect(wrapper.html()).toContain('text-result-loss')
     expect(wrapper.html()).not.toContain('text-data-bad')
   })
 

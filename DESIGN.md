@@ -146,8 +146,8 @@ Spacing: card-sm 12px, card 16px, page-gutter 16px, page-gutter-md 24px, section
 Radius: sm 4px, md 6px, lg 8px, xl 12px, 2xl 16px, full 9999px
 North Star: "Rose gold on ink" (working name, to be confirmed by the product owner)
 Rules:
-- The Neutral Figure Rule. A figure is never coloured: above average is `text-highlighted`, average `text-muted`, below `text-dimmed`. A rate is toned from the percent it prints. Rose gold marks the good end of what is drawn (meters, curves), and nothing below average gets a second hue.
-- The Result Colours Exception. Which side won a game, and only that, reads in two hues (`result-win` sky, `result-loss` red): the match row's wash and Victory/Defeat label, its 3 px edge only on a row too narrow for the label, the match-detail team headers, the matchup spread's red-to-blue wash. A good or bad stat stays neutral.
+- The Neutral Figure Rule. A figure is never coloured, an LP move excepted (result colours): above average is `text-highlighted`, average `text-muted`, below `text-dimmed`. A rate is toned from the percent it prints. Rose gold marks the good end of what is drawn (meters, curves), and nothing below average gets a second hue.
+- The Result Colours Exception. Which side won a game, and only that, reads in two hues (`result-win` sky, `result-loss` red): the match row's full-width wash (20 % at most) and Victory/Defeat label, its 3 px edge only on a row too narrow for the label, the match-detail team bands and damage bars, LP moves, the matchup spread's red-to-blue wash. A good or bad stat stays neutral.
 - The Scarce Accent Rule. Rose gold is never a generic surface tint and never a decorative stripe: no accent bars on cards or rows.
 - The Vocabulary Quarantine Rule. Riot's stat, rune and rank colours are words in a sentence, not a scale; a reader must never wonder whether cyan means "magic resist" or "good".
 - The Stat Pair Rule. A measurement is a value and its label, and the gap between them is the point: a 600-weight tabular value over a 12 px dimmed label in sentence case, never `text-sm` over `text-xs` in the same weight.
@@ -155,6 +155,7 @@ Rules:
 - The Eyebrow Rule. An inner page opens on a rose eyebrow over its title (`PageHeader`); the home page and `/download` carry none, and their panel titles are sentence-case `text-sm font-semibold` headings.
 - The Raised Card Rule. A card (`surface`) is lighter than the page or pane it sits on, and what sits on a card is lighter again. A section inside a card is parted by space and hairlines, not by another `surface`.
 - The Section Title Rule. The title of a card or section is `section-title`: 14 px, semibold, white, sentence case, inside the card it names.
+- The Ambient Light Rule. Coloured light sits behind the cards, never on them: `ambient-shell` and `ambient-page` in rose gold and gold, `ambient-sides` in the two teams' colours on the draft, `ambient-rank` in one corner of the ranked card. Never violet.
 - The Flat Ladder Rule. Depth is a step on the background ladder: a hover raises a row to the next step (`surface-hover`) rather than washing it with a tint.
 Elevation:
 - Keycap edge: inset 0 1px 0 0 rgb(255 255 255 / 0.05), inset 0 -1px 0 0 rgb(0 0 0 / 0.2)

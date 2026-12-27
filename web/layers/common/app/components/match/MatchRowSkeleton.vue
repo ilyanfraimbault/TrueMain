@@ -36,7 +36,7 @@
             <USkeleton v-for="i in 5" :key="i" class="size-4 rounded-sm" />
           </div>
         </div>
-        <USkeleton class="size-5 rounded-full" />
+        <USkeleton class="size-7 rounded-full @[39rem]:size-[34px]" />
       </div>
     </div>
   </article>

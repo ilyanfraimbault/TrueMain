@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest'
 import DashboardLpMoves from '../app/components/dashboard/DashboardLpMoves.vue'
 
 describe('DashboardLpMoves', () => {
-  it('lists each move signed, coloured on the data axis, in the order given', () => {
+  it('lists each move signed, in the result colours, in the order given', () => {
     const wrapper = mount(DashboardLpMoves, { props: { moves: [{ gameId: 1, delta: -15 }, { gameId: 2, delta: 23 }] } })
     const chips = wrapper.findAll('li')
     expect(chips.map(chip => chip.text())).toEqual(['−15', '+23'])
-    expect(chips[0]!.classes()).toContain('text-dimmed')
-    expect(chips[1]!.classes()).toContain('text-highlighted')
+    expect(chips[0]!.classes()).toContain('text-result-loss')
+    expect(chips[1]!.classes()).toContain('text-result-win')
     expect(wrapper.text()).toContain('Last 2 games')
   })
 

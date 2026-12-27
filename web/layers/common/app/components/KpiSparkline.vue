@@ -45,7 +45,7 @@ const stroke = computed(() => ({
   >
     <defs>
       <linearGradient :id="`${id}-fill`" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0%" :stop-color="stroke" stop-opacity="0.22" />
+        <stop offset="0%" :stop-color="stroke" stop-opacity="0.35" />
         <stop offset="100%" :stop-color="stroke" stop-opacity="0" />
       </linearGradient>
     </defs>
