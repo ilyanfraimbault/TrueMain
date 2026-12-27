@@ -346,7 +346,8 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   score) and that reason in one line under the name ("Safe blind", "vs Zed (likely)", "With Lulu (hover)", worded in
   `utils/draft-reasons.ts`, #1906) — with three allies on the board, how the pick does with such a team; a card with
   no measured reason carries no figure, never a win rate in its place, and the cards have no hover tooltip and no
-  win/pick-rate grid, the tier badge and the reason line saying it (#2804). The player's own recent games on the pick
+  win/pick-rate grid, the tier badge and the reason line saying it (#2804). A champion found by the search, or selected in
+  the client, that the endpoint did not rank takes the same card after the ranked ones, its line "Not ranked" (#2968). The player's own recent games on the pick
   from their client's history are a small chip ("12 of last 20", never part of the order). A card brightens under the
   pointer, its build icon appearing; only the client's selection is ringed, lifted and scrolled into view; the
   figures are white, muted when they hurt (#2804). Both requests carry the player's Solo/Duo tier and
