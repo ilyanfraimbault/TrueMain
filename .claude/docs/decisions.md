@@ -128,7 +128,7 @@ Last verified against `develop` on 2026-09-02.
 - The role opponent is a database filter, a pinned matchup is used whole, and votes are weighted by patch and pilot — #1659, #563, #923
 - The matchup recommendation's core path is voted one slot at a time with the champion page's step gates, never as a whole prefix — #2247
 - A refetch on `/matchup` shows skeletons rather than the previous answer dimmed — #1659, #1117
-- `/matchup` draws its draft as the desktop app's champion select (ten loading-art cards, role + lane read between the teams), not as a form; only the centre's role decides whose cards are the matchup — #2241
+- `/matchup` draws its draft as the desktop app's champion select (ten loading-art cards, role + lane read between the teams), not as a form; only the centre's role decides whose cards are the matchup; no draft card carries a blue/red side line, in either app (2026-12-26) — #2241, #2944
 
 ## Player profile — [`decisions/product-player-profile.md`](decisions/product-player-profile.md)
 
@@ -211,6 +211,7 @@ Last verified against `develop` on 2026-09-02.
 - A page awaits its API data in setup; a loading bar under the header covers the wait, only statics keep a skeleton (2026-09-23) — #1689
 - Starred champions live under their own key next to the untouched player list, not in a v2 of it; matchups are not starrable; a clip's favourite stays the library's flag (2026-10-20) — #2080
 - Only a 404 is "not found": a read of one resource is one `RemoteRead` phase, and any other failure is an error shown beside the last answer (2026-11-08) — #2476, #2468
+- A lazy-hydrated panel's frozen props are revealed on its `@hydrated` event, never `@vue:mounted`; the boot prefetch warms nothing patch-keyed; the site's item catalogue holds the Rift's items only (2026-12-26) — #2930
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
@@ -322,7 +323,7 @@ Last verified against `develop` on 2026-09-02.
 - Throughput is raised in held stages (30 → 36 → 40 → 44 calls/min per regional host), behind a memory and free-disk brake that stops claims — never a batch in flight — with an ops event per activation and release; CPU out of scope (2026-10-21) — #1459, #1460
 - A Riot call that stores nothing is a bug, not a cost (2026-09-02) — #1358, #1357, #1312
 - Every outbound client asks for compressed responses (2026-09-16) — #1601
-- Riot quota is read per routing host, from route-keyed rollups only, kept 30 days (2026-10-05) — #1458, #1457, #1460
+- Riot quota is read per routing host, kept 30 days (2026-10-05) — #1458, #1457, #1460
 - A per-run budget is bounded by a cadence, or the daily cost is whatever the loop speed makes it (2026-09-04) — #1474, #1460, #1313, #900
 - Match participation is the primary activity signal for mains; mastery answers for the unseen tail (2026-10-04) — #1475, #900, #1474
 - The ladder reading writes a missing or reset games-owed baseline, and days waited add to the claim's order, capped (2026-11-04) — #2447, #1360
@@ -515,7 +516,7 @@ Last verified against `develop` on 2026-09-02.
 - Runes are imported on a click only, from a discreet corner icon; the app reuses its one `TrueMain: ` page and never deletes a page of the player's; no spell import (2026-10-03) — #1678
 - Items are imported on a click too, as one `TrueMain: ` item set replaced in place; the whole-list write round-trips the player's sets raw and writes nothing after a failed read (2026-10-05) — #1908
 - A kit is the player's own item tree + rune page + two spells per champion and position, kept on their machine; the active one takes champion select's build pane (its imports reuse the one TrueMain set and page, and set its spells on a click — revising #1678/#1909 for kits only) and drives the next item until it runs out (2026-10-21) — #2185; its boots are a list to pick between, its tree legendaries only — #2201; its picker filters by the shop's classes, served by the API from the game data — #2203; it is offered on several positions, listed on a My kits page, and every kit is a choice in champion select beside the draft's build, no active switch (revises #2185) — #2205
-- The app hovers, locks and bans in champion select on the player's click only — lock = complete what the client shows hovered, from its own button (under the hovered card since #2465); a ban (or an ally's intent) asks first; no auto-lock/ban/accept, ever (2026-10-05) — #1909; during our pick a click on the card hovers (build behind a corner icon) (2026-10-31) — #2381; a hover raises no toast (2026-11-08) — #2465; both phases select on a click (the ban hovered too) and commit from one "Lock in" / "Ban" button under the champions, no control on any card (2026-12-13) — #2804
+- The app hovers, locks and bans in champion select on the player's click only — lock = commit, by name (#2945), what the client shows hovered, from its own button (under the hovered card since #2465); a ban (or an ally's intent) asks first; no auto-lock/ban/accept, ever (2026-10-05) — #1909; during our pick a click on the card hovers (build behind a corner icon) (2026-10-31) — #2381; a hover raises no toast (2026-11-08) — #2465; both phases select on a click (the ban hovered too) and commit from one "Lock in" / "Ban" button under the champions, no control on any card (2026-12-13) — #2804
 - The player's own account is never highlighted — loading screen, game page, match rows, scoreboard, runes; ours only orders the sides (2026-10-02); exception: our line on the match detail's gold / XP / CS curves, in the primary colour (2026-10-19) — #1803, #2102
 - The match detail's Timeline view opens on the ten players' gold / XP / CS curves (lead band, kills and objectives as the recap's blue-above / red-below dots on the axis, a pinning list per side) above the win probability, from the client's timeline, app only, shown only when the timeline carries gold (2026-10-19) — #2102
 - The dashboard's Today card: games, W–L, time played and net LP since local midnight, LP summed only over measured games (partial sum flagged), following the queue filter, absent on a day without a game (2026-10-16) — #2073
@@ -528,7 +529,7 @@ Last verified against `develop` on 2026-09-02.
 - macOS records the game's display filtered to the game's windows (a full-screen game's window sends only idle frames); Windows keeps the window, its display is the whole monitor (2026-10-03) — #1826
 - Recordings are served by the app's own `recording` scheme (explicit ranges answered in full, recordings folder only), not Tauri's asset protocol, whose 1000 KiB range cap blacked out games past ~36 min (2026-10-04) — #1830
 - The Windows helper is Rust (Windows.Graphics.Capture + D3D11 video processor + Media Foundation hardware encoders, WASAPI process loopback for the game's sound only), same protocol, added to the installer as a sidecar at release time only (2026-10-02) — #1797
-- The app records only against a real client, into the system's videos folder; objectives from the match timeline only; Screen Recording asked from the Recordings page (2026-10-01) — #1744
+- The app records only against a real client, into the system's videos folder; objectives from the match timeline only; Screen Recording asked from the Recordings page (2026-10-01) — #1744, always through macOS's prompt, the earlier answer cleared first (2026-12-26) — #2954
 - Clips are cut by hand from the post-game recap in v1 (reverses #1744's "no trimming by hand"); saved clips are never pruned by the budget; the recap opens on its own only over the game page or the dashboard; Recordings page in DPM's layout (2026-10-01) — #1755, #1777
 - The mark key (⌥⇧0 by default, read like an overlay chord, only while a game records) notes the video's second; each mark becomes a saved clip of the 30 s before it, cut once the game ends, adjustable in the recap (an adjusted range replaces the clip); it is #1767's instant replay too: 30 s / 1 min / 2 min kept per mark, a 2.5 s confirmation over the game in an overlay window of its own, titled "Ahri at 12:34"; the replay buffer without the full game stays deferred (2026-10-20, 2026-10-21) — #2079, #1767
 - Automatic clips: once a game is finalised, the plays the player picks (multi-kills from a triple, a multi-kill into an objective, steals, aces, first blood, teamfights; all on by default) are cut as saved clips, titled only from the events (timeline + the live feed's Stolen/Ace/FirstBlood, sided by the player list, never guessed); overlapping windows merge (2026-10-21) — #1766; default since 2026-10-31: multi-kills from a double and Flash plays (a kill ≤ 6 s after the player's Flash key, read like the mark key), the rest opt-in — #2382
@@ -572,7 +573,7 @@ Last verified against `develop` on 2026-09-02.
 - The repository is licensed under PolyForm Noncommercial 1.0.0: public and readable, no commercial reuse without a separate license (2026-10-16) — #2070
 - A lifecycle is one explicit state (a union or an enum from one classifier or guarded transition, presented by one table), never a set of flags or ad hoc status strings (2026-11-08) — #2468
 - Search Console and Umami reach every Claude environment through a committed `.mcp.json`, whose launchers read the credential from an env var (cloud) or `~/.config/truemain/` (Mac, claude-rc), never from the repo (2026-12-24) — #2933
-- Claude reads TrueMain's Postgres, Mongo and ops views through a read-only MCP endpoint in the API, on read-only roles, one MCP server per environment, preprod only for now (2026-12-26) — #2941
+- Claude reads TrueMain's Postgres, Mongo and ops views through a read-only MCP endpoint in the API, on read-only roles, one MCP server and one key per environment, prod included (2026-12-26) — #2941, #2950
 
 ## CI runs only what the diff can break, and config files carry no comments (2026-09-02)
 

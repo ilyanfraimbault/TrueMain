@@ -58,10 +58,6 @@ pub struct RecapReady {
 /// Use this helper binary instead of the bundled one.
 const HELPER_VAR: &str = "TRUEMAIN_CAPTURE_HELPER";
 const SETTINGS_FILE: &str = "recording-settings.json";
-/// Present once the app has shown macOS's Screen Recording prompt, which
-/// macOS shows once per app: after that, asking again opens System Settings.
-/// Windows has no such prompt (the helper answers granted).
-const ASKED_FILE: &str = "screen-recording-asked";
 
 /// The game being recorded, shared between the runner and the mark key.
 pub(crate) type SharedSession = Arc<Mutex<Session<HelperCapture>>>;
@@ -69,7 +65,6 @@ pub(crate) type SharedSession = Arc<Mutex<Session<HelperCapture>>>;
 /// The recorder, managed by Tauri.
 pub struct Recorder {
     settings_path: PathBuf,
-    config_dir: PathBuf,
     default_folder: PathBuf,
     helper: Option<PathBuf>,
     settings: Mutex<RecordingSettings>,
@@ -101,7 +96,6 @@ impl Recorder {
         let (phase, receiver) = watch::channel(GameflowPhase::None);
         let recorder = Arc::new(Self {
             settings_path,
-            config_dir,
             default_folder,
             helper: helper_path(),
             settings: Mutex::new(settings),
@@ -258,22 +252,14 @@ impl Recorder {
         }
     }
 
-    /// Ask for Screen Recording: macOS's prompt the first time, System
-    /// Settings after that.
+    /// Ask for Screen Recording through macOS's prompt.
     fn request_permission(&self) -> Result<(), String> {
         let helper = self
             .helper()
             .ok_or("recording is not available on this platform yet")?;
-        let asked = self.config_dir.join(ASKED_FILE);
-        let request = if asked.exists() {
-            AccessRequest::OpenSettings
-        } else {
-            AccessRequest::Prompt
-        };
-        media::access(helper, request).map_err(|e| e.0)?;
-        let _ = std::fs::create_dir_all(&self.config_dir);
-        let _ = std::fs::write(&asked, b"");
-        Ok(())
+        media::access(helper, AccessRequest::Prompt)
+            .map(|_| ())
+            .map_err(|e| e.0)
     }
 }
 

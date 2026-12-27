@@ -15,7 +15,7 @@
 //!
 //! The relay also carries the app's champion select writes the other way:
 //! `SimClient` sends each request the shell would make to the client —
-//! the session, the pickable and bannable lists, a hover, a lock — and the page
+//! the session, the pickable list, a hover, a lock — and the page
 //! answers it as the client would, then sends the session it changed.
 //!
 //! Debug builds only. Like a tape, it stays above the transport: a fake client
@@ -26,7 +26,9 @@ use std::time::Duration;
 
 use std::collections::VecDeque;
 
-use lcu::{ActionKind, ChampSelectSession, ChampionMastery, LcuEvent, Reading, SpellSelection};
+use lcu::{
+    ActionKind, ActionPatch, ChampSelectSession, ChampionMastery, LcuEvent, Reading, SpellSelection,
+};
 use serde::Deserialize;
 use shell_state::AppState;
 
@@ -234,34 +236,24 @@ impl SimClient {
         }
     }
 
-    async fn allowed(&self, kind: ActionKind) -> lcu::Result<Vec<i64>> {
-        let path = match kind {
-            ActionKind::Pick => "/lol-champ-select/v1/pickable-champion-ids",
-            ActionKind::Ban => "/lol-champ-select/v1/bannable-champion-ids",
-        };
+    async fn pickable(&self) -> lcu::Result<Vec<i64>> {
+        let path = "/lol-champ-select/v1/pickable-champion-ids";
         let body = self.request("GET", path, None).await?;
         serde_json::from_value(body).map_err(|error| lcu::Error::Decode(error.to_string()))
     }
 
-    async fn hover_champion(&self, action_id: i64, champion_id: i64) -> lcu::Result<()> {
+    async fn patch_action(&self, action_id: i64, patch: ActionPatch) -> lcu::Result<()> {
+        let body =
+            serde_json::to_value(patch).map_err(|error| lcu::Error::Decode(error.to_string()))?;
         self.request(
             "PATCH",
             &format!("/lol-champ-select/v1/session/actions/{action_id}"),
-            Some(serde_json::json!({ "championId": champion_id })),
+            Some(body),
         )
         .await?;
         Ok(())
     }
 
-    async fn complete_action(&self, action_id: i64) -> lcu::Result<()> {
-        self.request(
-            "POST",
-            &format!("/lol-champ-select/v1/session/actions/{action_id}/complete"),
-            None,
-        )
-        .await?;
-        Ok(())
-    }
     async fn spells(&self) -> lcu::Result<()> {
         Err(lcu::Error::Decode(
             "the draft simulator does not take summoner spells".to_string(),
@@ -274,16 +266,16 @@ impl ChampSelectPort for SimClient {
         Box::pin(self.champ_select_session())
     }
 
-    fn allowed(&self, kind: ActionKind) -> Reply<'_, Vec<i64>> {
-        Box::pin(SimClient::allowed(self, kind))
+    fn pickable(&self) -> Reply<'_, Vec<i64>> {
+        Box::pin(SimClient::pickable(self))
     }
 
     fn hover(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()> {
-        Box::pin(self.hover_champion(action_id, champion_id))
+        Box::pin(self.patch_action(action_id, ActionPatch::hover(champion_id)))
     }
 
-    fn complete(&self, action_id: i64) -> Reply<'_, ()> {
-        Box::pin(self.complete_action(action_id))
+    fn lock(&self, action_id: i64, champion_id: i64) -> Reply<'_, ()> {
+        Box::pin(self.patch_action(action_id, ActionPatch::lock(champion_id)))
     }
 
     fn set_spells<'a>(&'a self, _: &'a SpellSelection) -> Reply<'a, ()> {

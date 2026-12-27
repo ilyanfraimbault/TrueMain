@@ -21,7 +21,7 @@ returns to the player. Its lane opponent across the board carries a faint ring o
 as a pair — the marker follows the selection rather than staying on the player's own opponent. The board had carried
 a ring per role in several colours (ours, the viewed one, our lane opponent, the slot being filled) and the product
 owner read them as competing selections; the slot being filled now pulses its side's hairline instead of taking a
-ring (2026-09-28) — #1671.
+ring (2026-09-28; the cards carry no side hairline since 2026-12-26, #2944) — #1671.
 
 **Champion select is the live draft only; a draft played by hand is a development tool, fed to the shell as a
 client would feed it.** The simulator first had its own sidebar entry, then lived on the champion select page (as a
@@ -470,8 +470,9 @@ itself.** A tape or the simulator plays the client's events, not a game window, 
 default folder is the system's videos folder (`~/Movies/TrueMain`), not the app's hidden data folder: the clips are
 files the player keeps and shares. The game's objectives on the recap's timeline come from the match history's
 timeline only, never the live feed, whose objective events do not always say which side took them — a side is not
-guessed. The Screen Recording prompt is asked from the Recordings page, not at launch: macOS shows it once per app, so
-a later request opens System Settings instead (2026-10-01) — #1744.
+guessed. The Screen Recording prompt is asked from the Recordings page, not at launch (2026-10-01) — #1744. The button
+always shows macOS's prompt, never System Settings on its own: macOS skips the prompt after a refusal, so the helper
+first clears the app's own answer (`tccutil reset ScreenCapture <bundle id>`); Settings opens only when that fails (2026-12-26) — #2954.
 
 **Clips are cut by hand from the post-game recap in v1, saved clips are never pruned by the budget, and the recap
 opens on its own only from the game page or the dashboard.** The product owner's flow (2026-10-01): at the end of a
@@ -1003,13 +1004,16 @@ reference: the tier there would be TrueMain's reading of someone else's rank, an
 asked for picking and banning without switching to the client. Riot allows decision support, not decision-making, and
 forbids an application acting on the player's behalf, so every write is a click: no code path writes on a timer, a
 phase change or a suggestion's rank ("lock the best pick"), and the queue pop is never auto-accepted (reportedly not
-allowed; out of scope for good). A lock completes the action (`POST …/actions/{id}/complete`) rather than patching a
-champion in with `completed: true`, so it only ever commits what the client already shows hovered; "Lock in
+allowed; out of scope for good). A lock is one `PATCH …/actions/{id}` with the champion and `completed: true`, as the
+client's own button sends, once the shell has checked that the client already shows that champion hovered (2026-12-26,
+#2945: the bare `POST …/complete` first chosen is answered with a success and locks champion 0, so nothing); "Lock in
 <Champion>" is one button in the strip by the clock, away from the cards, so a misclick on a card can never lock, and
 it has no keyboard shortcut. A ban always asks first (irreversible, it costs the team one); hovering, banning or
 locking a champion an ally is hovering asks too, naming the ally's lane. The frontend never names an action id: the
-shell re-reads the session, resolves the player's open action of that kind, and re-reads the client's pickable or
-bannable list before writing, refusing with a reason the player sees. In ranked planning, a hover declares the pick
+shell re-reads the session, resolves the player's open action of that kind, and re-reads the client's pickable list
+before writing a pick, refusing with a reason the player sees. A ban is checked against the session only (2026-12-27,
+#2963): the client's bannable list does not say what can be banned — it has held banned champions and a lone `-1` —
+so its answer to the ban decides. In ranked planning, a hover declares the pick
 intent on our future pick action (unverified on a live client at the time of writing). What the client does with a
 hovered champion when the timer runs out is the client's rule; the app says so and never acts at expiry. Summoner
 spells, skins, swaps and trades are not written. Nothing about the enemy that champion select hides is read for
@@ -1047,7 +1051,7 @@ The same pass made the podium sober at the product owner's request: the commit b
 pointer no longer moves a ring that lingered between cards), a card without a measured reason carries no figure
 instead of a win rate beside the others' deltas, no hover tooltip and no win/pick-rate grid on the cards, an ally's
 hovered pick is greyed without a "Hovering" label, and the site's and the app's matchup board draw the champion-select
-card (side hairline, no `board` variant). Against a podium that read flat: the figures are white (muted when they
+card (no `board` variant; its side hairline withdrawn since, #2944). Against a podium that read flat: the figures are white (muted when they
 hurt) so the rose is the selection's alone, the selected card lifts with a soft glow and is scrolled into view when
 it sits past the scroll, the build icon shows only on a card under the pointer or focus — #2804.
 

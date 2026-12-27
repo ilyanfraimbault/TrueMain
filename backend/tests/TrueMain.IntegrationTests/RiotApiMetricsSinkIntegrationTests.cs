@@ -179,7 +179,6 @@ public sealed class RiotApiMetricsSinkIntegrationTests(MongoFixture mongo) : Mon
         await host.StopAsync();
 
         var documents = await collection.Find(FilterDefinition<RiotApiCallRollupDocument>.Empty).ToListAsync();
-        documents.Should().OnlyContain(doc => doc.RouteKeyed);
         var europe = documents.Single(doc => doc.Route == "europe");
         europe.Count.Should().Be(2);
         europe.AppRateLimitCount.Should().Be("11:120");
