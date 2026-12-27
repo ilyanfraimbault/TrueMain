@@ -53,7 +53,7 @@ function create(draft: Ref<DraftState>) {
   const toast = useActionToast()
   const { nameOf } = useChampionStatics()
 
-  const choices = ref<Choices>({ writable: false, pickable: null, bannable: null })
+  const choices = ref<Choices>({ writable: false, pickable: null })
   /** The write in flight, so its control spins and no second one starts. */
   const pending = ref<{ kind: ChampSelectKind | 'commit', championId: number } | null>(null)
 
@@ -115,12 +115,14 @@ function create(draft: Ref<DraftState>) {
     if (!kind.value) return blocked(turnLabel.value ? `Not your turn — ${turnLabel.value.toLowerCase()}` : 'Not your turn')
     if (banned.value.has(championId)) return blocked('Banned')
     if (picked.value.has(championId)) return blocked('Already picked')
-    const listed = kind.value === 'pick' ? choices.value.pickable : choices.value.bannable
-    if (listed && !listed.includes(championId)) {
-      if (kind.value === 'pick') return blocked('Not owned or disabled')
-      // The client never lets a team ban what one of its own declared: name who, not a bare refusal.
+    if (kind.value === 'pick') {
+      if (choices.value.pickable?.includes(championId) === false) return blocked('Not owned or disabled')
+    }
+    else {
+      // The client never lets a team ban what one of its own declared. Beyond that its answer to the ban
+      // decides: its bannable list does not say what can be banned.
       const ally = allyHovering(championId)
-      return blocked(ally ? `${capitalize(allyName(ally))}'s pick` : 'Cannot be banned')
+      if (ally) return blocked(`${capitalize(allyName(ally))}'s pick`)
     }
     if (hovered.value === championId) return blocked('Hovered in the client')
     return { allowed: true, reason: null }
@@ -168,13 +170,13 @@ function create(draft: Ref<DraftState>) {
     return run('commit', championId, () => send('champSelectLock', current, championId), true)
   }
 
-  /** What the client lets the player pick and ban now; read again whenever the draft moves. */
+  /** What the client lets the player pick now; read again whenever the draft moves. */
   async function refresh() {
     try {
       choices.value = await shell.champSelectChoices()
     }
     catch {
-      choices.value = { ...choices.value, pickable: null, bannable: null }
+      choices.value = { ...choices.value, pickable: null }
     }
   }
 

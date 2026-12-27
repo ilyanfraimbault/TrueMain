@@ -109,7 +109,6 @@ function label(row: TeamRow) {
         :champion="row.championId === null ? null : { name: nameOf(row.championId), art: loadingOf(row.championId) }"
         :lane="row.lane"
         :ring="ringOf(index, row)"
-        :team="team"
         :tentative="row.championId !== null && !row.locked"
         :disabled="!readable(row)"
         :draggable="correctable && row.championId !== null"

@@ -144,7 +144,7 @@ describe('provideChampSelectActions', () => {
   it('locks in through the shell, reads its choices, and says its refusal', async () => {
     ipc.invoke.mockReset()
     ipc.invoke.mockImplementation(async (name: string) => {
-      if (name === 'champ_select_choices') return { writable: true, pickable: [105], bannable: [] }
+      if (name === 'champ_select_choices') return { writable: true, pickable: [105] }
       throw 'hover-mismatch'
     })
     const toasts: { title: string }[] = []
@@ -162,7 +162,7 @@ describe('provideChampSelectActions', () => {
   it('bans the champion the client shows hovered on our ban, completing it — never hovering it again', async () => {
     ipc.invoke.mockReset()
     ipc.invoke.mockImplementation(async (name: string) => {
-      if (name === 'champ_select_choices') return { writable: true, pickable: null, bannable: [238] }
+      if (name === 'champ_select_choices') return { writable: true, pickable: null }
     })
     vi.stubGlobal('useToast', () => ({ add: () => {} }))
     vi.stubGlobal('insideTauri', () => true)
@@ -181,7 +181,7 @@ describe('provideChampSelectActions', () => {
   it('selects a ban with a hover, and commits nothing while no ban is hovered', async () => {
     ipc.invoke.mockReset()
     ipc.invoke.mockImplementation(async (name: string) => {
-      if (name === 'champ_select_choices') return { writable: true, pickable: null, bannable: [238] }
+      if (name === 'champ_select_choices') return { writable: true, pickable: null }
     })
     vi.stubGlobal('useToast', () => ({ add: () => {} }))
     vi.stubGlobal('insideTauri', () => true)
@@ -208,7 +208,7 @@ describe('provideChampSelectActions', () => {
   it('names the ally whose pick intent the client will not let us ban', async () => {
     ipc.invoke.mockReset()
     ipc.invoke.mockImplementation(async (name: string) => {
-      if (name === 'champ_select_choices') return { writable: true, pickable: null, bannable: [238] }
+      if (name === 'champ_select_choices') return { writable: true, pickable: null }
       throw new Error(`unexpected ${name}`)
     })
     vi.stubGlobal('useToast', () => ({ add: () => {} }))
@@ -228,7 +228,7 @@ describe('provideChampSelectActions', () => {
     mount(defineComponent({ setup: () => { api = provideChampSelectActions(ref(banning)); return () => h('div') } }))
     await flush()
     expect(api.availability(55)).toEqual({ allowed: false, reason: 'Your Jungle\'s pick' })
-    expect(api.availability(103)).toEqual({ allowed: false, reason: 'Cannot be banned' })
+    expect(api.availability(103)).toEqual({ allowed: true, reason: null })
     expect(api.availability(238).allowed).toBe(true)
   })
 })

@@ -10,9 +10,14 @@
  * resolved, so hydrating with the *live* value reconciles Vue's render
  * against a DOM that no longer matches, producing a hydration mismatch.
  * Passing this frozen bundle keeps the child's first
- * (hydration) render identical to what SSR produced; `@vue:mounted="reveal"`
+ * (hydration) render identical to what SSR produced; `@hydrated="reveal"`
  * on the child then swaps in the live, reactive value as a normal
  * post-hydration update, not part of hydration reconciliation.
+ *
+ * It has to be `@hydrated`, the lazy component's own event: a `@vue:mounted`
+ * hook sits on its wrapper, which mounts with the page, so the reveal would
+ * update the child before it hydrates — Vue then drops the lazy hydration and
+ * downloads the child's chunk straight away, whether it is in view or not.
  */
 export function useLazyHydrationSnapshot<T extends object>(initial: T, live: () => T) {
   const revealed = ref(false)

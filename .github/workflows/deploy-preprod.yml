@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - develop
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.claude/**'
+      - 'desktop/**'
+      - 'loadtest/**'
   workflow_dispatch:
 
 permissions:

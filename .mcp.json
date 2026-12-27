@@ -11,6 +11,10 @@
     "truemain-preprod": {
       "command": "sh",
       "args": [".claude/scripts/mcp-truemain.sh", "preprod"]
+    },
+    "truemain-prod": {
+      "command": "sh",
+      "args": [".claude/scripts/mcp-truemain.sh", "prod"]
     }
   }
 }

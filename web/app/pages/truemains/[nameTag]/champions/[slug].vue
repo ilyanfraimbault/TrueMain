@@ -246,7 +246,7 @@ await Promise.all([championReady, profileReady, rankHistoryReady, indexingReady]
             :position="slicePosition"
             :name-tag="nameTag"
             v-bind="matchupsSnapshot.value"
-            @vue:mounted="matchupsSnapshot.reveal"
+            @hydrated="matchupsSnapshot.reveal"
           />
 
           <ChampionPlayerMatchHistory
