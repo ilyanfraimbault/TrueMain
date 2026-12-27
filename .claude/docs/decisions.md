@@ -215,11 +215,12 @@ Last verified against `develop` on 2026-09-02.
 
 ## Design system — [`decisions/design-system.md`](decisions/design-system.md)
 
+- Cards are a raised step lighter than the page (`--ui-bg-surface`), figures are neutral, titles share `section-title` in sentence case, an opened match holds sections and not cards; site and desktop app, admin unchanged (2026-12-27) — #2966, revising #1096, #1983, #2719
 - Functional text has an 11 px floor, the named `text-2xs` (stat labels, table headers, ticks, chips, small badges); only digits fitted to a fixed slot stay smaller; the design lint waives Inter, the wordmark's gradient and nested cards (#2813), nothing else (2026-12-14) — #2758, #2721, #1709
 - Tiles inside a card stay (`nested-cards` waived); a selected `DraftCard` is `ring-2 ring-primary` alone, its glow dropped, the `/download` drawing too (2026-12-14) — #2813, #1671, #2552
 - Rose gold keeps one meaning: win/loss are the named "result colours" exception (match rows, match detail, the matchup spread wash, kept), the S tier is a bright gold and A the gold, the match row's 3 px result bar only under the `@[39rem]` label tier, below-average text `text-dimmed` (the `data-bad` greys are fills), rates toned from the printed percent (2026-12-14) — #2721, #2724, #2730
 - On a phone a shared row keeps what the page is read for and folds the rest: banner actions on their own line, the champion page's patch, population and opponent in a drawer, the scoreboard sized off its own width (2026-12-10) — #2725
-- Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in both apps, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
+- Dimmed text clears AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` in the admin, `#8a8a94` on the site and in the app since #2966, not Nuxt UI's `neutral-500` (2026-12-07) — #2719
 - The lane verdict (primary/neutral) and the death count (no colour) are on the one-sided data axis; win/loss read `--color-result-win` / `--color-result-loss`, the OTP pill `--color-gold`; the scaling verdict is a neutral badge (2026-12-09) — #2730, #1096
 - Eyebrows stay on inner pages (`PageHeader`); the home page and `/download` are the exceptions, and a home panel title is a sentence-case `text-sm font-semibold` heading (2026-12-14) — #2721, #1709, #2552, #2707
 - The home page keeps its eclipse but drops the star field, the eyebrows, the slogan and the CTA band; plain copy (2026-11-10) — #2552
@@ -228,7 +229,7 @@ Last verified against `develop` on 2026-09-02.
 - The activity grid answers presence, not win rate: one rose-gold ramp keyed on games played (2026-09-03) — #1452, #1096, #927
 
 - The rose-gold-only surface rule is reversed: neutral surfaces, a scarce accent, and a data axis of its own (2026-08-10) — #1060, #1059, #927
-- Measurements are rose gold again: the cold→warm data axis is withdrawn (2026-08-11) — #1096, #1060, #927
+- Measurements are rose gold again: the cold→warm data axis is withdrawn (2026-08-11; meters and curves only since #2966) — #1096, #1060, #927
 - Measurements are set in Inter again: the mono stat face is withdrawn — #1060, #1111
 - The prose pages read as long-form copy: 16 px body on a 28 px line, a ~68-character measure, `text-xl` h2 (2026-12-14) — #2721, revising #1624's scale
 - Long-form text uses Nuxt UI's prose layer, themed to the site's scale; non-global components, +3.6 KB gzip CSS accepted (2026-09-17) — #1624

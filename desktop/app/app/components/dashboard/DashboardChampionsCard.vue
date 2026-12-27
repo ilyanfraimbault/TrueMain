@@ -56,7 +56,7 @@ const winRate = (line: ChampionLine) => line.wins / line.games
       <p class="text-right leading-tight" :class="winRateTone(winRate(lineOf(main)))">
         {{ formatPercentage(winRate(lineOf(main)), 0) }}
       </p>
-      <p class="text-right text-[10px] font-normal leading-tight text-dimmed">
+      <p class="text-right text-2xs font-normal leading-tight text-dimmed">
         {{ lineOf(main).wins }}W {{ main.games - lineOf(main).wins }}L
       </p>
     </template>

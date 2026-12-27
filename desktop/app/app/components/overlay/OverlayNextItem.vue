@@ -48,7 +48,7 @@ const message = computed(() => {
     <USkeleton v-if="!message" class="size-9 shrink-0 rounded-md" />
     <AppMark v-else class="size-4 shrink-0" />
     <div class="min-w-0 flex-1">
-      <p class="text-[10px] font-semibold uppercase tracking-wider text-dimmed">Next item</p>
+      <p class="text-2xs font-medium text-dimmed">Next item</p>
       <USkeleton v-if="!message" class="mt-1 h-3 w-28" />
       <p v-else class="text-[11px] text-muted">{{ message }}</p>
     </div>

@@ -43,14 +43,12 @@ const DATA_AXIS = [
   { name: 'data-bad', class: 'bg-data-bad', use: 'Below-average fills — ink-500; text takes text-dimmed' },
 ]
 
-// The top of the data axis, kept out of `DATA_AXIS` because it is the one step
-// that is never a fill: `--color-gold` is text and small marks only, so a
-// swatch here would invite the first `bg-gold` on a measurement.
-const DATA_STANDOUT = {
-  name: 'gold',
-  class: 'text-gold',
-  use: 'Standout — a Perfect KDA, a 75+ performance score. The same token the MVP crown wears.',
-}
+// A figure is never coloured: its brightness is the reading.
+const FIGURE_TONES = [
+  { value: '55%', class: 'text-highlighted', use: 'Above average — text-highlighted' },
+  { value: '50%', class: 'text-muted', use: 'Average — text-muted' },
+  { value: '46%', class: 'text-dimmed', use: 'Below average — text-dimmed' },
+]
 
 // Text emphasis only, like `--color-stat-*` — so they are shown as *words*,
 // which is the only way they are ever allowed to appear. A swatch here would
@@ -139,7 +137,7 @@ const STAT_FAMILIES = ([
     <SectionCard
       :level="2"
       title="Rose gold — the brand accent"
-      subtitle="Brand, interaction — and the good end of a measurement. Still never a generic surface tint: an accent on every panel stops being an accent."
+      subtitle="Brand, interaction, and what is drawn of a measurement (meters, curves). Never a figure, never a generic surface tint: an accent on every panel stops being an accent."
     >
       <div class="flex flex-wrap gap-2">
         <div
@@ -160,7 +158,7 @@ const STAT_FAMILIES = ([
     <SectionCard
       :level="2"
       title="Data axis"
-      subtitle="One-sided at the bottom: rose gold marks what is above average, everything below simply steps down the neutral ramp. A losing value is not flagged in a warning colour, it is just not highlighted — so the bad end is deliberately quieter than the average one. The top carries one rarer step above it."
+      subtitle="For what is drawn: meters, curves, heatmap cells. Rose gold marks what is above average, everything below steps down the neutral ramp, with no second hue. A figure takes none of it: it is neutral, and its brightness says how it reads."
     >
       <div class="flex flex-col gap-6">
         <div class="flex flex-wrap gap-4">
@@ -178,28 +176,11 @@ const STAT_FAMILIES = ([
           </div>
         </div>
 
-        <!--
-          Shown as a number rather than a swatch: `--color-gold` is the one step
-          of the axis that is text and small marks only.
-        -->
-        <div class="flex flex-col gap-1 border-t border-default pt-4">
-          <div class="flex items-baseline gap-3">
-            <span
-              class="stat-value text-3xl"
-              :class="DATA_STANDOUT.class"
-            >Perfect</span>
-            <span
-              class="stat-value text-3xl"
-              :class="DATA_STANDOUT.class"
-            >82</span>
-            <UIcon
-              name="i-lucide-crown"
-              class="size-5 text-gold"
-            />
+        <div class="flex flex-wrap gap-8 border-t border-default pt-4">
+          <div v-for="tone in FIGURE_TONES" :key="tone.value" class="flex flex-col gap-1">
+            <span class="stat-value text-3xl" :class="tone.class">{{ tone.value }}</span>
+            <span class="text-xs text-muted">{{ tone.use }}</span>
           </div>
-          <span class="stat-label">{{ DATA_STANDOUT.name }}</span>
-          <span class="text-xs text-muted">{{ DATA_STANDOUT.use }}</span>
-          <span class="font-mono text-2xs text-dimmed">{{ hexOf(DATA_STANDOUT.class) }}</span>
         </div>
       </div>
     </SectionCard>

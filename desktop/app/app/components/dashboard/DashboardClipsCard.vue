@@ -23,7 +23,7 @@ const playerPath = (id: string) => `/recordings/clips/${encodeURIComponent(id)}`
 <template>
   <section v-if="clips.length" class="surface flex flex-col gap-3 rounded-lg px-4 py-3">
     <div class="flex items-center justify-between">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">Latest clips</h2>
+      <h2 class="section-title">Latest clips</h2>
       <UButton
         to="/recordings?kind=clips"
         label="See all"

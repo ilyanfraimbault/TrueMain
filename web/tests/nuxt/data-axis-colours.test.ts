@@ -114,7 +114,7 @@ describe('below-average text', () => {
     expect(wrapper.html()).not.toContain('text-data-bad')
   })
 
-  it('dims a laning deficit and keeps a lead on the accent', async () => {
+  it('dims a laning deficit and prints a lead in white', async () => {
     const participant = {
       laning15: { csDiff: -12, goldDiff: 340, xpDiff: 0 },
       firstToLevelTwo: false,
@@ -124,6 +124,6 @@ describe('below-average text', () => {
     const cs = wrapper.findAll('p').find(el => el.text() === '-12')
     expect(cs?.classes()).toContain('text-dimmed')
     const gold = wrapper.findAll('p').find(el => el.text() === '+340')
-    expect(gold?.classes()).toContain('text-data-good')
+    expect(gold?.classes()).toContain('text-highlighted')
   })
 })

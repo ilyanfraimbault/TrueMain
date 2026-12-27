@@ -14,14 +14,13 @@ const props = defineProps<{
   participant: MatchDetailParticipantReadModel
 }>()
 
-// Four steps inside the brand rose-gold (`primary`) palette: the better the
-// game, the denser the pill. Sub-50 stays neutral so an average row doesn't shout.
+// Neutral like every figure: the better the game, the brighter the number. The
+// accolade's icon carries the only colour.
 const pillClass = computed(() => {
   const score = props.participant.performanceScore
-  if (score >= 80) return 'bg-primary/20 text-primary ring-primary/50'
-  if (score >= 65) return 'bg-primary/12 text-primary ring-primary/30'
-  if (score >= 50) return 'bg-primary/8 text-primary ring-primary/25'
-  return 'bg-default/50 text-muted ring-default'
+  if (score >= 65) return 'bg-accented text-highlighted'
+  if (score >= 50) return 'bg-elevated text-default'
+  return 'bg-elevated text-dimmed'
 })
 </script>
 
@@ -30,7 +29,7 @@ const pillClass = computed(() => {
     <template v-if="participant.placement > 0">
       <UTooltip :text="`Performance score ${participant.performanceScore}/100`">
         <span
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-bold leading-none tabular-nums ring-1"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-bold leading-none tabular-nums"
           :class="pillClass"
         >
           <UIcon

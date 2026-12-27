@@ -5,7 +5,7 @@ import { ordinal } from '#common/utils/ordinal'
 // Performance score of a match-history row, in the right-edge slot it
 // shares with the MVP/ACE accolade derived from it: a crowned game shows the
 // crown (`gold`) or the ACE rosette (`primary`, as in the scoreboard), any
-// other game prints the graded score, under a "Perf" micro-label from the
+// other game prints the graded score, under a "Perf" label from the
 // row's `@[39rem]` tier, the one where the Victory/Defeat label comes
 // back. A narrower row keeps the bare number. Fixed width per tier so the
 // columns line up down the list.
@@ -45,8 +45,8 @@ const label = computed(() => accolade.value
 // the same thresholds the model's own bands imply: 50 is "average on every
 // available component", so a standout has to clear it comfortably.
 const perfColor = computed(() => {
-  if (perfScore.value >= 75) return 'text-gold'
-  if (perfScore.value >= 60) return 'text-data-good'
+  if (perfScore.value >= 75) return 'text-highlighted'
+  if (perfScore.value >= 60) return 'text-default'
   return 'text-muted'
 })
 </script>

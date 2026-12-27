@@ -20,7 +20,7 @@ const percent = computed(() => props.maxDamage > 0 ? Math.round((props.damage / 
     <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/8">
       <div
         class="h-full rounded-full transition-[width]"
-        :class="isTop ? 'bg-primary shadow-[0_0_8px] shadow-primary/60' : 'bg-primary/45'"
+        :class="isTop ? 'bg-primary' : 'bg-primary/45'"
         :style="{ width: `${percent}%` }"
       />
     </div>

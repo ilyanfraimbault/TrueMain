@@ -57,14 +57,11 @@ function championLink(main: ProfileMainChampionReadModel): RouteLocationRaw {
 </script>
 
 <template>
-  <section v-if="mains.length > 0" class="flex flex-col gap-2">
-    <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+  <section v-if="mains.length > 0" class="surface overflow-hidden rounded-lg pb-1.5 pt-3">
+    <h2 class="mb-1.5 px-4 section-title">
       {{ title }}
     </h2>
-    <!-- `surface` is opaque, so the surface and the clip sit on the list
-         itself: there is no `backdrop-filter` for `overflow-hidden` to bleed
-         past the rounded corners in WebKit. -->
-    <ul class="surface flex flex-col divide-y divide-default/40 overflow-hidden rounded-lg">
+    <ul class="flex flex-col">
       <li
         v-for="main in mains"
         :key="main.championId"

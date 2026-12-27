@@ -126,7 +126,7 @@ onMounted(async () => {
       class="min-h-0 flex-1 overflow-y-auto"
       :class="narrow ? 'px-2' : 'px-3'"
       :ui="{
-        label: 'mt-3 px-2.5 pb-1.5 stat-label text-[10px]!',
+        label: 'mt-3 px-2.5 pb-1.5 text-xs font-medium text-dimmed',
         link: 'px-2.5 py-2 text-[13px] text-muted hover:text-highlighted data-active:text-highlighted',
         linkLeadingIcon: 'size-[18px]',
         separator: narrow ? 'my-2' : 'hidden',

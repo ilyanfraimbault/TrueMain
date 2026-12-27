@@ -37,8 +37,8 @@ const goldPerMinute = computed(() => (last.value ? Math.round(last.value.gold / 
 const tier = computed(() => (props.reference ? formatTierName(props.reference.tier) : null))
 
 const STANDING: Record<PaceStanding, { icon: string, tone: string }> = {
-  above: { icon: 'i-lucide-arrow-up', tone: 'text-data-good' },
-  within: { icon: 'i-lucide-equal', tone: 'text-data-mid' },
+  above: { icon: 'i-lucide-arrow-up', tone: 'text-highlighted' },
+  within: { icon: 'i-lucide-equal', tone: 'text-muted' },
   below: { icon: 'i-lucide-arrow-down', tone: 'text-dimmed' },
 }
 
@@ -93,7 +93,7 @@ const gradient = `pace-${useId()}`
   <div class="flex flex-col gap-2">
     <div class="flex items-end justify-between gap-3">
       <div class="flex flex-col">
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-dimmed">CS/min</span>
+        <span class="text-2xs font-medium text-dimmed">CS/min</span>
         <span class="stat-value text-xl leading-none tabular-nums text-highlighted">{{ last ? csPerMinute.toFixed(1) : '–' }}</span>
       </div>
       <svg v-if="curve" :width="WIDTH" :height="HEIGHT" :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" class="overflow-visible text-primary" aria-hidden="true">
@@ -114,7 +114,7 @@ const gradient = `pace-${useId()}`
       {{ tier }} {{ comparisons.cs.median }}
     </span>
     <div class="flex flex-col border-t border-default pt-2">
-      <span class="text-[10px] font-semibold uppercase tracking-wider text-dimmed">Gold/min</span>
+      <span class="text-2xs font-medium text-dimmed">Gold/min</span>
       <span class="stat-value text-xl leading-none tabular-nums text-stat-gold">{{ last ? goldPerMinute : '–' }}</span>
       <span v-if="tier && comparisons.gold" class="mt-1 flex items-center gap-1 whitespace-nowrap text-[10px] leading-none tabular-nums text-muted">
         <UIcon :name="comparisons.gold.icon" :class="['size-2.5 shrink-0', comparisons.gold.tone]" />

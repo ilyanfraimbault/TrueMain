@@ -4,7 +4,7 @@ import { formatDuration } from '#common/utils/durations'
 import { formatSigned } from '#shared/utils/deltas'
 
 // Secondary stats of a match row: the LP the game moved when it is known (a
-// measurement, so the data axis rather than the result's blue and red), the
+// measurement, so neutral rather than the result's blue and red), the
 // duration otherwise, and CS per minute under it.
 const props = defineProps<{
   self: MatchSummarySelfReadModel
@@ -19,7 +19,7 @@ const csPerMin = computed(() => (props.self.cs / Math.max(props.durationSeconds 
 
 <template>
   <div class="w-14 text-right leading-tight tabular-nums">
-    <p v-if="lp !== null" class="text-xs font-semibold" :class="lp >= 0 ? 'text-data-good' : 'text-dimmed'">
+    <p v-if="lp !== null" class="text-xs font-semibold" :class="lp >= 0 ? 'text-highlighted' : 'text-dimmed'">
       {{ formatSigned(lp) }} LP
     </p>
     <p v-else class="text-xs text-muted">{{ formatDuration(durationSeconds) }}</p>

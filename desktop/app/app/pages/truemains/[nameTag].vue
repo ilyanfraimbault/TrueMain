@@ -65,7 +65,7 @@ const playerLabel = useTruemainPlayerLabel(nameTag, profile)
       </template>
 
       <template #history>
-        <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">Match history</h2>
+        <h2 class="section-title">Match history</h2>
         <MatchHistoryList
           v-model:page="page"
           :matches="matches"

@@ -3,8 +3,8 @@ import type { LpMove } from '~/utils/lp-history'
 import { formatSigned } from '#shared/utils/deltas'
 
 // The LP the latest measured Solo/Duo games moved, newest last, under the
-// ranked card's curve (`latestLpMoves`). A measurement, so the data axis's
-// colours rather than the result's blue and red, as on the match rows.
+// ranked card's curve (`latestLpMoves`). A measurement, so neutral
+// rather than the result's blue and red, as on the match rows.
 defineProps<{ moves: readonly LpMove[] }>()
 </script>
 
@@ -17,7 +17,7 @@ defineProps<{ moves: readonly LpMove[] }>()
         v-for="move in moves"
         :key="move.gameId"
         class="rounded-md bg-elevated py-0.5 text-center text-[11px] font-semibold tabular-nums"
-        :class="move.delta >= 0 ? 'text-data-good' : 'text-dimmed'"
+        :class="move.delta >= 0 ? 'text-highlighted' : 'text-dimmed'"
       >
         {{ formatSigned(move.delta) }}
       </li>

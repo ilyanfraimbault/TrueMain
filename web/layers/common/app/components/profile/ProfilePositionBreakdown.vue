@@ -31,19 +31,15 @@ const sorted = computed(() =>
 </script>
 
 <template>
-  <section v-if="sorted.length > 0" class="flex flex-col gap-2">
-    <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+  <section v-if="sorted.length > 0" class="surface rounded-lg pb-1.5 pt-3">
+    <h2 class="mb-1.5 px-4 section-title">
       {{ title }}
     </h2>
-    <!-- No `overflow-hidden`: the rows have no edge background to clip. It used
-         to be forbidden here anyway — `glass`'s backdrop-filter made WebKit clip
-         the blur past the radius — but `surface` is opaque and carries no such
-         constraint. -->
-    <ul class="flex flex-col divide-y divide-default/40 surface rounded-lg">
+    <ul class="flex flex-col">
       <li
         v-for="{ stat, label } in sorted"
         :key="stat.position"
-        class="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-3 py-2"
+        class="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-2"
       >
         <!-- The lane icon alone names the role; its name is the tooltip and the
              alt text, never a second label beside it. -->

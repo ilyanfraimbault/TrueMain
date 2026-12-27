@@ -8,7 +8,7 @@ describe('DashboardLpMoves', () => {
     const chips = wrapper.findAll('li')
     expect(chips.map(chip => chip.text())).toEqual(['−15', '+23'])
     expect(chips[0]!.classes()).toContain('text-dimmed')
-    expect(chips[1]!.classes()).toContain('text-data-good')
+    expect(chips[1]!.classes()).toContain('text-highlighted')
     expect(wrapper.text()).toContain('Last 2 games')
   })
 

@@ -29,7 +29,7 @@ const showEmptyChart = computed(
 
 <template>
   <section class="flex flex-col gap-3 surface rounded-lg px-4 py-3">
-    <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+    <h2 class="section-title">
       Ranked Solo/Duo
     </h2>
 

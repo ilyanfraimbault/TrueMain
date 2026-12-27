@@ -14,25 +14,18 @@ sit on `:root`. Don't add a light variant to a component — it will never be re
 
 | Family | Owns | Allowed on |
 | --- | --- | --- |
-| `primary` (rosegold) | Brand, interaction **and the good end of a measurement** | Logo, active nav, focus rings, primary buttons, links, selected states — and `--color-data-good` |
-| `--color-data-*` | Measurements | Anything — `text-*`, `bg-*`, `ring-*`, `border-*` |
-| `--color-gold` | The accent-of-the-accent: metal, and the **standout** top of the data axis | Hairlines, the logo sheen, the MVP crown — and `text-*` on a standout measurement. Never a fill |
+| `primary` (rosegold) | Brand and interaction, and the good end of what is *drawn* | Logo, active nav, focus rings, primary buttons, links, selected states — and `--color-data-good` |
+| `--color-data-*` | Drawn measurements: meters, curves, heatmap cells | `bg-*`, strokes and fills — never `text-*` |
+| `--color-gold` | The accent-of-the-accent: metal | Hairlines, the logo sheen, the MVP crown. Never a fill, never a figure |
 | `--color-stat-*`, `--color-rune-*` | Riot's in-game vocabulary (stats & damage types, the five rune trees) | **Prose only** — never `bg-*` / `ring-*` / `border-*`, never on a measurement |
 
-**The data axis is one-sided**: `--color-data-good` is `rosegold-400`, `--color-data-mid` is `ink-400`
-("measured, and it is average"), and everything below steps down the neutral ramp to `--color-data-bad`
-(`ink-500`). A losing value is not flagged in a warning colour, it is simply not highlighted. Those two greys are
-fills only: below-average *text* takes `text-dimmed`, which clears AA where `ink-500` does not (#2721). `-dim` stops are
-for large fills, where a full stop would shout.
+**A figure is neutral.** Its brightness says how it reads: `text-highlighted` above average, `text-muted`
+("measured, and it is average") around it, `text-dimmed` below. `rate-tone.ts` and `StatBlock` apply it; a losing
+value is not flagged in a warning colour, it is simply not highlighted.
 
-**One-sided is a claim about the bottom of the axis.** The top has a second, rarer step: `--color-gold` above
-`--color-data-good`, for a *standout* value — a Perfect KDA, a 75+ performance score
-([`MatchRowKda.vue`](../layers/common/app/components/match/MatchRowKda.vue), [`MatchRowPerformance.vue`](../layers/common/app/components/match/MatchRowPerformance.vue)). It stays `--color-gold` rather than becoming a
-`--color-data-standout` deliberately: it is the same token the MVP crown wears, so the number and the accolade
-say the same thing, and a second name for one hex is how those two drift apart. It is the one member of the
-axis that is **text and small marks only** — a gold fill would out-shout the accent it exists to cap. Use it
-for a genuine outlier, not as a third band on every metric; a scale with a gold on every row has no standout
-left.
+**The data axis is for what is drawn, and one-sided**: `--color-data-good` is `rosegold-400`, `--color-data-mid`
+is `ink-400`, and everything below steps down the neutral ramp to `--color-data-bad` (`ink-500`). `-dim` stops are
+for large fills, where a full stop would shout.
 
 The `--color-tier-*` ladder is the **medal** scale — bright gold, gold, silver, bronze, iron. Five ranks read as
 five ranks without a legend.
@@ -42,10 +35,8 @@ five ranks without a legend.
 > (`rosegold-500` is itself a desaturated red) is still live, and the argument that got the teal removed is
 > not a technical one you can out-argue.
 
-**The accent is no longer exclusive to interaction, and that is the price.** A rose-gold number is a *good*
-number, not a clickable one. Affordance must come from shape and position — a border, a cursor, a control's
-own chrome — and never from hue alone. Rose gold is still not a generic surface tint: an accent applied to
-every panel is how the pre-#1060 system ended up reading as one flat warm mass.
+Rose gold is not a generic surface tint: an accent applied to every panel is how the pre-#1060 system ended up
+reading as one flat warm mass.
 
 `--color-stat-*` no longer collides with the data axis the way #1060's teal→amber made it — nothing in
 `--color-data-*` is cyan, and no stat colour means "bad" any more — but those tokens stay confined to tooltip
@@ -64,11 +55,12 @@ the word.
 
 ## Elevation is four opaque steps
 
-`bg-default` (page) → `bg-muted` (recessed) → `bg-elevated` (raised) → `bg-accented` (interactive).
+`bg-default` (page) → `bg-muted` (recessed: the app's pane, wells) → `surface` (cards) → `bg-elevated` (chips and controls
+on a card) → `bg-accented` (interactive). Each step is lighter than the one it sits on.
 
 Reach for the material utilities rather than composing a surface by hand:
 
-- **`surface`** — the app-wide panel: opaque fill, neutral hairline, one soft shadow. Material only; pick
+- **`surface`** — the app-wide panel: opaque fill lighter than the page, faintly lit from its top, white hairline. Material only; pick
   your own radius and padding. Every `UCard` gets it globally from `app.config.ts`.
 - **`surface-hover`** — the interactive counterpart. It moves the element up one step on the ladder rather
   than washing it with a tint, so hover reads as "raised" like every other level.
@@ -165,7 +157,9 @@ a second unrelated typeface rather than as a register.
 
 - **`stat-value`** — family, weight and figure style, but deliberately *not* size: a headline KPI and a table
   cell are the same material at different scales, so the call site picks the step.
-- **`stat-label`** — 11 px (`text-2xs`, the floor for functional text, #2758), uppercase, wide tracking, dimmed.
+- **`stat-label`** — 12 px (`text-xs`), sentence case, dimmed. No uppercase, no tracking.
+- **`section-title`** — the title of a card or section: 14 px, semibold, white, sentence case, inside the card it
+  names. A section inside a card is parted by space and hairlines, not by another `surface`.
 
 The gap between the two is the point. The old scale put a value and its label one step apart (`text-sm` over
 `text-xs`, same family, same weight), which made a dense row read as undifferentiated noise.

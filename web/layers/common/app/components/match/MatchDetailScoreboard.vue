@@ -44,9 +44,9 @@ const teamGold = computed(() => props.participants.reduce((sum, p) => sum + p.go
 </script>
 
 <template>
-  <section class="surface overflow-hidden rounded-md">
+  <section>
     <header
-      class="flex items-center justify-between px-3 py-2 text-xs font-semibold"
+      class="flex items-center justify-between border-b border-default/60 px-1 pb-2 pt-1 text-xs font-semibold"
       :class="tone.text"
     >
       <span>{{ sideLabel }} team — {{ tone.label }}</span>

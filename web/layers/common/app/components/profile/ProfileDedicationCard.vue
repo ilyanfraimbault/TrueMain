@@ -35,12 +35,12 @@ const scoreLabel = computed(() => formatDedicationScore(props.dedication.score))
 </script>
 
 <template>
-  <section class="flex flex-col gap-2">
-    <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+  <section class="surface flex flex-col gap-3 rounded-lg px-4 py-3">
+    <h2 class="section-title">
       {{ TRUEMAIN_SCORE_LABEL }}
     </h2>
 
-    <div class="surface flex flex-col gap-3 rounded-lg p-3">
+    <div class="flex flex-col gap-3">
       <!-- Score + the champion it is about. The champion cell links to this
            player's own build page for it, which is the natural next click. -->
       <div class="flex items-center gap-3">
@@ -51,7 +51,7 @@ const scoreLabel = computed(() => formatDedicationScore(props.dedication.score))
             </span>
             <DedicationVerdict :dedication="dedication" />
           </div>
-          <span class="mt-1 text-2xs uppercase tracking-wide text-muted">
+          <span class="mt-1 text-2xs text-muted">
             out of 100
           </span>
         </div>

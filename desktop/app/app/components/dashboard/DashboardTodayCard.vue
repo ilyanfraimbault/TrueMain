@@ -16,7 +16,7 @@ const partial = computed(() => partialLpNote(props.summary))
 <template>
   <section v-if="summary" class="flex flex-col gap-2 surface rounded-lg px-4 py-3">
     <div class="flex items-baseline justify-between gap-2">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+      <h2 class="section-title">
         Today
       </h2>
       <span class="text-xs tabular-nums text-muted">
@@ -37,7 +37,7 @@ const partial = computed(() => partialLpNote(props.summary))
         <UIcon
           :name="summary.lp >= 0 ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"
           class="size-3.5 shrink-0"
-          :class="summary.lp >= 0 ? 'text-data-good' : 'text-dimmed'"
+          :class="summary.lp >= 0 ? 'text-highlighted' : 'text-dimmed'"
         />
         {{ Math.abs(summary.lp) }} LP
       </p>

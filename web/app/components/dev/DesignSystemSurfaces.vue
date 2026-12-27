@@ -60,7 +60,7 @@ const ELEVATION = [
     <SectionCard
       :level="2"
       title="Materials"
-      subtitle="`surface` is the app-wide panel, edged with `keycap` (lit top, shaded bottom, both inset); `surface-hover` steps it up the ladder on hover; `surface-blur` blurs what moves behind it, for the few panes over art or the star field. The only translucent material is `glass-bar`, on the floating header — the page itself is the live sample."
+      subtitle="`surface` is the app-wide panel, edged with `keycap` (lit top, shaded bottom, both inset); `surface-hover` steps it up the ladder on hover; `surface-blur` lets a picture through, blurred, for the few panes over art. The only translucent material is `glass-bar`, on the floating header — the page itself is the live sample."
     >
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="surface rounded-xl p-4">
@@ -68,7 +68,7 @@ const ELEVATION = [
             surface
           </p>
           <p class="mt-1 text-xs text-muted">
-            Opaque fill, neutral hairline, one soft shadow.
+            Opaque fill lighter than the page, faintly lit from its top, white hairline.
           </p>
         </div>
         <div class="surface surface-hover cursor-pointer rounded-xl p-4">

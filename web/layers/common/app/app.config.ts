@@ -2,9 +2,9 @@ export default defineAppConfig({
   ui: {
     colors: {
       // Custom palettes defined in assets/css/theme.css @theme. `rosegold` is
-      // the brand accent — brand, interaction *and* the good end of a
-      // measurement (`--color-data-good` is `rosegold-400`), but
-      // never a generic surface tint; `ink` is the near-neutral, faintly cool
+      // the brand accent — brand, interaction and drawn measurements
+      // (`--color-data-good` is `rosegold-400`), but never a figure nor a
+      // generic surface tint; `ink` is the near-neutral, faintly cool
       // charcoal every surface is built from. The two are deliberately
       // unrelated in hue — that separation is what lets a scarce warm accent
       // register at all.
@@ -126,7 +126,7 @@ export default defineAppConfig({
       },
     },
     // The list tables (`/truemains`, `/champions`). The table is a
-    // `surface` card; header cells are the site's `stat-label` micro-labels and
+    // `surface` card; header cells are the site's `stat-label` labels and
     // rows sit at 48px. Cells tighten under `@xl` (the table is a container):
     // on a phone every pixel the padding keeps goes to the name column.
     //
@@ -140,7 +140,7 @@ export default defineAppConfig({
       slots: {
         root: 'surface rounded-xl',
         tbody: 'divide-default/60',
-        th: 'px-1.5 py-2.5 first:ps-3 last:pe-3 @xl:px-2 text-2xs leading-[1.2] font-medium uppercase tracking-[0.06em] @xl:tracking-[0.12em] text-dimmed',
+        th: 'px-1.5 py-2.5 first:ps-3 last:pe-3 @xl:px-2 text-2xs leading-[1.2] font-medium @xl:text-xs text-dimmed',
         td: 'h-12 px-1.5 py-0 first:ps-3 last:pe-3 @xl:px-2 text-sm text-default',
         separator: 'bg-(--ui-border)',
       },
