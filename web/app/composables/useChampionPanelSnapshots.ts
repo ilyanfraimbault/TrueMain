@@ -15,7 +15,7 @@ import type { ChampionStaticListItem, StaticItemData } from '#shared/types/stati
  * them, forcing Vue to discard and rebuild each subtree exactly as it enters
  * the viewport, which shows as scroll jank.
  * `useLazyHydrationSnapshot` keeps each child's first (hydration) render
- * identical to SSR; `@vue:mounted="…Snapshot.reveal"` on the child then swaps
+ * identical to SSR; `@hydrated="…Snapshot.reveal"` on the child then swaps
  * in the live, reactive value as a normal post-hydration update.
  */
 export function useChampionPanelSnapshots(sources: {

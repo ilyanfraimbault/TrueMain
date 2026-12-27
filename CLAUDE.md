@@ -37,6 +37,22 @@ included, through the parent directory). Nothing that describes how to reach or 
 environment goes into a commit, an issue, a PR body or a `.claude/` file that is tracked; live prod metrics and
 infra details stay out of public GitHub artifacts too.
 
+## Live data — ask the MCP servers first
+
+Every Claude environment (the Mac, claude-rc, cloud sessions) is connected to the same sources. When an answer depends on
+live state, query the server that holds it, unprompted, before reading code to guess it or reaching for SSH, `curl` or a
+browser. Their tools may be deferred: load them with ToolSearch.
+
+| Question | MCP server |
+| --- | --- |
+| What TrueMain's databases, logs, crashes, ingestor runs and admin views hold | `truemain-prod` for the site visitors use, `truemain-preprod` for a change on `develop` — how to query: the `truemain-data` skill |
+| Google rankings, clicks, indexing, sitemaps | `gsc` |
+| Visitors, pages, referrers, events, Web Vitals | `umami` |
+| The servers as Hostinger sees them: state, backups, panel firewall | `hostinger-prod` / `hostinger-preprod`, or the claude.ai Hostinger connector in the cloud. Reads only; there is one account per environment, so check which machine answered |
+
+A server that is missing or signed out is reported as such, with what it leaves unmeasured. Its figures stay in the
+conversation: this repository is public.
+
 ## Language
 
 - Talk to the user in French.
@@ -104,6 +120,6 @@ Every issue goes on GitHub Project #2 ("TrueMain"). No milestones. Three fields,
 
 ## Skills
 
-Prefer the project skills for lifecycle steps — they encode all of the above: `start-issue`, `ship-pr` (verify → PR → babysit → autonomous merge), `new-issue`, `release` (site → prod), `desktop-release` (app bump → preprod beta → promotion to prod), `cleanup-branches`, `cleanup-worktrees`, `setup-worktree`.
+Reading live data: `truemain-data`. Prefer the project skills for lifecycle steps — they encode all of the above: `start-issue`, `ship-pr` (verify → PR → babysit → autonomous merge), `new-issue`, `release` (site → prod), `desktop-release` (app bump → preprod beta → promotion to prod), `cleanup-branches`, `cleanup-worktrees`, `setup-worktree`.
 
 Disciplines, adapted from mattpocock/skills (`.claude/skills/THIRD-PARTY.md`): `diagnosing-bugs` (a red feedback loop before any hypothesis), `grilling` (round-based interview before open-ended work), `domain-modeling` (glossary and decision log), `writing-for-agents` (editing skills and steering files). User-invoked: `/grill-with-docs`, `/retro` (improve the agent environment after a session).

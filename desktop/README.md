@@ -185,8 +185,9 @@ above the helper knows which one runs:
 
 Recording needs a real client and a real game window: a tape or the simulator
 plays the client's events but records nothing. Screen Recording is asked for
-from the Recordings page — macOS shows its prompt once per app; after a
-refusal the button opens System Settings. An unsigned build loses the
+from the Recordings page: the button clears macOS's earlier answer for the app
+(`tccutil reset ScreenCapture <bundle id>`), then shows its prompt, which sends
+the player to System Settings to allow it. An unsigned build loses the
 permission on each update (its signature changes), which the page shows.
 
 The webview side (`app/app/pages/recordings/`, `components/recordings/`,
