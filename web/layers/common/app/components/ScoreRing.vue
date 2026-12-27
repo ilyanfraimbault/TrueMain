@@ -20,7 +20,10 @@ const stops = computed<[string, string]>(() => {
   if (props.score >= 60) return ['var(--color-rosegold-300)', 'var(--color-rosegold-500)']
   return ['var(--color-rosegold-700)', 'var(--color-rosegold-900)']
 })
-const figure = computed(() => props.score >= 60 ? 'text-highlighted' : props.score >= 50 ? 'text-default' : 'text-muted')
+const figure = computed(() => {
+  if (props.score >= 60) return 'text-highlighted'
+  return props.score >= 50 ? 'text-default' : 'text-muted'
+})
 </script>
 
 <template>

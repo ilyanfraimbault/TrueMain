@@ -29,7 +29,8 @@ defineProps<{
         <span class="text-2xs leading-none text-muted tabular-nums">{{ ordinal(participant.placement) }}</span>
       </span>
       <UTooltip :text="`Performance score ${participant.performanceScore}/100`">
-        <span role="img" :aria-label="`Performance score ${participant.performanceScore} out of 100`" class="inline-flex">
+        <span class="relative inline-flex">
+          <span class="sr-only">Performance score {{ participant.performanceScore }} out of 100</span>
           <ScoreRing :score="participant.performanceScore" class="size-[30px]" />
         </span>
       </UTooltip>
