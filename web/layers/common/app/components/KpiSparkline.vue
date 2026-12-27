@@ -5,7 +5,7 @@
  */
 const props = withDefaults(defineProps<{
   values: number[]
-  /** `good` / `bad` follow the data axis; `flat` is a trend worth no colour. */
+  /** `bad` takes a deeper rose; `flat` is a trend with no verdict, drawn as `good`. */
   tone?: 'good' | 'bad' | 'flat'
 }>(), { tone: 'flat' })
 
@@ -30,8 +30,8 @@ const line = computed(() => {
 
 const stroke = computed(() => ({
   good: 'var(--color-data-good)',
-  bad: 'var(--color-ink-400)',
-  flat: 'var(--color-ink-300)',
+  bad: 'var(--color-rosegold-700)',
+  flat: 'var(--color-rosegold-400)',
 }[props.tone]))
 </script>
 

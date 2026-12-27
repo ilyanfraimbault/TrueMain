@@ -11,10 +11,11 @@ const PERK_STATES = [
 ]
 
 const ELEVATION = [
-  { token: '--ui-bg', util: 'bg-default', hex: '#0b0b0d', use: 'Page' },
-  { token: '--ui-bg-muted', util: 'bg-muted', hex: '#131317', use: 'Recessed — inset strips, empty states' },
-  { token: '--ui-bg-elevated', util: 'bg-elevated', hex: '#1b1b20', use: 'Raised — cards, rows' },
-  { token: '--ui-bg-accented', util: 'bg-accented', hex: '#24242a', use: 'Interactive — hover, nested' },
+  { token: '--ui-bg', util: 'bg-default', hex: '#0c080a', use: 'Page' },
+  { token: '--ui-bg-muted', util: 'bg-muted', hex: '#110b0e', use: 'Recessed — the app\'s pane, inset strips' },
+  { token: '--ui-bg-surface', util: 'bg-(--ui-bg-surface)', hex: '#1a1217', use: 'Surface — cards, rows' },
+  { token: '--ui-bg-elevated', util: 'bg-elevated', hex: '#281c23', use: 'Raised — chips and controls on a card' },
+  { token: '--ui-bg-accented', util: 'bg-accented', hex: '#38262e', use: 'Interactive — hover, nested' },
 ]
 </script>
 
@@ -24,10 +25,10 @@ const ELEVATION = [
     <SectionCard
       :level="2"
       title="Elevation ladder"
-      subtitle="Four opaque steps. Nested here on purpose — if two steps read as one, the nesting below collapses visually and the ladder needs re-spacing."
+      subtitle="Five opaque steps. Nested here on purpose — if two steps read as one, the nesting below collapses visually and the ladder needs re-spacing."
     >
       <div class="flex flex-col gap-4">
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div
             v-for="step in ELEVATION"
             :key="step.token"
@@ -68,7 +69,7 @@ const ELEVATION = [
             surface
           </p>
           <p class="mt-1 text-xs text-muted">
-            Opaque fill lighter than the page, faintly lit from its top, white hairline.
+            Opaque fill lighter than the page, faintly lit from its top, rose-gold hairline.
           </p>
         </div>
         <div class="surface surface-hover cursor-pointer rounded-xl p-4">

@@ -36,8 +36,9 @@ five ranks without a legend.
 > (`rosegold-500` is itself a desaturated red) is still live, and the argument that got the teal removed is
 > not a technical one you can out-argue.
 
-Rose gold is not a generic surface tint: an accent applied to every panel is how the pre-#1060 system ended up
-reading as one flat warm mass.
+Surfaces are not grey: the `ink` ramp is a very dark plum of rose gold's family (#2966). It stays dark on purpose.
+The accent itself is not a panel fill: applied to every panel, it is how the pre-#1060 system ended up reading as one
+flat warm mass. A match row takes no rose light at all, or a win would read as a defeat.
 
 `--color-stat-*` no longer collides with the data axis the way #1060's teal→amber made it — nothing in
 `--color-data-*` is cyan, and no stat colour means "bad" any more — but those tokens stay confined to tooltip
@@ -61,7 +62,7 @@ on a card) → `bg-accented` (interactive). Each step is lighter than the one it
 
 Reach for the material utilities rather than composing a surface by hand:
 
-- **`surface`** — the app-wide panel: opaque fill lighter than the page, faintly lit from its top, white hairline. Material only; pick
+- **`surface`** — the app-wide panel: opaque fill lighter than the page, faintly lit from its top, rose-gold hairline. Material only; pick
   your own radius and padding. Every `UCard` gets it globally from `app.config.ts`.
 - **`ambient-shell`, `ambient-page`, `ambient-sides`, `ambient-rank`** — the coloured light, always behind the cards
   and never on one: the app's chrome, a page, the draft's two teams, one corner of the ranked card. Never violet.

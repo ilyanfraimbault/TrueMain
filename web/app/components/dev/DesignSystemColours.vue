@@ -116,7 +116,7 @@ const STAT_FAMILIES = ([
     <SectionCard
       :level="2"
       title="Ink — the neutral"
-      subtitle="Every surface, border and text colour derives from this ramp."
+      subtitle="A very dark plum of rose gold's family, never a grey. Every surface, border and text colour derives from this ramp."
     >
       <div class="flex flex-wrap gap-2">
         <div

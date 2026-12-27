@@ -28,9 +28,10 @@
  * `rosegold` is the app primary and the *only* brand accent. It is deliberately
  * scarce: brand, interaction (logo, active nav, focus rings, primary buttons,
  * links, selected states) and what is drawn of a measurement — meters, curves.
- * Never a figure, and never a generic surface tint: surfaces sit on `ink`, a
- * near-neutral, faintly cool charcoal, so the warm accent keeps its chromatic
- * separation from the ground. Scarcity is what makes it read as an accent.
+ * Never a figure. Surfaces sit on `ink`, a very dark plum of the same family: a
+ * grey ground reads as unfinished next to the accent, while this one stays dark
+ * enough for the rose to keep its separation. Scarcity is what makes it read as
+ * an accent.
  *
  * `--color-gold` is the single genuine *gold* accent: hairlines, the logo
  * sheen, the MVP crown. Text and small marks only, so the primary stays the
@@ -55,17 +56,17 @@
   --color-rosegold-900: #6f353b;
   --color-rosegold-950: #3c191d;
 
-  --color-ink-50: #f7f7f8;
-  --color-ink-100: #eeeef0;
-  --color-ink-200: #d9d9dd;
-  --color-ink-300: #b7b7be;
-  --color-ink-400: #8b8b95;
-  --color-ink-500: #6a6a74;
-  --color-ink-600: #4e4e57;
-  --color-ink-700: #3a3a42;
-  --color-ink-800: #26262c;
-  --color-ink-900: #17171b;
-  --color-ink-950: #0b0b0d;
+  --color-ink-50: #f8f6f7;
+  --color-ink-100: #f0ecee;
+  --color-ink-200: #ddd6d9;
+  --color-ink-300: #beb3b8;
+  --color-ink-400: #988b91;
+  --color-ink-500: #766870;
+  --color-ink-600: #5a4a52;
+  --color-ink-700: #44333b;
+  --color-ink-800: #2f2027;
+  --color-ink-900: #1c1217;
+  --color-ink-950: #0c080a;
 
   /* Warm metallic gold — accent-of-the-accent (hairlines, logo sheen, the MVP
      crown). */
@@ -112,9 +113,9 @@
    */
   --color-data-good: #e58f83;      /* above average, win — rosegold-400 */
   --color-data-good-dim: #b88d8c;  /* rosegold stepped toward the neutral */
-  --color-data-mid: #8b8b95;       /* average / no signal — ink-400 */
-  --color-data-bad-dim: #7b7b85;
-  --color-data-bad: #6a6a74;       /* below average (fills) — ink-500 */
+  --color-data-mid: #988b91;       /* average / no signal — ink-400 */
+  --color-data-bad-dim: #877a80;
+  --color-data-bad: #766870;       /* below average (fills) — ink-500 */
 
   /*
    * Stat / damage-type colors for rich game-entity tooltips. Text emphasis
@@ -252,8 +253,8 @@ html {
 
 /*
  * ─── Surface: the app-wide panel material ───────────────────────────────────
- * An opaque pane lighter than the page, faintly lit from its top, with a white
- * hairline. Material only — choose your own radius and padding at the call
+ * An opaque pane lighter than the page, faintly lit from its top in rose gold, which
+ * also draws its hairline. Material only — choose your own radius and padding at the call
  * site. `--ui-bg-surface` names the fill for the Nuxt UI themes in
  * app.config.ts.
  *
@@ -268,9 +269,9 @@ html {
  */
 @utility surface {
   background-color: var(--ui-bg-surface);
-  background-image: linear-gradient(to bottom, color-mix(in oklch, white 5%, transparent), transparent 9rem);
-  border: 1px solid color-mix(in oklch, white 7%, transparent);
-  border-top-color: color-mix(in oklch, white 13%, transparent);
+  background-image: linear-gradient(to bottom, color-mix(in oklab, var(--color-rosegold-400) 6%, transparent), transparent 9rem);
+  border: 1px solid color-mix(in oklab, var(--color-rosegold-300) 10%, transparent);
+  border-top-color: color-mix(in oklab, var(--color-rosegold-300) 20%, transparent);
 }
 
 @utility surface-blur {
@@ -365,8 +366,8 @@ html {
  * ─── The result of a game ──────────────────────────────────────────────────
  * Which side won, not a measurement: the match row's edge, wash and label, the
  * match detail's team headers and chip, the matchup spread's strip — all read
- * through `result-tone.ts`. Washes and team bands start at 20 % at most, chips sit at
- * 12-15 %: past that the text on them drops under AA. A signed LP move takes
+ * through `result-tone.ts`. A row's wash starts at 24 % at most, a team band at 20 %,
+ * chips sit at 12-15 %: past that the text on them drops under AA. A signed LP move takes
  * them too: it is what the game was worth. A stat that is good or bad reads on
  * `--color-data-*`.
  */
@@ -553,7 +554,7 @@ html {
 /*
  * ─── Ambient light ─────────────────────────────────────────────────────────
  * The coloured light behind the cards, never on them: the shell and the page
- * carry it, the surfaces stay neutral, so text keeps its contrast.
+ * carry it, the surfaces stay dark, so text keeps its contrast.
  *
  * `ambient-shell` lights the window's chrome from the logo's corner and from
  * the player's, `ambient-page` a page from its top edge, `ambient-sides` a
@@ -571,8 +572,8 @@ html {
 
 @utility ambient-page {
   background-image:
-    radial-gradient(52rem 26rem at 100% 0%, color-mix(in oklab, var(--color-rosegold-700) 26%, transparent), transparent),
-    radial-gradient(40rem 20rem at 30% 0%, color-mix(in oklab, var(--color-gold) 7%, transparent), transparent);
+    radial-gradient(52rem 26rem at 100% 0%, color-mix(in oklab, var(--color-rosegold-700) 34%, transparent), transparent),
+    radial-gradient(40rem 20rem at 30% 0%, color-mix(in oklab, var(--color-gold) 9%, transparent), transparent);
   background-repeat: no-repeat;
 }
 
@@ -635,21 +636,21 @@ html {
  *
  * `--ui-text-dimmed` lives here because this ladder sets its floor: it carries
  * the 11–12 px labels, table headers and placeholders, so it clears WCAG AA on
- * the four resting steps (5.8 page, 5.6 recessed, 5.0 surface, 4.6 raised);
- * only the transient hover step reads lower (4.1). `--ui-text-muted` moves with
+ * the four resting steps (6.1 page, 6.0 recessed, 5.6 surface, 5.0 raised);
+ * only the transient hover step reads lower (4.3). `--ui-text-muted` moves with
  * it, to stay a visible step above.
  */
 :root,
 :root.dark {
   --ui-bg: var(--ui-color-neutral-950);          /* page */
-  --ui-bg-muted: #0f0f12;                        /* recessed — the app's pane, wells, inset strips */
-  --ui-bg-surface: #1c1c21;                      /* `surface` — cards, rows */
-  --ui-bg-elevated: #23232a;                     /* raised — chips and controls on a card */
-  --ui-bg-accented: #2c2c34;                     /* interactive — hover, selected */
-  --ui-border: #2c2c34;
+  --ui-bg-muted: #110b0e;                        /* recessed — the app's pane, wells, inset strips */
+  --ui-bg-surface: #1a1217;                      /* `surface` — cards, rows */
+  --ui-bg-elevated: #281c23;                     /* raised — chips and controls on a card */
+  --ui-bg-accented: #38262e;                     /* interactive — hover, selected */
+  --ui-border: #38262e;
   --ui-border-accented: var(--ui-color-neutral-700);
-  --ui-text-dimmed: #8a8a94;                     /* AA on every resting step — see above */
-  --ui-text-muted: #a0a0aa;
+  --ui-text-dimmed: #9a8a90;                     /* AA on every resting step — see above */
+  --ui-text-muted: #b0a0a6;
 }
 
 /*

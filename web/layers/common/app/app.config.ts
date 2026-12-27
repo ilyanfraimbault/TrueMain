@@ -3,11 +3,9 @@ export default defineAppConfig({
     colors: {
       // Custom palettes defined in assets/css/theme.css @theme. `rosegold` is
       // the brand accent — brand, interaction and drawn measurements
-      // (`--color-data-good` is `rosegold-400`), but never a figure nor a
-      // generic surface tint; `ink` is the near-neutral, faintly cool
-      // charcoal every surface is built from. The two are deliberately
-      // unrelated in hue — that separation is what lets a scarce warm accent
-      // register at all.
+      // (`--color-data-good` is `rosegold-400`), but never a figure; `ink` is the
+      // very dark plum every surface is built from, of the same family but
+      // dark enough that a scarce warm accent still registers.
       primary: 'rosegold',
       neutral: 'ink',
     },

@@ -2,7 +2,7 @@
 /**
  * A performance score out of 100 as an arc around its figure, or around the
  * accolade in the default slot. The arc carries the colour — gold for a
- * standout, rose gold for a good game, neutral under it — and the figure stays
+ * standout, rose gold for a good game, a deep rose under it — and the figure stays
  * neutral. Decorative for assistive tech: the caller names the score, and
  * sizes the ring with a `size-*` class.
  */
@@ -18,7 +18,7 @@ const share = computed(() => Math.min(1, Math.max(0, props.score / 100)))
 const stops = computed<[string, string]>(() => {
   if (props.score >= 75) return ['var(--color-tier-s)', 'var(--color-gold)']
   if (props.score >= 60) return ['var(--color-rosegold-300)', 'var(--color-rosegold-500)']
-  return ['var(--color-ink-300)', 'var(--color-ink-500)']
+  return ['var(--color-rosegold-700)', 'var(--color-rosegold-900)']
 })
 const figure = computed(() => props.score >= 60 ? 'text-highlighted' : props.score >= 50 ? 'text-default' : 'text-muted')
 </script>
