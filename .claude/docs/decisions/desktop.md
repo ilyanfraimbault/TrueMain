@@ -1055,6 +1055,11 @@ card (no `board` variant; its side hairline withdrawn since, #2944). Against a p
 hurt) so the rose is the selection's alone, the selected card lifts with a soft glow and is scrolled into view when
 it sits past the scroll, the build icon shows only on a card under the pointer or focus — #2804.
 
+**A champion the draft did not rank is drawn like the ranked ones (2026-12-27).** A searched champion, or a selection
+the endpoint did not rank, was a small row under a "Not ranked for this draft" heading; the product owner wants it on
+the same card, after the ranked ones. The card's reason line says "Not ranked" and it carries no figure, so it never
+passes for a suggestion — #2968.
+
 **A player keeps their own builds as kits: an item tree, a rune page and two spells per champion and position, used
 in champion select and the overlay (2026-10-21).** Benchmarked on a competitor's "My builds" (a flat item route per
 role); ours is a loadout — the item path *and* the rune page *and* the spells — and the path is a tree like our
