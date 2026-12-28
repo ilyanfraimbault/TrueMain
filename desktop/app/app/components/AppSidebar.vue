@@ -126,8 +126,8 @@ onMounted(async () => {
       class="min-h-0 flex-1 overflow-y-auto"
       :class="narrow ? 'px-2' : 'px-3'"
       :ui="{
-        label: 'mt-3 px-2.5 pb-1.5 stat-label text-[10px]!',
-        link: 'px-2.5 py-2 text-[13px] text-muted hover:text-highlighted data-active:text-highlighted',
+        label: 'mt-3 px-2.5 pb-1.5 text-xs font-medium text-dimmed',
+        link: 'px-2.5 py-2 text-[13px] text-muted hover:text-highlighted data-active:text-highlighted data-active:before:bg-transparent data-active:before:bg-linear-to-r data-active:before:from-primary/30 data-active:before:to-primary/5 data-active:before:ring data-active:before:ring-inset data-active:before:ring-primary/20',
         linkLeadingIcon: 'size-[18px]',
         separator: narrow ? 'my-2' : 'hidden',
       }"

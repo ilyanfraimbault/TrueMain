@@ -19,7 +19,7 @@ const labels = computed(() => leaderboardStatLabels(props.stats))
 <template>
   <div class="shrink-0 items-center gap-4">
     <div class="flex w-12 justify-end">
-      <StatBlock :value="labels.games" label="games" size="sm" align="end" />
+      <StatBlock :value="labels.games" label="Games" size="sm" align="end" />
     </div>
     <div class="flex w-12 justify-end">
       <StatBlock :value="labels.kda" label="KDA" size="sm" align="end" />

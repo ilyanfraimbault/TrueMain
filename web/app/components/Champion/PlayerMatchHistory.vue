@@ -48,7 +48,7 @@ function setPosition(next: ChampionPosition | null) {
 <template>
   <section class="flex min-w-0 flex-col gap-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+      <h2 class="section-title">
         Recent {{ championName ?? '' }} games
       </h2>
       <RolePicker

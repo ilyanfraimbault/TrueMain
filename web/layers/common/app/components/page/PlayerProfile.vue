@@ -15,7 +15,7 @@ import type { AccountIdentity } from '#common/components/Account.vue'
  * What differs between the hosts goes in slots — the header row (a breadcrumb
  * and filters on a profile, the dashboard's title and queue switch), the
  * history (TrueMain's paged list, or the client's), the column's cards (the
- * truemain score on the site, the Today card in the app) — and the banner's art is
+ * truemain score on the site, the champions' form in the app) — and the banner's art is
  * resolved by the host: the champion a true main mains on a profile, the skin
  * the player chose in the client on the dashboard (TrueMain cannot read it).
  * The player is drawn by `Account`, at its profile-header size.
@@ -41,15 +41,33 @@ const props = withDefaults(defineProps<{
   formReference: null,
 })
 
+defineSlots<{
+  'header'?: () => unknown
+  'title-actions'?: () => unknown
+  'actions'?: () => unknown
+  /**
+   * A card beside the banner. It turns the page into a board: two rows of
+   * two columns, one gutter everywhere, each row's columns ending together.
+   */
+  'lead'?: () => unknown
+  /** Under the banner, in its column: only on a board. */
+  'strip'?: () => unknown
+  'history'?: () => unknown
+  'aside'?: () => unknown
+}>()
+
 const tiles = computed(() => formTiles(props.matches, props.formReference))
 const hint = computed(() => `Last ${RECENT_GAMES} games against the average over ${props.matches.length}`)
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col" :class="$slots.lead ? 'gap-3' : 'gap-4'">
     <slot name="header" />
 
-    <PageHero
+    <div class="grid grid-cols-1" :class="$slots.lead ? 'gap-3 md:grid-cols-[minmax(0,1fr)_17.5rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]' : ''">
+      <div class="flex min-w-0 flex-col gap-3">
+        <PageHero
+          class="flex-1"
       :splash-url="splashUrl"
       :splash-position="splashPosition"
     >
@@ -137,12 +155,21 @@ const hint = computed(() => `Last ${RECENT_GAMES} games against the average over
         :reference="tile.reference"
       />
     </PageHero>
+        <slot name="strip" />
+      </div>
+      <slot name="lead" />
+    </div>
 
-    <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div
+      class="grid grid-cols-1"
+      :class="$slots.lead
+        ? 'gap-3 md:grid-cols-[minmax(0,1fr)_17.5rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]'
+        : 'items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]'"
+    >
       <section class="flex min-w-0 flex-col gap-2">
         <slot name="history" />
       </section>
-      <aside class="flex min-w-0 flex-col gap-4">
+      <aside class="flex min-w-0 flex-col" :class="$slots.lead ? 'gap-3' : 'gap-4'">
         <slot name="aside" />
       </aside>
     </div>

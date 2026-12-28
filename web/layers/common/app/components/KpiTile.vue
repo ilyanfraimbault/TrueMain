@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One figure on a hero: a micro-label, the value, and how it moved — the
+ * One figure on a hero: a label, the value, and how it moved — the
  * dashboard's tile, shared so the champion page and the player profile
  * draw the same pane. The material is the dashboard's exactly: `ink-950` at
  * 55 %, a white hairline and a blur, so the splash behind it shows through.
@@ -74,7 +74,7 @@ const tone = computed(() => {
           <UIcon
             :name="delta.direction === 'up' ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"
             class="size-3.5"
-            :class="tone === 'good' ? 'text-data-good' : tone === 'bad' ? 'text-dimmed' : 'text-muted'"
+            :class="tone === 'good' ? 'text-primary' : tone === 'bad' ? 'text-dimmed' : 'text-muted'"
           />
           {{ delta.text }}
         </span>

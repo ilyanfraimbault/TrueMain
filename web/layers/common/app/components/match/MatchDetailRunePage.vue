@@ -38,7 +38,7 @@ function perk(id: number) {
 </script>
 
 <template>
-  <section class="surface flex flex-col items-center gap-2 rounded-md p-3">
+  <section class="flex flex-col items-center gap-2 rounded-md p-3">
     <!-- Portrait + keystone badge -->
     <div class="relative">
       <SkeletonImage

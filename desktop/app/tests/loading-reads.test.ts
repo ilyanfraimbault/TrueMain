@@ -114,13 +114,13 @@ describe('the champion win rate', () => {
     wrapper.findAll('span').find(span => span.text() === printed)?.classes()
 
   it('leaves an even record neutral on the Game page and the loading board', () => {
-    expect(toneOf(intel(played(4, 2), false), '50%')).not.toContain('text-data-good')
+    expect(toneOf(intel(played(4, 2), false), '50%')).not.toContain('text-highlighted')
     const board = mount(LoadingBoard, { props: { players: [played(4, 2)] }, global })
-    expect(toneOf(board, '50%')).toContain('text-data-mid')
+    expect(toneOf(board, '50%')).toContain('text-muted')
   })
 
   it('marks a winning record and dims a losing one', () => {
-    expect(toneOf(intel(played(4, 3), false), '75%')).toContain('text-data-good')
+    expect(toneOf(intel(played(4, 3), false), '75%')).toContain('text-highlighted')
     const board = mount(LoadingBoard, { props: { players: [played(4, 1)] }, global })
     expect(toneOf(board, '25%')).toContain('text-dimmed')
   })
