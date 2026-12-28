@@ -421,7 +421,7 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   select: the
   next node on the branch the held items took (the one completed first when two were, the first child where it
   splits), then the kit's first boots unless one of its boots is held; the row is the kit's (boots after the first
-  item, the pair held if any), its starter replaces the
+  item, the pair held if any), its starter, when it has one, replaces the
   mains'; no share, reason or runner-up. Once the kit has nothing left the mains' answer comes back, the game page
   saying "Your kit is complete" (`useKitStep`, `utils/kit-tree.ts`). No sharing yet.
 - **Hover, lock and ban from the app** (#1909) — the strip over the draft says whose turn it is ("Your ban", "Your

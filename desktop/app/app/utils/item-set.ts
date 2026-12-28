@@ -2,6 +2,7 @@ import type { BuildTreeNodeReadModel } from '#shared/contract/api'
 import type { Kit } from '~/types/kit'
 import type { BuildCoreView } from '~/types/build'
 import { kitPaths } from '~/utils/kit-tree'
+import { drawnBranches } from '#common/utils/build-tree-layout'
 
 /**
  * What the item set import sends the shell (`lcu::item_sets::BuildItems`):
@@ -25,7 +26,7 @@ export interface ItemSetBuild {
 export function situationalFromTree(tree: BuildTreeNodeReadModel[], path: number[]): number[] {
   const games = new Map<number, number>()
   const walk = (nodes: BuildTreeNodeReadModel[]) => {
-    for (const node of nodes) {
+    for (const node of drawnBranches(nodes)) {
       if (!path.includes(node.itemId)) games.set(node.itemId, (games.get(node.itemId) ?? 0) + node.games)
       walk(node.children)
     }

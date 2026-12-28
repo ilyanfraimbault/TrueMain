@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BuildCoreView, BuildTreeNodeReadModel } from '~/types/build'
+import { layoutBuildTree } from '#common/utils/build-tree-layout'
 import { hasItems, itemSetBuild, situationalFromTree } from '~/utils/item-set'
 
 function node(itemId: number, games: number, children: BuildTreeNodeReadModel[] = []): BuildTreeNodeReadModel {
@@ -17,6 +18,14 @@ describe('situationalFromTree', () => {
       node(3165, 5),
     ]
     expect(situationalFromTree(tree, [6655, 4645, 3089])).toEqual([3135, 3157, 3165, 3102])
+  })
+
+  it('leaves out the branches the tree does not draw', () => {
+    const tree = [node(4645, 50), node(3157, 20), node(3165, 9), node(3102, 8), node(3135, 7), node(3003, 6)]
+    const drawn = layoutBuildTree(tree, 6655, [6655, 4645], { itemSize: 28, hGap: 10, vGap: 20 }).flat.map(entry => entry.itemId)
+    const situational = situationalFromTree(tree, [6655, 4645])
+    expect(situational).toEqual([3157, 3165, 3102])
+    expect(new Set([6655, 4645, ...situational])).toEqual(new Set(drawn))
   })
 
   it('has nothing to add to a tree that is the path', () => {
