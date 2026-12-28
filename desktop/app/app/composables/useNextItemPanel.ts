@@ -18,7 +18,7 @@ import { goldToComplete, starterCost } from '~/utils/next-item'
  * boots are due, they are that item.
  *
  * With an active kit on our champion and lane the kit answers instead:
- * its next step, its row and its starter, with no share, reason or runner-up —
+ * its next step, its row and its starter if it has one, with no share, reason or runner-up —
  * those are the mains', not the player's. Once the kit has nothing left, the
  * mains' answer takes over again and `kitDone` says so.
  */
@@ -49,7 +49,8 @@ export function useNextItemPanel(game: Ref<GameState>) {
   const runnersUp = computed(() => (fromKit.value ? [] : decision.value?.candidates.slice(1, 3) ?? []))
   // Once the row places them, the boots need no column of their own.
   const boots = computed(() => (order.value.some(step => step.isBoots) ? [] : answer.value?.boots?.candidates.slice(0, 3) ?? []))
-  const starter = computed(() => (kit.value ? kitStarter.value : mainsStarter.value))
+  // A kit saved without a starter says nothing about it: the mains' stands.
+  const starter = computed(() => (kit.value?.starter.length ? kitStarter.value : mainsStarter.value))
 
   const name = (itemId: number) => statics.value[itemId]?.name ?? `Item ${itemId}`
   const percent = (share: number) => formatPercentage(share, 0)
