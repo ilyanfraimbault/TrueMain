@@ -13,7 +13,7 @@ defineProps<{
 
 <template>
   <div class="flex flex-col gap-1.5">
-    <p class="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-dimmed">
+    <p class="flex items-center gap-1 text-2xs font-medium text-dimmed">
       <AppMark class="size-2.5" />
       Win probability
     </p>

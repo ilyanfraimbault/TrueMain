@@ -68,12 +68,9 @@ const tabItems = computed(() => [
 </script>
 
 <template>
-  <!-- Fully opaque body so the expanded panel reads as one card with the row
-       header instead of showing page through the tabs and the gaps between
-       `bg-muted` rather than `bg-default`: the body is the *recessed* step of
-       the ladder, a well the `surface` panels inside it sit up out of. Painting
-       it at the page colour would punch a hole through the row instead. -->
-  <div class="border-t border-default bg-muted px-3 pb-3 pt-3">
+  <!-- The opened game is one card with its row: the panels inside are sections
+       parted by space and hairlines, never cards of their own. -->
+  <div class="border-t border-default px-3 pb-3 pt-3">
     <!-- Detailed skeleton, not a spinner: the accordion opens straight to
          ~the loaded height and the real content swaps in without the row
          lurching once the (large) detail fetch resolves. -->

@@ -123,7 +123,7 @@ function label(row: TeamRow) {
         </template>
         <template v-if="row.me && suggested.length" #empty>
           <div class="absolute inset-x-0 bottom-2 flex flex-col items-center gap-1">
-            <span class="stat-label text-[9px]!">Suggested</span>
+            <span class="stat-label text-2xs!">Suggested</span>
             <div class="flex -space-x-1">
               <template v-for="id in suggested.slice(0, 3)" :key="id">
                 <img v-if="portraitOf(id)" :src="portraitOf(id)!" :alt="nameOf(id)" class="img-skeleton size-5 rounded ring-1 ring-ink-950">

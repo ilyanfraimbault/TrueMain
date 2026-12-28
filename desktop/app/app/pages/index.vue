@@ -10,9 +10,10 @@ import { dailyStandings, latestLpMoves } from '~/utils/lp-history'
 /**
  * Home: the player, read from their own client, on the profile page the site
  * shows for a true main (`PagePlayerProfile`): the banner on the skin they chose
- * in the client, their form over the latest games, a match history whose rows
- * open the shared detail panel with their latest clips under it, and their
- * ranked card, day, activity, champions and roles beside it. The banner and the tiles read the latest page
+ * in the client with their form over the latest games, their latest clips under
+ * it and their ranked card beside it; then a match history whose rows open the
+ * shared detail panel, with today's totals on its heading, beside their
+ * champions, activity and roles. The banner and the tiles read the latest page
  * of games; the history pages further back. It needs no account on TrueMain:
  * the client knows every player, TrueMain only the true mains. With no
  * client there is nothing personal to show, so the patch's best picks stand in.
@@ -76,7 +77,7 @@ watch(() => state.value.phase, (next, previous) => {
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-4 overflow-y-auto p-5">
+  <div class="flex h-full flex-col gap-3 overflow-y-auto p-3">
     <template v-if="state.connected && state.riotId">
       <PagePlayerProfile
         :identity="identity"
@@ -136,13 +137,17 @@ watch(() => state.value.phase, (next, previous) => {
             :summoner-spells="summoners"
             :rune-tree="runeTree"
             :name-tag="nameTag"
+            :today="today"
             @load-older="loadOlder"
           />
-          <!-- Under the history rather than in the column: it evens out the two sides. -->
+        </template>
+
+        <!-- Four clips under the four form tiles, on the same columns. -->
+        <template #strip>
           <DashboardClipsCard v-if="!pending" />
         </template>
 
-        <template #aside>
+        <template #lead>
           <ProfileRankedCardSkeleton v-if="pending" />
           <ProfileRankedCard v-else :ranked="ranked" :history="rankCurve" :history-loading="apexCutoffs.loading" :cutoffs="apexCutoffs.cutoffs">
             <template #standing>
@@ -152,18 +157,19 @@ watch(() => state.value.phase, (next, previous) => {
               <DashboardLpMoves :moves="lpMoves" />
             </template>
           </ProfileRankedCard>
-          <DashboardTodayCard v-if="!pending" :summary="today" />
+        </template>
+
+        <template #aside>
           <template v-if="pending">
-            <USkeleton class="h-40 rounded-lg" />
-            <USkeleton class="h-56 rounded-lg" />
+            <USkeleton class="h-72 rounded-lg" />
             <USkeleton class="h-40 rounded-lg" />
           </template>
           <template v-else>
+            <DashboardChampionsCard :lines="championLines(games)" :champions="champions" :shown="7" />
             <!-- Folded from the client's games: the patch window needs a patch
                  they do not carry, so the dashboard offers day, week and month. -->
             <ProfileActivityHeatmap :data="activity" :modes="['day', 'week', 'month']" />
-            <DashboardChampionsCard :lines="championLines(games)" :champions="champions" />
-            <DashboardRolesCard :lanes="laneLines(games)" />
+            <DashboardRolesCard :lanes="laneLines(games)" class="grow" />
           </template>
         </template>
       </PagePlayerProfile>

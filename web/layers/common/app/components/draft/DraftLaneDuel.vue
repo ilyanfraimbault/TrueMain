@@ -31,7 +31,7 @@ const laneLabel = computed(() => positionLabel(props.position, { short: true }))
       <div class="size-12 overflow-hidden rounded-lg bg-elevated ring-2 ring-primary">
         <img v-if="champion?.portrait" :src="champion.portrait" :alt="champion.name" :title="champion.name" class="img-skeleton size-full object-cover">
       </div>
-      <span class="text-[10px] font-semibold uppercase tracking-widest text-dimmed">vs</span>
+      <span class="text-2xs font-medium text-dimmed">vs</span>
       <!-- No opponent yet is an empty slot, not a question: it fills when their laner picks. -->
       <div class="size-12 overflow-hidden rounded-lg bg-elevated ring-2" :class="opponent ? 'ring-primary/35' : 'ring-default'">
         <img v-if="opponent?.portrait" :src="opponent.portrait" :alt="opponent.name" :title="opponent.name" class="img-skeleton size-full object-cover">

@@ -3,6 +3,11 @@
 
 @import "../../../layers/common/app/assets/css/theme.css";
 
+/* On the body, not on `<main>`: the light has to pass behind the floating header without a seam. */
+body {
+  @apply ambient-page;
+}
+
 /*
  * Page transitions — `app.pageTransition` in
  * nuxt.config.ts, a Vue `<Transition name="page">` around the page's
