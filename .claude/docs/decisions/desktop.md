@@ -1055,6 +1055,11 @@ card (no `board` variant; its side hairline withdrawn since, #2944). Against a p
 hurt) so the rose is the selection's alone, the selected card lifts with a soft glow and is scrolled into view when
 it sits past the scroll, the build icon shows only on a card under the pointer or focus — #2804.
 
+**A champion the draft did not rank is drawn like the ranked ones (2026-12-27).** A searched champion, or a selection
+the endpoint did not rank, was a small row under a "Not ranked for this draft" heading; the product owner wants it on
+the same card, after the ranked ones. The card's reason line says "Not ranked" and it carries no figure, so it never
+passes for a suggestion — #2968.
+
 **A player keeps their own builds as kits: an item tree, a rune page and two spells per champion and position, used
 in champion select and the overlay (2026-10-21).** Benchmarked on a competitor's "My builds" (a flat item route per
 role); ours is a loadout — the item path *and* the rune page *and* the spells — and the path is a tree like our
@@ -1125,3 +1130,12 @@ implements the generated commands once, typed by them, and `utils/shell.ts` inst
 composables keep the shell's path. `insideTauri()` remains for the platform APIs the shell does not wrap (window,
 app version, updater) (2026-11-10) — #2553.
 
+**The dashboard is a board: one gutter, columns that end together, and each fact beside what it describes.** The
+product owner found the reference client's dashboard balanced and ours loose: three spacings, a right column running
+past the left. The page now has one 12 px gutter and two rows whose columns end together: the banner and the clips
+beside the ranked card, then the history beside champions, activity and roles. Things of one kind share a size and
+their columns: the four clips sit exactly under the four form tiles. The day's totals left their card for today's
+heading in the history, above the games they sum up. A strip holding Today and the five lanes under the banner was
+tried and refused: it set two unrelated things side by side and dimmed lanes nobody plays, the reference's shape
+without its logic. The site's profile keeps its own layout: the board only applies where the host fills
+`PagePlayerProfile`'s `lead` slot (2026-12-27, revises #2073 and #2074's placements) — #2966.

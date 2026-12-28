@@ -8,13 +8,13 @@
  * The point is the *gap* between the two lines. A value and its label one step
  * apart (`text-sm` over `text-xs`, same family, same weight) make a dense row
  * read as undifferentiated noise. Here the
- * value sits at a real display step and the label is a 10px uppercase
- * micro-label — see `stat-value` / `stat-label` in theme.css, which own the
+ * value sits at a real display step and the label is a small
+ * dimmed label — see `stat-value` / `stat-label` in theme.css, which own the
  * family, weight and figure style so a call site only picks the scale. Both are
- * Inter: what separates them is size, weight, casing and tracking.
+ * Inter: what separates them is size, weight and colour.
  *
  * Colour is opt-in and means one thing: where the value sits on the one-sided
- * data axis — rose gold above average, stepping down the neutral ramp below it.
+ * data axis — white above average, stepping down the neutral ramp below it.
  * `default` leaves the value at `text-highlighted`; use it for counts and
  * anything with no better/worse reading, because a number that is merely *large*
  * is not a number that is *good*.
@@ -39,7 +39,7 @@ const props = withDefaults(defineProps<{
    * `tone` when both are set.
    */
   valueClass?: string | null
-  /** Display step of the value. The label stays 10px at every size. */
+  /** Display step of the value. The label keeps its size at every step. */
   size?: 'sm' | 'md' | 'lg' | 'xl'
   align?: 'start' | 'center' | 'end'
 }>(), {
@@ -55,8 +55,8 @@ const props = withDefaults(defineProps<{
 // unstyled element (see DESIGN_SYSTEM.md).
 const TONE_CLASS = {
   default: '',
-  good: 'text-data-good',
-  mid: 'text-data-mid',
+  good: 'text-highlighted',
+  mid: 'text-muted',
   bad: 'text-dimmed',
 } as const
 

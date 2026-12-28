@@ -75,9 +75,10 @@ const panelId = useId()
        in the accessibility tree, the focus order and in-page find. The 54 px
        stands in for a row never rendered yet; `auto` makes the browser keep the
        last height it rendered instead, so an opened accordion scrolled away
-       keeps its size. Block size only: the width is the list's. -->
+       keeps its size. Block size only: the width is the list's. `bg-none` drops
+       the surface's rose light: over a whole row it would read as a defeat. -->
   <article
-    class="@container surface overflow-hidden rounded-lg [content-visibility:auto] [contain-intrinsic-block-size:auto_54px]"
+    class="@container surface bg-none overflow-hidden rounded-lg [content-visibility:auto] [contain-intrinsic-block-size:auto_54px]"
     :aria-label="summary"
   >
     <!-- The row sizes off its own width, not the viewport: it sits
@@ -99,7 +100,7 @@ const panelId = useId()
       @keydown.enter.prevent="toggle"
       @keydown.space.prevent="toggle"
     >
-      <span class="pointer-events-none absolute inset-y-0 left-0 -z-10 w-40 bg-linear-to-r to-transparent" :class="result.wash" />
+      <span class="pointer-events-none absolute inset-y-0 left-0 -z-10 w-64 bg-linear-to-r to-transparent" :class="result.wash" />
       <!-- The edge mark only stands in for the Victory/Defeat label: it goes
            where the label shows, so a wide row reads its result in
            words and wash, never as an accent stripe. -->

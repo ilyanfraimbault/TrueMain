@@ -1,12 +1,9 @@
 /**
- * Tailwind text colours for the three champion rates, on the `--color-data-*`
- * axis (rose gold above average → neutral below it) the palette reserves for
- * measurements — always through those tokens, never a raw `text-rosegold-*`.
- * The two share a hex (`--color-data-good` is `rosegold-400`), and the
- * token is what keeps a future re-tint of the brand ramp from silently
- * re-tinting every measurement with it. Class strings are written out in full
- * so Tailwind's static scan generates them; a computed `text-data-${tone}`
- * would be invisible to it.
+ * Tailwind text colours for the champion rates: a ramp of neutrals, white for a
+ * figure that stands out down to dimmed for one below average. Rose gold and the
+ * `--color-data-*` tokens are for what is drawn (meters, curves), never for a
+ * figure. Class strings are written out in full so Tailwind's static scan
+ * generates them.
  *
  * Only the win rate rides the good↔bad axis. Pick and ban rate are *presence*,
  * not performance: a niche champion is not "bad" at being picked, so those two
@@ -22,8 +19,7 @@
  * prints with — `formatPercentage`'s default, a whole percent, unless given.
  *
  * Below average, text steps to `text-dimmed` rather than the `--color-data-bad`
- * greys: those two steps sit under AA as text and stay for fills
- * (`MetricBar`), where 3:1 is the bar. Decisiveness lives on the good side only.
+ * greys, which sit under AA as text. Decisiveness lives on the good side only.
  */
 
 /** Win rates inside ±this of 50% are noise, not an edge. */
@@ -74,11 +70,11 @@ export function winRateBand(value: number | null | undefined, digits = 0): RateB
 export function winRateTone(value: number | null | undefined, digits = 0): string {
   const band = winRateBand(value, digits)
   if (band === 'default') return 'text-muted'
-  if (band === 'mid') return 'text-data-mid'
+  if (band === 'mid') return 'text-muted'
   if (band === 'bad') return BELOW_AVERAGE_TEXT
 
   const decisive = printedPercent(value as number, digits) - 50 >= WIN_RATE_DECISIVE * 100
-  return decisive ? 'text-data-good' : 'text-data-good-dim'
+  return decisive ? 'text-highlighted' : 'text-default'
 }
 
 /**
@@ -91,7 +87,7 @@ export function winRateTone(value: number | null | undefined, digits = 0): strin
 export function shrunkWinRateTone(printed: number | null | undefined, shrunk: number | null | undefined, digits = 0): string {
   const shown = winRateBand(printed, digits)
   if (shown === 'default') return 'text-muted'
-  if (shown !== winRateBand(shrunk, digits)) return 'text-data-mid'
+  if (shown !== winRateBand(shrunk, digits)) return 'text-muted'
   return winRateTone(shrunk, digits)
 }
 
@@ -118,14 +114,14 @@ export const BAN_RATE_NOTABLE = 0.05
 function presenceTone(value: number | null | undefined, notable: number, high: number, digits: number): string {
   if (value === null || value === undefined) return 'text-muted'
   const printed = printedPercent(value, digits)
-  if (printed >= high * 100) return 'text-data-good'
-  if (printed >= notable * 100) return 'text-data-good-dim'
+  if (printed >= high * 100) return 'text-highlighted'
+  if (printed >= notable * 100) return 'text-default'
   return 'text-muted'
 }
 
 /**
  * Colour for a pick rate (0..1). One-sided on purpose: high presence gets the
- * accent end, everything else stays muted rather than being accused of being bad.
+ * white end, everything else stays muted rather than being accused of being bad.
  */
 export function pickRateTone(value: number | null | undefined, digits = 0): string {
   return presenceTone(value, PICK_RATE_NOTABLE, PICK_RATE_HIGH, digits)
@@ -144,12 +140,10 @@ export function banRateTone(value: number | null | undefined, digits = 0): strin
  * keeps at most three options, so a chip's value lives in [0.10, 1] with a
  * typical card reading something like 59 / 33 / 15. Run through
  * {@link pickRateTone}, whose top band is 4%, *every* one of those chips would
- * come out at the full accent — a colour that is always on encodes nothing.
+ * come out at full white — a tone that is always on encodes nothing.
  *
- * The ramp is therefore centred rather than one-sided: an ordinary share is
- * plain text, a shrinking one fades into the neutral, and only a genuine
- * majority takes the accent. White is the base because a share is not a verdict
- * — most of these numbers are simply "this is what people do".
+ * An ordinary share is plain text, a shrinking one fades, and only a genuine
+ * majority is white.
  */
 
 /** Past this share the option is not one of several, it is *the* choice. */
@@ -162,15 +156,11 @@ export const VARIATION_SHARE_LEADING = 0.35
 export const VARIATION_SHARE_NICHE = 0.18
 
 /**
- * Colour for one variation's share of its category (0..1). Four steps down the
- * existing axis — accent, dimmed accent, plain text, muted — so the ramp reads
- * as one gradient and never invents a colour outside the `--color-data-*`
- * tokens.
+ * Colour for one variation's share of its category (0..1).
  */
 export function variationShareTone(value: number | null | undefined): string {
   if (value === null || value === undefined) return 'text-muted'
-  if (value >= VARIATION_SHARE_DOMINANT) return 'text-data-good'
-  if (value >= VARIATION_SHARE_LEADING) return 'text-data-good-dim'
+  if (value >= VARIATION_SHARE_DOMINANT) return 'text-highlighted'
   if (value >= VARIATION_SHARE_NICHE) return 'text-default'
   return 'text-muted'
 }

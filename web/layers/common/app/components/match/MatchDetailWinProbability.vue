@@ -94,9 +94,9 @@ const summary = computed(() => `Win probability over the game, ending at ${final
 </script>
 
 <template>
-  <section class="surface flex flex-col gap-4 rounded-md p-3">
+  <section class="flex flex-col gap-4 border-t border-default px-1 pt-4">
     <header class="flex items-baseline justify-between gap-3">
-      <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">
+      <h3 class="section-title">
         Win probability
       </h3>
       <span class="hidden text-xs text-dimmed @md:inline">

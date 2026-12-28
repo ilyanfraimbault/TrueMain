@@ -1,5 +1,58 @@
 # Design system
 
+## Coloured light behind the cards, team colours (2026-12-27)
+
+**Asked for by the product owner in #2966**, who found the first pass cleaner but too grey next to the same two
+competitors. It adds to the entry below and changes two of its lines.
+
+- **The light is behind the cards, never on them.** The app's chrome (`ambient-shell`), its pane and the site's page
+  (`ambient-page`) carry a rose-gold light with a touch of gold; the draft takes its two teams' colours, each from its
+  own side (`ambient-sides`); the ranked card one corner in the rank's colour (`ambient-rank`). Never violet.
+- **No grey ground.** The product owner refused the neutral charcoal ("trop gris"). The whole `ink` ramp and the ladder
+  are now a very dark plum of rose gold's family: page `#0c080a`, recessed `#110b0e`, surface `#1a1217`, raised
+  `#281c23`, interactive `#38262e`, with `--ui-text-dimmed: #9a8a90` (5.6:1 on a card) and `--ui-text-muted: #b0a0a6`.
+  `surface` is lit from its top in rose gold instead of white. This reverses the "unrelated in hue" half of the
+  2026-08-10 entry; the ground stays much darker than the `mauve` it withdrew. The admin keeps its charcoal.
+- **Curves on the KPI tiles are always rose gold**, deeper when the figure is under its reference, never grey.
+- **A match row keeps a wash at its left only**, from 22–24 %, and none of the surface's rose light, which made a win
+  read as a defeat. A row tinted across in its result was tried and refused by the
+  product owner: a page of them reads as a wall of blue and red.
+- **An opened match reads by side.** The team headers are bands and the damage bars take the side's result colour,
+  where the bars were rose gold.
+- **An LP move is in the result colours**, on the row, the ranked card and the dashboard: it is what a game was worth.
+  This narrows "a figure is neutral" below; rates, KDA and differences stay neutral.
+- **The performance score is a ring** (`ScoreRing`), gold from 75, rose gold from 60, deep rose under it, with the MVP
+  crown or the ACE rosette inside it on a row. The "Perf" label is gone,
+  and the tooltip says the score and the placement only: the sentence explaining what the score is was refused.
+- **The active sidebar entry and the primary solid button are gradients** of the accent.
+- **A drafted card has a stronger tier wash** (58 %, from 42 %). No line in the team's colour on or under it: #2944
+  withdrew it.
+
+## Raised cards, neutral figures, one title style, one box less (2026-12-27)
+
+**Asked for by the product owner in #2966**, after comparing the app with two competitors whose screens read
+cleaner. Applied to the tokens the site and the desktop app share, so both follow.
+The grey values below were replaced the same day by the entry above.
+
+- **A card is lighter than what it sits on.** `surface` was a translucent `ink-950` pane: over the app's own pane it
+  came out darker than its ground (1.03:1), so only its hairline drew it. It is now an opaque step of its own,
+  `--ui-bg-surface: #1c1c21` (1.16:1 on the page, 1.13:1 on the app's pane), faintly lit from its top. The ladder has five steps: page
+  `#0b0b0d`, recessed `#0f0f12`, surface `#1c1c21`, raised `#23232a`, interactive `#2c2c34`. `surface-blur` is what
+  turns the pane translucent, over art only. The KPI tiles on a banner keep their dark fill: they sit on a picture.
+  This revises the UI refresh (2026-10-07), which had made `surface` the KPI tile's material.
+- **`--ui-text-dimmed` is `#8a8a94` and `--ui-text-muted` `#a0a0aa`**, so dimmed clears AA on the four resting steps
+  (5.0:1 on a card, 4.6:1 on a chip) and muted stays a step above. This replaces the site's `#82828c` (2026-12-07).
+  The admin keeps its own ladder and its `#82828c`: its cards did not move, and the two copies no longer match on purpose.
+- **A figure is neutral.** White above average, muted around it, dimmed below, on every rate, KDA, score, LP move and
+  difference. Rose gold keeps brand, interaction, selection and what is drawn (meters, curves); gold keeps the MVP
+  crown and the OTP pill. This reverses #1096 for figures: with a rose number in every row, the accent marked nothing.
+  The rate bands and their thresholds (`rate-tone.ts`) are unchanged.
+- **One title, one label, no capitals.** A card or section title is `section-title` (14 px, semibold, white, sentence
+  case) inside the card it names. `stat-label` is 12 px in sentence case and table headers follow. Badges (OTP, the
+  verdict pill) and spell keys stay in capitals.
+- **One box less.** An opened match is one card with its row: its tabs hold sections parted by space and hairlines
+  instead of `surface` panels on a recessed well. Tiles inside a banner and the build panel's sections stay (#2813).
+
 ## Functional text has an 11 px floor, `text-2xs`; the design lint waives Inter and the wordmark (2026-12-14)
 
 **Decided by the product owner in #2721** (related calls on #2758: the 10 px labels go to 11–12 px, they were
@@ -81,6 +134,8 @@ the #2730 PR.
   not exactly 50%.
 
 ## Dimmed text clears WCAG AA on the resting surfaces: `--ui-text-dimmed` is `#82828c` (2026-12-07)
+
+> ⚠️ **The site and the app moved to `#8a8a94` on 2026-12-27** with a lighter ladder (#2966, top entry); the admin keeps this value.
 
 **Decision:** both apps define `--ui-text-dimmed: #82828c` beside the elevation ladder (the site's `theme.css`
 `:root` block, the admin's `.dark` copy) instead of inheriting Nuxt UI's `neutral-500` — #2719.
@@ -197,6 +252,9 @@ read as one flat warm mass. What replaced it:
   label one step apart (`text-sm` over `text-xs`, same family, same weight), so a dense row read as noise.
 
 ## Measurements are rose gold again: the cold→warm data axis is withdrawn (2026-08-11)
+
+> ⚠️ **Reversed for figures on 2026-12-27** (#2966, top entry): a number is neutral, the axis stays for meters and
+> curves. No second hue came back.
 
 **Decided by the product owner in #1096, reversing two bullets of the #1060 entry above** — the `--color-data-*`
 cold→warm axis and the teal tier ladder. Everything else #1060 shipped (ink surfaces, four opaque elevation
@@ -635,6 +693,8 @@ site and the desktop app alike — #1106.**
 **Decided by the product owner, page by page on a before/after mock (#1983).** The desktop dashboard
 read as modern and the other pages of both apps did not. Option A was chosen over a redesign: keep the identity
 (rose gold on ink, Inter, the logo) and every page's structure, and carry the dashboard's language over.
+
+> ⚠️ **`surface` is an opaque, raised step since 2026-12-27** (#2966, top entry); the KPI tiles keep the material below.
 
 - **`surface` is the dashboard KPI tile's material, exactly** — `bg-ink-950/55 ring-1 ring-white/5
   backdrop-blur-md` (the hairline as a border so boxes keep their size). This revisits #1060's "`surface` replaces

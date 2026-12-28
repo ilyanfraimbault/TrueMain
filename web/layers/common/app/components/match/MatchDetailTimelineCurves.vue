@@ -120,10 +120,10 @@ const differenceTone = computed(() => {
 </script>
 
 <template>
-  <section v-if="curves && teams" class="surface flex flex-col gap-3 rounded-md p-3">
+  <section v-if="curves && teams" class="flex flex-col gap-3 px-1 py-2">
     <header class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-baseline gap-3">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">
+        <h3 class="section-title">
           {{ CURVE_METRICS.find(entry => entry.key === metric)!.label }} over the game
         </h3>
         <span class="text-xs font-semibold tabular-nums" :class="differenceTone">
