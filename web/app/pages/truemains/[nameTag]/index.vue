@@ -195,7 +195,7 @@ await Promise.all([profileReady, rankHistoryReady, activityReady, matchesReady, 
       </template>
 
       <template #history>
-        <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+        <h2 class="section-title">
           Match history
         </h2>
         <MatchHistoryList

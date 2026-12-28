@@ -13,19 +13,18 @@ const props = defineProps<{
 const ratio = computed(() => props.self.deaths === 0 ? Infinity : kdaRatio(props.self))
 const ratioLabel = computed(() => formatKda(props.self))
 
-// The data axis' three tones: gold for a standout (Perfect or 5+), the good end
-// for a solid game (3+), muted otherwise — gold being the MVP crown's token, a
-// standout ratio says what the crown says (design-system decisions).
+// Three neutral steps: white for a standout (Perfect or 5+), default for a solid
+// game (3+), muted otherwise. Gold is the MVP crown's alone.
 const ratioColor = computed(() => {
-  if (ratio.value >= 5) return 'text-gold'
-  if (ratio.value >= 3) return 'text-data-good'
+  if (ratio.value >= 5) return 'text-highlighted'
+  if (ratio.value >= 3) return 'text-default'
   return 'text-muted'
 })
 </script>
 
 <template>
-  <div class="w-[4.5rem] shrink-0 leading-tight">
-    <p class="flex items-baseline gap-0.5 text-sm font-semibold tabular-nums text-highlighted">
+  <div class="w-[4.5rem] shrink-0 text-center leading-tight">
+    <p class="flex items-baseline justify-center gap-0.5 text-sm font-semibold tabular-nums text-highlighted">
       {{ self.kills }}<span class="text-dimmed">/</span>{{ self.deaths }}<span class="text-dimmed">/</span>{{ self.assists }}
     </p>
     <p class="text-2xs font-medium tabular-nums" :class="ratioColor">{{ ratioLabel }}</p>

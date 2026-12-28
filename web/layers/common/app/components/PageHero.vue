@@ -17,7 +17,7 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <section class="relative overflow-hidden rounded-lg border border-default bg-ink-950">
+  <section class="relative flex flex-col overflow-hidden rounded-lg border border-default bg-ink-950">
     <img
       v-if="splashUrl"
       :src="splashUrl"
@@ -30,7 +30,7 @@ withDefaults(defineProps<{
     <div class="pointer-events-none absolute inset-0 bg-linear-to-r from-ink-950/85 via-ink-950/30 to-transparent" />
     <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-ink-950 via-ink-950/40 to-transparent" />
 
-    <div class="relative flex flex-col gap-5 p-4 pt-5">
+    <div class="relative flex flex-1 flex-col justify-between gap-5 p-4 pt-5">
       <!-- On a phone the actions take their own line under the identity: beside
            it they would leave a short Riot ID one letter and an ellipsis. -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3">

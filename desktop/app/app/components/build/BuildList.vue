@@ -16,7 +16,7 @@ const props = defineProps<{
   pending: boolean
   /** What the draft's own build is called when it faces no one yet: "This draft". */
   draftLabel?: string
-  /** The champion the draft's build faces on its lane: its heading is "VS" and that champion's icon. */
+  /** The champion the draft's build faces on its lane: its heading is "vs" and that champion's icon. */
   draftOpponent?: number | null
 }>()
 
@@ -45,7 +45,7 @@ const groups = computed(() => [
   <div class="flex flex-col gap-3">
     <div v-for="group in groups" :key="group.label" class="flex flex-col gap-0.5">
       <h3 v-if="group.opponent" class="flex items-center gap-1.5 px-2 pb-1 stat-label">
-        VS
+        vs
         <img v-if="portraitOf(group.opponent)" :src="portraitOf(group.opponent)!" :alt="nameOf(group.opponent)" :title="nameOf(group.opponent)" class="img-skeleton size-4 rounded">
       </h3>
       <h3 v-else class="truncate px-2 pb-1 stat-label">{{ group.label }}</h3>

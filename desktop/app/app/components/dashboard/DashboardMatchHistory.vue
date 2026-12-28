@@ -2,6 +2,8 @@
 import type { RankHistoryEntryReadModel } from '#shared/contract/api'
 import type { ChampionStaticListItem, RuneTreeResponse, StaticItemData, StaticSummonerSpellData } from '#shared/types/static-data'
 import type { PlayerGame } from '~/types/record'
+import type { DaySummary } from '~/utils/today'
+import { localDayKey } from '#common/utils/match-history'
 import { counted } from '~/utils/player-form'
 import { toMatchSummary } from '~/utils/match-summary'
 import { lpDeltaOf } from '~/utils/lp-history'
@@ -31,6 +33,8 @@ const props = defineProps<{
   summonerSpells: Record<number, StaticSummonerSpellData>
   runeTree: RuneTreeResponse | null
   nameTag: string
+  /** The day's totals, on today's heading; null on a day without a game. */
+  today: DaySummary | null
 }>()
 
 const emit = defineEmits<{ loadOlder: [] }>()
@@ -93,6 +97,9 @@ const loadingPage = computed(() => props.pending || (!pageMatches.value.length &
       :filtered="queue !== 'All'"
       own
     >
+      <template #day="{ dayKey }">
+        <DashboardDayTotals v-if="today && dayKey === localDayKey(new Date())" :summary="today" />
+      </template>
       <template #actions="{ match }">
         <!-- A slot of the same width on every row, filled or not, so the teams
              and the build line up down the list whether a game was recorded. -->

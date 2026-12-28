@@ -1,9 +1,9 @@
 <template>
   <!-- Same block shape as ProfileDedicationCard.vue (score row + three part
        rows) so the left rail doesn't shift when the profile resolves. -->
-  <section class="flex flex-col gap-2" aria-hidden="true">
+  <section class="surface flex flex-col gap-3 rounded-lg px-4 py-3" aria-hidden="true">
     <USkeleton class="h-3 w-24" />
-    <div class="surface flex flex-col gap-3 rounded-lg p-3">
+    <div class="flex flex-col gap-3">
       <div class="flex items-center gap-3">
         <div class="flex flex-col gap-1">
           <USkeleton class="h-8 w-16" />
