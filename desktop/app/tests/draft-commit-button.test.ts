@@ -262,11 +262,10 @@ describe('DraftSuggestions — the same in both phases', () => {
       global: {
         stubs: {
           DraftSuggestionCard: {
-            props: ['champion', 'focused'],
-            template: '<div data-card :data-id="champion.name" :data-focused="focused"><slot /></div>',
+            props: ['champion', 'focused', 'lead', 'status'],
+            template: '<div data-card :data-id="champion.name" :data-focused="focused">{{ lead?.short }} {{ status?.text }}<slot /></div>',
           },
           DraftCommitButton: { props: ['mode'], template: '<span data-commit :data-mode="mode" />' },
-          ChampionPortrait: true,
           UTooltip: { template: '<div><slot /></div>' },
           UButton: true,
           UIcon: true,
@@ -293,15 +292,21 @@ describe('DraftSuggestions — the same in both phases', () => {
     })
   }
 
-  it('lists a selection the podium does not rank beside it, ringed, its row a click like a card', async () => {
-    const { wrapper, click } = await strip(238, 'ban', 'z')
-    expect(wrapper.findAll('[data-commit]')).toHaveLength(1)
-    const ranked = await strip(61, 'ban')
-    const row = ranked.wrapper.find('button[aria-label="Build for Orianna"]')
-    expect(row.classes()).toContain('ring-primary')
-    await row.trigger('click')
-    expect(ranked.click).toHaveBeenCalledWith(61)
-    expect(click).not.toHaveBeenCalled()
+  it('gives a selection the endpoint did not rank the same card, ringed, after the ranked ones', async () => {
+    const { wrapper, click } = await strip(61, 'ban')
+    const cards = wrapper.findAll('[data-card]')
+    expect(cards.map(card => card.attributes('data-id'))).toEqual(['Ahri', 'Zed', 'Orianna'])
+    expect(cards[2]!.attributes('data-focused')).toBe('true')
+    expect(cards.map(card => card.text().includes('Not ranked'))).toEqual([false, false, true])
+    await cards[2]!.find('button').trigger('click')
+    expect(click).toHaveBeenCalledWith(61)
+  })
+
+  it('never calls a ranked selection the search filters out unranked', async () => {
+    const { wrapper } = await strip(238, 'ban', 'ahri')
+    const cards = wrapper.findAll('[data-card]')
+    expect(cards.map(card => card.attributes('data-id'))).toEqual(['Ahri', 'Zed'])
+    expect(wrapper.text()).not.toContain('Not ranked')
   })
 
   it('shows no commit button out of turn', async () => {
@@ -309,9 +314,10 @@ describe('DraftSuggestions — the same in both phases', () => {
     expect(wrapper.findAll('[data-commit]')).toHaveLength(0)
   })
 
-  it('writes on a searched row why it cannot be selected', async () => {
+  it('writes on a searched champion\'s card why it cannot be selected', async () => {
     const { wrapper } = await strip(null, 'ban', 'o')
-    expect(wrapper.text()).toContain('Orianna')
-    expect(wrapper.text()).toContain('Your Jungle\'s pick')
+    const cards = wrapper.findAll('[data-card]')
+    expect(cards.map(card => card.attributes('data-id'))).toEqual(['Orianna'])
+    expect(cards[0]!.text()).toContain('Your Jungle\'s pick')
   })
 })

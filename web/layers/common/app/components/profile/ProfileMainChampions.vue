@@ -25,6 +25,8 @@ const props = withDefaults(defineProps<{
 })
 
 defineSlots<{
+  /** Art behind the head of the card; the host positions it. */
+  backdrop?: () => unknown
   /** The line under the name, after the lane icon. Empty by default: the play rate says it. */
   meta?: (props: { main: ProfileMainChampionReadModel }) => unknown
   /** The figure on the right. Defaults to the play rate. */
@@ -57,14 +59,12 @@ function championLink(main: ProfileMainChampionReadModel): RouteLocationRaw {
 </script>
 
 <template>
-  <section v-if="mains.length > 0" class="flex flex-col gap-2">
-    <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+  <section v-if="mains.length > 0" class="relative isolate flex flex-col surface overflow-hidden rounded-lg pb-1.5 pt-3">
+    <slot name="backdrop" />
+    <h2 class="mb-1.5 px-4 section-title">
       {{ title }}
     </h2>
-    <!-- `surface` is opaque, so the surface and the clip sit on the list
-         itself: there is no `backdrop-filter` for `overflow-hidden` to bleed
-         past the rounded corners in WebKit. -->
-    <ul class="surface flex flex-col divide-y divide-default/40 overflow-hidden rounded-lg">
+    <ul class="flex grow flex-col justify-evenly">
       <li
         v-for="main in mains"
         :key="main.championId"

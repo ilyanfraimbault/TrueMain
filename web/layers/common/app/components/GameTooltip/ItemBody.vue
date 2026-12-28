@@ -115,7 +115,7 @@ const pickRateLabel = computed(() =>
       v-if="contextClassLabel"
       class="mt-2 border-t border-default/40 pt-2"
     >
-      <p class="text-xs font-semibold uppercase tracking-wide text-muted">
+      <p class="text-xs font-semibold text-muted">
         {{ contextClassLabel }}
       </p>
 

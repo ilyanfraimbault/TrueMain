@@ -125,9 +125,9 @@ const isEmpty = computed(() => cells.value.length === 0)
 </script>
 
 <template>
-  <section class="flex flex-col gap-2">
+  <section class="surface flex flex-col gap-3 rounded-lg px-4 py-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+      <h2 class="section-title">
         Activity
       </h2>
       <ProfileActivityModeSwitch
@@ -137,7 +137,7 @@ const isEmpty = computed(() => cells.value.length === 0)
       />
     </div>
 
-    <div class="surface flex flex-col gap-3 rounded-lg p-4">
+    <div class="flex flex-col gap-3">
       <USkeleton v-if="loading" class="h-24 w-full rounded-md" />
 
       <p v-else-if="!data" class="py-2 text-sm text-muted">

@@ -14,10 +14,10 @@ import { describeReason } from '~/utils/draft-reasons'
  * corner opening the build against this draft; out of turn the click opens the
  * build. The champion the client shows selected is ringed, and the one button
  * under the list — "Lock in" or "Ban" — commits it; no card carries a control
- * of its own. The search reaches every other champion the same way, and a
- * selection the podium does not rank is listed beside it. A champion that
- * cannot be selected says why on its card or row. The app never picks or bans
- * on its own.
+ * of its own. The search reaches every other champion, and it and a selection
+ * the endpoint did not rank take the same card after the ranked ones, its
+ * reason line saying "Not ranked". A champion that cannot be selected says why
+ * on its card. The app never picks or bans on its own.
  *
  * Picks: "My pool" ranks the player's own champions (their most-mastered on
  * the lane); off, every champion played on the lane. Bans: the threats to the
@@ -53,25 +53,6 @@ const { entryOf, status: tierListStatus } = useTierList()
 const { profileOf } = useDamageProfiles()
 const { games } = usePlayerRecord()
 
-/** What each pick does to our damage mix, when it answers a one-sided team. Never part of the order, never on a ban. */
-const notes = computed(() => {
-  if (props.mode !== 'pick') return new Map()
-  const allies = props.allies.map(ally => profileOf(ally.championId, ally.position))
-  return new Map(props.suggestions.map(item => [
-    item.championId,
-    damageNote(allies, profileOf(item.championId, props.position)),
-  ]))
-})
-
-/** The player's own recent games on each pick, from their client: a chip on the card, never part of the order. */
-const comforts = computed(() => {
-  if (props.mode !== 'pick') return new Map<number, string>()
-  return new Map(props.suggestions.flatMap((item) => {
-    const comfort = comfortOf(games.value, item.championId)
-    return comfort ? [[item.championId, comfortShort(comfort)] as const] : []
-  }))
-})
-
 /** The lane the header's picker shows as chosen: none until there is one. */
 const chosenLane = computed(() => (props.position || null) as ChampionPosition | null)
 
@@ -94,24 +75,53 @@ const targetLabel = computed(() => {
 /** The champion the client shows selected on our pick or ban: the ringed card, the one the commit button commits. */
 const selected = computed(() => (writable.value && kind.value === props.mode ? clientHovered.value : null))
 
+/** A champion the endpoint did not rank for this draft: a card like the others, with no reason to give. */
+const unranked = (championId: number): DraftSuggestionItem => ({ championId, reasons: [], thin: false })
+
+const rankedIds = computed(() => new Set(props.suggestions.map(item => item.championId)))
+
 /**
- * Champions the search names that the podium does not rank — so any champion
- * can be selected from here, not only the lane's candidates — led by our
- * selection when the podium does not show it.
+ * What follows the ranked cards: our selection when they do not show it, then
+ * the champions the search names that are not ranked — so any champion can be
+ * selected from here, not only the lane's candidates.
  */
-const others = computed(() => {
+const others = computed<DraftSuggestionItem[]>(() => {
   if (!writable.value) return []
   const query = search.value.trim().toLowerCase()
-  const onPodium = new Set(shown.value.map(item => item.championId))
-  const ranked = new Set(props.suggestions.map(item => item.championId))
   const named = query
     ? [...champions.value.values()]
-        .filter(champion => !ranked.has(champion.id) && champion.name.toLowerCase().includes(query))
+        .filter(champion => !rankedIds.value.has(champion.id) && champion.name.toLowerCase().includes(query))
         .sort((a, b) => a.name.localeCompare(b.name))
         .slice(0, 12)
+        .map(champion => unranked(champion.id))
     : []
-  const hover = selected.value !== null && !onPodium.has(selected.value) ? champions.value.get(selected.value) : undefined
-  return hover ? [hover, ...named.filter(champion => champion.id !== hover.id)] : named
+  const id = selected.value
+  if (id === null || !champions.value.has(id) || shown.value.some(item => item.championId === id)) return named
+  // A ranked selection the search filters out keeps its reasons.
+  const selection = props.suggestions.find(item => item.championId === id) ?? unranked(id)
+  return [selection, ...named.filter(item => item.championId !== id)]
+})
+
+/** Every card of the strip, the ranked ones first. */
+const cards = computed(() => [...shown.value, ...others.value])
+
+/** What each pick does to our damage mix, when it answers a one-sided team. Never part of the order, never on a ban. */
+const notes = computed(() => {
+  if (props.mode !== 'pick') return new Map()
+  const allies = props.allies.map(ally => profileOf(ally.championId, ally.position))
+  return new Map(cards.value.map(item => [
+    item.championId,
+    damageNote(allies, profileOf(item.championId, props.position)),
+  ]))
+})
+
+/** The player's own recent games on each pick, from their client: a chip on the card, never part of the order. */
+const comforts = computed(() => {
+  if (props.mode !== 'pick') return new Map<number, string>()
+  return new Map(cards.value.flatMap((item) => {
+    const comfort = comfortOf(games.value, item.championId)
+    return comfort ? [[item.championId, comfortShort(comfort)] as const] : []
+  }))
 })
 
 /**
@@ -138,8 +148,11 @@ watch(selected, (championId) => {
   void nextTick(() => scroller.value?.querySelector(`[data-champion="${championId}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }))
 }, { immediate: true })
 
-/** A card's strongest reason, in words. */
-const leadOf = (item: DraftSuggestionItem) => (item.reasons[0] ? describeReason(item.reasons[0], nameOf, props.position) : null)
+/** A card's strongest reason, in words — or that the endpoint did not rank the champion. */
+function leadOf(item: DraftSuggestionItem) {
+  if (!rankedIds.value.has(item.championId)) return { headline: null, unit: '', short: 'Not ranked', tone: 'neutral' as const }
+  return item.reasons[0] ? describeReason(item.reasons[0], nameOf, props.position) : null
+}
 
 /** The podium: the best card full height, each next one a step lower, down to a floor. */
 const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
@@ -178,9 +191,9 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
 
     <!-- A scroller clips what is drawn outside its box, the selected card's ring and lift included: the padding is
          their room, the negative margin keeps the cards aligned with the header. -->
-    <div v-if="shown.length || others.length" ref="scroller" class="-mx-1 flex min-h-0 flex-1 items-end gap-2.5 overflow-x-auto px-1 pb-1 pt-2">
+    <div v-if="cards.length" ref="scroller" class="-mx-1 flex min-h-0 flex-1 items-end gap-2.5 overflow-x-auto px-1 pb-1 pt-2">
       <div
-        v-for="(item, index) in shown"
+        v-for="(item, index) in cards"
         :key="item.championId"
         class="h-full shrink-0"
         :data-champion="item.championId"
@@ -217,27 +230,6 @@ const heightOf = (index: number) => Math.max(0.78, 1 - index * 0.035)
             </UTooltip>
           </template>
         </DraftSuggestionCard>
-      </div>
-
-      <div v-if="others.length" class="flex h-full shrink-0 flex-col justify-end gap-1.5">
-        <span class="stat-label px-1">Not ranked for this draft</span>
-        <div class="grid grid-flow-col grid-rows-3 gap-1.5">
-          <button
-            v-for="champion in others"
-            :key="champion.id"
-            type="button"
-            class="flex w-44 items-center gap-2 rounded-lg bg-elevated p-1.5 text-left outline-none ring-1 transition-colors hover:bg-accented focus-visible:ring-2 focus-visible:ring-primary"
-            :class="selected === champion.id ? 'ring-primary' : 'ring-default'"
-            :aria-label="selects(champion.id) ? `Select ${champion.name}` : `Build for ${champion.name}`"
-            @click="click(champion.id)"
-          >
-            <ChampionPortrait :champion-id="champion.id" size="sm" class="size-8! rounded-md!" />
-            <span class="min-w-0 flex-1 truncate text-xs font-semibold text-highlighted">{{ champion.name }}</span>
-            <span v-if="status(champion.id)" class="shrink-0 text-[10px]" :class="status(champion.id)!.tone === 'muted' ? 'text-dimmed' : 'text-primary'">
-              {{ status(champion.id)!.text }}
-            </span>
-          </button>
-        </div>
       </div>
     </div>
 
