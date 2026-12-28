@@ -1,7 +1,6 @@
-import type { ChampionItemContextResponse } from '#shared/contract/api'
 import type { ItemSetRefusal } from '~/generated/shell'
 import type { BuildOption } from '~/types/build'
-import { hasItems, itemSetBuild, situationalFromContext, situationalFromTree } from '~/utils/item-set'
+import { hasItems, itemSetBuild, situationalFromTree } from '~/utils/item-set'
 import { shell } from '~/utils/shell'
 import type { Refusals } from '~/composables/useClientAction'
 import { useClientAction } from '~/composables/useClientAction'
@@ -13,7 +12,6 @@ export const EMPTY_BUILD: ItemSetRefusal = 'empty-build'
 export interface ItemSetSubject {
   championId: number
   champion: string
-  position: string
   build: BuildOption
 }
 
@@ -22,9 +20,6 @@ export interface ItemSetSubject {
  * into the client as the one TrueMain item set, replacing the previous one.
  * Only ever run on a click — the shell's write path is built on that rule
  * (`lcu::item_sets`).
- *
- * The situational block needs the item context, asked for here, on the click,
- * rather than for every build the view shows.
  */
 export function useItemSetImport() {
   const { state } = useLcuState()
@@ -33,25 +28,12 @@ export function useItemSetImport() {
   /** The client has to be there to take the set. */
   const available = computed(() => state.value.connected)
 
-  /** The situational items: the slice's verdicts, else the tree's other branches. */
-  async function situational(subject: ItemSetSubject): Promise<number[]> {
-    const path = subject.build.core.itemPath?.itemIds ?? []
-    try {
-      const context = await apiGet<ChampionItemContextResponse>(`/champions/${subject.championId}/item-context`, { position: subject.position })
-      const fromContext = situationalFromContext(context.items, path)
-      if (fromContext.length > 0) return fromContext
-    }
-    catch {
-      // No context is not a failed import: the tree still says what else was built.
-    }
-    return situationalFromTree(subject.build.buildTree, path)
-  }
-
-  const { pending, done, run: importItemSet } = useClientAction<[ItemSetSubject], ItemSetRefusal>(async (subject) => {
-    const build = itemSetBuild(subject.build.core, await situational(subject), itemId => itemId in items.value)
+  const { pending, done, run: importItemSet } = useClientAction<[ItemSetSubject], ItemSetRefusal>(async ({ championId, champion, build: shown }) => {
+    const situational = situationalFromTree(shown.buildTree, shown.core.itemPath?.itemIds ?? [])
+    const build = itemSetBuild(shown.core, situational, itemId => itemId in items.value)
     if (!hasItems(build)) throw new Error(EMPTY_BUILD)
-    await shell.importItemSet(subject.championId, subject.champion, build)
-    return { title: 'Items imported', description: `The TrueMain item set is in the shop for ${subject.champion}.` }
+    await shell.importItemSet(championId, champion, build)
+    return { title: 'Items imported', description: `The TrueMain item set is in the shop for ${champion}.` }
   }, ITEM_SET_IMPORT)
 
   return { available, pending, done, importItemSet }

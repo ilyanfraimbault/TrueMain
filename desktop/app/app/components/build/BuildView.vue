@@ -100,7 +100,7 @@ const shown = computed(() => {
 /** What the item set button imports: the build on screen, named for the set's title. */
 const itemSetSubject = computed(() => {
   const name = championStatic(props.championId)?.championName
-  return shown.value && name ? { championId: props.championId, champion: name, position: props.position, build: shown.value } : null
+  return shown.value && name ? { championId: props.championId, champion: name, build: shown.value } : null
 })
 const waiting = computed(() => !shown.value && (onMain.value ? mainPending.value || mainDraft.value === undefined : lanePending.value || props.draft?.pending))
 const emptyMessage = computed(() => {

@@ -36,7 +36,7 @@ const { answer, pending, statics, build, order, top, runnersUp, boots, why, rema
         </div>
         <span v-if="affordable(starterGold)" class="text-xs text-stat-gold">Can buy now</span>
         <span v-else class="text-xs tabular-nums text-muted"><span class="text-stat-gold">{{ starterGold - game.gold }}</span> gold short</span>
-        <span v-if="!kit" class="text-xs tabular-nums text-dimmed" :title="`${starter.games} games`">{{ percent(starter.pickRate) }} of games</span>
+        <span v-if="starter.games > 0" class="text-xs tabular-nums text-dimmed" :title="`${starter.games} games`">{{ percent(starter.pickRate) }} of games</span>
       </div>
 
       <div class="mb-2 flex items-center gap-2">
