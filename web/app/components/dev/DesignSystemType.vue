@@ -62,7 +62,7 @@ const TEXT_TOKENS = [
               <span class="stat-label">Games</span>
             </div>
             <div class="flex flex-col items-start gap-1">
-              <span class="stat-value text-base text-data-good">+3.1</span>
+              <span class="stat-value text-base text-highlighted">+3.1</span>
               <span class="stat-label">Delta</span>
             </div>
             <div class="flex flex-col items-start gap-1">

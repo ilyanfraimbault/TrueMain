@@ -20,6 +20,10 @@ export interface ResultTone {
   edge: string
   /** Gradient start of the row's wash (pair with `bg-linear-to-r to-transparent`). */
   wash: string
+  /** The band behind a team's header in the scoreboard. */
+  band: string
+  /** Fill of a bar that belongs to that team. */
+  bar: string
   /** Tinted chip: fill and text together. */
   chip: string
 }
@@ -29,7 +33,9 @@ const WIN: ResultTone = {
   short: 'Win',
   text: 'text-result-win',
   edge: 'bg-result-win',
-  wash: 'from-result-win/12',
+  wash: 'from-result-win/24',
+  band: 'bg-linear-to-r from-result-win/20 to-result-win/5',
+  bar: 'bg-linear-to-r from-result-win/55 to-result-win',
   chip: 'bg-result-win/15 text-result-win',
 }
 
@@ -38,7 +44,9 @@ const LOSS: ResultTone = {
   short: 'Loss',
   text: 'text-result-loss',
   edge: 'bg-result-loss',
-  wash: 'from-result-loss/12',
+  wash: 'from-result-loss/22',
+  band: 'bg-linear-to-r from-result-loss/19 to-result-loss/5',
+  bar: 'bg-linear-to-r from-result-loss/55 to-result-loss',
   chip: 'bg-result-loss/15 text-result-loss',
 }
 

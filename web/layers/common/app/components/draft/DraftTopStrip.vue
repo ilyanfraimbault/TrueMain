@@ -69,7 +69,7 @@ const urgent = computed(() => props.secondsLeft > 0 && props.secondsLeft <= 10)
         <div class="h-1 overflow-hidden rounded-full bg-accented">
           <div
             class="h-full rounded-full transition-[width] duration-1000 ease-linear"
-            :class="urgent ? 'bg-primary' : 'bg-ink-300'"
+            :class="urgent ? 'bg-primary' : 'bg-linear-to-r from-rosegold-500 to-gold'"
             :style="{ width: `${progress * 100}%` }"
           />
         </div>

@@ -21,7 +21,8 @@ const winRate = (role: ProfilePositionStatReadModel) => (winsByPosition.value.ge
 </script>
 
 <template>
-  <ProfilePositionBreakdown :positions="positions" title="Roles">
+  <!-- Shares the height its column has left with the champions, up to 3rem a role. -->
+  <ProfilePositionBreakdown :positions="positions" title="Roles" :style="{ maxHeight: `${3 + positions.length * 3}rem` }">
     <template #games="{ role }">
       {{ role.games }} game{{ role.games === 1 ? '' : 's' }} ·
       <span

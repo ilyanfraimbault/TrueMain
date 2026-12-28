@@ -49,7 +49,11 @@ const props = defineProps<{
 
 const page = defineModel<number>('page', { required: true })
 
-defineSlots<{ actions?: (props: { match: MatchSummaryReadModel }) => unknown }>()
+defineSlots<{
+  actions?: (props: { match: MatchSummaryReadModel }) => unknown
+  /** A day's totals, at the right end of its heading. */
+  day?: (props: { dayKey: string }) => unknown
+}>()
 
 // The empty state needs no static data, so it never waits on it: a failing
 // static read (CDragon lagging a new patch) would otherwise pin the skeletons
@@ -83,7 +87,9 @@ const days = computed(() => groupMatchesByDay(props.matches))
         <MatchRowSkeleton v-for="index in SKELETON_ROWS" :key="index" />
       </template>
       <template v-for="day in days" v-else :key="day.key">
-        <MatchDayHeading v-if="day.label" :label="day.label" />
+        <MatchDayHeading v-if="day.label" :label="day.label">
+          <slot name="day" :day-key="day.key" />
+        </MatchDayHeading>
         <MatchRow
           v-for="match in day.matches"
           :key="match.matchId"

@@ -124,7 +124,7 @@ const recentRate = computed(() => (form.value ? recentWinRate(form.value) : null
             {{ formatRank(ranked.tier, ranked.division) }}
           </span>
           <span class="text-[11px] tabular-nums text-dimmed">{{ formatLeaguePoints(ranked.leaguePoints) }}</span>
-          <span v-if="ranked.queueType === 'RANKED_FLEX_SR'" class="rounded-sm px-1 text-[9px] font-semibold uppercase tracking-wide text-dimmed ring-1 ring-default" title="No Solo/Duo standing: their Flex one">Flex</span>
+          <span v-if="ranked.queueType === 'RANKED_FLEX_SR'" class="rounded-sm px-1 text-2xs font-medium text-dimmed ring-1 ring-default" title="No Solo/Duo standing: their Flex one">Flex</span>
         </template>
         <span v-else-if="rank" class="text-[11px] text-muted" :title="rankTitle">Placements · {{ rank.wins + rank.losses }} played</span>
         <USkeleton v-else-if="rankRead?.state === 'pending'" class="h-3 w-20" />
@@ -135,7 +135,7 @@ const recentRate = computed(() => (form.value ? recentWinRate(form.value) : null
         <span
           v-if="fit"
           class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1"
-          :class="fit.kind === 'autofill' ? 'bg-primary/10 text-primary ring-primary/30' : 'bg-elevated/60 text-muted ring-default'"
+          :class="fit.kind === 'autofill' ? 'bg-elevated text-highlighted ring-accented' : 'bg-elevated/60 text-muted ring-default'"
           :title="fitTitle"
         >
           <UIcon v-if="fit.kind === 'autofill'" name="i-lucide-shuffle" class="size-3" />
@@ -148,7 +148,7 @@ const recentRate = computed(() => (form.value ? recentWinRate(form.value) : null
         <span
           v-if="streak"
           class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ring-1"
-          :class="streak.wins ? 'bg-data-good/10 text-data-good ring-data-good/30' : 'bg-elevated/60 text-muted ring-default'"
+          :class="streak.wins ? 'bg-elevated text-highlighted ring-accented' : 'bg-elevated/60 text-muted ring-default'"
           :title="streak.wins ? `Won their last ${streak.games} games` : `Lost their last ${streak.games} games`"
         >
           <UIcon :name="streak.wins ? 'i-lucide-flame' : 'i-lucide-trending-down'" class="size-3" />
@@ -172,7 +172,7 @@ const recentRate = computed(() => (form.value ? recentWinRate(form.value) : null
           <UIcon name="i-lucide-sparkles" class="size-3" />First time
         </span>
         <p v-if="champion" class="text-[11px] tabular-nums text-dimmed" :title="championTitle">
-          <span :class="champion.kda >= GOOD_KDA ? 'text-data-good' : 'text-muted'">{{ formatKdaRatio(champion.kda) }}</span> KDA
+          <span :class="champion.kda >= GOOD_KDA ? 'text-highlighted' : 'text-muted'">{{ formatKdaRatio(champion.kda) }}</span> KDA
         </p>
         <div v-if="form.recent.length" class="flex items-center gap-1.5" :class="mirrored && 'flex-row-reverse'">
           <LoadingRecent :games="form.recent" />
