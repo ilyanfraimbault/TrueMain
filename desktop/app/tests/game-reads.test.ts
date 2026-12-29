@@ -29,7 +29,7 @@ beforeEach(() => {
     champions: ref(new Map(Object.values(ids).map(id => [id, { id }]))),
     idOfAlias: (alias: string) => ids[alias.toLowerCase()] ?? null,
   }))
-  vi.stubGlobal('useStaticData', () => ({ items: ref({ 3340: { tags: ['Trinket'] }, 2003: { tags: ['Consumable'] } }) }))
+  vi.stubGlobal('useStaticData', () => ({ items: ref({ 3340: { tags: ['Trinket'] }, 2003: { tags: ['Consumable'] }, 1056: { tags: ['Lane'] } }) }))
 })
 
 afterEach(() => {
@@ -86,14 +86,67 @@ describe('useStarter', () => {
     expect(starter.value?.itemIds).toEqual([1055, 2003])
   })
 
-  it('shows nothing when the starter cannot be read', async () => {
-    api.post.mockRejectedValue(new Error('offline'))
+  const lane = (itemIds: number[]) => ({ builds: [{ core: { starterItems: { itemIds } } }] })
+
+  it('shows the lane\'s starter while the draft\'s is out, then the draft\'s', async () => {
+    let answerDraft!: (answer: unknown) => void
+    api.post.mockReturnValue(new Promise(resolve => (answerDraft = resolve)))
+    api.get.mockResolvedValue(lane([1056, 2003]))
+    const { useStarter } = await import('~/composables/useStarter')
+    const { starter } = effectScope().run(() => useStarter(ref(freshGame())))!
+
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.get.mock.calls[0]?.slice(0, 2)).toEqual(['/champions/103', { position: 'MIDDLE' }])
+    expect(starter.value?.itemIds).toEqual([1056, 2003])
+
+    answerDraft({ build: { starterItems: { itemIds: [1055, 2003] } } })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(starter.value?.itemIds).toEqual([1055, 2003])
+  })
+
+  it('keeps the lane\'s starter when the draft\'s read fails', async () => {
+    api.post.mockRejectedValue(new Error('timed out'))
+    api.get.mockResolvedValue(lane([1056, 2003]))
     const { useStarter } = await import('~/composables/useStarter')
     const { starter } = effectScope().run(() => useStarter(ref(freshGame())))!
 
     await vi.advanceTimersByTimeAsync(0)
 
+    expect(starter.value?.itemIds).toEqual([1056, 2003])
+  })
+
+  it('asks for the lane\'s again after a failure, until a starter is bought', async () => {
+    api.post.mockRejectedValue(new Error('offline'))
+    api.get.mockRejectedValue(new Error('offline'))
+    const { useStarter } = await import('~/composables/useStarter')
+    const game = ref(freshGame())
+    const { starter } = effectScope().run(() => useStarter(game))!
+
+    await vi.advanceTimersByTimeAsync(0)
     expect(starter.value).toBeNull()
+
+    api.get.mockResolvedValue(lane([1056, 2003]))
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(starter.value?.itemIds).toEqual([1056, 2003])
+    expect(api.get).toHaveBeenCalledTimes(2)
+
+    game.value.players.find(player => player.isMe)!.items = [{ itemId: 1056 } as never]
+    await vi.advanceTimersByTimeAsync(0)
+    expect(starter.value).toBeNull()
+  })
+
+  it('stops asking once a starter is bought', async () => {
+    api.post.mockRejectedValue(new Error('offline'))
+    api.get.mockRejectedValue(new Error('offline'))
+    const { useStarter } = await import('~/composables/useStarter')
+    const game = ref(freshGame())
+    effectScope().run(() => useStarter(game))
+
+    await vi.advanceTimersByTimeAsync(0)
+    game.value.players.find(player => player.isMe)!.items = [{ itemId: 1056 } as never]
+    await vi.advanceTimersByTimeAsync(20_000)
+
+    expect(api.get).toHaveBeenCalledTimes(1)
   })
 })
 
