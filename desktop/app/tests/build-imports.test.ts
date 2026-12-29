@@ -19,7 +19,6 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: ipc.invoke }))
 
 const connected = ref(true)
 let toasts: { title: string, color?: string }[]
-const apiGet = vi.fn()
 
 const global = {
   components: { ClientImportButton },
@@ -41,13 +40,11 @@ beforeEach(() => {
   connected.value = true
   ipc.invoke.mockReset()
   ipc.invoke.mockResolvedValue(null)
-  apiGet.mockReset()
   stubReactivity()
   vi.stubGlobal('onScopeDispose', () => {})
   vi.stubGlobal('useLcuState', () => ({ state: computed(() => ({ connected: connected.value })) }))
-  vi.stubGlobal('useStaticData', () => ({ items: ref({ 1055: {}, 3157: {}, 3020: {} }) as Ref<Record<number, unknown>> }))
+  vi.stubGlobal('useStaticData', () => ({ items: ref({ 1055: {}, 3157: {}, 3089: {}, 3020: {} }) as Ref<Record<number, unknown>> }))
   vi.stubGlobal('useToast', () => ({ add: (toast: { title: string, color?: string }) => toasts.push(toast) }))
-  vi.stubGlobal('apiGet', apiGet)
   vi.stubGlobal('useItemSetImport', useItemSetImport)
   vi.stubGlobal('useRuneImport', useRuneImport)
 })
@@ -63,22 +60,24 @@ const build = (itemIds: number[]) => ({
 })
 
 describe('the item set button', () => {
-  const subject = (itemIds: number[]) => ({ championId: 103, champion: 'Ahri', position: 'MIDDLE', build: build(itemIds) })
+  const subject = (itemIds: number[]) => ({ championId: 103, champion: 'Ahri', build: build(itemIds) })
 
-  it('writes the build on screen, with the context\'s situational items', async () => {
-    apiGet.mockResolvedValue({ items: [] })
-    const wrapper = mount(BuildTreeBlock, { props: { build: build([3157]), items: {}, itemSetSubject: subject([3157]) as never }, global })
+  it('writes the build on screen, its tree\'s other items the situational ones', async () => {
+    const shown = { ...build([3157]), buildTree: [{ itemId: 3089, games: 6, wins: 3, pickRate: 0.6, children: [] }] }
+    const wrapper = mount(BuildTreeBlock, { props: { build: shown, items: {}, itemSetSubject: { ...subject([3157]), build: shown } as never }, global })
 
     await wrapper.get('button[aria-label="Import items into the client"]').trigger('click')
     await flush()
 
-    expect(apiGet).toHaveBeenCalledWith('/champions/103/item-context', { position: 'MIDDLE' })
-    expect(ipc.invoke).toHaveBeenCalledWith('import_item_set', expect.objectContaining({ championId: 103, champion: 'Ahri' }))
+    expect(ipc.invoke).toHaveBeenCalledWith('import_item_set', {
+      championId: 103,
+      champion: 'Ahri',
+      build: { starter: [1055], boots: [], core: [3157], situational: [3089] },
+    })
     expect(toasts).toEqual([expect.objectContaining({ title: 'Items imported', color: 'success' })])
   })
 
   it('refuses a build with nothing to write without asking the shell', async () => {
-    apiGet.mockRejectedValue(new Error('offline'))
     const empty = { ...subject([]), build: { ...build([]), core: { itemPath: { itemIds: [] } } } }
     const wrapper = mount(BuildTreeBlock, { props: { build: build([]), items: {}, itemSetSubject: empty as never }, global })
 

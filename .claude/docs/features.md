@@ -378,7 +378,7 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   without the click.
 - **Item set import** (#1908) — the rune button's twin, in the build tree's top-right corner, on every build the
   build view shows. A click writes the build on screen into the client as one item set `TrueMain: <champion>`
-  (Starter, Boots, Core, Situational — the item context's situational verdicts, else the tree's other branches),
+  (Starter, Boots, Core, Situational — the rest of the tree on screen, most played first, #2971),
   offered on that champion on Summoner's Rift (`itemsets::import_item_set` → `LcuClient::import_item_set`). One set,
   replaced in place, moved to the next champion imported. The player's own sets are written back exactly as read; a
   list that cannot be read writes nothing, and a player set missing after the write is reported. Every outcome is a
@@ -421,7 +421,7 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   select: the
   next node on the branch the held items took (the one completed first when two were, the first child where it
   splits), then the kit's first boots unless one of its boots is held; the row is the kit's (boots after the first
-  item, the pair held if any), its starter replaces the
+  item, the pair held if any), its starter, when it has one, replaces the
   mains'; no share, reason or runner-up. Once the kit has nothing left the mains' answer comes back, the game page
   saying "Your kit is complete" (`useKitStep`, `utils/kit-tree.ts`). No sharing yet.
 - **Hover, lock and ban from the app** (#1909) — the strip over the draft says whose turn it is ("Your ban", "Your
@@ -493,8 +493,8 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   order is noted as items land; "off the mains' path" says when the build left their tree. Our gold reaches the page in
   50-gold steps (`GOLD_STEP`), the only gold the API exposes. Above it, until anything but potions and the trinket is
   held, **the starter** (`useStarter`): the basket the composition build opens with for the ten champions on their
-  lanes (`POST /champions/{id}/composition-build`, asked once per game; the lane's standard build when the matchup was
-  never recorded), its price against the gold in hand and its share of games. Its data comes from `useNextItemPanel`,
+  lanes (`POST /champions/{id}/composition-build`, answered once per game; the lane's standard build until it lands, and when
+  the matchup was never recorded or the read fails, #2971), its price against the gold in hand and its share of games. Its data comes from `useNextItemPanel`,
   shared with the overlay. A layers button by the clock (and a status line's "Customize" in the waiting state) opens the Overlay page.
 - **In-game overlay** (#1795 on macOS, window layer from the #1673 spike, `docs/desktop-overlay-spike.md`; #1798 on
   Windows) — six panels, each a window of its own — on macOS a non-activating `NSPanel` one level above

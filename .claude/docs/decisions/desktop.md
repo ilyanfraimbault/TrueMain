@@ -587,6 +587,9 @@ next item on the overlay: at the start the shop is open for the starter, not a l
 build's starter basket for the ten champions on their lanes, asked once per game, not a next-item model term: the
 item-context counters see a starter item by item, and a basket (Doran's Ring and two potions) is what is bought
 (2026-10-08) — #1989.
+↳ The lane's standard basket is asked at the same time and shown until the composition's lands: a cold composition build
+can take longer than the player stays at the shop, and a failed one must not leave the panel without a starter. A kit
+saved without a starter keeps the mains' (2026-12-29) — #2971.
 
 **The next item treats an off-advice item as covering its need (2026-11-01).** When the player completes a legendary the
 mains rarely take at that point, few or no games sit behind that prefix, and the panel kept suggesting the need the
@@ -930,8 +933,11 @@ account's whole list (`PUT /lol-item-sets/v1/item-sets/{summonerId}/sets`), so t
 carries its own guards: every set that is not ours goes back as the raw JSON it was read as, in its position (no typed
 struct that would drop a field); the list is re-read right before the write and a failed or undecodable read writes
 nothing; the list is read again after, and a player set missing from it is reported to the player. The Situational
-block is the slice's `Situational` verdicts (item context, #1450) by pick rate, else the build tree's other branches
-along the core path — never padded. The skill order is not written into a block title — #1908.
+block is everything else the build tree on screen holds beyond the core path, most played first — never padded. The
+skill order is not written into a block title — #1908.
+↳ **The Situational block used to be the lane's `Situational` verdicts (item context, #1450), and no longer is
+(2026-12-29).** They are the lane's, whichever build is shown, so the shop offered items the app did not show and left
+out the ones the build ends on. The set is the build on screen, nothing else — #2971.
 
 **The dashboard has no goals (2026-10-20).** Measurable goals (#1913: local targets on the dashboard's metrics over
 the next N games, suggested at the player's own average) shipped on 2026-10-05 and were removed on the product owner's
@@ -1139,3 +1145,7 @@ heading in the history, above the games they sum up. A strip holding Today and t
 tried and refused: it set two unrelated things side by side and dimmed lanes nobody plays, the reference's shape
 without its logic. The site's profile keeps its own layout: the board only applies where the host fills
 `PagePlayerProfile`'s `lead` slot (2026-12-27, revises #2073 and #2074's placements) — #2966.
+
+**The app's text and images are not selectable (2026-12-29).** The product owner's call: dragging the pointer over the
+app highlighted text and lifted images, which reads as a web page. Nothing is selectable or draggable but form fields
+and the elements made draggable on purpose (`main.css`). The site keeps its selection — #2971.
