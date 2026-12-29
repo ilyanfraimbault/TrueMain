@@ -6,6 +6,12 @@ export interface UsePlayerChampionPerformanceOptions {
   patch?: MaybeRefOrGetter<string | null | undefined>
   /** Position to pin; omitted or `ALL` means every position. */
   position?: MaybeRefOrGetter<PositionFilter | null | undefined>
+  /**
+   * Holds the request while false, for a caller whose slice is still resolving.
+   * Bind skeletons to the returned `pending`: a held read resolves null straight
+   * to `success`.
+   */
+  enabled?: MaybeRefOrGetter<boolean>
 }
 
 /**
@@ -39,5 +45,6 @@ export function usePlayerChampionPerformance(
   }, {
     key: () => apiReadKey('player-champion-performance', [toValue(nameTag), toValue(championId), slice().patch, slice().position]),
     nullOn: [404],
+    gate: options.enabled,
   })
 }

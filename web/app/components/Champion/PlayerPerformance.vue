@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { PositionFilter } from '#shared/utils/positions'
 import { formatPercentage } from '#shared/utils/percentages'
-import { isLoadingStatus } from '#common/utils/async-data'
 
 const props = defineProps<{
   nameTag: string
@@ -18,19 +17,23 @@ const props = defineProps<{
   position?: PositionFilter | null
 }>()
 
-const { data, status, error } = usePlayerChampionPerformance(
+// The player page always settles on a patch (the URL's, else the champion
+// read's), so an empty one means the champion read is still in flight: asking
+// now would fetch every patch, only for the read to cancel it when the patch lands.
+const { data, pending, error } = usePlayerChampionPerformance(
   () => props.nameTag,
   () => props.championId,
   {
     patch: () => props.patch,
     position: () => props.position,
+    enabled: () => Boolean(props.patch),
   },
 )
 
-// `idle` counts as loading: with a lazy client-only fetch the SSR shell and the
-// first client tick sit in `idle`, and treating that as settled would flash the
-// empty state before the request even started.
-const isLoading = computed(() => isLoadingStatus(status.value) && !data.value)
+// `pending` covers the held read and `idle` alike: with a lazy client-only fetch
+// the SSR shell and the first client tick sit in `idle`, and treating either as
+// settled would flash the empty state before the request even started.
+const isLoading = computed(() => pending.value && !data.value)
 
 const hasSample = computed(() => data.value?.averageScore != null)
 
