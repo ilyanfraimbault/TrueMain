@@ -25,6 +25,22 @@ export interface BuildTreeLayout {
 const MAX_CHILDREN = 4
 
 /**
+ * The branches of a node the tree draws, in drawing order: the backend's prune ordering
+ * (games desc → wins desc → itemId asc) made explicit rather than trusted from the
+ * serialization, capped at 4 of the up to 6 it keeps.
+ */
+export function drawnBranches(nodes: BuildTreeNodeReadModel[]): BuildTreeNodeReadModel[] {
+  return nodes
+    .slice()
+    .sort((a, b) =>
+      b.games - a.games
+      || b.wins - a.wins
+      || a.itemId - b.itemId,
+    )
+    .slice(0, MAX_CHILDREN)
+}
+
+/**
  * Lays out a champion's build tree (`ChampionBuildTree`): every node centred over
  * its sub-tree, rows `itemSize + vGap` apart, siblings `hGap` apart, in px.
  */
@@ -48,18 +64,6 @@ export function layoutBuildTree(
     parentDepth: number,
     parentItemId: number,
   ): LaidOutBuildTreeNode[] {
-    // Mirror the backend's prune ordering (games desc → wins desc → itemId
-    // asc) explicitly rather than trusting serialization order. Backend keeps
-    // up to 6 children per node, the UI caps at 4 — the 2 we drop are the
-    // lowest by wins/itemId within each tied-games group.
-    const sorted = nodes
-      .slice()
-      .sort((a, b) =>
-        b.games - a.games
-        || b.wins - a.wins
-        || a.itemId - b.itemId,
-      )
-      .slice(0, MAX_CHILDREN)
     // path[d] is the main item at depth d (path[0] is the root). The child
     // continuing the main path is path[parentDepth + 1], and only while the
     // parent itself sits on the main path. Once itemPath is exhausted there's
@@ -67,7 +71,7 @@ export function layoutBuildTree(
     const mainChildId = parentIsMainPath
       ? (itemPath[parentDepth + 1] ?? null)
       : null
-    return sorted.map(node => ({
+    return drawnBranches(nodes).map(node => ({
       itemId: node.itemId,
       parentItemId,
       games: node.games,

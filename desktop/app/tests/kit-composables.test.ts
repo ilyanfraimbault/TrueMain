@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref, type Ref } from 'vue'
-import type { KitStore } from '~/types/kit'
+import type { Kit, KitStore } from '~/types/kit'
 import type { GameState } from '~/types/game'
 import { item, kit } from './kit-fixtures'
 import { flush, stubReactivity, stubUseState } from './nuxt-stubs'
@@ -272,11 +272,11 @@ describe('useNextItemPanel with a kit', () => {
     situation: {},
   }
 
-  async function panel(step: { itemId: number, isBoots: boolean } | null, withKit = true) {
+  async function panel(step: { itemId: number, isBoots: boolean } | null, active: Kit | null = kit()) {
     vi.stubGlobal('useNextItem', () => ({ answer: ref(mains), pending: ref(false), failed: ref(false), order: ref([]) }))
     vi.stubGlobal('useStarter', () => ({ starter: ref({ itemIds: [1055], games: 9, pickRate: 0.9, winRate: 0.5 }) }))
     vi.stubGlobal('useKitStep', () => ({
-      kit: ref(withKit ? kit() : null),
+      kit: ref(active),
       step: ref(step),
       row: ref([{ itemId: 6655, isBoots: false, state: 'Next' }]),
       starter: ref(null),
@@ -304,8 +304,14 @@ describe('useNextItemPanel with a kit', () => {
     expect(view.runnersUp.value.map(candidate => candidate.itemId)).toEqual([3135])
   })
 
+  it('keeps the mains\' starter for a kit saved without one', async () => {
+    const view = await panel({ itemId: 6655, isBoots: false }, kit({ starter: [] }))
+    expect(view.fromKit.value).toBe(true)
+    expect(view.starter.value?.itemIds).toEqual([1055])
+  })
+
   it('is the mains\' answer without a kit', async () => {
-    const view = await panel(null, false)
+    const view = await panel(null, null)
     expect(view.kitDone.value).toBe(false)
     expect(view.fromKit.value).toBe(false)
     expect(view.starter.value?.itemIds).toEqual([1055])
