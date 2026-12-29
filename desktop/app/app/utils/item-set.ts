@@ -1,7 +1,8 @@
-import type { BuildTreeNodeReadModel, ChampionItemContextItemReadModel } from '#shared/contract/api'
+import type { BuildTreeNodeReadModel } from '#shared/contract/api'
 import type { Kit } from '~/types/kit'
 import type { BuildCoreView } from '~/types/build'
 import { kitPaths } from '~/utils/kit-tree'
+import { drawnBranches } from '#common/utils/build-tree-layout'
 
 /**
  * What the item set import sends the shell (`lcu::item_sets::BuildItems`):
@@ -16,37 +17,21 @@ export interface ItemSetBuild {
 }
 
 /**
- * The build's situational items from the item context: the completed
- * items whose verdict is `Situational`, most picked first, the core path left
- * out. An item judged on several branches appears once, at its best rate.
- */
-export function situationalFromContext(items: ChampionItemContextItemReadModel[], core: number[]): number[] {
-  const best = new Map<number, number>()
-  for (const item of items) {
-    if (item.slot !== 'Build' || item.class !== 'Situational' || core.includes(item.itemId)) continue
-    best.set(item.itemId, Math.max(best.get(item.itemId) ?? 0, item.pickRate))
-  }
-  return [...best.entries()].sort((a, b) => b[1] - a[1]).map(([itemId]) => itemId)
-}
-
-/**
- * The fallback when the slice has no verdicts: what else the build tree went
- * to at each step of the core path — the path's siblings — most played first.
- * `tree` holds what followed the first item, which `path` starts with.
+ * The build's situational items: everything the tree on screen branches into
+ * beyond the core path — the items it goes on to as well as the ones taken
+ * instead — most played first, an item on several branches counted over all of
+ * them. Read off the build itself, so the shop never offers an item the app
+ * does not show. `tree` holds what followed the first item, which `path` starts with.
  */
 export function situationalFromTree(tree: BuildTreeNodeReadModel[], path: number[]): number[] {
   const games = new Map<number, number>()
-  let level = tree
-  for (const step of path.slice(1)) {
-    for (const node of level) {
-      if (node.itemId !== step && !path.includes(node.itemId)) {
-        games.set(node.itemId, (games.get(node.itemId) ?? 0) + node.games)
-      }
+  const walk = (nodes: BuildTreeNodeReadModel[]) => {
+    for (const node of drawnBranches(nodes)) {
+      if (!path.includes(node.itemId)) games.set(node.itemId, (games.get(node.itemId) ?? 0) + node.games)
+      walk(node.children)
     }
-    const next = level.find(node => node.itemId === step)
-    if (!next) break
-    level = next.children
   }
+  walk(tree)
   return [...games.entries()].sort((a, b) => b[1] - a[1]).map(([itemId]) => itemId)
 }
 

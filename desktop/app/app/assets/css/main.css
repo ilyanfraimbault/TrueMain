@@ -10,6 +10,31 @@
 }
 
 /*
+ * An app, not a page: dragging the pointer over it selects no text and lifts no
+ * image or link. What the player types stays selectable, and an element made
+ * draggable (`draggable="true"`) still drags, its images included. Prefixed as
+ * well: the macOS webview only reads the prefixed properties.
+ */
+@layer base {
+  html {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  img,
+  a:not([draggable="true"]) {
+    -webkit-user-drag: none;
+  }
+}
+
+/*
  * Champion art is the material the draft is made of, and it needs a scrim to
  * carry text.
  *
