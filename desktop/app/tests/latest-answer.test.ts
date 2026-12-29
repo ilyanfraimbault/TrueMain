@@ -54,7 +54,7 @@ beforeEach(() => {
     champions: ref(new Map(Object.values(ids).map(id => [id, { id }]))),
     idOfAlias: (alias: string) => ids[alias.toLowerCase()] ?? null,
   }))
-  vi.stubGlobal('useStaticData', () => ({ items: ref({ 3340: { tags: ['Trinket'] }, 2003: { tags: ['Consumable'] } }) }))
+  vi.stubGlobal('useStaticData', () => ({ items: ref({ 3340: { tags: ['Trinket'] }, 2003: { tags: ['Consumable'] }, 1055: { tags: ['Lane'] } }) }))
 })
 
 afterEach(() => {
@@ -145,7 +145,25 @@ describe('useStarter', () => {
     expect(api.post.mock.calls.map(([, , , options]) => options.signal.aborted)).toEqual([true, false])
   })
 
-  it('gives the lane fallback the same signal, and shows no starter for an empty basket', async () => {
+  it('gives up the lane\'s read once a starter is bought', async () => {
+    heldCalls(api.post)
+    const lanes = heldCalls(api.get)
+    const { useStarter } = await import('~/composables/useStarter')
+    const game = ref(freshGame())
+    const { starter } = effectScope().run(() => useStarter(game))!
+
+    await vi.advanceTimersByTimeAsync(0)
+    expect(lanes).toHaveLength(1)
+    game.value = { ...game.value, players: game.value.players.map(player => (player.isMe ? { ...player, items: [{ itemId: 1055 } as never] } : player)) }
+    await vi.advanceTimersByTimeAsync(0)
+    lanes[0]!.resolve({ builds: [{ core: { starterItems: { itemIds: [1056] } } }] })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(api.get.mock.calls[0]![2].signal.aborted).toBe(true)
+    expect(starter.value).toBeNull()
+  })
+
+  it('shows no starter for an empty basket', async () => {
     api.post.mockResolvedValue({ matchupRequested: true, matchupFound: false, build: { starterItems: null } })
     api.get.mockResolvedValue({ builds: [{ core: { starterItems: { itemIds: [] } } }] })
     const { useStarter } = await import('~/composables/useStarter')
@@ -153,8 +171,6 @@ describe('useStarter', () => {
 
     await vi.advanceTimersByTimeAsync(0)
 
-    const signal = api.post.mock.calls[0]![3].signal
-    expect(api.get).toHaveBeenCalledWith('/champions/103', { position: expect.any(String) }, { background: true, signal })
     expect(starter.value).toBeNull()
   })
 })
