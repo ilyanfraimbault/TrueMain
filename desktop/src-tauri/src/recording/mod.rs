@@ -22,6 +22,7 @@ mod embed;
 pub mod files;
 mod publish;
 mod runner;
+mod settle;
 mod views;
 
 use std::path::{Path, PathBuf};
@@ -273,8 +274,10 @@ pub fn follow(app: &AppHandle, phase: GameflowPhase) {
     }
 }
 
-/// Start the runner. Called once, from the app's setup.
+/// Start the runner, and the search for the results it could not wait for.
+/// Called once, from the app's setup.
 pub fn start(app: &AppHandle, recorder: SharedRecorder, phases: watch::Receiver<GameflowPhase>) {
+    tauri::async_runtime::spawn(settle::run(app.clone(), recorder.clone(), phases.clone()));
     tauri::async_runtime::spawn(runner::run(app.clone(), recorder, phases));
 }
 

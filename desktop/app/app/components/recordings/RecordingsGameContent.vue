@@ -19,6 +19,7 @@ const props = defineProps<{
 const emit = defineEmits<{ play: [clipId: string | null], edit: [clipId: string | null] }>()
 
 const { fileSrc, releaseGame } = useRecordings()
+const { winProbability, cast } = useGameCurve(toRef(props, 'game'))
 const deleting = ref(false)
 
 const recording = computed(() => props.game.recording)
@@ -28,6 +29,9 @@ const source = computed(() => clip.value ?? recording.value)
 const label = computed(() => (clip.value
   ? { icon: clipOrigin(clip.value).icon, text: clip.value.title }
   : { icon: 'i-lucide-film', text: 'Full game' }))
+
+/** The clips cut from the full game, as bars on its timeline. */
+const saved = computed(() => (clip.value ? [] : props.game.clips.map(({ id, startMs, endMs, title }) => ({ id, startMs, endMs, title }))))
 
 const player = ref<{ pause: () => void } | null>(null)
 const screen = ref<HTMLElement | null>(null)
@@ -58,6 +62,9 @@ watch(() => props.editing, (editing) => {
         :moments="source.moments"
         :poster="fileSrc(source.thumbnailPath)"
         :autoplay="autoplay"
+        :saved="saved"
+        :win-probability="clip ? null : winProbability"
+        :cast="cast"
       >
         <template #label>
           <UIcon :name="label.icon" class="size-3 shrink-0" />
@@ -65,7 +72,7 @@ watch(() => props.editing, (editing) => {
         </template>
       </RecapPlayer>
       <RecordingsYoutubePlayer v-else-if="clip.video.kind === 'youtube'" :clip="clip" />
-      <div v-else class="flex aspect-video max-h-[calc(100vh-9rem)] w-full flex-col items-center justify-center gap-2 rounded-lg bg-elevated/60 text-center ring-1 ring-default">
+      <div v-else class="flex aspect-video max-h-[calc(100vh-20rem)] w-full flex-col items-center justify-center gap-2 rounded-lg bg-elevated/60 text-center ring-1 ring-default">
         <UIcon name="i-lucide-file-x" class="size-6 text-dimmed" />
         <p class="text-sm text-muted">This clip's video is no longer on this PC, and it was never published.</p>
       </div>

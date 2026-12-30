@@ -5,7 +5,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use capture_helper::media;
-use game_recording::{GameOutcome, MomentKind, RecordingDir};
+use game_recording::{settle_clips, GameOutcome, MomentKind, RecordingDir};
 use lcu::detail::GameTimeline;
 use lcu::record::HistoryGame;
 use lcu::{GameflowPhase, LcuClient};
@@ -32,8 +32,15 @@ pub(super) async fn finalise_game(
     let (history, timeline, scoreboard) =
         wait_for_history(&recording.client, recording.game.game_id, phases).await;
     let budget = recorder.games_budget();
+    let (clips, game_id) = (recorder.clips(), recording.game.game_id);
     let (session, root) = (recording.session, recording.root);
     let finalised = tokio::task::spawn_blocking(move || {
+        // The marked moments were cut before the history had the game.
+        if let Some(me) = history.as_ref().and_then(|game| game.participants.first()) {
+            if let Err(error) = settle_clips(&clips, game_id, me) {
+                tracing::warn!(%error, "the game's clips did not get its result");
+            }
+        }
         lock(&session).finalise(
             GameOutcome {
                 game: history.as_ref(),
@@ -62,7 +69,7 @@ pub(super) async fn finalise_game(
 
 /// The game's line in the player's history, its timeline and its full
 /// scoreboard, once the history lists the game — or nothing, if it never does
-/// or the next game starts first.
+/// or the next game starts first (`settle.rs` asks for it again later).
 async fn wait_for_history(
     client: &LcuClient,
     game_id: i64,

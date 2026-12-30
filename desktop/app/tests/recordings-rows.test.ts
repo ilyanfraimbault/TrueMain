@@ -2,9 +2,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
 import type { RecordingLibrary, RecordingStatus } from '../app/types/recordings'
+import { devWinProbability } from '../app/fixtures/recording-win-probability'
 import { devLibrary, devSettings, devStatus } from '../app/fixtures/recordings'
 import { EMPTY_FILTERS, libraryGames } from '../app/utils/recording-games'
 import { scrollToElement } from '../app/utils/scroll'
+import { useGameCurve } from '../app/composables/useGameCurve'
 import { useGameRows } from '../app/composables/useGameRows'
 import { useRecordingSelection } from '../app/composables/useRecordingSelection'
 import RecordingsPage from '../app/pages/recordings/index.vue'
@@ -26,6 +28,7 @@ const library = ref<RecordingLibrary | null>(null)
 const status = ref<RecordingStatus | null>(null)
 const calls = {
   load: vi.fn(async () => {}),
+  getWinProbability: vi.fn(async (id: string) => devWinProbability(library.value!.games.find(game => game.id === id)!.gameId, 1_969_000)),
   updateClip: vi.fn(async () => {}),
   deleteClip: vi.fn(async () => {}),
   deleteRecording: vi.fn(async () => true),
@@ -44,7 +47,7 @@ const global = {
   stubs: {
     ...uiStubs,
     ChampionPortrait: true,
-    RecapPlayer: { props: ['src', 'autoplay'], template: '<div class="player" :data-src="src" :data-autoplay="autoplay"><slot name="label" /></div>', methods: { pause() {} } },
+    RecapPlayer: { name: 'RecapPlayer', props: ['src', 'autoplay', 'saved', 'winProbability'], template: '<div class="player" :data-src="src" :data-autoplay="autoplay"><slot name="label" /></div>', methods: { pause() {} } },
     RecordingsYoutubePlayer: { template: '<div class="youtube" />' },
     RecordingsPublish: true,
     RecordingsDeleteVideo: true,
@@ -68,7 +71,7 @@ beforeEach(() => {
   stubUseState()
   Element.prototype.scrollIntoView = vi.fn()
   for (const [name, value] of Object.entries({
-    onMounted, onBeforeUnmount, useId, useGameRows, useRecordingSelection, scrollToElement,
+    onMounted, onBeforeUnmount, useId, useGameCurve, useGameRows, useRecordingSelection, scrollToElement,
     useRoute: () => reactive({ query: {} }),
     useRouter: () => ({ replace: vi.fn() }),
     useChampionStatics: () => ({ nameOf: () => 'Ahri', aliasOf: () => 'Ahri' }),
@@ -147,6 +150,21 @@ describe('the Recordings page', () => {
 describe('RecordingsGameContent', () => {
   const show = (game = whole(), clipId: string | null = null) =>
     mount(RecordingsGameContent, { props: { game, clipId, autoplay: false, editing: false }, global })
+
+  it('draws the game on the full video, its clips and its curve with it, and a clip on its own', async () => {
+    const wrapper = show()
+    await flushPromises()
+    const player = () => wrapper.getComponent({ name: 'RecapPlayer' })
+    expect(player().props('winProbability').curve.length).toBeGreaterThan(0)
+    expect(player().props('saved').map((clip: { id: string }) => clip.id)).toEqual(whole().clips.map(clip => clip.id))
+    await wrapper.setProps({ clipId: whole().clips[0]!.id })
+    expect(player().props()).toMatchObject({ winProbability: null, saved: [] })
+
+    calls.getWinProbability.mockClear()
+    const game = whole()
+    await wrapper.setProps({ clipId: null, game: { ...game, recording: { ...game.recording!, win: !game.recording!.win } } })
+    expect(calls.getWinProbability).toHaveBeenCalledOnce()
+  })
 
   it('says a video just recorded is ready while its result is awaited', () => {
     const waiting = games().find(game => game.recording?.status === 'processing')!

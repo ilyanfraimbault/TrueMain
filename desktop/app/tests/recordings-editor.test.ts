@@ -5,6 +5,7 @@ import RecapHeaderBar from '#common/components/recap/RecapHeaderBar.vue'
 import type { RecordingLibrary } from '../app/types/recordings'
 import { devLibrary, devReadyClips } from '../app/fixtures/recordings'
 import { libraryGames } from '../app/utils/recording-games'
+import { useGameCurve } from '../app/composables/useGameCurve'
 import { useReadyClips } from '../app/composables/useReadyClips'
 import { useRecapDrafts } from '../app/composables/useRecapDrafts'
 import RecapHeader from '../app/components/recap/RecapHeader.vue'
@@ -58,7 +59,7 @@ beforeEach(() => {
   stubUseState()
   shell.getReadyClips.mockImplementation(async (id: string) => devReadyClips(rows().find(game => game.recording?.id === id)!.recording!))
   for (const [name, value] of Object.entries({
-    onMounted, useReadyClips, useRecapDrafts,
+    onMounted, useGameCurve, useReadyClips, useRecapDrafts,
     useRecordings: () => ({ fileSrc: (path: string | null) => path, ...shell }),
     useChampionStatics: () => ({ nameOf: () => 'Ahri' }),
   })) vi.stubGlobal(name, value)

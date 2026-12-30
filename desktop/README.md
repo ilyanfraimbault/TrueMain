@@ -155,7 +155,9 @@ land on the video, and when the game ends closes the video and emits
 minutes for the match history to list the game and finalises the recording
 from its timeline: the player's kills, deaths and assists, the objectives, the
 K/D/A and the result. A game starting during that wait is recorded all the
-same (the wait gives up, never the next game); a game that closes on its
+same (the wait gives up, never the next game), and a result missed — that wait
+cut short, the app closed — is asked for again each minute between games
+(`recording/settle.rs`), for the clips too; a game that closes on its
 loading screen — under a minute, the game clock never ran — is not kept.
 Recordings go to `~/Movies/TrueMain` (`Videos\TrueMain`
 on Windows) unless the player picked a folder; clips cut in the editor go to

@@ -7,7 +7,7 @@
 //! the highlights land on the video. When the game ends the video is closed and
 //! its row is opened on the Recordings page; the recording is finalised once the
 //! match history has the game: its timeline gives the definitive highlights and
-//! the objectives (`finalise.rs`).
+//! the objectives (`finalise.rs`; `settle.rs` when the wait was cut short).
 
 mod finalise;
 
