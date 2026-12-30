@@ -1,11 +1,11 @@
-//! The Recordings page's and the recap's commands. Each id the webview sends
+//! The Recordings page's and its editor's commands. Each id the webview sends
 //! is checked to name a folder of ours (`game_recording::store::is_id`), and
 //! the files they touch are only those the store wrote.
 
 use std::path::{Path, PathBuf};
 
 use game_recording::clips::clean_title;
-use game_recording::{RecordingSettings, StoredClip, StoredRecording};
+use game_recording::{auto_clips, AutoClip, RecordingSettings, StoredClip, StoredRecording};
 use shell_state::keys::Chord;
 use tauri::{AppHandle, State};
 
@@ -143,18 +143,8 @@ fn find(recorder: &SharedRecorder, id: &str) -> Result<StoredRecording, CommandE
         .ok_or_else(|| "this recording is no longer on disk".into())
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn recording_get(
-    recorder: State<'_, SharedRecorder>,
-    id: String,
-) -> Result<GameView, CommandError> {
-    let recording = find(&recorder, &id)?;
-    Ok(GameView::new(&recording, &recorder.activity()))
-}
-
-/// The recap's win-probability curve data, read apart from the library since
-/// only the recap needs it. `None` for a recording that has none.
+/// The editor's win-probability curve data, read apart from the library since
+/// only the editor needs it. `None` for a recording that has none.
 #[tauri::command]
 #[specta::specta]
 pub fn recording_win_probability(
@@ -165,23 +155,34 @@ pub fn recording_win_probability(
     Ok(WinProbabilityView::new(&recording))
 }
 
-/// Keep the full game — exempt from the budget — or let the budget have it.
+/// The automatic clips of the plays the player chose in the settings, for the
+/// editor to propose. None until the game is final: its timeline places them.
 #[tauri::command]
 #[specta::specta]
-pub fn recording_set_kept(
+pub fn recording_ready_clips(
+    recorder: State<'_, SharedRecorder>,
+    id: String,
+) -> Result<Vec<AutoClip>, CommandError> {
+    let recording = find(&recorder, &id)?;
+    if !GameView::new(&recording, &recorder.activity()).is_ready() {
+        return Ok(Vec::new());
+    }
+    Ok(auto_clips(&recording.meta, &recorder.settings().auto_clips))
+}
+
+/// Give a full game back to the budget. Games were once kept by hand, exempt
+/// from it: this is the way out of that, and there is no way in.
+#[tauri::command]
+#[specta::specta]
+pub fn recording_release(
     app: AppHandle,
     recorder: State<'_, SharedRecorder>,
     id: String,
-    kept: bool,
 ) -> Result<GameView, CommandError> {
     let recording = find(&recorder, &id)?;
     let mut meta = recording.dir.read_meta()?;
-    let newly_kept = kept && !meta.pinned;
-    meta.pinned = kept;
+    meta.pinned = false;
     recording.dir.write_meta(&meta)?;
-    if newly_kept {
-        telemetry::feature(&app, Feature::GameKept);
-    }
     emit_library(&app);
     let recording = find(&recorder, &id)?;
     Ok(GameView::new(&recording, &recorder.activity()))
@@ -227,7 +228,7 @@ pub(super) fn clip_view(recorder: &SharedRecorder, id: &str) -> Result<ClipView,
 }
 
 /// Cut `start_ms..end_ms` of a recording into its own file, with a thumbnail.
-/// With `replaces`, the range is a saved clip's, adjusted in the recap (a
+/// With `replaces`, the range is a saved clip's, adjusted in the editor (a
 /// marked moment's, most often): the new cut takes its favourite and the old
 /// clip goes once the new one is written. A clip published on YouTube is not
 /// replaced — its link is the video's, not the new cut's.
@@ -259,6 +260,10 @@ pub async fn clip_save(
         {
             return Err("a clip published on YouTube keeps its range".into());
         }
+        // An automatic clip added as it was proposed keeps what it is.
+        let ready = auto_clips(&recording.meta, &recorder.settings().auto_clips)
+            .into_iter()
+            .find(|clip| (clip.start_ms, clip.end_ms) == (start_ms, end_ms));
         let id = cut_clip(
             &recorder,
             &helper,
@@ -266,6 +271,7 @@ pub async fn clip_save(
             &recording.meta,
             (start_ms, end_ms),
             &title,
+            ready.as_ref(),
         )?;
         if let Some(old) = replaced {
             if old.meta.favorite {

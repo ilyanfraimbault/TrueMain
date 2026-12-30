@@ -11,9 +11,9 @@ import {
 } from '~/utils/desktop-landing-sample'
 
 /**
- * A recording's recap on `/download`, drawn with the app's own components
+ * A recording's editor on `/download`, drawn with the app's own components
  * (`web/layers/common/app/components/recap`) as the app lays them out
- * (`desktop/app/app/pages/recordings/[id].vue`): its header, the player over its
+ * (`desktop/app/app/components/recordings/RecordingsEditor.vue`): its header, the player over its
  * control row, the timeline — every event a dot above the track, the
  * win-probability curve under them, the clock and the zoom bar — and the side
  * panel's Clips tab. The video is a real frame of one of our own games, paused
@@ -50,7 +50,6 @@ const rows = computed(() => savedClips.value.map(clip => ({
   favorite: clip.favorite,
   durationMs: clip.endMs - clip.startMs,
   origin: clip.origin,
-  to: null,
   adjustable: false,
 })))
 
@@ -63,7 +62,7 @@ const yone = computed(() => championIconUrl('Yone', props.patch))
 
 <template>
   <div ref="root" class="landing-recap flex flex-col gap-4" inert>
-    <RecapHeaderBar title="Yone · Victory" :kept="false" reveal-label="Show in folder" class="landing-header">
+    <RecapHeaderBar title="Yone · Victory" reveal-label="Show in folder" class="landing-header">
       <template #portrait>
         <img v-if="yone" :src="canonicalIcon(yone)" alt="" width="32" height="32" class="size-8 rounded-md">
       </template>

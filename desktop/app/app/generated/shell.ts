@@ -73,19 +73,26 @@ export const commands = {
 	recordingStatus: () => __TAURI_INVOKE<RecordingStatusView>("recording_status"),
 	requestCapturePermission: () => __TAURI_INVOKE<RecordingStatusView>("request_capture_permission"),
 	recordingLibrary: () => __TAURI_INVOKE<LibraryView>("recording_library"),
-	recordingGet: (id: string) => __TAURI_INVOKE<GameView>("recording_get", { id }),
 	/**
-	 *  The recap's win-probability curve data, read apart from the library since
-	 *  only the recap needs it. `None` for a recording that has none.
+	 *  The editor's win-probability curve data, read apart from the library since
+	 *  only the editor needs it. `None` for a recording that has none.
 	 */
 	recordingWinProbability: (id: string) => __TAURI_INVOKE<WinProbabilityView | null>("recording_win_probability", { id }),
-	/**  Keep the full game — exempt from the budget — or let the budget have it. */
-	recordingSetKept: (id: string, kept: boolean) => __TAURI_INVOKE<GameView>("recording_set_kept", { id, kept }),
+	/**
+	 *  The automatic clips of the plays the player chose in the settings, for the
+	 *  editor to propose. None until the game is final: its timeline places them.
+	 */
+	recordingReadyClips: (id: string) => __TAURI_INVOKE<AutoClip[]>("recording_ready_clips", { id }),
+	/**
+	 *  Give a full game back to the budget. Games were once kept by hand, exempt
+	 *  from it: this is the way out of that, and there is no way in.
+	 */
+	recordingRelease: (id: string) => __TAURI_INVOKE<GameView>("recording_release", { id }),
 	/**  Delete the full game. Its clips are their own files and stay. */
 	recordingDelete: (id: string) => __TAURI_INVOKE<null>("recording_delete", { id }),
 	/**
 	 *  Cut `start_ms..end_ms` of a recording into its own file, with a thumbnail.
-	 *  With `replaces`, the range is a saved clip's, adjusted in the recap (a
+	 *  With `replaces`, the range is a saved clip's, adjusted in the editor (a
 	 *  marked moment's, most often): the new cut takes its favourite and the old
 	 *  clip goes once the new one is written. A clip published on YouTube is not
 	 *  replaced — its link is the video's, not the new cut's.
@@ -356,7 +363,18 @@ export type AppView = {
 	screen: Screen,
 } & AppState;
 
-/**  What the player chooses to clip automatically. */
+/**  One clip proposed, in video time. */
+export type AutoClip = {
+	/**  Every kind of play inside it, in [`AutoClipKind::ALL`]'s order. */
+	kinds: AutoClipKind[],
+	title: string,
+	startMs: number,
+	endMs: number,
+	/**  The second its most telling play happens: its thumbnail. */
+	momentMs: number,
+};
+
+/**  What the player chooses to be proposed. */
 export type AutoClipKind = 
 /**  A triple kill, a quadra kill, a pentakill. */
 "multiKill" | 
@@ -1136,6 +1154,7 @@ export type GameViewInput = {
 	kills?: number | null,
 	deaths?: number | null,
 	assists?: number | null,
+	/**  Exempt from the disk budget: kept by hand when the app still offered it. */
 	kept: boolean,
 	sizeBytes: number,
 	videoPath: string,
@@ -1156,6 +1175,7 @@ export type GameView = {
 	kills: number | null,
 	deaths: number | null,
 	assists: number | null,
+	/**  Exempt from the disk budget: kept by hand when the app still offered it. */
 	kept: boolean,
 	sizeBytes: number,
 	videoPath: string,
@@ -2083,7 +2103,7 @@ export type Read<T> =
 /**  The client could not answer: for good, for this game. */
 { state: "failed" };
 
-/**  The game just played stopped recording: open its recap. */
+/**  The game just played stopped recording: open it on the Recordings page. */
 export type RecapReady = {
 	id: string,
 };
@@ -2151,8 +2171,8 @@ export type RecordingSettingsInput = {
 	/**  How much of the game before a press of the mark key its clip keeps. */
 	markLength: MarkLength,
 	/**
-	 *  The plays cut as clips of their own once a game is finalised;
-	 *  empty turns automatic clips off. In [`AutoClipKind::ALL`]'s order.
+	 *  The plays proposed as clips once a game is finalised; empty
+	 *  proposes none. In [`AutoClipKind::ALL`]'s order.
 	 */
 	autoClips: AutoClipKind[],
 };
@@ -2180,8 +2200,8 @@ export type RecordingSettings = {
 	/**  How much of the game before a press of the mark key its clip keeps. */
 	markLength: MarkLength,
 	/**
-	 *  The plays cut as clips of their own once a game is finalised;
-	 *  empty turns automatic clips off. In [`AutoClipKind::ALL`]'s order.
+	 *  The plays proposed as clips once a game is finalised; empty
+	 *  proposes none. In [`AutoClipKind::ALL`]'s order.
 	 */
 	autoClips: AutoClipKind[],
 };
@@ -2540,7 +2560,7 @@ export type WinProbabilityTimeline = {
 
 
 /**
- *  What the recap draws its win-probability curve from: the game's
+ *  What the editor draws its win-probability curve from: the game's
  *  reduced timeline, read for the player's side, and the anchor's segments
  *  that place its game time on the video the way the moments are placed
  *  (`Anchor::video_ms`, clamped to the video's length).
@@ -2554,7 +2574,7 @@ export type WinProbabilityViewInput = {
 };
 
 /**
- *  What the recap draws its win-probability curve from: the game's
+ *  What the editor draws its win-probability curve from: the game's
  *  reduced timeline, read for the player's side, and the anchor's segments
  *  that place its game time on the video the way the moments are placed
  *  (`Anchor::video_ms`, clamped to the video's length).

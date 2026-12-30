@@ -151,7 +151,7 @@ export const RECAP_WIN_PROBABILITY: RecapWinProbability = {
 
 /** The clips saved from the game before the scene, each with where it came from, and the one the scene cuts. */
 export const RECAP_SAVED = [
-  { id: 'kill-dragon', title: 'Kill + Dragon', startMs: 552_000, endMs: 583_000, favorite: true, origin: { icon: 'i-lucide-sparkles', label: 'Clipped automatically' } },
+  { id: 'kill-dragon', title: 'Kill + Dragon', startMs: 552_000, endMs: 583_000, favorite: true, origin: { icon: 'i-lucide-sparkles', label: 'Automatic clip' } },
   { id: 'double-kill', title: 'Double kill', startMs: 1_336_000, endMs: 1_355_000, favorite: false, origin: { icon: 'i-lucide-bookmark', label: 'Marked in game' } },
 ]
 export const RECAP_NEW_CLIP = { id: 'triple-kill', title: 'Triple kill on Yone', startMs: 768_000, endMs: 813_000, favorite: false, origin: { icon: 'i-lucide-scissors', label: 'Clip' } }

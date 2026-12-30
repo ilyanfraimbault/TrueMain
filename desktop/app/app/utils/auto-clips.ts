@@ -2,8 +2,8 @@ import type { AutoClipKind, Clip } from '~/types/recordings'
 import { isMarked } from '#common/utils/recording-moments'
 
 /**
- * The automatic clips: the plays the shell cuts as clips of their own
- * once a game is finalised, and how a clip says where it came from.
+ * The automatic clips: the plays the shell proposes, ready to add, once a game
+ * is finalised, and how a clip says where it came from.
  */
 
 /** Every kind, in the order the settings list them — the biggest plays first. */
@@ -20,7 +20,7 @@ export const AUTO_CLIP_KINDS: { value: AutoClipKind, label: string, description:
 /** The shell's own order (`AutoClipKind::ALL`), which the saved settings keep. */
 const SHELL_ORDER: AutoClipKind[] = ['multiKill', 'steal', 'ace', 'firstBlood', 'teamfight', 'combo', 'flashKill']
 
-/** What the shell clips until the player chooses (`AutoClipKind::DEFAULT`): every kind clipped too much of a game. */
+/** What the shell proposes until the player chooses (`AutoClipKind::DEFAULT`): every kind was too much of a game. */
 export const DEFAULT_AUTO_CLIPS: AutoClipKind[] = ['multiKill', 'flashKill']
 
 /** The kinds with one turned on or off, in the shell's order. */
@@ -28,9 +28,9 @@ export function toggleAutoClip(kinds: readonly AutoClipKind[], kind: AutoClipKin
   return SHELL_ORDER.filter(entry => (entry === kind ? on : kinds.includes(entry)))
 }
 
-/** A clip's icon and what it says: marked in game, clipped automatically, or cut by hand. */
+/** A clip's icon and what it says: marked in game, added from the proposed plays, or cut by hand. */
 export function clipOrigin(clip: Pick<Clip, 'moments' | 'automatic'>): { icon: string, label: string } {
   if (clip.moments.some(isMarked)) return { icon: 'i-lucide-bookmark', label: 'Marked in game' }
-  if (clip.automatic.length) return { icon: 'i-lucide-sparkles', label: 'Clipped automatically' }
+  if (clip.automatic.length) return { icon: 'i-lucide-sparkles', label: 'Automatic clip' }
   return { icon: 'i-lucide-scissors', label: 'Clip' }
 }

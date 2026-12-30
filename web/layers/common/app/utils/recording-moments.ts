@@ -228,3 +228,16 @@ function quietTitle(inside: Moment[], startMs: number, champion: string | null):
   if (inside.some(isMarked)) return 'Marked moment'
   return champion ? `${champion} at ${formatClock(startMs)}` : `Clip at ${formatClock(startMs)}`
 }
+
+/** A play proposed as a clip, not saved until the player adds it. */
+export interface ReadyClipRow {
+  key: string
+  title: string
+  startMs: number
+  endMs: number
+  momentMs: number
+  /** One of the player's clips already holds it. */
+  added: boolean
+  /** Being saved. */
+  saving: boolean
+}

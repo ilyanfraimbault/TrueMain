@@ -593,13 +593,14 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   queue is captured by the helper bundled in the app (`desktop/capture/macos`, ScreenCaptureKit; `desktop/capture/windows`,
   Windows.Graphics.Capture + Media Foundation — driven by the `capture-helper` crate from `src-tauri/src/recording/`),
   its clock and live feed
-  followed so the moments land on the video; at the end the video is closed and the recap opens on it
+  followed so the moments land on the video; at the end the video is closed and the game's row opens on it
   (`recording://recap`), then the recording is finalised from the match history's timeline (kills, deaths, assists,
   multi-kills grouped; dragons, Elder, Baron, Herald, grubs, Atakhan, towers, inhibitors with the side that took
   them; K/D/A and result) and a thumbnail is taken. Recordings live in `~/Movies/TrueMain` (`Videos\TrueMain` on
-  Windows), clips cut in the recap in
+  Windows), clips cut in the editor in
   its `clips/` (each its own file, cut without re-encoding, outliving the full game, never deleted by the budget).
-  The disk budget deletes the oldest full games the player did not keep. A **mark key** (#2079, ⌥⇧0 / Alt+Shift+0 by
+  The disk budget deletes the oldest full games (those kept before #2977, when a game could be, stay exempt until
+  released). A **mark key** (#2079, ⌥⇧0 / Alt+Shift+0 by
   default, set or turned off in the recording settings, recorded and checked like an overlay chord — warned against the
   player's League binds, refused on a panel's chord or a reserved one) marks the moment while a game records: read from
   the keyboard's state in the overlay's key watch, only while League is frontmost and a game records, each press notes
@@ -612,32 +613,34 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   once the game is finalised, the plays picked in the recording settings ("Automatic clips": multi-kills from a
   double, Flash plays — a kill within 6 s after the player pressed the key bound to their Flash, read like the mark
   key —, kills into an objective, steals, aces, teamfights, first blood; multi-kills and Flash plays on by default,
-  #2382; none = off) are cut as
-  saved clips, each 10 s (20 s for a steal or an ace) before the play to 5 s after, overlapping ones merged and
+  #2382; none = off) are proposed as clips in the game's editor ("Ready to add"), never written to disk until the
+  player adds one (#2977): each 10 s (20 s for a steal or an ace) before the play to 5 s after, overlapping ones merged and
   titled after the most telling ("Pentakill on Ahri", "Flash double kill on Ahri", "Triple kill into Baron", "Elder Dragon stolen", "Ace",
-  "Teamfight 3/0/1", "First blood on Ahri"), thumbnailed at the play, marked with a sparkles icon on the cards and in
-  the recap's saved clips. Steals, aces and first blood come from the live feed sided by its player list, the rest
+  "Teamfight 3/0/1", "First blood on Ahri"), marked with a sparkles icon once added. Steals, aces and first blood come from the live feed sided by its player list, the rest
   from the timeline (or the live feed without it). A game that closes on its loading screen
   (under a minute, the game clock never ran) is not kept; a game starting while the last one still waits for the match
   history is recorded (the history wait gives up, the next game does not).
-- **Recordings** (`/recordings`, #1755) — the full games and clips on disk, laid out as DPM's recordings page in the
-  site's materials: header with the clip count, the space used over the budget ("2.5 GB / 20.0 GB") and the settings;
-  a toolbar (search over titles and champions; All / Clips / Full games; a champion; favourites only — favourite clips
-  and kept games; a "More" menu for queue and result; the count shown; grouping by day — default —, game, champion or
-  none); the cards four across (16:9 thumbnail, else the champion's splash, with how long ago and the length; portrait,
-  kind icon — scissors for a clip, a bookmark for a marked moment's clip, sparkles for an automatic clip, film for a
-  full game — and title, a full game reading as champion · result; K/D/A,
-  KDA ratio, queue; "Recording" / "Finalising" on a game not ready), each with a menu (favourite or keep, show in
-  Finder / Explorer, delete with a confirmation). A "Select" button in the header enters a selection mode (#2698): a card
-  toggles instead of opening (its menu hidden, Shift-click picks a range), and a bar pinned under the cards counts the
-  selection, offers select all / clear / Done (or Escape), favourites the clips and keeps the full games in one go
-  ("Favourite", "Keep", "Favourite & keep"; the reverse once all of them are, writing only the cards that change) and
-  deletes it behind one confirmation worded for the mix of full games and clips; only shown cards count, so a filter that hides one drops it from the selection, and an item the
-  shell refuses (a game still recording) stays selected with one toast. Empty states: recording off (what an hour costs, from the shell's
+- **Recordings** (`/recordings`, #1755, by game since #2977) — a row per recorded game with something left to watch, its
+  full video or a clip, as a line of a match list under its day: result, champion, queue, K/D/A, a look at its clips, the
+  full video's length, the number of clips, how long ago ("Just ended" until the match history arrives, "Recording"
+  while it records). One row unfolds at a time, on a large player over the row's whole width (a seek bar, the
+  controls and keys below, full screen), then what it can play: the **full game**, selected from the start, with Edit and
+  "Delete full game" (its clips stay), and **Your clips**. A click on either plays it in the large player; a clip's
+  card edits its range (while the full game exists), favourites, and its menu renames it in place, publishes, shows the
+  file and deletes. A video whose result is awaited is watchable and editable at once, and the row says so. Once
+  the full game is gone the row plays the first clip still playable. A game kept out of the budget before #2977 offers
+  "Stop keeping". Header: games, clips, the space used over the budget and the settings; toolbar: search over champions
+  and clip titles, **By game / All clips** (every clip side by side; playing one opens its game's row), a champion,
+  favourite clips only, a "More" menu for queue and result, the count shown. "Select" (#2698) picks full games by row, or
+  clips side by side (Shift-click a range), and a bar counts them, offers select all / clear / Done (or Escape),
+  favourites the clips in one go and deletes behind one confirmation; only what is shown counts, and what the shell
+  refuses stays selected with one toast. Empty states: recording off (what an hour costs, from the shell's
   estimate), nothing yet, nothing matching; capture not allowed (a button asking macOS), unsupported (Linux, Windows
   before 10 1903), missing; and a
-  banner when capture stopped working while recordings exist. `?game=<id>` narrows it to one game's clips, `?kind=clips` (the dashboard's "See all") opens it on every clip.
-- **Recap** (`/recordings/:id`, #1777) — the full game's video with the app's controls (play, previous / next moment
+  banner when capture stopped working while recordings exist. `?game=<id>`, `?recording=<id>` and `?clip=<id>` (which
+  plays) open a row, `?layout=clips` (the dashboard's "See all") every clip.
+- **Editor** (Edit on a game's row, #1777, a dialog over the page since #2977) — nearly the whole window: the full
+  game's video with the app's controls (play, previous / next moment
   with a 5 s lead-in, mute, playback speed 0.25×–4× kept for the session, full screen; Space, ← →, Shift+← →, M, < / >, F)
   over a timeline of the whole video that zooms like a video editor's (pinch or Ctrl/⌘/Alt + wheel around the pointer,
   − / = / \ around the playhead and fit, a zoom bar to pan and resize the window down to 4 s; zoomed in, the wheel pans,
@@ -655,15 +658,14 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   start of a marked moment's 30 s). Minute gridlines, the playhead, saved clips as gold bars. Under the dots, a **win-probability lane** (#1911): the whole game's curve from the player's side (ahead tinted ally, behind enemy), mapped onto the video through the recording's anchor, its five largest turning points as dots that seek 5 s before them; a "Swings" side-panel tab lists them (clock, what happened, signed points). Built in the webview from the client's timeline, kept beside the video as `win-probability.json` at finalisation; recordings made before #1911 and live-feed-only ones have none. Clips are cut by hand: drag across the
   track, or I / O at the playhead (I/O move the selected range's ends), handles to adjust, as many ranges as wanted,
   each named from what it holds ("Triple kill on Ahri", "Kill + Dragon", editable), previewed, saved alone or all at
-  once (`clip_save`), then listed under "Saved clips"; unsaved ranges survive leaving the page for the session. A
+  once (`clip_save`), then listed under "Your clips"; unsaved ranges survive closing the editor for the session. A
   saved clip not published on YouTube can be adjusted (the ⟷ beside it): its range comes back as a range to move, and
   saving it replaces the clip, keeping its favourite — how a marked moment's 30 s are widened or moved. A
-  Moments tab lists every moment to jump to. "Keep full game" exempts it from the budget; "Delete full game" removes
-  the video, its clips stay. A game still processing says its highlights are being finalised (live ones shown). Opened
-  by `recording://recap` from the dashboard or the game page only, by a card, or by "Watch".
-- **Clip player** (`/recordings/clips/:id`) — the clip's own file with its moments on the same timeline (same speed and zoom), its title
-  renamed in place, favourite, show in Finder, delete, and a link to the full game while it exists.
-- **Publish on YouTube** (clip player and the clip cards' menu, #1815) — a dialog in four steps, with no YouTube API:
+  Moments tab opens on the automatic clips, **Ready to add**: a look at each, then + makes it one of the player's clips
+  (a tick once a clip holds the play), asked of the shell when the game is final; under them, every moment to jump to.
+  Esc leaves full screen, then a name being typed, then the editor. After a game the row opens by itself
+  (`recording://recap`) from the dashboard or the game page only; "Watch" opens it too.
+- **Publish on YouTube** (a clip card's menu, #1815) — a dialog in four steps, with no YouTube API:
   open YouTube's upload page in the player's browser; drag the clip's file straight from the dialog onto it (a native
   OS file drag started by the shell, `recording/publish.rs`; "Show in Finder / Explorer" beside it); copy the prepared
   title (the clip's own, read-only — rename the clip to change it), description (champion · result · K/D/A · queue,
@@ -671,10 +673,10 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   the champion), the last two editable; then paste the video's link once it is up. The shell keeps it only once
   YouTube's oEmbed endpoint (public, no key) confirms the video exists, is Unlisted or Public, and carries the clip's
   title (case and spacing aside) — otherwise the reason shows under the field (#2005). Kept on the clip
-  (`clip.json`): the card shows a YouTube mark and the player "Watch on YouTube". Counted in the usage telemetry (`youtubeUploadOpened`,
+  (`clip.json`): the card shows a YouTube mark and its menu "Watch on YouTube". Counted in the usage telemetry (`youtubeUploadOpened`,
   `clipPublished`).
-- **Remove from this PC** (published clips, #2005) — from the publish dialog once the link is saved, the clip player's
-  header and the card menu, confirmed: deletes the clip's video file only (`clip_delete_video`, refused without a
+- **Remove from this PC** (published clips, #2005) — from the publish dialog once the link is saved and the card menu,
+  confirmed: deletes the clip's video file only (`clip_delete_video`, refused without a
   YouTube link). The clip stays in Recordings with its thumbnail, title and K/D/A, its card marked "On YouTube", and
   counts only its remaining bytes. Its player becomes YouTube's embedded player (with "Watch on YouTube" under it — a
   private video only plays on YouTube); no drag, "Show in Finder" or publish entry, and its link can no longer be
@@ -686,7 +688,7 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   ranked only / every game, resolution (Native, 1440p, 1080p, 720p) and 30 / 60 fps with the shell's estimated size of
   an hour (labelled an estimate; none for Native), the disk budget (slider from the shell's minimum, space used) and the
   folder (shown, with a button to show it). Saved as changed, in order.
-- **Watch** (dashboard match rows) — on a game the library holds: its recap, or its clips once the full game is gone.
+- **Watch** (dashboard match rows) — on a game the library holds: its row on the Recordings page.
 - **Site sections** — the tier list, the champion directory, the matchup page, the truemains leaderboard and the
   favorites are **the site's own pages** (`PageTierList`, `PageChampions`, `PageMatchup`, `PageTruemains`,
   `PageFavorites` from `web/layers/common`, #1732: one implementation, the same headers, filters, searches, tables,

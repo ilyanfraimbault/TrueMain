@@ -21,8 +21,8 @@ const hourCost = computed(() => {
   const estimate = view.estimates.find(entry => entry.resolution === resolution && entry.frameRate === frameRate)
   const preset = `${RESOLUTION_LABELS[resolution]} at ${frameRate} fps`
   return estimate?.bytesPerHour
-    ? `About ${formatBytes(estimate.bytesPerHour)} an hour at ${preset} (an estimate), within a ${formatBytes(view.settings.budgetBytes)} budget that drops the oldest games you did not keep.`
-    : `Recordings stay within a ${formatBytes(view.settings.budgetBytes)} budget that drops the oldest games you did not keep.`
+    ? `About ${formatBytes(estimate.bytesPerHour)} an hour at ${preset} (an estimate), within a ${formatBytes(view.settings.budgetBytes)} budget that drops the oldest full games. Your clips stay.`
+    : `Recordings stay within a ${formatBytes(view.settings.budgetBytes)} budget that drops the oldest full games. Your clips stay.`
 })
 
 function turnOn() {
@@ -57,8 +57,8 @@ const content = computed<{ icon: string, title: string, description: string, act
         icon: 'i-lucide-clapperboard',
         title: 'Nothing recorded yet',
         description: settings.value?.settings.queues === 'all'
-          ? 'Your next game is recorded, and its recap opens when it ends.'
-          : 'Your next ranked game is recorded, and its recap opens when it ends.',
+          ? 'Your next game is recorded, and opens here when it ends.'
+          : 'Your next ranked game is recorded, and opens here when it ends.',
         actions: [settingsButton],
       }
     default:

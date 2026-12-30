@@ -1,14 +1,13 @@
-//! One game recorded from start to recap: the steps the capture spike
+//! One game recorded from start to finish: the steps the capture spike
 //! measured (`docs/desktop-capture-spike.md`), run by the app.
 //!
 //! When the phase enters a game and the player turned recording on for its
 //! queue, the helper is started — retried every few seconds, since it can fail
 //! on the loading screen — and the game clock and live events are followed so
-//! the highlights land on the video. When the game ends the video is closed,
-//! the recap is opened on it, and the recording is finalised once the match
-//! history has the game (its timeline gives the definitive highlights and the
-//! objectives) — then the plays the player chose are cut as clips
-//! (`finalise.rs`).
+//! the highlights land on the video. When the game ends the video is closed and
+//! its row is opened on the Recordings page; the recording is finalised once the
+//! match history has the game: its timeline gives the definitive highlights and
+//! the objectives (`finalise.rs`).
 
 mod finalise;
 
@@ -202,7 +201,7 @@ async fn begin_game(
     Ok(Some((recording, live)))
 }
 
-/// Close the video and open the recap on it, with the marked moments cut.
+/// Close the video and open its game on the Recordings page, with the marked moments cut.
 /// False when there is nothing more to do with the game: the stop itself
 /// failed, or the video held its loading screen alone and was deleted.
 async fn close_game(
@@ -248,7 +247,7 @@ async fn close_game(
 }
 
 /// The clips of the moments the player marked, cut as soon as the video is
-/// closed: the recap opened on the game lists them at once.
+/// closed: the row opened on the game lists them at once.
 async fn cut_marks(app: &AppHandle, recorder: &SharedRecorder, helper: &Path, dir: &Path) {
     let recorder = recorder.clone();
     let (helper, dir) = (helper.to_path_buf(), dir.to_path_buf());

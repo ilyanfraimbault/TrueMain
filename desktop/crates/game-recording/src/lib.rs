@@ -18,7 +18,7 @@
 //!   clip each one becomes.
 //! - [`plays`]: the steals, aces and first blood the live feed announces.
 //! - [`teamfights`]: the bursts of kills the player took part in.
-//! - [`auto_clips`]: the plays the player chose, cut as clips of their own.
+//! - [`auto_clips`]: the plays the player chose, proposed as clips to add.
 //! - [`session`]: one game's recording, driven by the gameflow phase.
 //! - [`win_probability`]: what the recap's win-probability curve is drawn
 //!   from, kept beside the video.

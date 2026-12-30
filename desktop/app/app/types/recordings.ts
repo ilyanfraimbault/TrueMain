@@ -7,6 +7,7 @@ import type { ClipVideo } from '~/generated/shell'
  */
 export type {
   Activity as RecordingActivity,
+  AutoClip as ReadyClip,
   Availability as CaptureAvailability,
   AutoClipKind,
   ClipVideo,

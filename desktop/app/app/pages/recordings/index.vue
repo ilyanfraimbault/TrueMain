@@ -1,60 +1,38 @@
 <script setup lang="ts">
-import type { LibraryFilters, LibraryGrouping, RecordingsEmptyReason } from '~/utils/recording-library'
-import { EMPTY_FILTERS, countLabel, filterItems, formatBytes, groupItems, libraryItems } from '~/utils/recording-library'
-import { selectionKey } from '~/utils/recording-selection'
+import type { RecordingsEmptyReason } from '~/utils/recording-library'
+import { clipItem, countLabel, formatBytes, gameItem } from '~/utils/recording-library'
+import { EMPTY_FILTERS, gameDays } from '~/utils/recording-games'
 
 /**
- * Recordings: the full games and clips on this machine, laid out as
- * the reference (DPM's recordings page) in the site's materials — a header with
- * the space used against the budget, the toolbar, and the cards in groups,
- * four across. Filters and grouping survive a trip to a recap and back.
- * `?game=<id>` narrows the page to one game's clips (the dashboard's "Watch"
- * once that game's full recording is gone), `?kind=clips` to every clip (the
- * dashboard's "See all" on its latest clips).
+ * Recordings: every game with something left to watch, a line of a match list
+ * each, unfolding its full video and the player's clips; or every clip side by
+ * side. Above them the space used against the budget and the toolbar; over
+ * them, once asked for, the editor. Other pages open a row through the query
+ * (`useGameRows`).
  */
-const { library, settings, status, loadState, load, requestPermission, deleteItems, pinItems } = useRecordings()
-const { nameOf } = useChampionStatics()
-const route = useRoute()
-const router = useRouter()
+const { library, settings, status, loadState, load, requestPermission, deleteItems, favouriteItems } = useRecordings()
+const { filters, open, autoplay, games, shown, toggle, play, playInRow } = useGameRows()
 
-const filters = useState<LibraryFilters>('recordings-filters', () => ({ ...EMPTY_FILTERS }))
-const grouping = useState<LibraryGrouping>('recordings-grouping', () => 'day')
 const settingsOpen = ref(false)
-
-watch(() => route.query.game, (game) => {
-  const id = Number(game)
-  filters.value = { ...filters.value, gameId: Number.isFinite(id) && id > 0 ? id : null }
-}, { immediate: true })
-
-// The dashboard's "See all" on its latest clips: every clip, whatever was filtered before.
-watch(() => route.query.kind, (kind) => {
-  if (kind === 'clips') filters.value = { ...EMPTY_FILTERS, kind }
-}, { immediate: true })
 
 onMounted(() => {
   if (loadState.value === 'idle' || loadState.value === 'error') void load()
 })
 
-const all = computed(() => libraryItems(library.value))
-const shown = computed(() => filterItems(all.value, filters.value, nameOf))
-const groups = computed(() => groupItems(shown.value, grouping.value, nameOf))
+const byClip = computed(() => filters.value.layout === 'clips')
+const days = computed(() => gameDays(shown.value))
 const clipCount = computed(() => library.value?.clips.length ?? 0)
-
-const gameFilterLabel = computed(() => {
-  const item = all.value.find(entry => entry.gameId === filters.value.gameId)
-  if (!item) return 'One game'
-  const champion = item.championId ? nameOf(item.championId) : 'Game'
-  return item.win === null ? champion : `${champion} · ${item.win ? 'Victory' : 'Defeat'}`
-})
+const shownLabel = computed(() => (byClip.value
+  ? countLabel(shown.value.reduce((sum, game) => sum + game.clips.length, 0), 'clip')
+  : countLabel(shown.value.length, 'game')))
 
 function clearFilters() {
-  filters.value = { ...EMPTY_FILTERS }
-  if (route.query.game || route.query.kind) void router.replace({ query: {} })
+  filters.value = { ...EMPTY_FILTERS, layout: filters.value.layout }
 }
 
 const emptyReason = computed<RecordingsEmptyReason | null>(() => {
   if (shown.value.length) return null
-  if (all.value.length) return 'no-match'
+  if (games.value.length) return 'no-match'
   const availability = status.value?.availability
   if (!status.value) return 'unavailable'
   if (availability && availability !== 'ready') return availability
@@ -65,13 +43,21 @@ const emptyReason = computed<RecordingsEmptyReason | null>(() => {
 // Capture that stopped working while there is still something to watch: said above the list.
 const notice = computed(() => {
   const availability = status.value?.availability
-  if (!all.value.length || !availability || availability === 'ready') return null
+  if (!games.value.length || !availability || availability === 'ready') return null
   return availability
 })
 
-// Selection mode, over the cards in the page's order.
-const order = computed(() => groups.value.flatMap(group => group.items))
-const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePicked, pinPicked } = useRecordingSelection(order, deleteItems, pinItems)
+/** The game under the editor, by its video: it closes with it. */
+const editing = ref<{ recordingId: string, clipId: string | null } | null>(null)
+const edited = computed(() => games.value.find(game => game.recording && game.recording.id === editing.value?.recordingId) ?? null)
+
+// Selection mode, in the page's order: full games row by row, or clips side by side.
+const order = computed(() => shown.value.flatMap(game => (byClip.value
+  ? game.clips.map(clipItem)
+  : game.recording && game.recording.status !== 'recording' ? [gameItem(game.recording)] : [])))
+const { selecting, picked, isSelected, toggle: pick, selectAll, clear, stop, deletePicked, favouritePicked } = useRecordingSelection(order, deleteItems, favouriteItems)
+// Nothing to pick in this layout, or no longer: the mode closes with its last card.
+watch(() => order.value.length, count => count || stop())
 </script>
 
 <template>
@@ -85,6 +71,7 @@ const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePic
           <span class="size-1.5 animate-tm-pulse rounded-full bg-red-500" />
           Recording
         </span>
+        <span class="text-muted"><span class="stat-value text-default">{{ games.length }}</span> game{{ games.length === 1 ? '' : 's' }}</span>
         <span class="flex items-center gap-1.5 text-muted">
           <UIcon name="i-lucide-scissors" class="size-3.5 text-primary" />
           <span class="stat-value text-default">{{ clipCount }}</span> clip{{ clipCount === 1 ? '' : 's' }}
@@ -93,13 +80,13 @@ const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePic
           <span class="stat-value text-default">{{ formatBytes(library.usedBytes) }}</span> / {{ formatBytes(library.budgetBytes) }}
         </span>
         <UButton
-          v-if="all.length && !selecting"
+          v-if="order.length && !selecting"
           icon="i-lucide-list-checks"
           label="Select"
           color="neutral"
           variant="ghost"
           size="sm"
-          title="Select several recordings"
+          :title="byClip ? 'Select several clips' : 'Select several full games'"
           @click="selecting = true"
         />
         <UButton
@@ -126,19 +113,10 @@ const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePic
       :actions="notice === 'permission' ? [{ label: 'Allow', color: 'warning', variant: 'outline', onClick: () => void requestPermission() }] : []"
     />
 
-    <template v-if="all.length">
-      <RecordingsToolbar v-model:filters="filters" v-model:grouping="grouping" :items="all" :shown="countLabel(shown)" />
+    <RecordingsToolbar v-if="games.length" v-model:filters="filters" :games="games" :shown="shownLabel" />
 
-      <div v-if="filters.gameId !== null" class="-mt-1">
-        <UBadge color="primary" variant="subtle" size="md" class="gap-1.5">
-          Recorded from {{ gameFilterLabel }}
-          <UButton icon="i-lucide-x" size="xs" variant="link" color="primary" class="p-0" aria-label="Show every game" @click="clearFilters" />
-        </UBadge>
-      </div>
-    </template>
-
-    <div v-if="loadState === 'pending' && !library" class="grid grid-cols-4 gap-3">
-      <USkeleton v-for="index in 8" :key="index" class="aspect-[4/3] rounded-lg" />
+    <div v-if="loadState === 'pending' && !library" class="flex flex-col gap-2">
+      <USkeleton v-for="index in 6" :key="index" class="h-[54px] rounded-lg" />
     </div>
 
     <RecordingsEmpty
@@ -148,34 +126,67 @@ const { selecting, picked, isSelected, toggle, selectAll, clear, stop, deletePic
       @settings="settingsOpen = true"
     />
 
-    <section v-for="group in groups" v-else :key="group.key" class="flex flex-col gap-2">
-      <h2 v-if="group.label" class="flex items-center gap-2 text-sm font-semibold text-highlighted">
-        {{ group.label }}
-        <span class="font-normal text-dimmed">· {{ countLabel(group.items) }}</span>
-      </h2>
-      <div class="grid grid-cols-4 gap-3">
-        <RecordingsCard
-          v-for="item in group.items"
-          :key="selectionKey(item)"
-          :item="item"
-          :selectable="selecting"
-          :selected="isSelected(item)"
-          @toggle="toggle(item, $event)"
-        />
+    <section v-for="day in days" v-else :key="day.key" class="flex flex-col gap-2">
+      <h2 class="text-sm font-semibold text-highlighted">{{ day.label }}</h2>
+      <div v-if="byClip" class="grid grid-cols-4 gap-3">
+        <template v-for="game in day.games" :key="game.key">
+          <RecordingsClipCard
+            v-for="clip in game.clips"
+            :key="clip.id"
+            :clip="clip"
+            standalone
+            :editable="!!game.recording"
+            :selectable="selecting"
+            :selected="isSelected(clipItem(clip))"
+            @play="playInRow(game.key, clip.id)"
+            @edit="game.recording && (editing = { recordingId: game.recording.id, clipId: clip.id })"
+            @toggle="pick(clipItem(clip), $event)"
+          />
+        </template>
       </div>
+      <template v-else>
+        <RecordingsGameRow
+          v-for="game in day.games"
+          :key="game.key"
+          :game="game"
+          :open="open?.key === game.key"
+          :selectable="selecting"
+          :selected="!!game.recording && isSelected(gameItem(game.recording))"
+          @toggle="toggle(game.key)"
+          @select="game.recording && pick(gameItem(game.recording), $event)"
+        >
+          <RecordingsGameContent
+            :game="game"
+            :clip-id="open?.clipId ?? null"
+            :autoplay="autoplay"
+            :editing="!!edited"
+            @play="play(game.key, $event)"
+            @edit="game.recording && (editing = { recordingId: game.recording.id, clipId: $event })"
+          />
+        </RecordingsGameRow>
+      </template>
     </section>
 
     <RecordingsSelectionBar
       v-if="selecting"
       :items="picked"
       :total="order.length"
+      :clips="byClip"
       @select-all="selectAll"
       @clear="clear"
       @done="stop"
-      @pin="pinPicked"
+      @favourite="favouritePicked"
       @delete="deletePicked"
     />
 
     <RecordingsSettings v-model:open="settingsOpen" />
+    <RecordingsEditor
+      v-if="editing && edited?.recording"
+      :key="editing.recordingId"
+      :game="edited"
+      :recording="edited.recording"
+      :clip-id="editing.clipId"
+      @closed="editing = null"
+    />
   </div>
 </template>
