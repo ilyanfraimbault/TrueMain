@@ -16,7 +16,7 @@ function seekTo(event: PointerEvent) {
 }
 function onDown(event: PointerEvent) {
   if (event.button !== 0) return
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  track.value?.setPointerCapture(event.pointerId)
   dragging.value = true
   seekTo(event)
 }

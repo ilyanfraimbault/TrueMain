@@ -55,9 +55,10 @@ watch(edited, (game) => {
 })
 
 // Selection mode, in the page's order: full games row by row, or clips side by side.
-const order = computed(() => shown.value.flatMap(game => (byClip.value
-  ? game.clips.map(clipItem)
-  : game.recording && game.recording.status !== 'recording' ? [gameItem(game.recording)] : [])))
+const order = computed(() => shown.value.flatMap((game) => {
+  if (byClip.value) return game.clips.map(clipItem)
+  return game.recording && game.recording.status !== 'recording' ? [gameItem(game.recording)] : []
+}))
 const { selecting, picked, isSelected, toggle: pick, selectAll, clear, stop, deletePicked, favouritePicked } = useRecordingSelection(order, deleteItems, favouriteItems)
 // Nothing to pick in this layout, or no longer: the mode closes with its last card.
 watch(() => order.value.length, count => count || stop())

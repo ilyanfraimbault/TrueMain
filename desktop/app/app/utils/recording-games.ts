@@ -82,6 +82,13 @@ export const EMPTY_FILTERS: LibraryFilters = {
   result: 'all',
 }
 
+/** The filters on the game itself: its champion, its queue, its result. */
+function fits(game: LibraryGame, filters: LibraryFilters): boolean {
+  if (filters.championId !== null && game.championId !== filters.championId) return false
+  if (filters.queues.length && !filters.queues.includes(game.queueId)) return false
+  return filters.result === 'all' || game.win === (filters.result === 'win')
+}
+
 /**
  * The games the filters leave. By game, a row stays whole as soon as one of its
  * clips matches; with every clip side by side, only the matching ones stay.
@@ -90,9 +97,7 @@ export function filterGames(games: LibraryGame[], filters: LibraryFilters, champ
   const needle = filters.search.trim().toLowerCase()
   const shown: LibraryGame[] = []
   for (const game of games) {
-    if (filters.championId !== null && game.championId !== filters.championId) continue
-    if (filters.queues.length && !filters.queues.includes(game.queueId)) continue
-    if (filters.result !== 'all' && game.win !== (filters.result === 'win')) continue
+    if (!fits(game, filters)) continue
     const named = !needle || (game.championId !== null && championName(game.championId).toLowerCase().includes(needle))
     const clips = game.clips.filter(clip =>
       (!filters.favouritesOnly || clip.favorite) && (named || clip.title.toLowerCase().includes(needle)))

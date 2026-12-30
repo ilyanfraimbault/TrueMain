@@ -11,9 +11,8 @@ const { deleteRecording } = useRecordings()
 
 const description = computed(() => {
   const count = props.game.clips.length
-  return count
-    ? `Its video is removed from your disk. Your ${countLabel(count, 'clip')} from it ${count === 1 ? 'stays' : 'stay'}.`
-    : 'Its video is removed from your disk. Save the clips you want first: they are cut from it.'
+  if (!count) return 'Its video is removed from your disk. Save the clips you want first: they are cut from it.'
+  return `Its video is removed from your disk. Your ${countLabel(count, 'clip')} from it ${count === 1 ? 'stays' : 'stay'}.`
 })
 
 async function remove() {
