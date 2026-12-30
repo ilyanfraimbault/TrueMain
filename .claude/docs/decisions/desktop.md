@@ -1158,4 +1158,6 @@ window, over the page, instead of a page of its own. The automatic clips moved i
 nothing is written to disk until the player adds one, which revises #1766. "Keep" is gone — clips are what outlives the
 budget, so a full game has one fate; the games kept before stay exempt, with a way to release them. Automatic clips
 already on disk stay, among the player's. DPM's card grid survives as "All clips". An exception to the freeze of
-#2364, whose bar still decides whether recording stays (revises #1755, #1766 and #1777) — #2977.
+#2364, whose bar still decides whether recording stays (revises #1755, #1766 and #1777) — #2977. The large player
+first had a bare seek bar; it carries the game's timeline since the product owner missed it: watching a game is
+looking for its moments, not only cutting it (2026-12-30).

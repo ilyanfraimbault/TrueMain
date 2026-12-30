@@ -1,24 +1,25 @@
 import type { Ref } from 'vue'
 import type { GameRecording, ReadyClip } from '~/types/recordings'
-import { hasPlay } from '~/utils/recording-games'
+import { finalKey, hasPlay } from '~/utils/recording-games'
 import type { LibraryGame } from '~/utils/recording-games'
 import type { ReadyClipRow } from '#common/utils/recording-moments'
 
 /**
  * The plays the shell proposes as clips of one full game (the automatic clips),
  * for the editor to list. None until the game is final — asked again when it
- * becomes so — and one is only a file once the player adds it.
+ * becomes so, and when its result comes later — and one is only a file once the player adds it.
  */
 export function useReadyClips(game: Ref<LibraryGame>, recording: Ref<GameRecording>) {
   const { getReadyClips, saveClip } = useRecordings()
   const proposed = ref<ReadyClip[]>([])
   const saving = ref<string[]>([])
 
-  watch(() => [recording.value.id, recording.value.status] as const, async ([id, status]) => {
+  const finalNow = () => finalKey(recording.value)
+  watch(finalNow, async (asked) => {
     proposed.value = []
-    if (status !== 'ready') return
-    const clips = await getReadyClips(id)
-    if (id === recording.value.id) proposed.value = clips
+    if (!asked) return
+    const clips = await getReadyClips(recording.value.id)
+    if (finalNow() === asked) proposed.value = clips
   }, { immediate: true })
 
   const keyOf = (clip: ReadyClip) => `${clip.startMs}-${clip.endMs}`

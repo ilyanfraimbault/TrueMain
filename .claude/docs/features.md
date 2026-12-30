@@ -619,12 +619,14 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   "Teamfight 3/0/1", "First blood on Ahri"), marked with a sparkles icon once added. Steals, aces and first blood come from the live feed sided by its player list, the rest
   from the timeline (or the live feed without it). A game that closes on its loading screen
   (under a minute, the game clock never ran) is not kept; a game starting while the last one still waits for the match
-  history is recorded (the history wait gives up, the next game does not).
+  history is recorded (the history wait gives up, the next game does not). A recording or a clip left without its result
+  — that wait cut short, the app closed — gets it later: the shell asks the client again each minute between games.
 - **Recordings** (`/recordings`, #1755, by game since #2977) — a row per recorded game with something left to watch, its
   full video or a clip, as a line of a match list under its day: result, champion, queue, K/D/A, a look at its clips, the
   full video's length, the number of clips, how long ago ("Just ended" until the match history arrives, "Recording"
-  while it records). One row unfolds at a time, on a large player over the row's whole width (a seek bar, the
-  controls and keys below, full screen), then what it can play: the **full game**, selected from the start, with Edit and
+  while it records). One row unfolds at a time, on a large player over the row's whole width (the
+  editor's timeline without the cutting — events, win-probability curve, saved clips as bars, zoom —, the controls and
+  keys below, full screen), then what it can play: the **full game**, selected from the start, with Edit and
   "Delete full game" (its clips stay), and **Your clips**. A click on either plays it in the large player; a clip's
   card edits its range (while the full game exists), favourites, and its menu renames it in place, publishes, shows the
   file and deletes. A video whose result is awaited is watchable and editable at once, and the row says so. Once

@@ -19,6 +19,8 @@
 //! - [`plays`]: the steals, aces and first blood the live feed announces.
 //! - [`teamfights`]: the bursts of kills the player took part in.
 //! - [`auto_clips`]: the plays the player chose, proposed as clips to add.
+//! - [`settle`]: a game's result, from the match history, written on its
+//!   recording and its clips — after the game, or later.
 //! - [`session`]: one game's recording, driven by the gameflow phase.
 //! - [`win_probability`]: what the recap's win-probability curve is drawn
 //!   from, kept beside the video.
@@ -32,6 +34,7 @@ pub mod moments;
 pub mod plays;
 pub mod session;
 pub mod settings;
+pub mod settle;
 pub mod store;
 pub mod teamfights;
 pub mod win_probability;
@@ -48,6 +51,7 @@ pub use moments::{DragonKind, Moment, MomentKind, Objective, ObjectiveKind};
 pub use plays::{Play, PlayKind};
 pub use session::{Capture, CaptureError, Change, GameInfo, GameOutcome, Session, SessionError};
 pub use settings::{FrameRate, OutputSpec, Quality, Queues, RecordingSettings, Resolution};
+pub use settle::{settle_clips, settle_game, unsettled};
 pub use store::{RecordingDir, RecordingMeta, RecordingStatus, Store, StoredRecording};
 pub use teamfights::Teamfight;
 pub use win_probability::{ParticipantChampion, RecordedWinProbability};

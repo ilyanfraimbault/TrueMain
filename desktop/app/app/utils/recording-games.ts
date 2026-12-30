@@ -140,6 +140,14 @@ export function gameTitle(game: LibraryGame, championName: (id: number) => strin
   return game.championId ? `${championName(game.championId)} · ${outcome}` : outcome
 }
 
+/**
+ * What to read a final recording's data again on: null until it is final, then
+ * its id and its result, which can come after it.
+ */
+export function finalKey(recording: Pick<GameRecording, 'id' | 'status' | 'win'> | null): string | null {
+  return recording?.status === 'ready' ? `${recording.id}:${recording.win}` : null
+}
+
 /** The player already has this play: one of the clips cut from the same video holds it. */
 export function hasPlay(clips: Pick<Clip, 'startMs' | 'endMs'>[], ready: Pick<ReadyClip, 'momentMs'>): boolean {
   return clips.some(clip => clip.startMs <= ready.momentMs && ready.momentMs <= clip.endMs)

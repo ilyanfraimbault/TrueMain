@@ -7,11 +7,12 @@ import { momentStart } from '#common/utils/recording-moments'
 import { stepRate } from '#common/utils/recording-timeline'
 
 /**
- * A recording's video with the app's own controls. `editable` is the editor's:
- * the video takes the height left over the timeline, where ranges are cut, I and
- * O setting their ends at the playhead. Otherwise it is a game row's: the full
- * width, a picture until it plays, and a bar to seek with. A jump to a moment
- * lands a few seconds before it, so the action is seen building up.
+ * A recording's video with the app's own controls, over the timeline of what
+ * happened in it. `editable` is the editor's: the video takes the height left
+ * over the timeline, where ranges are cut, I and O setting their ends at the
+ * playhead. Otherwise it is a game row's: the full width, a picture until it
+ * plays, and a timeline that only seeks. A jump to a moment lands a few seconds
+ * before it, so the action is seen building up.
  *
  * Full screen turns the whole player immersive: the shell's window goes full
  * screen (an element's own full screen only fills the webview, not the screen)
@@ -190,7 +191,7 @@ const championFace = (championId: number) => ({ name: nameOf(championId), portra
         <div
           :class="immersive
             ? 'absolute inset-0'
-            : ['relative w-full overflow-hidden rounded-lg bg-black ring-1 ring-default', editable ? 'min-h-0 flex-1' : 'aspect-video max-h-[calc(100vh-9rem)]']"
+            : ['relative w-full overflow-hidden rounded-lg bg-black ring-1 ring-default', editable ? 'min-h-0 flex-1' : 'aspect-video max-h-[calc(100vh-20rem)]']"
         >
           <video
             v-if="src && !failed"
@@ -233,7 +234,6 @@ const championFace = (championId: number) => ({ name: nameOf(championId), portra
           @mouseenter="hoveringControls = true"
           @mouseleave="hoveringControls = false"
         >
-          <RecapSeekBar v-if="!editable" :length-ms="length" :current-ms="currentMs" @seek="seek" />
           <RecapPlayerControls
             :playing="playing"
             :current-ms="currentMs"
@@ -254,11 +254,10 @@ const championFace = (championId: number) => ({ name: nameOf(championId), portra
           />
 
           <RecapTimeline
-            v-if="editable"
             :length-ms="length"
             :current-ms="currentMs"
             :moments="moments"
-            editable
+            :editable="editable"
             :drafts="drafts"
             :selected="selected"
             :saved="saved"

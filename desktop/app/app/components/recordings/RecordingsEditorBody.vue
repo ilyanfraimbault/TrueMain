@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { type GameRecording, type Moment, type RecordingWinProbability, youtubeUrl } from '~/types/recordings'
+import { type GameRecording, type Moment, youtubeUrl } from '~/types/recordings'
 import type { LibraryGame } from '~/utils/recording-games'
 import type { ReadyClipRow } from '#common/utils/recording-moments'
-import { momentCast } from '#common/utils/recording-moments'
-import { recapWinProbability } from '~/utils/recording-win-probability'
 import { clipOrigin } from '~/utils/auto-clips'
 
 /**
@@ -16,22 +14,12 @@ import { clipOrigin } from '~/utils/auto-clips'
 const props = defineProps<{ game: LibraryGame, recording: GameRecording, clipId: string | null }>()
 const emit = defineEmits<{ close: [] }>()
 
-const { fileSrc, getWinProbability } = useRecordings()
-const { nameOf } = useChampionStatics()
+const { fileSrc } = useRecordings()
 
 const recording = computed(() => props.recording)
 const src = computed(() => fileSrc(props.recording.videoPath))
 
-const curveData = ref<RecordingWinProbability | null>(null)
-watch(() => [props.recording.id, props.recording.status] as const, async ([id, status]) => {
-  curveData.value = null
-  if (status !== 'ready') return
-  const data = await getWinProbability(id)
-  if (id === props.recording.id) curveData.value = data
-}, { immediate: true })
-const winProbability = computed(() => (curveData.value ? recapWinProbability(curveData.value, nameOf) : null))
-/** Who played what: the player's champion, and everyone's from the scoreboard kept with the curve. */
-const cast = computed(() => momentCast(props.game.championId, curveData.value))
+const { winProbability, cast } = useGameCurve(toRef(props, 'game'))
 
 const player = ref<{
   seek: (ms: number) => void

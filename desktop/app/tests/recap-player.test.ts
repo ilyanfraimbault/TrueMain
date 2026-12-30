@@ -2,7 +2,6 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onBeforeUnmount, onMounted, toValue } from 'vue'
 import RecapPlayer from '../app/components/recap/RecapPlayer.vue'
-import RecapSeekBar from '../app/components/recap/RecapSeekBar.vue'
 import { useImmersivePlayer } from '../app/composables/useImmersivePlayer'
 import { usePlaybackRate } from '../app/composables/usePlaybackRate'
 import { usePlayerShortcuts } from '../app/composables/usePlayerShortcuts'
@@ -47,7 +46,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const global = { components: { RecapSeekBar }, stubs: { ...uiStubs, RecapPlayerControls: true, RecapTimeline: { name: 'RecapTimeline', template: '<div class="timeline" />' } } }
+const global = { stubs: { ...uiStubs, RecapPlayerControls: true, RecapTimeline: { name: 'RecapTimeline', props: ['editable', 'moments'], emits: ['seek'], template: '<div class="timeline" @click="$emit(\'seek\', 40_000)" />' } } }
 const props = { src: '/a.mp4', lengthMs: 100_000, moments: [] }
 const press = (key: string, target: Element = document.body) => {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
@@ -56,11 +55,12 @@ const press = (key: string, target: Element = document.body) => {
 }
 
 describe('RecapPlayer', () => {
-  it('shows a picture and a seek bar on the page, the timeline in the editor', async () => {
+  it('shows a picture and a timeline that only seeks on the page, one that cuts in the editor', async () => {
     const row = mount(RecapPlayer, { props: { ...props, poster: '/a.jpg' }, slots: { label: 'Full game' }, global, attachTo: document.body })
     expect(row.get('video').attributes('poster')).toBe('/a.jpg')
-    expect(row.find('[role="slider"]').exists()).toBe(true)
-    expect(row.find('.timeline').exists()).toBe(false)
+    expect(row.getComponent({ name: 'RecapTimeline' }).props('editable')).toBe(false)
+    await row.get('.timeline').trigger('click')
+    expect((row.get('video').element as HTMLVideoElement).currentTime).toBe(40)
     expect(row.text()).toContain('Full game')
     press(' ')
     await row.vm.$nextTick()
@@ -68,8 +68,7 @@ describe('RecapPlayer', () => {
     expect(row.text()).not.toContain('Full game')
 
     const editor = mount(RecapPlayer, { props: { ...props, editable: true }, global })
-    expect(editor.find('.timeline').exists()).toBe(true)
-    expect(editor.find('[role="slider"]').exists()).toBe(false)
+    expect(editor.getComponent({ name: 'RecapTimeline' }).props('editable')).toBe(true)
   })
 
   it('leaves its keys to a dialog open over it, and to the player inside', () => {
@@ -100,21 +99,5 @@ describe('RecapPlayer', () => {
     document.body.append(control)
     expect(press(' ', control)).toBe(false)
     expect(press(' ')).toBe(true)
-  })
-})
-
-describe('RecapSeekBar', () => {
-  it('seeks where it is pressed and follows the drag', async () => {
-    const wrapper = mount(RecapSeekBar, { props: { lengthMs: 100_000, currentMs: 25_000 } })
-    const bar = wrapper.get('[role="slider"]')
-    expect(bar.attributes('aria-valuenow')).toBe('25')
-    bar.element.getBoundingClientRect = () => ({ left: 0, width: 200 }) as DOMRect
-    bar.element.setPointerCapture = () => {}
-    await bar.trigger('pointermove', { clientX: 10 })
-    await bar.trigger('pointerdown', { button: 0, clientX: 100 })
-    await bar.trigger('pointermove', { clientX: 400 })
-    await bar.trigger('pointerup')
-    await bar.trigger('pointermove', { clientX: 0 })
-    expect(wrapper.emitted('seek')).toEqual([[50_000], [100_000]])
   })
 })
