@@ -236,8 +236,8 @@ pub struct RecordingSettings {
     pub mark_key: Option<Chord>,
     /// How much of the game before a press of the mark key its clip keeps.
     pub mark_length: MarkLength,
-    /// The plays cut as clips of their own once a game is finalised;
-    /// empty turns automatic clips off. In [`AutoClipKind::ALL`]'s order.
+    /// The plays proposed as clips once a game is finalised; empty
+    /// proposes none. In [`AutoClipKind::ALL`]'s order.
     pub auto_clips: Vec<AutoClipKind>,
 }
 

@@ -396,11 +396,9 @@ mod tests {
         let telemetry = telemetry(true);
         telemetry.feature(Feature::ClipSaved);
         telemetry.feature(Feature::ClipSaved);
-        telemetry.feature(Feature::GameKept);
         telemetry.feature(Feature::RecordingDeleted);
         let counters = telemetry.counters.lock().unwrap().clone();
         assert_eq!(counters.features.get("clipSaved"), Some(&2));
-        assert_eq!(counters.features.get("gameKept"), Some(&1));
         assert_eq!(counters.features.get("recordingDeleted"), Some(&1));
     }
 

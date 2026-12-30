@@ -1,14 +1,13 @@
 //! Recording the player's games from the app: the capture helper
 //! driven through `game-recording`'s session while a game runs, and the
-//! recordings and clips on disk offered to the Recordings page and the
-//! post-game recap.
+//! recordings and clips on disk offered to the Recordings page.
 //!
 //! The phase comes from the supervisor like every other part of the app
 //! (`follow`, called on each publish); the runner (`runner.rs`) owns the
 //! session and does the slow work — starting the helper, following the game
 //! clock, waiting for the match history — on its own task. The commands
 //! (`commands.rs`) read and change what is on disk; `cut.rs` cuts clips, the
-//! recap's and those of the moments the player marked with the mark key,
+//! editor's and those of the moments the player marked with the mark key,
 //! which the overlay's key watch reports through `mark` and the
 //! overlay confirms;
 //! `publish.rs` hands a clip to YouTube's upload page.
@@ -48,7 +47,7 @@ pub struct RecordingStatusChanged(pub RecordingStatusView);
 #[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "recording://library")]
 pub struct LibraryChanged;
-/// The game just played stopped recording: open its recap.
+/// The game just played stopped recording: open it on the Recordings page.
 #[derive(Clone, serde::Serialize, specta::Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "recording://recap")]
 pub struct RecapReady {
@@ -177,7 +176,7 @@ impl Recorder {
     }
 
     /// The player pressed their Flash key: note this second of the game being
-    /// recorded, for the Flash plays cut once it is finalised.
+    /// recorded, for the Flash plays proposed once it is finalised.
     pub fn flash(&self) {
         let Some(session) = self.session() else {
             return;

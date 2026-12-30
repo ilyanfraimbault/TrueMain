@@ -24,7 +24,7 @@ const OUT_ONLY_MS = 20_000
  * The clips being cut from one full game: several ranges, each named
  * from what it holds until the player renames it, saved one by one or all at
  * once through `clip_save`. Held per recording for the session, so leaving
- * the recap and coming back finds the ranges where they were.
+ * the editor and coming back finds the ranges where they were.
  */
 export function useRecapDrafts(recording: Ref<GameRecording | null>, lengthMs: Ref<number>) {
   const store = useState<Record<string, DraftClip[]>>('recap-drafts', () => ({}))

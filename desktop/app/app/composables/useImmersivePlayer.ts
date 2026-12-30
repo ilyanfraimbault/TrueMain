@@ -2,7 +2,7 @@
 const IDLE_MS = 2_500
 
 /**
- * The recap player's full screen: the shell's window goes full screen (an
+ * The recording player's full screen: the shell's window goes full screen (an
  * element's own full screen only fills the webview, not the screen) and the
  * controls float over the video, shown while the mouse moves or the video is
  * paused. Outside the shell (`npm run dev`), the element's own full screen

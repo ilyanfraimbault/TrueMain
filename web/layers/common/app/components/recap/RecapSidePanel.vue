@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { NuxtLink } from '#components'
-import type { Moment } from '#common/utils/recording-moments'
+import type { Moment, ReadyClipRow } from '#common/utils/recording-moments'
 import type { RecapTurningPoint } from '#common/utils/recording-curve'
 import { formatClock } from '#common/utils/recording-moments'
 
 /**
- * Beside the recap's video: the clips — those being cut, each named and saved
+ * Beside the editor's video: the clips — those being cut, each named and saved
  * on its own (or all at once), then those already saved from this game — the
- * game's moments to jump to, and, when the game has a win-probability curve,
- * its turning points. The app hands its saved clips over as rows (where each
- * came from, its page, whether its range can move); `/download` its sample's.
+ * game's moments, the plays the app proposes as clips above them, and, when the
+ * game has a win-probability curve, its turning points. The app hands its clips
+ * over as rows; `/download` its sample's.
  */
 const props = defineProps<{
   drafts: { key: string, title: string, startMs: number, endMs: number, saving: boolean, replaces?: string }[]
@@ -19,17 +18,20 @@ const props = defineProps<{
     title: string
     favorite: boolean
     durationMs: number
-    /** Where it came from: marked in game, cut automatically, or by hand. */
+    /** Where it came from: marked in game, proposed by the app, or cut by hand. */
     origin: { icon: string, label: string }
-    /** Its own page; null where there is none to open. */
-    to: string | null
     /** Its file is on this computer: its range can be moved on the timeline. */
     adjustable: boolean
   }[]
   moments: Moment[]
   currentMs: number
   turningPoints?: RecapTurningPoint[]
+  /** The plays proposed as clips; absent where none are ever proposed. */
+  ready?: ReadyClipRow[]
+  /** Said in their place while there are none. */
+  readyEmpty?: string
 }>()
+defineSlots<{ still?: (props: { clip: ReadyClipRow }) => unknown }>()
 const emit = defineEmits<{
   select: [key: string]
   rename: [key: string, title: string]
@@ -37,6 +39,12 @@ const emit = defineEmits<{
   remove: [key: string]
   save: [key: string]
   saveAll: []
+  /** Play a saved clip's range in the game. */
+  play: [id: string]
+  /** Play a proposed clip's range. */
+  playReady: [key: string]
+  /** Save a proposed clip as one of the player's. */
+  addReady: [key: string]
   /** A saved clip's range back on the timeline, to move its ends. */
   adjust: [id: string]
   jump: [moment: Pick<Moment, 'videoMs'>]
@@ -88,19 +96,19 @@ const savingAny = computed(() => props.drafts.some(draft => draft.saving))
       />
 
       <template v-if="saved.length">
-        <h3 class="stat-label mt-2 px-1">Saved clips · {{ saved.length }}</h3>
+        <h3 class="stat-label mt-2 px-1">Your clips · {{ saved.length }}</h3>
         <div v-for="clip in saved" :key="clip.id" class="group flex items-center gap-0.5">
-          <component
-            :is="clip.to ? NuxtLink : 'div'"
-            v-bind="clip.to ? { to: clip.to } : {}"
-            class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors"
-            :class="clip.to && 'hover:bg-accented'"
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-accented"
+            :title="`Play ${clip.title}`"
+            @click="emit('play', clip.id)"
           >
             <UIcon :name="clip.origin.icon" class="size-3.5 shrink-0 text-primary" :title="clip.origin.label" />
             <span class="truncate text-default">{{ clip.title }}</span>
             <UIcon v-if="clip.favorite" name="i-lucide-star" class="size-3 shrink-0 text-gold" />
             <span class="ml-auto shrink-0 tabular-nums text-dimmed">{{ formatClock(clip.durationMs) }}</span>
-          </component>
+          </button>
           <UButton
             v-if="clip.adjustable"
             icon="i-lucide-move-horizontal"
@@ -119,7 +127,18 @@ const savingAny = computed(() => props.drafts.some(draft => draft.saving))
       <RecapTurningPoints :points="turningPoints" @jump="point => emit('jump', point)" />
     </div>
 
-    <div v-else class="min-h-0 flex-1 overflow-y-auto pr-1">
+    <div v-else class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1">
+      <template v-if="ready">
+        <RecapReadyClips
+          :clips="ready"
+          :empty="readyEmpty"
+          @play="key => emit('playReady', key)"
+          @add="key => emit('addReady', key)"
+        >
+          <template v-if="$slots.still" #still="{ clip }"><slot name="still" :clip="clip" /></template>
+        </RecapReadyClips>
+        <h3 class="stat-label mt-2 px-1">The whole game</h3>
+      </template>
       <RecapMoments :moments="moments" :current-ms="currentMs" @jump="moment => emit('jump', moment)" />
     </div>
   </aside>

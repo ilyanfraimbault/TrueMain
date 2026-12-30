@@ -1149,3 +1149,13 @@ without its logic. The site's profile keeps its own layout: the board only appli
 **The app's text and images are not selectable (2026-12-29).** The product owner's call: dragging the pointer over the
 app highlighted text and lifted images, which reads as a web page. Nothing is selectable or draggable but form fields
 and the elements made draggable on purpose (`main.css`). The site keeps its selection — #2971.
+
+**Recordings are read by game, and automatic clips are proposed, not saved (2026-12-30).** The product owner could not
+tell what went on loading after a game whose video already played, and the clips cut automatically buried the ones cut on
+purpose. The page is now a match list: a row per game with its full video or a clip left, unfolding one large player
+with the full game selected and the player's clips under it, nothing else. Editing is a dialog of nearly the whole
+window, over the page, instead of a page of its own. The automatic clips moved into its Moments tab, ready to add:
+nothing is written to disk until the player adds one, which revises #1766. "Keep" is gone — clips are what outlives the
+budget, so a full game has one fate; the games kept before stay exempt, with a way to release them. Automatic clips
+already on disk stay, among the player's. DPM's card grid survives as "All clips". An exception to the freeze of
+#2364, whose bar still decides whether recording stays (revises #1755, #1766 and #1777) — #2977.

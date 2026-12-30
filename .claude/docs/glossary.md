@@ -278,8 +278,9 @@ _Avoid_: highlight (the app's own kills, deaths and assists), replay buffer (rec
 not offered)
 
 **Automatic clip**:
-A clip the app cut on its own once a game was finalised, of a play the player picked in the settings (a multi-kill, a
-steal, an ace, first blood, a teamfight, kills into an objective), titled from the game's events alone.
+A play the app proposes as a clip once a game is finalised, of a kind the player picked in the settings (a multi-kill, a
+steal, an ace, first blood, a teamfight, kills into an objective), titled from the game's events alone. It waits in the
+editor ("Ready to add") and becomes a clip when the player adds it.
 _Avoid_: highlight (the player's kills, deaths and assists on the timeline), auto-highlight
 
 **Win probability**:
