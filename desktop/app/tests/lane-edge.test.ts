@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LaningForm } from '~/types/loading'
-import { ROLE_WEIGHTS, laneEdge, laneForm, matchupChance } from '~/utils/lane-edge'
+import { ROLE_WEIGHTS, laneEdge, laneForm, laneParts, matchupChance } from '~/utils/lane-edge'
 
 function laning(games: number, wins: number, gold: number | null = null, cs: number | null = null, xp: number | null = null): LaningForm {
   return { games, wins, measured: gold === null ? 0 : games, goldDiff15: gold, csDiff15: cs, xpDiff15: xp }
@@ -72,5 +72,32 @@ describe('laneEdge', () => {
     const a = laning(10, 7, 300, 5, 200)
     const b = laning(6, 2, -200, -3, -100)
     expect(laneEdge('BOTTOM', null, a, b).chance).toBeCloseTo(1 - laneEdge('BOTTOM', null, b, a).chance)
+  })
+})
+
+describe('laneParts', () => {
+  const sum = ({ matchup, ally, enemy }: ReturnType<typeof laneParts>) => matchup + ally + enemy
+  const strong = laning(10, 8, 700, 9, 500)
+  const weak = laning(10, 3, -400, -6, -300)
+
+  it('adds up to the printed chance, whichever side the lane favours', () => {
+    for (const games of [40, 333, 1027, 2936]) {
+      for (const [ally, enemy] of [[strong, weak], [weak, strong], [strong, null], [null, strong]] as const) {
+        const edge = laneEdge('MIDDLE', { games, wins: Math.round(games * 0.53) }, ally, enemy)
+        expect(edge.side).not.toBe('even')
+        expect(sum(laneParts(edge))).toBe(Number((edge.share * 100).toFixed(0)))
+      }
+    }
+  })
+
+  it('reads from the favoured side: both forms push towards the enemy', () => {
+    const parts = laneParts(laneEdge('MIDDLE', { games: 5000, wins: 2350 }, weak, strong))
+    expect(parts.matchup).toBe(53)
+    expect(parts.ally).toBeGreaterThan(0)
+    expect(parts.enemy).toBeGreaterThan(0)
+  })
+
+  it('gives a player nothing was read of no part', () => {
+    expect(laneParts(laneEdge('TOP', { games: 5000, wins: 2850 }, null, null))).toEqual({ matchup: 57, ally: 0, enemy: 0 })
   })
 })

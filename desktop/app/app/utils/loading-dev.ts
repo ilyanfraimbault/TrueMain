@@ -12,10 +12,11 @@ import type { TruemainMark } from '~/utils/player-intel'
  */
 export function devLoadingView(): LoadingView {
   const now = Date.now()
-  // Results newest first as `W`/`L`, each game a few hours before the last.
-  const recent = (championId: number, position: string | null, results: string): RecentGame[] =>
+  // Results newest first as `W`/`L`, each game a few hours before the last, on the
+  // player's champion except where `others` names another one by its place.
+  const recent = (championId: number, position: string | null, results: string, others: Record<number, number> = {}): RecentGame[] =>
     [...results].map((result, index) => ({
-      championId,
+      championId: others[index] ?? championId,
       position,
       win: result === 'W',
       kills: (index * 3 + 4) % 11,
@@ -68,16 +69,16 @@ export function devLoadingView(): LoadingView {
   return {
     status: 'reading',
     players: [
-      known('Synthetic#TAPE', 103, 'ORDER', 'MIDDLE', { form: ok(form(20, 14, 9, recent(103, 'MIDDLE', 'WWWLWLLWWL'), roles(['MIDDLE', 15], ['TOP', 2]))), rank: ok(rank('EMERALD', 'II', 63)), laning: ok(laning(10, 7, 640, 11, 380)) }, true),
-      known('Wrenfield#FR1', 61, 'CHAOS', 'MIDDLE', { form: ok(form(20, 2, 0, recent(61, 'JUNGLE', 'LLLLWWLWLW'), roles(['JUNGLE', 14], ['UTILITY', 3], ['MIDDLE', 1]))), rank: ok(rank('PLATINUM', 'I', 12)), laning: ok(laning(2, 0, -900, -14, -520)) }),
-      known('Harrowgate#0001', 266, 'ORDER', 'TOP', { form: ok(form(18, 11, 7, recent(266, 'TOP', 'WLWWLWLWWL'), roles(['TOP', 9], ['JUNGLE', 6]))), rank: ok(rank('DIAMOND', 'IV', 0)), laning: ok(laning(10, 6, 210, 4, 150)) }),
-      known('Lumen#0001', 254, 'ORDER', 'JUNGLE', { form: ok(form(20, 6, 3, recent(254, 'JUNGLE', 'LWLWWLLWLW'), roles(['JUNGLE', 18]))), rank: ok(rank('GOLD', 'I', 88, 'RANKED_FLEX_SR')), laning: ok(laning(6, 3, -350, -3, -200)) }),
+      known('Synthetic#TAPE', 103, 'ORDER', 'MIDDLE', { form: ok(form(20, 14, 9, recent(103, 'MIDDLE', 'WWWLWLLWWL', { 3: 61, 5: 134, 9: 61 }), roles(['MIDDLE', 15], ['TOP', 2]))), rank: ok(rank('EMERALD', 'II', 63)), laning: ok(laning(10, 7, 640, 11, 380)) }, true),
+      known('Wrenfield#FR1', 61, 'CHAOS', 'MIDDLE', { form: ok(form(20, 2, 0, recent(61, 'JUNGLE', 'LLLLWWLWLW', { 0: 234, 1: 64, 2: 234, 4: 203, 5: 234, 7: 64, 8: 234, 9: 203 }), roles(['JUNGLE', 14], ['UTILITY', 3], ['MIDDLE', 1]))), rank: ok(rank('PLATINUM', 'I', 12)), laning: ok(laning(2, 0, -900, -14, -520)) }),
+      known('Harrowgate#0001', 266, 'ORDER', 'TOP', { form: ok(form(18, 11, 7, recent(266, 'TOP', 'WLWWLWLWWL', { 2: 164, 5: 58, 8: 164 }), roles(['TOP', 9], ['JUNGLE', 6]))), rank: ok(rank('DIAMOND', 'IV', 0)), laning: ok(laning(10, 6, 210, 4, 150)) }),
+      known('Lumen#0001', 254, 'ORDER', 'JUNGLE', { form: ok(form(20, 6, 3, recent(254, 'JUNGLE', 'LWLWWLLWLW', { 1: 59, 3: 64, 5: 59, 6: 5, 8: 64, 9: 59 }), roles(['JUNGLE', 18]))), rank: ok(rank('GOLD', 'I', 88, 'RANKED_FLEX_SR')), laning: ok(laning(6, 3, -350, -3, -200)) }),
       known('Orrin#EUW', 222, 'ORDER', 'BOTTOM', { form: pending, rank: pending, laning: pending }),
-      known('Nyrox#LOL', 412, 'ORDER', 'UTILITY', { form: ok(form(20, 17, 11, recent(412, 'UTILITY', 'WWWWWLLWLW'), roles(['UTILITY', 19]))), rank: ok(rank('MASTER', 'I', 214)), laning: ok(laning(10, 7, 120, 2, 60)) }),
-      known('Solenne#0001', 54, 'CHAOS', 'TOP', { form: ok(form(4, 0, 0, recent(54, null, 'WWLW'), [])), rank: ok(null), laning: ok({ games: 0, wins: 0, measured: 0, goldDiff15: null, csDiff15: null, xpDiff15: null }) }),
+      known('Nyrox#LOL', 412, 'ORDER', 'UTILITY', { form: ok(form(20, 17, 11, recent(412, 'UTILITY', 'WWWWWLLWLW', { 8: 117 }), roles(['UTILITY', 19]))), rank: ok(rank('MASTER', 'I', 214)), laning: ok(laning(10, 7, 120, 2, 60)) }),
+      known('Solenne#0001', 54, 'CHAOS', 'TOP', { form: ok(form(4, 0, 0, recent(54, null, 'WWLW', { 0: 516, 1: 86, 2: 516, 3: 98 }), [])), rank: ok(null), laning: ok({ games: 0, wins: 0, measured: 0, goldDiff15: null, csDiff15: null, xpDiff15: null }) }),
       { kind: 'hidden', championId: 234, team: 'CHAOS', position: 'JUNGLE', isMe: false },
       known('Brambleheart#FR1', 81, 'CHAOS', 'BOTTOM', { form: failed, rank: failed, laning: failed }),
-      known('Ashvale#LOL', 111, 'CHAOS', 'UTILITY', { form: ok(form(20, 8, 6, recent(111, 'UTILITY', 'LLLWLWWWLW'), roles(['UTILITY', 8], ['BOTTOM', 5]))), rank: ok(rank('EMERALD', 'IV', 37)), laning: ok(laning(8, 6, -150, -1, 90)) }),
+      known('Ashvale#LOL', 111, 'CHAOS', 'UTILITY', { form: ok(form(20, 8, 6, recent(111, 'UTILITY', 'LLLWLWWWLW', { 1: 89, 2: 526, 4: 89, 6: 526, 8: 89 }), roles(['UTILITY', 8], ['BOTTOM', 5]))), rank: ok(rank('EMERALD', 'IV', 37)), laning: ok(laning(8, 6, -150, -1, 90)) }),
     ],
     platformId: 'EUW1',
   }

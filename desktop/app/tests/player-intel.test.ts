@@ -3,7 +3,7 @@ import type { GamePlayer } from '~/types/game'
 import type { KnownPlayer, LoadingPlayer, PlayerForm } from '~/types/loading'
 import type { RankedQueue } from '~/types/record'
 import type { TruemainMark } from '~/utils/player-intel'
-import { MIN_STREAK, championRecord, loadingLineOf, lookupPlayers, markFigures, markOf, recentWinRate, roleFit, seasonWinRate, streakOf } from '~/utils/player-intel'
+import { championRecord, loadingLineOf, lookupPlayers, markFigures, markOf, roleFit, seasonWinRate } from '~/utils/player-intel'
 
 function form(overrides: Partial<PlayerForm> = {}): PlayerForm {
   return {
@@ -114,21 +114,7 @@ describe('championRecord', () => {
   })
 })
 
-describe('streakOf', () => {
-  it('needs three games in a row', () => {
-    expect(streakOf(form({ streak: MIN_STREAK - 1 }))).toBeNull()
-    expect(streakOf(form({ streak: MIN_STREAK }))).toEqual({ wins: true, games: 3 })
-    expect(streakOf(form({ streak: -4 }))).toEqual({ wins: false, games: 4 })
-  })
-})
-
-describe('win rates', () => {
-  it('reads the recent games, null with none', () => {
-    const game = (win: boolean) => ({ championId: 1, position: 'TOP', win, kills: 0, deaths: 0, assists: 0, playedAt: 0 })
-    expect(recentWinRate(form())).toBeNull()
-    expect(recentWinRate(form({ recent: [game(true), game(false), game(true)] }))).toBeCloseTo(2 / 3)
-  })
-
+describe('seasonWinRate', () => {
   it('reads the season record, null with no game', () => {
     const rank = (wins: number, losses: number) => ({ wins, losses }) as RankedQueue
     expect(seasonWinRate(rank(0, 0))).toBeNull()
