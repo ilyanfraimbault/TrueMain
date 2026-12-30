@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { GameState } from '~/types/game'
-import { basketName } from '~/utils/next-item'
 
 /**
  * The overlay's build path: the next item and whether the gold in
@@ -18,13 +17,6 @@ const { statics, order, top, remaining, path, state, name, starter, starterGold,
 /** The gold still to earn before it can be bought; 0 once the gold in hand covers it. */
 const missing = computed(() => Math.max(0, remaining.value - props.game.gold))
 
-/** The basket's face: its first item that is not a potion. */
-const starterItem = computed(() => {
-  const ids = starter.value?.itemIds ?? []
-  const face = ids.find(id => !statics.value[id]?.tags?.includes('Consumable')) ?? ids[0]
-  return face === undefined ? null : statics.value[face] ?? null
-})
-
 const message = computed(() => {
   switch (state.value) {
     case 'unmeasured': return 'No measured build on this lane yet'
@@ -36,7 +28,7 @@ const message = computed(() => {
 </script>
 
 <template>
-  <OverlayNextItemCard v-if="starter" label="Starter" :item="starterItem" :name="basketName(starter.itemIds, name)" :missing="Math.max(0, starterGold - game.gold)" />
+  <OverlayStarter v-if="starter" :item-ids="starter.itemIds" :statics="statics" :missing="Math.max(0, starterGold - game.gold)" />
   <div v-else-if="state === 'ready' && top" class="space-y-1.5">
     <!-- The player's active kit answers under its own label: its next step, not the mains'. -->
     <OverlayNextItemCard :item="statics[top.itemId] ?? null" :name="name(top.itemId)" :missing="missing" :label="fromKit ? 'Your kit' : 'Next item'" />

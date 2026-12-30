@@ -507,9 +507,10 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
   (`pages/overlay/[panel].vue`, outside the app's shell). Shown only while the game process is frontmost and a game is
   read — from its `GameStart` event, never over the loading screen, the client or another app; ⌥⇧O (Alt+Shift+O on Windows) hides them until the game ends. **Build path** (232 pt,
   `OverlayNextItem.vue`, still `nextItem` in the settings file): one item, its icon and name, and the gold still to
-  earn for it or "Can buy now" — until a starter is bought, the starter basket in its place — under it the same build
-  path as the game page (#2183, 24 px tiles), then the same build row (22 px icons, the boots at their step, #2101); no
-  runners-up; whole game or only while dead. **Win probability** (160 pt,
+  earn for it or "Can buy now" — until a starter is bought, the starter basket in its place, one icon per item to
+  buy, potions last, and no names (`OverlayStarter.vue`, #2975) — under it the same build path as the
+  game page (#2183, 24 px tiles), then the same build row (22 px icons, the boots at their step, #2101); no runners-up;
+  whole game or only while dead. **Win probability** (160 pt,
   `OverlayWinProbability.vue`): both sides' percentages and a bar in the sides' colours, no labels, the whole game —
   a logistic of each lane's creep-score, level and kill lead over the opposite lane, weighted by a regression fitted
   on our ranked games (interpolated between 5, 10, 15, 20 and 30 minutes; the support's lead weighs little; creep

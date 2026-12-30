@@ -116,13 +116,6 @@ export function starterCost(itemIds: number[], items: Record<number, StaticItemD
   return itemIds.reduce((sum, id) => sum + (items[id]?.totalGold ?? 0), 0)
 }
 
-/** A basket in one line: each item once, with how many when the basket lists it more than once — "Doran's Blade + Health Potion ×2". */
-export function basketName(itemIds: number[], name: (itemId: number) => string): string {
-  const counts = new Map<number, number>()
-  for (const id of itemIds) counts.set(id, (counts.get(id) ?? 0) + 1)
-  return [...counts].map(([id, count]) => (count > 1 ? `${name(id)} ×${count}` : name(id))).join(' + ')
-}
-
 /** What changes the answer: any player's items, and who is on which lane. */
 export function nextItemSignature(game: GameState): string {
   return game.players
