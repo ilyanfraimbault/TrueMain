@@ -80,7 +80,7 @@ export function clipDeleteDescription(title: string, video: ClipVideo): string {
 }
 
 /** Why the page has nothing to list (`RecordingsEmpty`). */
-export type RecordingsEmptyReason = 'unavailable' | 'permission' | 'unsupported' | 'missing' | 'off' | 'nothing' | 'no-match'
+export type RecordingsEmptyReason = 'unavailable' | 'permission' | 'unsupported' | 'missing' | 'off' | 'nothing' | 'no-clips' | 'no-match'
 
 /**
  * The dashboard's latest clips: the most recently saved first. A game's

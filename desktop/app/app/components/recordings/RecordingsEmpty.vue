@@ -6,8 +6,8 @@ import { RESOLUTION_LABELS, formatBytes } from '~/utils/recording-library'
 /**
  * Why the Recordings page has nothing to list, and the one thing to do about
  * it: capture not allowed or not available, recording off (with what turning
- * it on costs, from the shell's own estimate), nothing recorded yet, or
- * nothing matching the filters.
+ * it on costs, from the shell's own estimate), nothing recorded yet, no clip
+ * cut yet, or nothing matching the filters.
  */
 const props = defineProps<{ reason: RecordingsEmptyReason }>()
 const emit = defineEmits<{ clear: [], settings: [] }>()
@@ -61,6 +61,8 @@ const content = computed<{ icon: string, title: string, description: string, act
           : 'Your next ranked game is recorded, and opens here when it ends.',
         actions: [settingsButton],
       }
+    case 'no-clips':
+      return { icon: 'i-lucide-scissors', title: 'No clips yet', description: 'Open a game and press Edit to cut clips from it.', actions: [] }
     default:
       return {
         icon: 'i-lucide-search-x',

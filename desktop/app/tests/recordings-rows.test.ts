@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
 import type { RecordingLibrary, RecordingStatus } from '../app/types/recordings'
 import { devLibrary, devSettings, devStatus } from '../app/fixtures/recordings'
-import { libraryGames } from '../app/utils/recording-games'
+import { EMPTY_FILTERS, libraryGames } from '../app/utils/recording-games'
 import { scrollToElement } from '../app/utils/scroll'
 import { useGameRows } from '../app/composables/useGameRows'
 import { useRecordingSelection } from '../app/composables/useRecordingSelection'
@@ -114,6 +114,10 @@ describe('the Recordings page', () => {
     library.value = { ...library.value!, games: library.value!.games.filter(entry => entry.id !== game.recording!.id) }
     await flushPromises()
     expect(wrapper.find('.editor').exists()).toBe(false)
+
+    library.value = { ...library.value!, games: [...library.value!.games, game.recording!] }
+    await flushPromises()
+    expect(wrapper.find('.editor').exists()).toBe(false)
   })
 
   it('picks full games only, by the row', async () => {
@@ -127,6 +131,12 @@ describe('the Recordings page', () => {
   })
 
   it('says why there is nothing to list', async () => {
+    library.value = { ...library.value!, clips: [] }
+    const wrapper = mount(RecordingsPage, { global })
+    wrapper.findComponent('.toolbar').vm.$emit('update:filters', { ...EMPTY_FILTERS, layout: 'clips' })
+    await flushPromises()
+    expect(wrapper.get('.empty').text()).toBe('no-clips')
+
     library.value = { ...library.value!, games: [], clips: [] }
     expect(mount(RecordingsPage, { global }).get('.empty').text()).toBe('nothing')
     status.value = devStatus('permission')

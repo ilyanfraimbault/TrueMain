@@ -32,7 +32,7 @@ function clearFilters() {
 
 const emptyReason = computed<RecordingsEmptyReason | null>(() => {
   if (shown.value.length) return null
-  if (games.value.length) return 'no-match'
+  if (games.value.length) return byClip.value && !clipCount.value ? 'no-clips' : 'no-match'
   const availability = status.value?.availability
   if (!status.value) return 'unavailable'
   if (availability && availability !== 'ready') return availability
@@ -50,6 +50,9 @@ const notice = computed(() => {
 /** The game under the editor, by its video: it closes with it. */
 const editing = ref<{ recordingId: string, clipId: string | null } | null>(null)
 const edited = computed(() => games.value.find(game => game.recording && game.recording.id === editing.value?.recordingId) ?? null)
+watch(edited, (game) => {
+  if (!game) editing.value = null
+})
 
 // Selection mode, in the page's order: full games row by row, or clips side by side.
 const order = computed(() => shown.value.flatMap(game => (byClip.value
