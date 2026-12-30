@@ -1161,3 +1161,12 @@ already on disk stay, among the player's. DPM's card grid survives as "All clips
 #2364, whose bar still decides whether recording stays (revises #1755, #1766 and #1777) — #2977. The large player
 first had a bare seek bar; it carries the game's timeline since the product owner missed it: watching a game is
 looking for its moments, not only cutting it (2026-12-30).
+
+**While TrueMain is being updated the app says so and its reads wait, instead of failing (2026-12-30).** The shell kept
+only the status of the edge's maintenance `503`, so a deploy read as "Failed to load… The server ran into a problem" and
+the page stayed broken once the site was back. The shell now tells that answer by its body; a line under the search says
+TrueMain is being updated, and every read waits for one shared probe (every 5 s) before it is sent again, so pages keep
+their skeletons and fill in by themselves. The site's answer to the same case, reloading onto the maintenance page, was
+not copied: champion select, recordings, kits and the client's own profile work without TrueMain. So nothing local may
+wait on it: a read with another source fails at once (`failWhileUpdating`, a game's detail falls back to the client's).
+Any other `5xx` stays an error — #2981.

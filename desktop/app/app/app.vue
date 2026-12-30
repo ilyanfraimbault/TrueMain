@@ -78,6 +78,7 @@ watch(screen, (next, previous) => {
 
       <div class="flex min-w-0 flex-1 flex-col">
         <AppTopbar class="h-12 shrink-0" />
+        <AppMaintenanceNotice />
         <main class="relative min-h-0 flex-1 overflow-hidden rounded-tl-2xl border-l border-t border-white/8 bg-muted ambient-page">
           <!--
             `ready` covers the gap between mount and the first read of the Rust

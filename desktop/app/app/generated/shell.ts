@@ -276,6 +276,8 @@ export type Activity = { kind: "idle" } |
 export type ApiError = 
 /**  TrueMain answered an error status. */
 { kind: "answered"; status: number; message: string } | 
+/**  The site is being updated: its edge answers for it until it is back. */
+{ kind: "maintenance"; message: string } | 
 /**  TrueMain could not be reached, or did not answer in time. */
 { kind: "unreachable"; message: string } | 
 /**  TrueMain answered something the shell could not read. */

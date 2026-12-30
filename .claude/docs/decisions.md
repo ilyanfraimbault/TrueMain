@@ -557,6 +557,7 @@ Last verified against `develop` on 2026-09-02.
 - The shell's TrueMain reads are one route table (`src-tauri/api-routes.json`) checked in CI against the OpenAPI document and the app's reads; superseding is the caller's `replaces` key (2026-11-10) — #2551
 - `npm run dev` runs the app against one fake shell (`app/dev-shell/`, typed by the generated commands), not per-composable browser fallbacks (2026-11-10) — #2553
 - The app's text and images are neither selectable nor draggable, form fields and deliberate drags excepted; the site is unchanged (2026-12-29) — #2971
+- While TrueMain is being updated the app says so in a line over its pages and its reads wait for the site instead of failing; the app itself stays usable, unlike the site's reload onto the maintenance page (2026-12-30) — #2981
 
 ## Workflow conventions — [`decisions/workflow-conventions.md`](decisions/workflow-conventions.md)
 

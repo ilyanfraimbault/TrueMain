@@ -21,6 +21,7 @@ const message = computed(() => {
   switch (state.value) {
     case 'unmeasured': return 'No measured build on this lane yet'
     case 'complete': return 'Build complete'
+    case 'updating': return 'TrueMain is being updated'
     case 'offline': return 'TrueMain is unreachable'
     default: return null
   }
