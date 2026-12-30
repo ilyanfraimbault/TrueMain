@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRelativeTime } from '#common/utils/relative-time'
+import { formatRelativeTime, formatShortAge } from '#common/utils/relative-time'
 
 const NOW = new Date('2026-06-15T12:00:00Z')
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString()
@@ -26,6 +26,15 @@ describe('formatRelativeTime', () => {
 
   it('formats a future time the same way, for clock skew', () => {
     expect(formatRelativeTime(ago(-2 * HOUR), NOW)).toBe('in 2 hours')
+  })
+
+  it('has a short form for a tight column', () => {
+    expect(formatShortAge(ago(5 * HOUR), NOW)).toBe('5h ago')
+    expect(formatShortAge(ago(DAY), NOW)).toBe('1d ago')
+    expect(formatShortAge(ago(20 * DAY), NOW)).toBe('2w ago')
+    expect(formatShortAge(ago(0), NOW)).toBe('now')
+    expect(formatShortAge(ago(-HOUR), NOW)).toBe('now')
+    expect(formatShortAge('not a date', NOW)).toBe('')
   })
 
   it('returns nothing for an unreadable timestamp', () => {

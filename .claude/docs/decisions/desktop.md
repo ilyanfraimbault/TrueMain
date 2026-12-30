@@ -410,8 +410,22 @@ champion they are on — their last ten games on it, looked for up to a hundred 
 even games) and the gold, CS and XP leads over that game's lane opponent at fifteen minutes (the opponent is the same
 slot on the other team in a role queue, so one timeline request a game, through the client). Weights per role —
 win rate / gold / CS / XP: top and mid 40/25/20/15, jungle 50/30/0/20, bot 40/25/25/10, support 70/15/0/15 — since a
-jungler's farm and a support's gold say little. The figures behind it are not shown, only the arrow and its chance;
-anonymous or unread players count as even. Tuned after real games (2026-10-04) — #1863.
+jungler's farm and a support's gold say little. Anonymous or unread players count as even. Tuned after real games
+(2026-10-04) — #1863. The figures behind it are shown since #2985 (below).
+
+**The Game page is one board from the loading screen into the game, with one lane's matchup under it** (revises #1828's
+line content, #1863's "the figures behind it are not shown" and #1753's win/loss bars). The loading screen had its own
+smaller board that the game then replaced with another layout; the product owner wanted one dense screen that says
+more. A recent game is drawn as the champion played, since ten wins on another champion say little about this one; the
+bar under it keeps the result, its length as well as its colour. The matchup is ours by default and the hovered row's
+while the pointer is on it — tabs were mocked up and refused: pointing at a lane is enough, and leaving the board brings
+ours back. It says what the lane's chance is made of: the head-to-head, then the points each player's form moves it by.
+Those points are a part of the lane's estimate, never shown as a score of the player outside it. They are taken between
+printed percents, ours counted before theirs, so a favoured lane's three parts add up to its arrow; a lane called even
+prints 50 % while its parts may end within two points of it. The win rate and games beside them are the last twenty
+games', as on the board, while the form weighs the last ten on the champion: each part names its own record. The
+streak, "Main role" and "Secondary role" chips are gone: the ten games show the first, and only an autofill is news
+(2026-12-30) — #2985.
 
 **The dashboard reads a game's roles from the participant slot, and its build and skill orders from TrueMain.** The
 client's history lane is Riot's old position guess and files a roaming laner as a second jungler (a top Yone counted
@@ -729,8 +743,8 @@ opacity for all. Five fixed spots stay each panel's default place, no longer a p
   the entry below.
 - **Loading screen** (#1753): from the loading screen on — never in champion select, where ranked hides the other
   team — each player's games on their champion among their last twenty Summoner's Rift games and their win rate on it,
-  and their last ten of those games as bars, blue a win and red a loss, oldest to newest, each naming its champion,
-  role, KDA and date on hover (#1803: the ranked streak chip it replaces, "W3"/"L4", read as nothing), lane against lane. Read through the player's own
+  and their last ten of those games (as champions since #2985, blue under a win and red under a loss), each naming its
+  champion, role, KDA and date on hover (#1803: the ranked streak chip it replaces, "W3"/"L4", read as nothing), lane against lane. Read through the player's own
   client (gameflow session for the roster, match history by puuid), three requests at a time, ours and our lane
   opponent's first, never on TrueMain's Riot key. Counts only, no score made of them. On the companion window's
   loading state only: the overlay panel it also had was dropped (2026-10-04, #1869) — it duplicated the app, and
@@ -744,7 +758,7 @@ opacity for all. Five fixed spots stay each panel's default place, no longer a p
   platform, `IsMain AND IsActive`, the ranked-games floor), matched by Riot ID on that platform the resolver's way.
   An anonymous player is never sent. A failed lookup shows nothing. Our own line gets the mark like anyone else's —
   a fact about the player, not a "this is you" highlight (#1803). No leaderboard position in the tooltip: ranking a
-  champion's whole population per game is not worth it yet. Hover only: the loading screen is not interactive. A player whose identity the client keeps from us (the session leaves out
+  champion's whole population per game is not worth it yet. Hover only: nothing on the loading screen has to be clicked. A player whose identity the client keeps from us (the session leaves out
   their puuid) stays anonymous: their champion and lane show with "Anonymous", never a name even if the client sent
   one, and their history is not requested. Our own line is found by puuid and always read. Neither the session's
   `nameVisibilityType` nor a missing name is a signal: in ranked it keeps the champion select's `HIDDEN` on every
@@ -921,7 +935,7 @@ player does not have, the most-cited complaint about companion apps. The update 
 on its own: a build found during a phase is offered in the sidebar only, its toast waits for the phase to end, and an
 offer already on screen steps aside and comes back after it. "Check for Updates…" still answers at once, and toasts
 that answer a click (rune import, recordings) stay. Badges and chips read as plain words: the game page's streak chip
-says "Won 4 in a row" rather than "4W streak"; the sidebar's "Rec" stays, the recording sign everyone reads, since
+said "Won 4 in a row" rather than "4W streak" (dropped by #2985); the sidebar's "Rec" stays, the recording sign everyone reads, since
 "Recording" truncates the entry's own name — #1914.
 
 **Items are imported the same way, as one `TrueMain: ` item set replaced in place (2026-10-05).** The rune page is no

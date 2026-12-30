@@ -446,29 +446,33 @@ Reads the local League client (LCU) in Rust; the webview renders the state. Deta
 - **Game** (`/game`, #1748) — while the phase is `InProgress` the shell polls the game's Live Client Data API
   (`127.0.0.1:2999/liveclientdata/allgamedata`, every 2 s, backing off to 5 s while the game loads; `crates/live-client`)
   and sends the webview a snapshot, then only changes (items, level, K/D/A, death with respawn time, respawn), numbered
-  so a missed one triggers a re-read. The page: the ten players lane by lane, ours left (our own line tinted) and
-  theirs mirrored right — portrait with level, summoner spells, a dead player greyed under a respawn countdown, and
-  **who they are** (#1828, `game/GamePlayerIntel.vue`, `utils/player-intel.ts`) instead of the items and K/D/A the
-  game's scoreboard already shows: Riot ID (with **the TrueMain mark** for a true main of the champion they are on —
-  #1910, `TruemainMark.vue`, `useTruemainMarks`: the logo alone, "True main of <Champion>", their games on it out of
+  so a missed one triggers a re-read. The page is one board from the loading screen into the game (#2985,
+  `game/GameLanes.vue`, `game/GameBoard.vue`, `utils/game-board.ts`): the ten players, a lane per row, ours left and
+  theirs mirrored right — portrait, name with **the TrueMain mark** for a true main of the champion they are on
+  (#1910, `TruemainMark.vue`, `useTruemainMarks`: the logo alone, "True main of <Champion>", their games on it out of
   their last ranked ones, "One-trick" and the Truemain score in its tooltip; one `GET /truemains/lookup` per game,
-  shared with the loading board, never for an anonymous player), Solo/Duo crest + tier + LP (a ranked Flex standing tagged "Flex" when
-  there is none, "Placements", "Unranked"; season record in the tooltip), a role chip — "Main role" (≥ ½ of their
-  recent role-assigned games here), "Secondary role", or "Autofill · Jungle main" (< ¼) — a streak chip ("Won 4 in a row", "Lost 3 in a row") from three
-  games on, then their win rate, games and KDA on the champion among their last twenty ("First time" with none) over
-  their last ten games as the loading screen's bars — all from the loading screen's read (`useLoadingPlayers`, one more
-  client request per player for the standing), matched to the live player by Riot ID, an anonymous one by side and
-  champion; a standing still being read shows a placeholder, one the client could not read shows nothing; each read is
-  pending, read or failed for good, and once the board's reads are over nothing stays a placeholder (#2472) — under a
-  strip with the map, each side's kills and a running game clock. Between each lane's two players, **the lane's edge**
-  (#1863, `game/GameLaneEdge.vue`, `utils/lane-edge.ts`, `useLaneEdges`): an arrow towards the favoured side (doubled
-  from 60 %) with its chance — TrueMain's head-to-head of the two champions at that position (`/champions/{id}/matchups?opponent=`,
-  pulled towards even under ~30 games), moved by each player's last ten games on their champion (win rate, and gold /
-  CS / XP leads over that game's lane opponent at 15 min, from the client's timelines; weights per role), the figures
-  themselves not shown. The same arrows sit between the two columns of the waiting state's loading board. A loading
-  state until the game has started (`GameStart`), with the loading screen board (#1753, `loading/LoadingBoard.vue`:
-  form on the champion and last ten games as bars, names and histories read by puuid through the client — #1869 —
-  and the same true-main mark after a name; kept through a reconnect; "the client did not list this game's players"
+  never for an anonymous player), Solo/Duo crest + tier (a ranked Flex standing tagged "Flex" when there is none,
+  "Placements", "Unranked"; LP and season record in the tooltip), an "Autofill" tag when under ¼ of their recent
+  role-assigned games were in this role, their win rate and games on the champion among their last twenty ("First
+  time" with none, KDA in the tooltip), and **their last ten games as the champions they played**, a long blue bar
+  under a win and a short red one under a loss, the newest next to the lane, each named on hover (champion, result,
+  role, KDA, date). Once the game runs a row adds the level, the summoner spells, and a dead player greyed under a
+  respawn countdown, under a strip with the map, each side's kills and a running game clock. Items and K/D/A are left
+  to the game's scoreboard. Everything about a player is the loading screen's read (`useLoadingPlayers`), matched to
+  the live player by Riot ID, an anonymous one by side and champion; each read is pending, read or failed for good,
+  and once the board's reads are over nothing stays a placeholder (#2472). Between each lane's two players, **the
+  lane's edge** (#1863, `game/GameLaneEdge.vue`, `utils/lane-edge.ts`, `useLaneEdges`): an arrow towards the favoured
+  side (doubled from 60 %) with its chance — TrueMain's head-to-head of the two champions at that position
+  (`/champions/{id}/matchups?opponent=`, pulled towards even under ~30 games), moved by each player's last ten games on
+  their champion (win rate, and gold / CS / XP leads over that game's lane opponent at 15 min, from the client's
+  timelines; weights per role).
+  Under the board, **one lane's matchup** (`game/GameMatchup.vue`, `utils/lane-matchup.ts`): ours, or the row pointed
+  at (or focused) for as long as it is — both players' last ten games as rows (result, champion, KDA, age), their win
+  rate, games and KDA on the champion and their average gold / CS / XP leads at 15 min side by side, and "Why 68 % for
+  Ahri": the head-to-head, then the points each player's form adds or takes (`laneParts`). Absent in a queue without
+  roles; spectating, it opens on the first lane. A loading
+  state until the game has started (`GameStart`), with the same board on what is read so far (#1753,
+  `game/GameLoading.vue`: names and histories read by puuid through the client — #1869; kept through a reconnect; "the client did not list this game's players"
   when the roster never comes, #2472), a
   waiting state outside a game. What the API reveals about enemies is documented in `desktop/README.md` and still to verify in
   a live game.

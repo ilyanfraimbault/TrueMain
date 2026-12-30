@@ -150,22 +150,21 @@ describe('useStarter', () => {
   })
 })
 
-describe('GamePlayerSide', () => {
-  it('draws a player\'s portrait and intel from the game\'s alias', async () => {
-    vi.stubGlobal('useChampionStatics', () => ({
-      idOfAlias: (alias: string) => (alias.toLowerCase() === 'fiddlesticks' ? 9 : null),
-      portraitOfAlias: (alias: string) => `portrait:${alias}`,
-    }))
-    vi.stubGlobal('useStaticData', () => ({ summoners: ref({}), pending: ref(false) }))
-    const { default: GamePlayerSide } = await import('../app/components/game/GamePlayerSide.vue')
-    const player = { ...sampleGame().players[0]!, champion: 'FiddleSticks', championName: 'Fiddlesticks', spells: [] }
+describe('GameBoardPortrait', () => {
+  it('draws a player from the game\'s alias, with their level and death timer', async () => {
+    vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => '', portraitOf: () => null, portraitOfAlias: (alias: string) => `portrait:${alias}` }))
+    vi.stubGlobal('useStaticData', () => ({ summoners: ref({ 4: { iconUrl: 'https://cdn/SummonerFlash.png' } }), pending: ref(false) }))
+    const { default: GameBoardPortrait } = await import('../app/components/game/GameBoardPortrait.vue')
+    const live = { ...sampleGame().players[0]!, champion: 'FiddleSticks', championName: 'Fiddlesticks', level: 9, dead: true, respawnAt: 130.4, spells: [{ key: 'SummonerFlash', name: 'Flash' }] }
 
-    const wrapper = mount(GamePlayerSide, {
-      props: { player, clock: 0 },
-      global: { stubs: { GamePlayerIntel: { props: ['championId'], template: '<i :data-champion="championId" />' }, GameTooltipSummonerSpellIcon: true } },
+    const wrapper = mount(GameBoardPortrait, {
+      props: { seat: { line: null, live, championId: 9, riotId: live.riotId, position: 'TOP', isMe: false }, clock: 100 },
+      global: { stubs: { GameTooltipSummonerSpellIcon: { props: ['spell'], template: '<i :data-icon="spell?.iconUrl" />' } } },
     })
 
     expect(wrapper.get('img').attributes('src')).toBe('portrait:FiddleSticks')
-    expect(wrapper.get('[data-champion]').attributes('data-champion')).toBe('9')
+    expect(wrapper.get('[data-icon]').attributes('data-icon')).toContain('SummonerFlash')
+    expect(wrapper.text()).toContain('9')
+    expect(wrapper.text()).toContain('31')
   })
 })
