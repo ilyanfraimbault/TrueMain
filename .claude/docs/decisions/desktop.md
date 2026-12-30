@@ -95,12 +95,14 @@ the bar without a figure — `DraftSide.IsUsable`. A flex champion counts as its
 the hover. The pick ranking gains **no** damage bonus (#1675's measured-deltas rule): a candidate whose damage answers
 a one-sided team (ally magic-damage axis Low and the candidate High, or the reverse, with at least two measured allies)
 carries a "+ Magic damage" / "+ Physical damage" chip that leaves the order untouched; a measured `damageMixDelta`
-component waits for #1906. Build advice reuses the in-game next-item read (#1749) with an empty inventory and the
-draft as the game: the boots and the first legendary a situation of this draft moves up most, with that situation in
-the site's wording — no new endpoint, the same model and axes as in game. A push is shown only past a 5-point *and*
-×1.25 shift (a "21% vs 20%" Shieldbow read as advice was noise), and only an enemy or lane-opponent axis may be its
-reason: the ally axes measure what a flex pick's team already has, which no item answers in a draft. Runes: nothing shipped; the measured route
+component waits for #1906. Runes: nothing shipped; the measured route
 recommended for a follow-up is a composition-build vote weighted by damage-band similarity, not a rule — #1907.
+
+**Champion select shows no item advice above the draft's build (2026-12-30).** A card used to name the boots and the
+first legendary the draft moved up most, from the next-item read asked with an empty inventory. Moved most is not taken
+most: it put forward boots that a clear minority of the mains take in that same draft, right above a build
+recommending others. The build is already computed against the draft, and the in-game panel answers the situation
+once there is a game to read, so the card was removed rather than given a stricter threshold — #2983.
 
 **The app draws the site's components, as labelled twin copies, not look-alikes** — superseded page by page by the shared layer above (#1732): a component that moves into the layer loses its twin. Hand-ported versions (a skill
 order with plain letters, icons without tooltips) were rejected as "not the site". The copies follow the web↔admin
@@ -615,8 +617,7 @@ matches folded after the change and the next patch has it whole (2026-10-19) —
 **In game, the next item reads what the enemies have built (2026-10-21).** The app sends each enemy's inventory with
 the request (`enemies[].items`, the live game's slots); the API keeps the completed items through the fold's own
 catalogue and places the game on the in-game axes (#1750) with the fold's own evaluator, so a bucket here means what it
-meant in the counters. Champion select sends no inventory, and none is not an empty one: the draft advice gets no
-in-game axis, and `isDraftReason` refuses them besides. The live reading is the board as it stands now, not at the
+meant in the counters. A request without inventories gets no in-game axis: none is not an empty one. The live reading is the board as it stands now, not at the
 instant the branch opened: the panel is asked again on every purchase of anyone, so it starts at that instant and then
 follows the enemies as they build. When one of those axes is the strongest reason, it reads in the app's own words, as
 a game state — "once the enemies have built armor" (`utils/built-reasons.ts`) — because the site words none of them
