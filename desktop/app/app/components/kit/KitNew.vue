@@ -29,7 +29,10 @@ watch(open, (value) => {
 })
 
 const firstPosition = computed(() => positions.value[0] ?? null)
-const { response, pending } = useChampionBuilds(championId, firstPosition)
+const { response, pending: buildsPending } = useChampionBuilds(championId, firstPosition)
+const { underway: updating } = useMaintenance()
+/** Not waited for while TrueMain is being updated: the kit starts empty. */
+const pending = computed(() => buildsPending.value && !updating.value)
 const ready = computed(() => championId.value !== null && positions.value.length > 0 && runeTree.value !== null && !pending.value)
 
 function create() {

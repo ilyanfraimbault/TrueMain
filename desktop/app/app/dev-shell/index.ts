@@ -41,11 +41,11 @@ async function readThroughProxy(method: 'GET' | 'POST', path: string, query: [st
     return await $fetch(`/api${path}${search.size ? `?${search}` : ''}`, { method, body: body as Record<string, unknown> | undefined })
   }
   catch (cause) {
-    const status = (cause as { statusCode?: unknown }).statusCode
-    const error: ApiError = typeof status === 'number'
-      ? { kind: 'answered', status, message: `TrueMain answered ${status} for ${path}` }
-      : { kind: 'unreachable', message: `could not reach TrueMain: ${String(cause)}` }
-    throw error
+    const { statusCode: status, data } = cause as { statusCode?: unknown, data?: { error?: unknown } }
+    if (typeof status !== 'number') throw { kind: 'unreachable', message: `could not reach TrueMain: ${String(cause)}` } satisfies ApiError
+    const message = `TrueMain answered ${status} for ${path}`
+    if (status === 503 && data?.error === 'maintenance') throw { kind: 'maintenance', message } satisfies ApiError
+    throw { kind: 'answered', status, message } satisfies ApiError
   }
 }
 
