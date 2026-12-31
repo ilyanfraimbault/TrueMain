@@ -2,8 +2,8 @@
 import type { StaticItemData } from '#shared/types/static-data'
 
 /**
- * The overlay's next item once it is known — or the starter, until one is
- * bought: the item, its name and the gold still to earn. Drawn by `OverlayNextItem` over a game and by the overlay's
+ * The overlay's next item once it is known: the item, its name and the gold
+ * still to earn. Drawn by `OverlayNextItem` over a game and by the overlay's
  * preview with a sample, so a panel is placed at the size it will have.
  */
 withDefaults(defineProps<{ item: StaticItemData | null, name: string, missing: number, label?: string }>(), { label: 'Next item' })

@@ -15,9 +15,7 @@ import { OVERLAY_PANEL_INFO, OVERLAY_PANELS, PANEL_KEY } from '~/types/overlay'
 const { state, screen } = useLcuState()
 const { game, syncedAt } = useLiveGame()
 const { view: loading } = useLoadingPlayers()
-/** Each lane's edge, drawn on the board while the game loads. */
-const edges = useLaneEdges(() => loading.value.players)
-/** Which players are true mains of their champion, for the board and the Game page. */
+/** Which players are true mains of their champion, for the board. */
 useTruemainMarks(loading)
 const { view: overlay } = useGameOverlay()
 
@@ -67,6 +65,14 @@ const waiting = computed(() => {
       </template>
     </GameScreen>
 
+    <GameLoading v-else-if="screen === 'in-game' && loading.players.length" :view="loading">
+      <template #actions>
+        <UTooltip v-if="overlayStatus" :text="overlayStatus" :ui="{ content: 'h-auto max-w-sm whitespace-normal py-1.5' }">
+          <UButton icon="i-lucide-layers" color="neutral" variant="ghost" size="sm" to="/overlay" aria-label="Overlay settings" />
+        </UTooltip>
+      </template>
+    </GameLoading>
+
     <div v-else class="relative flex h-full flex-col items-center justify-center gap-5 overflow-hidden px-8 text-center">
       <ChampionArt :alias="backdropAlias()" fade="vignette" position="60% 25%" class="opacity-40" />
       <span class="relative flex size-3 items-center justify-center">
@@ -77,7 +83,6 @@ const waiting = computed(() => {
         <h1 class="text-2xl font-semibold tracking-tight text-highlighted">{{ waiting.title }}</h1>
         <p class="max-w-sm text-sm text-muted">{{ waiting.body }}</p>
       </div>
-      <LoadingBoard v-if="screen === 'in-game' && loading.players.length" :players="loading.players" :edges="edges" class="surface surface-blur relative w-full max-w-2xl rounded-xl p-3 text-left" />
       <div v-if="overlayStatus" class="relative mt-4 flex items-center gap-3 rounded-lg bg-elevated/60 py-1.5 pl-3 pr-1.5 ring-1 ring-default">
         <UIcon name="i-lucide-layers" class="size-4 text-primary" />
         <span class="text-xs text-muted">{{ overlayStatus }}</span>

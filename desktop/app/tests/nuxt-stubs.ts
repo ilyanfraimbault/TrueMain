@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { computed, nextTick, reactive, ref, shallowRef, toRef, toValue, watch, type Ref } from 'vue'
+import { computed, nextTick, reactive, readonly, ref, shallowRef, toRef, toValue, watch, type Ref } from 'vue'
 
 /**
  * Stand-ins for the auto-imports Nuxt would provide: the suite runs without the
@@ -15,7 +15,7 @@ export function stubGlobals(globals: Record<string, unknown>) {
 
 /** Vue's reactivity auto-imports, as Vue itself exports them. */
 export function stubReactivity() {
-  stubGlobals({ ref, shallowRef, reactive, computed, watch, toRef, toValue, nextTick })
+  stubGlobals({ ref, shallowRef, reactive, readonly, computed, watch, toRef, toValue, nextTick })
 }
 
 /**

@@ -175,61 +175,6 @@ describe('useStarter', () => {
   })
 })
 
-describe('useDraftItemAdvice', () => {
-  const subjectAgainst = (enemy: number) => ({ championId: 103, request: { position: 'MIDDLE', allies: [], enemies: [{ championId: enemy, position: 'MIDDLE' }] } })
-  const push = (itemId: number) => ({ candidates: [{ itemId, share: 0.4, baseShare: 0.1, reasons: [{ axis: 'EnemyMagicDamage', bucket: 'High' }] }] })
-
-  it('keeps the advice for the newest draft, not an older one landing last', async () => {
-    const calls = heldCalls(api.post)
-    const { useDraftItemAdvice } = await import('~/composables/useDraftItemAdvice')
-    const subject = ref<unknown>(subjectAgainst(7))
-    const { pushes, pending } = effectScope().run(() => useDraftItemAdvice(subject as never))!
-
-    await vi.advanceTimersByTimeAsync(400)
-    subject.value = subjectAgainst(8)
-    await vi.advanceTimersByTimeAsync(400)
-    expect(calls).toHaveLength(2)
-
-    calls[1]!.resolve({ boots: push(3111), build: null })
-    await vi.advanceTimersByTimeAsync(0)
-    calls[0]!.resolve({ boots: push(3020), build: push(3089) })
-    await vi.advanceTimersByTimeAsync(0)
-
-    expect(pushes.value.map(entry => entry.itemId)).toEqual([3111])
-    expect(pending.value).toBe(false)
-  })
-
-  it('shows no advice when the newest read fails', async () => {
-    api.post.mockResolvedValueOnce({ boots: push(3020), build: null }).mockRejectedValueOnce(new Error('offline'))
-    const { useDraftItemAdvice } = await import('~/composables/useDraftItemAdvice')
-    const subject = ref<unknown>(subjectAgainst(7))
-    const { pushes } = effectScope().run(() => useDraftItemAdvice(subject as never))!
-
-    await vi.advanceTimersByTimeAsync(400)
-    expect(pushes.value).toHaveLength(1)
-    subject.value = subjectAgainst(8)
-    await vi.advanceTimersByTimeAsync(400)
-
-    expect(pushes.value).toEqual([])
-  })
-
-  it('drops the answer for a draft left during the settle window', async () => {
-    const calls = heldCalls(api.post)
-    const { useDraftItemAdvice } = await import('~/composables/useDraftItemAdvice')
-    const subject = ref<unknown>(subjectAgainst(7))
-    const { pushes, pending } = effectScope().run(() => useDraftItemAdvice(subject as never))!
-
-    await vi.advanceTimersByTimeAsync(400)
-    subject.value = null
-    await vi.advanceTimersByTimeAsync(0)
-    calls[0]!.resolve({ boots: push(3020), build: push(3089) })
-    await vi.advanceTimersByTimeAsync(0)
-
-    expect(pushes.value).toEqual([])
-    expect(pending.value).toBe(false)
-  })
-})
-
 describe('useDraftBans', () => {
   it('keeps the bans for the newest draft, not an older one landing last', async () => {
     const calls = heldCalls(api.post)

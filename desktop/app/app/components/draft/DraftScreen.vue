@@ -217,9 +217,6 @@ const laneWinRate = computed(() => (build.value && build.value.championId === du
         :kits="kits"
         @update:kit-id="pickKit"
       >
-        <template #advice>
-          <DraftItemAdvice :subject="subject" />
-        </template>
         <template #header>
           <DraftBuildHeader
             :champion-id="subject.championId"

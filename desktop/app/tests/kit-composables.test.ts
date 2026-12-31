@@ -272,8 +272,8 @@ describe('useNextItemPanel with a kit', () => {
     situation: {},
   }
 
-  async function panel(step: { itemId: number, isBoots: boolean } | null, active: Kit | null = kit()) {
-    vi.stubGlobal('useNextItem', () => ({ answer: ref(mains), pending: ref(false), failed: ref(false), order: ref([]) }))
+  async function panel(step: { itemId: number, isBoots: boolean } | null, active: Kit | null = kit(), waiting = false) {
+    vi.stubGlobal('useNextItem', () => ({ answer: ref(waiting ? null : mains), pending: ref(waiting), failed: ref(false), order: ref([]) }))
     vi.stubGlobal('useStarter', () => ({ starter: ref({ itemIds: [1055], games: 9, pickRate: 0.9, winRate: 0.5 }) }))
     vi.stubGlobal('useKitStep', () => ({
       kit: ref(active),
@@ -281,6 +281,7 @@ describe('useNextItemPanel with a kit', () => {
       row: ref([{ itemId: 6655, isBoots: false, state: 'Next' }]),
       starter: ref(null),
     }))
+    vi.stubGlobal('useMaintenance', () => ({ underway: ref(waiting) }))
     const { useNextItemPanel } = await import('~/composables/useNextItemPanel')
     return useNextItemPanel(ref({ gold: 0, players: [{ isMe: true, items: [] }] } as unknown as GameState))
   }
@@ -295,6 +296,10 @@ describe('useNextItemPanel with a kit', () => {
     expect(view.starter.value).toBeNull()
     expect(view.build.value).toBeNull()
     expect(view.state.value).toBe('ready')
+  })
+
+  it('says TrueMain is being updated while its answer waits', async () => {
+    expect((await panel(null, null, true)).state.value).toBe('updating')
   })
 
   it('falls back to the mains\' answer once the kit is done, and says so', async () => {

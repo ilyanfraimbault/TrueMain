@@ -32,7 +32,7 @@ describe('usePlayerGameDetail', () => {
 
     const result = await detail('Synthetic-TAPE', '42')
 
-    expect(apiGet).toHaveBeenCalledWith('/truemains/Synthetic-TAPE/matches/EUW1_42', {}, { background: true })
+    expect(apiGet).toHaveBeenCalledWith('/truemains/Synthetic-TAPE/matches/EUW1_42', {}, { background: true, failWhileUpdating: true })
     expect(result.data.value?.matchId).toBe('EUW1_42')
     expect(result.notFound.value).toBe(false)
   })

@@ -47,3 +47,17 @@ export function formatRelativeTime(isoTimestamp: string, now: Date = new Date())
   }
   return formatter.format(Math.round(diffMs / YEAR), 'year')
 }
+
+const SHORT_UNITS = [[YEAR, 'y'], [MONTH, 'mo'], [WEEK, 'w'], [DAY, 'd'], [HOUR, 'h'], [MINUTE, 'm']] as const
+
+/**
+ * The same age for a tight column: "8h ago", "3d ago", "now". Written here
+ * rather than by `Intl`'s narrow style, whose width differs from one engine to
+ * the next ("5h ago", "5 hr. ago").
+ */
+export function formatShortAge(isoTimestamp: string, now: Date = new Date()): string {
+  const age = now.getTime() - new Date(isoTimestamp).getTime()
+  if (Number.isNaN(age)) return ''
+  const unit = SHORT_UNITS.find(([length]) => age >= length)
+  return unit ? `${Math.floor(age / unit[0])}${unit[1]} ago` : 'now'
+}

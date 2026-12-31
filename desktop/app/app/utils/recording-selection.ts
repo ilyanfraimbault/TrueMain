@@ -1,7 +1,8 @@
 import type { LibraryItem } from '~/utils/recording-library'
+import { countLabel } from '~/utils/recording-library'
 
 /**
- * The Recordings page's selection mode: several cards picked at once,
+ * The Recordings page's selection mode: several full games or clips picked at once,
  * then deleted together behind one confirmation.
  */
 
@@ -29,36 +30,27 @@ export function rangeKeys(order: string[], from: string | null, to: string): str
   return order.slice(Math.min(start, end), Math.max(start, end) + 1)
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
-
-/** What deleting the selection does, true for any mix of full games and clips. */
+/** What deleting the selection does, for full games, clips or both. */
 export function bulkDeleteText(items: Pick<LibraryItem, 'kind' | 'video'>[]): { title: string, description: string, label: string } {
   const games = items.filter(item => item.kind === 'game').length
   const clips = items.length - games
-  const what = [games ? plural(games, 'full game') : '', clips ? plural(clips, 'clip') : ''].filter(Boolean).join(' and ')
+  const what = [games ? countLabel(games, 'full game') : '', clips ? countLabel(clips, 'clip') : ''].filter(Boolean).join(' and ')
   const published = items.some(item => item.kind === 'clip' && (item.video.kind === 'youtube' || item.video.kind === 'both'))
 
   const description = [
     'Their videos are removed from your disk.',
-    games ? 'Clips saved from these games stay unless they are selected too.' : '',
+    games ? 'Clips saved from these games stay.' : '',
     published ? 'Clips published on YouTube stay on YouTube.' : '',
     'This cannot be undone.',
   ].filter(Boolean).join(' ')
 
-  return { title: `Delete ${what}?`, description, label: `Delete ${plural(items.length, 'item')}` }
+  return { title: `Delete ${what}?`, description, label: `Delete ${countLabel(items.length, 'item')}` }
 }
 
-/**
- * What pinning the selection does: favourite the clips and keep the full games,
- * or — once every one of them is — the reverse.
- */
-export function bulkPinText(items: Pick<LibraryItem, 'kind' | 'pinned'>[]): { pin: boolean, label: string } {
-  const pin = !items.length || items.some(item => !item.pinned)
-  const clips = items.some(item => item.kind === 'clip')
-  const games = items.some(item => item.kind === 'game')
-  if (clips && games) return { pin, label: pin ? 'Favourite & keep' : 'Unfavourite & release' }
-  if (games) return { pin, label: pin ? 'Keep' : 'Stop keeping' }
-  return { pin, label: pin ? 'Favourite' : 'Unfavourite' }
+/** What the star does to the clips selected: favourite them, or — once every one of them is — the reverse. */
+export function bulkFavouriteText(items: Pick<LibraryItem, 'favorite'>[]): { favorite: boolean, label: string } {
+  const favorite = !items.length || items.some(item => !item.favorite)
+  return { favorite, label: favorite ? 'Favourite' : 'Unfavourite' }
 }
 
 /**

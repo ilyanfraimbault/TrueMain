@@ -12,10 +12,8 @@ pub enum Feature {
     OverlayShown,
     /// A game the app recorded.
     GameRecorded,
-    /// A clip cut from a recording and saved, from the recap.
+    /// A clip cut from a recording and saved, from the editor.
     ClipSaved,
-    /// A full game the player chose to keep, exempt from the storage budget.
-    GameKept,
     /// A full game the player deleted by hand.
     RecordingDeleted,
     /// A page of the site opened in the browser.
@@ -42,7 +40,6 @@ impl Feature {
             Feature::OverlayShown => "overlayShown",
             Feature::GameRecorded => "gameRecorded",
             Feature::ClipSaved => "clipSaved",
-            Feature::GameKept => "gameKept",
             Feature::RecordingDeleted => "recordingDeleted",
             Feature::SiteOpened => "siteOpened",
             Feature::ChampSelectHover => "champSelectHover",
