@@ -66,13 +66,13 @@ describe('DashboardClipsCard', () => {
 
     const links = wrapper.findAll('li a')
     expect(links.map(link => link.attributes('href'))).toEqual([
-      '/recordings/clips/e',
-      '/recordings/clips/d',
-      '/recordings/clips/c',
-      '/recordings/clips/b',
+      '/recordings?clip=e',
+      '/recordings?clip=d',
+      '/recordings?clip=c',
+      '/recordings?clip=b',
     ])
     expect(links[0]!.attributes('aria-label')).toBe('Clip e')
-    expect(wrapper.find('.see-all').attributes('href')).toBe('/recordings?kind=clips')
+    expect(wrapper.find('.see-all').attributes('href')).toBe('/recordings?layout=clips')
     expect(wrapper.findAll('li[aria-hidden="true"]')).toHaveLength(0)
   })
 

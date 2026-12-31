@@ -1,6 +1,7 @@
-//! Automatic clips: the plays worth keeping, cut from the full game as
-//! clips of their own once it is finalised — "Pentakill on Ahri", "Triple
-//! kill into Baron", "Elder Dragon stolen", "Teamfight 3/0/1".
+//! Automatic clips: the plays worth keeping, found once the game is finalised
+//! and proposed to the player ready to add — "Pentakill on Ahri", "Triple kill
+//! into Baron", "Elder Dragon stolen", "Teamfight 3/0/1". Nothing is cut until
+//! the player adds one.
 //!
 //! Each play the player chose in the settings gives a window around it — a
 //! lead-in before, a tail after —, in game time, placed on the video through
@@ -36,10 +37,10 @@ const FLASH_KILL_MS: i64 = 6_000;
 /// A press of the Flash key this soon after a counted one is not counted:
 /// Flash is still down (300 s, about 230 s with every summoner haste).
 pub const FLASH_COOLDOWN_MS: u64 = 200_000;
-/// A clip shorter than this is not cut.
+/// A clip shorter than this is not proposed.
 const MIN_CLIP_MS: u64 = 1_000;
 
-/// What the player chooses to clip automatically.
+/// What the player chooses to be proposed.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, specta::Type,
 )]
@@ -85,8 +86,9 @@ pub fn counts_flash(flashes: &[u64], video_ms: u64) -> bool {
         .is_none_or(|last| video_ms.saturating_sub(*last) >= FLASH_COOLDOWN_MS)
 }
 
-/// One clip to cut, in video time.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One clip proposed, in video time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub struct AutoClip {
     /// Every kind of play inside it, in [`AutoClipKind::ALL`]'s order.
     pub kinds: Vec<AutoClipKind>,
@@ -355,7 +357,7 @@ fn teamfights(meta: &RecordingMeta) -> Vec<Candidate> {
         .collect()
 }
 
-/// The clips to cut from a finalised recording, for the kinds of play the
+/// The clips proposed for a finalised recording, for the kinds of play the
 /// player chose, in video order. None without an anchor: every play is in
 /// game time, and a clip of the wrong seconds is worse than none.
 pub fn auto_clips(meta: &RecordingMeta, kinds: &[AutoClipKind]) -> Vec<AutoClip> {

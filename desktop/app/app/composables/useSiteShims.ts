@@ -58,7 +58,7 @@ async function readTruemainDetail(nameTag: string, platformId: string | null, ma
     return await apiGet<MatchDetail>(
       `/truemains/${encodeURIComponent(nameTag)}/matches/${platformId}_${matchId}`,
       {},
-      { background: true },
+      { background: true, failWhileUpdating: true },
     )
   }
   catch {

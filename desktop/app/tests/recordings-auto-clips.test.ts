@@ -70,7 +70,7 @@ describe('auto clips', () => {
   it('says where a clip came from', () => {
     const marked = { kind: 'marked' as const, videoMs: 30_000, endVideoMs: 30_000, kills: 0, ally: null, killerId: null, victimIds: [], dragon: null }
     expect(clipOrigin({ moments: [marked], automatic: [] }).label).toBe('Marked in game')
-    expect(clipOrigin({ moments: [], automatic: ['steal'] })).toEqual({ icon: 'i-lucide-sparkles', label: 'Clipped automatically' })
+    expect(clipOrigin({ moments: [], automatic: ['steal'] })).toEqual({ icon: 'i-lucide-sparkles', label: 'Automatic clip' })
     expect(clipOrigin({ moments: [], automatic: [] }).icon).toBe('i-lucide-scissors')
   })
 })

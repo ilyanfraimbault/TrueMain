@@ -249,14 +249,16 @@ measured reason. Never a win probability.
 How safe a pick is while the role opponent is still unknown.
 
 **Game page**:
-The desktop view during a live game: each player's standing, role fit, record on their champion and the
-**TrueMain mark** (the badge on a player who is a true main of their champion).
+The desktop view from the loading screen into the live game: a board of the ten players, a lane per row — each one's
+standing, record on their champion, last ten games and the **TrueMain mark** (the badge on a player who is a true main
+of their champion) — over one lane's matchup.
 
 **Role fit**:
 A player's relation to the position they are playing: main role, secondary role, or **autofill**.
 
 **Lane edge**:
-The game page's per-lane arrow and chance towards the favoured side.
+The game page's per-lane arrow and chance towards the favoured side: the champions' head-to-head, moved by each
+player's form on their champion.
 
 **Overlay**:
 The in-game panels drawn over League (next item, win probability, pace, item value, objectives, lane gold — the per-row gap plates on the TAB scoreboard); click-through.
@@ -278,8 +280,9 @@ _Avoid_: highlight (the app's own kills, deaths and assists), replay buffer (rec
 not offered)
 
 **Automatic clip**:
-A clip the app cut on its own once a game was finalised, of a play the player picked in the settings (a multi-kill, a
-steal, an ace, first blood, a teamfight, kills into an objective), titled from the game's events alone.
+A play the app proposes as a clip once a game is finalised, of a kind the player picked in the settings (a multi-kill, a
+steal, an ace, first blood, a teamfight, kills into an objective), titled from the game's events alone. It waits in the
+editor ("Ready to add") and becomes a clip when the player adds it.
 _Avoid_: highlight (the player's kills, deaths and assists on the timeline), auto-highlight
 
 **Win probability**:

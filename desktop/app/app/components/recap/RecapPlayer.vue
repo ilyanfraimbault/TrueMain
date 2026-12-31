@@ -7,10 +7,12 @@ import { momentStart } from '#common/utils/recording-moments'
 import { stepRate } from '#common/utils/recording-timeline'
 
 /**
- * A recording's video with the app's own controls and the timeline under it —
- * the recap of a full game (`editable`: ranges are cut on the timeline, I and O
- * set their ends at the playhead) or a saved clip's player. A jump to a moment
- * lands a few seconds before it, so the action is seen building up.
+ * A recording's video with the app's own controls, over the timeline of what
+ * happened in it. `editable` is the editor's: the video takes the height left
+ * over the timeline, where ranges are cut, I and O setting their ends at the
+ * playhead. Otherwise it is a game row's: the full width, a picture until it
+ * plays, and a timeline that only seeks. A jump to a moment lands a few seconds
+ * before it, so the action is seen building up.
  *
  * Full screen turns the whole player immersive: the shell's window goes full
  * screen (an element's own full screen only fills the webview, not the screen)
@@ -22,7 +24,7 @@ import { stepRate } from '#common/utils/recording-timeline'
  *
  * Keys: Space plays, ← → move 5 s, Shift+← → the previous / next moment, M mutes,
  * < / > slow down / speed up, F toggles full screen, Esc leaves it, I / O set
- * in / out; the timeline adds its zoom keys.
+ * in / out; the timeline adds its zoom keys (`usePlayerShortcuts`).
  */
 const props = withDefaults(defineProps<{
   src: string | null
@@ -30,6 +32,9 @@ const props = withDefaults(defineProps<{
   lengthMs: number | null
   moments: Moment[]
   editable?: boolean
+  /** Shown until it plays for the first time. */
+  poster?: string | null
+  autoplay?: boolean
   drafts?: { key: string, startMs: number, endMs: number }[]
   selected?: string | null
   saved?: { id: string, startMs: number, endMs: number, title: string }[]
@@ -38,7 +43,7 @@ const props = withDefaults(defineProps<{
   winProbability?: RecapWinProbability | null
   /** The game's champions, for the timeline's events. */
   cast?: MomentCast
-}>(), { editable: false, drafts: () => [], selected: null, saved: () => [], pendingIn: null, winProbability: null, cast: undefined })
+}>(), { editable: false, poster: null, autoplay: false, drafts: () => [], selected: null, saved: () => [], pendingIn: null, winProbability: null, cast: undefined })
 
 const emit = defineEmits<{
   create: [startMs: number, endMs: number]
@@ -58,6 +63,8 @@ const videoLengthMs = ref<number | null>(null)
 const playing = ref(false)
 const muted = ref(false)
 const failed = ref(false)
+/** Played once: the big play button gives way to the controls. */
+const started = ref(false)
 let stopAt: number | null = null
 let raf = 0
 
@@ -75,6 +82,7 @@ watch(() => props.src, () => {
   failed.value = false
   videoLengthMs.value = null
   currentMs.value = 0
+  started.value = false
 })
 
 function tick() {
@@ -90,6 +98,7 @@ function tick() {
 
 function onPlay() {
   playing.value = true
+  started.value = true
   cancelAnimationFrame(raf)
   raf = requestAnimationFrame(tick)
 }
@@ -145,7 +154,7 @@ function toggleMute() {
   if (video.value) video.value.muted = muted.value
 }
 
-defineShortcuts({
+usePlayerShortcuts(root, () => ({
   ' ': toggle,
   arrowleft: () => seek(currentMs.value - 5_000),
   arrowright: () => seek(currentMs.value + 5_000),
@@ -154,13 +163,15 @@ defineShortcuts({
   m: toggleMute,
   '<': () => setRate(stepRate(rate.value, -1)),
   '>': () => setRate(stepRate(rate.value, 1)),
-  f: fullscreen,
-  escape: () => immersive.value && exitFullscreen(),
-  i: () => props.editable && emit('setIn', currentMs.value),
-  o: () => props.editable && emit('setOut', currentMs.value),
-})
+  f: () => void fullscreen(),
+  // In the editor Esc is the dialog's to answer (`RecordingsEditor`): full screen first, then closing.
+  ...(immersive.value && !props.editable ? { escape: () => void exitFullscreen() } : {}),
+  ...(props.editable ? { i: () => emit('setIn', currentMs.value), o: () => emit('setOut', currentMs.value) } : {}),
+}))
 
-defineExpose({ seek, playRange, jumpTo, currentMs })
+const pause = () => video.value?.pause()
+
+defineExpose({ seek, playRange, jumpTo, pause, currentMs, immersive, exitFullscreen })
 
 /** The events' tooltip draws who killed whom from the app's statics. */
 const { nameOf, portraitOf } = useChampionStatics()
@@ -168,21 +179,28 @@ const championFace = (championId: number) => ({ name: nameOf(championId), portra
 </script>
 
 <template>
-  <div class="min-w-0">
-    <!-- Into <body> while immersive: an ancestor's backdrop filter would otherwise pin `fixed` to the page's card. -->
-    <Teleport to="body" :disabled="!immersive">
+  <div class="min-w-0" :class="editable && 'flex min-h-0 flex-col'">
+    <!-- Into <body> while immersive: an ancestor's backdrop filter would otherwise pin `fixed` to the page's card.
+         Never out of the editor's dialog, which takes no click outside itself. -->
+    <Teleport to="body" :disabled="!immersive || editable">
       <div
         ref="root"
-        :class="immersive ? ['fixed inset-0 z-50 bg-black', controlsHidden && 'cursor-none'] : 'flex min-w-0 flex-col gap-2'"
+        :class="immersive ? ['fixed inset-0 z-50 bg-black', controlsHidden && 'cursor-none'] : ['flex min-w-0 flex-col gap-2', editable && 'min-h-0 flex-1']"
         @mousemove="immersive && wake()"
       >
-        <div :class="immersive ? 'absolute inset-0' : 'relative aspect-video overflow-hidden rounded-lg bg-black ring-1 ring-default'">
+        <div
+          :class="immersive
+            ? 'absolute inset-0'
+            : ['relative w-full overflow-hidden rounded-lg bg-black ring-1 ring-default', editable ? 'min-h-0 flex-1' : 'aspect-video max-h-[calc(100vh-20rem)]']"
+        >
           <video
             v-if="src && !failed"
             ref="video"
             :src="src"
-            class="size-full"
+            class="absolute inset-0 size-full object-contain"
             preload="metadata"
+            :poster="poster ?? undefined"
+            :autoplay="autoplay"
             playsinline
             @click="toggle"
             @play="onPlay"
@@ -196,6 +214,17 @@ const championFace = (championId: number) => ({ name: nameOf(championId), portra
             <p class="text-sm text-muted">The video cannot be played.</p>
             <p v-if="devHint" class="text-xs text-dimmed">In <code>npm run dev</code>, set <code>TRUEMAIN_DEV_RECORDING</code> to a local MP4.</p>
           </div>
+
+          <template v-if="!editable && !started && src && !failed">
+            <span class="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <span class="flex size-14 items-center justify-center rounded-full bg-black/70 text-white">
+                <UIcon name="i-lucide-play" class="size-6 translate-x-px" />
+              </span>
+            </span>
+            <span class="pointer-events-none absolute left-2 top-2 flex max-w-[80%] items-center gap-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-highlighted">
+              <slot name="label" />
+            </span>
+          </template>
         </div>
 
         <div
