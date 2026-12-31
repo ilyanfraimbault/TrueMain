@@ -204,16 +204,16 @@ describe('LandingRecapDemo', () => {
     expect(wrapper.text()).toContain('Yone · Victory')
   })
 
-  it('opens the triple kill\'s tooltip: who killed whom, and the drake beside it', async () => {
-    // A track as wide as the page's, so the dots within a dot's width of the triple kill gather into its tooltip.
+  it('opens the triple kill\'s tooltip: who killed whom, the drake after it left to the curve', async () => {
+    // A track as wide as the page's, so a dot's width is a real one.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 800, height: 120 }))
     const wrapper = await mountSuspended(DesktopLandingRecapDemo, { props: { patch: '15.1.1' } })
     const sources = wrapper.findAll('img').map(img => img.attributes('src') ?? '')
 
     expect(wrapper.text()).toContain('Triple kill13:15')
-    expect(wrapper.text()).toContain('Infernal Drake13:35')
+    expect(wrapper.get('[role=tooltip]').text()).not.toContain('Infernal Drake')
+    expect(wrapper.find('button[aria-label="Infernal Drake at 13:35"]').exists()).toBe(true)
     for (const champion of ['Yone', 'Orianna', 'Ezreal', 'Nautilus']) expect(sources.some(src => src.includes(`/${champion}.png`))).toBe(true)
-    expect(sources.some(src => src.includes('/dragon_infernal.png'))).toBe(true)
   })
 })
 
