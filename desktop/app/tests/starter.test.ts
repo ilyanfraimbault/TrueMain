@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StaticItemData } from '#shared/types/static-data'
 import type { BuildItemSetReadModel, CompositionBuildResponse } from '#shared/contract/api'
 import { sampleGame } from '~/utils/overlay-sample'
-import { basketName, compositionStarter, starterBought, starterCost, starterRequest } from '~/utils/next-item'
+import { compositionStarter, starterBought, starterCost, starterRequest } from '~/utils/next-item'
 
 function item(id: number, totalGold: number, tags: string[]): StaticItemData {
   return { id, name: `Item ${id}`, iconUrl: '', totalGold, tags }
@@ -37,14 +37,6 @@ describe('starterCost', () => {
   it('prices each item of the basket as often as it is listed', () => {
     expect(starterCost([1055, 2003], items)).toBe(500)
     expect(starterCost([1055, 2003, 2003], items)).toBe(550)
-  })
-})
-
-describe('basketName', () => {
-  it('names each item once, with its count when listed more than once', () => {
-    const name = (id: number) => items[id]?.name ?? `Item ${id}`
-    expect(basketName([1055, 2003], name)).toBe('Item 1055 + Item 2003')
-    expect(basketName([1055, 2003, 2003], name)).toBe('Item 1055 + Item 2003 ×2')
   })
 })
 

@@ -33,6 +33,8 @@ const global = {
   },
 }
 
+/** TrueMain being updated: its builds are asked for and do not come. */
+const updating = ref(false)
 const store = ref<KitStore>({ kits: [], active: {} })
 const kitsApi = {
   store,
@@ -46,9 +48,11 @@ const kitsApi = {
 
 beforeEach(() => {
   store.value = { kits: [], active: {} }
+  updating.value = false
   kitsApi.save.mockClear()
   kitsApi.setActive.mockClear()
   stubReactivity()
+  vi.stubGlobal('useMaintenance', () => ({ underway: updating }))
   vi.stubGlobal('useKits', () => kitsApi)
   vi.stubGlobal('useKitAction', useKitAction)
   vi.stubGlobal('useToast', () => ({ add: () => {} }))
@@ -56,10 +60,10 @@ beforeEach(() => {
   vi.stubGlobal('useStaticChampionsById', () => computed(() => new Map([[103, { championId: 103, name: 'Ahri', iconUrl: '' }]])))
   vi.stubGlobal('useStaticData', () => ({ runeTree: ref(RUNE_TREE) }))
   vi.stubGlobal('useChampionBuilds', (championId: { value: number | null }, position: { value: string | null }) => ({
-    response: computed(() => (championId.value && position.value
+    response: computed(() => (championId.value && position.value && !updating.value
       ? { builds: [{ core: { itemPath: { itemIds: [6655, 3157], games: 1, pickRate: 1, winRate: 1 }, boots: null, starterItems: null, summonerSpells: null, skillOrder: null, runePage: null } }] }
       : null)),
-    pending: ref(false),
+    pending: updating,
   }))
 })
 
@@ -106,5 +110,18 @@ describe('My kits', () => {
     await wrapper.get('.save').trigger('click')
     await flushPromises()
     expect(kitsApi.save).toHaveBeenCalledWith(expect.objectContaining({ championId: 103, positions: ['TOP', 'MIDDLE'], tree: [{ itemId: 6655, children: [{ itemId: 3157, children: [] }] }] }))
+  })
+
+  it('makes an empty kit while TrueMain is being updated, rather than waiting for its build', async () => {
+    updating.value = true
+    const wrapper = mount(KitsPage, { global })
+    await wrapper.findAll('.u-button').find(button => button.text() === 'New kit')!.trigger('click')
+    await wrapper.get('.champion').trigger('click')
+    await wrapper.get('.roles').trigger('click')
+    await wrapper.findAll('.modal .u-button').find(button => button.text() === 'Create')!.trigger('click')
+
+    await wrapper.get('.save').trigger('click')
+    await flushPromises()
+    expect(kitsApi.save).toHaveBeenCalledWith(expect.objectContaining({ championId: 103, tree: [] }))
   })
 })

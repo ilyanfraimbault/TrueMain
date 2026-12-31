@@ -16,8 +16,6 @@ export const PAGE_KEYS: Readonly<Record<string, string>> = {
   'game': 'game',
   'overlay': 'overlay',
   'recordings': 'recordings',
-  'recordings-id': 'recording',
-  'recordings-clips-id': 'clip',
 }
 
 /** The key a route is counted under, or none. */

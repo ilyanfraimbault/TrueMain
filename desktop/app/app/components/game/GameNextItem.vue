@@ -89,6 +89,7 @@ const { answer, pending, statics, build, order, top, runnersUp, boots, why, rema
 
       <p v-else-if="state === 'unmeasured'" class="text-sm text-muted">No measured builds for this champion on this lane yet.</p>
       <p v-else-if="state === 'complete'" class="text-sm text-muted">The mains' build is complete.</p>
+      <p v-else-if="state === 'updating'" class="text-sm text-muted">TrueMain is being updated.</p>
       <p v-else-if="state === 'offline'" class="text-sm text-muted">Cannot reach TrueMain right now.</p>
       <div v-else class="flex items-center gap-3">
         <USkeleton class="size-13 rounded-lg" />

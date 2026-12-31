@@ -5,7 +5,7 @@ import { RESOLUTION_LABELS, formatBytes, revealLabel } from '~/utils/recording-l
 /**
  * Recording settings — the product owner's short list and nothing more (no
  * OBS): on/off, the queues, resolution and frame rate, the mark key,
- * the plays clipped automatically, the disk budget and the folder. Each change is saved as it is made; the shell clamps and
+ * the plays proposed as clips, the disk budget and the folder. Each change is saved as it is made; the shell clamps and
  * normalises, and its answer is what the panel then shows. The size of an
  * hour is the shell's own estimate for the preset, labelled as one.
  */
@@ -120,7 +120,7 @@ const availability = computed(() => {
           <USlider :model-value="budgetGb" :min="minGb" :max="maxGb" :step="1" size="sm" @update:model-value="onBudget" />
           <p class="text-xs text-muted">
             <template v-if="library">{{ formatBytes(library.usedBytes) }} used. </template>
-            Past the budget, the oldest full games you did not keep are deleted. Saved clips and kept games never are.
+            Past the budget, the oldest full games are deleted. Your clips never are.
           </p>
         </section>
 

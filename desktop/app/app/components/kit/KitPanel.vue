@@ -17,6 +17,7 @@ const props = defineProps<{ championId: number, position: string }>()
 const { kitsFor, save } = useKits()
 const { response, pending: buildsPending } = useChampionBuilds(toRef(props, 'championId'), toRef(props, 'position'))
 const { runeTree } = useStaticData()
+const { underway: updating } = useMaintenance()
 const run = useKitAction()
 
 const kits = computed(() => kitsFor(props.championId, props.position))
@@ -36,7 +37,8 @@ watch(kits, (list) => {
 
 const shown = computed(() => kits.value.find(kit => kit.id === selected.value) ?? null)
 const lane = computed(() => positionLabel(props.position, { short: true }))
-const canCreate = computed(() => runeTree.value !== null && !buildsPending.value)
+/** The build a new kit starts from is not waited for while TrueMain is being updated: the kit starts empty. */
+const canCreate = computed(() => runeTree.value !== null && (!buildsPending.value || updating.value))
 
 function create() {
   const core = response.value?.builds[0]?.core ?? null

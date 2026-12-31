@@ -18,12 +18,11 @@ use crate::anchor::{Anchor, ClockSample};
 use crate::auto_clips;
 use crate::highlights::{self, HighlightSource};
 use crate::marks::{self, Mark};
-use crate::moments;
 use crate::plays;
 use crate::settings::{Quality, RecordingSettings};
+use crate::settle;
 use crate::store::{RecordingDir, RecordingMeta, RecordingStatus, Store, StoredRecording};
 use crate::teamfights;
-use crate::win_probability::RecordedWinProbability;
 
 /// The screen capture and encoder, one per platform's helper.
 pub trait Capture {
@@ -76,7 +75,7 @@ pub struct GameOutcome<'a> {
     pub game: Option<&'a HistoryGame>,
     pub timeline: Option<&'a GameTimeline>,
     /// The game's full scoreboard, all ten (`LcuClient::game`): with the
-    /// timeline, what the recap's win-probability curve is drawn from.
+    /// timeline, what the player's win-probability curve is drawn from.
     pub scoreboard: Option<&'a HistoryGame>,
 }
 
@@ -324,34 +323,7 @@ impl<C: Capture> Session<C> {
         let State::Stopped(mut active) = std::mem::replace(&mut self.state, State::Idle) else {
             return Ok(None);
         };
-        let me = outcome.game.and_then(|game| game.participants.first());
-        if let Some(me) = me {
-            active.meta.champion_id = Some(me.champion_id).filter(|id| *id > 0);
-            active.meta.win = Some(me.stats.win);
-            active.meta.kills = Some(me.stats.kills);
-            active.meta.deaths = Some(me.stats.deaths);
-            active.meta.assists = Some(me.stats.assists);
-        }
-        if let (Some(me), Some(timeline)) = (me, outcome.timeline) {
-            active.meta.highlights = highlights::from_timeline(timeline, me.participant_id);
-            active.meta.highlights_source = Some(HighlightSource::Timeline);
-            active.meta.teamfights = teamfights::from_timeline(timeline, me.participant_id);
-            let my_team = match me.team_id {
-                100 | 200 => me.team_id,
-                _ if me.participant_id <= 5 => 100,
-                _ => 200,
-            };
-            active.meta.objectives = moments::objectives(timeline, my_team);
-            if let Some(scoreboard) = outcome.scoreboard {
-                let recorded = RecordedWinProbability::from_game(scoreboard, timeline, my_team);
-                // The recording stands without its curve: never fail it for that.
-                if let Err(error) = active.dir.write_win_probability(&recorded) {
-                    tracing::warn!(%error, "could not keep the game's win-probability timeline");
-                }
-            }
-        }
-        active.meta.status = RecordingStatus::Ready;
-        active.dir.write_meta(&active.meta)?;
+        settle::apply(&active.dir, &mut active.meta, outcome)?;
 
         let pruned = Store::new(root).prune(budget_bytes, Some(active.dir.path()))?;
         Ok(Some(Finalised {

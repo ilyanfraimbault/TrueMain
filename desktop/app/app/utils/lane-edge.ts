@@ -1,4 +1,5 @@
 import type { LaningForm } from '~/types/loading'
+import { printedPercent } from '#common/utils/rate-tone'
 
 /**
  * Which side a lane favours, and by how much. It starts from the two
@@ -6,8 +7,8 @@ import type { LaningForm } from '~/types/loading'
  * even lane while the sample is thin — and moves by each player's form on the
  * champion they are on: their win rate over their last games on it, and their
  * gold, creep score and experience leads over their lane opponent at fifteen
- * minutes, weighed per role. An estimate for the lane, not a score of the
- * player: the figures behind it are not shown.
+ * minutes, weighed per role. An estimate for the lane; `laneParts` says what
+ * each of the three brought to it.
  */
 
 export type LaneMetric = 'winRate' | 'gold' | 'cs' | 'xp'
@@ -83,6 +84,8 @@ export interface LaneEdge {
   /** The head-to-head it started from, and how many games it held. */
   matchup: number
   matchupGames: number
+  /** The ally side's chance once their player's form is counted, before the opponent's. */
+  withAlly: number
 }
 
 const logit = (p: number) => Math.log(p / (1 - p))
@@ -95,8 +98,8 @@ export function laneEdge(
   enemy: LaningForm | null | undefined,
 ): LaneEdge {
   const matchup = matchupChance(record)
-  const shift = FORM_LOG_ODDS * (laneForm(ally, position) - laneForm(enemy, position))
-  const chance = sigmoid(logit(matchup) + shift)
+  const allyOdds = logit(matchup) + FORM_LOG_ODDS * laneForm(ally, position)
+  const chance = sigmoid(allyOdds - FORM_LOG_ODDS * laneForm(enemy, position))
   const side: LaneSide = chance >= 0.5 + EVEN_MARGIN ? 'ally' : chance <= 0.5 - EVEN_MARGIN ? 'enemy' : 'even'
   return {
     chance,
@@ -104,5 +107,28 @@ export function laneEdge(
     share: side === 'enemy' ? 1 - chance : chance,
     matchup,
     matchupGames: record?.games ?? 0,
+    withAlly: sigmoid(allyOdds),
   }
+}
+
+/** What a lane's chance is made of, in the whole percents the screen prints. */
+export interface LaneParts {
+  /** The favoured champion's chance in the head-to-head alone. */
+  matchup: number
+  /** Points each player's form then moved it by, towards the favoured champion. */
+  ally: number
+  enemy: number
+}
+
+/**
+ * The lane's chance split in three, from the favoured side (ours when even).
+ * Taken between printed percents, so the parts of a favoured lane add up to the
+ * percent on its arrow; forms compound rather than add, so each part depends on
+ * the order they are counted in: ours, then theirs.
+ */
+export function laneParts(edge: LaneEdge): LaneParts {
+  const printed = (chance: number) => printedPercent(edge.side === 'enemy' ? 1 - chance : chance)
+  const matchup = printed(edge.matchup)
+  const withAlly = printed(edge.withAlly)
+  return { matchup, ally: withAlly - matchup, enemy: printed(edge.chance) - withAlly }
 }

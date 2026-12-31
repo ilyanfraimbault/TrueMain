@@ -38,10 +38,11 @@ let settingsRequest = 0
  *
  * Held for the session. The first caller (`app.vue`, which lives as long as
  * the window) subscribes to the shell's events: a library change reads the
- * library again, a status replaces the status, and a recap event opens the recap of the game that just stopped recording
- * — only from the dashboard or the game page, the pages the game's own
- * navigation would have taken the player to, never over a page they opened by
- * hand (the game page's rule, `decisions/desktop.md`).
+ * library again, a status replaces the status, and a recap event opens the row
+ * of the game that just stopped recording — only from the dashboard or the game
+ * page, the pages the game's own navigation would have taken the player to,
+ * never over a page they opened by hand (the game page's rule,
+ * `decisions/desktop.md`).
  */
 export function useRecordings() {
   const library = useState<RecordingLibrary | null>('recordings-library', () => null)
@@ -86,7 +87,7 @@ export function useRecordings() {
 
   function openRecap(id: string) {
     const path = router.currentRoute.value.path
-    if (path === '/' || path === '/game') void router.push(`/recordings/${encodeURIComponent(id)}`)
+    if (path === '/' || path === '/game') void router.push(`/recordings?recording=${encodeURIComponent(id)}`)
   }
 
   oncePerWindow('recordings', subscribe)
@@ -146,12 +147,13 @@ export function useRecordings() {
     }
   }
 
-  const getRecording = (id: string) => recordingCall('recordingGet', id)
-  /** The recap's curve data; `null` when the game has none (or it does not read — the recap stands without it). */
+  /** The editor's curve data; `null` when the game has none (or it does not read — the editor stands without it). */
   const getWinProbability = (id: string) =>
     recordingCall('recordingWinProbability', id).catch(() => null)
-  const setKept = (id: string, kept: boolean) =>
-    mutate(() => recordingCall('recordingSetKept', id, kept), kept ? 'The game could not be kept' : 'The game could not be released')
+  /** The plays the shell proposes as clips; none when they do not read, the editor cuts without them. */
+  const getReadyClips = (id: string) => recordingCall('recordingReadyClips', id).catch(() => [])
+  /** Give a game kept before back to the disk budget. */
+  const releaseGame = (id: string) => mutate(() => recordingCall('recordingRelease', id), 'The game could not be released')
   const deleteRecording = async (id: string) =>
     (await mutate(() => recordingCall('recordingDelete', id), 'The game could not be deleted')) !== undefined
   /** `replaces`: a saved clip of the same game this cut adjusts, deleted once the new one is written. */
@@ -179,9 +181,8 @@ export function useRecordings() {
   }
   const deleteItems = <T extends LibraryRef>(items: T[]) => eachItem(items, item =>
     item.kind === 'clip' ? recordingCall('clipDelete', item.id) : recordingCall('recordingDelete', item.id), 'deleted')
-  /** Favourite the clips and keep the full games, or the reverse. */
-  const pinItems = <T extends LibraryRef>(items: T[], pinned: boolean) => eachItem(items, item =>
-    item.kind === 'clip' ? recordingCall('clipUpdate', item.id, null, pinned) : recordingCall('recordingSetKept', item.id, pinned), 'updated')
+  const favouriteItems = <T extends LibraryRef>(clips: T[], favorite: boolean) =>
+    eachItem(clips, clip => recordingCall('clipUpdate', clip.id, null, favorite), 'updated')
 
   async function reveal(path: string) {
     try {
@@ -223,15 +224,10 @@ export function useRecordings() {
     }
   }
 
-  /**
-   * Where "Watch" on a dashboard row goes: the full game's recap while it
-   * exists, else the clips cut from it, else nowhere.
-   */
+  /** Where "Watch" on a dashboard row goes: the game's row while something of it is left to watch, else nowhere. */
   function watchTarget(gameId: number): string | null {
-    const game = library.value?.games.find(recording => recording.gameId === gameId)
-    if (game) return `/recordings/${encodeURIComponent(game.id)}`
-    if (library.value?.clips.some(clip => clip.gameId === gameId)) return `/recordings?game=${gameId}`
-    return null
+    const { games = [], clips = [] } = library.value ?? {}
+    return [...games, ...clips].some(entry => entry.gameId === gameId) ? `/recordings?game=${gameId}` : null
   }
 
   return {
@@ -242,16 +238,16 @@ export function useRecordings() {
     load,
     refreshLibrary,
     fileSrc,
-    getRecording,
     getWinProbability,
-    setKept,
+    getReadyClips,
+    releaseGame,
     deleteRecording,
     saveClip,
     checkMarkKey,
     updateClip,
     deleteClip,
     deleteItems,
-    pinItems,
+    favouriteItems,
     reveal,
     saveSettings,
     requestPermission,
