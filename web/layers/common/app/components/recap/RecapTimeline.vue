@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import type { Moment, MomentCast } from '#common/utils/recording-moments'
 import type { RecapWinProbability } from '#common/utils/recording-curve'
+import type { EventCluster } from '#common/utils/recording-timeline'
+import type { TimelineEvent } from '#common/utils/recording-events'
+import { curveAt } from '#common/utils/recording-curve'
+import { timelineRows } from '#common/utils/recording-events'
 import { isMarked } from '#common/utils/recording-moments'
 import {
   TIMELINE_BARE_HEIGHT as BARE_HEIGHT,
   TIMELINE_CURVE_HEIGHT as CURVE_HEIGHT,
-  clusterMoments,
+  clusterEvents,
   nearestCluster,
   EVENT_CLUSTER_PX,
   TIMELINE_PANEL_TOP as PANEL_TOP,
@@ -13,15 +17,16 @@ import {
 } from '#common/utils/recording-timeline'
 
 /**
- * The recap's timeline: the video's length, the game's events as dots
- * above it — blue the player's side's way, red the enemy's, rose gold a
- * moment the player marked with the mark key, which also draws a line
- * across the panel; listed in a tooltip when the pointer passes over them
- * anywhere on the track — the playhead, and the ranges being cut. A
- * click seeks, a click on an event's dot seeks a few seconds before it (to
- * the start of a marked moment's 30 s). Under the dots, when the game has
- * one, the win-probability curve, its turning points seeking like
- * events. When `editable`, a drag across the track draws a new
+ * The recap's timeline: the video's length, the playhead, the ranges being cut,
+ * and the events as dots on two rows. Above the track, the player's own:
+ * kills, assists, deaths, and in rose gold the moments marked with the mark
+ * key, which also draw a line across the panel. On the track, the rest of the
+ * game's: the objectives and the turning points between other players, along
+ * the win-probability curve when the game has one, on the bare strip
+ * otherwise. Blue went the player's side's way, red the enemy's; a tooltip
+ * lists them when the pointer passes over their column anywhere on the track,
+ * the pointer's own row first. A click seeks, a click on a dot seeks a few
+ * seconds before it (to the start of a marked moment's 30 s). When `editable`, a drag across the track draws a new
  * range and a range's handles move its ends. Read-only (a clip's player), a
  * drag scrubs.
  *
@@ -65,8 +70,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   seek: [ms: number]
-  /** A moment or a turning point: the player lands a few seconds before it. */
-  moment: [moment: Pick<Moment, 'videoMs'>]
+  /** An event's dot: the player lands a few seconds before it. */
+  moment: [moment: Pick<Moment, 'videoMs'> & Partial<Moment>]
   create: [startMs: number, endMs: number]
   resize: [key: string, startMs: number, endMs: number]
   /** `null`: a click on the bare track, which lets go of the selected range. */
@@ -94,13 +99,25 @@ onMounted(() => {
 onBeforeUnmount(() => resizeObserver?.disconnect())
 const msPerPx = computed(() => (trackWidth.value ? view.value.spanMs / trackWidth.value : 0))
 
-const visible = computed(() => props.moments.filter(moment => moment.videoMs <= props.lengthMs && inView(moment.videoMs)))
-const clusters = computed(() => clusterMoments(visible.value, EVENT_CLUSTER_PX * msPerPx.value))
-const marks = computed(() => visible.value.filter(isMarked))
+const rows = computed(() => timelineRows(props.moments, props.winProbability?.turningPoints ?? []))
+const clustersOf = (events: TimelineEvent[]) =>
+  clusterEvents(events.filter(event => event.videoMs <= props.lengthMs && inView(event.videoMs)), EVENT_CLUSTER_PX * msPerPx.value)
+const ownClusters = computed(() => clustersOf(rows.value.own))
+const gameClusters = computed(() => clustersOf(rows.value.game))
+const marks = computed(() => props.moments.filter(moment => isMarked(moment) && moment.videoMs <= props.lengthMs && inView(moment.videoMs)))
 
 /** The curve's lane when the game has one, a bare strip otherwise. */
 const panelHeight = computed(() => (props.winProbability ? CURVE_HEIGHT : BARE_HEIGHT))
 const trackHeight = computed(() => `${PANEL_TOP + panelHeight.value}px`)
+
+/** Half the largest dot's width, px. */
+const DOT_RADIUS = 6
+const ownTop = () => PANEL_TOP / 2
+/** On the curve, or in the middle of the bare strip — a whole dot inside the panel, clear of the player's row, when the game is all but decided. */
+const gameTop = (cluster: EventCluster) => {
+  const down = props.winProbability ? 1 - curveAt(props.winProbability.curve, cluster.ms) : 0.5
+  return PANEL_TOP + Math.min(Math.max(panelHeight.value * down, DOT_RADIUS), panelHeight.value - DOT_RADIUS)
+}
 
 // Clock labels: the smallest step that keeps about eight across the window.
 const ticks = computed(() => viewTicks(view.value))
@@ -113,11 +130,18 @@ type Drag =
 
 const drag = ref<Drag | null>(null)
 const hoverMs = ref<number | null>(null)
-/** The events under the pointer, wherever it is on the track: its column, a dot's width either side. */
+/** The pointer is over the panel, not the player's row above it. */
+const overPanel = ref(false)
+/** The events under the pointer, wherever it is on the track: its column, a dot's width either side, its own row's first. */
 const pointedMs = computed(() => hoverMs.value ?? props.eventsAt)
-const hovered = computed(() => (pointedMs.value === null || drag.value
-  ? null
-  : nearestCluster(clusters.value, pointedMs.value, EVENT_CLUSTER_PX * msPerPx.value)))
+const hovered = computed(() => {
+  const ms = pointedMs.value
+  if (ms === null || drag.value) return null
+  const near = (clusters: EventCluster[]) => nearestCluster(clusters, ms, EVENT_CLUSTER_PX * msPerPx.value)
+  return hoverMs.value !== null && overPanel.value
+    ? near(gameClusters.value) ?? near(ownClusters.value)
+    : near(ownClusters.value) ?? near(gameClusters.value)
+})
 const ghost = computed(() => (drag.value?.mode === 'create'
   ? { startMs: Math.min(drag.value.anchor, drag.value.ms), endMs: Math.max(drag.value.anchor, drag.value.ms) }
   : null))
@@ -143,6 +167,7 @@ function onDown(event: PointerEvent) {
 
 function onMove(event: PointerEvent) {
   hoverMs.value = msAt(event.clientX)
+  overPanel.value = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top >= PANEL_TOP
   const current = drag.value
   if (!current) return
   if (current.mode !== 'press') scrollPastEdge(event.clientX)
@@ -169,8 +194,8 @@ function onUp(event: PointerEvent) {
   }
 }
 
-function onMoment(moment: Pick<Moment, 'videoMs'>) {
-  emit('moment', moment)
+function onJump(event: TimelineEvent) {
+  emit('moment', event.moment ?? { videoMs: event.videoMs })
 }
 </script>
 
@@ -191,7 +216,7 @@ function onMoment(moment: Pick<Moment, 'videoMs'>) {
         @pointercancel="drag = null"
         @pointerleave="hoverMs = null"
       >
-        <RecapTimelineEvents :clusters="clusters" :view="view" :hovered="hovered" :cast="cast" :champion="champion" @moment="onMoment" />
+        <RecapTimelineEvents :clusters="ownClusters" :view="view" :hovered="hovered" :top="ownTop" @jump="onJump" />
 
         <div class="absolute inset-x-0 overflow-hidden rounded-md bg-muted ring-1 ring-default" :style="{ top: `${PANEL_TOP}px`, height: `${panelHeight}px` }">
           <div class="absolute inset-y-0 left-0 bg-white/[0.035]" :style="{ width: pct(currentMs) }" />
@@ -229,12 +254,12 @@ function onMoment(moment: Pick<Moment, 'videoMs'>) {
           class="absolute inset-x-0"
           :style="{ top: `${PANEL_TOP}px`, height: `${CURVE_HEIGHT}px` }"
           :curve="winProbability.curve"
-          :turning-points="winProbability.turningPoints"
           :length-ms="lengthMs"
           :view="view"
-          :height="CURVE_HEIGHT"
-          @jump="onMoment"
         />
+        <RecapTimelineEvents :clusters="gameClusters" :view="view" :hovered="hovered" :top="gameTop" @jump="onJump" />
+
+        <RecapTimelineTooltip v-if="hovered" :cluster="hovered" :view="view" :cast="cast" :champion="champion" />
 
         <div v-if="inView(currentMs)" data-playhead class="absolute bottom-0 z-20 w-0.5 -translate-x-1/2 cursor-ew-resize bg-inverted" :style="{ top: `${PANEL_TOP - 6}px`, left: pct(currentMs) }">
           <span class="absolute -left-[5px] -top-1.5 size-3 rounded-full bg-inverted ring-2 ring-(--ui-bg)" />
