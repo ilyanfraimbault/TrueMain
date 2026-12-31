@@ -66,10 +66,7 @@ const shift = computed(() => `translateX(${-((props.cluster.ms - props.view.star
         </span>
         <img v-else-if="icon" :src="icon" alt="" class="size-5 shrink-0 object-contain">
         <RecapMomentIcon v-else :kind="kind" class="size-3.5 shrink-0" :class="SIDE_TEXT[side]" />
-        <span class="whitespace-nowrap" :class="theirs ? 'text-enemy' : 'text-highlighted'">
-          {{ eventLabel(event) }}
-          <span v-if="event.swing" class="pl-1 tabular-nums text-muted">{{ formatSwingPoints(event.swing.delta) }} pts win chance</span>
-        </span>
+        <span class="whitespace-nowrap" :class="theirs ? 'text-enemy' : 'text-highlighted'">{{ eventLabel(event) }}<span v-if="event.swing" class="pl-2 tabular-nums text-muted">{{ formatSwingPoints(event.swing.delta) }} pts win chance</span></span>
         <span class="pl-3 text-right tabular-nums text-dimmed">{{ formatClock(event.videoMs) }}</span>
       </li>
     </ul>
