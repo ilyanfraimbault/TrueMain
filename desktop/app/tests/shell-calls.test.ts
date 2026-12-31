@@ -141,9 +141,9 @@ describe('the recordings library', () => {
     const { useRecordings } = await import('~/composables/useRecordings')
     const recordings = useRecordings()
 
-    await recordings.getRecording('game-1')
+    await recordings.getReadyClips('game-1')
     expect(await recordings.getWinProbability('game-1')).toBeNull()
-    await recordings.setKept('game-1', true)
+    await recordings.releaseGame('game-1')
     expect(await recordings.deleteRecording('game-1')).toBe(false)
     await recordings.saveClip('game-1', 0, 1000, 'Clip')
     await recordings.checkMarkKey({ alt: true, shift: false, ctrl: false, meta: false, tab: false, key: 'KeyM' })
@@ -153,9 +153,9 @@ describe('the recordings library', () => {
     await recordings.requestPermission()
 
     expect(called().map(([name]) => name).filter(name => name !== 'recording_library')).toEqual([
-      'recording_get',
+      'recording_ready_clips',
       'recording_win_probability',
-      'recording_set_kept',
+      'recording_release',
       'recording_delete',
       'clip_save',
       'recording_check_mark_key',
@@ -183,7 +183,7 @@ describe('the recordings\' failures', () => {
 
     const clip = (id: string) => ({ kind: 'clip' as const, id })
     expect(await recordings.deleteItems([clip('a'), clip('b')])).toEqual([clip('b')])
-    await recordings.pinItems([clip('c')], true)
+    await recordings.favouriteItems([clip('c')], true)
     await recordings.reveal('/r/a.mp4')
     await recordings.saveSettings({ quality: 'low' } as never)
     await recordings.requestPermission()

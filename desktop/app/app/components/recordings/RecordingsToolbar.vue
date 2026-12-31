@@ -1,33 +1,25 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import type { LibraryFilters, LibraryGrouping, LibraryItem, LibraryKind, LibraryResult } from '~/utils/recording-library'
+import type { LibraryFilters, LibraryGame, LibraryLayout, LibraryResult } from '~/utils/recording-games'
 import { getQueueLabel } from '#shared/utils/queues'
 
 /**
- * The Recordings page's toolbar, the reference's: a search over titles and
- * champions, All / Clips / Full games, a champion, favourites only, and a
- * "More" menu for queue and result; on the right what is shown and how it is
- * grouped. Options list only what the library holds.
+ * The Recordings page's toolbar: a search over champions and clip titles, one
+ * row per game or every clip side by side, a champion, favourites only, and a
+ * "More" menu for queue and result; on the right what is shown. Options list
+ * only what the library holds.
  */
 const props = defineProps<{
-  items: LibraryItem[]
+  games: LibraryGame[]
   shown: string
 }>()
 const filters = defineModel<LibraryFilters>('filters', { required: true })
-const grouping = defineModel<LibraryGrouping>('grouping', { required: true })
 
 const { nameOf, portraitOf } = useChampionStatics()
 
-const KINDS: { value: LibraryKind, label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'clips', label: 'Clips' },
-  { value: 'games', label: 'Full games' },
-]
-const GROUPINGS: { value: LibraryGrouping, label: string }[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'game', label: 'Game' },
-  { value: 'champion', label: 'Champion' },
-  { value: 'none', label: 'None' },
+const LAYOUTS: { value: LibraryLayout, label: string }[] = [
+  { value: 'games', label: 'By game' },
+  { value: 'clips', label: 'All clips' },
 ]
 const RESULTS: { value: LibraryResult, label: string }[] = [
   { value: 'all', label: 'Any result' },
@@ -39,7 +31,7 @@ const set = <K extends keyof LibraryFilters>(key: K, value: LibraryFilters[K]) =
   (filters.value = { ...filters.value, [key]: value })
 
 const champions = computed(() => {
-  const ids = [...new Set(props.items.map(item => item.championId).filter((id): id is number => id !== null))]
+  const ids = [...new Set(props.games.map(game => game.championId).filter((id): id is number => id !== null))]
   return ids
     .map(id => ({ label: nameOf(id), value: id, avatar: { src: portraitOf(id) ?? undefined, alt: nameOf(id) } }))
     .sort((a, b) => a.label.localeCompare(b.label))
@@ -52,7 +44,7 @@ const champion = computed({
 
 const queues = computed(() => {
   const labels = new Map<string, number[]>()
-  for (const id of new Set(props.items.map(item => item.queueId))) {
+  for (const id of new Set(props.games.map(game => game.queueId))) {
     const label = getQueueLabel(id)
     labels.set(label, [...(labels.get(label) ?? []), id])
   }
@@ -95,13 +87,13 @@ const moreActive = computed(() => filters.value.queues.length + (filters.value.r
     <UInput
       :model-value="filters.search"
       icon="i-lucide-search"
-      placeholder="Search clips"
+      placeholder="Search a champion or a clip"
       size="sm"
-      class="w-44"
+      class="w-56"
       @update:model-value="set('search', String($event))"
     />
 
-    <RecordingsSegmented :model-value="filters.kind" :items="KINDS" @update:model-value="set('kind', $event)" />
+    <RecordingsSegmented :model-value="filters.layout" :items="LAYOUTS" @update:model-value="set('layout', $event)" />
 
     <USelectMenu
       v-model="champion"
@@ -117,12 +109,12 @@ const moreActive = computed(() => filters.value.queues.length + (filters.value.r
     <UButton
       icon="i-lucide-star"
       size="sm"
-      :color="filters.pinnedOnly ? 'primary' : 'neutral'"
-      :variant="filters.pinnedOnly ? 'soft' : 'outline'"
-      :aria-pressed="filters.pinnedOnly"
-      aria-label="Favourite clips and kept games only"
-      title="Favourite clips and kept games only"
-      @click="set('pinnedOnly', !filters.pinnedOnly)"
+      :color="filters.favouritesOnly ? 'primary' : 'neutral'"
+      :variant="filters.favouritesOnly ? 'soft' : 'outline'"
+      :aria-pressed="filters.favouritesOnly"
+      aria-label="Favourite clips only"
+      title="Favourite clips only"
+      @click="set('favouritesOnly', !filters.favouritesOnly)"
     />
 
     <UDropdownMenu :items="more" :content="{ align: 'start' }">
@@ -136,6 +128,5 @@ const moreActive = computed(() => filters.value.queues.length + (filters.value.r
     </UDropdownMenu>
 
     <span class="ml-auto shrink-0 text-xs text-muted tabular-nums">{{ shown }}</span>
-    <USelect v-model="grouping" :items="GROUPINGS" value-key="value" size="sm" class="w-28" aria-label="Group by" />
   </div>
 </template>

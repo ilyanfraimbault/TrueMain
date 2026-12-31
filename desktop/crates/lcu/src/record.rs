@@ -122,6 +122,24 @@ impl HistoryGame {
         }
     }
 
+    /// The game as `puuid`'s own history lists it, from the full scoreboard:
+    /// their line alone. `None` when they did not play it.
+    pub fn seen_by(&self, puuid: &str) -> Option<Self> {
+        let identity = self
+            .participant_identities
+            .iter()
+            .find(|identity| !puuid.is_empty() && identity.player.puuid == puuid)?;
+        let me = self
+            .participants
+            .iter()
+            .find(|participant| participant.participant_id == identity.participant_id)?;
+        Some(Self {
+            participant_identities: vec![identity.clone()],
+            participants: vec![me.clone()],
+            ..self.clone()
+        })
+    }
+
     /// The role a participant was assigned, read from their slot. On a queue
     /// that assigns roles, Riot lists each team in role order — top, jungle,
     /// mid, bottom, support — as participants 1–5 for blue and 6–10 for red,
@@ -167,6 +185,7 @@ pub struct HistoryIdentity {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct HistoryPlayer {
+    pub puuid: String,
     pub game_name: String,
     pub tag_line: String,
     pub summoner_name: String,

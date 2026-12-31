@@ -6,8 +6,8 @@ import { RESOLUTION_LABELS, formatBytes } from '~/utils/recording-library'
 /**
  * Why the Recordings page has nothing to list, and the one thing to do about
  * it: capture not allowed or not available, recording off (with what turning
- * it on costs, from the shell's own estimate), nothing recorded yet, or
- * nothing matching the filters.
+ * it on costs, from the shell's own estimate), nothing recorded yet, no clip
+ * cut yet, or nothing matching the filters.
  */
 const props = defineProps<{ reason: RecordingsEmptyReason }>()
 const emit = defineEmits<{ clear: [], settings: [] }>()
@@ -21,8 +21,8 @@ const hourCost = computed(() => {
   const estimate = view.estimates.find(entry => entry.resolution === resolution && entry.frameRate === frameRate)
   const preset = `${RESOLUTION_LABELS[resolution]} at ${frameRate} fps`
   return estimate?.bytesPerHour
-    ? `About ${formatBytes(estimate.bytesPerHour)} an hour at ${preset} (an estimate), within a ${formatBytes(view.settings.budgetBytes)} budget that drops the oldest games you did not keep.`
-    : `Recordings stay within a ${formatBytes(view.settings.budgetBytes)} budget that drops the oldest games you did not keep.`
+    ? `About ${formatBytes(estimate.bytesPerHour)} an hour at ${preset} (an estimate), within a ${formatBytes(view.settings.budgetBytes)} budget that drops the oldest full games. Your clips stay.`
+    : `Recordings stay within a ${formatBytes(view.settings.budgetBytes)} budget that drops the oldest full games. Your clips stay.`
 })
 
 function turnOn() {
@@ -57,10 +57,12 @@ const content = computed<{ icon: string, title: string, description: string, act
         icon: 'i-lucide-clapperboard',
         title: 'Nothing recorded yet',
         description: settings.value?.settings.queues === 'all'
-          ? 'Your next game is recorded, and its recap opens when it ends.'
-          : 'Your next ranked game is recorded, and its recap opens when it ends.',
+          ? 'Your next game is recorded, and opens here when it ends.'
+          : 'Your next ranked game is recorded, and opens here when it ends.',
         actions: [settingsButton],
       }
+    case 'no-clips':
+      return { icon: 'i-lucide-scissors', title: 'No clips yet', description: 'Open a game and press Edit to cut clips from it.', actions: [] }
     default:
       return {
         icon: 'i-lucide-search-x',

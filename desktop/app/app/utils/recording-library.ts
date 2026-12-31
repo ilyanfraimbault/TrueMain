@@ -2,8 +2,8 @@ import type { Clip, ClipVideo, GameRecording, RecordingLibrary, RecordingResolut
 import { formatKda } from '#shared/utils/kda'
 
 /**
- * The Recordings page's list: full games and clips as one kind of card, the
- * filters of its toolbar and the groups it is cut into.
+ * Full games and clips as one kind of card, and how the recordings are worded.
+ * The page's rows are `recording-games.ts`.
  */
 
 export interface LibraryItem {
@@ -16,14 +16,12 @@ export interface LibraryItem {
   kills: number | null
   deaths: number | null
   assists: number | null
-  /** A clip's own title; a full game reads as the game, so the card builds its title. */
-  title: string | null
+  title: string
   /** When the game was played: what a card's "how long ago" and its day are measured from. */
   atMs: number
   durationMs: number | null
-  /** A favourite clip, a kept full game. */
-  pinned: boolean
-  status: GameRecording['status']
+  /** A favourite clip; a full game has no favourite. */
+  favorite: boolean
   videoPath: string
   thumbnailPath: string | null
   sizeBytes: number
@@ -41,18 +39,17 @@ export const gameItem = (game: GameRecording): LibraryItem => ({
   kills: game.kills,
   deaths: game.deaths,
   assists: game.assists,
-  title: null,
+  title: 'Full game',
   atMs: game.startedAtMs,
   durationMs: game.durationMs,
-  pinned: game.kept,
-  status: game.status,
+  favorite: false,
   videoPath: game.videoPath,
   thumbnailPath: game.thumbnailPath,
   sizeBytes: game.sizeBytes,
   video: { kind: 'local' },
 })
 
-const clipItem = (clip: Clip): LibraryItem => ({
+export const clipItem = (clip: Clip): LibraryItem => ({
   kind: 'clip',
   id: clip.id,
   gameId: clip.gameId,
@@ -65,8 +62,7 @@ const clipItem = (clip: Clip): LibraryItem => ({
   title: clip.title,
   atMs: clip.gameStartedAtMs,
   durationMs: clip.durationMs,
-  pinned: clip.favorite,
-  status: 'ready',
+  favorite: clip.favorite,
   videoPath: clip.videoPath,
   thumbnailPath: clip.thumbnailPath,
   sizeBytes: clip.sizeBytes,
@@ -84,44 +80,11 @@ export function clipDeleteDescription(title: string, video: ClipVideo): string {
 }
 
 /** Why the page has nothing to list (`RecordingsEmpty`). */
-export type RecordingsEmptyReason = 'unavailable' | 'permission' | 'unsupported' | 'missing' | 'off' | 'nothing' | 'no-match'
-
-export type LibraryKind = 'all' | 'clips' | 'games'
-export type LibraryResult = 'all' | 'win' | 'loss'
-export type LibraryGrouping = 'day' | 'game' | 'champion' | 'none'
-
-export interface LibraryFilters {
-  search: string
-  kind: LibraryKind
-  championId: number | null
-  pinnedOnly: boolean
-  /** Empty = every queue. */
-  queues: number[]
-  result: LibraryResult
-  /** Only what was recorded of one game — the way in from a dashboard row whose full game is gone. */
-  gameId: number | null
-}
-
-export const EMPTY_FILTERS: LibraryFilters = {
-  search: '',
-  kind: 'all',
-  championId: null,
-  pinnedOnly: false,
-  queues: [],
-  result: 'all',
-  gameId: null,
-}
-
-/** Every item, newest first, before any filter. */
-export function libraryItems(library: RecordingLibrary | null): LibraryItem[] {
-  if (!library) return []
-  return [...library.games.map(gameItem), ...library.clips.map(clipItem)]
-    .sort((a, b) => b.atMs - a.atMs || (a.kind === b.kind ? 0 : a.kind === 'game' ? -1 : 1))
-}
+export type RecordingsEmptyReason = 'unavailable' | 'permission' | 'unsupported' | 'missing' | 'off' | 'nothing' | 'no-clips' | 'no-match'
 
 /**
  * The dashboard's latest clips: the most recently saved first. A game's
- * automatic clips are saved together, so the game, then the moment, settle a tie.
+ * marked moments are saved together, so the game, then the moment, settle a tie.
  */
 export function latestClips(library: RecordingLibrary | null, count: number): LibraryItem[] {
   if (!library) return []
@@ -136,45 +99,11 @@ export function favouriteClips(library: RecordingLibrary | null): Clip[] {
   return library?.clips.filter(clip => clip.favorite) ?? []
 }
 
-/** What a card is called: a clip's title, else the game — "Ahri · Victory". */
-export function itemTitle(item: LibraryItem, championName: (id: number) => string): string {
-  if (item.title) return item.title
-  if (item.status === 'recording') return 'Recording…'
-  // The champion and the result come with the match history; until then the game has no name of its own.
-  const champion = item.championId ? championName(item.championId) : 'Your last game'
-  if (item.win === null) return champion
-  return `${champion} · ${item.win ? 'Victory' : 'Defeat'}`
-}
-
-export function filterItems(items: LibraryItem[], filters: LibraryFilters, championName: (id: number) => string): LibraryItem[] {
-  const needle = filters.search.trim().toLowerCase()
-  return items.filter((item) => {
-    if (filters.kind === 'clips' && item.kind !== 'clip') return false
-    if (filters.kind === 'games' && item.kind !== 'game') return false
-    if (filters.championId !== null && item.championId !== filters.championId) return false
-    if (filters.pinnedOnly && !item.pinned) return false
-    if (filters.queues.length && !filters.queues.includes(item.queueId)) return false
-    if (filters.result === 'win' && item.win !== true) return false
-    if (filters.result === 'loss' && item.win !== false) return false
-    if (filters.gameId !== null && item.gameId !== filters.gameId) return false
-    if (needle) {
-      const champion = item.championId ? championName(item.championId).toLowerCase() : ''
-      if (!itemTitle(item, championName).toLowerCase().includes(needle) && !champion.includes(needle)) return false
-    }
-    return true
-  })
-}
-
-export interface LibraryGroup {
-  key: string
-  label: string
-  items: LibraryItem[]
-}
-
 const dayFormatter = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })
 const yearFormatter = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
-function localDay(ms: number): string {
+/** The day a game falls in, on this computer's clock. */
+export function localDay(ms: number): string {
   const date = new Date(ms)
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
 }
@@ -188,47 +117,8 @@ export function dayLabel(ms: number, now = Date.now()): string {
     : yearFormatter.format(ms)
 }
 
-/** Cut the (already ordered) list into groups; `none` is one group without a heading. */
-export function groupItems(
-  items: LibraryItem[],
-  grouping: LibraryGrouping,
-  championName: (id: number) => string,
-): LibraryGroup[] {
-  if (grouping === 'none') return items.length ? [{ key: 'all', label: '', items }] : []
-  const groups = new Map<string, LibraryGroup>()
-  for (const item of items) {
-    let key: string
-    let label: string
-    if (grouping === 'day') {
-      key = localDay(item.atMs)
-      label = dayLabel(item.atMs)
-    }
-    else if (grouping === 'game') {
-      key = String(item.gameId)
-      // The time tells apart two games of the same champion on the same day.
-      const time = new Date(item.atMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-      label = `${itemTitle({ ...item, title: null }, championName)} · ${dayLabel(item.atMs)} ${time}`
-    }
-    else {
-      key = String(item.championId ?? 'unknown')
-      label = item.championId ? championName(item.championId) : 'Champion not known yet'
-    }
-    const group = groups.get(key) ?? { key, label, items: [] }
-    group.items.push(item)
-    groups.set(key, group)
-  }
-  return [...groups.values()]
-}
-
-/** "8 clips", "1 full game", "3 clips · 1 full game". */
-export function countLabel(items: LibraryItem[]): string {
-  const clips = items.filter(item => item.kind === 'clip').length
-  const games = items.length - clips
-  const parts = []
-  if (clips) parts.push(`${clips} clip${clips === 1 ? '' : 's'}`)
-  if (games) parts.push(`${games} full game${games === 1 ? '' : 's'}`)
-  return parts.join(' · ') || 'Nothing'
-}
+/** "1 clip", "3 clips". */
+export const countLabel = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
 
 /** "2.5 GB", "740 MB". */
 export function formatBytes(bytes: number): string {
