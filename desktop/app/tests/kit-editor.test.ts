@@ -70,6 +70,7 @@ beforeEach(() => {
   kitsApi.kitsFor.mockReturnValue([])
   kitsApi.activeIdFor.mockReturnValue(null)
   stubReactivity()
+  vi.stubGlobal('useMaintenance', () => ({ underway: ref(false) }))
   vi.stubGlobal('useStaticData', () => ({ items, summoners: ref({}), runeTree: ref(RUNE_TREE), pending: ref(false) }))
   vi.stubGlobal('useItemClasses', () => ({ classes: ref({}) }))
   vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))

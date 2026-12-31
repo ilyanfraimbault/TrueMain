@@ -143,8 +143,7 @@ Tracking issue: **#1671**.
 - **Game recording on Windows has not met a League game yet.** The Windows
   helper (#1797) is tested by CI on a repainting window, on a runner with no
   GPU; a real game, the hardware encoders and the display modes wait for a
-  tester (#1745's Windows half). Automatic clips (#1766) and instant replay
-  (#1767) are not built.
+  tester (#1745's Windows half).
 
 ## Recording games
 
@@ -152,14 +151,16 @@ When the player turns recording on (off by default) and a game of a recorded
 queue starts, the shell (`src-tauri/src/recording/`) starts the capture helper
 on the game window, follows the game clock and the live feed so the moments
 land on the video, and when the game ends closes the video and emits
-`recording://recap` so the app opens the recap. It then waits up to five
+`recording://recap` so the app opens the game's row. It then waits up to five
 minutes for the match history to list the game and finalises the recording
 from its timeline: the player's kills, deaths and assists, the objectives, the
 K/D/A and the result. A game starting during that wait is recorded all the
-same (the wait gives up, never the next game); a game that closes on its
+same (the wait gives up, never the next game), and a result missed — that wait
+cut short, the app closed — is asked for again each minute between games
+(`recording/settle.rs`), for the clips too; a game that closes on its
 loading screen — under a minute, the game clock never ran — is not kept.
 Recordings go to `~/Movies/TrueMain` (`Videos\TrueMain`
-on Windows) unless the player picked a folder; clips cut in the recap go to
+on Windows) unless the player picked a folder; clips cut in the editor go to
 its `clips/` subfolder, each its own `clip.mp4` + `clip.json` + thumbnail. The
 helper also cuts the clips (a passthrough export, no re-encoding) and takes the
 thumbnails (`crates/capture-helper`).
@@ -193,12 +194,13 @@ permission on each update (its signature changes), which the page shows.
 The webview side (`app/app/pages/recordings/`, `components/recordings/`,
 `components/recap/`, `composables/useRecordings.ts`) reads all of it through
 the shell's recording commands and events (generated, `types/recordings.ts` names them):
-the **Recordings** page lists full games and clips in DPM's layout with search,
-filters and grouping; the **recap** (`/recordings/<id>`) plays a full game over
-its timeline of moments, cuts clips by hand — drag across the timeline, or I / O
-at the playhead, several ranges, each named and saved as its own file — and keeps
-or deletes the full game; a **clip player** renames, favourites and deletes a
-clip; the **settings** slideover holds the short list of choices; and a
+the **Recordings** page lists the recorded games as rows, each unfolding a large
+player, the full game and the clips cut from it; its **editor**
+(`RecordingsEditor.vue`), a dialog over the page, plays the full game over its
+timeline of moments and cuts clips by hand — drag across the timeline, or I / O
+at the playhead, several ranges, each named and saved as its own file — or adds
+the automatic ones the shell proposes (`recording_ready_clips`, nothing on disk
+until then); the **settings** slideover holds the short list of choices; and a
 dashboard row offers **Watch** when its game was recorded. Files reach the
 webview through the shell's `recording` scheme (`src-tauri/src/recording/files.rs`),
 limited to the recordings folder. Not Tauri's asset protocol: it answers every
@@ -501,7 +503,7 @@ The recordings pages also run in `npm run dev` outside Tauri, on an in-memory
 library (`app/app/fixtures/recordings.ts`, answered by
 `app/app/utils/recordings-dev.ts`): full games and clips dated today, yesterday
 and earlier — the `lobby` scenario's game ids, so its dashboard rows offer
-"Watch" — with moments, settings and a status. Saving a clip, keeping,
+"Watch" — with moments, settings and a status. Saving a clip,
 deleting and renaming all work until the next reload.
 
 ```sh
@@ -514,7 +516,7 @@ Without the variable the player shows a placeholder and the cards the
 champion's splash. A short video against a 30-minute fixture plays only its own
 length. `?recordings=off|empty|permission|unsupported|missing` (before the `#`)
 opens the page on that state, and `__devRecordingRecap('<id>')` in the console
-stands in for the shell's `recording://recap` — it opens the recap only from
+stands in for the shell's `recording://recap` — it opens the row only from
 the dashboard or the game page, like the real event.
 
 ### Simulating a champion select (development)

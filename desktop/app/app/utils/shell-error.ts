@@ -19,6 +19,12 @@ class TrueMainAnswer extends Error {
 const isApiError = (error: unknown): error is ApiError =>
   typeof error === 'object' && error !== null && typeof (error as { kind?: unknown }).kind === 'string'
 
+/** A read the site's edge refused because TrueMain is being updated. */
+export const isMaintenance = (error: unknown) => isApiError(error) && error.kind === 'maintenance'
+
+/** A read that got no answer at all. */
+export const isUnreachable = (error: unknown) => isApiError(error) && error.kind === 'unreachable'
+
 /** A read a newer one under the same `replaces` key took the place of. */
 export const isSuperseded = (error: unknown) => isApiError(error) && error.kind === 'superseded'
 

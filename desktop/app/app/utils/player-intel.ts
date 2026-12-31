@@ -6,9 +6,8 @@ import { kdaRatio } from '#shared/utils/kda'
 /**
  * What the Game page says about each player, read off what the
  * loading screen already fetched through the client (`src-tauri/src/loading/`):
- * their standing, whether they are on their role, how they do on the champion
- * they are on, and the streak they are on. Counts and ratios only — no score
- * made of them.
+ * their standing, whether they are on their role and how they do on the champion
+ * they are on. Counts and ratios only — no score made of them.
  */
 
 /**
@@ -88,30 +87,6 @@ export function championRecord(form: PlayerForm): ChampionRecord | null {
     deaths: form.championDeaths / games,
     assists: form.championAssists / games,
   }
-}
-
-/** A KDA this high on a champion is drawn as good. */
-export const GOOD_KDA = 3
-
-// ─── Streak ─────────────────────────────────────────────────────────────────
-
-/** A run shorter than this is not a streak worth a chip. */
-export const MIN_STREAK = 3
-
-export interface Streak {
-  wins: boolean
-  games: number
-}
-
-export function streakOf(form: PlayerForm): Streak | null {
-  const games = Math.abs(form.streak)
-  return games >= MIN_STREAK ? { wins: form.streak > 0, games } : null
-}
-
-/** Wins over the latest games read, as a share; null with none. */
-export function recentWinRate(form: PlayerForm): number | null {
-  if (!form.recent.length) return null
-  return form.recent.filter(game => game.win).length / form.recent.length
 }
 
 // ─── Rank ───────────────────────────────────────────────────────────────────

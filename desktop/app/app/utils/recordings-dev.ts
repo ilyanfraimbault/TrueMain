@@ -3,14 +3,14 @@ import { videoOnDisk, youtubeUrl } from '~/types/recordings'
 import type { Chord } from '~/types/overlay'
 import type { ShellAnswer, ShellCommands } from '~/utils/shell'
 import type { RecordingCommand } from '~/composables/useRecordings'
-import { cutClip, devChordView, devLibrary, devMarkKeyRefusal, devSettings, devStatus } from '~/fixtures/recordings'
+import { cutClip, devChordView, devLibrary, devMarkKeyRefusal, devReadyClips, devSettings, devStatus } from '~/fixtures/recordings'
 import { devWinProbability } from '~/fixtures/recording-win-probability'
 
 /**
  * The recording commands, answered in memory for `npm run dev` in a browser —
  * a stand-in for the shell, never part of a build (`useRecordings` imports it
  * behind `import.meta.dev`). Commands mutate the fixtures, so saving a clip,
- * keeping or deleting a game and renaming all show on the pages until a
+ * releasing or deleting a game and renaming all show on the pages until a
  * reload. The videos are served by `server/routes/__dev/recording-file.ts`.
  */
 
@@ -82,14 +82,17 @@ const handlers: Handlers = {
     return copy(current.status)
   },
   recordingLibrary: current => copy(libraryOf(current)),
-  recordingGet: (current, id) => copy(game(current, id)),
   recordingWinProbability: (current, id) => {
     const found = game(current, id)
     return found.status === 'ready' ? copy(devWinProbability(found.gameId, found.durationMs)) : null
   },
-  recordingSetKept: (current, id, kept) => {
+  recordingReadyClips: (current, id) => {
     const found = game(current, id)
-    found.kept = kept
+    return found.status === 'ready' ? devReadyClips(found) : []
+  },
+  recordingRelease: (current, id) => {
+    const found = game(current, id)
+    found.kept = false
     return copy(found)
   },
   recordingDelete: (current, id) => {
@@ -107,6 +110,7 @@ const handlers: Handlers = {
     // An adjusted range replaces its clip, keeping its favourite.
     const replaced = replaces ? clip(current, replaces) : null
     const saved = cutClip(source, source.id, startMs, endMs, title.trim() || 'Clip', Date.now(), replaced?.favorite)
+    saved.automatic = devReadyClips(source).find(entry => entry.startMs === rawStartMs && entry.endMs === rawEndMs)?.kinds ?? []
     current.clips = [saved, ...current.clips.filter(entry => entry.id !== saved.id && entry.id !== replaced?.id)]
       .sort((a, b) => b.gameStartedAtMs - a.gameStartedAtMs || b.startMs - a.startMs)
     return copy(saved)

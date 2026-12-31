@@ -138,7 +138,7 @@ const label = computed(() => {
     </p>
     <p v-if="markKey" class="text-xs text-muted">
       Read from the keyboard while League is in front, never taken from it. A note over the game says each press was kept.
-      Each mark is saved like a clip you cut once the game ends, and you can move its ends in the game's recap.
+      Each mark is saved like a clip you cut once the game ends, and you can move its ends in the game's editor.
     </p>
   </section>
 </template>

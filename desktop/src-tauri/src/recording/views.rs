@@ -89,6 +89,7 @@ pub struct GameView {
     kills: Option<i64>,
     deaths: Option<i64>,
     assists: Option<i64>,
+    /// Exempt from the disk budget: kept by hand when the app still offered it.
     kept: bool,
     size_bytes: u64,
     video_path: PathBuf,
@@ -131,9 +132,13 @@ impl GameView {
             highlights_source: meta.highlights_source,
         }
     }
+
+    pub fn is_ready(&self) -> bool {
+        self.status == RecordingStatus::Ready
+    }
 }
 
-/// What the recap draws its win-probability curve from: the game's
+/// What the editor draws its win-probability curve from: the game's
 /// reduced timeline, read for the player's side, and the anchor's segments
 /// that place its game time on the video the way the moments are placed
 /// (`Anchor::video_ms`, clamped to the video's length).

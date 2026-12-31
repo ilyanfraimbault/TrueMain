@@ -35,6 +35,8 @@ export function loadSpan() {
   }
 }
 
+/** Nothing runs while TrueMain is being updated: the reads wait, and the notice says so. */
 export function useLoadActivity() {
-  return { loading: computed(() => inFlight.value > 0) }
+  const { underway } = useMaintenance()
+  return { loading: computed(() => inFlight.value > 0 && !underway.value) }
 }

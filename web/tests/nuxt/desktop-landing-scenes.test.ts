@@ -194,7 +194,7 @@ describe('LandingRecapDemo', () => {
   it('ends on the triple kill saved among the saved clips', async () => {
     const wrapper = await mountSuspended(DesktopLandingRecapDemo, { props: { patch: '15.1.1' } })
 
-    expect(wrapper.text()).toContain('Saved clips · 3')
+    expect(wrapper.text()).toContain('Your clips · 3')
     expect(wrapper.text()).toContain('Triple kill on Yone')
     expect(wrapper.text()).toContain('13:23 / 31:40')
     // Once saved, the range being cut is gone from the side panel.
@@ -277,7 +277,7 @@ describe('the scenes, playing', () => {
     await nextTick()
 
     expect(wrapper.text()).toContain('1:16 / 31:40')
-    expect(wrapper.text()).toContain('Saved clips · 2')
+    expect(wrapper.text()).toContain('Your clips · 2')
 
     // The playhead travels (500 + 1400 ms), the range is dragged (900 ms), and the draft row shows its name.
     vi.advanceTimersByTime(500 + 1400 + 900)
@@ -288,7 +288,7 @@ describe('the scenes, playing', () => {
 
     vi.advanceTimersByTime(1400)
     await nextTick()
-    expect(wrapper.text()).toContain('Saved clips · 3')
+    expect(wrapper.text()).toContain('Your clips · 3')
     expect(wrapper.text()).not.toContain('12:48 → 13:33')
   })
 })

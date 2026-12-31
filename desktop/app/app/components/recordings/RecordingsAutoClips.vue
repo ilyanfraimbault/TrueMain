@@ -3,9 +3,9 @@ import type { AutoClipKind } from '~/types/recordings'
 import { AUTO_CLIP_KINDS, DEFAULT_AUTO_CLIPS, toggleAutoClip } from '~/utils/auto-clips'
 
 /**
- * The automatic clips: once a game is finalised, the plays the player
- * picks here are cut as clips of their own, titled from what the game's events
- * show (a Flash play also reads the player's Flash key). Off when none
+ * The automatic clips: once a game is finalised, the plays the player picks
+ * here are proposed in its editor, titled from what the game's events show (a
+ * Flash play also reads the player's Flash key). Off when none
  * is picked; turning it back on picks the defaults: multi-kills, Flash plays.
  */
 const props = defineProps<{ kinds: AutoClipKind[] }>()
@@ -23,8 +23,8 @@ function toggle(enabled: boolean) {
     <h3 class="stat-label">Automatic clips</h3>
     <USwitch
       :model-value="on"
-      label="Clip my best plays"
-      description="Once a game is finalised, each play you pick becomes a clip of its own. Clips are never deleted by the budget."
+      label="Prepare my best plays"
+      description="Each play you pick waits in the game's editor, under Moments, ready to add to your clips. Nothing is saved until you add it."
       @update:model-value="toggle"
     />
     <div v-if="on" class="flex flex-col gap-2 pl-1">
