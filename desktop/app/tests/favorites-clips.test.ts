@@ -72,7 +72,7 @@ describe('FavoritesClips', () => {
     const wrapper = mount(FavoritesClips, { global })
 
     const links = wrapper.findAll('li a')
-    expect(links.map(link => link.attributes('href'))).toEqual(['/recordings/clips/a', '/recordings/clips/c'])
+    expect(links.map(link => link.attributes('href'))).toEqual(['/recordings?clip=a', '/recordings?clip=c'])
     expect(links[0]!.text()).toContain('Ahri · Victory · 9 / 2 / 11')
     expect(links[1]!.text()).toContain('Ahri · Defeat')
     expect(links[1]!.text()).not.toContain('/')

@@ -1,4 +1,4 @@
-//! The clips the player cut from a recording in its recap: each one
+//! The clips the player cut from a recording in its editor: each one
 //! its own video file with its metadata and a thumbnail, in `clips/` under the
 //! recordings folder.
 //!

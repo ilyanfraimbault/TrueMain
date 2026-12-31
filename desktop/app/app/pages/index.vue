@@ -37,6 +37,8 @@ const lpMoves = computed(() => latestLpMoves(loadedGames.value, rankHistory.valu
 const rankCurve = computed(() => dailyStandings(rankHistory.value))
 // The region's GM / Challenger lines on the LP curve, from TrueMain.
 const apexCutoffs = useApexCutoffs(() => record.value?.platformId)
+// The curve is the client's: while TrueMain is being updated it draws without them.
+const { underway: updating } = useMaintenance()
 const nameTag = computed(() => state.value.riotId?.replace('#', '-') ?? '')
 const historyGames = computed(() => gamesIn(loadedGames.value, filter.value))
 const filterLabel = computed(() => QUEUE_FILTERS.find(option => option.value === filter.value)?.label ?? 'All')
@@ -149,7 +151,7 @@ watch(() => state.value.phase, (next, previous) => {
 
         <template #lead>
           <ProfileRankedCardSkeleton v-if="pending" />
-          <ProfileRankedCard v-else :ranked="ranked" :history="rankCurve" :history-loading="apexCutoffs.loading" :cutoffs="apexCutoffs.cutoffs">
+          <ProfileRankedCard v-else :ranked="ranked" :history="rankCurve" :history-loading="apexCutoffs.loading && !updating" :cutoffs="apexCutoffs.cutoffs">
             <template #standing>
               <DashboardFlexStanding :queue="flex" />
             </template>

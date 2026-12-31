@@ -37,6 +37,12 @@ const QUEUE_LABELS: Record<number, string> = {
   1300: 'Nexus Blitz',
   1400: 'Ultimate Spellbook',
   1900: 'Pick URF',
+  2300: 'Brawl',
+  2400: 'ARAM Mayhem',
+  2401: 'ARAM Mayhem',
+  2403: 'ARAM Mayhem',
+  2405: 'ARAM Mayhem',
+  2450: 'ARAM Mayhem',
 
   // Arena — Rings of Wrath. 1700/1710 = standard 2v2v2v2 (variants
   // across patches); 1750 = "Arena 3x6" — a wider 3-team x 6-player

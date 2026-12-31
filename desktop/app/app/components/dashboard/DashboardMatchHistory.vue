@@ -46,7 +46,7 @@ provide(MATCH_DETAIL_SOURCE, usePlayerGameDetail)
 // A row's score is TrueMain's when it holds the game, else graded from the client's.
 const storedScores = useTruemainScores(() => props.nameTag)
 
-// A play button when this game was recorded: its recap, or its clips once the full game is gone.
+// A play button when something of this game was recorded: its row on the Recordings page.
 const { watchTarget } = useRecordings()
 
 const PAGE_SIZE = 10

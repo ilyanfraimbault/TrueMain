@@ -81,10 +81,8 @@ impl ApiClient {
         let response = request.send().await.map_err(ApiError::unreachable)?;
         let status = response.status();
         if !status.is_success() {
-            return Err(ApiError::Answered {
-                status: status.as_u16(),
-                message: format!("TrueMain answered {status} for {path}"),
-            });
+            let body = response.bytes().await.unwrap_or_default();
+            return Err(ApiError::answered(status, path, &body));
         }
         response.json().await.map_err(|error| ApiError::Unreadable {
             message: format!("could not read TrueMain's answer: {error}"),
@@ -117,6 +115,8 @@ impl ApiClient {
 pub enum ApiError {
     /// TrueMain answered an error status.
     Answered { status: u16, message: String },
+    /// The site is being updated: its edge answers for it until it is back.
+    Maintenance { message: String },
     /// TrueMain could not be reached, or did not answer in time.
     Unreachable { message: String },
     /// TrueMain answered something the shell could not read.
@@ -128,6 +128,28 @@ pub enum ApiError {
 }
 
 impl ApiError {
+    /// The body tells the edge's maintenance answer (`compose.*.edge.yaml`)
+    /// from a `503` the application itself answered, which stays an error.
+    fn answered(status: reqwest::StatusCode, path: &str, body: &[u8]) -> Self {
+        #[derive(serde::Deserialize)]
+        struct Refusal {
+            error: String,
+        }
+
+        let message = format!("TrueMain answered {status} for {path}");
+        let maintenance = status == reqwest::StatusCode::SERVICE_UNAVAILABLE
+            && serde_json::from_slice::<Refusal>(body)
+                .is_ok_and(|refusal| refusal.error == "maintenance");
+        if maintenance {
+            Self::Maintenance { message }
+        } else {
+            Self::Answered {
+                status: status.as_u16(),
+                message,
+            }
+        }
+    }
+
     fn unreachable(error: reqwest::Error) -> Self {
         Self::Unreachable {
             message: format!("could not reach TrueMain: {error}"),
@@ -199,6 +221,25 @@ mod tests {
         sent.fetch_add(1, Ordering::SeqCst);
         tokio::time::sleep(Duration::from_millis(20)).await;
         answer
+    }
+
+    #[test]
+    fn only_the_edges_own_answer_is_maintenance() {
+        use reqwest::StatusCode;
+        let kind = |status, body: &str| {
+            let error = ApiError::answered(status, "/champions/tierlist", body.as_bytes());
+            matches!(error, ApiError::Maintenance { .. })
+        };
+        let edge =
+            r#"{"error":"maintenance","message":"TrueMain is being updated. Retry in a minute."}"#;
+        assert!(kind(StatusCode::SERVICE_UNAVAILABLE, edge));
+        assert!(!kind(StatusCode::INTERNAL_SERVER_ERROR, edge));
+        assert!(!kind(
+            StatusCode::SERVICE_UNAVAILABLE,
+            r#"{"title":"Service Unavailable","status":503}"#
+        ));
+        assert!(!kind(StatusCode::SERVICE_UNAVAILABLE, "<!doctype html>"));
+        assert!(!kind(StatusCode::SERVICE_UNAVAILABLE, ""));
     }
 
     #[tokio::test]

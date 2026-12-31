@@ -28,6 +28,8 @@ export function useNextItemPanel(game: Ref<GameState>) {
   const { kit, step: kitStep, row: kitRow, starter: kitStarter } = useKitStep(game, completed)
   const { items: statics } = useStaticData()
 
+  const { underway: updating } = useMaintenance()
+
   const me = computed(() => game.value.players.find(player => player.isMe) ?? null)
   const held = computed(() => me.value?.items.map(item => item.itemId) ?? [])
 
@@ -75,7 +77,7 @@ export function useNextItemPanel(game: Ref<GameState>) {
 
   const state = computed(() => {
     if (top.value) return 'ready'
-    if (pending.value && !answer.value) return 'loading'
+    if (pending.value && !answer.value) return updating.value ? 'updating' : 'loading'
     if (failed.value && !answer.value) return 'offline'
     if (answer.value && !answer.value.patch) return 'unmeasured'
     if (answer.value && !answer.value.build) return 'complete'

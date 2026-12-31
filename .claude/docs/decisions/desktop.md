@@ -95,12 +95,14 @@ the bar without a figure — `DraftSide.IsUsable`. A flex champion counts as its
 the hover. The pick ranking gains **no** damage bonus (#1675's measured-deltas rule): a candidate whose damage answers
 a one-sided team (ally magic-damage axis Low and the candidate High, or the reverse, with at least two measured allies)
 carries a "+ Magic damage" / "+ Physical damage" chip that leaves the order untouched; a measured `damageMixDelta`
-component waits for #1906. Build advice reuses the in-game next-item read (#1749) with an empty inventory and the
-draft as the game: the boots and the first legendary a situation of this draft moves up most, with that situation in
-the site's wording — no new endpoint, the same model and axes as in game. A push is shown only past a 5-point *and*
-×1.25 shift (a "21% vs 20%" Shieldbow read as advice was noise), and only an enemy or lane-opponent axis may be its
-reason: the ally axes measure what a flex pick's team already has, which no item answers in a draft. Runes: nothing shipped; the measured route
+component waits for #1906. Runes: nothing shipped; the measured route
 recommended for a follow-up is a composition-build vote weighted by damage-band similarity, not a rule — #1907.
+
+**Champion select shows no item advice above the draft's build (2026-12-30).** A card used to name the boots and the
+first legendary the draft moved up most, from the next-item read asked with an empty inventory. Moved most is not taken
+most: it put forward boots that a clear minority of the mains take in that same draft, right above a build
+recommending others. The build is already computed against the draft, and the in-game panel answers the situation
+once there is a game to read, so the card was removed rather than given a stricter threshold — #2983.
 
 **The app draws the site's components, as labelled twin copies, not look-alikes** — superseded page by page by the shared layer above (#1732): a component that moves into the layer loses its twin. Hand-ported versions (a skill
 order with plain letters, icons without tooltips) were rejected as "not the site". The copies follow the web↔admin
@@ -408,8 +410,22 @@ champion they are on — their last ten games on it, looked for up to a hundred 
 even games) and the gold, CS and XP leads over that game's lane opponent at fifteen minutes (the opponent is the same
 slot on the other team in a role queue, so one timeline request a game, through the client). Weights per role —
 win rate / gold / CS / XP: top and mid 40/25/20/15, jungle 50/30/0/20, bot 40/25/25/10, support 70/15/0/15 — since a
-jungler's farm and a support's gold say little. The figures behind it are not shown, only the arrow and its chance;
-anonymous or unread players count as even. Tuned after real games (2026-10-04) — #1863.
+jungler's farm and a support's gold say little. Anonymous or unread players count as even. Tuned after real games
+(2026-10-04) — #1863. The figures behind it are shown since #2985 (below).
+
+**The Game page is one board from the loading screen into the game, with one lane's matchup under it** (revises #1828's
+line content, #1863's "the figures behind it are not shown" and #1753's win/loss bars). The loading screen had its own
+smaller board that the game then replaced with another layout; the product owner wanted one dense screen that says
+more. A recent game is drawn as the champion played, since ten wins on another champion say little about this one; the
+bar under it keeps the result, its length as well as its colour. The matchup is ours by default and the hovered row's
+while the pointer is on it — tabs were mocked up and refused: pointing at a lane is enough, and leaving the board brings
+ours back. It says what the lane's chance is made of: the head-to-head, then the points each player's form moves it by.
+Those points are a part of the lane's estimate, never shown as a score of the player outside it. They are taken between
+printed percents, ours counted before theirs, so a favoured lane's three parts add up to its arrow; a lane called even
+prints 50 % while its parts may end within two points of it. The win rate and games beside them are the last twenty
+games', as on the board, while the form weighs the last ten on the champion: each part names its own record. The
+streak, "Main role" and "Secondary role" chips are gone: the ten games show the first, and only an autofill is news
+(2026-12-30) — #2985.
 
 **The dashboard reads a game's roles from the participant slot, and its build and skill orders from TrueMain.** The
 client's history lane is Riot's old position guess and files a roaming laner as a second jungler (a top Yone counted
@@ -615,8 +631,7 @@ matches folded after the change and the next patch has it whole (2026-10-19) —
 **In game, the next item reads what the enemies have built (2026-10-21).** The app sends each enemy's inventory with
 the request (`enemies[].items`, the live game's slots); the API keeps the completed items through the fold's own
 catalogue and places the game on the in-game axes (#1750) with the fold's own evaluator, so a bucket here means what it
-meant in the counters. Champion select sends no inventory, and none is not an empty one: the draft advice gets no
-in-game axis, and `isDraftReason` refuses them besides. The live reading is the board as it stands now, not at the
+meant in the counters. A request without inventories gets no in-game axis: none is not an empty one. The live reading is the board as it stands now, not at the
 instant the branch opened: the panel is asked again on every purchase of anyone, so it starts at that instant and then
 follows the enemies as they build. When one of those axes is the strongest reason, it reads in the app's own words, as
 a game state — "once the enemies have built armor" (`utils/built-reasons.ts`) — because the site words none of them
@@ -728,8 +743,8 @@ opacity for all. Five fixed spots stay each panel's default place, no longer a p
   the entry below.
 - **Loading screen** (#1753): from the loading screen on — never in champion select, where ranked hides the other
   team — each player's games on their champion among their last twenty Summoner's Rift games and their win rate on it,
-  and their last ten of those games as bars, blue a win and red a loss, oldest to newest, each naming its champion,
-  role, KDA and date on hover (#1803: the ranked streak chip it replaces, "W3"/"L4", read as nothing), lane against lane. Read through the player's own
+  and their last ten of those games (as champions since #2985, blue under a win and red under a loss), each naming its
+  champion, role, KDA and date on hover (#1803: the ranked streak chip it replaces, "W3"/"L4", read as nothing), lane against lane. Read through the player's own
   client (gameflow session for the roster, match history by puuid), three requests at a time, ours and our lane
   opponent's first, never on TrueMain's Riot key. Counts only, no score made of them. On the companion window's
   loading state only: the overlay panel it also had was dropped (2026-10-04, #1869) — it duplicated the app, and
@@ -743,7 +758,7 @@ opacity for all. Five fixed spots stay each panel's default place, no longer a p
   platform, `IsMain AND IsActive`, the ranked-games floor), matched by Riot ID on that platform the resolver's way.
   An anonymous player is never sent. A failed lookup shows nothing. Our own line gets the mark like anyone else's —
   a fact about the player, not a "this is you" highlight (#1803). No leaderboard position in the tooltip: ranking a
-  champion's whole population per game is not worth it yet. Hover only: the loading screen is not interactive. A player whose identity the client keeps from us (the session leaves out
+  champion's whole population per game is not worth it yet. Hover only: nothing on the loading screen has to be clicked. A player whose identity the client keeps from us (the session leaves out
   their puuid) stays anonymous: their champion and lane show with "Anonymous", never a name even if the client sent
   one, and their history is not requested. Our own line is found by puuid and always read. Neither the session's
   `nameVisibilityType` nor a missing name is a signal: in ranked it keeps the champion select's `HIDDEN` on every
@@ -920,7 +935,7 @@ player does not have, the most-cited complaint about companion apps. The update 
 on its own: a build found during a phase is offered in the sidebar only, its toast waits for the phase to end, and an
 offer already on screen steps aside and comes back after it. "Check for Updates…" still answers at once, and toasts
 that answer a click (rune import, recordings) stay. Badges and chips read as plain words: the game page's streak chip
-says "Won 4 in a row" rather than "4W streak"; the sidebar's "Rec" stays, the recording sign everyone reads, since
+said "Won 4 in a row" rather than "4W streak" (dropped by #2985); the sidebar's "Rec" stays, the recording sign everyone reads, since
 "Recording" truncates the entry's own name — #1914.
 
 **Items are imported the same way, as one `TrueMain: ` item set replaced in place (2026-10-05).** The rune page is no
@@ -1149,3 +1164,24 @@ without its logic. The site's profile keeps its own layout: the board only appli
 **The app's text and images are not selectable (2026-12-29).** The product owner's call: dragging the pointer over the
 app highlighted text and lifted images, which reads as a web page. Nothing is selectable or draggable but form fields
 and the elements made draggable on purpose (`main.css`). The site keeps its selection — #2971.
+
+**Recordings are read by game, and automatic clips are proposed, not saved (2026-12-30).** The product owner could not
+tell what went on loading after a game whose video already played, and the clips cut automatically buried the ones cut on
+purpose. The page is now a match list: a row per game with its full video or a clip left, unfolding one large player
+with the full game selected and the player's clips under it, nothing else. Editing is a dialog of nearly the whole
+window, over the page, instead of a page of its own. The automatic clips moved into its Moments tab, ready to add:
+nothing is written to disk until the player adds one, which revises #1766. "Keep" is gone — clips are what outlives the
+budget, so a full game has one fate; the games kept before stay exempt, with a way to release them. Automatic clips
+already on disk stay, among the player's. DPM's card grid survives as "All clips". An exception to the freeze of
+#2364, whose bar still decides whether recording stays (revises #1755, #1766 and #1777) — #2977. The large player
+first had a bare seek bar; it carries the game's timeline since the product owner missed it: watching a game is
+looking for its moments, not only cutting it (2026-12-30).
+
+**While TrueMain is being updated the app says so and its reads wait, instead of failing (2026-12-30).** The shell kept
+only the status of the edge's maintenance `503`, so a deploy read as "Failed to load… The server ran into a problem" and
+the page stayed broken once the site was back. The shell now tells that answer by its body; a line under the search says
+TrueMain is being updated, and every read waits for one shared probe (every 5 s) before it is sent again, so pages keep
+their skeletons and fill in by themselves. The site's answer to the same case, reloading onto the maintenance page, was
+not copied: champion select, recordings, kits and the client's own profile work without TrueMain. So nothing local may
+wait on it: a read with another source fails at once (`failWhileUpdating`, a game's detail falls back to the client's).
+Any other `5xx` stays an error — #2981.

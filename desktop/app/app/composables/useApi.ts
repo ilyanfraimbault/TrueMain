@@ -8,7 +8,7 @@
  */
 import { answerStaticEndpoint } from '~/utils/static-endpoints'
 import { shell } from '~/utils/shell'
-import { asFetchError } from '~/utils/shell-error'
+import { asFetchError, isMaintenance } from '~/utils/shell-error'
 
 type QueryValue = string | number | boolean | null | undefined
 /** A list repeats its key, one pair per entry (`?player=a&player=b`). */
@@ -41,6 +41,11 @@ export interface ReadOptions {
    * read already sent (only `replaces` does), so its answer is dropped instead.
    */
   signal?: AbortSignal
+  /**
+   * Fails at once while TrueMain is being updated instead of waiting for it,
+   * for a caller that has another source to show meanwhile (the client).
+   */
+  failWhileUpdating?: boolean
 }
 
 /** `work`, or the signal's reason as soon as it aborts. */
@@ -54,13 +59,33 @@ function abortable<T>(work: Promise<T>, signal: AbortSignal | undefined): Promis
 }
 
 /**
+ * `send`'s answer, asked again once TrueMain is back when it is being updated:
+ * a page opened meanwhile keeps its skeleton under the maintenance notice
+ * (`AppMaintenanceNotice`) and fills in by itself, instead of failing.
+ */
+async function throughMaintenance(send: () => Promise<unknown>, { signal, failWhileUpdating }: ReadOptions): Promise<unknown> {
+  for (;;) {
+    try {
+      return await send()
+    }
+    catch (error) {
+      if (!isMaintenance(error) || signal?.aborted) throw error
+      const back = untilBack()
+      if (failWhileUpdating) throw error
+      await back
+    }
+    signal?.throwIfAborted()
+  }
+}
+
+/**
  * The shell's answer as the caller's type — it passes the API's JSON through
  * untouched, so its shape is the API's contract — or its refusal as the app's
  * callers read one; counted by the loading bar unless it runs in the background.
  */
 function answer<T>(send: () => Promise<unknown>, options: ReadOptions): Promise<T> {
   if (options.signal?.aborted) return Promise.reject(options.signal.reason)
-  const work = abortable(send().then(body => body as T, (error: unknown) => {
+  const work = abortable(throughMaintenance(send, options).then(body => body as T, (error: unknown) => {
     throw asFetchError(error)
   }), options.signal)
   return options.background ? work : trackLoad(work)

@@ -2,7 +2,6 @@ import type { ItemContextAxis } from '#shared/contract/api'
 import { describe, expect, it } from 'vitest'
 import { ITEM_CONTEXT_TONE_CLASS, KNOWN_ITEM_CONTEXT_AXES } from '#shared/utils/item-context'
 import { BUILT_AXES, builtAxisPhrase } from '~/utils/built-reasons'
-import { isDraftReason } from '~/utils/draft-damage'
 import { nextItemRequest } from '~/utils/next-item'
 import { sampleGame } from '~/utils/overlay-sample'
 
@@ -42,11 +41,6 @@ describe('builtAxisPhrase', () => {
   it('reads the damage built from both ends of one share', () => {
     expect(builtAxisPhrase('EnemyMagicDamageBuilt', 'High')?.find(token => token.tone)?.text).toBe('magic damage')
     expect(builtAxisPhrase('EnemyMagicDamageBuilt', 'Low')?.find(token => token.tone)?.text).toBe('physical damage')
-  })
-
-  it('is never a draft reason: nothing is built in champion select', () => {
-    for (const axis of BACKEND_BUILT_AXES) expect(isDraftReason(axis)).toBe(false)
-    expect(isDraftReason('EnemyMagicDamage')).toBe(true)
   })
 })
 
