@@ -1,54 +1,42 @@
 <script setup lang="ts">
 import type { GameRecording } from '~/types/recordings'
-import { dayLabel, formatBytes, itemTitle, gameItem, recordingKda, revealLabel } from '~/utils/recording-library'
+import type { LibraryGame } from '~/utils/recording-games'
+import { gameTitle } from '~/utils/recording-games'
+import { dayLabel, formatBytes, recordingKda, revealLabel } from '~/utils/recording-library'
 import { getQueueLabel } from '#shared/utils/queues'
 
-/**
- * The recap's header (`RecapHeaderBar`) filled from the recording: the game
- * (champion, result, K/D/A, queue, when, size), and its buttons acting on the
- * library — keep the full game, open its folder, delete it.
- */
-const props = defineProps<{ recording: GameRecording }>()
-const emit = defineEmits<{ delete: [] }>()
+/** The editor's header (`RecapHeaderBar`) filled from the game being edited. */
+const props = defineProps<{ game: LibraryGame, recording: GameRecording }>()
+const emit = defineEmits<{ delete: [], close: [] }>()
 
 const { nameOf } = useChampionStatics()
-const { setKept, reveal } = useRecordings()
+const { reveal } = useRecordings()
 
-const title = computed(() => itemTitle(gameItem(props.recording), nameOf))
-const kda = computed(() => recordingKda(props.recording))
+const title = computed(() => gameTitle(props.game, nameOf))
+const kda = computed(() => recordingKda(props.game))
 const when = computed(() => {
-  const time = new Date(props.recording.startedAtMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  return `${dayLabel(props.recording.startedAtMs)} ${time}`
+  const time = new Date(props.game.atMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return `${dayLabel(props.game.atMs)} ${time}`
 })
-const busy = ref(false)
-
-async function toggleKept() {
-  busy.value = true
-  await setKept(props.recording.id, !props.recording.kept)
-  busy.value = false
-}
 </script>
 
 <template>
   <RecapHeaderBar
     :title="title"
-    :kept="recording.kept"
-    :busy="busy"
     :reveal-label="revealLabel()"
-    back-to="/recordings"
-    @keep="toggleKept"
     @reveal="reveal(recording.videoPath)"
     @delete="emit('delete')"
+    @close="emit('close')"
   >
     <template #portrait>
-      <ChampionPortrait :champion-id="recording.championId" size="sm" />
+      <ChampionPortrait :champion-id="game.championId" size="sm" class="size-9! rounded-md!" />
     </template>
     <template v-if="kda">
       <span class="text-default">{{ kda.line }}</span>
       <span>{{ kda.ratio }}</span>
       <span class="text-dimmed">·</span>
     </template>
-    <span>{{ getQueueLabel(recording.queueId) }}</span>
+    <span>{{ getQueueLabel(game.queueId) }}</span>
     <span class="text-dimmed">·</span>
     <span>{{ when }}</span>
     <span class="text-dimmed">·</span>

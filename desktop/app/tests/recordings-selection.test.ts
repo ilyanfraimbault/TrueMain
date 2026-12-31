@@ -2,9 +2,8 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { LibraryItem } from '../app/utils/recording-library'
-import { bulkDeleteText, bulkPinText, rangeKeys, runEach, selectedItems, selectionKey } from '../app/utils/recording-selection'
+import { bulkDeleteText, bulkFavouriteText, rangeKeys, runEach, selectedItems, selectionKey } from '../app/utils/recording-selection'
 import { useRecordingSelection } from '../app/composables/useRecordingSelection'
-import RecordingsCard from '../app/components/recordings/RecordingsCard.vue'
 import RecordingsSelectionBar from '../app/components/recordings/RecordingsSelectionBar.vue'
 import { stubReactivity } from './nuxt-stubs'
 
@@ -21,11 +20,10 @@ function item(kind: LibraryItem['kind'], id: string, overrides: Partial<LibraryI
     kills: 9,
     deaths: 2,
     assists: 11,
-    title: kind === 'clip' ? `Clip ${id}` : null,
+    title: kind === 'clip' ? `Clip ${id}` : 'Full game',
     atMs: 0,
     durationMs: 10_000,
-    pinned: false,
-    status: 'ready',
+    favorite: false,
     videoPath: `/videos/${id}.mp4`,
     thumbnailPath: null,
     sizeBytes: 1,
@@ -35,14 +33,8 @@ function item(kind: LibraryItem['kind'], id: string, overrides: Partial<LibraryI
 }
 
 const stubs = {
-  NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
   UButton: { props: ['label', 'disabled'], emits: ['click'], template: '<button class="u-button" :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>' },
-  UDropdownMenu: { template: '<div class="menu"><slot /></div>' },
   UIcon: true,
-  ChampionPortrait: true,
-  RecordingsThumb: true,
-  RecordingsPublish: true,
-  RecordingsDeleteVideo: true,
   RecordingsConfirm: {
     props: ['open', 'title', 'description', 'confirmLabel'],
     emits: ['confirm', 'update:open'],
@@ -54,9 +46,6 @@ beforeEach(() => {
   stubReactivity()
   vi.stubGlobal('onMounted', onMounted)
   vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
-  vi.stubGlobal('useChampionStatics', () => ({ nameOf: () => 'Ahri' }))
-  vi.stubGlobal('useRecordings', () => ({ library: ref(null) }))
-  vi.stubGlobal('useClipPublish', () => ({ openVideo: vi.fn() }))
 })
 
 afterEach(() => vi.unstubAllGlobals())
@@ -90,42 +79,16 @@ describe('selection helpers', () => {
     })
     const mixed = bulkDeleteText([item('game', 'g'), item('clip', 'a', { video: { kind: 'youtube', url: 'https://youtu.be/x' } })])
     expect(mixed.title).toBe('Delete 1 full game and 1 clip?')
-    expect(mixed.description).toContain('Clips saved from these games stay unless they are selected too.')
+    expect(mixed.description).toContain('Clips saved from these games stay.')
     expect(mixed.description).toContain('Clips published on YouTube stay on YouTube.')
   })
 })
 
-describe('bulkPinText', () => {
-  it('pins until every card is pinned, worded for the kinds selected', () => {
-    expect(bulkPinText([item('clip', 'a'), item('clip', 'b', { pinned: true })])).toEqual({ pin: true, label: 'Favourite' })
-    expect(bulkPinText([item('clip', 'a', { pinned: true })])).toEqual({ pin: false, label: 'Unfavourite' })
-    expect(bulkPinText([item('game', 'g')])).toEqual({ pin: true, label: 'Keep' })
-    expect(bulkPinText([item('game', 'g', { pinned: true })])).toEqual({ pin: false, label: 'Stop keeping' })
-    expect(bulkPinText([item('game', 'g'), item('clip', 'a')]).label).toBe('Favourite & keep')
-    expect(bulkPinText([item('game', 'g', { pinned: true }), item('clip', 'a', { pinned: true })]).label).toBe('Unfavourite & release')
-    expect(bulkPinText([]).pin).toBe(true)
-  })
-})
-
-describe('RecordingsCard in selection mode', () => {
-  it('opens and shows its menu outside selection mode', () => {
-    const wrapper = mount(RecordingsCard, { props: { item: item('clip', 'a') }, global: { stubs } })
-    expect(wrapper.find('a').attributes('href')).toBe('/recordings/clips/a')
-    expect(wrapper.find('a').attributes('inert')).toBeUndefined()
-    expect(wrapper.find('.menu').exists()).toBe(true)
-    expect(wrapper.find('button[aria-pressed]').exists()).toBe(false)
-  })
-
-  it('becomes a toggle: the link is inert, the menu gone, Shift is passed on', async () => {
-    const wrapper = mount(RecordingsCard, { props: { item: item('game', 'g'), selectable: true, selected: true }, global: { stubs } })
-    expect(wrapper.find('a').attributes('inert')).toBeDefined()
-    expect(wrapper.find('.menu').exists()).toBe(false)
-
-    const toggle = wrapper.get('button[aria-pressed]')
-    expect(toggle.attributes('aria-pressed')).toBe('true')
-    await toggle.trigger('click')
-    await toggle.trigger('click', { shiftKey: true })
-    expect(wrapper.emitted('toggle')).toEqual([[false], [true]])
+describe('bulkFavouriteText', () => {
+  it('favourites until every clip is one', () => {
+    expect(bulkFavouriteText([item('clip', 'a'), item('clip', 'b', { favorite: true })])).toEqual({ favorite: true, label: 'Favourite' })
+    expect(bulkFavouriteText([item('clip', 'a', { favorite: true })])).toEqual({ favorite: false, label: 'Unfavourite' })
+    expect(bulkFavouriteText([]).favorite).toBe(true)
   })
 })
 
@@ -156,11 +119,11 @@ describe('RecordingsSelectionBar', () => {
   })
 
   it('favourites or unfavourites the selection', async () => {
-    const wrapper = mount(RecordingsSelectionBar, { props: { items: [item('clip', 'a')], total: 2 }, global: { stubs } })
+    const wrapper = mount(RecordingsSelectionBar, { props: { items: [item('clip', 'a')], total: 2, clips: true }, global: { stubs } })
     await wrapper.findAll('.u-button').find(button => button.text() === 'Favourite')!.trigger('click')
-    expect(wrapper.emitted('pin')).toHaveLength(1)
+    expect(wrapper.emitted('favourite')).toHaveLength(1)
 
-    await wrapper.setProps({ items: [item('clip', 'a', { pinned: true })] })
+    await wrapper.setProps({ items: [item('clip', 'a', { favorite: true })] })
     expect(wrapper.findAll('.u-button').map(button => button.text())).toContain('Unfavourite')
   })
 
@@ -238,26 +201,26 @@ describe('useRecordingSelection', () => {
     expect(selection.picked.value).toHaveLength(0)
   })
 
-  it('pins only the cards not pinned yet, then unpins once all are, staying in the mode', async () => {
-    const pinItems = vi.fn(async () => [])
-    const order = ref([item('clip', 'a', { pinned: true }), item('game', 'g'), item('clip', 'b')])
-    const selection = useRecordingSelection(order, async () => [], pinItems)
+  it('favourites only the clips not favourites yet, then the reverse once all are, staying in the mode', async () => {
+    const favouriteItems = vi.fn(async () => [])
+    const order = ref([item('clip', 'a', { favorite: true }), item('clip', 'c'), item('clip', 'b')])
+    const selection = useRecordingSelection(order, async () => [], favouriteItems)
     selection.selecting.value = true
     selection.selectAll()
 
-    await selection.pinPicked()
-    expect(pinItems).toHaveBeenLastCalledWith([order.value[1], order.value[2]], true)
+    await selection.favouritePicked()
+    expect(favouriteItems).toHaveBeenLastCalledWith([order.value[1], order.value[2]], true)
     expect(selection.selecting.value).toBe(true)
 
-    order.value = order.value.map(card => ({ ...card, pinned: true }))
-    await selection.pinPicked()
-    expect(pinItems).toHaveBeenLastCalledWith(order.value, false)
+    order.value = order.value.map(card => ({ ...card, favorite: true }))
+    await selection.favouritePicked()
+    expect(favouriteItems).toHaveBeenLastCalledWith(order.value, false)
   })
 
   it('writes nothing without a selection', async () => {
-    const pinItems = vi.fn(async () => [])
-    await useRecordingSelection(ref(cards), async () => [], pinItems).pinPicked()
-    expect(pinItems).not.toHaveBeenCalled()
+    const favouriteItems = vi.fn(async () => [])
+    await useRecordingSelection(ref(cards), async () => [], favouriteItems).favouritePicked()
+    expect(favouriteItems).not.toHaveBeenCalled()
   })
 
   it('keeps what could not be deleted selected', async () => {

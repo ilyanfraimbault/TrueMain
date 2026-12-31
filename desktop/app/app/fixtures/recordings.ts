@@ -6,6 +6,7 @@ import type {
   MomentKind,
   RecordingFrameRate,
   RecordingResolution,
+  ReadyClip,
   RecordingSettingsView,
   RecordingStatus,
 } from '~/types/recordings'
@@ -167,16 +168,28 @@ export function cutClip(
   }
 }
 
-/** A clip framing the game's kill run of `size` kills (its biggest when none is that size). */
 /** A clip whose file was deleted by hand and that was never published: nothing left to play. */
 function missingClip(clip: Clip): Clip {
   return { ...clip, id: `${clip.id}-missing`, video: { kind: 'missing' }, sizeBytes: 0 }
 }
 
+/** A clip framing the game's kill run of `size` kills (its biggest when none is that size). */
 function runClip(game: GameRecording, recordingId: string | null, size: number, title: string, favorite = false): Clip {
   const kills = game.moments.filter(moment => moment.kind === 'kill').sort((a, b) => b.kills - a.kills)
   const moment = kills.find(entry => entry.kills === size) ?? kills[0]!
   return cutClip(game, recordingId, Math.max(0, moment.videoMs - 8_000), moment.endVideoMs + 6_000, title, game.startedAtMs + (game.durationMs ?? 0) + 5 * MINUTE, favorite)
+}
+
+/** The plays the shell proposes as clips: the fixture's multi-kills, framed as `runClip` frames one. */
+export function devReadyClips(game: GameRecording): ReadyClip[] {
+  const names = ['', '', 'Double kill', 'Triple kill', 'Quadra kill', 'Pentakill']
+  return game.moments.filter(moment => moment.kind === 'kill' && moment.kills > 1).map(moment => ({
+    kinds: ['multiKill'],
+    title: `${names[moment.kills]} on ${game.championId === 103 ? 'Ahri' : 'Zed'}`,
+    startMs: Math.max(0, moment.videoMs - 8_000),
+    endMs: moment.endVideoMs + 6_000,
+    momentMs: moment.endVideoMs,
+  }))
 }
 
 /** The clips the shell cuts for a game's marks once its video is closed: the 30 s before each press. */
@@ -198,9 +211,9 @@ export function devLibrary(now = Date.now()) {
     ...markClips(ahriToday),
     runClip(ahriGone!, null, 4, 'Quadra kill on Ahri', true),
     runClip(ahriGone!, null, 3, 'Triple kill on Ahri'),
-    // Cut by the shell once the game was finalised.
+    // One the player added from the plays proposed.
     { ...runClip(ahriYesterday, ahriYesterday.id, 3, 'Triple kill on Ahri'), automatic: ['multiKill' as const] },
-    runClip(ahriYesterday, ahriYesterday.id, 2, 'Double kill'),
+    cutClip(ahriYesterday, ahriYesterday.id, 6 * MINUTE, 6 * MINUTE + 24_000, 'First dragon', ahriYesterday.startedAtMs + HOUR),
     // Published, then its file deleted: it plays from YouTube.
     { ...runClip(syndraGone!, null, 5, 'Pentakill on Syndra', true), video: { kind: 'youtube' as const, url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw' }, sizeBytes: 64_000 },
     // Its file deleted by hand, never published: nothing left to play.

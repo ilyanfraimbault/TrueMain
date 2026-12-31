@@ -140,16 +140,12 @@ const emptyMessage = computed(() => {
     </aside>
 
     <div v-if="kitShown" class="min-h-0 space-y-4 overflow-y-auto p-3">
-      <slot name="advice" />
       <KitBuild :kit="kitShown" />
     </div>
 
     <div v-else-if="shown" class="min-h-0 space-y-4 overflow-y-auto p-3">
       <!-- Whose build this is, when it is a true main's. -->
       <BuildMainBanner v-if="onMain && main" :identity="main.identity" :name-tag="mainNameTag!" :games="shown.games" :scope="mainScope" />
-
-      <!-- What the page around the view adds above the build: the draft's item advice. -->
-      <slot name="advice" />
 
       <BuildCore
         :summoner-spells="shown.core.summonerSpells"

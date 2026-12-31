@@ -1,11 +1,11 @@
 //! After the game: the recording finalised once the match history has the
-//! game, its card image, and the clips of the plays the player chose.
+//! game, and its card image.
 
 use std::path::Path;
 use std::time::Duration;
 
 use capture_helper::media;
-use game_recording::{GameOutcome, MomentKind, RecordingDir};
+use game_recording::{settle_clips, GameOutcome, MomentKind, RecordingDir};
 use lcu::detail::GameTimeline;
 use lcu::record::HistoryGame;
 use lcu::{GameflowPhase, LcuClient};
@@ -13,15 +13,15 @@ use tauri::AppHandle;
 use tokio::sync::watch;
 
 use super::{lock, Recording};
-use crate::recording::{cut, emit_library, SharedRecorder};
+use crate::recording::{emit_library, SharedRecorder};
 
 const HISTORY_WAIT: Duration = Duration::from_secs(300);
 const HISTORY_RETRY: Duration = Duration::from_secs(10);
 const THUMBNAIL_WIDTH: u32 = 640;
 
 /// Finalise the recording once the match history has the game — its timeline
-/// gives the definitive highlights and the objectives — then cut the plays the
-/// player chose as clips.
+/// gives the definitive highlights, the objectives and the clips proposed
+/// from them (`recording_ready_clips`).
 pub(super) async fn finalise_game(
     app: &AppHandle,
     recorder: &SharedRecorder,
@@ -32,8 +32,15 @@ pub(super) async fn finalise_game(
     let (history, timeline, scoreboard) =
         wait_for_history(&recording.client, recording.game.game_id, phases).await;
     let budget = recorder.games_budget();
+    let (clips, game_id) = (recorder.clips(), recording.game.game_id);
     let (session, root) = (recording.session, recording.root);
     let finalised = tokio::task::spawn_blocking(move || {
+        // The marked moments were cut before the history had the game.
+        if let Some(me) = history.as_ref().and_then(|game| game.participants.first()) {
+            if let Err(error) = settle_clips(&clips, game_id, me) {
+                tracing::warn!(%error, "the game's clips did not get its result");
+            }
+        }
         lock(&session).finalise(
             GameOutcome {
                 game: history.as_ref(),
@@ -58,34 +65,11 @@ pub(super) async fn finalise_game(
     }
     thumbnail(helper, &recording.dir).await;
     emit_library(app);
-    cut_auto_clips(app, recorder, helper, &recording.dir).await;
-}
-
-/// The clips of the plays the player chose to clip automatically, once the
-/// game is finalised: its timeline places them best.
-async fn cut_auto_clips(app: &AppHandle, recorder: &SharedRecorder, helper: &Path, dir: &Path) {
-    let kinds = recorder.settings().auto_clips;
-    if kinds.is_empty() {
-        return;
-    }
-    let recorder = recorder.clone();
-    let (helper, dir) = (helper.to_path_buf(), dir.to_path_buf());
-    let cut =
-        tokio::task::spawn_blocking(move || cut::cut_auto_clips(&recorder, &helper, &dir, &kinds))
-            .await;
-    match cut {
-        Ok(0) => {}
-        Ok(count) => {
-            tracing::info!(count, "plays saved as automatic clips");
-            emit_library(app);
-        }
-        Err(error) => tracing::warn!(%error, "cutting the automatic clips failed"),
-    }
 }
 
 /// The game's line in the player's history, its timeline and its full
 /// scoreboard, once the history lists the game — or nothing, if it never does
-/// or the next game starts first.
+/// or the next game starts first (`settle.rs` asks for it again later).
 async fn wait_for_history(
     client: &LcuClient,
     game_id: i64,
@@ -105,7 +89,7 @@ async fn wait_for_history(
                 .find(|g| g.game_id == game_id)
             {
                 let timeline = client.game_timeline(game_id).await.ok();
-                // All ten, for the recap's win-probability curve: the history
+                // All ten, for the editor's win-probability curve: the history
                 // list carries the player alone.
                 let scoreboard = client.game(game_id).await.ok();
                 return (Some(game), timeline, scoreboard);

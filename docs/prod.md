@@ -244,7 +244,8 @@ In both situations the visitor gets:
   page lives in `configs.maintenance_page`, mounted at
   `/srv/maintenance/index.html`.
 - **A JSON body** (`{"error":"maintenance",...}`) for `/api/*`. The site reloads on
-  it, and the desktop app treats it as any other failed call.
+  it; the desktop app says TrueMain is being updated and holds its reads until the
+  site is back (#2981). Both recognise it by that `error` value, so it is a contract.
 
 It applies to `truemain.lol` and `admin.truemain.lol`, not to
 `analytics.truemain.lol`: the Umami tracker script is not a page, and an HTML

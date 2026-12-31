@@ -1,7 +1,7 @@
 import { formatRate, PLAYBACK_RATES } from '#common/utils/recording-timeline'
 
 /**
- * The recap player's playback speed (0.25× to 4×). It holds for the rest of the
+ * The recording player's playback speed (0.25× to 4×). It holds for the rest of the
  * session, across recordings and clips.
  */
 export function usePlaybackRate(video: Ref<HTMLVideoElement | null>, onSet: () => void) {
