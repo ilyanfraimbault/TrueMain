@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import RecapTimeline from '#common/components/recap/RecapTimeline.vue'
 import RecapTimelineEvents from '#common/components/recap/RecapTimelineEvents.vue'
+import RecapTimelineTooltip from '#common/components/recap/RecapTimelineTooltip.vue'
 import { fullView, isInView, viewPercent } from '#common/utils/recording-timeline'
 
 // The timeline outside Nuxt: a 1000 px track over a 100 s video, so 1 px is 100 ms
@@ -12,7 +13,7 @@ const LENGTH = 100_000
 const WIDTH = 1000
 
 const global = {
-  components: { RecapTimelineEvents },
+  components: { RecapTimelineEvents, RecapTimelineTooltip },
   stubs: {
     RecapTimelineLegend: true,
     RecapTimelineClock: true,
@@ -53,7 +54,7 @@ beforeEach(() => {
       scrollPastEdge: vi.fn(),
     }
   })
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: WIDTH, left: 0 } as DOMRect)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: WIDTH, left: 0, top: 0 } as DOMRect)
 })
 
 afterEach(() => {
@@ -105,6 +106,30 @@ describe('RecapTimeline', () => {
     await track.trigger('pointerdown', { button: 0, clientX: 300 })
     await track.trigger('pointerup', { clientX: 300 })
     expect(wrapper.emitted('seek')?.[0]).toEqual([30_000])
+  })
+
+  it('draws the game\'s events on the curve, each with its tooltip, the player\'s above it', async () => {
+    const curve = [{ videoMs: 0, p: 0.5 }, { videoMs: LENGTH, p: 1 }]
+    const kill = { label: 'Enemy Zed killed Lux', ours: false, delta: -0.1, gold: null, gameMs: 40_000, videoMs: 60_400, icon: 'kill', killerId: 7, victimId: 2 }
+    const moments = [moment('death', 60_000, { killerId: 8 }), moment('grubs', 20_000, { ally: true })]
+    const wrapper = mountTimeline({ moments, winProbability: { curve, turningPoints: [kill] } })
+    await nextTick()
+
+    const tops = Object.fromEntries(wrapper.findAll('button[aria-label]').map(dot => [dot.attributes('aria-label'), dot.attributes('style')]))
+    expect(tops['Death at 1:00']).toContain('top: 10px')
+    // 20 px of row, then 64 px of lane: a 60% chance sits 40% down it.
+    expect(tops['Voidgrubs at 0:20']).toContain('top: 45.6px')
+    expect(tops['Enemy Zed killed Lux at 1:00']).toBeDefined()
+
+    // Both rows have a dot in this column: the pointer's row says which one speaks.
+    const track = wrapper.get('.touch-none')
+    await track.trigger('pointermove', { clientX: 602, clientY: 50 })
+    expect(wrapper.get('[role=tooltip]').text()).toContain('Enemy Zed killed Lux')
+    await track.trigger('pointermove', { clientX: 602, clientY: 8 })
+    expect(wrapper.get('[role=tooltip]').text()).toContain('Death')
+
+    await wrapper.get('button[aria-label^="Enemy Zed"]').trigger('click')
+    expect(wrapper.emitted('moment')?.[0]).toEqual([{ videoMs: 60_400 }])
   })
 
   it('cuts a range when editable, the curve\'s lane taking the panel', async () => {
