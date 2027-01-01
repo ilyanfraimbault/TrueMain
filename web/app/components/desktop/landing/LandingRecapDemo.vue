@@ -14,13 +14,13 @@ import {
  * A recording's editor on `/download`, drawn with the app's own components
  * (`web/layers/common/app/components/recap`) as the app lays them out
  * (`desktop/app/app/components/recordings/RecordingsEditor.vue`): its header, the player over its
- * control row, the timeline — every event a dot above the track, the
- * win-probability curve under them, the clock and the zoom bar — and the side
+ * control row, the timeline — the player's events as dots above the track, the
+ * game's on the win-probability curve, the clock and the zoom bar — and the side
  * panel's Clips tab. The video is a real frame of one of our own games, paused
  * at 13:23 (`public/desktop/game.webp`); the moments around it are a sample, its
  * champions the frame's lobby (`desktop-landing-sample.ts`).
  * The scene: the playhead goes to the triple kill and its dot opens the
- * tooltip the app shows on hover — who killed whom, the drake taken beside it —
+ * tooltip the app shows on hover — who killed whom —
  * past a moment marked with the mark key, then a range is cut across it, the
  * app names it, it is saved and joins the saved clips. Inert: it shows the
  * app, it is not one.
