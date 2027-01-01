@@ -155,49 +155,12 @@ public sealed class PipelineHealthQueryService(
 
     private async Task<RawDataFreshnessReadModel> BuildRawDataAsync(int queueId, CancellationToken ct)
     {
-        var queueScopedMatches = db.Matches
-            .AsNoTracking()
-            .Where(match => match.QueueId == queueId);
-
-        // The latest start per platform as one GROUP BY joined back, rather than a correlated subquery
-        // per row. Ties keep every matching row; the GroupBy downstream resolves them deterministically.
-        var latestStartByPlatform = queueScopedMatches
-            .GroupBy(match => match.PlatformId)
-            .Select(group => new
+        var platformFreshness = (await LatestMatchPerPlatform.ReadAsync(db, queueId, ct))
+            .Select(latest => new PlatformRawDataFreshnessReadModel
             {
-                PlatformId = group.Key,
-                LatestStart = group.Max(match => match.GameStartTimeUtc)
-            });
-
-        var latestMatchesByPlatform = await queueScopedMatches
-            .Join(
-                latestStartByPlatform,
-                match => new { match.PlatformId, Start = match.GameStartTimeUtc },
-                latest => new { latest.PlatformId, Start = latest.LatestStart },
-                (match, _) => new
-                {
-                    match.Id,
-                    match.PlatformId,
-                    match.GameStartTimeUtc,
-                    match.GameVersion
-                })
-            .OrderBy(match => match.PlatformId)
-            .ThenByDescending(match => match.GameStartTimeUtc)
-            .ThenByDescending(match => match.Id)
-            .ToListAsync(ct);
-
-        var platformFreshness = latestMatchesByPlatform
-            .GroupBy(match => match.PlatformId)
-            .Select(group =>
-            {
-                var latestMatch = group.First();
-
-                return new PlatformRawDataFreshnessReadModel
-                {
-                    PlatformId = group.Key,
-                    LatestMatchStartAtUtc = latestMatch.GameStartTimeUtc,
-                    LatestPatchVersion = PatchVersion.Normalize(latestMatch.GameVersion)
-                };
+                PlatformId = latest.PlatformId,
+                LatestMatchStartAtUtc = latest.GameStartTimeUtc,
+                LatestPatchVersion = PatchVersion.Normalize(latest.GameVersion)
             })
             .ToList();
 
