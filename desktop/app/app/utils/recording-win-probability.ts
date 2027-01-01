@@ -56,6 +56,8 @@ export function recapWinProbability(
       gameMs: swing.ms,
       videoMs: place(swing.ms),
       icon: ICONS[swing.kind],
+      killerId: swing.kind === 'kill' ? swing.killerId : null,
+      victimId: swing.kind === 'kill' ? swing.victimId : null,
     })),
   }
 }

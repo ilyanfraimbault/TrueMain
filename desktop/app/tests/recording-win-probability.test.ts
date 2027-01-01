@@ -58,7 +58,8 @@ describe('recapWinProbability', () => {
     expect(red.turningPoints[0]!.delta).toBeCloseTo(-swing.delta)
     expect(red.turningPoints[0]!.ours).toBe(!first!.ours)
     const kill = blue.turningPoints.find(point => point.icon === 'kill')
-    if (kill) expect(kill.label).toMatch(/Champ\d+ killed Champ\d+/)
+    if (kill) expect(kill.label).toContain(`Champ${kill.killerId} killed Champ${kill.victimId}`)
+    expect(blue.turningPoints.filter(point => point.icon !== 'kill').every(point => point.killerId === null && point.victimId === null)).toBe(true)
   })
 
   it('is null without an anchor, or for a game the model draws no curve for', () => {

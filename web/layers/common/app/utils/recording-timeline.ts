@@ -3,8 +3,7 @@
  * video editor's) and the player's playback speeds. Pure, so the component only
  * holds the state.
  */
-import type { Moment } from '#common/utils/recording-moments'
-import { momentSide } from '#common/utils/recording-moments'
+import type { TimelineEvent } from '#common/utils/recording-events'
 
 /** The window of the video across the timeline's width, ms. */
 export interface TimelineView { startMs: number, spanMs: number }
@@ -17,7 +16,7 @@ export function viewPercent(view: TimelineView, ms: number): string {
 
 export const isInView = (view: TimelineView, ms: number) => ms >= view.startMs && ms <= view.startMs + view.spanMs
 
-/** The timeline's rows, px: the events' row, then the panel under it — the curve's lane, or a bare strip without one. */
+/** The timeline's rows, px: the player's events, then the panel under them — the curve's lane, or a bare strip without one. */
 export const TIMELINE_PANEL_TOP = 20
 export const TIMELINE_CURVE_HEIGHT = 64
 export const TIMELINE_BARE_HEIGHT = 20
@@ -35,27 +34,27 @@ export const EVENT_CLUSTER_PX = 10
  */
 export interface EventCluster {
   ms: number
-  moments: Moment[]
+  events: TimelineEvent[]
   side: 'ally' | 'enemy' | 'mixed' | 'marked'
 }
 
-/** `moments` grouped into dots no closer than `gapMs`, in order: a chain of near events is one cluster. */
-export function clusterMoments(moments: Moment[], gapMs: number): EventCluster[] {
-  const sorted = [...moments].sort((a, b) => a.videoMs - b.videoMs)
-  const groups: Moment[][] = []
-  for (const moment of sorted) {
+/** `events` grouped into dots no closer than `gapMs`, in order: a chain of near events is one cluster. */
+export function clusterEvents(events: TimelineEvent[], gapMs: number): EventCluster[] {
+  const sorted = [...events].sort((a, b) => a.videoMs - b.videoMs)
+  const groups: TimelineEvent[][] = []
+  for (const event of sorted) {
     const last = groups.at(-1)
-    if (last && moment.videoMs - last.at(-1)!.videoMs <= gapMs) last.push(moment)
-    else groups.push([moment])
+    if (last && event.videoMs - last.at(-1)!.videoMs <= gapMs) last.push(event)
+    else groups.push([event])
   }
   return groups.map((group) => {
-    const sides = new Set(group.map(moment => momentSide(moment)).filter(side => side !== 'marked'))
+    const sides = new Set(group.map(event => event.side).filter(side => side !== 'marked'))
     let side: EventCluster['side'] = 'marked'
     if (sides.size > 1) side = 'mixed'
     else if (sides.size === 1) side = [...sides][0]!
     return {
       ms: (group[0]!.videoMs + group.at(-1)!.videoMs) / 2,
-      moments: group,
+      events: group,
       side,
     }
   })
