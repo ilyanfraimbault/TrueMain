@@ -1,4 +1,3 @@
-using Core.Lol.Patches;
 using Data;
 using Data.BuildFacts;
 using Data.ItemContext;
@@ -272,8 +271,8 @@ public sealed class NextItemQueryService(
     }
 
     /// <summary>
-    /// The model of one champion at one position: the requested patch, or the newest one with terms,
-    /// chosen on parsed versions ('16.9' sorts above '16.19' as a string).
+    /// The model of one champion at one position: the requested patch, or the newest one it
+    /// has terms for (<see cref="NextItemPatches"/>).
     /// </summary>
     private async Task<(string? Patch, NextItemModel Model)> LoadModelAsync(
         int championId,
@@ -281,28 +280,18 @@ public sealed class NextItemQueryService(
         string? requestedPatch,
         CancellationToken ct)
     {
-        var scoped = db.ChampionNextItemTerms
-            .AsNoTracking()
-            .Where(term => term.ChampionId == championId && term.Position == position);
-
-        var patch = requestedPatch;
-        if (patch is null)
-        {
-            var patches = await scoped.Select(term => term.Patch).Distinct().ToListAsync(ct);
-            patch = patches
-                .Select(raw => PatchVersion.TryParse(raw, out var version) ? (Raw: raw, Version: version) : default)
-                .Where(entry => entry.Raw is not null)
-                .OrderByDescending(entry => entry.Version)
-                .Select(entry => entry.Raw)
-                .FirstOrDefault();
-        }
+        var patch = requestedPatch
+            ?? NextItemPatches.Newest(await NextItemPatches.LoadStoredAsync(db, championId, position, ct));
 
         if (patch is null)
         {
             return (null, NextItemModel.Empty);
         }
 
-        var terms = await scoped.Where(term => term.Patch == patch).ToListAsync(ct);
+        var terms = await db.ChampionNextItemTerms
+            .AsNoTracking()
+            .Where(term => term.Patch == patch && term.ChampionId == championId && term.Position == position)
+            .ToListAsync(ct);
         return (patch, NextItemModel.From(terms));
     }
 
