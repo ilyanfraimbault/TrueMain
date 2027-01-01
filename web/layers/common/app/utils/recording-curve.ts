@@ -20,6 +20,9 @@ export interface RecapTurningPoint extends DescribedSwing {
   videoMs: number
   /** Its glyph, from the moments' set. */
   icon: MomentKind
+  /** A kill's two players (1 to 10, the game's numbering); null for an objective. */
+  killerId: number | null
+  victimId: number | null
 }
 
 export interface RecapWinProbability {
