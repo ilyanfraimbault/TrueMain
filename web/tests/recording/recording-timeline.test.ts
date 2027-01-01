@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Moment } from '#common/utils/recording-moments'
 import { momentSide } from '#common/utils/recording-moments'
-import { clampView, clusterMoments, nearestCluster, fullView, isZoomed, MIN_VIEW_SPAN_MS, panView, revealInView, stepRate, tickStep, viewTicks, zoomView } from '#common/utils/recording-timeline'
+import { clampView, clusterEvents, nearestCluster, fullView, isZoomed, MIN_VIEW_SPAN_MS, panView, revealInView, stepRate, tickStep, viewTicks, zoomView } from '#common/utils/recording-timeline'
 
 const LENGTH = 1_800_000
 
@@ -77,6 +77,8 @@ describe('the playback speed', () => {
 const moment = (kind: Moment['kind'], videoMs: number, ally: boolean | null = null): Moment =>
   ({ kind, videoMs, endVideoMs: videoMs, kills: kind === 'kill' ? 1 : 0, ally, killerId: null, victimIds: [], dragon: null })
 
+const eventsOf = (moments: Moment[]) => moments.map(entry => ({ videoMs: entry.videoMs, side: momentSide(entry), moment: entry, swing: null }))
+
 describe('the timeline events', () => {
   it('colours an event by the side it went', () => {
     expect(momentSide(moment('kill', 0))).toBe('ally')
@@ -87,28 +89,28 @@ describe('the timeline events', () => {
   })
 
   it('merges events too close to tell apart into one dot, chained', () => {
-    const clusters = clusterMoments([moment('death', 10_000), moment('kill', 1_000), moment('assist', 1_500), moment('kill', 2_000)], 600)
-    expect(clusters.map(cluster => cluster.moments.length)).toEqual([3, 1])
+    const clusters = clusterEvents(eventsOf([moment('death', 10_000), moment('kill', 1_000), moment('assist', 1_500), moment('kill', 2_000)]), 600)
+    expect(clusters.map(cluster => cluster.events.length)).toEqual([3, 1])
     expect(clusters[0]).toMatchObject({ ms: 1_500, side: 'ally' })
     expect(clusters[1]).toMatchObject({ ms: 10_000, side: 'enemy' })
   })
 
   it('splits a dot whose events went both ways', () => {
-    expect(clusterMoments([moment('kill', 1_000), moment('grubs', 1_200, false)], 500)[0]!.side).toBe('mixed')
+    expect(clusterEvents(eventsOf([moment('kill', 1_000), moment('grubs', 1_200, false)]), 500)[0]!.side).toBe('mixed')
   })
 
   it('draws a mark in the primary alone, and leaves a mark beside an event its side', () => {
     expect(momentSide(moment('marked', 0))).toBe('marked')
-    expect(clusterMoments([moment('marked', 1_000)], 500)[0]!.side).toBe('marked')
-    expect(clusterMoments([moment('marked', 1_000), moment('death', 1_200)], 500)[0]!.side).toBe('enemy')
+    expect(clusterEvents(eventsOf([moment('marked', 1_000)]), 500)[0]!.side).toBe('marked')
+    expect(clusterEvents(eventsOf([moment('marked', 1_000), moment('death', 1_200)]), 500)[0]!.side).toBe('enemy')
   })
 
   it('keeps every event apart without a gap', () => {
-    expect(clusterMoments([moment('kill', 1_000), moment('kill', 1_001)], 0)).toHaveLength(2)
+    expect(clusterEvents(eventsOf([moment('kill', 1_000), moment('kill', 1_001)]), 0)).toHaveLength(2)
   })
 
   it('finds the nearest cluster within reach of the pointer only', () => {
-    const clusters = clusterMoments([moment('kill', 1_000), moment('death', 2_000)], 100)
+    const clusters = clusterEvents(eventsOf([moment('kill', 1_000), moment('death', 2_000)]), 100)
     expect(nearestCluster(clusters, 1_400, 500)?.ms).toBe(1_000)
     expect(nearestCluster(clusters, 1_600, 500)?.ms).toBe(2_000)
     expect(nearestCluster(clusters, 5_000, 500)).toBeNull()
