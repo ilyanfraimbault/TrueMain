@@ -490,6 +490,13 @@ guessed. The Screen Recording prompt is asked from the Recordings page, not at l
 always shows macOS's prompt, never System Settings on its own: macOS skips the prompt after a refusal, so the helper
 first clears the app's own answer (`tccutil reset ScreenCapture <bundle id>`); Settings opens only when that fails (2026-12-26) — #2954.
 
+**A recording's timeline has the player's events above the track and the game's on it (2026-12-31).** The product
+owner read the row above as "what concerns me" and the curve as "the game", and objectives in the first broke that
+reading. So kills, deaths, assists and marks sit above; objectives and the turning points between other players sit on
+the win-probability curve (on the bare strip without one). An event has one dot: a turning point the player took part
+in stays on their row, and an objective that is one keeps a single dot with its points. The curve does not carry every
+kill of the game, only its five largest turning points. Both rows open the same tooltip — #2987.
+
 **Clips are cut by hand from the post-game recap in v1, saved clips are never pruned by the budget, and the recap
 opens on its own only from the game page or the dashboard.** The product owner's flow (2026-10-01): at the end of a
 recorded game the recap shows the game's timeline — the player's kills, deaths and assists, the objectives — and the

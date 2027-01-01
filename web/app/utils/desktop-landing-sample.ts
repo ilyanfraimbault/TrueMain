@@ -115,8 +115,7 @@ const moment = (kind: Moment['kind'], seconds: number, extra: Partial<Moment> = 
 /**
  * The recording's moments, as the shell keeps them: the player's kills, deaths
  * and assists, both sides' objectives, and one press of the mark key. The
- * triple kill at 13:15 and the drake taken just after it share a dot; the
- * scene opens its tooltip.
+ * scene opens the tooltip of the triple kill at 13:15.
  */
 export const RECAP_MOMENTS: Moment[] = [
   moment('kill', 228),
@@ -138,15 +137,16 @@ export const RECAP_MOMENTS: Moment[] = [
   moment('baron', 1577, { ally: true }),
 ]
 
-/** Our side's chance across the recording, 0..1 at each minute, and the swings the recap marks on it. */
+/** Our side's chance across the recording, 0..1 at each minute, and its turning points, each at its moment's instant. */
 const CURVE = [0.5, 0.5, 0.52, 0.49, 0.46, 0.44, 0.47, 0.53, 0.58, 0.57, 0.55, 0.51, 0.48, 0.56, 0.61, 0.6, 0.63, 0.58, 0.54, 0.57, 0.64, 0.7, 0.68, 0.72, 0.79, 0.76, 0.82, 0.88, 0.93, 0.97, 1, 1]
-const swing = (minute: number, label: string, icon: Moment['kind']) => {
+const swing = (seconds: number, label: string, icon: Moment['kind'], victimId: number | null = null) => {
+  const minute = Math.ceil(seconds / 60)
   const delta = CURVE[minute]! - CURVE[minute - 1]!
-  return { label, ours: delta >= 0, delta, gold: null, gameMs: minute * 60_000, videoMs: minute * 60_000, icon }
+  return { label, ours: delta >= 0, delta, gold: null, gameMs: seconds * 1000, videoMs: seconds * 1000, icon, killerId: null, victimId }
 }
 export const RECAP_WIN_PROBABILITY: RecapWinProbability = {
   curve: CURVE.map((p, minute) => ({ videoMs: minute * 60_000, p })),
-  turningPoints: [swing(8, 'Your Yone killed Ezreal', 'kill'), swing(12, 'Enemy Infernal Drake', 'dragon'), swing(13, 'Your Yone\'s triple kill', 'kill'), swing(21, 'Your Rift Herald', 'herald')],
+  turningPoints: [swing(1577, 'Your Baron', 'baron'), swing(795, 'Your Yone killed Orianna', 'kill', 6), swing(627, 'Enemy Infernal Drake', 'dragon'), swing(1349, 'Your Yone killed Ezreal', 'kill', 7)],
 }
 
 /** The clips saved from the game before the scene, each with where it came from, and the one the scene cuts. */
